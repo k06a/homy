@@ -92,7 +92,7 @@ const Taxi = {
       if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
       if (o) { const a = Navi.at(L.l, Math.min(o.ps, L.l.L)); if (Math.hypot(a.x - c.x, a.z - c.z) > 12) return this.road(k, x, z); L.s = Math.min(o.ps, L.l.L); L.V = o.V || L.V; c.v = o.v || 0; c.lo = o.off || 0; }   // (a way that came out otherwise: a new one from here)
       this.share(c, L);
-      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Law.ground(a.x, a.z); c.v = L.V; if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
+      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = this.gnd(a.x, a.z); c.v = L.V; if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
     }, L.ban);   // (a ride that took another way before a reload: the same places kept away from)
   },
@@ -104,7 +104,7 @@ const Taxi = {
     const s = all[0] && all[0][1], B = !s && Roads.snap(T, p.x, p.z, 900), a = Math.atan2(B ? B.x - p.x : 1, B ? B.z - p.z : 0), ax = s ? s.x : p.x + Math.sin(a) * 700, az = s ? s.z : p.z + Math.cos(a) * 700;
     const seed = (hash2(this.n, Math.floor(p.x) ^ Math.floor(p.z) * 31, (w.seed | 0) + 7177) * 4294967296) >>> 0;
     const c = Town.build('car_taxi', ax, az, 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) return;
-    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = Law.ground(ax, az);
+    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = this.gnd(ax, az);
     this.car = c; this.st = 1; this.t = 0; this.road('come', p.x, p.z, TAXI.seen);
   },
   // the ride: from where the car is to the kerb nearest to the place
@@ -215,7 +215,18 @@ const Taxi = {
   lay(c, dt) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
     c.dist = (c.dist || 0) + Math.abs(c.v) * dt;
-    const gf = Law.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = Law.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+    const gf = this.gnd(c.x + fx * hl, c.z + fz * hl, c.y), gr = this.gnd(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+  },
+  // the ground under (x, z) for a car at about height y (none: not known): Law.ground, but never a floor with no room over it. Without a
+  // height that is the floor at the generator's ground or water level, which under a deck (the street's bridge round an island, 32_land.js)
+  // is the hollow under the slab: a car put there (where it appears, after a reload) sat inside the deck, saw a wall in the road at every
+  // step and never got out. Such a floor (or one found before the land there was made) is left for the first one above it with room
+  gnd(x, z, y) {
+    const w = Walk.w, g = Law.ground(x, z, y); if (!Town.loaded(x, z)) return g;
+    const X = Math.floor(x), Z = Math.floor(z), hard = Y => w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]];
+    if (!hard(g) && !hard(g + 1)) return g;
+    for (let Y = g + 1; Y <= g + 16; Y++) if (hard(Y - 1) && !hard(Y) && !hard(Y + 1)) return Y;
+    return g;
   },
   // is the body in the blocks at a pose: Drive.buried (the test of the player's car) over the inner part of its width, so that a railing, a
   // kerb post or a lamp at the very edge of a narrow street is brushed past while a wall, a house or a fence across the way stops it
@@ -345,7 +356,7 @@ const Taxi = {
     const l = Lock.line(s.r); if (!l) return; const sd = Lock.drawn(a, f);
     if (!c) {
       const P = Lock.pt(l, sd); c = Town.build('car_taxi', P.x, P.z, Math.atan2(P.dx, P.dz), { R: RNG(s.seed), seed: s.seed, solo: true, col: '#f2c230' }); if (!c) return;
-      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, lk: a.id }); c.y = Law.ground(P.x, P.z); Town.place(c, 0); a.v = c;
+      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, lk: a.id }); c.y = this.gnd(P.x, P.z); Town.place(c, 0); a.v = c;
     }
     if (Town.cars.indexOf(c) < 0) Town.cars.push(c);
     c.ll = l; c.ls = sd; c.lv = s.v; c.lo = s.o || 0;
@@ -366,7 +377,7 @@ const Taxi = {
     this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
-    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(r.cx, r.cz); Town.place(c, 0); Town.cars.push(c); this.car = c;
+    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = this.gnd(r.cx, r.cz, r.cy); Town.place(c, 0); Town.cars.push(c); this.car = c;
     const o = r.ox != null ? r : null;
     if (r.s === 3) {
       const u = c.units[0], n = r.seat >= 2 && r.seat < u.veh.seats.length ? r.seat : this.seat(u, p), yaw = p.yaw, pitch = p.pitch;
@@ -397,7 +408,7 @@ const Taxi = {
   },
 };
 // between sessions (and over a game update): the call and the ride go on. s — the stage (1 on the way, 2 waiting, 3 the ride; a taxi that is
-// there or driving away is not kept), x z — the place, cx cz yaw — where the car is (none while it is nowhere yet), seat — the player's seat,
+// there or driving away is not kept), x z — the place, cx cz cy yaw — where the car is (cy: its height, a deck over the ground below; older rows have none) (none while it is nowhere yet), seat — the player's seat,
 // ox oz ps — where its way started and how far along it the car is (the same way is found again), V v off — its pace, speed and side shift,
 // qx qz — where the player called it to
 // the rider of a taxi (71_lock.js): the way, how far along it, the speed, the side shift and a stop the caller's car decided, the stage
@@ -415,11 +426,11 @@ Lock.reg('taxi', {
   view: (a, f) => Taxi.view(a, f),
   gone: a => Taxi.unview(a),
 });
-Ent.reg('taxi', { v: 1, own: 1, q: { cx: 8, cz: 8, yaw: 40, t: 4, ox: 8, oz: 8, ps: 8, V: 4, v: 4, off: 8, qx: 8, qz: 8 },
+Ent.reg('taxi', { v: 1, own: 1, q: { cx: 8, cz: 8, cy: 8, yaw: 40, t: 4, ox: 8, oz: 8, ps: 8, V: 4, v: 4, off: 8, qx: 8, qz: 8 },
   save() {
     const T = Taxi; if (T.pend) return [T.pend]; const c = T.car; if (!c || T.st < 1 || T.st > 3) return [];
     const r = { s: T.st, x: Math.round(T.x), z: Math.round(T.z), n: T.n, seed: c.seed >>> 0, t: T.st === 2 ? T.t : 0 };
-    if (!c.hid) Object.assign(r, { cx: c.x, cz: c.z, yaw: _ang(c.yaw), seat: T.st === 3 && Walk.ride === T.unit() ? Walk.seat : 0 });
+    if (!c.hid) Object.assign(r, { cx: c.x, cz: c.z, cy: c.y, yaw: _ang(c.yaw), seat: T.st === 3 && Walk.ride === T.unit() ? Walk.seat : 0 });
     const L = c.lg; if (!c.hid && L && L.l && L.o && (T.st === 1 || T.st === 3)) Object.assign(r, { ox: L.o[0], oz: L.o[1], ps: L.s, V: L.V, v: Math.max(0, c.v || 0), off: c.lo || 0 }); if (L && L.ban && r.ox != null) r.bn = L.ban.map(q => q.map(Math.round).join(',')).join(';');
     if (T.q) { r.qx = T.q[0]; r.qz = T.q[1]; }
     return [r];
