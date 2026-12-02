@@ -1,39 +1,28 @@
-// v370: what calls the police now (Anton): a house wall broken by the player's car or a blast, a tree set on fire, a car destroyed in front of
-// a witness. A lamp post, a tree or a bus stop knocked down is public property: the builders repair it, nobody is punished. And patrol cars are
-// driven by the one physics of every vehicle (Pilot, Drive.phys): solid, pedals and wheel, pushing what they touch
-import { game, TOWN, LOAD } from './lib.mjs';
-import C from './139.mjs';
-const CAR = C.start.find(s => s.startsWith('window.car'));   // car(), go(), ram(), cam(), look() of the crash pictures
-const LIB = `window.TK = (s, cond) => { const W = G.Walk; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return G.Law.st; };
-window.shoot = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p, L = G.Law; L.hold = 1; W.joy = [0, 0]; W.keys = {};
-  if (!window.P0) window.P0 = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
-  const x = tx + Math.sin(ang) * d, z = tz + Math.cos(ang) * d, y = ty + up; p.fly = true; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - y, d) }); return 1; };
-window.back = () => { const W = G.Walk, p = W.p; if (window.P0) { p.fly = false; Object.assign(p, P0, { vy: 0 }); window.P0 = null; } G.Law.hold = 0; return 1; };
-window.off = () => { const W = G.Walk, L = G.Law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } return 1; }; 1`.replace(/\n/g, ' ');
-const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, CAR, '(()=>{ G.Quality.lock = 7; return 1 })()', day, 'wait:4000'],
-  shots: [
-    { name: 'pole-no-police', title: 'A lamp post knocked down by the car is public property: the repair crew will put it back, nobody calls the police', steps: [
-      '(()=>{ G.Law.reset(G.Walk.w); return car("car", 32.5, -18.5, Math.PI) })()', 'ram(40, 30)', 'TK(8)', 'look(40, 90, -20, Math.PI - .3, -.75)', 'wait:8000', '(()=>{ return G.Law.st + (G.Law.alarm ? 10 : 0) })()'] },
-    { name: 'crash-police', title: 'The car through the wall of the neighbours\' house: that is a crime, the neighbours phone and the police are on their way', steps: [
-      '(()=>{ const b = G.Walk.w.slot(-1).box; window.NX = Math.round((b.x0 + b.x1) / 2) + .5; G.Law.reset(G.Walk.w); return car("car", NX, 22.5, 0) })()', 'ram(45, 14)', 'ram(HC.v, 39)', 'TK(12, () => G.Law.st)',
-      '(()=>{ return look(NX + 22, G.Walk.w.meta.spawn.y + 12, 12, -.83, -.28) })()', 'wait:8000'] },
-    { name: 'car-blast-police', title: 'A car blown up in front of a passer-by: destroying a car is a crime, they phone the police', steps: [
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, p = W.p; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); G.Evt.reset(); if (p.fly) W.act('fly'); if (W.tp) W.act('tp');
-        const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z), TC = G.Town.cars; for (const o of TC.filter(o => !o.own && Math.hypot(o.x - x, o.z - z) < 60)) TC.splice(TC.indexOf(o), 1);
-        const c = G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 9 }); if (TC.indexOf(c) < 0) TC.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0); window.BC = [c.x, c.y, c.z];
-        Object.assign(p, { x: x + 14, z, y: Math.ceil(L.ground(x + 14, z)), vy: 0, yaw: -Math.PI / 2, pitch: -.1 }); TK(.5); const bx = Math.floor(x) + 3, bz = Math.floor(z); let by = Math.ceil(L.ground(bx, bz)); while (!w.get(bx, by - 1, bz)) by--; by--;
-        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: bz, nx: 0, ny: 1, nz: 0, id: w.get(bx, by, bz) }); return [!!L.eye(p.x, p.z), G.Boom.list.length] })()`.replace(/\n/g, ' '),
-      'TK(14, () => G.Law.st)', '(()=>{ return shoot(BC[0], BC[1] + 2, BC[2], 30, -2.2, 14) })()', 'wait:9000', '(()=>{ return G.Law.st })()'] },
-    { name: 'pilot-push', title: 'A patrol car is driven by the same physics as the player\'s car: it brakes for a car in its way, then pushes it aside with its bumper', steps: [
-      'back()', 'off()',
-      // a parked car on the home street and a patrol car coming along it
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = L.ground(gx, gz);
-        const k = G.Drive.own('car', null, gx + 40, y, gz, Math.PI / 2, 0); G.Town.place(k, 0); window.PK = k; window.PK0 = [k.x, k.z];
-        const c = L.make('car_police', gx - 40, gz, Math.PI / 2); c.y = y; G.Town.place(c, 0); G.Town.cars.push(c); L.cars.push(c); window.PC = c;
-        c.lg = { k: 'leave', l: G.Navi.line([[gx - 40, gz], [gx + 160, gz]]), s: 0, V: 40 }; c.gen = 1; return 1 })()`,
-      'TK(12, () => Math.hypot(PK.x - PK0[0], PK.z - PK0[1]) > 3)',
-      '(()=>{ const c = PC, k = PK; return shoot((c.x + k.x) / 2, c.y + 2, (c.z + k.z) / 2, 38, Math.atan2(k.x - c.x, k.z - c.z) + 1.9, 18) })()', LOAD, 'wait:12000'] },
-  ],
-};
+// v370: the insides of village and town houses to the person (49_dwell.js DW2_GW). The same village house built by the generators of
+// build 369 (gw 38) and by the new ones (gw 39): its stairs from the room below, straight in through the front door, the bedroom upstairs
+import { TOWN, LOAD, READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// a new game of these options built by the generators gv (the old ones for the "before" pictures)
+const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE];
+const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
+const town = h => `(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind===0&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} W.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; ${SETH} setH(${h}); G.__s=s; return s.name})()`;
+// the building nearest to the centre of the nearest towns that passes f(b, d) (d = its plan of rooms and stairs, 49_dwell.js)
+const pick = f => `(()=>{const w=G.Walk.w,f=${f},T=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind===0) T.push(q);} T.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); for(const s of T){ const P=G.Settle.plan(w,s); const bs=P.bld.filter(b=>G.Dwell.lay(P,b)&&f(b,b.dw)).sort((a,b)=>Math.hypot((a.x0+a.x1)/2-s.x,(a.z0+a.z1)/2-s.z)-Math.hypot((b.x0+b.x1)/2-s.x,(b.z0+b.z1)/2-s.z)); if(bs.length){ G.__s=s; G.__b=bs[0]; return s.name+' '+bs.length; } } return 0})()`;
+// stand at the cell 'u,w' of the stairs' frame on storey i of the picked building, feet dy above the floor (a head in a slab would
+// push the player up a storey), looking at 'u2,w2'; the
+// cells are given as functions of the stairs (st) so they follow its size
+const st = (uw, i, uw2, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,d=G.__b.dw,s=G.__s,st=d.st; const q=st.pt(${uw}), t=st.pt(${uw2}); p.fly=true; p.x=q[0]+.5; p.z=q[1]+.5; p.y=s.y+d.base.y0+${i}*d.fh+${dy}; p.vy=0; p.yaw=Math.atan2(t[0]-q[0],t[1]-q[1]); p.pitch=${pitch}; return 1})()`.replace(/\$U\$/g, '');
+const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
+// outside, in front of the door of the picked building (back cells out, up cells above the street), looking at the door
+const front = (back, up, pitch) => `(()=>{const W=G.Walk,p=W.p,s=G.__s,b=G.__b,v=b.dw?b.dw.base:b.vols.find(v=>v.door>=0),d=v.door,hz=!(d&1),len=hz?v.x1-v.x0+1:v.z1-v.z0+1,m=len>>1; const q=d===0?[v.x0+m,v.z0]:d===1?[v.x1,v.z0+m]:d===2?[v.x0+m,v.z1]:[v.x0,v.z0+m], n=[[0,-1],[1,0],[0,1],[-1,0]][d]; p.fly=true; p.x=q[0]+.5+n[0]*${back}; p.z=q[1]+.5+n[1]*${back}; p.y=s.y+v.y0+${up}; p.vy=0; p.yaw=Math.atan2(q[0]-p.x+.5,q[1]-p.z+.5); p.pitch=${pitch}; return 1})()`;
+// the door of the picked house in the frame of its plan (mirrored or not)
+const DM = '(d.mr?d.len-1-d.mid:d.mid)';
+// stand in a room of type t (else a bedroom of any kind) of the picked house, on the storey that has it (a corner at the front), feet dy over the floor, looking at the far corner
+const room = (t, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,d=G.__b.dw,s=G.__s,r=d.rooms.find(r=>r.rs.some(q=>q.t===${JSON.stringify(t)}))||d.rooms.find(r=>r.rs.some(q=>/^b/.test(q.t)))||d.rooms[0],q=r.rs.find(q=>q.t===${JSON.stringify(t)})||r.rs.find(q=>/^b/.test(q.t))||r.rs[0],R=q.r,I=r.i; const a=d.pt(0,0),c=[(R[0]+R[2])/2,(R[1]+R[3])/2],x=Math.abs(a[0]-R[0])<Math.abs(a[0]-R[2])?R[0]+1:R[2]-1,z=Math.abs(a[1]-R[1])<Math.abs(a[1]-R[3])?R[1]+1:R[3]-1; p.fly=true; p.x=x+.5; p.z=z+.5; p.y=s.y+d.base.y0+I*d.fh+${dy}; p.vy=0; p.yaw=Math.atan2(c[0]-x,c[1]-z); p.pitch=${pitch}; return q.t+' '+(R[2]-R[0]+1)+'x'+(R[3]-R[1]+1)+' storey '+I})()`;
+// a village house of two storeys with stairs along its back wall and room in front of them
+const HOUSE = "(b,d)=>!b.shop&&d.st&&!d.st.side&&!d.st.ins&&d.n===2&&d.st.wr>=12";   // (the same house in both worlds)
+const pair = (gv0, gv1) => ['before', 'after'].map(k => ({ id: 'house-' + k, w: 1280, h: 720, dpr: 1, start: [...start(TOWN, 20261133, k === 'before' ? gv0 : gv1), town(12), 'wait:3000'], shots: [
+  { name: `stairs-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the stairs of a village house from its ground floor room`, steps: [pick(HOUSE), st('Math.max(1,st.u0-5),1', 0, 'st.u0+5,st.wr+2', 3, .12), LOAD, run(90), 'wait:20000'] },
+  { name: `door-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: straight in through the front door`, steps: [st(DM + ',1', 0, DM + ',12', 1, -.05), LOAD, run(90), 'wait:20000'] },
+  { name: `bedroom-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the bedroom`, steps: [room('bed', 7, -.5), LOAD, run(90), 'wait:20000'] }] }));
+export default { scenes: pair({ gh: 9, gl: 6, gw: 38 }, { gh: 9, gl: 6, gw: 39 }) };
