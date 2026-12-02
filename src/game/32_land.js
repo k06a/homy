@@ -38,7 +38,9 @@ const GENW = { on: true, per: 12, near: 40, tap: null, here: 0, no: 0 };   // pe
 // frames when every far tile was due soon), and the land fills in coarse first, then finer, as the levels are meant to.
 // lh: how many of a worker's hands late tiles may take. Six late tiles waiting in a worker behind the columns held every hand, and the
 // tiles over holes could not go out at all (a fresh canyon with one worker: the 0.4 and 0.8 m levels came after 40 s)
-const LODW = { per: 6, lh: 2, due: .5, late: 3 };
+// fast: the hands for far tiles while the player moves faster than LEAD.v0 (the exact land ahead goes first: on one worker at 60 m/s six
+// hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
+const LODW = { per: 6, fast: 3, lh: 2, due: .5, late: 3 };
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
 // Exact voxels on the move: they must be built before the player gets there. The wanted tiles are the 3×3 around the player, the 3×3
 // around every point of the way ahead for t seconds (at most max cells, from the speed v0 up), and the exact ring; every column is made
@@ -92,8 +94,8 @@ const LodPool = {
   // late tiles (LODW.lh)
   send(L, t, id, p) {
     if (p == null) p = L.lodDue(t[0], t[1], t[2]);
-    const late = p >= LODW.late; let b = null, any = false;
-    for (const w of this.ws) if (w.lb < LODW.per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
+    const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per; let b = null, any = false;
+    for (const w of this.ws) if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
     if (!b) return any ? 2 : 0;
     const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
     b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p });
@@ -1310,14 +1312,14 @@ class Land {
   // build 407 the near levels over the street were built here, up to 130 ms in one frame while driving (tools/perf.mjs drive, taxi).
   // How soon far tile (k, tx, tz) is due in a worker (seconds, the scale of Land.due). A tile that only refines a place a coarser tile
   // already shows is due late; one over a place nothing shows yet (a hole) soon, except a tile of the 0.4 m level (one exact tile in size)
-  // that exact voxels are wanted for: it stands in for those 16 columns at a sixteenth of their cost and is due when they are, so it goes
-  // first where they come late (a fresh region: the first columns take seconds) and costs the drive little where they come in time
-  lodDue(k, tx, tz) {
-    if (!this.lodHole(k, tx, tz)) return LODW.late;
-    return !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? Math.min(LODW.late, this.due((tx + .5) * TILE, (tz + .5) * TILE, true)) : LODW.due;
-  }
-  // no tile of a coarser level is built over far tile (k, tx, tz): without it that place shows nothing
-  lodHole(k, tx, tz) { const L = this.lods; if (!L) return true; const s = LODT * (2 << k), x = (tx + .5) * s, z = (tz + .5) * s; for (let j = k + 1; j < LODN; j++) { const S = LODT * (2 << j); if (L[j].has(ckey(Math.floor(x / S), Math.floor(z / S)))) return false; } return true; }
+  // that exact voxels are wanted for: the columns are coming, so it is late too (on one worker at 60 m/s these stand-ins took a third of
+  // the worker from the columns, and the exact land under the car was missing in a quarter of the frames instead of 4%)
+  lodDue(k, tx, tz) { return !this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due; }
+  // far tile (k, tx, tz) would show a place nothing shows yet: no coarser tile is built over it, and the finer level (its four tiles, or
+  // the exact voxels of the place for the 0.4 m level) is not all there either (the inner edge of a ring lies on the finer ring: on a
+  // drive those tiles counted as holes and took the worker from the columns ahead)
+  lodHole(k, tx, tz) { const L = this.lods; if (!L) return true;
+    if (k ? L[k - 1].has(ckey(2 * tx, 2 * tz)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz)) && L[k - 1].has(ckey(2 * tx, 2 * tz + 1)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz + 1)) : this.cols && this.fineReady(tx, tz)) return false; const s = LODT * (2 << k), x = (tx + .5) * s, z = (tz + .5) * s; for (let j = k + 1; j < LODN; j++) { const S = LODT * (2 << j); if (L[j].has(ckey(Math.floor(x / S), Math.floor(z / S)))) return false; } return true; }
   lodLocal(k, tx, tz) { return !!this.modT && this.modT[k].has(ckey(tx, tz)) || Lava.far(this, LODT * (2 << k), tx, tz); }
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 && this.T.gw >= 3 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
@@ -1597,7 +1599,7 @@ class Land {
   lodPump(ms, t0) {
     // Finished tiles are taken in the time the frame has left (at least one), and tiles over holes (Land.lodHole) also in half the frame's
     // budget of their own: up to build 442 the columns had spent the budget and one tile a frame was taken, so a fresh canyon showed holes
-    // over hundreds of tiles ready. Refinements take only what is left, so the exact land under a fast car is not meshed later for them.
+    // over hundreds of tiles ready. Refinements take only what is left.
     const R = this.lready, top = this.lodTop(), far = this.farR(), px = this.px, pz = this.pz, t1 = now(); let n = 0, i = 0;
     while (i < R.length && n < 16) {
       const left = !n || now() - t0 < ms; if (!left && now() - t1 >= ms * .5) break;

@@ -54,7 +54,7 @@ export async function run(R, W) {
     // ahead keep coming) not one far tile went out
     if (!list.indexOf(spec)) {
       const P = W.LodPool, keep = { ws: P.ws, ok: P.ok }, sent = [], fake = () => ({ busy: 0, gb: 0, lb: 0, ll: 0, postMessage: m => sent.push(m) });
-      const Lp = { pid: 7, gpend: new Map(), lpend: new Map(), rayK: () => 0, lods: [], lodHole: W.Land.prototype.lodHole, lodDue: W.Land.prototype.lodDue }; for (let k = 0; k < 8; k++) Lp.lods.push(new Map());
+      const Lp = { pid: 7, gpend: new Map(), lpend: new Map(), rayK: () => 0, lods: [], lodHole: W.Land.prototype.lodHole, lodDue: W.Land.prototype.lodDue, fineReady: () => false }; for (let k = 0; k < 8; k++) Lp.lods.push(new Map());
       P.ws = [fake(), fake()]; P.ok = true;
       try {
         let cols = 0; while (cols < 100 && P.gen(Lp, cols, 0, 3)) cols++;
@@ -67,6 +67,10 @@ export async function run(R, W) {
           const S3 = W.LODT * (2 << 3), ck = (a, b) => (a + 32768) * 65536 + (b + 32768); Lp.lods[3].set(ck(0, 0), {});   // a level-3 tile over (0, 0)…
           P.send(Lp, [1, 0, 0], 900); P.send(Lp, [1, Math.ceil(S3 / (W.LODT * 4)) + 1, 0], 901);   // …covers level-1 tile (0, 0), not one beyond it
           R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === LW.due, () => `${id}: a far tile under a coarser one went out due ${sent[0] && sent[0].p}, one beyond it ${sent[1] && sent[1].p} (want ${LW.late}, ${LW.due})`);
+          // a tile whose four finer tiles are all built (the inner edge of its ring) is no hole either
+          for (const [a, b] of [[20, 0], [21, 0], [20, 1], [21, 1]]) Lp.lods[0].set(ck(a, b), {});
+          sent.length = 0; P.send(Lp, [1, 10, 0], 902); P.send(Lp, [1, 11, 0], 903);
+          R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === LW.due, () => `${id}: a far tile over its four finer ones went out due ${sent[0] && sent[0].p}, its neighbour ${sent[1] && sent[1].p} (want ${LW.late}, ${LW.due})`);
           // late tiles take only LODW.lh hands of a worker: the rest stay free for tiles over holes
           for (const w of P.ws) w.lb = w.ll = 0; let nl = 0; while (nl < 50 && P.send(Lp, [1, 0, 0], 1000 + nl) === 1) nl++;
           R.ok(nl === 2 * (LW.lh || 0), () => `${id}: ${nl} late far tiles went out to 2 workers (want ${2 * LW.lh}: the other hands stay for holes)`);
