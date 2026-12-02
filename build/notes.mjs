@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🌈 Настройка HDR в ☰ → Экран и звук, ряд «Картинка»: на HDR-экране (Mac с XDR, HDR-монитор, Chrome) фары, фонари и светящиеся грибы светят ярче белого, переключатель это выключает. На обычном экране он просто скажет, что экран HDR не показывает',
+      '✨ Ползунок «Свечение» там же: одна ручка для всего, что светит само, от «выкл» (всё останавливается на белом, без ореолов и без HDR) до ×2. Работает и на обычном экране, и на HDR',
+      '💡 Свет теперь честный до конца: освещённая фарами стена или дорога отдаёт максимум белый, ярче белого бывает только сам источник света, и стоп-сигнал в 3 раза ярче своего красного проходит через ту же общую формулу света, что и всё остальное',
+      '🧪 Тест glow.test проверяет новые настройки: «выкл» не оставляет ни одного пикселя ярче белого, ×2 удваивает избыток света, HDR выключается и включается и запоминается'],
+    en: ['🌈 HDR setting in ☰ → Screen and sound, Picture row: on an HDR screen (a Mac with XDR, an HDR monitor, Chrome) head lights, lamps and glowing mushrooms shine brighter than white, and this switch turns that off. On an ordinary screen it simply says the screen shows no HDR',
+      '✨ A Glow slider next to it: one knob for everything that shines by itself, from off (everything stops at white, no halos and no HDR) to ×2. It works on an ordinary screen and on an HDR one alike',
+      '💡 Light is honest all the way now: a wall or road lit by head lights gives back at most white, only the light itself goes brighter than white, and a brake lamp at 3× its red goes through the same shared light formula as everything else',
+      '🧪 glow.test checks the new settings: off leaves not one pixel brighter than white, ×2 doubles the light over white, HDR switches off and on and is remembered'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',

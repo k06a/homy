@@ -348,7 +348,9 @@ void main(){
     gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
     c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
   }
-  if (em > .5) c = emit(c, mix(1., LUM[m], uLit));   // a light of its own (19_glow.js): as bright as its material says while it is on
+  // a light of its own (19_glow.js): as bright as its material says while it is on. A colour over white (a brake lamp at 3× its red, a
+  // beacon) says the light is that much brighter: the hue goes on, the excess joins its brightness, so it too goes through emit()
+  if (em > .5) { float pk = max(max(c.r, c.g), max(c.b, 1.)); c = emit(c/pk, mix(1., LUM[m]*pow(pk, ${GLOW.gamma.toFixed(1)}), uLit)); }
   // the weather over this very spot: r — cloud, g — rain, b — thunder
   vec4 wx = vec4(0.);
   if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.)*min(uWxO.w, 1.); }
@@ -373,7 +375,7 @@ void main(){
     // the classic light: no sun as such, faces are simply toned by where they look
     if (uShOn < -.5) lit = uAmb*(1. - .3*wc - .2*wx.b)*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
-    c += (alb*vec3(.3,.95,.8)*lg.b*vAO + emit(vCol, LUM[24])*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
+    c += alb*vec3(.3,.95,.8)*lg.b*vAO*(1. - uDay);   // night: the soft light of glowing plants on everything around them (their own glow below)
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
@@ -394,6 +396,9 @@ void main(){
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
       if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
     }
+    // lit, not shining: a surface gives back at most white (the lamps were tuned against that limit); glowing plants add their own glow,
+    // white at most as well, and only what emit() makes of it over that (the one way over white)
+    vec3 gp = vCol*gw*(1. - uDay); c = min(c + gp, vec3(1.)) + emit(gp, LUM[24]) - gp;
   }
   if (!gl_FrontFacing) {
     if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside

@@ -144,7 +144,11 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   pushes a colour over white any other way, and a new glowing thing is a row of the table, not a branch of its own. The picture before
   the post pass is a float target (`Glow.fmt`, the far layer too) so these values survive; the post pass alone decides what the screen
   gets: the values themselves on an HDR screen (`Hdr`, `src/game/20_hdr.js`), a bloom plus a tone curve that leaves every value up to
-  white untouched on an ordinary one (`Glare`, `tone()` in `FS_POST`). Test: `tools/glow.test.mjs`.
+  white untouched on an ordinary one (`Glare`, `tone()` in `FS_POST`). A surface that is only lit gives back at most white, however many
+  lamps shine on it; a part coloured over white (a brake lamp at 3× its red) means a brighter light, and that excess too goes through
+  `emit()`. The player has one knob for all of it, ✨ Glow (`Glow.k`, 0 = nothing over white, no bloom, no HDR; up to ×2), and one
+  switch, 🌈 HDR (`Hdr.user`), which on a screen without HDR only says so (Anton asked for an HDR setting, 2026-12-02): settings of light
+  scale the one scale, never a kind of light. Test: `tools/glow.test.mjs` (`PART=set`: Glow 0 leaves no pixel over white).
 
 ### Controls
 
