@@ -2,6 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  343: {
+    ru: ['🛣️ Дорога между двумя близкими развязками на разной высоте больше не обрывается уступом в несколько блоков: она плавно поднимается, не круче 1 к 10',
+      '🌉 Там, где мост опускается к земле, дорога поднимается точно до настила: на въезде больше нет ступеньки в два блока, и за концом пролёта не появляется лишняя плита',
+      '🚗 Тест проезда (машина размером с автобус едет по каждому мосту, развязке и съезду): почти на пятую часть меньше мест с огрехами (800 → 654)'],
+    en: ['🛣️ A road between two close junctions at different heights no longer breaks off in a ledge of several blocks: it climbs smoothly, no steeper than 1 in 10',
+      '🌉 Where a bridge comes down to the land, the road rises exactly to the deck: no two-block step at the entry, and no extra slab past the end of a span',
+      '🚗 The drive test (a bus-sized car drives every bridge, junction and ramp): almost a fifth fewer places with faults (800 → 654)'] },
   342: {
     ru: ['🧹 Утечка памяти: выход на стартовый экран и вход в мир больше не оставляют в памяти весь старый мир. Раньше каждый вход добавлял около 7 МБ кучи JS и 45 МБ буферов (до 14 старых миров, на телефоне 8), теперь память после пяти входов та же, что после первого',
       '🌋 Ядро лавы (23 МБ WebAssembly) держится только пока течёт лава и только в фоновом потоке: при старте мира на 20 МБ меньше памяти',

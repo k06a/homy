@@ -16,6 +16,7 @@ const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COV
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [];
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
+const SP_EASE = .1;   // the steepest a road may climb between two held heights that its class slope cannot join (a car climbs 1 in 4)
 const SP_BRH = 9, SP_GORGE = 8, SP_WIN = [0, 8, 14, 24, 28, 5, 4], SP_M = 5;   // bridge height, the least gorge depth, half closing window per class (points), structure margin beside the deck
 const Span = {
   // ---- the profile of a road (replaces Roads.prof in gw 15 worlds) ----
@@ -26,7 +27,7 @@ const Span = {
     for (let i = 1; i < n; i += 2) { const j = i + 1 < n ? i + 1 : i - 1; g[i] = (g[i - 1] + g[j]) / 2; gn[i] = (gn[i - 1] + gn[j]) / 2; wl[i] = Math.max(wl[i - 1], wl[j]); wet[i] = wet[i - 1] & wet[j]; }
     r.gn = gn; r.wl = wl;
     const H = Xing.holds(T, N, r);
-    if (r.ring) { hy.fill(r.ring.y); this.hold(r, H, s); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H); this.runs(T, r); return r; }
+    if (r.ring) { hy.fill(r.ring.y); this.hold(r, H, s); this.ease(r, H, null); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H); this.runs(T, r); return r; }
     // held heights: inside the skirts of the two settlements, at the home street, where the road to town crosses (as before)
     for (const [st, e] of [[r.a, 0], [r.b, 1]]) {
       if (!st) { for (let i = 0; i < 5 && i < n; i++) pin[e ? n - 1 - i : i] = LG; continue; }
@@ -49,7 +50,7 @@ const Span = {
     for (let i = 0; i < n; i++) if (hy[i] > cap[i]) hy[i] = cap[i];
     for (let it = 0; it < 2; it++) { let a = hy[0], b = hy[0]; for (let i = 0; i < n; i++) { const c = hy[i], d = hy[Math.min(n - 1, i + 1)], e = hy[Math.min(n - 1, i + 2)]; hy[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
     for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
-    this.hold(r, H, s);
+    this.hold(r, H, s); this.ease(r, H, hard);
     for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H); this.runs(T, r);
     if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
@@ -79,6 +80,27 @@ const Span = {
       for (const h of H) { let d = Math.abs(i - h.c); if (cl) d = Math.min(d, P - d); const m = Math.max(0, d - h.k) * s; if (h.y - m > lo) lo = h.y - m; if (h.y + m < hi) hi = h.y + m; if (m < bm) { bm = m; by = h.y; } }
       hy[i] = lo <= hi ? clamp(hy[i], lo, hi) : by;
     }
+  },
+  // two held heights too close for the slope of the class (a junction by the skirt of a town, two junctions a few points apart) left a cliff
+  // in the profile: the points between the cores of the holds (the deck over the lower road, the road under it, the crossing) and the
+  // streets of the settlements now climb from one to the other at no more than a car can (SP_EASE: 1 in 10), never a step
+  ease(r, H, hard) {
+    const n = r.n, hy = r.hy, cl = r.closed, P = n - 1, S = SP_EASE * RD_STEP, fx = new Uint8Array(n);
+    for (const h of H) { const c = h.kb || h.k; for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (cl) d = Math.min(d, P - d); if (d <= c) fx[i] = 1; } }
+    if (hard) for (let i = 0; i < n; i++) if (hard(i)) fx[i] = 1;
+    let steep = false; for (let i = 1; i < n && !steep; i++) if (Math.abs(hy[i] - hy[i - 1]) > S) steep = true; if (!steep) return;
+    const up = new Float32Array(n).fill(1e9), lo = new Float32Array(n).fill(-1e9), L = cl ? 2 : 1;
+    for (let pass = 0; pass < L; pass++) {   // (a closed road: twice round, so the envelope wraps)
+      for (let q = 0; q < n; q++) { const i = q, j = q ? q - 1 : (cl ? P - 1 : -1); if (fx[i]) { up[i] = Math.min(up[i], hy[i]); lo[i] = Math.max(lo[i], hy[i]); } if (j >= 0) { up[i] = Math.min(up[i], up[j] + S); lo[i] = Math.max(lo[i], lo[j] - S); } }
+      for (let q = n - 1; q >= 0; q--) { const i = q, j = q < P ? q + 1 : (cl ? 1 : -1); if (j >= 0) { up[i] = Math.min(up[i], up[j] + S); lo[i] = Math.max(lo[i], lo[j] - S); } }
+    }
+    for (let i = 0; i < n; i++) if (!fx[i]) hy[i] = lo[i] <= up[i] ? clamp(hy[i], lo[i], up[i]) : (lo[i] + up[i]) / 2;
+    // then between neighbours: peaks cut, dips filled (within the envelope, so the held points stay reachable)
+    for (let i = 1; i < n; i++) if (!fx[i]) hy[i] = Math.max(lo[i], Math.min(hy[i], hy[i - 1] + S));
+    for (let i = n - 2; i >= 0; i--) if (!fx[i]) hy[i] = Math.max(lo[i], Math.min(hy[i], hy[i + 1] + S));
+    for (let i = 1; i < n; i++) if (!fx[i]) hy[i] = Math.min(up[i], Math.max(hy[i], hy[i - 1] - S));
+    for (let i = n - 2; i >= 0; i--) if (!fx[i]) hy[i] = Math.min(up[i], Math.max(hy[i], hy[i + 1] - S));
+    if (cl) hy[P] = hy[0];
   },
   // inside the ramp of a grade separation the road is an embankment, not a viaduct (unless the land falls away far below)
   emb(H, i, n, cl) {
@@ -178,12 +200,13 @@ const Span = {
         if (!o || d < o.d) { const l = d * (dx * (z - az) - dz * (x - ax) < 0 ? -1 : 1), y = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t; if (o) { o.y = y; o.i = i; o.t = t; o.l = l; o.d = d; } else dk.push({ r, i, t, l, d, y }); }
       }
     }
+    if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; for (let k = 0; k < m; k++) if (P[k].r === e.r) { if (e.d > P[k].d + 1) dk.splice(q, 1); break; } }   // a deck only where it is the nearest part of its road: past the end of a span the land road is nearer (no seam a step higher)
     for (let a = 1; a < m; a++) { const e = P[a]; let b = a; while (b > 0 && P[b - 1].s < e.s) { P[b] = P[b - 1]; b--; } P[b] = e; }   // the farthest first
     for (let k = 0; k < m; k++) { const e = P[k]; h = this.lay(T, x, z, e.r, e.i, e.t, e.d, h); e.r = null; }
     if (T.tn && dk) T.tn = 0;   // a deck over the point wins over a tunnel under it
     const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
     if (dk) {
-      for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (Math.floor(e.y) <= Math.floor(h) + 1) { if (!T.rdg && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road
+      for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (Math.floor(e.y) <= Math.floor(h) + 1) { if (e.d <= e.r.w + 2 && e.y > h) h = e.y; if (!T.rdg && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road, at the height of the deck (the land under a deck rises only half way)
       if (dk.length) {
         dk.sort((a, b) => a.y - b.y); T.dk = dk;
         for (const e of dk) if (e.d <= e.r.w + 1) { T.rdb = Math.max(T.rdb, e.y); if (!T.rd && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; } }
