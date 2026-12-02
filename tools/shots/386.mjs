@@ -1,32 +1,20 @@
-// v386: the tow truck (TOW in build/items/71_cars.mjs) and the hitch (src/game/78_hitch.js): the cable goes on a car behind, the winch
-// pulls it to the wheel-lift, the lift raises it and the truck tows it in the one shared physics; out of a flooded pit along the bottom.
+// v386: the insides of village and town houses planned with the plan critic (gw 44, 49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room
+// with the stairs is the L round them (the floor beside the stairs belongs to it), a kitchen-diner where a kitchen and a living room do not
+// both fit, a bedroom whose bed stands in the part of the L that holds it, a cottage room in a small house of one room
 import { game, TOWN } from './lib.mjs';
-// tow(back, pit): on the home street, the tow truck at the wheel heading +x and a car `back` cells behind it, in a flooded pit if pit;
-// hook(): the 🪝 button; go(n, thr, st): n frames with the joystick held; cam(yaw, pitch): the third person view; sheet(): models side by side.
-const LIB = `window.tow = (back, pit) => { const T = G.Town, W = G.Walk, w = W.w, D = G.Drive, H = G.Hitch, R = G.dbg.ROAD, p = W.p, z = R.ln[1], x0 = w.T.lx / 2 + 30, Y = w.meta.spawn.y + 2;
-  if (W.ride) { D.exit(true); D.end(); } for (const i of w.insts.slice()) if (i && i.id === 'car_tow') w.removeInst(i); H.reset(); T.cars.length = 0; T.carT = 1e9; T.routeT = 1e9; W.night = false; if (p.fly) W.act('fly');
-  const g = T.ground(x0, z, Y), bx = x0 - back; window.GY = g;
-  if (pit) { const water = w.bid(G.MAT.water, '#3a7ab8'); for (let x = bx - 16; x <= bx + 16; x++) for (let q = z - 7; q <= z + 7; q++) { const d = Math.min(3, Math.floor(Math.min(x - bx + 16, bx + 16 - x) / 2) + 1); for (let y = g - d; y < g; y++) w.set(x, y, q, y < g - 1 ? water : 0); } }
-  const b = T.build('car', bx, z, Math.PI / 2, { solo: 1, seed: 4242 }); T.cars.push(b); b.y = pit ? g - 3 : g; b.mode = 'park'; b.v = 0; b.empty = true; T.place(b, 0);
-  const a = D.own('car_tow', null, x0, g, z, Math.PI / 2, 0); a.y = g; T.place(a, 0); Object.assign(p, { x: x0, y: g, z: z + 5, vy: 0, yaw: Math.PI / 2, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
-  window.HC = a; window.TB = b; for (let i = 0; i < 30; i++) W.update(1 / 60); return [Math.round(a.x), Math.round(b.x), b.y - g]; };
-{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }   /* the build tools are not part of the story */
-window.hook = () => { const H = G.Hitch; H.ofT = 0; H.ui(1); const o = H.offer(); H.act(); return o ? o.k : 'no offer'; };
-window.go = (n, thr, st, f) => { const W = G.Walk; W.joy = [st || 0, thr || 0]; for (let i = 0; i < n; i++) { W.update(1 / 60); if (f && f()) break; } W.joy = [0, 0]; return HC.units.length + ' units, v ' + HC.v.toFixed(1); };
-window.up = () => HC.units.some(u => u.hk);
-window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
-window.sheet = (L, px) => { const old = document.getElementById('sheet'); if (old) old.remove(); if (!L) return 0; const d = document.createElement('div'); d.id = 'sheet';
-  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#8fb8d8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center';
-  for (const [it, sl] of L) { const i = new Image(); i.src = G.Thumb.render(it, sl, px); i.style.cssText = 'width:' + px + 'px;height:' + px + 'px'; d.appendChild(i); } document.body.appendChild(d); return L.length; }; 1`.replace(/\n/g, ' ');
-const MODEL = `(()=>{ const it = G.Lib.byId.car_tow; return sheet([[it, null]], 640); })()`;
+const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
+const town = h => `(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} W.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; ${SETH} setH(${h}); G.__s=s; return s.name})()`;
+// the building nearest to the centre of the nearest settlements that passes f(b, d) (d = its plan of rooms and stairs, 49_dwell.js)
+const pick = f => `(()=>{const w=G.Walk.w,f=${f},T=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q) T.push(q);} T.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); for(const s of T){ const P=G.Settle.plan(w,s); const bs=P.bld.filter(b=>G.Dwell.lay(P,b)&&f(b,b.dw)).sort((a,b)=>Math.hypot((a.x0+a.x1)/2-s.x,(a.z0+a.z1)/2-s.z)-Math.hypot((b.x0+b.x1)/2-s.x,(b.z0+b.z1)/2-s.z)); if(bs.length){ G.__s=s; G.__b=bs[0]; return s.name+' '+bs.length+' '+JSON.stringify(bs[0].dw.rooms.map(r=>r.rs.map(q=>q.t))); } } return 0})()`;
+// the camera at the cell (u, w) of the building's frame on storey i, dy over the floor, looking at (u2, w2); u, w are functions of d
+const at = (uw, i, uw2, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,d=G.__b.dw,s=G.__s,st=d.st,len=d.len,e=d.e; const q=d.pt(${uw}), t=d.pt(${uw2}); p.fly=true; p.x=q[0]+.5; p.z=q[1]+.5; p.y=s.y+d.base.y0+${i}*d.fh+${dy}; p.vy=0; p.yaw=Math.atan2(t[0]-q[0],t[1]-q[1]); p.pitch=${pitch}; return 1})()`;
+const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
+const L1 = '(b,d)=>!b.shop&&d.n3&&d.st&&!d.st.side&&d.n===2&&d.rooms[0].rs.length===1&&!!d.rooms[0].rs[0].L&&d.rooms[1].rs[0].t!=="bath"';
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+  start: [...game(TOWN, 20261133), town(12), 'wait:3000'],
   shots: [
-    { name: 'tow-model', note: 1, title: 'The tow truck: a pickup of the car generator with a long chassis, tool boxes, an amber beacon bar, the winch, the boom with its pulley and the wheel-lift under the tail', steps: [MODEL, 'wait:4000'] },
-    { name: 'tow-winch', note: 1, title: 'The cable on a car behind: the winch pulls it up to the wheel-lift', steps: ['sheet()', 'tow(36)', 'hook()', 'go(50)', 'cam(Math.PI * .1, -.4)', 'wait:12000'] },
-    { name: 'tow-lifted', note: 1, title: 'Up on the lift, nose up, and off it goes behind the truck', steps: ['go(400, 0, 0, up)', 'go(200, -1)', 'cam(Math.PI * .25, -.3)', 'wait:12000'] },
-    { name: 'tow-bend', note: 2, title: 'In a bend the car on the lift swings inside, its mass slowing the truck, then straightens out', steps: ['go(60, -1, .8)', 'cam(Math.PI * .1, -.45)', 'wait:12000'] },
-    { name: 'tow-pit', note: 3, title: 'A car on the bottom of a flooded pit: the winch drags it along the bottom and up the slope towards the truck', steps: ['tow(40, 1)', 'hook()', 'go(50)', 'cam(Math.PI * .1, -.45)', 'wait:12000'] },
-    { name: 'tow-pit-out', note: 3, title: 'Out on the level, up on the lift and away, still dripping', steps: ['go(1500, 0, 0, up)', 'go(1500, -.45, 0, up)', 'go(120, -.6)', 'cam(Math.PI * .25, -.35)', 'wait:12000'] },
+    { name: 'dwell-l', title: 'A small town house, the ground floor: the room goes round the stairs, the corner beside them is part of it now (before, the room ended at the front of the stairs)', steps: [pick(L1), at('len-2,1', 0, '2,e-1', 6, -.45), run(90), 'wait:25000'] },
+    { name: 'dwell-l-up', title: 'The storey above in the same house: the bed stands in the part of the room that holds it', steps: [at('len-2,1', 1, '2,e-1', 6, -.45), run(90), 'wait:25000'] },
+    { name: 'dwell-cot', title: 'A small house of one room: a cottage room with a kitchen, its table and a single bed', steps: [pick('(b,d)=>!b.shop&&d.n3&&d.rooms.length===1&&d.rooms[0].rs[0].t==="cot"'), at('len-2,1', 0, '2,e-1', 6, -.45), run(90), 'wait:25000'] },
   ],
 };
