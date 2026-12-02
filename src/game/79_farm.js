@@ -13,19 +13,24 @@
 //   one made at another moment of it.
 //   The ground and the plants are drawn by the generator (Land.gen → Farm.ground, Farm.plant) for the clock it is given (Farm.T: the page
 //   sets it every frame, a worker gets it with the job); Farm.update watches the loaded columns of fields and has the ones whose look
-//   changed made again (Land.regen, at most one a frame), and places the machines (Fauna members of their own, like the night life).
+//   changed made again (Land.regen, at most one a frame), and brings the machines: vehicles of the street with a driver (see plan).
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM_GW = 41;
-const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220 };
+const FARM_GW = 41, FARM_HL_GW = 70;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
+const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 15.5, pre: .03, post: .03, catch: .4 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
+// the way of the machine over a plot (Farm.g): its middle goes up the first strip from z0 + A, S1 cells, round a U-turn of 15.5 and down the
+// second strip; a cell is worked when the middle of the tool (cut cells ahead of the middle of the machine) is over it, H days a plot.
+// Since FARM_HL_GW the whole machine stays inside its plot, U-turn and all (the combine is 40 cells long and 31 wide: the turn reaches
+// 31 cells past the end of a strip), and the ends of the plot are worked on the turns; before, the turn went 16 cells into the next plot
+const FARM_G0 = { A: 0, S1: FARM.S1, LEN: FARM.LEN, H: FARM.H, cut: 0 }, FARM_G1 = { A: 31, S1: 45, LEN: 90 + FARM.TURN, H: .04, cut: 16 };
 const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
 const Farm = {
-  T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), mem: new Map(), seen: new Set(), said: '', chk: 0, n: 0,
-  reset(w) { this.w = w; this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.drop(); },
-  drop() { if (this.mem.size) Fauna.list = Fauna.list.filter(c => c.ext !== this); this.mem.clear(); },
+  T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: false, g: FARM_G0, seen: new Set(), said: '', chk: 0, n: 0,
+  reset(w) { this.w = w; if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
   on(T) { return T.gw >= FARM_GW; },
+  geo(T) { this.hl = T.gw >= FARM_HL_GW; this.g = this.hl ? FARM_G1 : FARM_G0; },
   // the plot of cell (x, z) into o: its grid place and its corner (inside the balk)
   plot(x, z, o) { const gz = Math.floor(z / 112), sh = (gz & 1) * 32, gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
   kind(gx, gz, s) { return 1 + Math.floor(hash2(gx, gz, s + 141) * 6); },   // as Terr.crop picks it
@@ -36,14 +41,14 @@ const Farm = {
   },
   // how far along its way the machine is when it passes cell (x, z) of the plot: 0 … 1
   pass(x, z, o) {
-    const f = clamp((z - o.z0) / FARM.S1, 0, 1);
-    return (x - o.x0 < 31 ? f * FARM.S1 : FARM.S1 + FARM.TURN + (1 - f) * FARM.S1) / FARM.LEN;
+    const g = this.g, e = z - o.z0 - g.A;
+    return (x - o.x0 < 31 ? clamp(e - g.cut, 0, g.S1) : g.S1 + FARM.TURN + clamp(g.S1 - e - g.cut, 0, g.S1)) / g.LEN;
   },
   // the state of cell (x, z) at world time T (hours) into _fp: k kind, st stage, g 0…1 within the stage, u day of the cycle.
   // Stages: 0 ripe and standing, 1 stubble (mown), 2 ploughed, 3 sown, 4 growing, 5 ripening
   at(x, z, s, T) {
     const o = this.plot(x, z, _fp), k = o.k = this.kind(o.gx, o.gz, s), F = FARM, L = F.L;
-    const u = o.u = ((T / 24 - this.start(o.gx, o.gz, s, k)) % L + L) % L, d = F.H * this.pass(x, z, o);
+    const u = o.u = ((T / 24 - this.start(o.gx, o.gz, s, k)) % L + L) % L, d = this.g.H * this.pass(x, z, o);
     o.g = 0;
     if (u < d) o.st = 0;
     else if (k === 4 || k === 6) { if (u < F.grow) { o.st = 1; o.g = (u - d) / (F.grow - d); } else { o.st = 4; o.g = (u - F.grow) / (L - F.grow); } }   // cut, then grown again
@@ -120,6 +125,7 @@ const Farm = {
   // Round bales (1.4 m across, 1.2 m wide) lie one in a 12 × 16 square, their axis along x or z; a stack (3.2 m across, 3.4 m high on
   // a pole) stands one in a 20 × 27 square. Whether they are there goes by the day of the plot's cycle, so each is whole or not at all.
   hay(L, x, z, h, put, k) {
+    const hl = L.T.gw >= FARM_HL_GW;
     const s = L.T.s, o = this.at(x, z, s, this.T), X = x - o.x0, Z = z - o.z0, gx = o.gx, gz = o.gz, P = this.pal(L);
     if (X < 0 || Z < 0 || X >= 60 || Z >= 108) return false;
     const stack = k === 6 && this.stacks(gx, gz, s);
@@ -129,7 +135,7 @@ const Farm = {
       const u = o.u; if (u < FARM.H + FARM.dry || u >= FARM.grow + (FARM.L - FARM.grow) * 2 / 3) return false;   // till the grass is two thirds grown (a step of code())
       if (!this.fits(L.T, cx, cz, Math.ceil(R), Math.ceil(R), k)) return false;
       const Hs = 14 + H1 * 6, n = Math.max(1, Math.round(Hs * Math.pow(1 - Math.pow(d / R, 2.2), .55)));
-      for (let y = 0; y < n; y++) put(x, h + y, z, y > n - 3 || y > Hs * .55 && hash2(x, z + y, 929) < .35 ? P.old : P.stack, true);   // weathered on the top
+      for (let y = 0; y < n; y++) put(x, h + y, z, y > n - 3 || y > Hs * .55 && hash2(x, z + y, 929) < .35 ? P.old : P.stack, !hl);   // weathered on the top
       if (d < .8) for (let y = 0; y < 4; y++) put(x, h + n + y, z, P.pole, true);
       return true;
     }
@@ -139,7 +145,7 @@ const Farm = {
     if (this.hayStep(k, o.u) !== 1 || o.u >= FARM.grow || !this.fits(L.T, cx, cz, 3, 3, k)) return false;
     const film = k === 6 && hash2(gx, gz, s + 935) < FARM.wrap, end = a === -3 || a === 2;
     const body = film ? P.film : k === 6 ? P.hay : P.straw2, rim = film ? P.filmE : k === 6 ? P.hayE : P.strawE;
-    for (let y = 0; y <= 6; y++) { const q = b * b + (y - 3) * (y - 3); if (q > 11.5) continue; put(x, h + y, z, end && Math.round(Math.sqrt(q)) & 1 ? rim : body, true); }   // the rolled layers show on the ends
+    for (let y = 0; y <= 6; y++) { const q = b * b + (y - 3) * (y - 3); if (q > 11.5) continue; put(x, h + y, z, end && Math.round(Math.sqrt(q)) & 1 ? rim : body, !hl); }   // the rolled layers show on the ends (a bale is whole: since FARM_HL_GW it presses a bump of the soil under it in)
     return true;
   },
   // is the hay of a meadow plot built into stacks (else rolled into bales)?
@@ -175,32 +181,136 @@ const Farm = {
     T.q = q; WL = wl0; return m;
   },
   sig(cx, cz, m, s, T) { let v = 0; for (let i = 0; i < 16; i++) if (m >> i & 1) v = (v * 31 + this.code(cx * 16 + (i & 3) * 4 + 2, cz * 16 + (i >> 2) * 4 + 2, s, T)) | 0; return v; },
-  // the machine of a block at time T for operation op (0 harvest, 1 ploughing, 2 sowing, 3 mowing): where it is, or null
-  machine(gx, gz, op, T) {
-    const s = this.w.T.s, bx = Math.floor(gx / 4), bz = Math.floor(gz / 3), F = FARM, L = F.L, mead = op === 3;
-    const t0 = [0, F.plough, F.sow, 0][op], ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6;
-    const day = T / 24, base = hash2(bx, bz, s + 150) * L + (mead ? F.shift : 0) + t0, u = ((day - base) % L + L) % L;
-    if (u > 12 * F.gap) return null;
-    const pl = j => { const r = Math.floor(j / 4), c = r & 1 ? 3 - (j & 3) : j & 3; return [bx * 4 + c, bz * 3 + r]; };
-    const corner = j => { const [px, pz] = pl(j); return this.plot(px * 64 + 40 - (pz & 1) * 32, pz * 112 + 50, {}); };
-    let jp = -1, jn = -1;   // the last plot of its kind it started, the next one
-    for (let j = 0; j < 12; j++) { if (!ok(this.field(...pl(j)))) continue; if (j * F.gap <= u) jp = j; else { jn = j; break; } }
-    if (jp < 0) return null;
-    const o = corner(jp), v = u - jp * F.gap;
-    if (v < F.H) {   // on the plot: up the first strip, the U-turn, down the second
-      const S = v / F.H * F.LEN, cx = o.x0 + 31;
-      if (S < F.S1) return { x: o.x0 + 15.5, z: o.z0 + S, o };
-      if (S < F.S1 + F.TURN) { const a = (S - F.S1) / 15.5; return { x: cx - 15.5 * Math.cos(a), z: o.z0 + F.S1 + 15.5 * Math.sin(a), o }; }
-      return { x: o.x0 + 46.5, z: o.z0 + F.S1 - (S - F.S1 - F.TURN), o };
+  // ---- the machines: vehicles of the street with a driver (Town.cars, mode 'farm') ----
+  // The machine of a block for an operation (0 harvest by a combine, 1 ploughing, 2 sowing, 3 mowing) has a way of its own (plan): its
+  // fields in the order it works them, each up the first strip, the U-turn and down the second, and between two fields the shortest
+  // turn – straight – turn of radius FARM.RT (Dubins). The clock (sOf) says where along that way it is meant to be at every moment: on a
+  // field exactly where the field changes (pass), between fields at an even pace, waiting at the first field a while before and at the
+  // last one a while after (FARM.pre, FARM.post). That window is all a machine exists for: before and after it the farmer is at home.
+  // Near the player the driver works the pedals and the wheel of the one physics of every vehicle (Pilot.go: it never passes through
+  // anything, goes round what blocks it) and keeps up with the clock; further away it is placed on the clock (Kin.track), as every
+  // driver of the game is. The player may take the wheel: the driver gets out and waits, and takes the machine back to its way after.
+  plan(bx, bz, op) {
+    const key = bx + ':' + bz + ':' + op; if (this.plans.has(key)) return this.plans.get(key);
+    const F = FARM, G = this.g, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;
+    const add = g => { g.s0 = s; s += g.L; segs.push(g); };
+    for (let j = 0; j < 12; j++) {
+      const r = Math.floor(j / 4), c = r & 1 ? 3 - (j & 3) : j & 3, px = bx * 4 + c, pz = bz * 3 + r; if (!ok(this.field(px, pz))) continue;
+      const o = this.plot(px * 64 + 40 - (pz & 1) * 32, pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0 + G.A, 0];
+      if (last) for (const g of this.dubins(last, A, F.RT)) add(g);
+      f.push({ j, s, o });
+      add({ x: A[0], z: A[1], y: 0, k: 0, L: G.S1, on: 1 }); add({ x: A[0], z: A[1] + G.S1, y: 0, k: 1, R: 15.5, L: F.TURN, on: 1 }); add({ x: o.x0 + 46.5, z: A[1] + G.S1, y: Math.PI, k: 0, L: G.S1, on: 1 });
+      last = [o.x0 + 46.5, A[1], Math.PI];
     }
-    if (jn < 0) return null;   // its last field done: gone home
-    // between fields: across the balks to where the next one starts
-    const o2 = corner(jn), f = (v - F.H) / ((jn - jp) * F.gap - F.H), ax = o.x0 + 46.5, az = o.z0;
-    return { x: ax + (o2.x0 + 15.5 - ax) * f, z: az + (o2.z0 - az) * f, o: o2 };
+    const P = f.length ? { W: this.way(segs, s), f, bx, bz, op } : null; this.plans.set(key, P); return P;
   },
-  keep(key, id) { return Night.keep.call(this, key, id); },
+  // a Pilot way of lines (k 0) and arcs (k ±1: the heading grows by k·s/R) that goes on straight past its ends
+  way(segs, L) {
+    const at = s => {
+      let a = 0, b = segs.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (segs[m].s0 <= s) a = m; else b = m - 1; }
+      const g = segs[a], t = s - g.s0;
+      if (!g.k || t < 0 || t > g.L) { const e = g.k && t > g.L ? this.arc(g, g.L) : null, x = e ? e[0] : g.x, z = e ? e[1] : g.z, y = e ? e[2] : g.y, u = e ? t - g.L : t; return [x + Math.sin(y) * u, z + Math.cos(y) * u, y]; }
+      return this.arc(g, t);
+    };
+    return { L, segs, at, rough: 1, on(s) { let a = 0, b = segs.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (segs[m].s0 <= s) a = m; else b = m - 1; } return !!segs[a].on; } };
+  },
+  arc(g, t) { const y = g.y + g.k * t / g.R, kR = g.k * g.R, cx = g.x + kR * Math.cos(g.y), cz = g.z - kR * Math.sin(g.y); return [cx - kR * Math.cos(y), cz + kR * Math.sin(y), y]; },
+  // the shortest turn – straight – turn from pose A to pose B ([x, z, yaw]) with turns of radius R: its segments
+  dubins(A, B, R) {
+    const T2 = 2 * Math.PI, md = a => (a % T2 + T2) % T2; let best = null;
+    for (const k1 of [1, -1]) for (const k2 of [1, -1]) {
+      const c1x = A[0] + k1 * R * Math.cos(A[2]), c1z = A[1] - k1 * R * Math.sin(A[2]), c2x = B[0] + k2 * R * Math.cos(B[2]), c2z = B[1] - k2 * R * Math.sin(B[2]);
+      const dx = c2x - c1x, dz = c2z - c1z, d = Math.hypot(dx, dz), ph = Math.atan2(dx, dz); let t, Ls;
+      if (k1 === k2) { t = ph; Ls = d; } else { if (d < 2 * R) continue; t = ph + Math.asin(2 * k1 * R / d); Ls = Math.sqrt(d * d - 4 * R * R); }
+      const a1 = R * md(k1 * (t - A[2])), a2 = R * md(k2 * (B[2] - t)), L = a1 + Ls + a2;
+      if (!best || L < best.L) best = { L, k1, k2, a1, a2, Ls, t };
+    }
+    const b = best, g1 = { x: A[0], z: A[1], y: A[2], k: b.k1, R, L: b.a1 }, p1 = this.arc(g1, b.a1), g2 = { x: p1[0], z: p1[1], y: b.t, k: 0, L: b.Ls };
+    return [g1, g2, { x: p1[0] + Math.sin(b.t) * b.Ls, z: p1[1] + Math.cos(b.t) * b.Ls, y: b.t, k: b.k2, R, L: b.a2 }].filter(g => g.L > 1e-6);
+  },
+  // the day of the cycle the machine of block (bx, bz) sets off for operation op, as start() counts it for its plots
+  base(bx, bz, op) { const F = FARM; return hash2(bx, bz, this.w.T.s + 150) * F.L + (op === 3 ? F.shift : 0) + [0, F.plough, F.sow, 0][op]; },
+  // where the machine of plan P is meant to be at world time T (hours): s along its way, v its pace (cells a second of the clock), on —
+  // working a field, n — the number of the cycle (a machine is one per cycle); null outside its window
+  sOf(P, T) {
+    const F = FARM, G = this.g, L = F.L, f = P.f, m = f.length, base = this.base(P.bx, P.bz, P.op), day = T / 24;
+    let u = ((day - base) % L + L) % L, n = Math.floor((day - base) / L); if (u > L - F.pre) { u -= L; n++; }
+    const t = i => f[i].j * F.gap, ps = 1 / (24 * HOUR_S);
+    if (u < t(0) - F.pre || u > t(m - 1) + G.H + F.post) return null;
+    if (u < t(0)) return { s: 0, v: 0, on: 0, n };
+    for (let i = 0; i < m; i++) {
+      if (u < t(i) + G.H) return { s: f[i].s + (u - t(i)) / G.H * G.LEN, v: G.LEN / G.H * ps, on: 1, n };
+      if (i + 1 < m && u < t(i + 1)) { const D = t(i + 1) - t(i) - G.H, C = f[i + 1].s - f[i].s - G.LEN; return { s: f[i].s + G.LEN + (u - t(i) - G.H) / D * C, v: C / D * ps, on: 0, n }; }
+    }
+    return { s: P.W.L, v: 0, on: 0, n };
+  },
+  // the work of a machine as a farmer's day sees it (Folk): the block, the operation and the window in world hours, from the key alone
+  crew(key) {
+    const k = key.split(':'), bx = +k[1], bz = +k[2], op = +k[3], n = +k[4], P = this.plan(bx, bz, op); if (!P) return null;
+    const F = FARM, d0 = this.base(bx, bz, op) + n * F.L;
+    return { bx, bz, op, t0: (d0 + P.f[0].j * F.gap - F.pre) * 24, t1: (d0 + P.f[P.f.length - 1].j * F.gap + this.g.H + F.post) * 24 };
+  },
+  // the machine of a block at time T for operation op: where it is meant to be, or null (the tests and the shots ask this)
+  machine(gx, gz, op, T) {
+    const P = this.plan(Math.floor(gx / 4), Math.floor(gz / 3), op); if (!P) return null;
+    const q = this.sOf(P, T); if (!q) return null;
+    const a = P.W.at(q.s); let o = P.f[0].o; for (const e of P.f) if (e.s <= q.s) o = e.o;
+    return { x: a[0], z: a[1], yaw: a[2], s: q.s, on: q.on, n: q.n, o };
+  },
+  // one frame of a machine's driver (Town.update)
+  drive(c, dt, p) {
+    const P = c.fp, q = this.sOf(P, this.T), mine = q && 'farm:' + P.bx + ':' + P.bz + ':' + P.op + ':' + q.n === c.fk, W = P.W;
+    const sc = mine ? q.s : c.fg && c.fg.s > W.L / 2 ? W.L : 0, G = c.fg || (c.fg = { W, s: sc, v: 0, o: PILOT_TR });   // out of its window: it waits at the end (or the start) of its way
+    c.fon = mine && q.on && W.on(G.s);
+    if (Drive.tr && Drive.tr.u.car === c) { c.v = 0; return; }   // the player climbs in or out
+    if (!Pilot.near(c)) { Pilot.off(c); G.s = sc; G.M = null; G.re = 0; G.wait = 0; c.v = mine ? q.v : 0; this.put(c, W, sc, dt); return; }
+    if (G.re) { G.re = 0; G.M = null; G.wait = 0; G.s = Pilot.proj(W, c.x, c.z, sc, 300, 300); }   // after the player drove it: back from the point of its way nearest to it
+    const lag = sc - G.s, K = Vcls.get(c);
+    G.v = lag < -.5 ? 0 : clamp((mine ? q.v : 0) + lag * FARM.catch, 0, K.top * .75);   // its pace, and a little faster while it is behind
+    Pilot.go(c, G, dt);
+  },
+  // a machine further away: on the clock, its front axle on the way (the rear one trailing), on the ground
+  put(c, W, s, dt) {
+    const g = Kin.geo(c), a = W.at(s + (g.rs ? g.ar : g.af)); Kin.track(c, a[0], a[1], a[2], !!g.rs, dt);   // (rear-wheel steering: the front axle is the pivot, the rear one trails it)
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, T = this.w.T;
+    const gy = (x, z) => { const h = Math.ceil(Math.max(T.at(x, z), WL)); return Town.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(c.x + fx * hl, c.z + fz * hl), gr = gy(c.x - fx * hl, c.z - fz * hl), e = dt ? Math.min(1, dt * 10) : 1;
+    const hw = c.wid * .35, gL = gy(c.x - fz * hw, c.z + fx * hw), gR = gy(c.x + fz * hw, c.z - fx * hw), k = dt ? Math.min(1, dt * 6) : 1;   // (and across: a wide machine on a side slope leans with it, so the physics takes it over as it stands, Pilot.near)
+    c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * k; c.bank = (c.bank || 0) + (clamp(Math.atan2(gR - gL, hw * 2), -.45, .45) - (c.bank || 0)) * k; c.dist += Math.abs(c.v) * dt;
+    if (c.veh.tl && Town.loaded(c.x, c.z)) Drive.lift(c, dt, !c.fon);
+    Town.place(c, dt);
+  },
+  // a new machine with its driver where the clock has it
+  make(key, P, q) {
+    if (!Town.it(FARM_MACH[P.op])) return null;
+    const a = P.W.at(q.s), seed = (hash2(P.bx * 7 + P.op, P.bz, this.w.T.s + 160 + q.n) * 4294967296) >>> 0;
+    const c = Town.build(FARM_MACH[P.op], a[0], a[1], a[2], { R: RNG(seed), seed, solo: true, farm: key }); if (!c) return null;
+    Object.assign(c, { mode: 'farm', fk: key, fp: P, v: 0, edge: false, dir: 1, empty: false });
+    c.y = this.w.T.at(a[0], a[1]); this.put(c, P.W, q.s, 0); Town.cars.push(c); return c;
+  },
+  // the machines around the player: made where the clock has them once they come within FARM.see on loaded land; one the player took
+  // before a reload comes back from the save with its key (Town.revive) and is not made twice
+  machines(p) {
+    const R = FARM.see, T = this.T, want = this.seen; want.clear();
+    for (let bz = Math.floor((p.z - R) / 336); bz <= Math.floor((p.z + R) / 336); bz++) for (let bx = Math.floor((p.x - R + 32) / 256); bx <= Math.floor((p.x + R + 32) / 256); bx++)
+      for (let op = 0; op < 4; op++) {
+        const P = this.plan(bx, bz, op); if (!P) continue; const q = this.sOf(P, T); if (!q) continue;
+        const key = 'farm:' + bx + ':' + bz + ':' + op + ':' + q.n; want.add(key); if (this.cars.has(key)) continue;
+        let c = Town.cars.find(c => c.fk === key); if (c) { c.fp = P; this.cars.set(key, c); continue; }
+        const a = P.W.at(q.s); if (Math.hypot(a[0] - p.x, a[1] - p.z) > R || !Town.loaded(a[0], a[1])) continue;
+        c = this.make(key, P, q); if (c) this.cars.set(key, c);
+      }
+    // gone: out of its window or out of reach, and nobody is looking (a machine the player rides or left somewhere is theirs to leave)
+    for (const [key, c] of this.cars) {
+      const i = Town.cars.indexOf(c); if (i < 0) { this.cars.delete(key); continue; }
+      if (c.mode !== 'farm' || Walk.ride && Walk.ride.car === c) continue;
+      const d = Math.hypot(c.x - p.x, c.z - p.z); if (want.has(key) ? d < R + 60 : d < Pilot.R) continue;
+      Town.cars.splice(i, 1); this.cars.delete(key);
+    }
+    this.n = this.cars.size;
+  },
+  drop() { for (const c of this.cars.values()) { const i = Town.cars.indexOf(c); if (i >= 0 && c.mode === 'farm') Town.cars.splice(i, 1); } this.cars.clear(); },
   update(dt, p, on) {
-    const w = this.w; this.T = Life.T; if (!w || !w.inf || !this.on(w.T)) { if (this.mem.size) this.drop(); return; }
+    const w = this.w; this.T = Life.T; if (!w || !w.inf || !this.on(w.T)) { if (this.cars.size) this.drop(); return; }
     // the columns of fields around: a changed look is made again
     if ((this.chk -= dt) <= 0) {
       this.chk = .5; const s = w.T.s, T = this.T, R = FARM.R, pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;
@@ -213,20 +323,8 @@ const Farm = {
       if (this.q.length > 1) this.q.sort((a, b) => a[2] - b[2]);
     }
     if (this.q.length) { const [cx, cz] = this.q.shift(); this.qs.delete(ckey(cx, cz)); w.regen(cx, cz); }
-    // the machines of the blocks around
-    this.seen.clear(); this.n = 0;
-    if (on) {
-      const R = FARM.see, T = this.T;
-      for (let bz = Math.floor((p.z - R) / 336); bz <= Math.floor((p.z + R) / 336); bz++) for (let bx = Math.floor((p.x - R + 32) / 256); bx <= Math.floor((p.x + R + 32) / 256); bx++)
-        for (let op = 0; op < 4; op++) {
-          const m = this.machine(bx * 4, bz * 3, op, T); if (!m || Math.hypot(m.x - p.x, m.z - p.z) > R) continue;
-          if (!Fauna.loaded(m.x, m.z)) continue;
-          const c = this.keep('farm:' + bx + ':' + bz + ':' + op, FARM_MACH[op]); if (!c) continue; c.inst.tu = 0;   // the plough or the mower lowered: at work (79_till.js)
-          const y = Fauna.drop(m.x, (c.new ? this.w.T.at(m.x, m.z) : c.y) + 8, m.z); if (y == null) continue;
-          Night.place(c, m.x, y, m.z, dt, true); c.at += dt; this.n++;
-        }
-    }
-    if (this.mem.size > this.seen.size) for (const [k, c] of this.mem) if (!this.seen.has(k)) { this.mem.delete(k); const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1); }
+    // the machines of the blocks around (vehicles of the street, see machines)
+    if (on && Town.ready()) this.machines(p); else if (this.cars.size) this.drop();
     // what the field one stands in is doing
     if (on && !p.fly) this.tell(p);
   },

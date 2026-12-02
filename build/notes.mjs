@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  467: {
+  468: {
     ru: ['📏 Всё в мире теперь в настоящую величину рядом с человеком 1,75 м. Каждый из 1171 предмета каталога сверен с реальным размером: 1122 в норме, 49 намеренно другие (миниатюры, сказочные). Исправлены 58: 🎸 гитара 1 м, виолончель 1,25 м, арфа 1,8 м, кото, ситар, барабаны и ещё 15 инструментов были в полтора-два раза меньше; 🐘 слон 3,2 м в холке, бегемот, бизон, верблюд, лебедь, орёл, тюлень; 🚌 двухэтажный автобус 4,4 м, джипни, 🚁 полицейский вертолёт 12 м, гондола, каноэ, лодки; 🛖 хижины (рондавель, фале, бахай-кубо, шатёр бедуинов) теперь размером с дом; флагшток 6 м, майское дерево 7 м, тумба для афиш. Модели не перерисованы: генератор моделей сам переносит рисунок на настоящую сетку вместе с сиденьями, хватами и движущимися частями',
       '⚽ На спортплощадках всё, что стоит, теперь настоящего размера (FIFA для мини-футбола, FIBA, ITF, FIVB): ворота 3 × 2 м на полях и на стадионе, штрафная в пропорции к полю, баскетбольное кольцо на 3 м со щитом 1,8 × 1 м, теннисная сетка 1 м, пляжный волейбол на площадке 16 × 8 м под сеткой 2,4 м. Сами поля и корты пока прежние: настоящее поле 28 × 18 м или теннисный корт 37 × 19 м не помещается ни в один квартал нынешних городов, это следующий шаг для генератора города',
       '🎬 Залы: в кино, театре и на стадионе ряды через 1 м и кресла по 0,6 м, скамьи в храме через 1 м, 🏊 бассейн 25 м с дорожками 2,5 м, 🎳 боулинг вмещает дорожки 18,3 м с разбегом. Новые площадки и залы появляются в новых мирах, старые миры не меняются; в старых домах предметы исправленного размера могут стоять чуть иначе',
@@ -13,6 +13,20 @@ export const NOTES = {
       '🎬 Halls: rows 1 m apart and seats 0.6 m wide in the cinema, the theatre and the stands, pews 1 m apart, 🏊 a 25 m pool with 2.5 m lanes, 🎳 the bowling alley holds 18.3 m lanes with the approach. The new grounds and halls come in new worlds and old worlds keep theirs; in old houses an item of corrected size may stand a little differently',
       '🚁 The doors, cabin and ropes of the police helicopter come from the size of its model, so the SWAT team slides down from the real doors of the bigger helicopter',
       '🧪 A new scale test checks 98 sizes of people, houses, vehicles, streets, grounds and halls, and every catalog item; a new item without a line of its real size fails. The table is docs/SCALE.md'],
+  },
+  467: {
+    ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
+      '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
+      '🏞️ В новых мирах поле бывает только там, где трактор правда сможет работать: не круче 3 на 10, без кромки воды, без валунов, деревьев и их крон над посевами, без нор, куч листьев и кустов. Тюк или стог на бугорке лежит целым',
+      '🐄 Водитель сигналит корове или овце на дороге, и животные теперь слышат гудок и уходят. Если кто-то топчется на месте и не уходит, машина объезжает',
+      '🛞 Подвеска качает машину вокруг её центра тяжести: трактор с плугом или косилкой сзади больше не встаёт на дыбы',
+      '🧪 Новый тест machines.test: комбайн и трактор с плугом проходят полосу, разворот и вторую полосу по физике, не отстают, не застревают, игрок садится и выходит'],
+    en: ['🚜 Combines and tractors on the fields are real vehicles now: a resident sits at the wheel, the machine drives with the shared physics of vehicles (springs, slopes, collisions) and keeps up with the schedule of its field. You can take the wheel yourself: the farmer moves over or waits beside it, then gets back in and carries on',
+      '🌾 The header of the combine hangs on a pivot and lifts over the humps of the field together with the reel, and is carried high between fields. Like a real one, the combine steers with its rear wheels: it turns round at the end of a strip onto the next one without leaving its plot',
+      '🏞️ In new worlds a field lies only where a tractor can really work it: no steeper than 3 in 10, not down to the water, no boulders, trees or tree crowns over the crops, no burrows, leaf piles or bushes. A bale or a haystack on a little bump lies whole',
+      '🐄 A driver honks at a cow or a sheep in the way, and the animals now hear the horn and move off. Someone who stays on one spot and does not go is driven round',
+      '🛞 The springs rock a vehicle about its centre of weight: a tractor with a plough or a mower behind no longer rears up',
+      '🧪 New test machines.test: the combine and the ploughing tractor drive a strip, the turn and the next strip by physics, keep up, never get stuck, the player gets in and out'],
   },
   466: {
     ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',
