@@ -80,9 +80,9 @@ const RdFar = {
         box(b0, -bw2, bw2, H0 - 1, S.open ? belt + 1 : (belt + top) / 2, -h, h, 0); lx = bw2 - 5; ly = belt - 5;
       }
     } else {
-      const id = J.kind === 'moto' ? 'motorcycle' : J.kind, it = Lib.byId[id], sz = it && (it.def && it.def.meta && it.def.meta.size || it.model && it.model.size); if (sz) { W = sz[0]; H = sz[1]; Lz = sz[2]; } const h = Lz / 2, w2 = W / 2;
-      if (id === 'motorcycle' || id === 'quad') {   // the machine, and its rider in the open
-        const q = id === 'quad', wr = q ? 5.5 : 6.5, bx = q ? 8 : 3;
+      const id = TOWN_MAIN[J.kind] || J.kind, V = TOWN_VEH[id] || {}, it = Lib.byId[id], sz = it && (it.def && it.def.meta && it.def.meta.size || it.model && it.model.size); if (sz) { W = sz[0]; H = sz[1]; Lz = sz[2]; } const h = Lz / 2, w2 = W / 2;
+      if (V.ride) {   // ridden in the open (a motorcycle, a quad: Town.aboard draws the rider on it): the machine and its rider; two tracks of wheels if it is wide
+        const q = W > 20, wr = Math.round((V.wr || 6) * 2) / 2, bx = q ? 8 : 3;
         both(L => { box(L, -bx, bx, 5, 17, -h + 7, h - 7, 0); box(L, -5, 5, 15, 36, -9, 1, 3); });
         box(b2, -3, 3, 36, 44, -6, 0, 4);
         for (const z of [-h + wr + 1, h - wr - 1]) { if (q) for (const sg of [-1, 1]) box(b2, sg > 0 ? w2 - 6 : -w2, sg > 0 ? w2 : -w2 + 6, 0, wr * 2, z - wr, z + wr, 2); else box(b2, -1.5, 1.5, 0, wr * 2, z - wr, z + wr, 2); }

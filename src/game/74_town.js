@@ -32,6 +32,8 @@ const TOWN_VEH = {
   bicycle: { wr: 5.5, gear: .55, hip: 17, seats: [[0, 11], [0, 4]], sh: 9, lean: 1, ride: 'bike' },   // per: seconds per stride of an animal's legs (Drive.stride); gear: crank turns per wheel turn; ride: how its rider sits (63_legs.js)
 };
 for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
+// the item a kind of the street is built from, where it is not the kind itself (Town.build; the far look of the stream, RdFar)
+const TOWN_MAIN = { rider: 'horse', wagon: 'cart_hay', bike: 'bicycle', moto: 'motorcycle', golf: 'golf_cart', moped: 'scooter', circus: 'car_pickup', post: 'car_van' };
 TOWN_VEH.car_tow = TOW.veh;   // the tow truck (78_hitch.js)
 // The places of the bus follow from its body (BUS in build/items/96_town.mjs) and from the size of a person (12 wide with the head, 10 deep).
 // The driver first, then every row from the back: the single seat by the door side (x −20, none at the doors) and the pair by the driver's
@@ -225,7 +227,7 @@ const Town = {
     const sit = (u, n, role, legs, arms) => this.sit(u, n, role, legs, arms, skin, R);
     const beast = (u, id, sx, sz, hy, col) => { const it = this.it(id); if (!it) return; const sl = defSlots(it); if (col) sl[0][0] = col; put(u, this.make(it, sl, x, LG, z, yaw), sx, sz, hy); };
     const grown = () => R.chance(.15) ? 'o' : 'a';
-    const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind === 'moto' ? 'motorcycle' : kind === 'golf' ? 'golf_cart' : kind === 'scoot' ? (R.chance(.5) ? 'escooter' : 'kick_scooter') : kind === 'moped' ? 'scooter' : kind === 'circus' ? 'car_pickup' : kind === 'post' ? 'car_van' : kind;
+    const main = kind === 'scoot' ? (R.chance(.5) ? 'escooter' : 'kick_scooter') : TOWN_MAIN[kind] || kind;
     // (a car of the generator takes its colour from the palette of its kit, Cars.slots: the draw stays so the rest of the stream is the same)
     const c = unit(main, opt && opt.col || (kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' || main === 'golf_cart' ? null : (k => CARS_N[main] ? null : k)(R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car)))); if (!c) return null;
     c.units = [c]; c.kind = kind; c.dv = R();
