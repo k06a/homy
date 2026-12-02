@@ -172,3 +172,18 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   quality climbs past its old level only while the frame's own work fits 60% of the frame of the rate to hold. Test: `tools/fps.test.mjs`.
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
+
+## Performance
+
+- **Every system the frame runs is on a clock, found by its name, not by a list.** `Perf` (`src/game/98_perf.js`) puts a clock on every
+  per-frame entry (`tick`, `update`, `draw`, `frame`, `step`, …) of every object in `G`, on the hot methods of `Land` and on the GL
+  uploads; nested clocks count their own time only, so the labels add up to the frame and a new system shows up by itself. A new
+  per-frame entry is named like one of those (or added to `PERF_HOOK` / `PERF_LAND`), or its time turns into "dark" time.
+  Test: `tools/perf.test.mjs` (the main systems have clocks, own time adds up, spikes are caught).
+- **A performance claim is an A/B by turns on one machine.** Runs differ by up to 30% and machines by more, so a build is never compared
+  with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
+  turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
+  the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
+  (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
+  cause and merges only an objective win (docs/PERF.md).
