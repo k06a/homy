@@ -754,7 +754,10 @@ Design and migration: `docs/WORLDGEN.md`.
     or a platform at another level closer than |dy| / grade along it, or in a straight line, moves the station along its platform line
     to the nearest place that meets every hold on both sides (East Plaza ran 0.7 cells down towards a town 9 below). A town that no
     place brings within reach is left out of the loop, of two platforms the smaller (Montejo, 101 cells above its neighbours, was joined
-    to them by a cliff): 14 of 192 stations of the test worlds.
+    to them by a cliff): 14 of 192 stations of the test worlds. A lone town left out is tried from its other sides first;
+    a region whose every town is left out has no railway, and the search ends there (it asked for the same lone town for ever and the
+    world of seed 5150, town and river, never loaded: `tools/ways.test.mjs` part `ends`; `tools/rline.test.mjs` builds every region
+    under a time limit).
   - *What a road is does not depend on what was asked before*: the roundabout islands of a road (`Xing.isls`) are the same before and
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net

@@ -2,8 +2,7 @@
 // @parts PART=det,geo,tt,sig,drive
 // The rule (2026-12-02): railways join towns and need not be loops; trains shuttle back and forth, busy lines have two tracks, and a
 // terminus has a loop where the loco runs round its train to couple at the other end. Over the regions of several worlds:
-//   0. the generator returns for every region: a region whose only town had to be left out (the grade cannot bring its platform to a
-//      village beside it) asked for the same town for ever (seed 4242, region -2,2; Rail.make), so each region is built under a time limit;
+//   0. the generator returns for every region (each is built under a time limit: tools/ways.test.mjs part ends has the reproduction);
 //   1. the generator is deterministic and local: the same line whatever was asked before (a region asked alone or after its neighbours);
 //   2. a terminus yard is straight (the loop and the platform), the platform faces its town; a line never runs through a town;
 //   3. the timetable is continuous (no jump of the loco nor of the coaches, over the end of the period too) and closes on itself;
@@ -23,7 +22,7 @@ import { load } from './roads.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = fs.readFileSync(path.join(ROOT, 'src/game/79_train.js'), 'utf8');
 const X = load(src.slice(src.indexOf('const TRAIN_BODY'), src.indexOf('const TRAIN_LIT')));
-const RL = X.Rail, T_ = X.Train, GW = +(process.env.GW || 76), PART = process.env.PART || '';
+const RL = X.Rail, T_ = X.Train, GW = +(process.env.GW || (await import('./genv.mjs')).GW), PART = process.env.PART || '';
 let bad = 0; const fail = m => { if (bad++ < 40) console.log('✗ ' + m); };
 const stat = { lines: 0, double: 0, loops: 0, none: 0, stations: 0, drives: 0, worst: 0, phases: 0 };
 const SEEDS = [99, 4242, 7, 20261129], RG = 2;

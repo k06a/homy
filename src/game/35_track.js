@@ -71,9 +71,11 @@ const Rail = {
     const inO = (x, z, m) => O.some(o => x > o[0] - m && x < o[2] + m && z > o[1] - m && z < o[3] + m);
     // (worlds since RL_PASS_GW) a town whose platform no place along its platform line brings within the grade of the next platform's level
     // is left out, the smaller of the two (Rail.reachW): the line could only join them with a cliff (Chiang Nan 76 and Montejo 177, seed 4242)
-    for (;;) {
+    // (a lone town is first tried from its other sides, q0; a region whose every town is left out has no railway. The search ended only
+    // when Rail.reachW was content: with the last town left out it asked for the same town for ever, seed 5150 town+river region 0,1)
+    for (let q0 = 0, qi = 0; ;) {
       let S = TW.S.filter(s => !out.has(s));
-      if (!S.length) return this.why = 'reach', null;   // every town left out (a lone town beside a village on another level): no railway here
+      if (!S.length) return this.why = 'reach', null;
       S.sort((a, b) => b.R - a.R || a.gx - b.gx || a.gz - b.gz); if (S.length > 6) S.length = 6;
       // the passing points: each town on the side facing the middle; a town that would put it into another town, into the home or
       // too near the middle (the loop would pass through it) drops out, the smallest first
@@ -90,8 +92,8 @@ const Rail = {
       }
       if (S.length === 1) {   // one town: the line passes it and turns back far round that side, the side the land allows
         const s0 = S[0], o = s0.R + (s0.kind === 2 ? RD_RING + rc : 0) + RL_OFF; let w = null;
-        for (let q = 0; q < 4 && !w; q++) { const a = (hash2(rx, rz, 518) + q / 4) * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), A = { s: s0, x: s0.x + nx * o, z: s0.z + nz * o, ux: -nx, uz: -nz, o }; if (!inO(A.x, A.z, RL_ST)) w = [A, nx, nz]; }
-        if (!w) return this.why = 'one', null;
+        for (let q = q0; q < 4 && !w; q++) { const a = (hash2(rx, rz, 518) + q / 4) * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), A = { s: s0, x: s0.x + nx * o, z: s0.z + nz * o, ux: -nx, uz: -nz, o }; if (!inO(A.x, A.z, RL_ST)) { w = [A, nx, nz]; qi = q; } }
+        if (!w) { if (!q0) return this.why = 'one', null; out.add(s0); q0 = 0; continue; }   // (no side left: as a town left out)
         const [A, nx, nz] = w, ex = -nz, ez = nx, K = 1100;
         W = [A, { x: A.x + ex * 700 + nx * K * .7, z: A.z + ez * 700 + nz * K * .7 }, { x: A.x + nx * K, z: A.z + nz * K }, { x: A.x - ex * 700 + nx * K * .7, z: A.z - ez * 700 + nz * K * .7 }];
       }
@@ -107,7 +109,9 @@ const Rail = {
       // the control polygon: at each town a straight piece across its direction (the platform), then round the home and the road to town
       // (worlds since RL_PASS_GW) a station stands far enough along its platform line from the settlements and platforms its line comes to
       // next that the grade joins their levels (Rail.reachW: w.bi)
-      const drop = T.gw >= RL_PASS_GW ? this.reachW(T, N, W) : null; if (!drop) break; out.add(drop);
+      const drop = T.gw >= RL_PASS_GW ? this.reachW(T, N, W) : null; if (!drop) break;
+      if (S.length === 1 && qi < 3) { q0 = qi + 1; continue; }
+      out.add(drop); q0 = 0;
     }
     const P = [], st = [];
     for (let i = 0; i < W.length; i++) {
