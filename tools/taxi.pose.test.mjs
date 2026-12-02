@@ -4,8 +4,9 @@
 // field where Taxi.drive0 keeps the pose it guards against houses with. With somebody near the way and the body touching blocks, the guard
 // put the car back to a person object's [0], [1]: the car and the player riding in it went to NaN, and the land made around NaN threw in
 // Cult.pick (null b[0]) every frame.
-// Checked here, with a person standing on the way 6 cells ahead of the taxi:
+// Checked here, with a taxi in the near lane of the home street in front of the house and a person standing on the way 6 cells ahead of it:
 //  1. Town.ahead (which calls Pilot.life) leaves c.lq alone and names who it waits for in c.wq;
+//  1b. somebody walking along the road ahead is gone round as one standing is (blk 'wall'); somebody crossing is waited for ('life');
 //  2. frames of Taxi.drive0 where every pose past the start is "in the blocks" (Taxi.core patched): the guard takes the car back to where
 //     it was, the position stays finite, the car does not go through.
 import './chrome.mjs';
@@ -26,7 +27,7 @@ await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeou
 await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready() && G.Town.it("car_taxi")', { timeout: 0, polling: 500 }); await sleep(4000);
 await page.waitForFunction(() => { const p = G.Walk.p; return G.Town.loaded(p.x, p.z) && G.Town.loaded(p.x + 40, p.z); }, { timeout: 120000, polling: 500 });
 const r = await page.evaluate(() => {
-  const { Walk, Town, Taxi, Navi, Nav, Law, RNG } = G, p = Walk.p, x0 = Math.round(p.x), z0 = Math.round(p.z), out = { fin: true, hit: 0, maxdx: 0 };
+  const { Walk, Town, Taxi, Navi, Nav, Law, RNG } = G, p = Walk.p, x0 = Math.round(p.x), z0 = Math.round(G.dbg.ROAD.ln[1]), out = { fin: true, hit: 0, maxdx: 0 };
   Taxi.drop();
   const c = Town.build('car_taxi', x0, z0, Math.PI / 2, { R: RNG(7), seed: 7, solo: true, col: '#f2c230' });
   Object.assign(c, { mode: 'taxi', ghost: true, v: 10, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(x0, z0); Town.place(c, 0); Town.cars.push(c);
@@ -37,6 +38,9 @@ const r = await page.evaluate(() => {
   const put = () => { if (B.indexOf(B.find(e => e.o === who)) < 0) B.push({ o: who, car: 0 }); };
   // 1. the look ahead does not touch the taxi's pose
   put(); c.lq = 'pose'; Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.lq = c.lq; out.wq = !!c.wq && typeof c.wq === 'object';   // (the person put there, or a neighbour on the street even nearer)
+  // 1b. one walking along the road ahead is gone round (blk 'wall'), one crossing it is waited for (blk 'life')
+  who.vx = 1.3; put(); Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.along = c.wq === who ? c.blk : 'other ' + c.blk;
+  who.vx = 0; who.vz = 1.3; Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.cross = c.wq === who ? c.blk : 'other ' + c.blk; who.vz = 0;
   // 2. the guard against houses with that person there: every pose past the start is in the blocks
   const X0 = c.x, core = Taxi.core; Taxi.core = function (q, x) { return q === c ? x > X0 + .05 : core.apply(this, arguments); };
   try {
@@ -49,6 +53,7 @@ const r = await page.evaluate(() => {
   return out;
 });
 const f = [r.lq !== 'pose' && 'Town.ahead overwrote c.lq with ' + JSON.stringify(r.lq), !r.wq && 'c.wq does not name anybody in the way',
-  !r.fin && 'the taxi went to ' + JSON.stringify(r.at), r.fin && !r.hit && 'the guard never held the car', r.maxdx > .5 && 'the car went ' + r.maxdx.toFixed(2) + ' cells into the blocks', perr && perr + ' page errors'].filter(Boolean);
-console.log(`${f.length ? 'FAIL' : 'ok  '} taxi pose kept         held ${r.hit} frames, moved ${r.maxdx.toFixed(2)} ${f.join(', ')}`);
+  !r.fin && 'the taxi went to ' + JSON.stringify(r.at), r.fin && !r.hit && 'the guard never held the car', r.maxdx > .5 && 'the car went ' + r.maxdx.toFixed(2) + ' cells into the blocks', perr && perr + ' page errors',
+  r.along !== 'wall' && !/^other/.test(r.along) && 'one walking along the way is followed (' + r.along + '), not gone round', r.cross !== 'life' && !/^other/.test(r.cross) && 'one crossing the way is not waited for (' + r.cross + ')'].filter(Boolean);
+console.log(`${f.length ? 'FAIL' : 'ok  '} taxi pose kept         held ${r.hit} frames, moved ${r.maxdx.toFixed(2)}, walking along: ${r.along}, crossing: ${r.cross} ${f.join(', ')}`);
 await browser.close(); process.exit(f.length ? 1 : 0);
