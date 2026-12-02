@@ -100,6 +100,8 @@ export const WORLDS = [
   // build 383: GENV gw 43 (odds and ends of the land, 33_odds.js)
   { seed: 11077, type: 'cottage', site: ['mount', 'lake'], biome: 'snow', gh: 9, gl: 6, gw: 43 },
   { seed: 22066, type: 'japan', site: ['sea'], biome: 'sakura', gh: 9, gl: 6, gw: 43 },
+  // build 384: GENV gl 7 (a skateboard and roller skates lie about the lot: 45_furnish.js GLIDE_GL)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', extras: ['furnish', 'garage'], gh: 9, gl: 7, gw: 43 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

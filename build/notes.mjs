@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  384: {
+  385: {
     ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
       '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
       '🚗 Один механизм для всех: машины из деталей всех классов, обвесы, трёхколёсные, монстр-траки, автобус, трактор, пожарная. Вмятина вдавливает воксели самой модели: краска остаётся, складки темнее, стекло в центре удара бьётся, а между вмятиной и салоном не открывается дыр',
@@ -14,6 +14,15 @@ export const NOTES = {
       '💾 Dents are saved with the car, seen by the other players and go away when you undo the crash. A dented car of your own stays a car until it is repaired',
       '🛠️ A car repair shop in town beats the dents out: stop in front of it and in a few seconds the body is as good as new. The fire brigade also repairs a car after putting it out'],
   },
+  384: {
+    ru: ['🛹 Скейтборд и 🛼 ролики: в новом мире они лежат на участке у дома (и есть в каталоге). Встань на скейт, джойстик вперёд отталкивает, назад тормозит, в стороны поворачивает: на скорости плавный вираж с наклоном, на месте разворот',
+      '⤴️ Олли: прыжок с доской примерно на полметра. Допрыгни до перил, бордюра или края скамейки вдоль хода, и скейт поедет по нему грайндом с искрами, пока перила не кончатся',
+      '⛰️ Своя физика катания: отпустил джойстик, и доска катится дальше, понемногу теряя скорость; с горки разгоняется сама, в горку замедляется, ступеньки и бордюры проезжает',
+      '🛼 На роликах катаются лицом вперёд и покачиваются с ноги на ногу при каждом толчке, на перилах тоже скользят'],
+    en: ['🛹 A skateboard and 🛼 roller skates: in a new world they lie on the lot by the house (and are in the catalog). Step on the board: the joystick forward pushes, back brakes, sideways turns: a smooth leaning carve at speed, a kick turn on the spot',
+      '⤴️ Ollie: a jump with the board of about half a metre. Land on a rail, a curb or the edge of a bench along the way and the board grinds along it with sparks until the rail ends',
+      '⛰️ Physics of their own: let go of the joystick and the board rolls on, slowly losing speed; down a hill it speeds up by itself, up one it slows, it rolls down steps and curbs',
+      '🛼 On roller skates you face ahead and sway from foot to foot with every push; they grind on rails too'] },
   383: {
     ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
       '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',

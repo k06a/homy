@@ -680,5 +680,17 @@
   "town nordic": "6574bc65",
   "land in the town": "16afb284",
   "roads": "06910f9c"
+ },
+ "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"extras\":[\"furnish\",\"garage\"],\"gh\":9,\"gl\":7,\"gw\":43}": {
+  "house": "baefa674",
+  "furniture": "25378f8f",
+  "terrain": "62ff8e9c",
+  "land at home": "a227cc81",
+  "land in the wild": "20965abd",
+  "far tile level 2": "c51d973d",
+  "far tile level 5": "bf812adc",
+  "town modern": "ab713d6d",
+  "land in the town": "fc6d6744",
+  "roads": "3abfc7c1"
  }
 }
