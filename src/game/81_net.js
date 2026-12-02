@@ -456,10 +456,10 @@ const Net = {
       P.uid = uid; P.pid = this.nextPid++; P.ro = !!r.ro; r.n = String(o.n || '').slice(0, 24); r.me = this.lookIn(o.me); r.t = Date.now(); r.id = P.pid;
       r.z = this.zFree(o.z, P.pid); const pl = { id: P.pid, n: r.n, me: r.me, u: uid, z: r.z, xk: typeof o.xk === 'string' && o.xk.length < 200 ? o.xk : '' }; Pal.met(uid, r.n, r.z, pl.xk, Save.name);   // (xk: the key for a secret between friends)
       // the world as it would be written to the disk, with everybody who lives in it
-      Crash.settle(); const p = Walk.p, s = Sit.on ? Sit.from : null, z = typeof CompressionStream !== 'undefined';
-      const at = Walk.ride || p.fly ? w.meta.spawn : { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw };
+      Crash.settle(); const z = typeof CompressionStream !== 'undefined';
+      const at = this.spawnFor(w);
       const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), lk: Lock.pack(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), rd: Radio.mine(), u: mine.uid, z: this.z, xk: mine.xk || '' }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, rd: q.rd, u: q.u, z: q.z, xk: q.xk || '' }))] };
-      let data = new TextEncoder().encode(Save.enc(Save.pack(w)));
+      let data; this.pk = true; try { data = new TextEncoder().encode(Save.enc(Save.pack(w))); } finally { this.pk = false; }   // pk: what I ride stays mine (Ent rows of the vehicles)
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
       this.tx(P, head, data); P.ready = true; for (const [a, b] of P.q) this.tx(P, a, b); P.q = [];
@@ -488,6 +488,7 @@ const Net = {
     else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
+    else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
@@ -515,6 +516,7 @@ const Net = {
     else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
     else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
     else if (o.t === 'lw') { if ((o.f | 0) !== this.pid) Law.netIn(o.f | 0, o.r); }
+    else if (o.t === 'gt') Grass.netIn(+o.T, o.c);
     else if (o.t === 'dy') this.boomIn(o);
     else if (o.t === 'md') Mind.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
@@ -525,6 +527,19 @@ const Net = {
       else if (o.why === 'upd') { this.drop(P, true); this.hostB = o.b | 0; this.setSt('ver'); toast(tr('🔄 Хозяин мира обновил игру: обновляемся и возвращаемся…', '🔄 The owner of the world updated the game: updating and coming back…'), 6000); this.autoUpd(); }
       else { this.drop(P, true); this.setSt('lost'); toast(o.why === 'end' ? tr('🚪 Хозяин закрыл мир для гостей', '🚪 The owner closed the world for guests') : tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 5000); }
     }
+  },
+  // where a guest who joins now appears: on the ground a few steps from me, facing me; never in or on what I ride (that vehicle is mine:
+  // they see it drawn by my poses and may ride along, see paxTick). The spawn of the world only when there is no ground around (the sea, the sky)
+  spawnFor(w) {
+    const p = Walk.p, v = Walk.ride, U = v && v.car && v.car.units || [], s = Sit.on ? Sit.from : null, c = v && v.car || null;
+    const bx = v ? v.x : s ? s[0] : p.x, by = v ? v.y : s ? s[1] : p.y, bz = v ? v.z : s ? s[2] : p.z, hl = v ? (v.len || c && c.len || 4) / 2 : 0, air = p.fly || c && (c.air || c.kind === 'dragon');
+    for (let r = 3; r <= 42; r += 1.5) for (let k = 0; k < 12; k++) {
+      const a = (k / 12 + r * .13) * TAU, x = bx + Math.cos(a) * (r + hl), z = bz + Math.sin(a) * (r + hl);
+      let g = Drive.floor(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Math.ceil(Math.max(w.T.at(x, z), WL)); }
+      const y = Town.ground(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
+      return { x, y, z, yaw: Math.atan2(bx - x, bz - z) };
+    }
+    return w.meta.spawn;
   },
   async welcome(o, bin) {
     const d = Save.dec(new TextDecoder().decode(o.z ? await this.gz(bin, true) : bin)); if (this.role !== 'guest') return;
@@ -708,7 +723,7 @@ const Net = {
     const st = u.veh.seats[n], hip = c.inst.hip, up = u.veh.st; c.inst.legs = up != null ? 0 : 1; c.inst.flat = false;
     c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0;
     if (u.id === 'plane') return Plane.seatOf(u, c);
-    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw; c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : 0;
+    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw; c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
   },
   // the passenger's side, every frame: the seat is still there and still mine; the view rides with the unit as it is drawn now
   paxTick() {
@@ -773,6 +788,7 @@ const Net = {
         if (V) sp = Math.max(sp, Math.hypot(V[j], V[j + 2]));
       }
       U[0].spd = e > 0 ? sp : 0;
+      if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
     }
     this.paxTick(); this.crewIn();
     for (const pl of this.players.values()) {
@@ -1114,6 +1130,8 @@ const Net = {
   // ---- the police of a player are seen by everybody (79_law.js: Law.netRows / netIn) ----
   // four times a second while that player has any; one empty row list when they are gone, so the copies go at once
   lwT: 0, lwOn: false,
+  // ---- the tyre tracks of the player's own vehicle: the world time and the cells (79_grass.js) ----
+  grass(T, c) { const o = { t: 'gt', T: +T.toFixed(4), c }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   lwOut(t) {
     if (t - this.lwT < 250 || !this.players.size) return; this.lwT = t;
     const r = Law.netRows(); if (!r.length && !this.lwOn) return; this.lwOn = r.length > 0;

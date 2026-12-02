@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  331: {
+  336: {
     ru: ['✈️ Самолёт стал настоящего размера: 30 м в длину и 28 м по размаху крыльев (раньше 12,5 м), как региональный лайнер. В салоне 82 места, по два и два у прохода шириной с человека, багажные полки, свет под потолком, кухня у входа и кабина пилотов',
       '🚶 На посадке пассажир поднимается по трапу и идёт по проходу до своего ряда, а не появляется сразу в кресле',
       '🛫 Аэропорты перестроены под новый самолёт: полоса 168 м, рулёжка, четыре стоянки через 32 м, терминал, вышка и ангар. Это коснулось всех миров с аэропортами: окрестности в старых сохранениях перестраиваются, свой участок не меняется',
@@ -11,6 +11,48 @@ export const NOTES = {
       '🚶 Boarding, the passenger climbs the stairs and walks down the aisle to the row instead of appearing in the seat',
       '🛫 The airports are re-laid for the new plane: a 168 m runway, a taxiway, four stands 32 m apart, the terminal, the tower and the hangar. This applies to every world with airports: the surroundings in old saves are rebuilt, your own lot stays as it is',
       '🧩 The engine handles big models now: anything over 12.5 m is built from chunks but moves, collides and carries people as one vehicle'],
+  },
+  335: {
+    ru: ['🌾 Высокая трава больше не стена: сквозь неё проходят, и стебли расходятся от ног и встают обратно за спиной. Так же у жителей, полиции, животных и других игроков',
+      '🚗 Любая машина (своя, такси, полиция, автобусы, жители) оставляет в высокой траве две колеи шин до земли и примятую полосу под днищем',
+      '🌱 Следы зарастают по клетке в минуту по часам мира, поэтому у всех игроков одинаково. Колеи сохраняются в мире и передаются по сети',
+      '🌻 Трава, цветы, камыш и посевы больше не препятствие: машина не «разбивает» их и не ездит поверх, а люди не ходят по верхушкам'],
+    en: ['🌾 Tall grass is no longer a wall: you walk through it, the stems part around your legs and stand up again behind you. The same for residents, police, animals and other players',
+      '🚗 Any car (your own, taxis, police, buses, residents) leaves two tyre ruts down to the ground in tall grass and a pressed band under its body',
+      '🌱 Tracks grow back a cell a minute by the world clock, so every player sees the same. The ruts are saved with the world and sent over the net',
+      '🌻 Grass, flowers, reeds and crops are no longer obstacles: a car does not "crash" them or ride on top, and people do not walk on the tips'],
+  },
+  334: {
+    ru: ['🐪 На верблюде можно ездить: подойди к любому верблюду и нажми «🐪 В седло». Он опускается на колени, ты садишься в седло между горбом и попоной, и он встаёт сначала на задние ноги',
+      '🐪 Верблюд идёт иноходью: обе ноги одной стороны шагают вместе, поэтому он качается с боку на бок, а ты вместе с ним, и от первого лица, и со стороны. Быстрее бегущего человека, медленнее лошади, разгоняется не спеша, по песку и дюнам идёт без дороги',
+      '🏝️ Стада верблюдов теперь живут в засушливых краях, всегда в одних и тех же местах для одного зерна мира: у оазисов с водой, травой и пальмами в пустыне и на подстилках из сухой травы в саванне. Отдыхают, опустившись на колени',
+      '👥 В игре вместе другие видят тебя в седле, верблюд у них тоже качается и встаёт на колени. И в 🎮 игре сверху на большой карте ездить можно так же'],
+    en: ['🐪 You can ride a camel: walk up to any camel and press “🐪 Mount”. It kneels, you climb into the saddle on its hump over a fringed cloth, and it rises hind legs first',
+      '🐪 A camel paces: both legs of one side step together, so it rolls from side to side and you roll with it, in first person and from outside. Faster than a running man, slower than a horse, slow to get going, and it crosses sand and dunes where there is no road',
+      '🏝️ Herds of camels now live in the dry lands, always in the same places for a world seed: by oases with water, grass and palms in the desert and on beds of dry grass in the savanna. They rest kneeling',
+      '👥 Playing together, the others see you in the saddle, and their camel sways and kneels too. Riding works the same in 🎮 play from above on the big map'] },
+  333: {
+    ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
+      '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
+      '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
+      '⛰️ В конструкторе мира весь рельеф теперь включён сразу: каньон, пещеры, вулкан, разлом и карстовый провал видны от дома, лишнее можно выключить',
+      '🌍 Уже созданные миры остаются как были'],
+    en: ['🌊 New worlds have seas with beaches and rocky headlands far from home, and rivers that wind for kilometres, link the lakes and run into the sea. In the mountains the rivers cut valleys, the Swiss way',
+      '🏘️ Towns and villages stand where people would put them: on a river bank, on the sea coast, by a lake, more rarely in a mountain valley, the rest on open land. Each kind of place has its own chance, by the water most often, and the edge of a town at the water is a quay',
+      '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
+      '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
+      '🌍 Worlds made before stay as they were'] },
+  332: {
+    ru: ['🛣️ В новых мирах деревенские улицы в масштабе машины: полоса не уже 2,8 м, главная улица шире переулков',
+      '🚶 Жители больше не идут сквозь дома к колодцу на площади: точка прогулки не попадает внутрь сруба'],
+    en: ['🛣️ In new worlds village streets are to the scale of the car: no lane narrower than 2.8 m, the main street wider than the lanes',
+      '🚶 Residents no longer walk through houses to the well on the square: a walk never ends inside its rim'],
+  },
+  331: {
+    ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
+      '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
+    en: ['👋 A new player appears on foot next to the world owner, on a free spot beside their car, boat or dragon, not at the start point somewhere far away',
+      '🚗 The owner\'s vehicle is no longer copied to the newcomer: before, whoever joined got a second identical car (or boat, plane, dragon) and sat in it right away. Now there is one car, and you can ride in it as a passenger'],
   },
   330: {
     ru: ['🚃 Поезда стали в настоящий масштаб: вагон 20 м длиной, 3,4 м шириной и 3,9 м высотой над рельсами (раньше 12 м и 3 м). В вагоне 80 мест по два и два у прохода шириной с человека и 12 стоячих в тамбурах',

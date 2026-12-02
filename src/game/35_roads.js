@@ -26,6 +26,7 @@ const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12
 const RDW_GW = 27, RD_W0 = RD_CLS.map(c => c && { w: c.w, md: c.md, sk: c.sk }), RD_W1 = [null, { w: 10, md: 0, sk: 22 }, { w: 24, md: 0, sk: 44 }, { w: 48, md: 4, sk: 50 }, { w: 68, md: 4, sk: 54 }, { w: 4, md: 0, sk: 4 }, null];
 let RD_WV = 0;
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
+const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js), worlds since GENV.gw GEO_GW
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
   on: true,
@@ -55,7 +56,9 @@ const Roads = {
         if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d) { free = false; break; }
       }
       if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
-      if (free) L.push({ a, b, d, cls: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key: 'e' + k + ':' + this.key(gx + dx, gz + dz), r: null });
+      if (free) { const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key = 'e' + k + ':' + this.key(gx + dx, gz + dz);
+        // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (worlds since GENV.gw GEO_GW; more of the big roads)
+        L.push({ a, b, d, cls, key, r: null, tn: T.gw >= GEO_GW && hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }); }
     }
     return L;
   },
@@ -73,25 +76,26 @@ const Roads = {
     for (let i = 0; i < 3; i++) o[i] = (a[i] * (1 - u) + b[i] * u) * (1 - v) + (c[i] * (1 - u) + d[i] * u) * v;
   },
   // the price of a straight piece: its length, more over water, in the mountains, up and down, near a settlement it does not go to, near the home
-  cost(T, N, px, pz, qx, qz, A, B) {
+  // tn: a bold road (see own): a mountain costs it a tunnel, not a climb (3 instead of 14, and its ups and downs count for a quarter there)
+  cost(T, N, px, pz, qx, qz, A, B, tn) {
     const L = Math.hypot(qx - px, qz - pz), n = Math.max(2, Math.ceil(L / 150)), o = N.o, hz = N.hz, k = T.link; let c = 0, h0 = 0;
     for (let i = 0; i <= n; i++) {
       const x = px + (qx - px) * i / n, z = pz + (qz - pz) * i / n; this.lat(T, N, x, z, o);
-      let w = 1 + (o[1] < 1 ? 4 : 0) + o[2] * 14;
+      let w = 1 + (o[1] < 1 ? (o[1] < -6 && T.gw >= GEO_GW ? 9 : 4) : 0) + o[2] * (tn ? 3 : 14);   // GEO_GW: the open sea is dearer than a river or a lake
       const s = Settle.at(T, x, z); if (s && s !== A && s !== B && Math.hypot(x - s.x, z - s.z) < s.R + 210) w += 12;
       if (x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3]) w += 14;
       if (k && Math.abs(x - k.x) < 80 && z < k.z0 && z > k.z1 - 60) w += 4;
-      c += w * L / (n + 1); if (i) c += Math.abs(o[0] - h0) * 16; h0 = o[0];
+      c += w * L / (n + 1); if (i) c += Math.abs(o[0] - h0) * (tn ? 16 - 12 * o[2] : 16); h0 = o[0];
     }
     return c;
   },
   // level 3: the line from p to q as corner points, bent at the midpoints coarse to fine
-  bend(T, N, px, pz, qx, qz, A, B, dep, out) {
+  bend(T, N, px, pz, qx, qz, A, B, dep, out, tn) {
     const L = Math.hypot(qx - px, qz - pz); if (L < 300 || dep > 4) return;
     const mx = (px + qx) / 2, mz = (pz + qz) / 2, nx = -(qz - pz) / L, nz = (qx - px) / L, F = dep ? [0, .1, -.1, .2, -.2] : [0, .13, -.13, .26, -.26];
     let bx = mx, bz = mz, bc = 1e18;
-    for (const f of F) { const x = mx + nx * f * L, z = mz + nz * f * L, c = (this.cost(T, N, px, pz, x, z, A, B) + this.cost(T, N, x, z, qx, qz, A, B)) * (1 + Math.abs(f) * .25); if (c < bc) { bc = c; bx = x; bz = z; } }
-    this.bend(T, N, px, pz, bx, bz, A, B, dep + 1, out); out.push(bx, bz); this.bend(T, N, bx, bz, qx, qz, A, B, dep + 1, out);
+    for (const f of F) { const x = mx + nx * f * L, z = mz + nz * f * L, c = (this.cost(T, N, px, pz, x, z, A, B, tn) + this.cost(T, N, x, z, qx, qz, A, B, tn)) * (1 + Math.abs(f) * .25); if (c < bc) { bc = c; bx = x; bz = z; } }
+    this.bend(T, N, px, pz, bx, bz, A, B, dep + 1, out, tn); out.push(bx, bz); this.bend(T, N, bx, bz, qx, qz, A, B, dep + 1, out, tn);
   },
   // corner points → a rounded line with a point every RD_STEP cells
   smooth(V) {
@@ -113,9 +117,9 @@ const Roads = {
   // the line of an edge (no heights yet): centre to centre, then cut where it enters the two settlements
   edge(T, N, e) {
     if (e.r) return e.r;
-    const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V); V.push(b.x, b.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+    const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
     const W = this.clip(this.clip(this.smooth(V), a, 0), b, 1);
-    const r = e.r = this.mk(e.key, e.cls, W, a, b); N.roads.set(e.key, r); return r;
+    const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; N.roads.set(e.key, r); return r;
   },
   // cut the part of the line inside the settlement s (end 0: the start, 1: the end)
   clip(V, s, end) {

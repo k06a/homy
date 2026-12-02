@@ -64,6 +64,8 @@ export const WORLDS = [
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 7, gl: 6, gw: 26 },
   // build 327: GENV gw 27 (roads between settlements built for the grown cars: 35_roads.js RDW_GW)
   { seed: 20261139, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 7, gl: 6, gw: 27 },
+  // build 332: GENV gw 28 (every lane of a village street at least 14 cells: 34_settle.js VLN_GW)
+  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 7, gl: 6, gw: 28 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);

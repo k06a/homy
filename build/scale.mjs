@@ -44,7 +44,7 @@ export const SCALE = [
   // ---- town streets (worlds of the current GENV.gw) ----
   C('street.lane.main', 'lane of a two-way avenue or main street', 3.8, 4.4, '3.5 × 1.15 (1.8 car widths)', 'streets'),
   C('street.lane.side', 'lane of a side street or a one-way lane', 2.8, 4.4, '2.75 × 1.15', 'streets'),
-  C('street.lane.village', 'lane of a village street', 2.8, 4.0, '2.5-3.0 × 1.15', 'streets, villages', 1),
+  C('street.lane.village', 'lane of a village street', 2.8, 4.0, '2.5-3.0 × 1.15', 'streets, villages'),
   C('street.parking', 'parking strip along the kerb', 2.4, 3.0, '2.0-2.5', 'streets'),
   C('street.walk', 'sidewalk (where there is one)', 1.2, 4.0, '1.5-3 (two people pass: 1.2)', 'streets'),
   C('street.walk.main', 'sidewalk of an avenue or a main street', 2.0, 4.0, '2.5-4', 'streets'),
@@ -61,8 +61,8 @@ export const SCALE = [
   C('span.level', 'height between the two levels of an interchange', 4.8, 6.5, '4.5-5.0 clear + deck', 'bridges and interchanges'),
   C('span.rail', 'parapet or railing height of a bridge', 1.0, 1.4, '1.0-1.1', 'bridges and interchanges', 1),
   C('span.foot', 'footbridge or pedestrian deck width', 2.2, 4, '2-3 × 1.15', 'bridges and interchanges', 1),
-  C('tunnel.h', 'road tunnel clear height', 4.6, 6.5, '4.5-5', 'tunnels', 1),
-  C('tunnel.walk', 'walkway beside the lanes in a tunnel (each side)', 0.8, 1.4, '0.75-1.0', 'tunnels', 1),
+  C('tunnel.h', 'road tunnel clear height', 4.6, 6.5, '4.5-5', 'tunnels'),
+  C('tunnel.walk', 'walkway beside the lanes in a tunnel (each side)', 0.8, 1.4, '0.75-1.0', 'tunnels'),
   C('underpass.h', 'pedestrian underpass clear height', 2.5, 3.2, '2.5-3', 'tunnels', 1),
   // ---- buildings ----
   C('house.storey', 'house storey, floor to floor', 3.0, 3.6, '2.8-3.2', 'houses'),

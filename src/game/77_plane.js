@@ -261,10 +261,10 @@ const Plane = {
 // 'flight': the player sits in a plane of the timetable (a, b — the region of the airport that owns the route, k — its direction, i — which
 // of its two planes, s — the seat; ta, tb — the region of the destination). 'plane': the player's own plane where it was left.
 Ent.reg('flight', { v: 1,
-  save() { const F = Plane.fl, u = Walk.ride; if (!F || !u || u.car !== F.c) return []; const R = F.c.R; return [{ a: R.A.rx, b: R.A.rz, k: R.k, i: F.c.i, s: Walk.seat, to: F.to ? 1 : 0, ta: F.to ? F.to.rx : 0, tb: F.to ? F.to.rz : 0 }]; },
+  save() { const F = Plane.fl, u = Walk.ride; if (!F || Net.pk || !u || u.car !== F.c) return []; const R = F.c.R; return [{ a: R.A.rx, b: R.A.rz, k: R.k, i: F.c.i, s: Walk.seat, to: F.to ? 1 : 0, ta: F.to ? F.to.rx : 0, tb: F.to ? F.to.rz : 0 }]; },
   load(rows) { Plane.pend = rows[0] || null; },
 });
 Ent.reg('plane', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
-  save() { const c = Plane.own; if (!c || Town.cars.indexOf(c) < 0) return []; return [{ x: c.x, y: c.air ? Drive.floor(c.x, c.z, c.y) : c.y, z: c.z, yaw: _ang(c.yaw), you: Walk.ride && Walk.ride.car === c && !c.air ? 1 : 0 }]; },
+  save() { const c = Plane.own; if (!c || Town.cars.indexOf(c) < 0 || Net.pk && Walk.ride && Walk.ride.car === c) return []; return [{ x: c.x, y: c.air ? Drive.floor(c.x, c.z, c.y) : c.y, z: c.z, yaw: _ang(c.yaw), you: Walk.ride && Walk.ride.car === c && !c.air ? 1 : 0 }]; },
   load(rows) { Plane.ownRow = rows[0] || null; },
 });
