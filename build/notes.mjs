@@ -2,7 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  424: {
+  425: {
+    ru: ['🪟 Окна всех машин, автобусов и поездов теперь прозрачные: стекло моделей рисуется чистым, почти невидимым, с редким бликом, а не тонированным в полоску, как окно дома. У пожарной машины, автокрана, самосвала и снегоуборочного грузовика стекло лежало поверх сплошной стены кабины, и окно было картинкой: теперь оно сквозное. Новый тест windows.test проверяет так каждую машину с пассажирами',
+      '🚆 Поезд в размер настоящего магистрального вагона рядом с игроком: вагон 4,3 м над рельсом (был 3,9) и 22 м длиной (был 20), салон высотой 3 м, окна выше и больше, двери 2,6 м. В вагоне 11 рядов, 88 мест; тепловоз вырос так же. Шкала размеров (scale.test) теперь не пустит вагон ниже 4,1 м'],
+    en: ['🪟 The windows of every car, bus and train are clear now: the glass of a model is drawn clean, nearly invisible, with a rare glint, not tinted and streaked like the pane of a house. On the fire engine, the truck crane, the dump truck and the snow plough truck the glass lay over a solid cab wall, so the window was a picture: now it goes through. A new test, windows.test, checks this for every vehicle that carries people',
+      '🚆 The train is the size of a real mainline coach beside the player: a coach is 4.3 m over the rail (was 3.9) and 22 m long (was 20), the saloon 3 m high, the windows higher and bigger, the doors 2.6 m. A coach has 11 rows, 88 seats; the loco grew the same way. The scale check (scale.test) no longer lets a coach be lower than 4.1 m'],
+  },  424: {
     ru: ['🌙 Ночная дорога без ступеньки: дальний уровень земли (кубы 40 и 80 см) стоял на клетку выше точных вокселей. Там, где точная земля ещё не достроилась, поперёк дороги шла ступенька, фары высвечивали её яркой полосой, а дорога за ней освещалась только вскользь. Теперь дальние кубы стоят ровно на высоте настоящей земли, а 80-сантиметровые никогда не выше её.'],
     en: ['🌙 No more step across the road at night: the far level of the land (40 and 80 cm cubes) stood one cell above the exact voxels. Where the exact land was not built yet, a step crossed the road, the head lights lit it as a bright line and the road beyond only at a graze. Now the far cubes stand at the height of the real ground, and the 80 cm ones are never above it.'],
   },
