@@ -5,7 +5,10 @@ const _qo = new QuadBuf(), _qt = new QuadBuf();
 // through, so they part around walkers and lie down under tyres (79_grass.js). Every petal and glowing plant, and leaves of the colours the
 // land gives its small plants (32_land.js: B, ffx; 33_species.js: tuss, fern). Only a plant standing on the ground counts (Land.rooted):
 // a flower on a bush stays as solid as the bush
-const PLANT_BLK = new Set(['#3f8f3a', '#57a03e', '#8a6a3a', '#a8a04a', '#86a84e', '#e2c35a', '#f0d77a', '#9dbb50', '#c9cf6a', '#6f8a5a', '#6fae4a', '#8fc75a', '#b8a84a', '#a8963a', '#c9a83e', '#c9bb5a'].map(c => MAT.leaves + c));
+const PLANT_BLK = new Set(['#3f8f3a', '#57a03e', '#8a6a3a', '#a8a04a', '#86a84e', '#e2c35a', '#f0d77a', '#9dbb50', '#c9cf6a', '#6f8a5a', '#6fae4a', '#8fc75a', '#b8a84a', '#a8963a', '#c9a83e', '#c9bb5a', '#5f9a3a'].map(c => MAT.leaves + c).concat([MAT.plain + '#5a3d20']));   // (and the brown middle of a sunflower head, 32_land.js ffx)
+// small mushrooms (32_land.js: the stems and caps of B.dot, B.cap, B.cap3, B.gill): a vehicle knocks a small one down and it grows back
+// (79_grass.js, Grass.knock); 2 — a glowing plant, which may belong to one but never starts one
+const SHROOM_BLK = new Set(['#f6f1e6', '#d83a3a', '#a8683a', '#9a5ab8', '#e9dcc0'].map(c => MAT.plain + c));
 class World {
   constructor(sx, sy, sz) {
     this.sx = sx; this.sy = sy; this.sz = sz;
@@ -15,6 +18,7 @@ class World {
     this.transp = new Uint8Array(65536); // 1 — glass, 2 — water (not solid)
     this.soft = new Uint8Array(65536);   // 2 — leaves and petals (sway in the wind)
     this.plant = new Uint8Array(65536);  // 1 — a low plant (PLANT_BLK)
+    this.shroom = new Uint8Array(65536); // 1 — part of a small mushroom (SHROOM_BLK), 2 — a glowing plant
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
@@ -33,7 +37,7 @@ class World {
     if (!id) {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
-      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal || mat === MAT.biolum ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0; this.soft[id] = this.plant[id] ? 16 : mat === MAT.leaves ? 2 : 0; this.shroom[id] = SHROOM_BLK.has(k) ? 1 : mat === MAT.biolum ? 2 : 0;   // soft: 2 leaves, 16 a low plant (the wind byte of its vertices: 2..5 and 16..19, see quadsToVerts)
     }
     return id;
   }

@@ -5,7 +5,7 @@
 // cell (biome, forest, mountains, beach) picks the kind by weight; a thing that needs level ground or a clear glade only takes a place
 // that is level and clear, and none stands on a road, in a settlement, at an airport, by the home lot, on a field or under a giant tree.
 // The land draws them with the wild things (32_land.js, after the animal homes) and keeps their cells from plants (kp).
-const ODDS_GW = 33;
+const ODDS_GW = 40;
 const ODD = { G: 80, R: 18 };   // R: the farthest a thing reaches from its centre (the grid looks that far around a column)
 // kind → [emoji, name, how far it reaches]
 const ODD_KIND = {
@@ -104,7 +104,7 @@ const Odds = {
     else if (k === 'camp') { for (let i = 0; i < 3; i++) { const a = (i / 3 + H(10 + i) * .15) * TAU + H(6) * TAU; P.push([Math.cos(a) * 5.5, Math.sin(a) * 5.5, a + Math.PI / 2]); } }
     else if (k === 'spring') o.rr = 3.6 + v * 2;
     else if (k === 'wreck') { o.len = 12 + Math.floor(v * 4); o.wd = 4.5 + H(6) * 1.2; o.tilt = H(7) < .5 ? 1 : -1; }
-    else if (k === 'cairn') o.n = 5 + Math.floor(v * 4);
+    else if (k === 'cairn') o.n = 7 + Math.floor(v * 4);
   },
   // block ids of the odds (asked for lazily: the order of the palette is part of the saves)
   pal(L) {
@@ -138,7 +138,7 @@ const Odds = {
       }
       else if (k === 'cairn') {
         for (let i = 0; i < o.n; i++) {   // flat stones piled up, each a little smaller and a little off the one under it
-          const rr = i < 2 ? 2.6 - i * .4 : Math.max(.6, 2.1 - i * .3), ox = Math.round((hash2(i, 1, sd) - .5) * 1.2 * Math.min(i, 2) / 2), oz = Math.round((hash2(i, 2, sd) - .5) * 1.2 * Math.min(i, 2) / 2);
+          const rr = i < 2 ? 2.8 - i * .3 : Math.max(.7, 2.5 - i * .22), ox = Math.round((hash2(i, 1, sd) - .5) * 1.2 * Math.min(i, 2) / 2), oz = Math.round((hash2(i, 2, sd) - .5) * 1.2 * Math.min(i, 2) / 2);
           if (Math.hypot(dx - ox, dz - oz) < rr) { const Y = y0 + i; if (i === 0) fill(Math.min(g, y0), y0 + 1, P.cs[0]); else put(x, Y, z, P.cs[(i + (n < .5 ? 1 : 0)) % 3]); }
         }
         if (d < 3) keep(x, z, y0 + o.n + 1);
@@ -249,14 +249,14 @@ const Odds = {
     }
     return '';
   },
-  // the nearest thing of a kind (tests and screenshots: walks the grid in rings, not used by the game)
-  near(T, kind, x, z, R = 3000) {
+  // the nearest thing of a kind (and ok(o) if given) — tests and screenshots: walks the grid in rings, not used by the game
+  near(T, kind, x, z, R = 3000, ok = null) {
     const G = ODD.G, cx = Math.floor(x / G), cz = Math.floor(z / G), n = Math.ceil(R / G);
     let best = null, bd = 1e9;
     for (let ring = 0; ring <= n; ring++) {
       for (let gz = cz - ring; gz <= cz + ring; gz++) for (let gx = cx - ring; gx <= cx + ring; gx++) {
         if (Math.max(Math.abs(gx - cx), Math.abs(gz - cz)) !== ring) continue;
-        const o = this.cell(T, gx, gz); if (!o || (kind && o.kind !== kind)) continue; const dd = Math.hypot(o.x - x, o.z - z); if (dd < bd) { bd = dd; best = o; }
+        const o = this.cell(T, gx, gz); if (!o || (kind && o.kind !== kind) || (ok && !ok(o))) continue; const dd = Math.hypot(o.x - x, o.z - z); if (dd < bd) { bd = dd; best = o; }
       }
       if (best && bd < (ring - 1) * G) break;
     }

@@ -4,10 +4,10 @@ Every day ten new things fill the world (Anton's standing ask, 2026-12-02). Each
 and a screenshot of each item as an asset of the GitHub release of that build. Before picking a new batch, check this list,
 [ROADMAP.md](ROADMAP.md) and the recent release notes so that nothing repeats.
 
-## 2026-12-02 · build 354 · odds and ends of the land
+## 2026-12-02 · build 373 · odds and ends of the land
 
-One new level of the world generator: `src/game/33_odds.js` (GENV.gw 33), an 80-cell grid with at most one thing per cell, chosen by
-the habitat. Test: `tools/odds.test.mjs`. Screenshots: `tools/shots/354.mjs`.
+One new level of the world generator: `src/game/33_odds.js` (GENV.gw 40), an 80-cell grid with at most one thing per cell, chosen by
+the habitat. Test: `tools/odds.test.mjs`. Screenshots: `tools/shots/373.mjs`.
 
 1. 🍄 Fairy ring: mushrooms in a circle of darker grass (meadows, autumn, sakura and mushroom woods)
 2. 🐜 Anthill: a cone of needles in the forest

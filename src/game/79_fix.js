@@ -7,6 +7,8 @@
 // fact), so the work list of a site is the difference between the blocks there now and the generator's blocks. Only one thing cannot be
 // recomputed: which of the extra blocks lying around are debris (and not something the player built). Those cells are noted when the
 // debris lands (Crash.cmd → grow, the one place every crash, collapse and blast writes its landings) and kept with the site.
+// Trees are nature's business (Anton): the builders never grow a tree back. A fallen one is cleared whole (every block of it that lies
+// together) when it touches something built: a road, a lot, a house, a fence; one that fell in the forest stays where it fell.
 // A site lives by its own clock (age in seconds of play, like a fire): it waits a little after the last blow, then the truck leaves the
 // yard, arrives, the crew gets out and works through the list at a pace that fits its length, and the truck drives off. Far from the
 // player the same clock runs without bodies: the blocks come back at the same pace, nobody is drawn.
@@ -35,6 +37,11 @@ const Fix = {
     if (!T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return 1;
     T.at(x, z); return T.rd > 0 ? 1 : 0;
   },
+  // a tree's block (bark, leaves, petals, moss on the bark: Land.nat 2) and anything nature made (the ground, rocks, water, plants)
+  plant(id) { const w = Walk.w, m = w.pm[id]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum || !!(w.nat && w.nat[id] === 2); },
+  wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
+  // the ground of a road, of the home street or of a lot (the player's own one too): a tree lying on it is in the way
+  paved(T, x, z) { if (this.own(x, z) || !T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return true; T.at(x, z); return T.rd > 0; },
   // ---- the damage: rec = the changes (x, y, z, was, now) of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
   // a block put down (was = 0) by a crash is debris. A command keeps its site, so a collapse that comes a moment later joins it ----
   rec(cmd, from) {
@@ -42,22 +49,26 @@ const Fix = {
     const R0 = cmd.rec || cmd, T = w.T, t = [0, 0, 0, 0, 0], R = R0 instanceof Recs ? { length: R0.length, at: i => { t[0] = R0.x(i); t[1] = R0.y(i); t[2] = R0.z(i); t[3] = R0.was(i); t[4] = R0.to(i); return t; } } : { length: R0.length, at: i => R0[i] }; let s = cmd.rec ? this.cmds.get(cmd) : null;   // a command keeps its changes in typed arrays (Recs, 68_hist.js), the pickaxe gives plain rows
     if (s && (this.sites.indexOf(s) < 0 || s.ph >= 3)) s = null;   // (a site that is being finished takes nothing new)
     if (!s) {   // does anything here count?
-      const zc = new Map(), st = Math.max(1, Math.floor((R.length - from) / 64));
+      const zc = new Map(), st = Math.max(1, Math.floor((R.length - from) / 4096)); let lot = 0, cut = null;   // (every row of a tree: a crown may touch a road with a few leaves)
       for (let i = from; i < R.length && !s; i += st) {
-        const r = R.at(i); if (!r[3] === !r[4]) continue; const k = ckey(r[0] >> 4, r[2] >> 4); let q = zc.get(k); if (q == null) { q = this.zone(T, r[0], r[2]); zc.set(k, q); }
+        const r = R.at(i); if (!r[3] === !r[4]) continue;
+        if (this.own(r[0], r[2])) { if (!r[3] && this.plant(r[4])) lot = 1; continue; }   // a tree of the world fell onto the player's lot
+        if (r[3] && !cut && this.plant(r[3])) cut = [r[0], r[1], r[2]];
+        const k = ckey(r[0] >> 4, r[2] >> 4); let q = zc.get(k); if (q == null) { q = this.zone(T, r[0], r[2]); zc.set(k, q); }
         if (q) s = this.find(r[0], r[2]) || this.make(r[0], r[1], r[2]);
       }
+      if (!s && lot && cut) s = this.find(cut[0], cut[2]) || this.make(cut[0], cut[1], cut[2]);
       if (!s) return;
       if (cmd.rec) this.cmds.set(cmd, s);
     }
     let add = 0;
     for (let i = from; i < R.length; i++) {
-      const r = R.at(i), x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z)) continue;
+      const r = R.at(i), x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z) && (r[3] || !this.plant(r[4]))) continue;   // on the lot: only a fallen tree
       if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (z < s.z0) s.z0 = z; if (z > s.z1) s.z1 = z; if (y < s.y0) s.y0 = y; if (y > s.y1) s.y1 = y;
       if (!r[3]) s.rub.add(Crash.ck(x, y, z)); add++;
     }
     if (!add) return;
-    s.rs = null; if (s.ph === 0) s.a = 0; else s.dirty = 1;   // waiting: the clock starts again; on the way or at work: the list is made again
+    s.rs = null; s.dirty = 1; if (s.ph === 0) s.a = 0;   // the list is made again; waiting: the clock starts again
   },
   find(x, z) { const d = FIX.pad; for (const s of this.sites) if (x >= s.x0 - d && x <= s.x1 + d && z >= s.z0 - d && z <= s.z1 + d && s.ph < 3 && s.x1 - s.x0 < FIX.span && s.z1 - s.z0 < FIX.span) return s; return null; },
   make(x, y, z) {
@@ -122,7 +133,7 @@ const Fix = {
   },
   prep(s) {
     const w = Walk.w;
-    if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [] }; s.job = null; }
+    if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [], pl: [] }; s.job = null; }
     const P = s.P;
     while (P.i < P.cols.length) {
       const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
@@ -130,14 +141,38 @@ const Fix = {
       for (let cy = Math.max(0, s.y0 - 2) >> 4; cy <= Math.min(LNCY - 1, (s.y1 + 2) >> 4); cy++) {
         if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
         for (let y = Math.max(cy * 16, s.y0 - 2); y <= Math.min(cy * 16 + 15, s.y1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
-          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v || this.own(x, z)) continue;
-          if (v) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in)
-          else if (s.rub.has(Crash.ck(x, y, z))) P.out.push(x, y, z, u, 0);
+          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v && !(u && this.plant(u) && s.rub.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
+          if (v && !own && !this.plant(v)) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in; a tree is not grown back)
+          else if (u && s.rub.has(Crash.ck(x, y, z))) { if (this.plant(u)) P.pl.push(x, y, z, u); else if (!own) P.out.push(x, y, z, u, 0); }   // a fallen tree: below, as a whole
         }
       }
       return false;   // one column a frame
     }
-    this.split(s, Int32Array.from(P.out)); s.P = null; return true;   // typed: a crater holds a million cells for minutes
+    this.trees(P); this.split(s, Int32Array.from(P.out)); s.P = null; return true;   // typed: a crater holds a million cells for minutes
+  },
+  // the fallen trees among the debris: the blocks that lie together (two cells apart at most: a crown that broke on landing is still one
+  // tree) are one tree. It goes away whole when any of its blocks lies on a road or a lot or touches a block that is not nature's (a wall,
+  // a fence, a kerb, the rubble of a house); otherwise it stays where it fell
+  trees(P) {
+    const A = P.pl, n = A.length >> 2; if (!n) return;
+    const w = Walk.w, T = w.T, at = new Map(), seen = new Uint8Array(n), r = n < 50000 ? 2 : 1, q = [], pv = new Map(), gone = [], chips = [];
+    for (let i = 0; i < n; i++) at.set(Crash.ck(A[i * 4], A[i * 4 + 1], A[i * 4 + 2]), i);
+    const D6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    for (let i0 = 0; i0 < n; i0++) {
+      if (seen[i0]) continue; seen[i0] = 1; q.length = 0; q.push(i0); let hit = false;
+      for (let h = 0; h < q.length; h++) {
+        const i = q[h], x = A[i * 4], y = A[i * 4 + 1], z = A[i * 4 + 2];
+        if (!hit) {
+          const ck = x * 65536 + z; let g = pv.get(ck); if (g === undefined) { g = this.paved(T, x, z); pv.set(ck, g); } hit = g;
+          for (let d = 0; d < 6 && !hit; d++) { const X = x + D6[d][0], Y = y + D6[d][1], Z = z + D6[d][2], b = w.get(X, Y, Z); if (b && !this.wild(b) && !at.has(Crash.ck(X, Y, Z))) hit = true; }
+        }
+        for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const j = at.get(Crash.ck(x + dx, y + dy, z + dz)); if (j !== undefined && !seen[j]) { seen[j] = 1; q.push(j); } }
+      }
+      if (hit) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const i of q) { P.out.push(A[i * 4], A[i * 4 + 1], A[i * 4 + 2], A[i * 4 + 3], 0); for (let k = 0; k < 3; k++) { const v = A[i * 4 + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } } gone.push(b); }
+      else if (q.length <= 12) chips.push(q.slice());
+    }
+    // chips of the cut trunk fly a few cells off: near a tree that goes, they go with it
+    for (const c of chips) if (gone.some(b => c.some(i => { for (let k = 0; k < 3; k++) { const v = A[i * 4 + k]; if (v < b[k] - 8 || v > b[k + 3] + 8) return false; } return true; }))) for (const i of c) P.out.push(A[i * 4], A[i * 4 + 1], A[i * 4 + 2], A[i * 4 + 3], 0);
   },
   // the list among the builders. Every hole is matched with the nearest fallen block of the same kind (the bricks did not go anywhere: they
   // lie scattered around): that block goes back into it (J.src: hole → debris). Holes with no such block get a new one from the truck;
@@ -332,13 +367,18 @@ const Fix = {
     let prepped = false;
     for (let i = this.sites.length - 1; i >= 0; i--) {
       const S = this.sites[i]; S.a += dt;
-      if (S.ph === 0) { if (S.a >= FIX.wait) this.depart(S, p); continue; }
+      if (S.ph === 0) {   // the list is made before the truck sets out: nothing to do (a tree fell where it is in nobody's way), no truck
+        if (S.a < FIX.wait) continue;
+        if (S.P || S.dirty || !S.job) { if (!prepped) { prepped = true; this.prep(S); } continue; }
+        if (!S.job.n) { this.sites.splice(i, 1); continue; }
+        this.depart(S, p); S.sent = 0; continue;
+      }
       const a = Lock.A.get(S.lk), A = a && a.s;
       if (S.ph === 1 && (!a || a.gone || A && A.ph >= 3)) S.ph = 3;   // (a site being finished takes nothing new; a.s is null until the tick the truck sets out)
       if (S.ph === 1 && !prepped && (S.P || S.dirty || !S.job)) {   // one column of one site a frame
-        prepped = true;
-        if (this.prep(S)) { const J = S.job; Lock.ev(S.lk, 'job', { L: Array.from(J.L), src: Array.from(J.src), P: J.parts.map(q => q.q.slice()), n: J.n, r: J.n / J.dur / FIX.crew / LOCK.HZ }); }
+        prepped = true; if (this.prep(S)) S.sent = 0;
       }
+      if (S.ph === 1 && S.job && !S.sent) { S.sent = 1; const J = S.job; Lock.ev(S.lk, 'job', { L: Array.from(J.L), src: Array.from(J.src), P: J.parts.map(q => q.q.slice()), n: J.n, r: J.n / J.dur / FIX.crew / LOCK.HZ }); }
       if (S.ph === 3 && (S.tid || (S.tid = this.tidy(S))) && (!a || a.gone)) this.sites.splice(i, 1);
     }
     const U = this.units; U.length = 0;

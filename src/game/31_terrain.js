@@ -26,6 +26,10 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
 // ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
 const HOME_GW = 32;
+// since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
+// the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
+const LINK_GW = 33;
+const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -272,7 +276,12 @@ class Terr {
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // since HOME_GW the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
-  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false; const d = this.idist(x, ROAD.c); return d > -8 && d < this.iw + 72; }
+  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false;
+    // since BRG_GW over the whole width of the street, not only its middle: the island's shore is curved, and wherever flatAt leaves the
+    // street unlevel there must be deck, or a strip of bank with reeds is left between the deck and the asphalt (the deck covers only cells
+    // that are not level, Land.gen)
+    if (this.gw < BRG_GW) { const d = this.idist(x, ROAD.c); return d > -8 && d < this.iw + 72; }
+    const a = this.idist(x, ROAD.side0 - 1), b = this.idist(x, ROAD.c), c = this.idist(x, ROAD.side1 + 1); return Math.max(a, b, c) > -8 && Math.min(a, b, c) < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) {
     if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x), c = this.cs[x < this.lx / 2 ? 0 : 1];
@@ -577,7 +586,7 @@ class Terr {
       for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
       for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < 3 || i > n - 10)) pr[i] = p; }
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
-      this.link = { s, x, z0, z1, n, pr, w: 12, sg, hs };
+      this.link = { s, x, z0, z1, n, pr, w: this.gw >= LINK_GW ? 20 : 12, sg, hs };
     }
     this.q = q;
   }
@@ -589,7 +598,8 @@ class Terr {
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
-    if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
+    if (fl > 0) { h = fl > .999 && this.gw >= BRG_GW ? LG : h + (LG - h) * fl;   // since BRG_GW level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
+      if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
     else if (this.q <= 400 && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
       const w = wf;
