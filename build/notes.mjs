@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  331: {
+    ru: ['✈️ Самолёт стал настоящего размера: 30 м в длину и 28 м по размаху крыльев (раньше 12,5 м), как региональный лайнер. В салоне 82 места, по два и два у прохода шириной с человека, багажные полки, свет под потолком, кухня у входа и кабина пилотов',
+      '🚶 На посадке пассажир поднимается по трапу и идёт по проходу до своего ряда, а не появляется сразу в кресле',
+      '🛫 Аэропорты перестроены под новый самолёт: полоса 168 м, рулёжка, четыре стоянки через 32 м, терминал, вышка и ангар. Это коснулось всех миров с аэропортами: окрестности в старых сохранениях перестраиваются, свой участок не меняется',
+      '🧩 Движок научился большим моделям: всё, что больше 12,5 м, собирается из кусков, но движется, сталкивается и возит людей как одна машина'],
+    en: ['✈️ The airliner is now its real size: 30 m long and 28 m across the wings (it was 12.5 m), like a regional jet. The cabin seats 82, two and two by an aisle as wide as a person, with overhead bins, ceiling lights, a galley by the door and the cockpit',
+      '🚶 Boarding, the passenger climbs the stairs and walks down the aisle to the row instead of appearing in the seat',
+      '🛫 The airports are re-laid for the new plane: a 168 m runway, a taxiway, four stands 32 m apart, the terminal, the tower and the hangar. This applies to every world with airports: the surroundings in old saves are rebuilt, your own lot stays as it is',
+      '🧩 The engine handles big models now: anything over 12.5 m is built from chunks but moves, collides and carries people as one vehicle'],
+  },
   330: {
     ru: ['🚃 Поезда стали в настоящий масштаб: вагон 20 м длиной, 3,4 м шириной и 3,9 м высотой над рельсами (раньше 12 м и 3 м). В вагоне 80 мест по два и два у прохода шириной с человека и 12 стоячих в тамбурах',
       '🚆 Локомотив двухкабинный, тоже 20 м: кабины с фарами смотрят в обе стороны',

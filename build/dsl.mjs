@@ -90,7 +90,7 @@ export function finalize() {
     if (meta.tag && !TAGS[meta.tag]) throw new Error(`${id}: tag ${meta.tag}`);
     if (!meta.slots || !meta.slots.length || meta.slots.length > 16) throw new Error(`${id}: there must be 1..16 slots`);
     for (const s of meta.slots) { if (MAT[s[2]] == null) throw new Error(`${id}: material ${s[2]}`); if (!SLOT_EN[s[0]]) miss.push(`slot "${s[0]}" (${id})`); }
-    if (meta.size.some(n => n < 1 || n > 250)) throw new Error(`${id}: size`);
+    if (meta.size.some(n => n < 1 || n > 1000) || meta.size[1] > 250) throw new Error(`${id}: size (up to 1000 voxels along x and z, 250 high: the heights of a model are bytes)`);
     if (!ITEM_EN[id] && !meta.en) miss.push('item ' + id);
     const b = bakeItem(def); meta.en = b.meta.en; sizes(def);
     const head = Buffer.from(JSON.stringify(b.meta), 'utf8'), len = Buffer.alloc(4); len.writeUInt32LE(head.length);

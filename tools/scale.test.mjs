@@ -30,7 +30,7 @@ for (const c of ['car', 'car_mini', 'car_van', 'car_pickup']) M[c + '.len'] = rn
 M['bus.len'] = V(BUS.D); M['bus.w'] = V(BUS.W); M['bus.h'] = V(BUS.H);
 const size = id => { const d = itemDef(id); if (!d) throw new Error('no item ' + id); return d.meta.size; };
 M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M['tractor.len'] = V(size('tractor')[2]);
-{ const s = size('plane'), k = itemDef('plane').meta.vs || 1; M['plane.len'] = V(s[2]) * k; M['plane.span'] = V(s[0]) * k; }   // meta.vs: voxels of a big model are vs × 5 cm
+{ const s = size('plane'); M['plane.len'] = V(s[2]); M['plane.span'] = V(s[0]); }   // a big model (59_dsl.js): drawn in chunks, its voxels are 5 cm like any other's
 
 // the railway (79_train.js): a vehicle is two half models of 96_train.mjs back to back, so a coach is twice the model long
 { const { TRAIN } = await import('../build/items/96_train.mjs'), m = grab('35_track', /RL_RAIL = ([\d.]+), RL_PW = \[[\d, ]+\], RL_PH = ([\d.]+)/, 'RL_RAIL, RL_PH');
