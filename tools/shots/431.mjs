@@ -1,21 +1,28 @@
-// legs of riders (src/game/63_legs.js): knees, feet on the pedals and in the stirrups, cadence by the speed, the seat by the gait.
-// The world is frozen for each picture (FRZ: the vehicle's clock, the cranks and the stride stop where they are).
-import S from './369.mjs';
-const FRZ = `window.frz = on => { const W = G.Walk; if (!W._u) { W._u = W.update; W.update = function (dt) { if (window.FRZ) return; return W._u.call(W, dt); }; } window.FRZ = on; return 1; }; 1`;
-// ride(kind, thr, n): the player on kind, n frames with the throttle thr held (keeps pedalling / the gait), then frozen
-const RIDE = `window.ride = (kind, thr, n, seed) => { frz(0); car(kind, -60, -13.5, Math.PI / 2, seed || 5); HC.crew.length = 0; HC.out = null; const W = G.Walk; W.joy = [0, thr]; for (let i = 0; i < n; i++) W.update(1 / 60); return HC.v.toFixed(1) + ' ped ' + (HC.crank || 0).toFixed(2); };
-window.more = n => { const W = G.Walk; frz(0); W.joy = [0, W.joy[1]]; for (let i = 0; i < n; i++) W.update(1 / 60); frz(1); return (HC.crank || 0).toFixed(2); }; 1`.replace(/\n/g, ' ');
-const side = (yaw, pitch, zoom) => `(()=>{ cam(${yaw}, ${pitch}, ${zoom}); frz(0); G.Walk.update(1 / 60); frz(1); return 1 })()`;
+// Build 431: playing together a guest's crater floods on the owner's device too (77_flood.js Flood.remote / Flood.fu, 81_net.js):
+// the blocks of the guest's blast come in as one batch with the number of the guest's command, exactly as Net.blocksIn applies them
+// (under Net.mute, inside Flood.remote), and the owner's own engine lets the sea in; the guest's undo ('fu') takes this water back.
+import { game } from './lib.mjs';
+const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
+// beach(): a land cell by the sea; guest(n): the cells a charge of power n takes there, applied as a guest's 'b' batch (player 3,
+// command 77); flow(s): s game seconds; undo(): the guest's 'fu' and the blocks back; eye(): the camera high on the land side
+const LIB = `window.ytop = (x, z) => { const w = G.Walk.w; for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; };
+window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, px = Math.floor(p.x), pz = Math.floor(p.z);
+  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = ytop(x, z); if (!t[1] || water(t[1])) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = ytop(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
+window.guest = n => { const W = G.Walk, w = W.w, [x, y, z] = B; window.R = G.BOOM.R(n); window.C = G.Boom.scan(w, { x, y, z }, R, Math.ceil(R * 1.1), (x * 73 + z * 31 + y * 7) | 0);
+  G.Flood.remote(3, 77, () => { G.Net.mute++; try { w.clear(C); } finally { G.Net.mute--; } }); return C.length / 4; };
+window.flow = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.busy() ? 'pouring' : 'still'; };
+window.undo = () => { const w = G.Walk.w; G.Flood.fu(3, 77, 1); G.Flood.remote(3, -1, () => { G.Net.mute++; try { for (let i = C.length - 4; i >= 0; i -= 4) w.set(C[i], C[i + 1], C[i + 2], C[i + 3]); } finally { G.Net.mute--; } }); return G.Flood.busy() ? 'pouring' : 'still'; };
+window.eye = (back, up, side) => { const W = G.Walk, p = W.p, [x, y, z, dx, dz] = B, ex = x - dx * back + dz * side, ez = z - dz * back - dx * side; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
+  Object.assign(p, { x: ex, y: y + up, z: ez, vy: 0, yaw: Math.atan2(x - ex, z - ez), pitch: -Math.atan2(up + R * .3, Math.hypot(x - ex, z - ez)) }); return 1; }; 1`.replace(/\n/g, ' ');
+const Q = '(()=>{ G.Quality.lock = 7; G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; return 1 })()';
 export default {
-  start: [...S.start, FRZ, RIDE],
-  shots: [
-    { name: 'legs-bike-pedals-1', title: 'A cyclist pedals: the feet on the pedals, the knees bend and straighten as the cranks go round', steps: ['ride("bike", -.7, 150)', side('Math.PI', '-.12', '1'), 'wait:7000'] },
-    { name: 'legs-bike-pedals-2', title: 'A quarter of a turn of the cranks later', steps: ['more(13)', 'wait:6000'] },
-    { name: 'legs-bike-pedals-3', title: 'Half a turn later: the other leg pushes down', steps: ['more(13)', 'wait:6000'] },
-    { name: 'legs-horse-trot', title: 'A rising trot: the rider rises out of the saddle once a stride, the feet stay in the stirrups', steps: ['ride("rider", -.55, 200, 21)', side('Math.PI', '-.15', '1.3'), 'wait:7000'] },
-    { name: 'legs-horse-gallop', title: 'A gallop: the rider stands in the stirrups and leans forward (the two-point seat)', steps: ['ride("rider", -1, 260, 21)', side('Math.PI', '-.15', '1.3'), 'wait:7000'] },
-    { name: 'legs-riders-row', title: 'Riders of the street at rest: on a horse the feet in the stirrups, on a camel against its saddle cloth, on a bicycle on the pedals', steps: ['frz(0)', 'row(["rider", "camel", "bike"], -40, -13.5, 14, Math.PI / 2, 900, "#c9a273")', 'look(-26, GY + 4, 3, Math.PI, -.15)', 'wait:9000'] },
-    { name: 'legs-motor-row', title: 'A motorcycle, a moped and a quad bike: the feet on the pegs and the floor boards, a passenger behind', steps: ['frz(0)', 'row(["moto", "moped", "quad"], -40, -13.5, 12, Math.PI / 2, 520)', 'look(-28, GY + 5, 3, Math.PI, -.2)', 'wait:9000'] },
-    { name: 'legs-dragon', title: 'A dragon rider kneels up on its back, the knees bent, the feet against its flanks', steps: ['frz(0)', 'drake(-40, -13.5, Math.PI / 2)', 'cam(Math.PI + .3, -.2, 1)', 'go(1, 0, 0)', 'wait:7000'] },
+  scenes: [
+    { id: 'guest', start: [...game(SEA, 3), LIB, Q, 'wait:8000', '(()=>String(beach()))()'],
+      shots: [
+        { name: 'guest-crater-in', title: '🤝 The owner\'s screen: the blocks of a guest\'s blast have just come over the net (only the blocks, no water). Before build 426 this crater stayed dry here for good', steps: ['guest(10)', 'flow(.3)', 'eye(R * .55, R * 1.1, R * .75)', 'wait:25000'] },
+        { name: 'guest-crater-full', title: 'Three seconds later: the owner\'s own engine has let the sea in, the same water as on the guest\'s device', steps: ['flow(3)', 'wait:25000'] },
+        { name: 'guest-undo', title: 'The guest undoes the blast: one small message, and the owner\'s device takes its own water back before the blocks return', steps: ['undo()', 'flow(.5)', 'wait:25000'] },
+      ] },
   ],
 };
