@@ -709,6 +709,12 @@ Design and migration: `docs/WORLDGEN.md`.
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
   heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **Every name the code uses is declared, checked over the whole source and not where it happens to run.** Two PRs that are each
+  right can land as a game that is wrong: the version floor dropped the constant `STR` (always true since), the estates, written before,
+  still read it in a new place; git merged them cleanly, the bundle built, and every town with an estate threw while it was planned
+  (build 481: its far tiles and columns never came). A name that is missing fails only when its line runs, so the test reads the whole
+  game as the build puts it together and fails on any free name that is not a global of the browser or the language. Test:
+  `tools/undef.test.mjs` (it found `STR`; the merge queue runs it on the combined state).
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.

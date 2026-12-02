@@ -448,10 +448,10 @@ const Settle = {
     // kampongs, each laid out at once behind its own gate on the land Weave.grow kept for it (WV.est), before any lot of the town; their lanes are streets of the town (lane level, `lw`: the
     // full width of one, or of an alley without sidewalks)
     if (VD && typeof Estate !== 'undefined' && Estate.on(L)) {
-      const lp = al => STR ? cp(Object.assign({}, SP[2], al ? { sw: 0 } : {})) : null;
+      const lp = al => cp(Object.assign({}, SP[2], al ? { sw: 0 } : {}));
       Estate.place(P, s, { A, st, wv: VD, resat, sf: SF,
         lane: (ax, az, bx, bz, al) => road(ax, az, bx, bz, RW[2], al ? 0 : SW ? Math.max(0, SW - 1) : 0, ROAD, lp(al)),   // (asphalt, in a village too: the developer paves them)
-        lw: al => 2 * ((STR ? SP[2].w : RW[2]) + (al || !SW ? 0 : STR ? SP[2].sw : Math.max(0, SW - 1))) + 3,
+        lw: al => 2 * (SP[2].w + (al || !SW ? 0 : SP[2].sw)) + 3,
         clear: (x0, z0, x1, z1) => {   // the streets on the land of an estate are taken up: their asphalt, lamps, benches, trees and pieces
           for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const q = z * S + x; m[q] = 0; if (own) own[q] = 0; }
           const In = (x, z) => x >= x0 - 1 && x <= x1 + 1 && z >= z0 - 1 && z <= z1 + 1;
