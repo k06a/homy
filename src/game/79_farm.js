@@ -15,6 +15,8 @@
 //   sets it every frame, a worker gets it with the job); Farm.update watches the loaded columns of fields and has the ones whose look
 //   changed made again (Land.regen, at most one a frame), and places the machines (Fauna members of their own, like the night life).
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
+// the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
+const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
 const FARM_GW = 41;
 const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
@@ -219,7 +221,7 @@ const Farm = {
         for (let op = 0; op < 4; op++) {
           const m = this.machine(bx * 4, bz * 3, op, T); if (!m || Math.hypot(m.x - p.x, m.z - p.z) > R) continue;
           if (!Fauna.loaded(m.x, m.z)) continue;
-          const c = this.keep('farm:' + bx + ':' + bz + ':' + op, op === 0 ? 'combine' : 'tractor'); if (!c) continue;
+          const c = this.keep('farm:' + bx + ':' + bz + ':' + op, FARM_MACH[op]); if (!c) continue; c.inst.tu = 0;   // the plough or the mower lowered: at work (79_till.js)
           const y = Fauna.drop(m.x, (c.new ? this.w.T.at(m.x, m.z) : c.y) + 8, m.z); if (y == null) continue;
           Night.place(c, m.x, y, m.z, dt, true); c.at += dt; this.n++;
         }

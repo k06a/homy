@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  405: {
+    ru: ['🚜 На полях работают настоящие рабочие тракторы: пашет трактор с опущенным плугом, луга на сено косит трактор с боковой косилкой, а сеет обычный трактор'],
+    en: ['🚜 Real work tractors on the fields: a tractor with its plough lowered does the ploughing, a tractor with a side mower mows the hay meadows, and an ordinary tractor sows'],
+  },
   404: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
