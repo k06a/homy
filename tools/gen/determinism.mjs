@@ -27,6 +27,11 @@ function take(W, spec, rev, light) {
   return new Map(out);
 }
 export async function run(R, W) {
+  // a day's plan reads no live clock: 7:00 of day D is D's own (Train.c7), not the clock minus the time of day. It was a hidden input: the
+  // residents' hours asked backwards, with Life.T set and Walk.dayT not, gave one resident of seed 3216481613 another day (no train trip)
+  { const G = W.G, Tr = G.Train, Lf = W.Life, Wk = W.Walk, t0 = Lf.T, d0 = Wk.dayT, v = [];
+    for (const [T, d] of [[55, 0], [68.5, 0], [55, 700], [31.25, 1300]]) { Lf.T = T; Wk.dayT = d; v.push(Tr.c7(2)); }
+    Lf.T = t0; Wk.dayT = d0; R.ok(v.every(x => x === v[0]), () => `Train.c7(2) depends on the live clock: ${v.join(', ')}`); }
   const list = seeds(many(3), 21).map((seed, i) => ({ seed, site: SITES[i % SITES.length], relief: i % 2 ? ['volcano', 'canyon'] : [] }));
   const B = await game();
   for (const [i, spec] of list.entries()) {

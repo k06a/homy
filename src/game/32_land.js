@@ -48,7 +48,7 @@ const LodPool = {
       // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
       const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
-      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); this.fail(); }; this.ws.push(w); }
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); Guard.fail('worker:far tiles', new Error((e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : ''))); this.fail(); }; this.ws.push(w); }
       this.ok = true;
     } catch (e) { Log.add('worker', 'far tiles: ' + Log.str(e)); this.fail(); }
   },
@@ -105,7 +105,7 @@ const LodPool = {
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
-    if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
+    if (m.err) { console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) })); this.fail(); return; }
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); J.L.genFeed(); } return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone

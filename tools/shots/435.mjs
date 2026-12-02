@@ -1,4 +1,4 @@
-// v433: road ramps instead of staircases (10_shape.js, gw 57): the top cell of a road that climbs is a shaped block whose corners follow
+// v435: road ramps instead of staircases (10_shape.js, gw 58): the top cell of a road that climbs is a shaped block whose corners follow
 // the height of the road in quarters of a cell. The link road from the home street of seed 20261139 climbs 44 cells to the town along
 // x = -643 (lanes x -652..-634, from z -45 to -455).
 import { game, TOWN, LOAD } from './lib.mjs';

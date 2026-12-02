@@ -123,6 +123,8 @@ export const WORLDS = [
   // build 430: GENV gw 56 (interchanges planned by nodes, roads into a city along a radius, forks of parallel roads: 35_span.js Xplan, 35_roads.js)
   { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
+  // build 431: GENV gw 57 (town sites and road lines read the land without the lava flows: 31_terrain.js SITE_GW, Terr.natC; tools/cone.test.mjs)
+  { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

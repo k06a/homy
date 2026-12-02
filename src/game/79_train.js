@@ -243,7 +243,9 @@ const Train = {
   // there and is away until the return: Train gives the same people their bodies on the platform, in the seats and at the doors (Train.wait,
   // Train.arrive). All of it from the seed, the day and the timetable, so every device sees the same people on the same trains.
   // the world clock (Wx.clock) at hour h of day D of Folk, and the hour of clock S on day D
-  c7(D) { const C = Wx.clock() - (Walk.dayT || 0); return C + (D - Math.round((C / 60 - 7) / 24)) * CYC_S; },
+  // the world clock (Wx.clock: 60 per hour of Life.T) at 7:00 of day D: a function of D alone. It was the live clock minus the time of day,
+  // the same while Life.T and Walk.dayT agree, but a hidden input of a resident's day all the same (tools/gen.test.mjs determinism)
+  c7(D) { return (D * 24 + 7) * 60; },
   clk(D, h) { return this.c7(D) + (h >= 7 && h < 21 ? (h - 7) / 14 * DAY_S : DAY_S + ((h - 21 + 24) % 24) / 10 * NIGHT_S); },
   hr(D, S) { return Life.hourOf(clamp(S - this.c7(D), 0, CYC_S - .01)); },
   // the station of town s and the gate of its streets towards the hall (cached on its plan P), or null
