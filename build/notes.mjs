@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  435: {
+    ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
+      '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
+      '🚶 Пешком тоже ровно: ноги стоят на самом склоне, камера больше не дёргается на каждой ступеньке. Прохожие, животные, скейты и такси ходят и ездят по тому же склону',
+      '❄️ На заснеженных дорогах снег пока лежит целыми кубами, как раньше, и настилы мостов тоже пока из целых кубов: рампы там будут следующим шагом',
+      '🆕 В новых мирах. Ровные улицы и площади городов остаются как были',
+      '🧪 Новые тесты shape.test (формы и их грани) и ramp.test (пешеход и машина на рампе против старой лестницы, дорога к городу без ступенек)'],
+    en: ['🛣️ Roads that climb are no longer staircases: the top cube of a road is now a sloped wedge or a half cube whose corners follow the height of the road in 5 cm steps. A climb looks like one even slope of small facets, still made of voxels',
+      '🚗 Wheels roll up the slope instead of bumping from step to step: on the test climb the vertical jolts are 4 times smaller, and the car tilts evenly with the road',
+      '🚶 On foot it is smooth too: the feet stand on the slope itself and the camera no longer jerks at every step. Passers-by, animals, skateboards and taxis walk and drive on the same slope',
+      '❄️ On snowy roads the snow still lies in whole cubes, as before, and bridge decks are still whole cubes for now: ramps there are the next step',
+      '🆕 In new worlds. Level streets and town squares stay as they were',
+      '🧪 New tests: shape.test (the shapes and their faces) and ramp.test (a walker and a car on a ramp against the old staircase, the road to town with no steps)'],
+  },
   434: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
       '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
