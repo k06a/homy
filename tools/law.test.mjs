@@ -1,10 +1,11 @@
 // The police (src/game/79_law.js) in the built game: node tools/law.test.mjs
 // 1. the player's own house and lot are theirs: the pickaxe all over the lot and full-power dynamite at its corners and fences call nobody;
-// 2. a hole in the neighbours' house does; 3. the patrol cars set out from the police station and drive the roads (never appear next to the
+// 2. a pickaxe hole in the neighbours' house calls nobody either, their wall broken by the player's car does, a tree, a pole or a fence knocked
+// down by the car does not (Anton: only a house wall broken by a car or a blast, or a tree set on fire); 3. the patrol cars set out from the police station and drive the roads (never appear next to the
 // player); 4. an officer has to hold on to the player for two seconds before the arrest; 5. a player who drives off is followed by the cars
 // and caught once they stop; 6. a swimmer gets a police boat that comes over the water from far away and takes them; 7. a player on a dragon
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
-// or saw the player alone near the blast. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
+// or saw the player alone near the blast; 9. so does a car blown up (not the player's own). 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -49,17 +50,39 @@ try {
   // 2. the neighbours' house
   let b;
   {
+    // a wall of the house itself (from z 32 on; posts of a porch in front of it are not walls)
     b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
-      for (let x = -30; x > -170; x--) for (let z = 4; z < 60; z++) { const g = Math.floor(T.at(x, z)); let wall = true; for (let y = g + 1; y < g + 4 && wall; y++) if (!ok(x, y, z)) wall = false; if (wall) return [x, z]; } return null })()`);
+      for (let x = -30; x > -170; x--) for (let z = 31; z < 60; z++) { const g = Math.floor(T.at(x, z)); let wall = true; for (let y = g + 1; y < g + 4 && wall; y++) if (!ok(x, y, z)) wall = false; if (wall) return [x, z]; } return null })()`);
     assert(b, 'a neighbours\' house');
-    await ev(`(() => { G.Law.reset(G.Walk.w); return dig(${b[0]}, ${b[1]}) })()`);
-    assert.equal(await ev('run(12, () => G.Law.st)'), 1, 'a hole in the neighbours\' house brings the police');
-    console.log('neighbours\' house at ' + b + ': the police are called');
+    // Anton: a pickaxe calls nobody; a wall broken by the player's car (Crash → harm 'crash') does
+    await ev(`(() => { G.Law.reset(G.Walk.w); window.H0 = G.Hist.at; return dig(${b[0]}, ${b[1]}) })()`);
+    assert.equal(await ev('run(12)') + await ev('called()'), 0, 'a pickaxe hole in the neighbours\' house calls nobody');
+    await ev('(() => { while (G.Hist.at > H0) G.Build.undoLast(); return 1 })()');
+    // a tree, a pole, a fence, a lamp knocked down by the car: built by the world, but not a house, so nobody's business
+    const np = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, out = []; L.reset(w);
+      const ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
+      for (let x = -10; x > -400 && out.length < 6; x -= 1) for (let z = 1; z < 120 && out.length < 6; z += 1) { if (L.house(x, z)) continue; const g = Math.floor(T.at(x, z)), c = [];
+        for (let y = g + 1; y < g + 4; y++) if (ok(x, y, z)) c.push(x, y, z, w.get(x, y, z)); if (c.length < 8) continue; out.push([x, z, w.pm[c[3]], L.harm(c, 4, 'crash')]); x -= 6; }
+      return out })()`);
+    assert(np.length, 'something built that is not a house: ' + JSON.stringify(np));
+    assert(np.every(o => !o[3]), 'a car knocking down what is not a house calls nobody: ' + JSON.stringify(np));
+    assert.equal(await ev('run(10)') + await ev('called()'), 0, 'no police for knocking down trees and poles');
+    // a town: its buildings are houses, its trees and lamps are not
+    const tw = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, p = G.Walk.p; let s = null; for (let r = 0; r < 4000 && !s; r += 200) for (let a = 0; a < 6.28 && !s; a += .3) { const q = G.Settle.at(T, p.x + r * Math.cos(a), p.z + r * Math.sin(a)); if (q && q.R > 60 && G.Settle.plan(w, q).bld.length > 5) s = q; }
+      if (!s) return null; const P = G.Settle.plan(w, s), bl = P.bld, tr = P.trees.filter(t => Math.hypot(t.x - s.x, t.z - s.z) < s.R - 4);
+      return { b: bl.length, bh: bl.filter(b => { const v = b.vols[0]; return L.house(v.x0, (v.z0 + v.z1) >> 1) && L.house((v.x0 + v.x1) >> 1, v.z1); }).length, t: tr.length, th: tr.filter(t => L.house(t.x, t.z)).length } })()`);
+    assert(tw && tw.b > 5 && tw.bh === tw.b, 'every wall of a town building is a house: ' + JSON.stringify(tw));
+    assert(!tw.t || tw.th <= tw.t * .1, 'town trees are not houses: ' + JSON.stringify(tw));
+    const cr = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, x = ${b[0]}, z = ${b[1]}, g = Math.floor(T.at(x, z)), c = []; L.reset(w);
+      for (let y = g + 1; y < g + 4; y++) c.push(x, y, z, w.get(x, y, z)); return [L.house(x, z), L.harm(c, 4, 'crash')] })()`);
+    assert.deepEqual(cr, [true, true], 'the wall is a house and a car through it is an offence');
+    assert.equal(await ev('run(12, () => G.Law.st)'), 1, 'a car through the neighbours\' house brings the police');
+    console.log(`neighbours' house at ${b}: a pickaxe calls nobody, a car through the wall calls the police; ${np.length} trees/poles/fences knocked down: nobody; town ${JSON.stringify(tw)}`);
   }
   // 3. the cars come from the station along the roads
   {
     const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0;
-      for (let i = 0; i < 150 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; if (c && c.lg && c.lg.l) far = Math.max(far, c.lg.l.pts.length); }
+      for (let i = 0; i < 240 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; if (c && c.lg && c.lg.l) far = Math.max(far, c.lg.l.pts.length); }
       const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done } })()`);
     assert(r.S && r.first, 'a station and a car: ' + JSON.stringify(r));
     assert(r.dS < 60, 'the car sets out from the station: ' + JSON.stringify(r)); assert(r.d0 > 300, 'not next to the player');
@@ -108,8 +131,9 @@ try {
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
       let chase = 0, best = 1e9; for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { G.Drive.tank = 1, W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
       G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
-    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile)
-    for (let k = 0; k < 75 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
+    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile); up to
+    // 400 s of the world: since the continents (gw 48) the station may be 3000 cells away by road
+    for (let k = 0; k < 200 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
     Object.assign(r, await ev(`(() => { const L = G.Law; return { m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
     assert(r.far > 300, 'the player drove off: ' + JSON.stringify(r)); assert(r.chase, 'a car follows them'); assert.equal(r.st, 2, 'caught after they stop: ' + JSON.stringify(r));
     console.log(`drove ${r.far} cells away: followed and caught (a car came within ${r.best})`);
@@ -148,6 +172,26 @@ try {
     assert(r.aloneSeen, 'seen alone near the blast: police ' + JSON.stringify(r)); assert.equal(r.notAlone, 0, 'somebody else near the blast: no police ' + JSON.stringify(r));
     assert.equal(r.farUnseen, 0, 'far from the blast and nobody saw the charge: no police ' + JSON.stringify(r));
     console.log('dynamite: police only when the charge was seen being set or the player was seen alone near the blast');
+  }
+  // 9. a car blown up (Anton: destroying a car is a crime when somebody sees it): a witness by the player setting the charge phones; nobody
+  // around: nothing; the player's own car is theirs to blow up
+  {
+    const r = await ev(`(() => { const W = G.Walk, w = W.w, L = G.Law, p = W.p, f0 = L.folks, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } W.keys = {};
+      const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z);
+      const one = (k, wit0, mine) => { L.reset(w); G.Evt.reset(); let wit = wit0; L.folks = (a, b, r) => wit.filter(c => Math.hypot(c.x - a, c.z - b) < r);
+        const TC = G.Town.cars, away = TC.filter(o => Math.hypot(o.x - x, o.z - z) < 80); for (const o of away) TC.splice(TC.indexOf(o), 1);   // passing traffic stays out of it
+        const h0 = G.Hist.at, c = mine ? G.Drive.own('car', null, x, y, z, Math.PI / 2, 0) : G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
+        p.fly = false; p.x = x + 14; p.z = z; p.y = gy(x + 14, z); run(.5); const bx = Math.floor(x) + 3, by = gy(bx, Math.floor(z)) - 1;
+        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: Math.floor(z), nx: 0, ny: 1, nz: 0, id: w.get(bx, by, Math.floor(z)) }); wit = []; p.x += 200; run(30, () => called());   // the fuse, the blast, the call (the phone may take a while)
+        out[k] = called(); out[k + 'Dmg'] = +(c.dmg || 0).toFixed(2); while (G.Hist.at > h0) G.Build.undoLast(); const i = TC.indexOf(c); if (i >= 0) TC.splice(i, 1); TC.push(...away.filter(o => TC.indexOf(o) < 0)); };
+      const P = () => [{ x: x + 20, z, name: 'Witness' }];
+      const car0 = L.wreck; out.log = []; L.wreck = function (c, D, a, b) { const r = car0.call(this, c, D, a, b); out.log.push([!!c.own, !!(D && D.seen), r, L.st, !!L.alarm]); return r; };   // (what the blasts told the police, for a failure)
+      one('seen', P(), 0); one('nobody', [], 0); one('mine', P(), 1); L.wreck = car0;
+      L.folks = f0; L.reset(w); return out })()`);
+    assert(r.seenDmg >= .6 && r.nobodyDmg >= .6 && r.mineDmg >= .6, 'the cars are destroyed ' + JSON.stringify(r));
+    assert(r.seen, 'a car blown up in front of a witness: police ' + JSON.stringify(r)); assert.equal(r.nobody, 0, 'nobody saw: no police ' + JSON.stringify(r));
+    assert.equal(r.mine, 0, 'the player\'s own car: no police ' + JSON.stringify(r));
+    console.log('a car blown up: police when somebody saw it, never for the player\'s own car ' + JSON.stringify(r));
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');
