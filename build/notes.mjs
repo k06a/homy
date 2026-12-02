@@ -2,13 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  455: {
+  456: {
     ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
       '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],
     en: ['🌊 The sea fills a crater by the shore all the way again: in build 448 the edge of the loaded land and a swell by the shore counted as places the water runs off to, so the crater stayed half dry with the sea standing as a wall. Now the sea runs off nowhere and fills everything joined to it below its level',
       '🤝 Playing together, the water in a guest\'s crater is the same for everyone again: the cells the rubble flies to no longer stop the water'],
   },
-  454: {
+  455: {
+    ru: ['🚆 Поездом теперь управляет машинист: у него только газ и тормоз, как у игрока в машине. Расписание стало планом, а сам поезд едет по физике рельсов: тяга локомотива, тормоза, подъёмы и спуски, трение колёс и воздух. На подъёме он тянет сильнее, на спуске придерживает, к платформе подходит, плавно тормозя, и двери открываются, только когда он встал у своей отметки',
+      '🎯 Поезд держится расписания с точностью до 13 см, поэтому переезды, ждущие на платформах люди и другие игроки видят его там же, где он едет. Вдали от игрока поезда нет, есть только расписание, и рядом он появляется ровно на нём. Если перевести часы мира, поезд сразу встаёт на новое место',
+      '🎢 Американские горки едут на той же физике рельсов, с настоящими 9,81 м/с² (раньше была завышенная сила тяжести 12,4). Оператор только подправляет поезд там, где трасса на него действует: шинами на выезде со станции, цепью на подъёме, тормозами в конце, а на спусках и горбах поезд едет сам. Тормоза перед станцией включаются заранее, а не срезают скорость скачком',
+      '🧪 Тесты: raildrive.test (24 прогона целого круга расписания при ровных и рваных кадрах: отклонение от плана, остановки у отметки, газ и тормоз в пределах водителя), coaster.test проверяет живой прогон горок по той же физике'],
+    en: ['🚆 A driver now runs the train, with only throttle and brake, as the player has in a car. The timetable has become the plan, and the train itself moves by the physics of the rails: the pull of the locomotive, the brakes, the grades up and down, the friction of the wheels and the air. It pulls harder uphill, holds back downhill, brakes smoothly into the platform, and the doors open only once it stands at its mark',
+      '🎯 The train keeps to the timetable within 13 cm, so the level crossings, the people waiting on the platforms and the other players see it where it runs. Far from the player there is no train, only the timetable, and near they appear exactly on it. Set the clock of the world and the train is at its new place at once',
+      '🎢 The roller coaster runs on the same physics of the rails, with the real 9.81 m/s² (gravity was 12.4 before). The operator only trims the train where the track acts on it: the tyres out of the station, the chain up the lift, the brakes at the end; down the drops and over the humps the train runs by itself. The brakes before the station come on in time instead of cutting the speed in one jump',
+      '🧪 Tests: raildrive.test (24 runs of a whole period of the timetable at even and at ragged frame rates: off the plan, stops at the mark, throttle and brake within a driver\'s range); coaster.test checks the live run of the coaster on the same physics'],
+  },  454: {
     ru: ['🏘️ Города больше не круги с прямыми улицами: каждый город вырастает из своей истории. Старое ядро строится по традиции своей культуры (средневековый бург с кривыми переулками вокруг рынка, римский каструм, медина с тупиками, плановая сетка вокруг площади, звезда проспектов, улица-город вдоль берега), на месте стены идёт кольцевой бульвар, а вокруг нарастают кварталы: сетка между радиальными дорогами, большая сетка-энсанче, пригород с петлями и тупиками, застройка вдоль дорог',
       '🗺️ Улицы идут по рельефу, вдоль берега и от въездов дорог (тензорное поле, Chen 2008), поэтому на склоне они ложатся по горизонталям, у воды тянутся вдоль неё, и два города одной культуры выходят разными',
       '⛰️ Город выравнивается только там, где он стоит: вдоль улиц и кварталов, а не диском. Его край следует за улицами и землёй',
