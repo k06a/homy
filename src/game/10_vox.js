@@ -65,7 +65,7 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
           if (!m) { i++; continue; }
           const ao4 = (m >>> 16) & 255;
           let w = 1, h = 1;
-          if (ao4 === 0 || ao4 === 0x55 || ao4 === 0xAA || ao4 === 0xFF) {
+          if ((ao4 === 0 || ao4 === 0x55 || ao4 === 0xAA || ao4 === 0xFF) && !(soft && soft[m & 0xffff] === 16)) {   // a low plant: a face of its own cell (each stem bends about its own root, 79_grass.js)
             while (i + w < nu && mask[i + w + j * nu] === m) w++;
             outer: for (; j + h < nv; h++) for (let k = 0; k < w; k++) if (mask[i + k + (j + h) * nu] !== m) break outer;
           }
@@ -81,7 +81,8 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
 }
 
 // Quads → vertices (16 bytes: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,wind). fill(id, u8, o) writes bytes o+8..o+10 (colour), o+13 (material), o+14 (slot)
-// and for "soft" blocks o+15 = 2; here it turns into 2..5 — the sway weight of the vertex (2 — anchored, 5 — free). 0 and 1 in this byte are furniture.
+// and for "soft" blocks o+15 = 2 (leaves) or 16 (a low plant, World.plant); here it turns into 2..5 / 16..19 — the sway weight of the vertex (2 — anchored,
+// 5 — free; a plant also parts around walkers, 79_grass.js). 0 and 1 in this byte are furniture, 8..15 water, 32 and up lava.
 const AO_LIGHT = [150, 190, 225, 255];
 // far tiles: one record of 16 bytes per face (see QMesh)
 const _qr = new Uint8Array(16);
@@ -90,7 +91,7 @@ function quadsToRecs(q, fill, i16, u8, base) {
   for (let k = 0; k < q.n; k++) {
     const o = k * 8, s = (base + k) * 8, b = s * 2; fill(a[o + 6], _qr, 0);
     i16[s] = a[o]; i16[s + 1] = a[o + 1]; i16[s + 2] = a[o + 2]; i16[s + 3] = a[o + 4]; i16[s + 4] = a[o + 5];
-    u8[b + 10] = _qr[8]; u8[b + 11] = _qr[9]; u8[b + 12] = _qr[10]; u8[b + 13] = a[o + 3]; u8[b + 14] = _qr[13]; u8[b + 15] = _qr[15] === 2 ? 5 : _qr[15];
+    u8[b + 10] = _qr[8]; u8[b + 11] = _qr[9]; u8[b + 12] = _qr[10]; u8[b + 13] = a[o + 3]; u8[b + 14] = _qr[13]; u8[b + 15] = _qr[15] === 2 || _qr[15] === 16 ? _qr[15] + 3 : _qr[15];
   }
 }
 // The faces of a near chunk, four vertices of 16 bytes each (as quadsToVerts and the Rust core make them), as records of
@@ -134,7 +135,7 @@ function quadsToVerts(q, scale, fill, i16, u8, vbase) {
       i16[s] = c[0] * scale; i16[s + 1] = c[1] * scale; i16[s + 2] = c[2] * scale; i16[s + 3] = 0;
       u8[b + 15] = 0; fill(id, u8, b);
       u8[b + 11] = AO_LIGHT[cn === 0 ? a00 : cn === 1 ? a10 : cn === 2 ? a11 : a01];
-      u8[b + 12] = dir; if (u8[b + 15] === 2) { const e = lv + c[1] - a[o + 1]; u8[b + 15] = 2 + (e > 3 ? 3 : e); }
+      u8[b + 12] = dir; const sw = u8[b + 15]; if (sw === 2 || sw === 16) { const e = lv + c[1] - a[o + 1]; u8[b + 15] = sw + (e > 3 ? 3 : e); }
     }
   }
 }

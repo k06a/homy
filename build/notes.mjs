@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  356: {
+    ru: ['🌿 Трава больше не глючит, когда сквозь неё идёшь: стебли плавно отклоняются от пешехода и возвращаются, без рваных и растянутых граней. Кусты и листва деревьев больше не гнутся вместе с травой',
+      '🍄 Машины сбивают грибы: маленькие разлетаются брызгами и отрастают по одной клетке в игровую минуту, большие грибы-деревья ломаются насовсем, как стены при аварии. У всех игроков одинаково',
+      '🌻 Подсолнухи и другие высокие посевы теперь тоже примятые: колёса оставляют колею, под машиной полоса, всё зарастает по 1 кубу в минуту'],
+    en: ['🌿 Grass no longer glitches when you walk through it: the stems lean smoothly away from a walker and come back, without torn or stretched faces. Bushes and tree leaves no longer bend with the grass',
+      '🍄 Cars knock mushrooms down: small ones burst into specks and grow back one cell per game minute, big tree mushrooms break for good, like walls in a crash. The same for every player',
+      '🌻 Sunflowers and other tall crops get pressed too: the wheels leave ruts, a strip under the car, and it all grows back 1 cube a minute'],
+  },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
       '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',
