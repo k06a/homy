@@ -113,9 +113,12 @@ export const WORLDS = [
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
   // build 404: GENV gw 50 (the roads of a snowy land under a cell of fresh snow, near and in the far tiles: 31_terrain.js SNOWRD_GW)
   { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 9, gl: 7, gw: 50 },
-  // build 408: GENV gw 51 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
-  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 51 },
-  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 51 },
+  // GENV gl 8, gw 51 (strands hang right under a leaf: 33_species.js HANG_GW)
+  { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 8, gw: 51 },
+  { seed: 144965597, type: 'any', site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 51 },
+  // build 411: GENV gw 52 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 52 },
+  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 52 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

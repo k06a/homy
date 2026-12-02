@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  408: {
+  411: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
       '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
@@ -17,6 +17,38 @@ export const NOTES = {
       '🪜 The back of house goes round the stairs of the flats above, and where there is no room at all the toilet and the closet stand as cubicles in a corner of the floor',
       '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2354 venues of 12 worlds',
       '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  410: {
+    ru: ['🛏️ В спальнях снова разные кровати и покрывала: с 370-й сборки комментарий в коде «проглотил» выбор, и в каждой спальне стояла двуспальная кровать без цветного покрывала',
+      '❄️ Снег снова лежит на кронах деревьев в снежных землях (с 364-й сборки он пропал во всех мирах)',
+      '🌳 Деревья одного мира больше не прорастают в другом: второй мир за сессию и превью стартового экрана получали скелеты чужих деревьев',
+      '🌿 Лианы и плакучие ветви висят от листа своей кроны, а не из воздуха (новые миры)',
+      '🚕 Такси после перезагрузки стоит на мосту, а не в полости под ним, доезжает до конца пути и не наезжает на игрока',
+      '🪑 Мебель больше не строится за километр во время перелёта и не держит память',
+      '🧪 Починены красные тесты: настоящие ошибки в коде (выше) и тесты, отставшие от игры; в docs/ARCHITECTURE.md описано, куда встраивать новые системы и как их проверять'],
+    en: ['🛏️ Bedrooms have their own beds and bedspreads again: since build 370 a comment in the code swallowed the choice, and every bedroom had a double bed without a coloured spread',
+      '❄️ Snow lies on the tree crowns of the snowy land again (since build 364 it was gone in every world)',
+      '🌳 Trees of one world no longer grow in another: a second world in a session and the start-screen previews got the skeletons of other worlds\' trees',
+      '🌿 Lianas and weeping twigs hang from a leaf of their crown, not from the air (new worlds)',
+      '🚕 After a reload the taxi stands on a bridge deck, not in the hollow under it, reaches the end of its way and never drives over the player',
+      '🪑 Furniture is no longer built a kilometre away during a flight and no longer holds memory',
+      '🧪 Red tests fixed: real bugs in the code (above) and tests that had fallen behind the game; docs/ARCHITECTURE.md says where a new system plugs in and how it is tested'],
+  },
+  409: {
+    ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
+      '🔦 Исправлено: машина, сдающая назад ночью, роняла кадр на ошибке фонарей заднего хода (их настройки потерялись в 378). Тест теперь проверяет, что каждая настройка, которую читает код, существует',
+      '🎪 Исправлено: у гостя сразу после входа в мир падал кадр, когда цирк спрашивал камеру, что она видит, до её первого кадра',
+      '🛡️ Главный цикл больше не умирает от ошибки одной системы: следующий кадр запрашивается всегда, а в фоне сеть работает отдельно от мира и сама лечит общее состояние'],
+    en: ['🧊 Fixed a freeze in a shared world (build 392): when another player switched to another vehicle, the game hit an error in the lamps every frame and stopped. Now a player\'s vehicle and its count are dropped together',
+      '🔦 Fixed: a car reversing at night broke the frame on an error of the reversing lamps (their settings got lost in 378). A test now checks that every setting the code reads exists',
+      '🎪 Fixed: right after joining a world a guest lost frames when the circus asked the camera what it sees before its first frame',
+      '🛡️ The main loop no longer dies from an error of one system: the next frame is always asked for, and in a background tab the network runs apart from the world and heals the shared state itself'],
+  },
+  408: {
+    ru: ['🕹️ Джойстик за рулём теперь направление: куда тянешь, туда и едешь, а чем дальше тянешь, тем быстрее. Машина сама крутит руль и жмёт педали в той же физике, что и все машины. В резком повороте сбавляет, назад на ходу тормозит, а с места сдаёт назад. Сверху (🎮) вверх на стике это вверх по экрану, в 3D направление берётся от камеры в момент, когда взялся за стик. Так же правятся мотоциклы, велосипеды, самокаты, лошади, верблюды, лодки, каяки, скейт и ролики (они разворачиваются на месте). Клавиатура осталась прежней: ↑ ↓ газ и тормоз, ← → руль',
+      '📱 Исправлено: в машине при игре сверху на телефоне кнопки 🚪 🔥 📯 📻 висели посреди правого края, а теперь стоят в нижнем углу'],
+    en: ['🕹️ The joystick at the wheel is now a direction: you drive where you pull it, and the farther you pull, the faster. The car turns the wheel and works the pedals itself in the same physics as every car. It slows for a sharp turn, pulled back on the move it brakes, and from a standstill it reverses. From above (🎮) up on the stick is up on the screen; in 3D the direction is taken from the camera at the moment you take the stick. Motorbikes, bicycles, scooters, horses, camels, boats, kayaks, the skateboard and roller skates go the same way (they turn round on the spot). The keyboard stays as it was: ↑ ↓ gas and brake, ← → the wheel',
+      '📱 Fixed: in a car playing from above on a phone the 🚪 🔥 📯 📻 buttons hung in the middle of the right edge, now they sit in the bottom corner'],
   },
   407: {
     ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',

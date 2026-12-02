@@ -29,7 +29,7 @@ try {
   // helpers: the page's own frames stopped (FRZ) so the steps below are the only clock; a deep spot of lake ice; the player at the wheel there
   const spot = await page.evaluate(() => {
     window.U = G.Walk._u || (G.Walk._u = G.Walk.update); G.Walk.update = function (dt) { if (!window.FRZ) return U.call(G.Walk, dt); }; window.FRZ = 1;
-    window.step = n => { const W = G.Walk; W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); };
+    window.step = n => { const W = G.Walk; G.Drive.tank = 1, W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); };
     const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
     for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
       let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;

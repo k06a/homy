@@ -42,7 +42,7 @@ const res = await page.evaluate(() => {
   // the player's car
   const c = G.Town.build('car', X0, Z0, 0, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = ground(Math.floor(X0), Math.floor(Z0)); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
   Object.assign(p, { x: X0 + 3, y: c.y, z: Z0, vy: 0, yaw: 0, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end();
-  W.joy = [0, -.6]; step(200); W.joy = [0, 0]; step(90); c.v = 0; step(30); flush();   // (stopped for good: a car still creeping on marks new cells at every later world time)
+  G.Drive.tank = 1, W.joy = [0, -.6]; step(200); G.Drive.tank = 1, W.joy = [0, 0]; step(90); c.v = 0; step(30); flush();   // (stopped for good: a car still creeping on marks new cells at every later world time)
   out.drove = Math.hypot(c.x - X0, c.z - Z0);
   const R = [...Gr.cells.values()].filter(r => r.ap && inBox(r) && orig.has(r.x + ',' + r.z));
   const ruts = R.filter(r => !r.c && r.ids.length >= 2), body = R.filter(r => r.c === 1 && r.ids.length >= 2);
@@ -81,7 +81,7 @@ const res = await page.evaluate(() => {
   const n0 = Gr.cells.size; step(1); for (let i = 0; i < 120; i++) { t.z += .3; t.v = 18; G.Town.place(t, 1 / 60); step(1); } flush();
   out.traffic = [...Gr.cells.values()].filter(r => r.ap && !r.c && r.ids.length && r.z > Z0 + 5 && r.z < t.z).length; out.trafficNew = Gr.cells.size - n0;
   // walking in the grass: the legs go to the shader
-  Object.assign(p, { x: S[0] - 1.5, z: S[1] + 14, y: ground(S[0] - 2, S[1] + 14), vy: 0, fly: false, yaw: 0 }); W.joy = [0, -1]; for (let i = 0; i < 40; i++) { const e = W.cam.eye; e[0] = p.x; e[1] = p.y + 8; e[2] = p.z; step(1); } W.joy = [0, 0];   // (the camera follows the player only when a frame is drawn)
+  Object.assign(p, { x: S[0] - 1.5, z: S[1] + 14, y: ground(S[0] - 2, S[1] + 14), vy: 0, fly: false, yaw: 0 }); G.Drive.tank = 1, W.joy = [0, -1]; for (let i = 0; i < 40; i++) { const e = W.cam.eye; e[0] = p.x; e[1] = p.y + 8; e[2] = p.z; step(1); } G.Drive.tank = 1, W.joy = [0, 0];   // (the camera follows the player only when a frame is drawn)
   out.through = Math.abs(p.y - ground(Math.floor(p.x), Math.floor(p.z))) < .6; out.walked = Math.hypot(p.x - S[0] + 1.5, p.z - S[1] - 14);
   out.dbgPart = [p.x, p.y, p.z, ...Gr.part.slice(0, 8), W.ride ? 1 : 0, p.fly ? 1 : 0, G.Sit.on ? 1 : 0];
   out.part = [0, 1, 2, 3, 4, 5, 6, 7].some(i => Math.abs(Gr.part[i * 4] - p.x) < .01 && Math.abs(Gr.part[i * 4 + 2] - p.z) < .01 && Gr.part[i * 4 + 3] > 2);
