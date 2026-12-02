@@ -1,4 +1,4 @@
-// ---------- the top 100 building types of a town (worlds since GENV.gw BLDG_GW) ----------
+// ---------- the top 100 building types of a town ----------
 // BLDG_TOP is the list: the 100 most common kinds of buildings and places of real towns, and where each lives in the generator.
 // Forty-five of them were already there (homes of 36_arch.js, the venues of 47_venue.js, CIVIC of 34_settle.js, parks, squares,
 // car parks, bus stops); this file adds the other 55 in two ways:
@@ -9,9 +9,7 @@
 //      by district rules (the role of the quarter, how far from the middle, how many for a village / town / city) right after the
 //      public institutions, and Bldg.MK builds each one from volumes and boxes, so it is seen from afar like any other building.
 //      The ones with a door are venues too: their interior is made when the player comes near (Bldg.inner).
-// Everything is a pure function of the seed. Worlds made before BLDG_GW keep their towns: Settle.plan calls Bldg.place only for newer ones,
-// and the new venues weigh nothing anywhere else.
-const BLDG_GW = 12;
+// Everything is a pure function of the seed.
 SM.DIRT = 13;   // bare ground inside a lot (a building site, a substation): drawn like a path, but no street and not driven on
 
 // [id, emoji, ru, en, where]: 'have' — already in the game (venue / CIVIC / homes / places), 'ven' — a new ground-floor venue, 'own' —
@@ -34,8 +32,6 @@ const BLDG_TOP = [
   ['works', '🛠️', 'have'], ['factory', '🏭', 'own'], ['warehouse', '📦', 'own'], ['site', '🏗️', 'own'], ['watertower', '🗼', 'own'], ['substation', '⚡', 'own'], ['farm', '🐄', 'own'],
 ];
 
-// worlds whose railway stations have a hall by the line (RL_HGW of 35_track.js; kept here so the town plan does not need the railway code)
-const BLDG_HALL_GW = 54;
 // Worlds since REAL_GW (Anton asked on 2026-12-02 to check every construction against the size of people): the sports grounds and the halls
 // people sit in at the sizes of real ones, against the person 1.75 m tall (build/scale.mjs, docs/SCALE.md). In cells of 20 cm:
 //   goal — a futsal goal (FIFA Futsal Laws, law 1): 3 × 2 m clear; pitch — the smallest futsal pitch for national games, 25 × 16 m;
@@ -43,7 +39,7 @@ const BLDG_HALL_GW = 54;
 //   0.914 m in the middle (posts to 1 m); vnet / vcourt — FIVB beach volleyball, the top of the net 2.4 m up (2.43), court 16 × 8 m; lane — World Athletics, 1.22 m a lane;
 //   row / seat — the pitch of the rows (0.95 m) and of the seats (0.55 × 1.15, our people are stocky) of a cinema, a theatre, a church.
 // Earlier towns had them at a third to two thirds of that (a goal 1.4 m high, a lane 0.4 m wide, rows 0.6 m apart).
-const REAL_GW = 71;
+const REAL_GW = 74;
 const SPR = { area: .15, goal: [15, 10], pitch: [125, 80], basket: [140, 75], rim: 15, board: [9, 5, 14], tennis: [119, 55], tnet: 4, vnet: 11, vcourt: [80, 40], lane: 6, row: 5, seat: 3, lit: 90 };
 // the lots at the real sizes: the field, its run-off and the fence (stadium: the pitch, three lanes, five tiers of stands); the indoor pool
 // holds a 25 m pool (FINA short course), the bowling alley 18.29 m lanes with the approach and the pinsetters behind them
@@ -58,7 +54,7 @@ const BLDG_PAL = {
   specs: ['#2a2a30', '#8a5a36', '#c8d0d8', '#3a5fa8', '#b8372c'], sport: ['#e8443c', '#3a9ad8', '#f2d24a', '#5ac85a', '#f4f1ea', '#2a2a30', '#f08a2a'],
   music: ['#5a3a22', '#8a5a36', '#2a2a30', '#d8b040', '#b8372c', '#f4f1ea'], fabric: ['#b8372c', '#3a5fa8', '#3e8948', '#e8a030', '#68386c', '#f4f1ea', '#c9a26e'],
 };
-// the new ground-floor venues. Fields as in VENUES; bg — belongs to this file (zero weight in towns made before BLDG_GW); inn — an interior recipe of Bldg.IN
+// the new ground-floor venues. Fields as in VENUES; bg — belongs to this file; inn — an interior recipe of Bldg.IN
 const BLDG_VEN = {
   sweets: { e: '🍬', n: tr('Кондитерская', 'Sweet shop'), c: '#e86a9a', i: '......./X.XXX.X/XXXXXXX/XXXXXXX/X.XXX.X/......./.......', h: [9, 20], p: 'sweet', q: 'sweet', cen: 'low', ctr: 'disp', w: 0, old: 1 },
   wine: { e: '🍷', n: tr('Вино и напитки', 'Wine shop'), c: '#6a1f3a', i: '...X.../...X.../..XXX../..XXX../..X.X../..XXX../..XXX..', h: [10, 22], p: 'drink', q: 'drink', cen: 'gond', ctr: 'plain', w: 0, old: 1 },
@@ -163,7 +159,6 @@ const BLDG_K = [1, .6, .75];   // all the counts of BLDG.n by village / town / c
 const BLDG_FAITH = { euro: 'church', nordic: 'church', brick: 'church', rustic: 'church', medit: 'church', tropic: 'church', modern: 'church', adobe: 'mosque', asian: 'temple' };
 
 const Bldg = {
-  on(L) { return ((L.opt || 0).gw | 0) >= BLDG_GW; },
   real(L) { return ((L.opt || 0).gw | 0) >= REAL_GW; },
   // load time: the new venues and palettes join the tables of 47_venue.js
   reg() {
@@ -187,10 +182,9 @@ const Bldg = {
     }
     const H = Object.assign({ A: o.A, P, s, I: P.I, R, kind, L: P.L, snow: s.b === 1, dry: s.b === 2 || s.b === 6 }, o.A.H);
     H.C = this.pal(P.L, H.I);
-    const hall = ((P.L.opt || 0).gw | 0) >= BLDG_HALL_GW;   // a world with station halls by the railway (35_track.js): no station of its own in town
     for (const k in BLDG) {
       const B = BLDG[k]; if (B.gw && (((P.L.opt || 0).gw) | 0) < B.gw) continue;   // a row of a later world version: older worlds keep their towns
-      let n = (B.n[kind] || 0) * BLDG_K[kind]; if (hall && k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
+      let n = (B.n[kind] || 0) * BLDG_K[kind]; if (k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
       const zs = Z && B.z ? Z.filter(q => B.z.includes(q.role)) : null, RL = this.real(P.L) && BLDG_RL[k];
       // a ground of real size (REAL_GW) is too big for a blind throw at a block between streets: after the throws, every point of a 6-cell
       // grid in its ring of the town is tried, in an order of the town's own dice (the first free superblock wins, deterministically)
@@ -498,7 +492,7 @@ Bldg.MK = {
   warehouse(H, F, C, R) {
     const h = 20, gt = []; for (let g = -F.mid + 10; g < F.mid - 8; g += 14) gt.push(g);
     const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, h, { wl: H.L.bid(MAT.siding, R.pick(['#8a8f96', '#5a7a9a', '#a8a49c', '#6a7a6a'])), w2: C.dark, fh: h, gl: 0, acc: 4, par: 0, rt: 'gable', rid: C.grey, k: .22, o: 1, slab: 0, door: F.dir, dw: 4, dh: 15, gt, gx: F.hz ? 1 : 0 });
-    F.paint(0, 1, F.len - 1, 10, SM.LOT); F.bx(0, 1, 0, F.len - 1, 4, H.P.ent ? 1 : 2, C.hard);   // the loading dock (gw 20: one step lower, a person steps up onto it)
+    F.paint(0, 1, F.len - 1, 10, SM.LOT); F.bx(0, 1, 0, F.len - 1, 4, 1, C.hard);   // the loading dock: one step high, a person steps up onto it
     for (let i = 0; i < 4; i++) { const u = R.int(2, F.len - 8); F.bx(u, 6, 0, u + 4, 8, 1, C.wood); F.bx(u, 6, 2, u + 4, 8, 4, H.L.bid(MAT.plain, '#b8905a')); }
     const lu = gt.length > 1 ? F.mid + gt[1] - 4 : 2, col = R.pick([C.white, C.blue, C.red]);   // the lorry backed up to a door
     F.bx(lu, 5, 0, lu, 26, 1, C.black); F.bx(lu + 8, 5, 0, lu + 8, 26, 1, C.black); F.bx(lu, 5, 2, lu + 8, 20, 11, col, 1); F.bx(lu, 21, 2, lu + 8, 27, 9, C.red, 1); F.bx(lu + 1, 27, 6, lu + 7, 27, 8, C.glass);
@@ -619,8 +613,8 @@ Bldg.MK = {
     F.paint(1, -1, F.len - 2, -(F.dep - 2), SM.PLAZA); Bldg.fence(F, 0, 5, C.white, 4);
     F.bx(F.mid - 5, 0, 0, F.mid - 5, 0, 18, C.red, 1); F.bx(F.mid + 5, 0, 0, F.mid + 5, 0, 18, C.red, 1); F.bx(F.mid - 7, 0, 18, F.mid + 7, 0, 22, C.yellow, 1); for (let u = F.mid - 6; u <= F.mid + 6; u += 2) F.bx(u, 1, 20, u, 1, 20, C.glow);
     // the wheel: in the plane along the front, at the back of the lot
-    // with a roller coaster (gw 53) the wheel stays inside its track: the rim and the gondolas clear the cars going round the corner
-    const ride = typeof Coaster !== 'undefined' && Coaster.on(H.L), wo = -(F.dep - 14), wu = F.len - 34, Rw = Math.min(30, (H.LIM - 20) >> 1, ride ? Coaster.room(F.len) - wu : 99), cy = Rw + 6, seg = 40;
+    // with a roller coaster the wheel stays inside its track: the rim and the gondolas clear the cars going round the corner
+    const ride = typeof Coaster !== 'undefined', wo = -(F.dep - 14), wu = F.len - 34, Rw = Math.min(30, (H.LIM - 20) >> 1, ride ? Coaster.room(F.len) - wu : 99), cy = Rw + 6, seg = 40;
     for (let i = 0; i < seg; i++) { const a = i / seg * TAU, u = Math.round(wu + Math.cos(a) * Rw), y = Math.round(cy + Math.sin(a) * Rw); F.bx(u, wo, y, u, wo, y, C.white, 1); F.bx(u, wo - 2, y, u, wo - 2, y, C.white); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let k = 2; k < Rw; k += 2) { const u = Math.round(wu + Math.cos(a) * k), y = Math.round(cy + Math.sin(a) * k); F.bx(u, wo - 1, y, u, wo - 1, y, C.steel); }
       const u = Math.round(wu + Math.cos(a) * Rw), y = Math.round(cy + Math.sin(a) * Rw); F.bx(u - 2, wo + 1, y - 5, u + 2, wo - 3, y - 1, C.cols[i % 5], 1); }
@@ -630,7 +624,7 @@ Bldg.MK = {
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = Math.round(cu + Math.cos(a) * 9), o = Math.round(co + Math.sin(a) * 9); F.bx(u, o, 1, u, o, 12, C.gold); F.bx(u, o, 4, u, o, 6, C.cols[i % 4]); }
     for (let i = 0; i < 6; i++) Bldg.disc(F, cu, co, 13 - 2 * i, 13 + i, 13 + i, i & 1 ? C.white : C.red, 1);
     for (let i = 0; i < 3; i++) { const u = 14 + i * 16, o = -12; for (const [du, dw] of [[0, 0], [8, 0], [0, -5], [8, -5]]) F.bx(u + du, o + dw, 0, u + du, o + dw, 8, C.white); F.bx(u - 1, o + 1, 9, u + 9, o - 6, 9, C.fab[i]); F.bx(u, o, 0, u + 8, o - 1, 3, C.wood); }
-    // gw 53: a roller coaster round the inside of the fence, on dice of its own (79_coaster.js)
+    // a roller coaster round the inside of the fence, on dice of its own (79_coaster.js)
     if (ride) { const tr = Coaster.track(F.len, F.dep, H.LIM - 6), k = (H.P.coast || (H.P.coast = [])).length; Coaster.draw(H, F, C, RNG((H.s.seed ^ Math.imul(F.r.x0, 73856093) ^ Math.imul(F.r.z0, 19349663)) >>> 0), tr); H.P.coast.push(Coaster.rec(F, H, tr, k)); }
     F.label('fair');
   },
@@ -769,14 +763,14 @@ Bldg.IN = {
     for (const u of [mid - 12, mid + 8]) { F(u, 0, 6, u + 4, 3, 9, C.white); F(u, 4, 6, u + 4, 4, 9, 0, K.heap(C.home, .2, 2)); spot('staff', u + 2, 11, 0); spot('browse', u + 2, 4, 2); }
     for (let u = a + 3; u <= b - 3; u += 6) if (Math.abs(u - mid) > 16) for (let w = 14; w + 8 <= e - 10; w += 12) { F(u, 0, w, u, 7, w, I.dark); F(u, 0, w + 8, u, 7, w + 8, I.dark); F(u, 7, w, u, 7, w + 8, I.dark); F(u, 3, w + 1, u, 6, w + 7, 0, { k: 3, ids: C.cloth, ax: K.aw, sd: K.v.seed }); spot('browse', u + 2, w + 4, 3); }
     const fh = K.v.fh, n = fh - 1, w0 = e - n - 2, w1 = w0 + n - 1;
-    if (K.P.ent && w0 >= 6) {
-      // gw 20: the escalator climbs a cell a step to the floor above, through an opening cut in that floor (id -1); it ends two cells
+    if (w0 >= 6) {
+      // the escalator climbs a cell a step to the floor above, through an opening cut in that floor (id -1); it ends two cells
       // short of the back wall, so one steps off onto the floor; a railing round the opening upstairs
       for (let i = 0; i < n; i++) F(mid - 3, i, w0 + i, mid + 3, i, w0 + i, C.steel);
       F(mid - 3, fh - 1, w0, mid + 3, fh - 1, w1, -1);
       for (const u of [mid - 4, mid + 4]) { F(u, 0, w0, u, fh - 1, w1, I.dark); F(u, fh, w0, u, fh + 2, w1, I.dark); }
       F(mid - 4, fh, w0 - 1, mid + 4, fh + 2, w0 - 1, I.dark);
-    } else {   // before gw 20: twelve steps that end under the ceiling
+    } else {   // a shallow store: twelve steps that end under the ceiling
       for (let i = 0; i < 12 && mid + 4 + i <= b - 2; i++) F(mid - 3, i, e - 12 + i, mid + 3, i, e - 12 + i, C.steel);
       F(mid - 4, 0, e - 13, mid - 4, 13, e, I.dark); F(mid + 4, 0, e - 13, mid + 4, 13, e, I.dark);
     }

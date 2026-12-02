@@ -1,4 +1,4 @@
-// The town underground (35_under.js, worlds since GENV.gw UG_GW): the whole world generator in a Node vm (tools/doors.test.mjs load()),
+// The town underground (35_under.js): the whole world generator in a Node vm (tools/doors.test.mjs load()),
 // the blocks of each town drawn by Settle.draw from YLO cells under its streets up, and a walker as big as the player (2 × 2 cells,
 // 9 of headroom, steps of 2 up and 4 down, as in doors.test.mjs). Checks, per town:
 //   · every manhole has its cover in the street, an open shaft down to the tunnel and a floor under it;
@@ -6,13 +6,13 @@
 //     tunnel off: junctions, chambers, utility rooms, the stairs of the passages);
 //   · from the streets the walker gets down the stairs of a building into its basement; from a basement with a passage it gets to the tunnel
 //   · nothing under the ground opens to the sky except the shafts (the cover is solid); no rung of a shaft hangs in the air (none at all)
-//   node tools/under.test.mjs            — 4 seeds (about 2.5 min), FULL=1 12 seeds; SEEDS=a,b … other ones, V=1 a line per town, GW=n another generator version
+//   node tools/under.test.mjs            — 4 seeds (about 2.5 min), FULL=1 12 seeds; SEEDS=a,b … other ones, V=1 a line per town, GW=n another generator version (at or above the floor)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, fakeLand } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 34, HY = 64;
 const seeds = (process.env.SEEDS || (process.env.FULL ? '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803' : '20261139,7,99,8080')).split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
 const tot = { towns: 0, tun: 0, km: 0, mh: 0, ch: 0, room: 0, bm: 0, pas: 0, badMh: 0, badNet: 0, badBm: 0, badPas: 0, sky: 0, bmAll: 0, hang: 0 }, fails = [];
@@ -22,7 +22,7 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
     const s = X.Settle.cell(T, gx, gz).s; if (!s || s.kind < 1) continue;
     const t1 = performance.now(), P = X.Settle.plan(L, s), U = X.Under.lay(P); tot.towns++;
-    if (!U) { if (GW >= X.UG_GW) fails.push(`${seed} ${s.name}: no underground`); continue; }
+    if (!U) { fails.push(`${seed} ${s.name}: no underground`); continue; }
     const S = P.S, ox = P.ox, oz = P.oz, gy = s.y, YB = gy - YLO, N = S * S, F = U.F, m = P.m, SM = X.SM;
     const vox = new Uint8Array(N * HY), WATER = L.B.water, SW = L.B.swater, R2 = s.R * s.R, inn = new Uint8Array(N);
     for (let lz = 0; lz < S; lz++) for (let lx = 0; lx < S; lx++) { const q = lz * S + lx, dx = ox + lx - s.x, dz = oz + lz - s.z; if (dx * dx + dz * dz <= R2) { inn[q] = 1; vox.fill(1, q * HY, q * HY + YLO); } }
@@ -79,6 +79,6 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
   }
 }
 for (const f of fails.slice(0, 30)) console.log('  ' + f);
-const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = GW >= 35 && (bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || (GW >= X.UG_LADDER_GW && tot.hang > 0));   // a rung in mid-air: none at all
+const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = (bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || (GW >= X.UG_LADDER_GW && tot.hang > 0));   // a rung in mid-air: none at all
 console.log(`${fail ? 'FAILED' : 'ok'}: ${tot.towns} towns, ${tot.tun} tunnels (${tot.km.toFixed(1)} km), ${tot.mh} manholes, ${tot.ch} chambers (${tot.room} utility rooms), ${tot.bm} basements, ${tot.pas} passages; shut shafts ${tot.badMh}, cut-off shafts ${tot.badNet}, basements without stairs ${tot.badBm}, dead passages ${tot.badPas}, rungs in the air ${tot.hang}, open to the sky ${tot.sky}`, Math.round((performance.now() - t0) / 1000) + ' s');
 process.exit(fail ? 1 : 0);

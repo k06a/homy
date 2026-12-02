@@ -2,8 +2,8 @@
 // the blocks of each town drawn by Settle.draw (the same columns the game makes), and a walker as wide and as tall as the player
 // (2 × 2 cells, 9 cells of headroom, steps of 2 cells up and 4 down) let loose from the streets, the pavements, the squares and the
 // footpaths. A building passes when the walker gets onto the floor of its lowest storey, and onto every storey with rooms and stairs
-// (49_dwell.js) up to the height the test draws, and up the escalator of a department store onto its first floor. Before gw 20 a quarter of the buildings failed (GW=16 shows it).
-//   node tools/doors.test.mjs            — 12 seeds (the seeds and sites of corridor.test.mjs); GW=n another generator version, V=1 per town
+// (49_dwell.js) up to the height the test draws, and up the escalator of a department store onto its first floor.
+//   node tools/doors.test.mjs            — 12 seeds (the seeds and sites of corridor.test.mjs); GW=n another generator version (at or above the floor, 75_seed.js GFLOOR), V=1 per town
 //   node tools/doors.test.mjs list       — the same, every building without a way in printed (SRC=1: which generator built it)
 //   DUMP=n [ONLY=kind] [PIC=1]           — for the first n of each kind: the cells across its doorway, or (PIC) a map of its ground storey
 import fs from 'node:fs';
@@ -16,11 +16,11 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, structuredClone, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now(), IN_WORKER: true, treeId: (L, id) => id });   // treeId: 32_land.js marks the blocks of trees (not loaded here)
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_tunnel', '35_under', '36_arch', '36_cult', '37_garage', '37_urban', '38_air', '38_port', '38_plaza', '42_plan', '47_venue', '47_vplan', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_tunnel', '35_under', '36_arch', '36_cult', '37_garage', '37_urban', '37_estate', '38_air', '38_port', '38_plaza', '42_plan', '47_venue', '47_vplan', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   code = 'const StShare = { on: false, pre: null };\n' + code;   // (the street cells the page shares with workers, 32_land.js: not in this test)
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_GW, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
   return ctx.X;
 }
 export function fakeLand(X) {
@@ -105,7 +105,7 @@ export function what(X, b) {
 }
 const cmd = process.argv[2] || 'test';
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
-  const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+  const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   let towns = 0, blds = 0, nbad = 0; const by = {}, t0 = performance.now();
   for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
@@ -122,7 +122,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   // (gw 24: grown villages hold about 15 % fewer buildings than the full discs did, the same ~53 shut ones then weigh 0.8 %)
   // since gw 29 (towns by geography, 34_settle.js geoSite) about twice as many cities find a place round home, and cities keep more of these
   // shut yards than towns and villages: 1.2 % there against 0.85 % at gw 25 (92 of 7513 against 56 of 6596), from the same town planner
-  const MAX = +(process.env.MAX || (GW >= 29 ? .013 : GW >= 24 ? .009 : .0075)), fail = nbad > blds * MAX;
+  const MAX = +(process.env.MAX || .013), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }

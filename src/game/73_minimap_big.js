@@ -33,8 +33,8 @@
 // above) is drawn through a screen door that lets the body show, and the floor cut leaves the floor above as a ghost (FS_MAIN uOcc).
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
-// cells per texel: 51 m … 210 km across the bitmap. The last three show the continents, the oceans and the islands of worlds since
-// GENV.gw MACRO_GW (31_terrgeo.js; older worlds have no shapes that large: there they show the same land, only smaller)
+// cells per texel: 51 m … 210 km across the bitmap. The last three show the continents, the oceans and the islands
+// (31_terrgeo.js)
 const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
 // The lines over the picture (roads, the way, the names) lie on a canvas BM_RM times the screen, drawn for one view (rd0) and moved
 // and scaled by CSS like the bitmap: a drag or a pinch does not draw them again until the view leaves its margin (drawing them every

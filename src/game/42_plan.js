@@ -17,13 +17,9 @@
 //   kitchen    — the kitchen opens to the dining or the living room
 //   deadend    — a corridor does not run on for metres past its last door
 // Each finding is an error (the house is wrong) or a warning (the house is worse than it could be). The score is 100 minus what the
-// findings cost; genPlan picks among its candidates by it (since GENV.gh 8), tools/plan.test.mjs grades thousands of plans with it.
+// findings cost; genPlan picks among its candidates by it, tools/plan.test.mjs grades thousands of plans with it.
 // It is cheap: a storey is a few thousand cells, a plan is graded in well under a millisecond.
 const GR_WIDE = 1.15;
-// the world version (GENV.gw) since which the neighbours build their houses by the rules of gh 8 (32_land.js slot)
-const PLAN_GW = 34;
-// the world version since which the neighbours build by GENV.gh 9 (the Dubai villa among the types: 40_house.js gulf, 41_villa.js)
-const GULF_GW = 36;
 // what a room is for, as the cells (20 cm) its furniture and a person around it need: s — the shorter side, a — the floor area (m²) of the
 // clear room inside its walls; live — a room one lives in (needs daylight, no pencil case); priv — a private room (nobody passes through);
 // att — a room that may belong to one other room (an ensuite bathroom, a closet behind a bedroom)
@@ -244,7 +240,7 @@ const Grade = {
         const k = rm.rs.length;
         rm.rs.forEach((q, j) => {
           const ua = j ? d.cuts[j - 1] + 1 : 1, ub = j < d.cuts.length ? d.cuts[j] - 1 : d.len - 2, stair = st && j === k - 1;
-          if (q.L) {   // the L round the stairs (DW3_GW): the part in front of them and the part beside them, one room (zn) or two zones of one
+          if (q.L) {   // the L round the stairs the L round the stairs: the part in front of them and the part beside them, one room (zn) or two zones of one
             const [f, b] = q.L, two = q.t === 'kl' ? ['living', 'kitchen'] : q.t === 'bb' || q.t === 'bb1' ? ['bed', 'bath'] : null, ty = T[q.t] || q.t;
             const F = { type: two ? two[0] : ty, x0: f[0] - 1, x1: f[2] + 1, z0: 0, z1: f[3] + 1 }, B = { type: two ? two[1] : ty, x0: b[0] - 1, x1: st.side ? b[2] + 1 : st.u0 - 1, z0: f[3] + 1, z1: b[3] + 1 };
             if (!two) F.zn = B.zn = j; if (q.t === 'bed1' || q.t === 'bb1') F.one = B.one = 1;
@@ -253,7 +249,7 @@ const Grade = {
             if (j < k - 1) doors.push({ ax: 'z', x: d.cuts[j], z: 2, w: 5 });
             return;
           }
-          const r = { type: T[q.t] || q.t, x0: ua - 1, x1: ub + 1, z0: 0, z1: stair ? (st.side ? st.u0 - 4 : st.wr) : d.e + 1 }; if (d.n3 && (q.t === 'bed1' || q.t === 'bb1')) r.one = 1;
+          const r = { type: T[q.t] || q.t, x0: ua - 1, x1: ub + 1, z0: 0, z1: stair ? (st.side ? st.u0 - 4 : st.wr) : d.e + 1 }; if (q.t === 'bed1' || q.t === 'bb1') r.one = 1;
           // two rooms in one (kl — a kitchen with the living room, bb — a bed with its bath): two zones of one space, split along its
           // longer side, the kitchen (or the bath, 1.8 m) in its far part; they share the light and are graded as one space (the size
           // of both together) or the bath as one that belongs to its bedroom
