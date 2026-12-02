@@ -76,7 +76,7 @@ try {
     await ev('G.Under.toggle(); run(2.2); 1');
     assert.equal(await ev('G.Under.known'), 0, 'officers far away did not see the player go down');
     assert.equal(await ev('G.Under.inn'), 1);
-    const h0 = await ev('G.Law.next = 3; G.Law.hunters()'), c0 = await ev('G.Law.cars.length');
+    const h0 = await ev('G.Law.next = 8; G.Law.hunters()'), c0 = await ev('G.Law.cars.length');
     assert(!(await ev('run(40, () => downs() > 0)')), 'nobody comes down after a player nobody saw');
     const c1 = await ev('G.Law.cars.length'); assert.equal(c1, c0, 'no new cars are sent while the player hides');
     const near = await ev('Math.min(...G.Law.cops.map(o => Math.hypot(o.x - M.x, o.z - M.z)))');

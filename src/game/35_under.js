@@ -105,7 +105,7 @@ const Under = {
     if (L._ugP) return L._ugP; const b = (m, c) => L.bid(m, c), B = L.B;
     return L._ugP = { lin: b(MAT.concrete, '#a9a59c'), lin2: b(MAT.concrete, '#8d8a83'), brick: b(MAT.brick, '#8a5a44'), brick2: b(MAT.brick, '#74493a'), walk: b(MAT.concrete, '#9a968e'), bed: b(MAT.stone, '#5a5650'),
       water: B.swater || B.water, glow: b(MAT.glow, '#ffe2a8'), green: b(MAT.glow, '#7fe08a'), red: b(MAT.glow, '#ff6a50'), rung: b(MAT.metal, '#8a8c90'),
-      cover: b(MAT.metal, '#45474d'), cover2: b(MAT.metal, '#37393e'), frame: b(MAT.metal, '#2b2d31'), pipeW: b(MAT.metal, '#3f6f9f'), pipeG: b(MAT.metal, '#d8b040'), cable: b(MAT.plain, '#2a2a2e'),
+      cover: b(MAT.metal, '#6e7178'), cover2: b(MAT.metal, '#5c5f66'), frame: b(MAT.metal, '#9a9ea6'), pipeW: b(MAT.metal, '#3f6f9f'), pipeG: b(MAT.metal, '#d8b040'), cable: b(MAT.plain, '#2a2a2e'),
       pump: b(MAT.metal, '#3b78b8'), cab: b(MAT.metal, '#8a9096'), wheel: b(MAT.metal, '#b8372c'), crate: b(MAT.wood, '#8a6a44'), crate2: b(MAT.wood, '#a07a4c'), boiler: b(MAT.metal, '#c4c2bc'),
       bfloor: b(MAT.concrete, '#b4b0a6'), bwall: b(MAT.concrete, '#c8c2b4'), shelf: b(MAT.wood, '#6e5238') };
   },
@@ -198,8 +198,9 @@ const Under = {
     if (dir === 0) { u = x - v.x0; w = z - v.z0; } else if (dir === 1) { u = z - v.z0; w = v.x1 - x; } else if (dir === 2) { u = x - v.x0; w = v.z1 - z; } else { u = z - v.z0; w = x - v.x0; }
     return [d.mr ? d.len - 1 - u : u, w];
   },
-  // is (x, z) inside a tunnel or a chamber of the bucket A
+  // is (x, z) inside a tunnel or a chamber of the bucket A (a chamber first: the tunnels run into it)
   inside(A, x, z) {
+    for (const o of A.t) if (o.t === 1 && Math.max(Math.abs(x + .5 - o.x), Math.abs(z + .5 - o.z)) < o.hs) return o;
     for (const o of A.t) {
       if (o.t === 0) { const px = x + .5 - o.ax, pz = z + .5 - o.az, t = px * o.ux + pz * o.uz, l = px * o.nx + pz * o.nz, d = t < 0 ? Math.hypot(t, l) : t > o.len ? Math.hypot(t - o.len, l) : Math.abs(l); if (d < o.hin) return o; }
       else if (Math.max(Math.abs(x + .5 - o.x), Math.abs(z + .5 - o.z)) < o.hs) return o;
