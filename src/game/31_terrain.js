@@ -49,7 +49,7 @@ const GRADE_GW = 42;
 // The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
 // worlds since SITE_GW: the decisions of the coarse levels (where a town, an airport, the line of a road or a footpath goes) read the land
 // through Terr.natC, without what the finer levels add to it (docs/WORLDGEN.md rule 1)
-const SITE_GW = 56;
+const SITE_GW = 57;
 const RARE_GW = 55, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
 const RARE_LAIR = [
   { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },

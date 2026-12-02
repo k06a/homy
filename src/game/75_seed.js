@@ -120,10 +120,14 @@
 // gw 55: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
 //   glade in a ring of flowers; fairies live over some of the fairy rings of gw 43 (33_odds.js); dragons, unicorns and fairies live only
 //   there, a rare find (in all worlds)
-// gw 56: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
+// gw 56: interchanges planned by nodes (35_span.js Xplan, XP_GW): the crossings close together are one node, its main crossing tries every
+//   kind in several sizes and a critic prices each layout (earthworks, bridges, lost movements, clashes with roads and tracks); a road into
+//   a city comes in along a radius and meets its ring on a roundabout (35_roads.js radial); two roads that leave a settlement the same way
+//   are one road up to a fork (35_roads.js fork); a railway close by decides which road goes over
+// gw 57: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
 //   lava flows of the volcanoes (31_terrain.js SITE_GW, Terr.natC): the flows are traced only where the land by a volcano is made, and the
 //   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
-const GENV = { gh: 9, gl: 8, gw: 56 };
+const GENV = { gh: 9, gl: 8, gw: 57 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

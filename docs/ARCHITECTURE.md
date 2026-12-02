@@ -266,7 +266,7 @@ Design and migration: `docs/WORLDGEN.md`.
   its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
   undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
   bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
-  it may only shrink, `UPDATE=1` lowers it). Since gw 56 the coarse decisions (town and airport sites, the ends and lines of roads and
+  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
   footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
   (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
   `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
