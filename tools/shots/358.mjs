@@ -29,7 +29,7 @@ export default {
       { name: 'bridge-new', title: 'Now: the deck reaches as far as the street dips towards the river, the asphalt runs on without a seam', steps: SHOT },
     ] },
     { id: 'reeds', start: [...game({ type: 'cottage', floors: 1, site: [], town: 0, biome: 'meadow', fence: 0, trees: 0, pets: 0 }, 7), LIB, Q, REEDS, 'wait:3000'], shots: [
-      { name: 'reeds-in', title: 'A van at a crawl in reeds and cattails taller than itself: no wall, they lie down under it', steps: ['car(S[0] + .5, S[1] - 16)', 'go(420, -.3)', 'go(60, 0)', 'look(S[0] - 12, SY + 14, S[1] - 6, .9, -.5)', 'wait:20000'] },
+      { name: 'reeds-in', title: 'A van crawled through reeds and cattails taller than itself: no wall, they lay down under it and it drove on', steps: ['car(S[0] + .5, S[1] - 16)', 'go(420, -.3)', 'go(60, 0)', 'look(S[0] - 12, SY + 14, S[1] - 6, .9, -.5)', 'wait:20000'] },
       { name: 'reeds-after', title: 'Its way from above: two ruts and a pressed strip through the reeds, nothing broken', steps: ['go(400, -.6)', 'go(60, 0)', 'look(S[0] + .5, SY + 40, S[1] - 6, 0, -1.1)', 'wait:20000'] },
     ] },
   ],
