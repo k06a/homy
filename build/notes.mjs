@@ -15,6 +15,7 @@ export const NOTES = {
       '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
       '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
       '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
   406: {
     ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
       '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
