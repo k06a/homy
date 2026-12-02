@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  415: {
+    ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
+      '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
+    en: ['🦆 Shift now crouches, as in voxel games: while it is held the body is lower, the pace slower and you do not fall off an edge. C crouches too. In a vehicle or on a seat there is no crouch: Shift stays with the vehicle',
+      '🏃 Running moved to Ctrl or W tapped twice (as in Minecraft); the joystick past the edge of its ring and a click of the left stick still run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the game tab'],
+  },
   414: {
     ru: ['🎢 Американские горки на ярмарке: в городах с ярмаркой вдоль забора изнутри идёт трасса со станцией, цепным подъёмом, первым спуском, «верблюжьим горбом» и пролётом над входом (люди проходят под ним). Поезд из двух вагончиков ходит по часам мира: у всех игроков он в одном и том же месте',
       '🪢 Садись в свободное кресло, пока поезд стоит на станции: рама опускается, поезд сам уезжает на подъём. Скорость честная, от высоты и трения: на гребне почти стоит, внизу первого спуска около 39 км/ч, перегрузка в виражах до 1,9 g. Выйти можно только на станции',
