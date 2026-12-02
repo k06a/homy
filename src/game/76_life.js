@@ -115,6 +115,7 @@ function posed(a, inst, ang, t) {
     case 12: return -1.6 + .25 * Math.sin(TAU * t * .45 + (right ? 0 : Math.PI));                          // a mime feels an invisible wall
     case 13: return right ? -1.25 + .32 * Math.sin(TAU * t * .9) : -2.05;                                   // a violin: the bow arm saws, the other holds the neck
     case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (right ? 1 : -1);                                // an accordion: the bellows open and close
+    case 16: return right ? -2.35 + .4 * Math.sin(TAU * t * 4.5) : -.3;                                    // a fist shaken at a car that honked (79_mind.js)
     case 15: return right ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
   }
   return ang;

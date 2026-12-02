@@ -102,9 +102,11 @@
 //   2.4 m instead of 1.6, the plank and rope footbridges 3.3 m instead of 2.2, the 'track' home street 4.4 m instead of 2.8 (31_terrain.js TRK_GW)
 // gw 48: towns have an underground (35_under.js): collectors and service tunnels under the streets, chambers and utility rooms where they meet,
 //   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
-// gw 49: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
+// gw 49: continents, oceans and climate belts over the seas of gw 29, islands of 14 kinds, estuaries and tributaries, towns at river mouths,
+//   bays, confluences and on islands, no road over open sea (31_terrgeo.js MACRO_GW)
+// gw 50: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
 //   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
-const GENV = { gh: 9, gl: 7, gw: 49 };
+const GENV = { gh: 9, gl: 7, gw: 50 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

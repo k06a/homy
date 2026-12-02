@@ -91,17 +91,16 @@ const LodPool = {
     if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
     j.L.lpend.delete(j.id); FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
-  // inside a worker: the lands it was told about and the answers
-  lands: new Map(), glands: new Map(), lmsg: new Map(),
-  // the land a worker generates columns with: apart from the one of the far tiles, it starts with the palette of the page in the page's
-  // order; the colours it makes later go to the page with the column that made them (the page maps them onto its own ids)
-  gland(id) {
-    let L = this.glands.get(id); if (L) return L; const m = this.lmsg.get(id); if (!m) return null;
-    L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, m.pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = m.pal.length + 1;   // gsent: the colours the page knows
-    this.glands.set(id, L); return L;
-  },
+  // inside a worker: the lands it was told about and the answers. RULE: one Land per world per thread. Far tiles, columns and lava of a
+  // world all go through the same Land, so the plans its Terr keeps (roads, towns, railways, airports: the most of what a new region
+  // costs) are made once per thread. Two Lands of one world in one worker (one for the far tiles, one for the columns, as up to build 393)
+  // planned every region twice: a worker spent 9 to 22% more in all and its columns took 1.2 to 1.8 times longer (tools/genbench.mjs).
+  // The land starts with the palette of the page in the page's order; the colours the worker makes later (columns and far tiles alike)
+  // go to the page with the next column (the page maps them onto its own ids). Far tiles hold colours, not ids, so the palette is theirs to share.
+  lands: new Map(),
+  gland(id) { return this.lands.get(id) || null; },
   serve(m) {
-    if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); this.lmsg.set(m.id, m); return null; }
+    if (m.t === 'land') { const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : L.gsick || '';
@@ -111,7 +110,7 @@ const LodPool = {
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
       return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr };
     }
-    if (m.t === 'drop') { this.lands.delete(m.id); this.glands.delete(m.id); this.lmsg.delete(m.id); return null; }
+    if (m.t === 'drop') { this.lands.delete(m.id); return null; }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }

@@ -10,7 +10,7 @@ const USE_ROOM = 6000;   // the largest room, cells
 const Use = {
   act: [],
   lamp(inst) { const it = inst.it; return it.id !== 'light_switch' && it.meta.cat[0] === 'l' && it.meta.cat !== 'laundry' && it.meta.slots.some(s => s[2] === MAT.glow); },
-  can(inst) { return !!(inst && inst.it.model && (inst.it.model.use || this.lamp(inst))); },
+  can(inst) { return !!(inst && inst.it.model && (inst.it.model.use || this.lamp(inst))); },   // (a caravan or a camper: its camp, 79_camp.js)
   // put the thing into state on (1 — the other state): lamps and switches at once, the rest glide
   set(inst, on) {
     inst.on = on ? 1 : 0;
@@ -18,6 +18,7 @@ const Use = {
     inst.use = inst.on; instColors(inst); const w = Walk.w; if (w) { w.markInst(inst); w.ltDirty = true; }
   },
   tap(inst) {
+    if (Camp.is(inst)) return Camp.tap(inst);
     const on = inst.on ? 0 : 1; this.set(inst, on); Save.touch(); Net.tint(inst, 3);
     if (inst.id === 'light_switch') { for (const q of this.room(inst)) if (q !== inst && !q.on !== !on) { this.set(q, on); Net.tint(q, 3); } Sfx.play('click', inst); }
     else Sfx.play(this.lamp(inst) ? 'click' : 'swish', inst);
