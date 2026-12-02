@@ -494,7 +494,7 @@ const Walk = {
       const m = { KeyB: 'cat', KeyI: 'art-bag', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
-      if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
+      if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.cur() + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; this.fwdTap(e.code, false); if (!this.keys.ControlLeft && !this.keys.ControlRight) this.ctrlGuard(false); if (Jam.on) Jam.kbd(e.code, false); else if ((e.code === 'KeyE' || e.code === 'KeyG') && this.gH) { this.keys[this.gH] = false; this.gH = null; } else if ((e.code === 'KeyE' || e.code === 'KeyG') && this.gT) { this.gT = 0; if (Game.state === 'walk') this.act(Build.mode === 'look' ? 'go' : 'ride'); } });
@@ -551,7 +551,7 @@ const Walk = {
       case 'clean': { $('#menu', this.hud).classList.add('hidden'); const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
       case 'esc': if (Art.view) Art.unlook(); else if (ArtUI.isOpen()) ArtUI.close(); else if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
-      case 'pow-': case 'pow+': Boom.setPow(Boom.pow + (a === 'pow+' ? 1 : -1)); break;
+      case 'pow-': case 'pow+': Boom.setPow(Boom.cur() + (a === 'pow+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
       case 'sz0-': case 'sz0+': case 'sz1-': case 'sz1+': case 'sz2-': case 'sz2+': B.resize(+a[2], a[3] === '+' ? 1 : -1); break;
@@ -687,7 +687,7 @@ const Walk = {
       s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
         (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     } else if (m === 'del') s.innerHTML = `<button class="btn sm" data-act="dig-">➖</button><b class="digv">⛏️ ${B.dig}×${B.dig}×${B.dig}</b><button class="btn sm" data-act="dig+">➕</button><button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
-    else if (m === 'boom') s.innerHTML = `<button class="btn sm" data-act="pow-">➖</button><b class="digv">🧨 ${Boom.pow} · ⌀${BOOM.R(Boom.pow) * 2}</b><button class="btn sm" data-act="pow+">➕</button>`;
+    else if (m === 'boom') s.innerHTML = `<button class="btn sm" data-act="pow-">➖</button><b class="digv">🧨 ${Boom.cur()} · ⌀${BOOM.R(Boom.cur()) * 2}</b><button class="btn sm" data-act="pow+">➕</button>`;
     else s.innerHTML = '';
     $('#hint', this.hud).textContent = { look: '', art: Art.hint(), add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)'), boom: tr('🧨 Тап: поставить динамит. Через 10 секунд взрыв', '🧨 Tap to set the dynamite. It goes off in 10 seconds') }[m] || (TOOLS[m] ? TOOLS[m][0] + ' ' + TOOLS[m][1] : '');
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
@@ -1183,7 +1183,7 @@ const Walk = {
       else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1 && hit.id) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
-    if (B.mode === 'boom') { const c = Boom.cell(hit); if (c) { const R = BOOM.R(Boom.pow), e = .02; Render.box(cam, c[0] - e, c[1] - e, c[2] - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, .25, .2, .45]); Render.box(cam, c[0] + .5 - R, c[1] + .5 - R, c[2] + .5 - R, 2 * R, 2 * R, 2 * R, [1, .35, .2, .9], 1); } }   // the charge and how far the blast reaches
+    if (B.mode === 'boom') { const c = Boom.cell(hit); if (c) { const R = BOOM.R(Boom.cur()), e = .02; Render.box(cam, c[0] - e, c[1] - e, c[2] - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, .25, .2, .45]); Render.box(cam, c[0] + .5 - R, c[1] + .5 - R, c[2] + .5 - R, 2 * R, 2 * R, 2 * R, [1, .35, .2, .9], 1); } }   // the charge and how far the blast reaches
     if (this.histBox) { const b = this.histBox, e = .06, k = .6 + .4 * Math.sin(t * 6), a = [b[0] - e, b[1] - e, b[2] - e, b[3] - b[0] + 1 + 2 * e, b[4] - b[1] + 1 + 2 * e, b[5] - b[2] + 1 + 2 * e]; Render.box(cam, ...a, [1, .85, .2, .12]); Render.box(cam, ...a, [1, .85, .2, k], 1); }   // the step of the history that is being looked at
     const rb = B.regBox();
     if (rb) { const e = .03, c = B.mode === 'del' ? [1, .25, .2, .3] : B.mode === 'paint' ? [.3, .6, 1, .3] : [.3, 1, .4, .3]; Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, c); Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, [1, 1, 1, 1], 1); }

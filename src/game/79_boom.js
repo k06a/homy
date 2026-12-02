@@ -7,7 +7,11 @@
 // Nothing is random in what the blast does to the world: it follows from the place, the power and the world as it is at that moment.
 // Playing together: the charge itself travels as one message ('dy': place, power, time left) and every device shows it, counts it down
 // and plays the blast; only the device of whoever put it changes the blocks, and those travel like any other edit (81_net.js).
-const BOOM = { fuse: 10, live: 32, gap: .45, top: 14, fly: 20000, big: 1 << 20, R: n => n <= 8 ? 2 + n * 2 : [24, 32, 44, 60, 80, 100][n - 9] || 100, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96 };   // seconds, charges at once, seconds between two placements, the strongest power, the most blocks one blast throws (the rest is dust), the most cells of a ball staged in the core; reach in cells by power (8 → 18, 14 → 100); a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts)
+const BOOM = { fuse: 10, live: 32, gap: .45, top: 14, fly: 20000, big: 1 << 20, R: n => n <= 8 ? 2 + n * 2 : [24, 32, 44, 60, 80, 100][n - 9] || 100, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96,
+  // the memory one blast of power n takes at once, MB (measured as a phone, tools/boommem.test.mjs: the box of the core, bounded by its
+  // cap, and the cell lists, the undo record and the columns of the crater, growing with the ball); a device sets off at most the power
+  // whose blast fits BOOM.mem of its budget (Boom.top): an iPhone of build 448 was killed by a power-14 blast (~215 MB of 260)
+  mem: .3, mb: n => { const R = BOOM.R(n), c = Math.min(R, 44); return 20 + 2e-4 * R * R * R + 1.1e-3 * c * c * c; } };   // seconds, charges at once, seconds between two placements, the strongest power, the most blocks one blast throws (the rest is dust), the most cells of a ball staged in the core; reach in cells by power (8 → 18, 14 → 100); a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts)
 // ---- blasts in the Rust core (wasm/src/world.rs) ----
 // The two loops of a blast that walk every cell of a box run in the core next to a copy of the chunks: the picture of the world for
 // gravity (Crash.snap) and the ball a charge tears out (Boom.scan). Boom.blasts copies the chunks of the box of a frame's charges once
@@ -80,7 +84,13 @@ const Boom = {
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
   land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } Net.cr = 1; w.set(x, y, z, p.id); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
-  setPow(n) { n = clamp(n | 0, 1, BOOM.top); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
+  // the strongest power this device can afford (Mem.budget, which also shrinks after the page was killed)
+  top() { let n = BOOM.top; while (n > 1 && BOOM.mb(n) > Mem.budget * BOOM.mem) n--; return n; },
+  cur() { return Math.min(this.pow, this.top()); },   // (a power saved on a computer, or before the page was killed, is held down)
+  setPow(n) {
+    const t = this.top(); if ((n | 0) > t && this.pow >= t) toast(tr('🧨 Сильнее нельзя: этому устройству не хватит памяти на такой взрыв', '🧨 No stronger: this device has not enough memory for a bigger blast'), 1800);
+    n = clamp(n | 0, 1, t); if (n === this.pow) return Walk.refreshSub(); this.pow = n; store.set('pow', n); Walk.refreshSub();
+  },
   // the free cell a charge would stand in for this hit of the crosshair
   cell(hit) { const w = Walk.w; if (!hit || hit.x == null || hit.winst) return null; const x = hit.x + (hit.nx || 0), y = hit.y + (hit.ny || 0), z = hit.z + (hit.nz || 0); return w.inb(x, y, z) && !w.get(x, y, z) ? [x, y, z] : null; },
   // the tool: a charge at the crosshair
@@ -88,7 +98,7 @@ const Boom = {
     const c = this.cell(hit), t = now(); if (!c || t - this.last < BOOM.gap * 1000) return;
     if (this.list.some(d => d.x === c[0] && d.y === c[1] && d.z === c[2])) return;
     if (this.list.filter(d => d.own).length >= BOOM.live) return toast(tr('🧨 Слишком много зарядов сразу', '🧨 Too many charges at once'), 1600);
-    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); d.seen = Law.eye(Walk.p.x, Walk.p.z); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
+    this.last = t; const d = this.add(c[0], c[1], c[2], this.cur(), BOOM.fuse, true); d.seen = Law.eye(Walk.p.x, Walk.p.z); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
     if (!this.told) { this.told = 1; toast(tr('🧨 Динамит поставлен: 10 секунд, бегите!', '🧨 The dynamite is set: 10 seconds, run!'), 2600); }
   },
   add(x, y, z, n, t, own) {
