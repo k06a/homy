@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  418: {
+    ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
+      '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
+    en: ['🦆 Shift now crouches, as in voxel games: while it is held the body is lower, the pace slower and you do not fall off an edge. C crouches too. In a vehicle or on a seat there is no crouch: Shift stays with the vehicle',
+      '🏃 Running moved to Ctrl or W tapped twice (as in Minecraft); the joystick past the edge of its ring and a click of the left stick still run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the game tab'],
+  },
   417: {
     ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
       '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',
