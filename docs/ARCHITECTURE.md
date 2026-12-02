@@ -215,6 +215,12 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **The main thread builds only the far tiles a worker cannot**: those the player has edited (`modT`) and those under lava
+  (`Land.lodLocal`). Anything that follows from the seed, the street row with the neighbours' houses in their real shape included,
+  is a worker's job, because the worker's tile is byte for byte the same. Test: `tools/gen.test.mjs workers` (street tiles at levels 0 and 1).
+- **A ratchet gates on absolute numbers, never on numbers relative to the build's own median**: a hitch is a frame over 50 ms
+  (`slow/min`); spikes (three times the running median) only point at the system that jumped, because a faster build makes the same
+  hitches count as more spikes. Test: `tools/perf.test.mjs` (faster frames with the same hitches pass).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md).
