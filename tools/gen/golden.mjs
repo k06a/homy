@@ -78,8 +78,10 @@ export const WORLDS = [
   // build 355: GENV gh 8, gw 34 (house plans graded by the critic of 42_plan.js; the neighbours too: PLAN_GW)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 8, gl: 6, gw: 34 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', gh: 8, gl: 6, gw: 34 },
-  // build 360: GENV gw 35 (a door behind a porch stays at the front, a village house faces the street of its slot: 34_settle.js PRC_GW)
-  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 8, gl: 6, gw: 35 },
+  // build 356: GENV gh 9, gw 36 (the Dubai villa: 40_house.js gulf, 41_villa.js GU; the neighbours by GULF_GW)
+  { seed: 20261202, type: 'gulf', site: ['town'], biome: 'desert', gh: 9, gl: 6, gw: 36 },
+  // build 360: GENV gw 37 (a door behind a porch stays at the front, a village house faces the street of its slot: 34_settle.js PRC_GW)
+  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 9, gl: 6, gw: 37 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);

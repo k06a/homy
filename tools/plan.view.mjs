@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlans } from './plan.lib.mjs';
-const COL = { living: '#f6c88a', kitchen: '#f3e08a', dining: '#f2d3a0', bed: '#b9d3f0', bath: '#a8e6e8', wc: '#c4eef0', hall: '#e3d6c3', corr: '#eee6d8', stairs: '#d0c4b4', office: '#c8e0b8', play: '#f0c0d8', gym: '#c8c8d8', storage: '#d8d2c8', laundry: '#d8ecf0', wardrobe: '#e0d0f0' };
-const NAME = { living: 'Living', kitchen: 'Kitchen', dining: 'Dining', bed: 'Bedroom', bath: 'Bath', wc: 'WC', hall: 'Hall', corr: 'Corridor', stairs: 'Stairs', office: 'Office', play: 'Play', gym: 'Gym', storage: 'Store', laundry: 'Laundry', wardrobe: 'Closet' };
+const COL = { living: '#f6c88a', kitchen: '#f3e08a', dining: '#f2d3a0', bed: '#b9d3f0', bath: '#a8e6e8', wc: '#c4eef0', hall: '#e3d6c3', corr: '#eee6d8', stairs: '#d0c4b4', office: '#c8e0b8', play: '#f0c0d8', gym: '#c8c8d8', storage: '#d8d2c8', laundry: '#d8ecf0', wardrobe: '#e0d0f0', majlis: '#e8b86a', maid: '#cfe0c8' };
+const NAME = { living: 'Living', kitchen: 'Kitchen', dining: 'Dining', bed: 'Bedroom', bath: 'Bath', wc: 'WC', hall: 'Hall', corr: 'Corridor', stairs: 'Stairs', office: 'Office', play: 'Play', gym: 'Gym', storage: 'Store', laundry: 'Laundry', wardrobe: 'Closet', majlis: 'Majlis', maid: "Maid's room" };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // plan, g — the grade of Grade.plan; o.title — the caption; S — pixels per cell
 export function planSVG(plan, g, o = {}) {

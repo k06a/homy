@@ -1,4 +1,4 @@
-// v360: the front door of a village house looks onto the street (worlds since GENV.gw 35): a porch no longer pushes the door round to the back
+// v360: the front door of a village house looks onto the street (worlds since GENV.gw 37): a porch no longer pushes the door round to the back
 // (A.doors took its open piers for a wall), and a house turns its front to the street of its slot (src/game/34_settle.js PRC_GW, tools/front.test.mjs)
 import { game, TOWN, LOAD } from './lib.mjs';
 // TW(): the nearest village, its plan in G.__P. PORCH(i): the camera in the street before the i-th house with a porch (nearest the middle
