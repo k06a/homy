@@ -67,7 +67,10 @@
 // gw 31: town storeys to the scale of the 1.75 m person: 18 cells floor to floor (3.6 m) instead of 13 to 15, windows with them (34_settle.js TALL_GW)
 // gw 32: the home street has two lanes of about 4 m (a car is 2.1 m) instead of 2.7 m: the carriageway is 41 cells (8.2 m) instead of 27, the far
 //   sidewalk moves out with it (31_terrain.js ROAD.use, HOME_GW)
-const GENV = { gh: 7, gl: 6, gw: 32 };
+// gw 33: a door behind a porch, an arcade or a veranda stays where the house faces the street: their piers are open (34_settle.js PRC_GW);
+//   before, A.doors took the porch for a wall and moved the door to the back of the house
+//   and a village house turns its front to the street of its slot (place fr), not to the side with the most taken cells around it
+const GENV = { gh: 7, gl: 6, gw: 33 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
