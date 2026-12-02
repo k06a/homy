@@ -97,19 +97,29 @@ const Kin = {
     if (f <= l.L) { const a = Navi.at(l, f); this.track(c, a.x, a.z, a.yaw, false, dt); return; }
     const a = Navi.at(l, l.L), o = f - l.L; this.track(c, a.x + Math.sin(a.yaw) * o, a.z + Math.cos(a.yaw) * o, a.yaw, false, dt);   // past the end: straight on
   },
-  // what a vehicle tows (units behind it, u.off < 0: a horse box, a hay cart) hangs on the hitch at its rear bumper and turns about it: the
-  // tip of the drawbar stays on the hitch, the axle of the trailer trails it (the same tractrix), so in a bend it swings inwards and
-  // straightens out behind on its own. u.ka keeps the axle; nothing else is stored
+  // what a vehicle tows (units behind it, u.off < 0: a horse box, a hay cart, a car on the hitch of 78_hitch.js) hangs on the hitch at its
+  // rear and turns about it: the pivot (the tip of the drawbar; the lifted axle of a car on a wheel-lift) stays on the hitch, the trailing
+  // axle follows it (the same tractrix), so in a bend it swings inwards and straightens out behind on its own. u.ka keeps the axle; nothing
+  // else is stored. A unit on the hitch of 78_hitch.js (u.hk) also stands on the ground under its trailing axle and tilts up to the hitch,
+  // and one pulled backwards (hk.rv) faces the other way.
   tow(c, dt) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     for (const u of c.units) {
       if (u === c || u.off >= 0) continue;
-      const ho = u.off + u.len / 2, hx = c.x + fx * ho, hz = c.z + fz * ho;   // the hitch: where the tip of the drawbar was hooked on (Town.build)
-      const g = this.geo(u), am = (g.af + g.ar) / 2, dl = u.len / 2 - am; let k = u.ka;
+      const hk = u.hk, ho = hk ? hk.ho : u.off + u.len / 2, hx = c.x + fx * ho, hz = c.z + fz * ho;   // the hitch: where the pivot was hooked on (Town.build, Hitch.join)
+      const g = this.geo(u), am = hk ? hk.ta : (g.af + g.ar) / 2, dl = hk ? hk.hb - hk.ta : u.len / 2 - am; let k = u.ka;
       if (!k || !dt || Math.abs(Math.hypot(hx - k[0], hz - k[1]) - dl) > 3) k = u.ka = [hx - fx * dl, hz - fz * dl];
       const dx = hx - k[0], dz = hz - k[1], l = Math.hypot(dx, dz) || 1; k[0] = hx - dx / l * dl; k[1] = hz - dz / l * dl;
-      u.yaw = Math.atan2(dx, dz);
-      if (c.v < 0 || c.kt && c.kt.rev) { u.yaw = _turn(u.yaw, c.yaw, dt * 1.5); k[0] = hx - Math.sin(u.yaw) * dl; k[1] = hz - Math.cos(u.yaw) * dl; }   // pushed back it would jackknife: a driver backing up keeps it straight u.x = k[0] - Math.sin(u.yaw) * am; u.z = k[1] - Math.cos(u.yaw) * am; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+      let ax = Math.atan2(dx, dz);
+      // pushed back it would jackknife: a driver backing up keeps it straight
+      if (c.v < 0 || c.kt && c.kt.rev) { ax = _turn(ax, c.yaw, dt * 1.5); k[0] = hx - Math.sin(ax) * dl; k[1] = hz - Math.cos(ax) * dl; }
+      u.x = k[0] - Math.sin(ax) * am; u.z = k[1] - Math.cos(ax) * am; u.yaw = hk && hk.rv ? ax + Math.PI : ax; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+      if (hk) {
+        // on the ground under the trailing axle, the pivot up at the hitch (dy above the ground under the vehicle in front: the wheel-lift)
+        if (hk.dy !== hk.dyT) hk.dy = hk.dyT > hk.dy ? Math.min(hk.dyT, hk.dy + dt * 1.2) : Math.max(hk.dyT, hk.dy - dt * 1.2);
+        const gy = Town.ground(k[0], k[1], c.y + 2), y0 = gy == null ? c.y : gy, th = Math.atan2(c.y + hk.dy - y0, dl), tl = hk.rv ? th : -th, zt = hk.rv ? -am : am;
+        const y = y0 + Math.sin(tl) * zt; hk.y = !dt || hk.y == null ? y : hk.y + (y - hk.y) * Math.min(1, dt * 10); u.y = hk.y; u.tilt = tl;
+      }
     }
   },
   // the corners of a way (points [x, z]) rounded into arcs of radius R, or as much of it as the two pieces next to a corner leave room for

@@ -8,20 +8,20 @@ const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, site: ['lake'], biome
 const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; W.eyeY = y; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z)); return 1; };
   window.hourAt = (D, h) => { const L = G.Life; L.T = D * 24 + h; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; return 1; };
   window.run = (n, f) => { for (let i = 0; i < n; i++) { W.update(1 / 30); if (f) f(); } return 1; };
-  G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); return 1; })()`.replace(/\n/g, ' ');
+  G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); G.Fp.on = false; return 1; })()`.replace(/\n/g, ' ');
 // keep the eye where it was put while the world runs
 const hold = n => `(()=>{ const p = G.Walk.p, x = p.x, y = p.y, z = p.z, yw = p.yaw, pt = p.pitch; return run(${n}, () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = yw; p.pitch = pt; }); })()`;
 // fireflies: 22:10, the densest patch within 60 cells of the house, seen from 9 cells away at the height of a person
 const flies = `(()=>{ const N = G.Night, s = G.Walk.w.meta.spawn; hourAt(40, 22.2); let b = null;
   for (let gz = -25; gz <= 25; gz++) for (let gx = -25; gx <= 25; gx++) { const c = N.flyCell(Math.floor(s.x / 6) + gx, Math.floor(s.z / 6) + gz); if (!c) continue; const o = N.probe(c.x, c.z); if (o.h < o.wl + 3) continue; if (!b || c.n > b.n || c.n === b.n && Math.hypot(gx, gz) < b.d) { b = c; b.d = Math.hypot(gx, gz); } }
   if (!b) return 'no fireflies'; window.FC = b; eyeAt(b.x - 16, b.h + 12, b.z - 14, b.x, b.h + 3, b.z); return 'patch of ' + b.n; })()`;
-const fliesNear = `(()=>{ const b = FC; eyeAt(b.x - 16, (b.y || b.h) + 12, b.z - 14, b.x, (b.y || b.h) + 3, b.z); return 1; })()`;
+const fliesNear = `(()=>{ const b = FC, y = b.y || b.h; eyeAt(b.x - 11, y + 4, b.z - 10, b.x, y + 5, b.z); return 1; })()`;   // a little under them: the flashes against the dark trees and sky
 // an owl: an hour after midnight, the nearest owl tree; the eye beside the crown
 const owl = `(()=>{ hourAt(41, 1); const N = G.Night, s = G.Walk.w.meta.spawn, S = G.NIGHT.oG; let b = null;
   for (let r = 0; r < 7 && !b; r++) for (let gz = -r; gz <= r && !b; gz++) for (let gx = -r; gx <= r && !b; gx++) if (Math.max(Math.abs(gx), Math.abs(gz)) === r) b = N.owlCell(Math.floor(s.x / S) + gx, Math.floor(s.z / S) + gz);
   if (!b) return 'no owl tree'; const t = b.tr[0]; eyeAt(t.x - 12, t.y + 4, t.z - 12, t.x, t.y, t.z); run(30); return 'owl trees at ' + [t.x, t.y, t.z].map(Math.round); })()`.replace(/\n/g, ' ');
 const owlFind = `(()=>{ run(30); const o = [...G.Night.mem.values()].find(c => c.it.id === 'owl'); if (!o) return 'no owl'; window.OW = o; return 'owl at ' + [o.x, o.y, o.z].map(Math.round) + (o.gait > .5 ? ' flying' : ' sitting'); })()`;
-const owlNear = `(()=>{ if (!window.OW) return 'no owl'; const o = OW, N = G.Night; N.hold = N.clock(); eyeAt(o.x - 9, o.y + 5, o.z - 9, o.x, o.y + 3, o.z); return 1; })()`;
+const owlNear = `(()=>{ if (!window.OW) return 'no owl'; const o = OW, N = G.Night; N.hold = N.clock(); eyeAt(o.x - 10, o.y - 4, o.z - 10, o.x, o.y + 1, o.z); return 1; })()`;   // from below: the owl against the night sky, out of the leaves
 // bats at dusk: 21:20, the nearest hunting ground, looked at from below against the evening sky
 const bats = `(()=>{ hourAt(42, 21.3); run(30); const N = G.Night; const b = [...N.mem.values()].filter(c => c.it.id === 'bat'); if (!b.length) return 'no bats'; const c = b[0]; eyeAt(c.x - 14, c.y - 3, c.z - 14, c.x, c.y + 1, c.z); N.hold = N.clock(); return b.length + ' bats'; })()`;
 // a nest at age u of its year whose moment falls in the light of day; the eye a little above it
@@ -30,7 +30,7 @@ const nest = (u, kind) => `(()=>{ const N = G.Nest, NE = G.NEST, s = G.Walk.w.me
     const c = N.cell(Math.floor(s.x / NE.G) + gx, Math.floor(s.z / NE.G) + gz); if (!c || c.k !== '${kind}') continue; const h = ((${u} - c.off) * 24 % 24 + 24) % 24; if (h > 9 && h < 17 && !b) b = [c, h]; }
   if (!b) return 'no nest'; const [c, h] = b, T0 = (${u} - c.off) * 24, T = T0 + 24 * NE.C * Math.ceil((24 * 60 - T0) / (24 * NE.C)), D = Math.round((T - h) / 24);
   hourAt(D, h); window.NS = c; eyeAt(c.x - 4, c.y0 + 6, c.z - 3, c.x, c.y0, c.z); return '${kind} nest, ' + c.n + ' eggs, age ' + N.age(c, G.Life.T).toFixed(3); })()`.replace(/\n/g, ' ');
-const nestNear = d => `(()=>{ const c = NS, y = c.y != null ? c.y : c.y0; eyeAt(c.x - ${d}, y + ${d} * .9, c.z - ${d} * .7, c.x, y, c.z); return 'nest y ' + y; })()`;
+const nestNear = d => `(()=>{ const c = NS, y = c.y != null ? c.y : c.y0; eyeAt(c.x - ${d} * .5, y + ${d} * 1.4, c.z - ${d} * .4, c.x, y, c.z); return 'nest y ' + y; })()`;
 // a rainbow: the first late afternoon of the world when the sky over the house is clear and rain falls 300 to 1500 cells away opposite the sun
 const bow = `(()=>{ const W = G.Walk, p = W.p, X = G.Wx, S = G.Sky, s = W.w.meta.spawn; X.setMode(0); p.fly = true; p.x = s.x; p.z = s.z; p.y = s.y + 12;
   for (let D = 30; D < 200; D++) for (let h = 15.5; h < 19.6; h += .1) { hourAt(D, h); S.tick(0, W.dayT); X.tick(.016, p, W.w, false); if (X.at(p.x, p.z, 0) > .1) continue;

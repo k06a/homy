@@ -333,10 +333,13 @@ const monsterDraw = (m, S, M, o, body) => {
   m.part({ t: 'spin', axis: 'x', p: [0, cy, za], walk: 1 }, () => { tyre(0, 0, za); tyre(W - tw, W - 1, za); });
   for (const s of [0, 1]) m.part({ t: 'wheel', p: [s ? W - tw / 2 : tw / 2, cy, zb], walk: 1 }, () => tyre(s ? W - tw : 0, s ? W - 1 : 0, zb));
   // the body: drawn on its own, every part of it moved onto the chassis (the doors keep opening about their hinges)
+  carPut(m, body, ox, oy, oz);
+};
+// a body drawn in a model of its own put into m at (ox, oy, oz), every part with it (the pivots and the points the hands hold move too: 63_grip.js)
+const carPut = (m, body, ox, oy, oz) => {
   for (let i = 0; i < body.parts.length; i++) {
     const g = body.parts[i].g, a = body.parts[i].anim; if (!g) continue;
     const put = () => { const w = body.W, h = body.H, d = body.D; for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { const v = g[(y * d + z) * w + x]; if (v) m._put(x + ox, y + oy, z + oz, v); } };
-    // (the pivot and the points the hands hold move with the body: 63_grip.js)
     const mv = q => [q[0] + ox, q[1] + oy, q[2] + oz], gr = a && a.grip ? { grip: Object.assign({}, a.grip, { g: a.grip.g && a.grip.g.map(mv), r: a.grip.r && a.grip.r.map(mv) }) } : {};
     if (!i) put(); else m.part(a && a.p ? Object.assign({}, a, { p: mv(a.p) }, gr) : a, put);
   }
@@ -559,6 +562,46 @@ carItem('car_suv', 'Внедорожник', '🚙', '#4a6a4a', { 6: '#c9a273' }
 carItem('car_police', 'Полицейская машина', '🚓', '#f4f6f8', { 8: '#1f3a8a', 3: '#c9ccd2' });
 carItem('car_works', 'Машина стройбригады', '🚧', '#f2b21b', { 8: '#4a4e58', 3: '#2a2a30', 11: '#ffb000', 12: '#ff8a00' });
 carItem('car_taxi', 'Такси', '🚕', '#f2c230', { 8: '#1b1b1f', 3: '#c9ccd2', 6: '#2a2a30' });
+// ---------- the tow truck (a wrecker): a single-cab pickup chassis with a crane boom, a winch and a wheel-lift ----------
+// The cab and the chassis are a look of the generator drawn in a box of their own (as the monster truck's body) and set TOW.E voxels
+// forward, so that the wheel-lift reaches out behind the rear bumper. On the bed: tool boxes along both sides, a turret with the winch drum
+// and a boom that leans back over the tail with a pulley at its tip; the cable runs from the drum over the pulley. Under the tail: the
+// wheel-lift, an arm on a pivot under the frame with a crossbar and two cradles of forks for a pair of wheels; it is a part that swings up
+// by inst.lift (0 … 1) as the hitch raises a car (src/game/78_hitch.js), and the cable hanging from the pulley hides while it is in use
+// (inst.cab). TOW.veh: the seats and wheels of the look moved with the body, and tw — where things are, in cells from the middle of the
+// truck (+ ahead) and up from the ground: lz the cradle (the lifted axle of a towed car sits there), ly its height, bz / by the pulley.
+export const TOW = (() => {
+  const q = ['car_pickup', 0, 3, 0, 3, 2, 0, 4, 0], mk = CAR.make(q), S = mk.S, [W, H0, Lb] = mk.size, E = 40, L = Lb + E, tipY = S.top + 8, H = Math.max(H0, tipY + 4), cz = 6;
+  const v = mk.veh, veh = Object.assign({}, v, { seats: v.seats.map(s => [s[0], s[1] + E]), cg: [v.cg[0], v.cg[1] + E], tw: { lz: (cz - L / 2) / 4, ly: 3 / 4, bz: (E - 2 - L / 2) / 4, by: (tipY - 2) / 4, cap: 4.5 } });
+  delete veh.bed; delete veh.bz;
+  // two slots after the car's own and its lamps (16 in all): the boom and the amber beacons; the cable is dark like the bumpers (slot 7)
+  const BM = mk.slots.length, BC = BM + 1, slots = mk.slots.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s).concat([['Стрела', '#d8443c', 'metal'], ['Маячок', '#ffb000', 'glow']]);
+  const draw = m => {
+    const b = new Model(m.id + ':body', { size: mk.size, slots }); mk.draw(b); carPut(m, b, 0, 0, E);
+    const cx = Math.floor(W / 2), by = S.bedY, b0 = E + 4, b1 = E + S.bed[1];
+    { const z0 = E + S.rows[0] - 4, top = S.top; m.box(cx - 10, top + 1, z0, 20, 1, 5, 7, 3); m.box(cx - 9, top + 2, z0, 18, 3, 5, BC, 4); m.box(cx - 1, top + 2, z0 + 1, 2, 3, 3, 10, 4); }   // the amber beacon bar on the cab roof
+    // the tool boxes along both sides of the bed, with lids and chrome handles
+    for (const x0 of [2, W - 11]) { m.box(x0, by - 1, b0 + 2, 9, S.belt - by + 4, b1 - b0 - 10, 0, 4); m.box(x0, S.belt + 3, b0 + 2, 9, 1, b1 - b0 - 10, 0, 5); for (const z of [b0 + 8, b0 + 24]) m.box(x0 === 2 ? 2 : W - 3, S.belt - 2, z, 1, 1, 6, 10, 4); }
+    // the turret with the winch drum, the boom leaning back over the tail, the pulley at its tip
+    const tz = b1 - 8; m.box(cx - 6, by - 1, tz - 4, 12, 7, 10, BM, 3); m.cyl(by + 8, cx - 5, tz, 3, 10, 7, 3, 'x'); m.box(cx - 6, by + 6, tz - 3, 1, 5, 6, BM, 2); m.box(cx + 5, by + 6, tz - 3, 1, 5, 6, BM, 2);
+    const y0 = by + 6, z0 = tz - 2, y1 = tipY, z1 = E - 2, n = Math.max(Math.abs(y1 - y0), Math.abs(z1 - z0));
+    for (let i = 0; i <= n; i++) { const y = Math.round(y0 + (y1 - y0) * i / n), z = Math.round(z0 + (z1 - z0) * i / n); m.box(cx - 2, y - 1, z, 4, 3, 1, BM, i % 6 < 3 ? 4 : 5); }
+    for (let i = 4; i < n - 4; i += 9) { const y = Math.round(y0 + (y1 - y0) * i / n), z = Math.round(z0 + (z1 - z0) * i / n); m.box(cx - 3, y - 2, z, 6, 1, 1, 7, 2); }   // the rollers the cable runs over
+    m.cyl(tipY, cx - 3, z1, 2.6, 6, 10, 4, 'x'); m.box(cx - 3, tipY + 2, z1 - 1, 6, 1, 3, BM, 5);
+    for (let z = tz; z > z1; z--) { const t = (tz - z) / (tz - z1), yy = Math.round(by + 10 + (tipY + 2 - by - 10) * t); m.set(cx, yy, z, 7, 2); }   // the cable from the drum up along the boom
+    // the cable hanging from the pulley with its hook (hidden while it is in use: inst.cab)
+    m.part({ t: 'draw', k: 'cab', axis: 'y', v: [0, .5] }, () => { m.box(cx, 13, z1, 1, tipY - 14, 1, 7, 2); m.box(cx - 1, 11, z1, 3, 2, 1, 10, 4); m.box(cx - 1, 10, z1 + 1, 1, 2, 1, 10, 4); });
+    // the wheel-lift: the pivot under the frame, the arm, the crossbar and two cradles of forks; it swings up about the pivot (inst.lift)
+    m.box(cx - 3, 2, E + 10, 6, 6, 6, 7, 2);
+    m.part({ t: 'open', k: 'lift', axis: 'x', p: [cx, 5, E + 13], ang: -.2 }, () => {
+      m.box(cx - 2, 3, cz + 4, 4, 3, E + 10 - cz - 4, 7, 3); m.box(cx - 2, 6, cz + 4, 4, 1, E + 6 - cz - 4, BM, 4);
+      m.box(4, 2, cz + 3, W - 8, 3, 3, 7, 3); m.box(4, 5, cz + 3, 2, 2, 3, 5, 4); m.box(W - 6, 5, cz + 3, 2, 2, 3, 5, 4);
+      for (const x0 of [5, W - 13]) { for (const x of [x0, x0 + 6]) m.box(x, 1, 0, 2, 2, cz + 6, BM, 4); m.box(x0, 1, 0, 8, 3, 1, 7, 3); m.box(x0, 1, cz + 5, 8, 2, 1, 7, 3); }
+    });
+  };
+  return { q, E, veh, size: [W, H, L], slots, draw };
+})();
+item('car_tow', { name: 'Эвакуатор', en: 'Tow truck', cat: 'cars', emoji: '🪝', size: TOW.size, slots: TOW.slots.map((s, i) => i === 0 ? [s[0], '#f4f4f0', s[2]] : i === 3 ? [s[0], '#2a2a30', s[2]] : s) }, TOW.draw);
 // the ice-cream van (src/game/79_icevan.js): a pastel panel van with candy stripes along the blind sides, a serving hatch with an awning
 // on the kerb side (−x: traffic keeps to the right) and a giant cone on the roof (two slots after the car's own: the waffle and the
 // pink scoop; the cream scoop shares slot 8, the cream band of the body, so the van keeps to 16 slots with its lamps)
