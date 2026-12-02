@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ["🌈 HDR на iPhone и в Safari: раньше он включался и через полсекунды гас, потому что браузер передавал картинку в HDR‑холст через процессор, а сторож скорости её отключал. Сторожа больше нет: HDR никогда не выключается сам из‑за скорости и остаётся таким, каким вы его поставили",
+      "⚡ Второй путь передачи картинки в HDR‑холст для таких браузеров: маленькая картинка читается без ожидания видеокарты, на кадр позже. Устройство само берёт тот путь, что ему дешевле",
+      "🔘 Кнопка HDR показывает то, что реально на экране: если HDR показать нельзя (экран, отказ браузера, выключенное свечение), она не горит и называет причину словами браузера",
+      "📱 Свернули игру на телефоне и картинка пропала: это больше не считается виной HDR и не выключает его до следующей сборки"],
+    en: ["🌈 HDR on iPhone and in Safari: it used to come on and go off half a second later, because the browser passed the picture to the HDR canvas through the CPU and a speed guard cut it. The guard is gone: HDR never switches itself off for speed and stays the way you set it",
+      "⚡ A second way of handing the picture to the HDR canvas for such browsers: a small picture read back without waiting for the GPU, one frame late. The device takes whichever way is cheaper for it",
+      "🔘 The HDR switch shows what is really on the screen: when HDR cannot be shown (the screen, a refusal of the browser, Glow at zero) it is not lit and names the reason in the browser's own words",
+      "📱 Sent the game to the background on a phone and the picture was dropped: that is no longer put down to HDR and no longer switches it off until the next build"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
