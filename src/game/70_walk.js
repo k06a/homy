@@ -655,7 +655,7 @@ const Walk = {
     //    (controls), this device's picture and sound, the game itself (system: version and updates, crashes and errors, language, the
     //    device); in each the switches come first, then the sliders, then the lines that only inform;
     // 3. to leave → one button at the very bottom, apart from everything else and always in sight.
-    // The tabs are their pictures alone (Anton 2026-12-02: "У групп настроек убери названия - оставь иконки - они понятны"); the name is
+    // The tabs are their pictures alone (Anton, 2026-12-02: the icons read without names); the name is
     // the tooltip and what a screen reader says.
     // The whole menu fits any screen without scrolling: the settings are three tabs (one owner at a time), so its height is the tiles,
     // the tab strip, the rows of one tab and the way out; ❓ shows the help in the place of the rows. On a low wide screen (a phone on its

@@ -114,14 +114,14 @@ try {
         return out; })()`);
       assert.equal(res.length, langs.length * 6);
       // (the help text is the one thing that may scroll, inside its own body: Exit and the tabs stay put)
-      // every control has one home (Anton 2026-12-02: "поставь там где-то система и там про версию и краши"): the game itself (version,
+      // every control has one home (Anton, 2026-12-02: version and crashes under System, buttons sorted by meaning): the game itself (version,
       // what is new, crashes and the log, language) lives on ⚙️ System, nothing hides the interface from ☰, and no control is on two tabs
       for (const l of langs) {
         const T = Object.fromEntries(res.filter(r => r.l === l).map(r => [r.tab, r.acts]));
         for (const a of ['m-ver', 'm-new', 'm-log', 'langsel']) assert.ok(T.s.includes(a) && ['w', 'n', 'c', 'd'].every(k => !T[k].includes(a)), `${w}×${h}, ${l}: ${a} is on the System tab only ` + JSON.stringify(T));
         const seen = {}; for (const k of ['w', 'n', 'c', 'd', 's']) for (const a of new Set(T[k])) { assert.ok(!seen[a] || a.startsWith('net'), `${w}×${h}, ${l}: ${a} is on tab ${seen[a]} and on tab ${k}`); seen[a] = k; }
         assert.ok(!res.some(r => r.l === l && r.photo), `${w}×${h}, ${l}: no photo mode in ☰`);
-        // the tabs are icons alone, their names only in the tooltip and for screen readers (Anton 2026-12-02: "оставь иконки - они понятны")
+        // the tabs are icons alone, their names only in the tooltip and for screen readers (Anton, 2026-12-02)
         for (const r of res.filter(r => r.l === l)) for (const [txt, ti, al] of r.tabTxt) assert.ok(txt && !/\p{L}/u.test(txt) && ti && al === ti, `${w}×${h}, ${l}: a tab shows only its icon, named in title and aria-label ` + JSON.stringify(r.tabTxt));
       }
       // the 📱 line names the graphics chip in a few words, whatever the browser reports

@@ -185,15 +185,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   hides rows with `visibility: hidden` (playing from above) keeps their boxes, and the button column must not rise over buttons that are not
   there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
   `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
-- **Every control of ☰ has one home, and the tabs go from the world outwards.** Anton, 2026-12-02: "Убери из меню фото, и поставь там
-  где-то система и там про версию и краши … Пересортируй кнопки как логично". Tiles on top are actions done now (📍 to the gate,
-  🧍 character, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together (the people in it),
-  🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the game itself: version
-  and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line). A new control goes to
-  the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). The tabs show their icons alone (Anton, 2026-12-02: "У групп
-  настроек убери названия - оставь иконки - они понятны"): the name is the tooltip and the `aria-label`, so a new tab needs an icon that
-  reads on its own. Test: `tools/hud.test.mjs`
-  (`PART=menu1`, `menu2`: three tiles, five tabs of icons only, the System controls on System only, no control on two tabs, no photo mode).
+- **Every control of ☰ has one home, and the tabs go from the world outwards.** Anton asked on 2026-12-02 to drop the photo entry, to
+  gather the version and crash reports under a System section and to sort the buttons by meaning. Tiles on top are actions done now
+  (📍 to the gate, 🧍 character, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together
+  (the people in it), 🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the
+  game itself: version and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line).
+  A new control goes to the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). The tabs show
+  their icons alone (Anton found the icons clear without names, the same day): the name is the tooltip and the `aria-label`, so a new
+  tab needs an icon that reads on its own. Test: `tools/hud.test.mjs` (`PART=menu1`, `menu2`: three tiles, five tabs of icons only, the
+  System controls on System only, no control on two tabs, no photo mode).
 
 ### Input
 
