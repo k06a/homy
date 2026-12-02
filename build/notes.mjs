@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  473: {
+    ru: ["🔣 Вкладки настроек в меню ☰ теперь только иконки: 🌍 👥 🎮 🖥️ ⚙️ (название всплывает при наведении и читается экранным диктором)"],
+    en: ["🔣 The settings tabs of the ☰ menu are icons only now: 🌍 👥 🎮 🖥️ ⚙️ (the name shows on hover and is read by screen readers)"],
+  },
   472: {
     ru: ["🛠️ Ремонтная бригада больше не роняет игру ошибкой Fix.frame: когда она ставила блок рядом с водой, которая только начинала течь, вода ещё не успела завести свою очередь, и каждый такой блок давал ошибку. Теперь эта клетка просто становится одной из точек, откуда вода пойдёт",
       "📱 Карточка ошибки «ResizeObserver loop» больше не появляется после поворота телефона или возврата в игру: кнопки раскладываются в следующем кадре, а не внутри наблюдателя размеров"],
