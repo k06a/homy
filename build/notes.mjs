@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  365: {
+    ru: ['🌭 На площадях и у парков встали тележки уличной еды, и еда у каждого города своя: брецели в фахверковых городках, блинчики в Париже, такояки в Японии, шаурма в медине, пирожки в славянских городах. У тележки продавец, над ней вывеска, а жители сами приходят перекусить и стоят в очереди у прилавка',
+      '🤹 Уличные артисты: мим, жонглёр, музыкант с инструментом своего края (аккордеон, скрипка, гитара), живая статуя и мастер мыльных пузырей. У каждого шляпа для монет, в конце номера поклон и аплодисменты зрителей. Нажми на артиста, и в шляпу полетит монетка',
+      '🍦 По улицам ездит фургон с мороженым и играет свою мелодию. Он останавливается у площади, парков и домов по расписанию, а дети выбегают к бордюру и возвращаются с рожком',
+      '🧪 Всё это считается из сида мира, дня и часа, поэтому у всех игроков одни и те же тележки, артисты и рейсы фургона. Новый тест tools/fest.test.mjs проверяет все 46 культур городов'],
+    en: ['🌭 Street-food carts stand on the squares and by the parks, and every town has food of its own: pretzels in half-timbered towns, crêpes in Paris, takoyaki in Japan, kebab wraps in a medina, pirozhki in Slavic towns. A vendor stands behind the counter under a sign, and the residents come for a bite by their own plans and queue in front of it',
+      '🤹 Street performers: a mime, a juggler, a musician with the instrument of the region (an accordion, a violin, a guitar), a living statue and a bubble artist. Each has a hat for coins, bows at the end of a set and gets applause. Tap a performer and a coin flies into the hat',
+      '🍦 An ice-cream van tours the streets playing its jingle. It stops by the square, the parks and the houses on a timetable, and the kids run out to the kerb and come back with a cone',
+      '🧪 All of it follows from the world seed, the day and the hour, so every player sees the same carts, acts and van. A new test, tools/fest.test.mjs, checks all 46 town cultures'],
+  },
   364: {
     ru: ['🌳 Строители больше не чинят деревья: срубленное или сбитое дерево назад не вырастает. Упавшее дерево они убирают целиком, со всеми ветками и листвой, только если оно задело дорогу, участок, дом, забор или другую постройку. Дерево, упавшее в лесу, остаётся лежать где упало, и грузовик за ним не приезжает',
       '🚧 Если на месте разрушений нечего делать (например, в городе дерево упало на траву парка), строители не выезжают вовсе',
