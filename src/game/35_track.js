@@ -160,6 +160,7 @@ const Rail = {
   passes(T, r) {
     const H = [], px = r.px, pz = r.pz, m = r.n - 1, U = r.ln && r.yd ? r.yd[0] / RD_STEP : 0;   // (the terminus of a line, 35_track_net.js: its yard level all along, coaches left standing must not roll)
     for (const q of r.st) H.push(q.term ? { c: q.e ? m - U / 2 : U / 2, y: q.y, k: U / 2 + 2, kb: 0, j: { up: -1 }, q } : { c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 }, q });
+    if (r.jn) for (const e of [0, 1]) if (r.jn[e]) { const k = TR_E / RD_STEP / 2; H.push({ c: e ? m - k : k, y: r.jy[e], k: k + 2, kb: 0, j: { up: -1 } }); }   // (the joint of a trunk line, 35_track_trunk.js: level, at the height both pieces agree on)
     for (let i = 0; i < m; i++) {
       const o = Settle.at(T, px[i], pz[i]); if (!o || Math.hypot(px[i] - o.x, pz[i] - o.z) > o.R + 40) continue;
       let j = i; while (j + 1 < m && Settle.at(T, px[j + 1], pz[j + 1]) === o && Math.hypot(px[j + 1] - o.x, pz[j + 1] - o.z) <= o.R + 40) j++;
