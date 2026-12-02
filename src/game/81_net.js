@@ -690,7 +690,7 @@ const Net = {
   // what I ride, for the others to draw: the models and colours of its units and who sits where (sent when it changes):
   // per seat 0 free, 1 somebody of this world (or me), id + 2 another player riding along (crewIn); then the townsfolk aboard, so that
   // the others see them too (the rider of a scooter standing behind me, the passengers of a bus): [place (seat n, standing ~k), kind, shape, colours, legs, arms]
-  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0, this.crewNow(u)]) : null; },
+  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0, this.crewNow(u), u.hk ? Math.round((u.tilt || 0) * 40) / 40 : 0]) : null; },   // the last: the tilt of a unit on a hitch (78_hitch.js)
   crewNow(u) { const out = []; for (const o of u.crew) if (o.lk && (o.seat != null || o.st != null) && out.length < 48) out.push([o.seat != null ? o.seat : ~o.st, o.lk[0], o.lk[1], o.lk[2], o.inst.legs | 0, o.inst.arms === 5 ? 0 : o.inst.arms | 0]); return out; },   // (a scare is not worth a message)
   // …and here: the people of the townsfolk list d[4] of a unit of another player's vehicle take their places in it as drawn here. The books of
   // the seats (occ, sto) stay on the driver's device (seatCode), so the people here are only pictures.
@@ -707,12 +707,12 @@ const Net = {
   rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them
     const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? e.slice(0, 3) : e));
     if (key(d) !== key(pl.vd)) pl.vu = null; else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
-    pl.vd = d;
+    pl.vd = d; if (pl.vu && d) pl.vu.forEach((v, i) => { v.tilt = d[i] && +d[i][5] || 0; });
   },
   // the units of that vehicle here: real units of the street (seats, doors, size) that only follow the poses; units[0].net = whose it is
   units(pl) {
     if (pl.vu || !pl.vd) return pl.vu; const out = [];
-    for (const d of pl.vd) { const k = String(d[0]), j = k.indexOf('~'), it = Town.it(k); if (!it) return null; const u = Town.unit(j > 0 ? k.slice(0, j) : k, Array.isArray(d[1]) ? d[1] : null, 0, 0, 0, it); u.far = 4000; u.bp = +d[2] || 0; u.fresh = 1; u.ui = out.length; this.crewOf(u, d[4]); out.push(u); }
+    for (const d of pl.vd) { const k = String(d[0]), j = k.indexOf('~'), it = Town.it(k); if (!it) return null; const u = Town.unit(j > 0 ? k.slice(0, j) : k, Array.isArray(d[1]) ? d[1] : null, 0, 0, 0, it); u.far = 4000; u.bp = +d[2] || 0; u.tilt = +d[5] || 0; u.fresh = 1; u.ui = out.length; this.crewOf(u, d[4]); out.push(u); }
     const c = out[0]; if (c) { Object.assign(c, { units: out, kind: c.id, mode: 'net', net: pl.id, v: 0, spd: 0, tilt: 0, empty: false }); for (const u of out) u.car = c; }
     return pl.vu = out;
   },
@@ -1111,6 +1111,8 @@ const Net = {
       if (c.trS === g && t - (c.trO || 0) < (hot ? 400 : 2000)) continue;
       c.trS = g; c.trO = t; out.push(this.trRow(c, fl));
     }
+    // what is on the hitch of my vehicle rides with my pose: the others take their own copy of it away (78_hitch.js)
+    if (mine) for (const u of mine.units) if (u.hk && u.seed != null && !u.own && t - (u.trO || 0) > 2000) { u.trO = t; out.push(this.trRow(u, 1)); }
     if (out.length) this.trSend(out);
   },
   trIn(rows, from) {

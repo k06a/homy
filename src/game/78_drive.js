@@ -9,7 +9,7 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
@@ -187,7 +187,7 @@ const Drive = {
     if (!force && c.kind === 'train' && !Train.open(c)) { Sfx.play('err'); return toast(tr('🚃 Двери откроются на станции', '🚃 The doors open at the next station'), 2200); }
     if (!force && (c.mode === 'you' || c.mode === 'taxi') && c.kind !== 'dragon' && Math.abs(c.v) > 1.5) { this.halt = 1; return; }   // still rolling: it brakes first, then the door opens (see step and tick; a taxi pulls up, 79_taxi.js)
     this.halt = 0;
-    if (c.own && !force && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
+    if (c.own && c.units.length < 2 && !force && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
     const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, c.tr.r.st[c.tr.k].side) : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
@@ -202,7 +202,7 @@ const Drive = {
   leave(u, seat, at) {
     const c = u.car, p = Walk.p, [a, b] = this.seatAB(u, seat);
     Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0]; this.sit = 0; c.nos = false; Walk.refreshActs();
-    if (c.own) this.park(c);
+    if (c.own && c.units.length < 2) this.park(c);   // (with something on its hitch it stays a vehicle: 78_hitch.js)
     if (at) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }
     else { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true; }   // off a dragon in the air: the player flies on
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; c.bank = 0; Walk.syncButtons(); }
@@ -260,17 +260,23 @@ const Drive = {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
       // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
-      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht));
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht));
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, px = ux + s * a + cs * b, pz = uz + cs * a - s * b, g = Town.ground(px, pz, c.y - slope * (u.off + a));
+        const a = hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a, g = Town.ground(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
-        if (g == null || Math.abs(g - c.y + slope * (u.off + a)) > tol) return false;
+        if (g == null || Math.abs(g - gy) > tol) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
         for (let k = 2; k < top; k += 2) if (w.solid(X, g + k, Z)) return false;
       }
     }
     return true;
+  },
+  // where unit u of vehicle c would be with c at (x, z, yaw): along the line of the vehicle; one on a hitch (78_hitch.js) moved with it as it
+  // hangs now. [x, z, the height of its middle, sin and cos of its heading, the slope along it]
+  upose(c, u, x, z, yaw) {
+    if (u.hk) return [u.x + x - c.x, u.z + z - c.z, u.y, Math.sin(u.yaw), Math.cos(u.yaw), Math.tan(u.tilt || 0)];
+    const s = Math.sin(yaw), cs = Math.cos(yaw), sl = Math.tan(c.tilt || 0); return [x + s * u.off, z + cs * u.off, c.y - sl * u.off, s, cs, sl];
   },
   inside(u, ux, uz, yaw, x, z, pad) { const s = Math.sin(yaw), c = Math.cos(yaw), dx = x - ux, dz = z - uz; return Math.abs(dx * s + dz * c) < u.len / 2 + pad && Math.abs(dx * c - dz * s) < u.wid / 2 + pad; },
   // do two units overlap: the outline points of each inside the rectangle of the other
@@ -287,14 +293,14 @@ const Drive = {
     if (!c.ghost && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
     const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
     for (const u of c.units) {
-      const ux = x + s * u.off, uz = z + cs * u.off, vx = c.x + s0 * u.off, vz = c.z + c0 * u.off;
+      const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
       for (const k of Town.cars) if (k !== c) for (const o of k.units) {
         if (Math.hypot(o.x - ux, o.z - uz) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8) continue;
-        if (this.rects(u, ux, uz, yaw, o) && !this.rects(u, vx, vz, c.yaw, o)) return false;
+        if (this.rects(u, ux, uz, uy, o) && !this.rects(u, vx, vz, vy, o)) return false;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
         if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - ux) > u.len || Math.abs(q.z - uz) > u.len) continue;
-        if (this.inside(u, ux, uz, yaw, q.x, q.z, 1.1) && !this.inside(u, vx, vz, c.yaw, q.x, q.z, 1.1)) { this.who = q; return false; }
+        if (this.inside(u, ux, uz, uy, q.x, q.z, 1.1) && !this.inside(u, vx, vz, vy, q.x, q.z, 1.1)) { this.who = q; return false; }
       }
     }
     return true;
@@ -305,10 +311,10 @@ const Drive = {
   buried(c, x, z, yaw, soft) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
-      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // the same body as worldFree
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // the same body as worldFree
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(c.y - slope * (u.off + a));
+        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a);
         for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return true;
       }
     }

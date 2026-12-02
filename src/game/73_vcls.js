@@ -31,6 +31,7 @@ const VCLS = {
   monster: { top: 46, acc: 22, brk: 48, m: 5, p: .7, sa: .5 },     // a monster truck (CAR.body.car_monster): five tonnes on 1.7 m tyres
   trike:   { top: 62, acc: 30, brk: 70, m: .55, sa: .55, nos: [.6, 1.2, 3, 20] },   // two wheels in front: it does not tip
   truck:   { top: 46, acc: 10, brk: 45, m: 14, sa: .55 },     // the fire engine
+  tow:     { top: 44, acc: 14, brk: 55, m: 4.2, sa: .55 },     // the tow truck (TOW in build/items/71_cars.mjs): what it tows adds its mass (78_hitch.js)
   bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .7 },      // a 12 m bus turns sharper than a car (its wheelbase is 7 m)
   tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75, sa: .7 },
   moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
@@ -51,7 +52,7 @@ const VCLS = {
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
   car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
-const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon', plane: 'plane' };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon', plane: 'plane' };
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
   name(u) {
@@ -60,11 +61,12 @@ const Vcls = {
     const q = CAR.cat[id]; if (q) return VCLS_BODY[q[0]][q[1]] || 'sedan';
     return VCLS_ID[id] || 'sedan';
   },
-  // the numbers of a whole vehicle: the one in front pulls, whatever it pulls adds its mass and takes from the pull (kept on the vehicle)
+  // the numbers of a whole vehicle: the one in front pulls, whatever it pulls adds its mass and takes from the pull (kept on the vehicle);
+  // c.hm — a mass it drags on a taut cable (78_hitch.js). Something on the hitch keeps it below HITCH.top
   get(c) {
-    if (c.vc && c.vc.n === c.units.length) return c.vc;
-    const A = VCLS[this.name(c)]; let m = A.m; for (const u of c.units) if (u !== c) m += VCLS[this.name(u)].m;
-    return (c.vc = { n: c.units.length, cls: this.name(c), top: A.top, acc: A.acc * A.m / m, brk: A.brk, m, sa: A.sa || .6, nos: c.units.length === 1 ? A.nos : null });   // no nitro with a trailer
+    const hm = c.hm || 0; if (c.vc && c.vc.n === c.units.length && c.vc.hm === hm) return c.vc;
+    const A = VCLS[this.name(c)]; let m = A.m + hm, hk = 0; for (const u of c.units) if (u !== c) { m += VCLS[this.name(u)].m; if (u.hk) hk = 1; }
+    return (c.vc = { n: c.units.length, hm, cls: this.name(c), top: hk ? Math.min(A.top, HITCH.top) : A.top, acc: A.acc * A.m / m, brk: A.brk, m, sa: A.sa || .6, nos: c.units.length === 1 && !hm ? A.nos : null });   // no nitro with a trailer
   },
   // the energy of a blow, kJ: ½·m·v² with v in m/s
   energy(c, v) { const s = v / 5; return .5 * this.get(c).m * s * s; },
