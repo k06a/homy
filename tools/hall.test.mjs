@@ -1,4 +1,4 @@
-// Station halls (src/game/35_track.js, worlds since GENV.gw 53) without a browser: every station of the loops around home has its hall
+// Station halls (src/game/35_track.js, worlds since GENV.gw 54) without a browser: every station of the loops around home has its hall
 // on the town's side of the platform; the bed is wide there on that side only, level, and no other road and no town runs into the hall.
 //   node tools/hall.test.mjs
 import { load } from './roads.mjs';
@@ -6,7 +6,7 @@ const X = load(), RL = X.Rail, G = X.ST_G, ST = 16; let bad = 0, n = 0, cells = 
 const pt = (r, t, l) => { const L = (r.n - 1) * ST; t = (t % L + L) % L; const f = t / ST, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1; return [r.px[i] + dx * k - dz / d * l, r.pz[i] + dz * k + dx / d * l]; };
 const t0 = performance.now();
 for (const seed of [20261129, 7, 4242, 123456, 99]) for (const site of [['town'], ['river']]) {
-  const T = new X.Terr(seed, 120, 124, { site, gw: 53 });
+  const T = new X.Terr(seed, 120, 124, { site, gw: 54 });
   for (const r of RL.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1)) for (const q of r.st) {
     n++; const nm = `seed ${seed} ${site} ${r.key} ${q.name}`; if (!q.hall) { none++; console.log('no hall:', nm); continue; }
     const ss = q.i * ST, L = q.hl - 2, [ax, az] = pt(r, ss + q.hu, 0), h0 = T.at(ax, az);   // (the bed on the axis: a few platforms of main are off their town's level)
