@@ -1,29 +1,26 @@
-// v379: ten odds and ends of the land (33_odds.js, GENV.gw 42), each in a world where it stands near the house:
-// fairy ring, anthill, cairn, stone circle, old well, ruined cottage, old campfire, hot spring, shipwreck, torii gate.
-import { game, view } from './lib.mjs';
-const SET = '(()=>{ G.Quality.lock = 3; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 600; G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(1); return 1 })()';
-// the camera dist cells from the thing of that kind nearest to (X, Z) (and ok(o), JS text), hgt cells over the ground there, at angle ang from the thing's own turn
-const look = (kind, X, Z, dist, hgt, ang = .6, ok = 'null') => view(`G=>{ const T = G.Walk.w.T, o = G.Odds.near(T, '${kind}', ${X}, ${Z}, 400, ${ok}) || G.Odds.near(T, '${kind}', 0, 0, 2400, ${ok});
-  const a = ${ang} + o.d * Math.PI / 2, x = o.x + Math.sin(a) * ${dist}, z = o.z + Math.cos(a) * ${dist}, y = Math.max(o.y, T.at(x, z)) + ${hgt};
-  return [x, z, y, Math.atan2(o.x - x, o.z - z), -Math.atan2(y - o.y - 3, ${dist})] }`, 0, 20000, true);
-const P = (site, biome) => ({ type: 'any', site, biome, town: 1 });
+// v379: each head light throws its own beam (a pair in one slot of Beam), the tail lights glow red like the glowing plants (bright lamps and
+// a soft red light along the row of them), and the light inside a car comes on when somebody gets in and fades a while later (79_lamps.js)
+import { game, TOWN } from './lib.mjs';
+// car(kind, x, z, yaw, seed): a vehicle on the street with the player at the wheel; go(n, thr, st): n frames with the pedals and the wheel;
+// cam(yaw, pitch, zoom): third person around the car; night(h): the clock at hour h (21.5 = after dusk), the sky settled at once
+const LIB = `window.car = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0;
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
+window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1) + ' lt ' + HC.lt; };
+window.hold = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); return HC.v.toFixed(1) + ' lt ' + HC.lt; };
+window.cam = (yaw, pitch, z) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; if (z != null) W.setZoom(z); return 1; };
+window.eye = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.night = h => { const W = G.Walk; W.dayT = h < 21 && h >= 7 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Life.h = h; G.Sky.t = null; G.Sky.tick(0, W.dayT); return G.Render.day.toFixed(2); };
+window.other = (kind, x, z, yaw, seed, mode) => { const T = G.Town, c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, G.Walk.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(G.Walk.w.meta.spawn.y) : g; c.mode = mode || 'park'; c.v = 0; T.place(c, 0); return c; }; 1`.replace(/\n/g, ' ');
 export default {
-  scenes: [
-    { id: 'snow', start: [...game(P(['mount', 'lake'], 'snow'), 11077), SET], shots: [
-      { name: 'cairn', note: 1, title: '🪨 A cairn: flat stones piled up on a mountain pass', steps: look('cairn', 211, -224, 13, 5) },
-      { name: 'hot-spring', note: 1, title: '♨️ A hot spring in the snow: turquoise water in a rim of mineral crust', steps: look('spring', -302, -337, 26, 12) },
-      { name: 'ruined-cottage', note: 1, title: '🏚️ A ruined cottage: broken stone walls, the gable end and the chimney stack still standing, moss on top', steps: look('ruin', 503, -294, 34, 14) },
-      { name: 'stone-circle', note: 1, title: '🗿 A stone circle with lintels and a fallen stone, an altar stone in the middle', steps: look('henge', -187, -578, 44, 16) },
-      { name: 'old-well', note: 1, title: '🪣 An old well with a windlass, a bucket and a little roof', steps: look('well', 754, -526, 20, 8) },
-      { name: 'fairy-ring', note: 1, title: '🍄 A fairy ring: mushrooms in a circle of darker grass', steps: look('fairy', -349, -770, 16, 8, .6, 'o => o.b !== 8') },
-      { name: 'anthill', note: 1, title: '🐜 An anthill in the forest', steps: look('ants', -523, 272, 11, 10) },
-      { name: 'old-campfire', note: 1, title: '🔥 An old campfire: embers in a ring of stones, logs to sit on', steps: look('camp', -933, -119, 12, 9) },
-    ] },
-    { id: 'sakura', start: [...game(P(['sea'], 'sakura'), 22066), SET], shots: [
-      { name: 'torii', note: 1, title: '⛩️ A torii gate in the sakura land, a stone path and two stone lanterns', steps: look('torii', 39, -200, 26, 6, 0) },
-    ] },
-    { id: 'beach', start: [...game(P(['sea'], 'tropic'), 7777), SET], shots: [
-      { name: 'shipwreck', note: 1, title: '⚓ A shipwreck half sunk in the sand of a sea beach, its mast lying beside it', steps: look('wreck', -682, 217, 30, 14, 1.2) },
-    ] },
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+  shots: [
+    { name: 'two-beams-top', title: 'Night, from above: two head lights, two beams, two pools of light on the road ahead; behind, the tail lights glow red on the asphalt', steps: ['car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', 'go(40, -.5)', 'go(50, 0)', 'cam(Math.PI / 2 + .35, -.75, .55)', 'wait:20000'] },
+    { name: 'tail-glow-brake', title: 'Standing on the brake after dark: the tail lights burn a deep bright red and pour a soft red glow over the road behind, like the glowing plants of the forest', steps: ['cam(Math.PI / 2 - .45, -.3, .4)', 'wait:20000'] },
+    { name: 'tail-glow-drive', title: 'Driving on: the tail lights glow softer, the red light trails along the road', steps: ['hold(40, -.45)', 'cam(Math.PI / 2 + .3, -.22, .45)', 'wait:7000'] },
+    { name: 'dome-light', title: 'Getting into the car at night: the light inside comes on and lights the seats and the people through the windows; a few seconds later it fades', steps: ['(()=>{ G.Walk.joy = [0, 0]; return 1 })()', 'go(90, 0)', '(()=>{ const W = G.Walk; G.Drive.exit(true); G.Drive.end(); for (let i = 0; i < 30; i++) W.update(1 / 60); G.Drive.enter({ u: HC, n: 0, now: 1 }); G.Drive.end(); for (let i = 0; i < 10; i++) W.update(1 / 60); const on = HC.lt & 64; HC.dmT = 1e9; return on + " lt " + HC.lt })()', 'cam(Math.PI + .5, -.42, .3)', 'wait:12000', '(()=>HC.lt + " dm " + HC.dm)()'] },
+    { name: 'lamp-kinds', title: 'Every car has lights of its own, from its kit and the shape of its lamps: an old bulb, a yellowish halogen, a warm halogen, a bluish xenon, a cold white LED (left to right, all driving to the right), each light on the road ahead of it', steps: [`(()=>{ const T = G.Town, want = ["bulb", "yellow", "halogen", "xenon", "led"], got = {}; for (let s = 1; s < 3000 && Object.keys(got).length < 5; s++) for (const k of ["car", "car_mini", "car_tri", "car_van"]) { const c = T.build(k, 0, 0, 0, { solo: 1, seed: s }), L = c && c.veh && c.veh.lamp; if (!L) continue; const w = L.kind === "halogen" && L.y > .5 ? "yellow" : L.kind; if (!got[w]) got[w] = [k, s]; }
+      if (G.Walk.ride) { G.Drive.exit(true); G.Drive.end(); } T.cars.length = 0; G.Lamps.engine = c => c.mode !== "park" || !!c.show; window.LX = HC.x - 40; const L = [];
+      want.forEach((w, i) => { const g = got[w]; if (!g) return; const c = other(g[0], LX + (i - 2) * 52, -13.5, Math.PI / 2, g[1], "park"); c.show = 1; L.push(w + " " + c.veh.lamp.K + "K"); }); night(23); G.Lamps.tick(0); return L.join(", "); })()`.replace(/\n */g, ' '), '(()=>{ eye(LX + 26, G.Town.cars[0].y + 92, 26, Math.PI, -1.2); if (G.Walk.me) G.Walk.me.hide = 1; return 1 })()', 'wait:20000'] },
   ],
 };

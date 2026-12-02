@@ -132,7 +132,7 @@ uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the ey
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
-uniform vec4 uVL[16], uVD[16], uVC[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); how many
+uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); the shape (a pair, a bar, soft); how many
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -353,15 +353,26 @@ void main(){
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
     }
     // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): whole bands like the rest, brighter near and on the faces turned to them;
-    // a beam fades out over the outer third of its cone. One standing under the open sky lights only what is under it too (lg.a): no glow through walls
+    // a beam fades out over the outer third of its cone. One standing under the open sky lights only what is under it too (lg.a): no glow through walls.
+    // uVS: a pair (w 1: two lights at ±xyz, the two head lights of a car) or a bar (w 2: the nearest point of the segment ±xyz, a row of tail
+    // lights); w + 4: soft — a smooth glow that fades to nothing, as the glowing plants light their ground, instead of the bands
     for (int i = 0; i < 16; i++) {
       if (i >= uVN) break;
-      vec4 L = uVL[i]; vec3 d = L.xyz - sp; float l2 = dot(d, d);
-      if (l2 >= L.w*L.w) continue;
-      float l = sqrt(l2); vec3 dn = d/max(l, .01); vec4 D = uVD[i];
-      float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
-      k = floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
-      c += alb*uVC[i].rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*vAO*mix(1., lg.a, uVC[i].w);
+      vec4 L = uVL[i], S = uVS[i], D = uVD[i]; float sw = S.w; bool soft = sw > 3.5; int sm = int((soft ? sw - 4. : sw) + .5);
+      vec3 d0 = L.xyz - sp; float rr = L.w + length(S.xyz);
+      if (dot(d0, d0) >= rr*rr) continue;
+      for (int j = 0; j < 2; j++) {
+        vec3 d = d0;
+        if (sm == 1) d += j == 0 ? S.xyz : -S.xyz;
+        else if (j == 1) break;
+        else if (sm == 2) d -= S.xyz*clamp(dot(sp - L.xyz, S.xyz)/max(dot(S.xyz, S.xyz), 1e-4), -1., 1.);
+        float l2 = dot(d, d);
+        if (l2 >= L.w*L.w) continue;
+        float l = sqrt(l2); vec3 dn = d/max(l, .01);
+        float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
+        k = soft ? k*k*a : floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
+        c += alb*uVC[i].rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*vAO*mix(1., lg.a, uVC[i].w);
+      }
     }
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
