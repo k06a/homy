@@ -1,20 +1,34 @@
-# All the tests in 8 shares that run side by side (tools/test.mjs --shard i/8 splits the jobs by their time). A job per test
-# (61 of them) made every push take 61 runners: with merges every few minutes the account's runners were all busy with tests,
-# and the Pages deploy and the release screenshots waited in the same queue for 10 minutes and more.
-# Locally the same jobs run in one go: node tools/test.mjs (one name or name:part runs only that).
+# The merge gate. Every pull request and every push to main builds the bundle from its sources and runs all the tests.
+# "tests ok" (the last job) is the required check: it is green only when the bundle matches its sources and every test passed.
+# Merge a PR only when "tests ok" is green on its head (docs/ARCHITECTURE.md, "Tests and the merge gate").
+#
+# The tests run in 12 shares side by side (tools/test.mjs --shard i/12 splits the jobs by the CI times in tools/test-times.json,
+# browser jobs one after another and node jobs on the other cores of a runner): about 13 minutes from push to result.
+# A job per test (61 of them) made every push take 61 runners, and the Pages deploy and the release screenshots then waited.
+# Run by hand (workflow_dispatch) with "tests" to run only those tests, each on a runner of its own: the quick way to check a fix
+# on a branch. Locally the same jobs run in one go: node tools/test.mjs (a name or name:part runs only that).
 name: tests
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**.md']
   pull_request:
-    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'only these tests (names or name:part, space separated), each on a runner of its own; empty = all'
+        required: false
+        default: ''
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  # a new push to a PR cancels the run of its old head; a hand run cancels an older hand run of the same tests on the same branch;
+  # on main the runs queue (one waits, a newer one replaces it) so main always gets a whole run. Runs of a PR that is merged or
+  # closed are cancelled by cancel-stale.yml.
+  group: tests-${{ github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+env:
+  SHARDS: 12
 jobs:
   list:
     runs-on: ubuntu-latest
@@ -22,17 +36,69 @@ jobs:
       jobs: ${{ steps.list.outputs.jobs }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - id: list
+        env:
+          ONLY: ${{ inputs.tests }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "jobs=[$(for i in 1 2 3 4 5 6 7 8; do node -e "const j=JSON.parse(process.argv[1]); console.log(JSON.stringify({id:'$i/8',hud:j.some(x=>x.id.startsWith('hud'))}))" "$(node tools/test.mjs --shard $i/8 --list --json)"; done | paste -sd,)]" >> "$GITHUB_OUTPUT"
+          if [ -n "$BASE" ] && [ -z "$(git diff --name-only "$BASE"...HEAD | grep -vE '^docs/|\.md$')" ]; then
+            echo "only docs changed: no tests"; echo "jobs=[]" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # A race for the build number (merge main, renumber, rebuild) changes only the release files. If an earlier head of this
+          # PR passed every test and the PR's own changes, release files aside, are the same now, that run counts: no second run.
+          if [ -n "$HEAD" ]; then
+            own() { git diff --name-only "$(git merge-base "$BASE" "$1")" "$1" | grep -vE '^(index\.html|version\.json|build/notes\.mjs|tools/shots/)' || true; }
+            for sha in $(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?branch=$HEAD_REF&event=pull_request&status=success&per_page=30" --jq '.workflow_runs[].head_sha' | awk '!s[$0]++'); do
+              [ "$sha" = "$HEAD" ] && continue
+              git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha" 2>/dev/null || continue
+              files=$( (own "$sha"; own "$HEAD") | sort -u)
+              if [ -z "$files" ] || git diff --quiet "$sha" "$HEAD" -- $files; then
+                echo "the PR's own changes passed every test at $sha: release files changed since, nothing else"
+                echo "jobs=[]" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+            done
+          fi
+          if [ -n "$ONLY" ]; then
+            jobs=$(node tools/test.mjs --list --json $ONLY | node -e "const j=JSON.parse(require('fs').readFileSync(0)); console.log(JSON.stringify(j.map(x => ({ id: x.id, run: x.id, hud: x.id.startsWith('hud') }))))")
+          else
+            jobs="[$(for i in $(seq 1 $SHARDS); do node tools/test.mjs --shard $i/$SHARDS --list --json | node -e "const j=JSON.parse(require('fs').readFileSync(0)); console.log(JSON.stringify({ id: '$i/$SHARDS', run: '--shard $i/$SHARDS', hud: j.some(x => x.id.startsWith('hud')) }))"; done | paste -sd,)]"
+          fi
+          echo "$jobs"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+
+  # index.html and version.json must be what build/build.mjs makes of the sources (Pages serves the committed index.html)
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: rebuild with the committed build number and stamp
+        run: |
+          BUILD_N=$(node -p "require('./version.json').n") BUILD_T=$(node -p "require('./version.json').t") node build/build.mjs
+          if ! git diff --quiet -- index.html version.json; then
+            echo "::error::index.html or version.json is not the build of the sources: run BUILD_N=<n> node build/build.mjs and commit both"
+            git diff --stat -- index.html version.json; exit 1
+          fi
+      - name: no conflict markers
+        run: if git grep -nIE '^(<<<<<<<|>>>>>>>) ' -- src build tools i18n index.html version.json; then exit 1; fi
+
   test:
     needs: list
+    if: needs.list.outputs.jobs != '[]'
     name: ${{ matrix.job.id }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +110,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # the tests load index.html: build it from the sources, so a branch that has not rebuilt it is still tested as it is
+      - run: BUILD_N=$(node -p "require('./version.json').n") node build/build.mjs
       # the menu is measured in all 27 languages: their scripts need real fonts. The interface font (system-ui) is Inter, as in
       # the cloud containers the tests are written in; the runner's default DejaVu Sans is wider than any font a phone has
       - if: matrix.job.hud
@@ -54,7 +122,25 @@ jobs:
             '<alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>' \
             '<alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias>' > ~/.config/fontconfig/fonts.conf
           fc-cache -f >/dev/null; fc-match system-ui; fc-match sans-serif
-      - run: node tools/test.mjs --shard '${{ matrix.job.id }}'
+      - run: node tools/test.mjs ${{ matrix.job.run }}
         env:
           CHROME: /usr/bin/google-chrome
           TEST_TIMEOUT: 1500
+
+  # the required check: green only when the bundle matches and every test job passed (or only docs changed, or the PR's own
+  # changes already passed at an earlier head)
+  ok:
+    name: tests ok
+    needs: [list, bundle, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          LIST: ${{ needs.list.result }}
+          BUNDLE: ${{ needs.bundle.result }}
+          TEST: ${{ needs.test.result }}
+          JOBS: ${{ needs.list.outputs.jobs }}
+        run: |
+          echo "list $LIST, bundle $BUNDLE, tests $TEST"
+          [ "$LIST" = success ] && [ "$BUNDLE" = success ] || exit 1
+          [ "$TEST" = success ] || { [ "$JOBS" = '[]' ] && [ "$TEST" = skipped ]; } || exit 1

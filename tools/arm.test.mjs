@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import S from './shots/400.mjs';
+import S from './shots/417.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, A = G.Arm, w = W.w, out = {}; G.Fp.on = false;
   crane('car_crane', -60, -13.5, Math.PI / 2, 5, '#f2b705'); const v = other('car', -12, -13.5, Math.PI / 2, 9); run(30); const gy = v.y;

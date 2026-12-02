@@ -124,7 +124,7 @@ const Jet = {
       if (w.inf) Fire.tap({ x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) }, 8);
       // a car under the fire heats up and catches fire in a second
       for (const c of cars) {
-        if (c.burn || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ferry' || c.kind === 'boat' || Walk.ride && (Walk.ride === c || Walk.ride.car === c)) continue;
+        if (c.burn || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ship' || c.kind === 'ferry' || c.kind === 'boat' || Walk.ride && (Walk.ride === c || Walk.ride.car === c)) continue;
         const r = Math.max(c.len || 8, c.wid || 4) * .5 + 2; if (Math.abs(c.x - x) > r || Math.abs(c.z - z) > r || y < c.y - 2 || y > c.y + (c.ht || 6) + 3) continue;
         const hv = (this.heat.get(c) || 0) + .15; this.heat.set(c, hv); if (hv >= 1) { this.heat.delete(c); c.dmg = Math.max(c.dmg || 0, BOOM.fire); Boom.ignite(c); Boom.tint(c); }
       }

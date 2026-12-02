@@ -1,0 +1,203 @@
+// ---------- Perf: where every frame goes, per system, on any device and in the pipeline ----------
+// One profiler for Anton's Mac, a phone and the CI runner: the same scripted scenarios (PERF_SCEN) and the same report, so a number measured
+// on a device can be put next to the nightly one. Open the page with ?perf (a live overlay) or ?perf=drive,night (run those scenarios, then
+// show the report with a Copy button); tools/perf.mjs runs them headless, A/B against another build, and keeps the history (docs/PERF.md).
+//
+// Systems are found, not listed: every method named like a per-frame entry (tick, update, draw, frame, step, …) of every object in G gets a
+// clock when the profiler starts, plus the hot methods of Land and the GL uploads. A clock adds its own time (the time of the clocks inside it
+// taken off) to its label, so the labels add up to the frame and a new system shows up by itself. What no clock covers is "dark" time; the
+// test keeps it small (tools/perf.test.mjs). Off, the profiler costs one test per frame.
+//
+// Per frame: the CPU time of frame() and the interval between frames, the own time of each label, draws and triangles, the bytes uploaded to
+// the GPU, the columns made synchronously on the main thread, whether the tile under the player is ready. Spikes: a frame over three times the
+// running median (and 12 ms over it) is kept with the three labels that grew most. Budgets: PERF_BUDGET, the mean ms per frame a system may
+// take at 60 fps; over-budget systems lead the report.
+const PERF_HOOK = /^(tick|update|draw|draw3d|frame|step|work|hear|mind|keep|scene|casters|pick|third|eye|focus|begin|end|sky|main|bind|flyTick|meTick|trim|sample|compose|roads|plans|drawRoads|place|marks|over|under|roof)$/;
+const PERF_LAND = ['update', 'gen', 'meshChunk', 'remesh', 'buildGroup', 'lodPlan', 'lodPlanU', 'lodPump', 'lodOne', 'lodTile', 'lodFeed', 'lodData', 'lightTick', 'populate', 'trim', 'extra', 'modPump', 'gotGen', 'drawPass', 'drawU', 'drawFurn', 'drawTransp', 'raycast', 'cool'];
+// the mean ms a system may take per frame at 60 fps (16.7 ms: about 10 for the CPU, the rest for the browser and the GPU's own queue)
+const PERF_BUDGET = { 'Land.gen': 0, 'Land.lightTick': 1, 'Land.update': 1, 'Land.lodPump': 1, 'Land.meshChunk': 1, 'Walk.update': 1.5, 'Walk.scene': 2.5, 'Walk.casters': .8, 'Shadow.update': .5, 'Town.update': 1, 'Town.draw': 1, 'BigMap.tick': 1, 'gl.upload': .8, '(dark)': .5, '(frame)': 10 };
+const Perf = {
+  on: false, run0: null, cur: null, hooked: false, gl: { b: 0, n: 0 }, stack: [], live: null,
+  // put the clocks on (once); every label is one slot of the per-frame row
+  hook() {
+    if (this.hooked) return; this.hooked = true; this.lab = []; this.ix = new Map(); this.miss = [];
+    const G = (typeof window !== 'undefined' && window.G) || globalThis.G || {}, seen = new Set(), P = this;
+    const wrap = (o, k, lab) => {
+      const f = o[k]; if (typeof f !== 'function' || f.__perf || /^class /.test(Function.prototype.toString.call(f))) return;
+      let i = this.ix.get(lab); if (i == null) { i = this.lab.length; this.lab.push(lab); this.ix.set(lab, i); }
+      const g = function (...a) {
+        if (!P.on) return f.apply(this, a);
+        const st = P.stack, t0 = now(); st.push(0);
+        try { return f.apply(this, a); } finally { const d = now() - t0, inner = st.pop(); P.row[i] += d - inner; if (st.length) st[st.length - 1] += d; }
+      };
+      g.__perf = f; try { o[k] = g; } catch (e) {}
+    };
+    for (const [name, o] of Object.entries(G)) {
+      if (!o || typeof o !== 'object' || seen.has(o) || name === 'dbg' || name === 'Perf') continue; seen.add(o);
+      for (const k of Object.keys(o)) if (PERF_HOOK.test(k)) wrap(o, k, name + '.' + k);
+      const pr = Object.getPrototypeOf(o); if (pr && pr !== Object.prototype && !seen.has(pr)) for (const k of Object.keys(pr)) if (PERF_HOOK.test(k) && !Object.prototype.hasOwnProperty.call(o, k)) wrap(pr, k, name + '.' + k);   // BigMap inherits Minimap
+    }
+    if (typeof Land !== 'undefined') for (const k of PERF_LAND) { if (typeof Land.prototype[k] === 'function') wrap(Land.prototype, k, 'Land.' + k); else this.miss.push('Land.' + k); }
+    if (typeof Render !== 'undefined') wrap(Render, 'frame', 'Render.frame');
+    if (typeof LodPool !== 'undefined') wrap(LodPool, 'done', 'LodPool.done');
+    // the GL uploads: their own label, and the bytes
+    if (typeof gl !== 'undefined' && gl && gl.bufferData) {
+      const ui = this.lab.length; this.lab.push('gl.upload'); this.ix.set('gl.upload', ui);
+      const bytes = a => { for (const x of a) if (x && typeof x === 'object' && x.byteLength != null) return x.byteLength; return typeof a[1] === 'number' ? a[1] : 0; };
+      for (const k of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) {
+        const f = gl[k]; if (typeof f !== 'function' || f.__perf) continue;
+        const g = (...a) => { if (!P.on) return f.apply(gl, a); const st = P.stack, t0 = now(); try { return f.apply(gl, a); } finally { const d = now() - t0; P.row[ui] += d; if (st.length) st[st.length - 1] += d; P.gl.b += bytes(a); P.gl.n++; } };
+        g.__perf = f; gl[k] = g;
+      }
+    }
+    // how long a worker takes to answer a column or a far tile
+    if (typeof LodPool !== 'undefined') {
+      const L = LodPool, t0 = new Map();
+      for (const k of ['gen', 'send']) { const f = L[k]; if (typeof f !== 'function' || f.__perf2) continue; const g = function (...a) { const r = f.apply(this, a); if (r && P.on) t0.set(L.seq, [now(), k]); return r; }; g.__perf2 = f; g.__perf = f.__perf; L[k] = g; }
+      const d0 = L.done; L.done = function (w, m) { const s = m && t0.get(m.j); if (s) { t0.delete(m.j); if (P.cur) P.cur.pool[s[1]].push(now() - s[0]); } return d0.call(this, w, m); }; L.done.__perf = d0.__perf || d0;
+    }
+    this.N = this.lab.length; this.row = new Float64Array(this.N);
+  },
+  // a measured stretch (a scenario, or the live overlay): rows of per-frame numbers
+  begin(name) {
+    this.hook(); this.on = true; this.stack.length = 0; this.row.fill(0);
+    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, lt: 0, med: [] };
+    return this.cur;
+  },
+  // the start and the end of frame() (99_main.js)
+  fb(t) { if (!this.on) return; const c = this.cur; if (c) { if (c.lt) c.gap.push(t - c.lt); c.lt = t; } this.row.fill(0); this.gl.b = this.gl.n = 0; this.ft0 = now(); if (this.drive) this.drive(t); },
+  fe() {
+    if (!this.on) return; const c = this.cur; if (!c) return;
+    const cpu = now() - this.ft0, row = Float32Array.from(this.row); let own = 0; for (let i = 0; i < this.N; i++) own += row[i];
+    c.rows.push(row); c.cpu.push(cpu); c.draws.push(Stats.lastDraws); c.tris.push(Stats.lastTris); c.up.push(this.gl.b); c.dark = (c.dark || 0) + Math.max(0, cpu - own);
+    const gi = this.ix.get('Land.gen'); c.gens.push(gi != null && row[gi] > 0 ? 1 : 0);
+    const w = typeof Walk !== 'undefined' && Walk.w, p = Walk.p; if (w && w.inf && p && !w.fineReady(Math.floor(p.x / TILE), Math.floor(p.z / TILE))) c.miss++;
+    // a spike: over three times the running median of the last 60 frames and 12 ms over it
+    const m = c.med; m.push(cpu); if (m.length > 60) m.shift();
+    if (m.length >= 20) { const s = m.slice().sort((a, b) => a - b), md = s[s.length >> 1]; if (cpu > 3 * md && cpu > md + 12) c.spikes.push({ f: c.cpu.length - 1, ms: +cpu.toFixed(1), med: +md.toFixed(1), up: this.gl.b, top: this.top(row, 3) }); }
+    if (this.live) this.overlay();
+  },
+  top(row, n) { const ix = []; for (let i = 0; i < row.length; i++) if (row[i] > .05) ix.push(i); return ix.sort((a, b) => row[b] - row[a]).slice(0, n).map(i => [this.lab[i], +row[i].toFixed(2)]); },
+  // the report of the stretch: frame times, per-label mean / p95 / max, budgets, spikes, streaming
+  end() {
+    const c = this.cur; this.cur = null; if (!this.live) this.on = false; if (!c) return null;
+    const n = c.cpu.length, q = (a, f) => { if (!a.length) return 0; const s = Float64Array.from(a).sort(); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; }, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, r2 = v => +v.toFixed(2);
+    const sys = {};
+    for (let i = 0; i < this.N; i++) {
+      let s = 0, mx = 0; const col = new Float64Array(n); for (let f = 0; f < n; f++) { const v = c.rows[f][i]; col[f] = v; s += v; if (v > mx) mx = v; }
+      if (s / Math.max(1, n) < .01 && mx < 1) continue;
+      const b = PERF_BUDGET[this.lab[i]]; sys[this.lab[i]] = { mean: r2(s / Math.max(1, n)), p95: r2(q(col, .95)), max: r2(mx), budget: b != null ? b : null };
+    }
+    const wall = now() - c.t0, dark = (c.dark || 0) / Math.max(1, n);
+    sys['(dark)'] = { mean: r2(dark), budget: PERF_BUDGET['(dark)'] };
+    const over = Object.entries(sys).filter(([k, v]) => v.budget != null && v.mean > v.budget).map(([k, v]) => [k, v.mean, v.budget]).sort((a, b) => b[1] - b[2] - (a[1] - a[2]));
+    const pool = {}; for (const k in c.pool) { const a = c.pool[k]; pool[k] = { n: a.length, p50: r2(q(a, .5)), p95: r2(q(a, .95)) }; }
+    return {
+      name: c.name, build: typeof BUILD !== 'undefined' ? BUILD.n : 0, frames: n, sec: r2(wall / 1000), fps: r2(n / Math.max(.001, wall / 1000)),
+      cpu: { mean: r2(mean(c.cpu)), p50: r2(q(c.cpu, .5)), p95: r2(q(c.cpu, .95)), p99: r2(q(c.cpu, .99)), max: r2(q(c.cpu, 1)) },
+      gap: { p50: r2(q(c.gap, .5)), p95: r2(q(c.gap, .95)), max: r2(q(c.gap, 1)) },
+      draws: Math.round(mean(c.draws)), tris: Math.round(mean(c.tris)), upMB: r2(c.up.reduce((a, b) => a + b, 0) / 1048576 / Math.max(.001, wall / 1000)),
+      gens: c.gens.reduce((a, b) => a + b, 0), miss: r2(c.miss / Math.max(1, n)), spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
+      over, sys, pool, q: typeof Quality !== 'undefined' ? r2(Quality.cur()) : 0, px: typeof Render !== 'undefined' ? [Render.rt.w, Render.rt.h] : [0, 0],
+    };
+  },
+  // ---- scenarios ----
+  sleep: ms => new Promise(r => setTimeout(r, ms)),
+  async until(f, ms) { const t = now(); while (!f()) { if (now() - t > ms) return false; await this.sleep(100); } return true; },
+  // the player as a free camera (no vehicle, flying, nothing pulls it)
+  put(x, y, z, yaw, pitch) {
+    const W = Walk, p = W.p; if (W.ride && typeof Drive !== 'undefined') { Drive.exit(true); Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
+    p.x = x; p.y = y; p.z = z; p.vy = 0; if (yaw != null) p.yaw = yaw; if (pitch != null) p.pitch = pitch;
+  },
+  // the land around has been made (or ms passed)
+  async settle(ms) { const w = Walk.w; await this.until(() => w._idle, ms || 30000); await this.sleep(500); },
+  ground(x, z) { const T = Walk.w.T; return Math.max(T.at(x, z), Math.max(T.pool || 0, WL)); },
+  // run the scenarios by name; o.sec — seconds to measure each (default: the scenario's own); returns the reports
+  async run(names, o) {
+    o = o || {}; const out = [];
+    names = (names && names.length ? names : Object.keys(PERF_SCEN)).filter(n => PERF_SCEN[n]);
+    if (Game.state !== 'walk') {
+      if (!UIStart.demo) await this.until(() => !!UIStart.demo, 60000);
+      Object.assign(P, PERF_HOME); UIStart.setSeed(o.seed || PERF_SEED); this.say('loading the library…');
+      await this.until(() => Lib.done && Lib.loaded >= Lib.total, 240000); await this.sleep(2000); Game.play(); await this.until(() => !!Walk.w, 60000); await this.sleep(3000);
+    }
+    const W = Walk, home = { x: W.p.x, y: W.p.y, z: W.p.z, yaw: W.p.yaw };
+    for (const n of names) {
+      const S = PERF_SCEN[n]; this.say(`${n}: setting up…`);
+      let st = null; try { st = await S.setup(home, o); } catch (e) { st = { skip: String(e && e.message || e) }; }
+      if (st && st.skip) { this.say(`${n}: skipped (${st.skip})`); out.push({ name: n, skip: st.skip }); continue; }
+      const t0 = now(), sec = o.sec || S.sec; this.drive = S.step ? t => S.step(st, (t - t0) / 1000) : null;
+      this.begin(n); await this.sleep(sec * 1000);
+      if (S.wait) await this.until(() => S.wait(st), 60000);
+      const r = this.end(); this.drive = null; if (S.done) S.done(st); r.note = st && st.note || '';
+      out.push(r); this.say(this.line(r));
+    }
+    this.put(home.x, home.y, home.z, home.yaw, 0); W.night = false;
+    return out;
+  },
+  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
+  // ---- on a device: ?perf (live) or ?perf=a,b (scenarios) ----
+  out: null, log: [],
+  say(t) {
+    this.log.push(t); console.log('[perf] ' + t); if (IN_WORKER || !this.page) return;
+    if (!this.out) { this.out = document.createElement('div'); this.out.style.cssText = 'position:fixed;left:0;top:0;right:0;max-height:70vh;overflow:auto;z-index:99999;background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 monospace;padding:6px;white-space:pre-wrap;pointer-events:auto;-webkit-user-select:text;user-select:text'; document.body.appendChild(this.out); }
+    this.out.innerHTML = '<button id="perfcp" style="float:right">📋</button>' + esc(this.log.join('\n')); $('#perfcp', this.out).onclick = () => { try { navigator.clipboard.writeText(this.log.join('\n') + '\n' + JSON.stringify(this.last || null)); } catch (e) {} };
+  },
+  // live: the last second, per system
+  overlay() {
+    const c = this.cur, t = now(); if (t - (this.lt || 0) < 1000 || !c || c.cpu.length < 10) return; this.lt = t;
+    const r = this.end(); this.begin('live'); this.log = []; this.page = 1;
+    this.say(`${r.fps} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} ms · dark ${r.dark} · ${r.draws} draws · up ${r.upMB} MB/s · miss ${(r.miss * 100).toFixed(0)}%` + (GpuT.x ? ` · GPU ${GpuT.ms.toFixed(1)} ms` : '') + '\n' +
+      Object.entries(r.sys).sort((a, b) => b[1].mean - a[1].mean).slice(0, 14).map(([k, v]) => `${k.padEnd(22)} ${v.mean.toFixed(2).padStart(6)} ${String(v.p95 != null ? v.p95.toFixed(2) : '').padStart(6)}${v.budget != null && v.mean > v.budget ? '  ⚠️ > ' + v.budget : ''}`).join('\n'));
+  },
+};
+// the world the scenarios run in: a town house (a town, roads, a tunnel within reach, see tools/shots/333.mjs)
+const PERF_SEED = 20261139, PERF_HOME = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
+// Each scenario: setup(home) → state (or { skip }), step(state, s) every frame (s: seconds since the start), sec to measure.
+// The movement follows the real clock: a slow device sees the same path in fewer frames, as a player would.
+const PERF_SCEN = {
+  // standing in the street of the home town: what a still frame costs
+  idle: { sec: 8, async setup(h) { Perf.put(h.x, h.y + 4, h.z, h.yaw, -.05); await Perf.settle(); return {}; } },
+  // the town at night with its lamps, windows and traffic, the camera turning round once over the street
+  night: { sec: 10, async setup(h) { Walk.night = true; Perf.put(h.x, h.y + 40, h.z, 0, -.25); await Perf.settle(); return { h }; },
+    step(s, t) { Walk.p.yaw = t / 10 * TAU; }, done() { Walk.night = false; } },
+  // a car at 216 km/h (300 cells a second) straight across the land at the height of a driver: the near world must keep up
+  drive: { sec: 12, async setup(h) { Perf.put(h.x, Perf.ground(h.x, h.z) + 9, h.z, HALF_PI, -.08); await Perf.settle(15000); return { x: h.x, z: h.z }; },
+    step(s, t) { const x = s.x + 300 * t, p = Walk.p; p.x = x; p.z = s.z; p.y = Perf.ground(x, s.z) + 9; p.vy = 0; p.yaw = HALF_PI; } },
+  // flying 120 m over the land at 100 m/s: the far levels must keep up
+  flight: { sec: 12, async setup(h) { const a = .7; Perf.put(h.x, Perf.ground(h.x, h.z) + 600, h.z, a, -.3); await Perf.settle(15000); return { x: h.x, z: h.z, a }; },
+    step(s, t) { const d = 500 * t, x = s.x + Math.sin(s.a) * d, z = s.z + Math.cos(s.a) * d, p = Walk.p; p.x = x; p.z = z; p.y = Math.max(p.y - 1, Perf.ground(x, z) + 450); p.vy = 0; } },
+  // through the nearest long road tunnel at 90 km/h, lit by its own lamps
+  tunnel: { sec: 12, async setup(h) {
+      const T = Walk.w.T, L = typeof Tunnel !== 'undefined' ? Tunnel.find(T, h.x, h.z, 9000).filter(o => o.t.L >= 160).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z)) : [];
+      if (!L.length) return { skip: 'no tunnel in reach' };
+      const { r, t } = L[0], i0 = Math.max(0, t.i0 - 20), i1 = Math.min(r.n - 1, t.i1 + 20), pts = []; for (let i = i0; i <= i1; i++) pts.push([r.px[i], r.pz[i], r.hy[i]]);
+      const at = d => { const k = Math.min(pts.length - 2, Math.floor(d / RD_STEP)), f = clamp(d / RD_STEP - k, 0, 1), a = pts[k], b = pts[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, Math.atan2(b[0] - a[0], b[1] - a[1])]; };
+      const a = at(0); Perf.put(a[0], a[2] + 9, a[1], a[3], -.05); await Perf.settle(20000);
+      return { at, len: (pts.length - 1) * RD_STEP, note: `tunnel ${t.L} cells at ${Math.round(L[0].x)},${Math.round(L[0].z)}` };
+    },
+    step(s, t) { const a = s.at(Math.min(s.len, 125 * t)), p = Walk.p; p.x = a[0]; p.z = a[1]; p.y = a[2] + 9; p.vy = 0; p.yaw = a[3]; } },
+  // a taxi ride to a town far away: the real car on the real roads, the player on its back seat
+  taxi: { sec: 15, async setup(h) {
+      const T = Walk.w.T, W = Walk, p = W.p; Perf.put(h.x, h.y, h.z, h.yaw, 0); W.act('fly');
+      let best = null; if (Settle.on) for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const s = Settle.cell(T, Math.floor(h.x / ST_G) + gx, Math.floor(h.z / ST_G) + gz).s, d = s && Math.hypot(s.x - h.x, s.z - h.z); if (s && s.kind && d > 2500 && (!best || d < best[0])) best = [d, s]; }
+      if (!best) return { skip: 'no far town' };
+      const L0 = Law.harm; Law.harm = () => false;
+      await Perf.until(() => Town.it('car_taxi'), 30000);
+      if (!Taxi.call(best[1].x, best[1].z)) { Law.harm = L0; return { skip: 'no taxi: ' + (Taxi.why() || 'refused') }; }
+      if (!await Perf.until(() => Taxi.st === 2, 120000)) { const st = Taxi.st; Taxi.cancel(); Taxi.reset(); Law.harm = L0; return { skip: 'the taxi did not come in 2 min (stage ' + st + ')' }; }
+      const c = Taxi.car, u = c.units[0], [a, b] = Drive.seatAB(u, 2), [x, z] = Drive.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5));
+      p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; await Perf.sleep(300); Drive.near = Drive.find(p); W.act('ride');
+      if (!await Perf.until(() => Taxi.st === 3 && W.ride, 10000)) { Law.harm = L0; return { skip: 'could not get in' }; }
+      return { L0, note: `to ${best[1].name || 'a town'} ${Math.round(best[0])} cells away` };
+    },
+    done(s) { Law.harm = s.L0; if (Walk.ride) { Drive.exit(true); Drive.end(); } Taxi.cancel(); } },
+  // the big map dragged one screen a second at a middle zoom (see tools/map.prof.mjs for the full set)
+  map: { sec: 8, async setup(h) { Perf.put(h.x, h.y + 4, h.z, h.yaw, 0); const B = BigMap; if (!B.on) B.toggle(); B.follow = false; B.cx = h.x; B.cz = h.z; B.zt = 8; B.setZ(8); B.moved = true; await Perf.sleep(8000); return {}; },
+    step(s, t) { const B = BigMap; if (s.lt != null) { B.cx += B.vw / B.k * B.z * (t - s.lt); B.moved = true; } s.lt = t; }, done() { if (BigMap.on) BigMap.toggle(); } },
+};
+if (!IN_WORKER && /[?&]perf\b/.test(location.search)) setTimeout(() => {
+  const m = /[?&]perf=([\w,]+)/.exec(location.search); Perf.page = 1;
+  if (!m) { const go = () => { if (Game.state === 'walk') { Perf.live = 1; Perf.begin('live'); } else setTimeout(go, 1000); }; go(); return; }
+  Perf.run(m[1].split(',')).then(r => { Perf.last = r; Perf.say('done · 📋 copies the whole report'); }).catch(e => Perf.say('error: ' + (e.stack || e)));
+}, 3000);

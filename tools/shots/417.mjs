@@ -1,4 +1,4 @@
-// v400: the truck crane lifts cars and rubble and sets them down anywhere; the fire engine raises its ladder and puts out the burning tree
+// v417: the truck crane lifts cars and rubble and sets them down anywhere; the fire engine raises its ladder and puts out the burning tree
 // with the water monitor at its top, and the fire brigade on a call does the same (79_arm.js)
 import { game, TOWN, LOAD } from './lib.mjs';
 // crane(kind, x, z, yaw, seed, col): a vehicle on the street with the player at the wheel (its body painted col); run(n): n frames;

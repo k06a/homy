@@ -1,0 +1,184 @@
+// ---------- sea ports and the sea lanes between them (worlds since GENV.gw PORT_GW), a pure function of the seed ----------
+// THE HIERARCHY (each level reads only the levels above it; nothing is stored, everything is computed where it is asked for):
+//  1. A town or a city on the sea shore (Settle: s.sea, or s.geo 'coast') has a port: a pier of concrete on piles that goes straight out
+//     from the shore into the sea, from the point of the shore nearest the town, and a basin dredged around it (Terr.at: pad). A pier is
+//     PW cells wide and as long as the biggest ship it serves needs: 76 m at a village, 176 m at a town, 228 m at a city.
+//  2. A pier has two berths, one along each side: the right one (+u) for the line to another port, the left one (−u) for the port's own
+//     ship that goes out to sea and comes back (fishing, towing, research, a cruise round the bay). The ship lies alongside, bow to the sea.
+//  3. Lines: two ports are joined when each is the nearest port the other reaches over open water (a straight run, or one bend round a
+//     headland or an island); two ships sail every line, half a round trip apart, keeping to the right of each other.
+//  4. What sails a line follows from the two ports (a city and a city: cargo and cruise ships; towns: ferries, steamers, hovercraft),
+//     what stays at home from the port itself; the look of a ship from the line. Where a ship is follows from the world clock alone
+//     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
+// The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
+// is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
+const PORT_GW = 52, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
+const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
+// the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
+const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river', 'paddle', 'hover', 'ferry'], ['container', 'tanker', 'bulk', 'lng', 'carrier', 'cruise', 'cruise', 'ferry', 'container']];
+const PORT_HOME = [['trawler', 'yacht', 'trawler', 'hover', 'yacht', 'tug'], ['trawler', 'tug', 'research', 'superyacht', 'tallship', 'barge', 'yacht', 'icebreaker'], ['tug', 'research', 'destroyer', 'icebreaker', 'superyacht', 'tallship', 'barge', 'trawler']];
+const Port = {
+  on: true,
+  ok(T) { return this.on && T.gw >= PORT_GW && T.gw >= GEO_GW; },
+  key(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
+  // how far (x, z) is from the nearest shore along the field, in cells (negative on land)
+  sea(T, x, z) { const e = T.seaE(x, z), g = Math.hypot(T.seaE(x + 16, z) - e, T.seaE(x, z + 16) - e) / 16; return g < 1e-12 ? (e < 0 ? 1e9 : -1e9) : -e / g; },
+  // ---- level 1: the port of a settlement cell (cached; always computed at full detail) ----
+  site(T, gx, gz) {
+    const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k);
+    if (P !== undefined) return P;
+    M.set(k, null); T._pf = (T._pf || 0) + 1; const q0 = T.q, w0 = WL; T.q = 0; try { P = this.ok(T) ? this.find(T, gx, gz) : null; } finally { T._pf--; } T.q = q0; WL = w0; M.set(k, P); return P;   // (null while it is worked out: the ground it asks for is the ground without it)
+  },
+  find(T, gx, gz) {
+    if (Settle.kmax(T, gx, gz) < 0) return null;
+    const s = Settle.cell(T, gx, gz).s; if (!s || !(s.sea || s.geo === 'coast')) return null;
+    // the shore: Newton steps along the slope of the field from the middle of the town to a point just off it
+    let x = s.x, z = s.z, gxv = 0, gzv = 0;
+    for (let it = 0; it < 7; it++) {
+      const e = T.seaE(x, z); gxv = (T.seaE(x + 16, z) - e) / 16; gzv = (T.seaE(x, z + 16) - e) / 16; const g = Math.hypot(gxv, gzv); if (g < 1e-12) return null;
+      const d = e / g; x -= gxv / g * (d + 20); z -= gzv / g * (d + 20); if (Math.abs(d + 20) < 6) break;
+    }
+    if (Math.hypot(x - s.x, z - s.z) > s.R + 500) return null;
+    const g = Math.hypot(gxv, gzv), nx = -gxv / g, nz = -gzv / g, ux = -nz, uz = nx;
+    // where the water really begins along that line (headlands and hills bend the shore of the field)
+    let vw = null; for (let v = -160; v <= 320; v += 4) if (T.at(x + nx * v, z + nz * v) < WL0 - 1) { vw = v; break; }
+    if (vw == null) return null;
+    const rx = Math.round(x + nx * (vw - 24)), rz = Math.round(z + nz * (vw - 24)), PL = PORT_PL[Math.max(0, Math.min(2, s.kind))];
+    // open water along the pier and both berths, and room to swing out beyond its end
+    for (let v = 120; v <= PL + 200; v += 40) for (const u of [0, PORT_PW / 2 + 90, -PORT_PW / 2 - 90]) if (T.at(rx + nx * v + ux * u, rz + nz * v + uz * u) >= WL0 - .5) return null;
+    if (this.sea(T, rx + nx * (PL + 300), rz + nz * (PL + 300)) < PORT_MIN) return null;
+    const P = { key: this.key(gx, gz), gx, gz, s, name: s.name, kind: Math.max(0, s.kind), x: rx, z: rz, nx, nz, ux, uz, PL, vw: 24, y: WL0 + PORT_DECK, I: null, ln: undefined };
+    const b0 = [[0, -12], [PORT_PW / 2 + PORT_BW, -12], [PORT_PW / 2 + PORT_BW, PL + 160], [0, PL + 160]], xs = [], zs = [];
+    for (const [u, v] of b0) for (const su of [-1, 1]) { const [a, b] = this.xz(P, u * su, v); xs.push(a); zs.push(b); }
+    P.x0 = Math.floor(Math.min(...xs)); P.x1 = Math.ceil(Math.max(...xs)); P.z0 = Math.floor(Math.min(...zs)); P.z1 = Math.ceil(Math.max(...zs));
+    // the ship that stays at home, from the port alone
+    const h = hash2(gx * 7 + 3, gz * 13 + 5, T.s + 4711), H = PORT_HOME[P.kind]; P.home = { id: H[Math.floor(h * H.length)], n: Math.floor(hash2(gx, gz, T.s + 4712) * 16) };
+    return P;
+  },
+  // the frame of a pier: u across it (+u its right side looking out to sea), v out to sea from its root on the shore
+  uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },
+  xz(P, u, v) { return [P.x + u * P.ux + v * P.nx, P.z + u * P.uz + v * P.nz]; },
+  yaw(P, du, dv) { return Math.atan2(du * P.ux + dv * P.nx, du * P.uz + dv * P.nz); },
+  // the ports whose basin (with the pier) may hold a point of settlement cell (gx, gz): the ports of the cells around it
+  near(T, gx, gz) {
+    const M = T._prn || (T._prn = new Map()), k = this.key(gx, gz); let L = M.get(k); if (L) return L; L = [];   // (not kept while a port is being worked out: it is missing from the list)
+    const x0 = gx * ST_G, z0 = gz * ST_G, x1 = x0 + ST_G, z1 = z0 + ST_G;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const P = this.site(T, gx + dx, gz + dz); if (P && P.x1 >= x0 && P.x0 < x1 && P.z1 >= z0 && P.z0 < z1) L.push(P); }
+    M.set(k, L); return L;
+  },
+  // the port whose basin holds (x, z), or null (a hot path: Terr.at asks it for every point)
+  at(T, x, z) {
+    const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._prl;
+    if (T._pf) return null;   // a port being worked out sees the ground without any port
+    if (!c || c.gx !== gx || c.gz !== gz) c = T._prl = { gx, gz, L: this.near(T, gx, gz) };
+    for (const P of c.L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1) return P;
+    return null;
+  },
+  // Terr.at, last thing: the basin round the pier is dredged deep enough for the ships (only where there is water)
+  pad(T, P, x, z, h) {
+    if (h >= WL0) return h;
+    const [u, v] = this.uv(P, x, z), au = Math.abs(u), k = sstep(PORT_PW / 2 + PORT_BW, PORT_PW / 2 + PORT_BW - 80, au) * sstep(P.vw, P.vw + 70, v) * sstep(P.PL + 160, P.PL + 60, v);
+    return k > 0 ? Math.min(h, lerp(h, WL0 - PORT_DEEP, k)) : h;
+  },
+  // ---- Land.gen hooks: the pier (deck, piles, a kerb, bollards, lamps, a shelter for passengers at its root) ----
+  pal(L, P) {
+    if (P.I) return P.I; const b = (m, c) => L.bid(m, c);
+    return P.I = { deck: b(MAT.concrete, '#a9a69e'), beam: b(MAT.concrete, '#7c7a74'), pile: b(MAT.concrete, '#6a6862'), kerb: b(MAT.plain, '#f2c230'), dark: b(MAT.plain, '#2a2c30'), post: b(MAT.metal, '#7c828a'),
+      lamp: b(MAT.glow, '#fff2c0'), roof: b(MAT.metal, '#3a5fa8'), glass: b(MAT.glass, '#8fc4dc'), sign: b(MAT.glow, '#3a7bd5'), wood: b(MAT.wood, '#9a6a3a') };
+  },
+  // what stands on the pier at (u, v) above the deck: [from, to (cells over the deck, inclusive), id] or null
+  thing(I, P, u, v) {
+    const au = Math.abs(u), hw = PORT_PW / 2;
+    if (au > hw - 1) return v % 3 === 0 ? [0, 0, I.kerb] : null;   // the yellow kerb along the edge
+    if (au > hw - 3.5 && au <= hw - 1.5 && (v + 20) % 40 < 2) return [0, 1, I.dark];   // bollards
+    if (au < 1 && v > 60 && (v % 120) < 1) return [0, 22, I.post];   // lamp posts down the middle
+    if (au < 2 && v > 60 && (v % 120) < 1.5) return [22, 23, I.lamp];
+    // the shelter: four posts, a blue roof and a lit sign with the timetable, near the root of the pier
+    if (v >= 34 && v <= 64 && au <= 12) { if ((au > 10.5) && (v < 36 || v > 62)) return [0, 13, I.post]; if (au <= 12) { if (v >= 46 && v <= 50 && au < 1) return [0, 12, I.sign]; return [14, 14, I.roof]; } }
+    return null;
+  },
+  draw(L, X0, Z0, put) {
+    const T = L.T; if (!this.ok(T)) return;
+    for (const P of this.near(T, Math.floor(X0 / ST_G), Math.floor(Z0 / ST_G))) {
+      if (X0 + 15 < P.x0 || X0 > P.x1 || Z0 + 15 < P.z0 || Z0 > P.z1) continue;
+      const I = this.pal(L, P), y = P.y;
+      for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
+        const x = X0 + i, z = Z0 + k, [u, v] = this.uv(P, x + .5, z + .5); if (Math.abs(u) > PORT_PW / 2 || v < 0 || v > P.PL) continue;
+        put(x, y - 1, z, I.deck); put(x, y - 2, z, I.beam);
+        // piles: every 24 cells along, at both edges and in the middle, down to the bed
+        if (((v % 24) + 24) % 24 < 2 && (Math.abs(u) > PORT_PW / 2 - 2 || Math.abs(u) < 1)) { const g = Math.floor(T.at(x, z)); for (let yy = Math.max(g, y - 60); yy < y - 2; yy++) put(x, yy, z, I.pile); }
+        const t = this.thing(I, P, u, v); if (t) for (let yy = t[0]; yy <= t[1]; yy++) put(x, y + yy, z, t[2]);
+      }
+    }
+  },
+  keep(L, X0, Z0, kp) {
+    const T = L.T; if (!this.ok(T)) return;
+    for (const P of this.near(T, Math.floor(X0 / ST_G), Math.floor(Z0 / ST_G))) {
+      if (X0 + 15 < P.x0 || X0 > P.x1 || Z0 + 15 < P.z0 || Z0 > P.z1) continue;
+      for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) { const [u, v] = this.uv(P, X0 + i + .5, Z0 + k + .5); if (Math.abs(u) <= PORT_PW / 2 + 4 && v >= -8 && v <= P.PL) kp[k << 4 | i] = LSY; }
+    }
+  },
+  // Land.buildLod: the pier as a row of boxes on the far tiles
+  lodBox(L, X0, Z0, size, big, box, qb) {
+    const T = L.T; if (!this.ok(T) || big === 2) return; const done = new Set(), id = L.bid(MAT.concrete, '#a9a69e');
+    for (const [x, z] of [[X0, Z0], [X0 + size - 1, Z0], [X0, Z0 + size - 1], [X0 + size - 1, Z0 + size - 1]]) for (const P of this.near(T, Math.floor(x / ST_G), Math.floor(z / ST_G))) {
+      if (done.has(P) || P.x1 < X0 || P.x0 >= X0 + size || P.z1 < Z0 || P.z0 >= Z0 + size) continue; done.add(P);
+      const st = Math.max(8, size / 16);
+      for (let v = 0; v <= P.PL; v += st) for (let u = -PORT_PW / 2 + st / 2; u <= PORT_PW / 2; u += st) { const [x, z] = this.xz(P, u, v), lx = x - X0, lz = z - Z0; if (lx < 0 || lz < 0 || lx >= size || lz >= size) continue; box(qb, lx - st / 2, P.y - 2, lz - st / 2, lx + st / 2, P.y, lz + st / 2, id); }
+    }
+  },
+
+  // ---- level 2: berths (filled in by the ship of the runtime: its own length and beam) ----
+  // the middle of a ship lying at berth side sd (+1 the right side, −1 the left) of pier P, and where it swings out to
+  berth(P, sd, len, beam) {
+    const v = P.PL - len / 2 - 14, u = sd * (PORT_PW / 2 + 3 + beam / 2), [x, z] = this.xz(P, u, v), [ox, oz] = this.xz(P, sd * (PORT_PW / 2 + 3 + beam * 1.5 + 50), v + len * .3);
+    return { x, z, yaw: this.yaw(P, 0, 1), ox, oz, sd, v };
+  },
+  // ---- level 3: the sea lanes ----
+  // the ports of the cells around (gx, gz) within r cells
+  around(T, gx, gz, r) { const out = []; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const P = this.site(T, gx + dx, gz + dz); if (P) out.push(P); } return out; },
+  // the swing point off the end of a pier: where every voyage from and to it begins and ends
+  off(P) { return this.xz(P, 0, P.PL + 170); },
+  // is the straight run between two points over open water (PORT_MIN from any shore, except near the ends of a lane)
+  clear(T, ax, az, bx, bz, e0, e1) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 60));
+    for (let i = 0; i <= n; i++) { const t = i / n, d = t * L; if (d < e0 || L - d < e1) continue; if (this.sea(T, ax + (bx - ax) * t, az + (bz - az) * t) < PORT_MIN) return false; }
+    return true;
+  },
+  // a lane between two swing points: straight, or with one bend to the side (round a headland, an island); [x, z, …] or null
+  lane(T, ax, az, bx, bz) {
+    if (this.clear(T, ax, az, bx, bz, 120, 120)) return [ax, az, bx, bz];
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az), px = -(bz - az) / L, pz = (bx - ax) / L;
+    for (const k of [.25, -.25, .5, -.5, .8, -.8]) { const wx = mx + px * L * k, wz = mz + pz * L * k; if (this.sea(T, wx, wz) >= PORT_MIN * 2 && this.clear(T, ax, az, wx, wz, 120, 0) && this.clear(T, wx, wz, bx, bz, 0, 120)) return [ax, az, wx, wz, bx, bz]; }
+    return null;
+  },
+  // the nearest port P reaches over water (among the ports within 4 settlement cells), with the lane; cached
+  nearest(T, P) {
+    if (P.nr !== undefined) return P.nr; P.nr = null; const [ax, az] = this.off(P);
+    const C = this.around(T, P.gx, P.gz, 4).filter(Q => Q !== P).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+    for (const Q of C.slice(0, 6)) { const [bx, bz] = this.off(Q), V = this.lane(T, ax, az, bx, bz); if (V) { P.nr = { Q, V }; break; } }
+    return P.nr;
+  },
+  // the line of port P: { A, B (the two ports, A the one with the smaller key), V (the lane from A's swing point to B's), id, look } or null
+  line(T, P) {
+    if (P.ln !== undefined) return P.ln; P.ln = null;
+    const a = this.nearest(T, P); if (!a) return null; const b = this.nearest(T, a.Q); if (!b || b.Q !== P) return null;
+    const A = P.key < a.Q.key ? P : a.Q, B = A === P ? a.Q : P, V = A === P ? a.V : b.V, kd = Math.min(A.kind, B.kind), L = PORT_LINE[kd], h = hash2(A.gx * 31 + B.gx, A.gz * 17 + B.gz, T.s + 4713);
+    const ln = { A, B, V, id: A.key * 7 + B.key, ship: { id: L[Math.floor(h * L.length)], n: Math.floor(hash2(A.gx + B.gz, A.gz + B.gx, T.s + 4714) * 16) } };
+    A.ln = B.ln = ln; return ln;
+  },
+  // the voyage of the home ship: out to a fishing ground (or round the bay) and back: the lane [off, ground, off] or null
+  loop(T, P) {
+    if (P.lp !== undefined) return P.lp; P.lp = null; const [ax, az] = this.off(P), h = hash2(P.gx, P.gz, T.s + 4715);
+    for (let j = 0; j < 6; j++) {
+      const a = (h - .5) * 1.6 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .45, D = 1400 + hash2(P.gx, P.gz, T.s + 4716 + j) * 1600, c = Math.cos(a), s = Math.sin(a);
+      const dx = P.nx * c - P.ux * s, dz = P.nz * c - P.uz * s, fx = ax + dx * D, fz = az + dz * D;
+      if (this.sea(T, fx, fz) < PORT_MIN * 3 || !this.clear(T, ax, az, fx, fz, 120, 0)) continue;
+      // round the ground: a wide turn (a circle of 260 cells to the side), then home
+      const r = 260, px = dz, pz = -dx, cx = fx + px * r, cz = fz + pz * r, V = [ax, az];
+      for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 4; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
+      V.push(ax, az); P.lp = V; return V;
+    }
+    return null;
+  },
+};

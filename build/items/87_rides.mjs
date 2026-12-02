@@ -46,3 +46,19 @@ item('roller_skates', { name: 'Ролики', en: 'Roller skates', cat: 'carts',
     m.box(x, 8, 0, 4, 1, 5, 3); m.box(x + 1, 6, 5, 2, 1, 2, 3, 2);                           // the cuff and the strap over the toe
   }
 });
+// ---------- a car of the roller coaster at the funfair (src/game/79_coaster.js): two seats one behind the other, lap bars ----------
+// It rides on the two rails of the track (1 cell either side of its middle): the wheels hug them under the floor.
+item('coaster_car', { name: 'Вагончик американских горок', en: 'Roller coaster car', cat: 'town', emoji: '🎢', size: [20, 18, 40], slots: [['Кузов', '#d8443c', 'plain'], ['Отделка', '#f2c83a', 'plain'], ['Сиденья', '#2a2a30', 'plain'], ['Рама', '#8a8f96', 'metal'], ['Колёса', '#3a3a40', 'plain']] }, m => {
+  for (const z of [3, 33]) for (const x of [4, 14]) m.part({ t: 'spin', axis: 'x', p: [0, 1.5, z + 1.5], walk: 1 }, () => m.box(x, 0, z, 2, 3, 3, 4));   // the wheels on the rails
+  m.box(2, 3, 1, 16, 2, 38, 3);                                                              // the frame
+  m.box(0, 5, 0, 20, 2, 40, 0);                                                              // the floor of the tub
+  for (const x of [0, 19]) m.box(x, 7, 0, 1, 6, 40, 0);                                      // the sides
+  m.box(1, 7, 0, 18, 8, 2, 0); m.box(1, 13, 0, 18, 1, 2, 1);                                 // the back with a trim
+  m.box(1, 7, 36, 18, 5, 4, 0); m.box(2, 12, 37, 16, 2, 3, 1); m.box(1, 7, 39, 18, 3, 1, 1);  // the nose
+  for (const x of [0, 19]) m.box(x, 13, 0, 1, 1, 40, 1);                                     // the trim along the top of the sides
+  for (const z of [6, 21]) {
+    m.box(4, 7, z, 12, 1, 10, 2);                                                            // a seat
+    m.box(4, 8, z - 2, 12, 9, 2, 2);                                                         // its back rest, up to the head
+    m.box(5, 12, z + 10, 10, 1, 1, 3); for (const x of [5, 14]) m.box(x, 9, z + 10, 1, 3, 1, 3);   // the lap bar in front of it
+  }
+});

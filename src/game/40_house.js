@@ -163,7 +163,7 @@ const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '
 
 // rooms share a wall along x (in one strip; an "end" room borders both strips)
 const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col || a.z0 === b.z0);
-function tryPlan(P, seed, kind, ht) {
+function tryPlan(P, seed, kind, ht, cut = Infinity) {
   // P.cabin — a garden house: one storey, a small living room, a kitchenette, a bedroom and a toilet.
   // P.am / P.dk / P.extra — room area and depth multipliers and extra rooms: genPlan tunes them to reach the target house area
   const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, G8 = (P.gh | 0) >= 8, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
@@ -323,6 +323,9 @@ function tryPlan(P, seed, kind, ht) {
     if (f === 0 && liv.concat(kit, din).some(r => r.z1 === D)) pen -= .3;
     for (const r of rooms) if (!['corr', 'hall', 'stairs'].includes(r.type)) { const a = r.x1 - r.x0 - 1, b = r.z1 - r.z0 - 1, ar = Math.max(a / b, b / a); if (ar > 2.1) pen += (ar - 2.1) * .8; }
     floors.push({ rooms, doors: [], wins: [] });
+    // cut: the penalty that can no longer win (genPlan). Past its first storey a try's penalty only grows (the one bonus, rooms at the
+    // garden, is on the ground floor), so once it reaches cut the try is given up before its other storeys, doors and windows: same winner
+    if (pen >= cut) return null;
   }
   // mirror along X for variety
   if (R.chance(.5)) {
@@ -490,13 +493,16 @@ function genPlan(P, seed, kind, hint) {
     if ((Q.gh | 0) >= 8) {
       let bc = 1e9;
       for (let i = 0; i < 40; i++) {
-        const p = tryPlan(Q, seed + i * 7919, kind, type); if (!p) continue;
+        const p = tryPlan(Q, seed + i * 7919, kind, type, bc); if (!p) continue;
         p.wings = []; p.wl = p.wr = p.wb = 0; if (Q.wings && !p.cabin) addWings(p, seed, type, true);
+        // the critic costs ≥ 0 (42_plan.js GR_COST), so a try whose own penalty is already no better than the best cost cannot win: it is
+        // not graded. The same house wins as when every try is graded (tools/plan.test.mjs); the critic ran 40 times a house, ~half the time
+        if (p.pen >= bc) continue;
         const g = Grade.plan(p), c = p.pen + g.cost / 8; if (c < bc) { bc = c; b = p; b.grade = g.score; }
       }
       if (b) return b;
     }
-    for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type); if (p && (!b || p.pen < b.pen)) b = p; }
+    for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type, b ? b.pen : Infinity); if (p && (!b || p.pen < b.pen)) b = p; }
     for (let i = 40; !b && i < 300; i++) b = tryPlan(Q, seed + i * 7919, kind, type);
     if (b) { b.wings = []; b.wl = b.wr = b.wb = 0; if (Q.wings && !b.cabin) addWings(b, seed, type, (Q.gh | 0) >= 8); }
     return b;
@@ -670,7 +676,7 @@ function buildHouse(plan, P) {
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
   const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
   const SY = Math.max(GY + F * fh + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
-  const w = new World(SX, SY, SZ); w.tie = (P.gl | 0) >= 3;   // trees of the lot hang together (Sp.tie)
+  const w = new World(SX, SY, SZ); w.tie = (P.gl | 0) >= 3; w.hang = (P.gl | 0) >= 8;   // trees of the lot hang together (Sp.tie), their strands hang from a leaf (Sp.hang)
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
   const hp = (x, y, z, id) => w.put(ox + x, y, oz + z, id), hg = (x, y, z) => w.get(ox + x, y, oz + z);

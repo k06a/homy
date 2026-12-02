@@ -159,7 +159,7 @@ const Crash = {
   // the picture: the cells (or a region from reg); core: the chunks of the region are staged in the Rust core (BoomCore, 79_boom.js)
   snap(cells, core) {
     const w = Walk.w, r = cells.nyA ? cells : this.reg(cells), { x0, y0, z0, nx, nz, y1, nyA } = r;
-    if (core) { const [g, top] = BoomCore.snap(r); if (Core.verify) { const j = this.snap(r); if (j.ny !== top + 2 || j.g.some((v, k) => v !== g[k])) Core.bad++; } return { w, g, x0, y0, z0, nx, ny: top + 2, nz, hit: [], t: 0, T: 0 }; }
+    if (core) { const [g, top] = BoomCore.snap(r); if (Core.verify) { const j = this.snap(r); if (j.ny !== top + 2 || j.g.some((v, k) => v !== g[k])) Core.miss('snap', [x0, y0, z0, nx, nz, j.ny, top + 2, j.g.findIndex((v, k) => v !== g[k])]); } return { w, g, x0, y0, z0, nx, ny: top + 2, nz, hit: [], t: 0, T: 0 }; }
     const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
     for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) {
       const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);

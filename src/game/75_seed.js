@@ -90,6 +90,8 @@
 // gw 43: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
 // gl 7: a skateboard and roller skates lie about the lot, to ride (45_furnish.js GLIDE_GL, 78_glide.js)
+//   (gl 7 also: a lot made before it tries the spots of its bicycle with the old bars swept back in build 369, so that its bicycle stays where
+//   it stood: 45_furnish.js BIKE_GL)
 // gw 44: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
 //   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
 //   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
@@ -104,7 +106,18 @@
 //   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
 // gw 49: continents, oceans and climate belts over the seas of gw 29, islands of 14 kinds, estuaries and tributaries, towns at river mouths,
 //   bays, confluences and on islands, no road over open sea (31_terrgeo.js MACRO_GW)
-const GENV = { gh: 9, gl: 7, gw: 49 };
+// gw 50: the roads, streets and pavements of a snowy land lie under a cell of fresh snow, near and from afar; a snowplough clears it and
+//   leaves banks on the verge, and the snow comes back with the world clock (31_terrain.js SNOWRD_GW, 32_land.js, 79_till.js)
+// gl 8: the strands of a lot's trees hang from a leaf, as below
+// gw 51: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
+//   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
+// gw 52: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
+//   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
+// gw 53: a roller coaster round the inside of the fence of a funfair (79_bldg.js fair, 79_coaster.js COAST_GW); the Ferris wheel stays
+//   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
+// gw 54: a station on a railway loop gets a station hall beside its platform (35_track.js RL_HGW): a waiting hall with doors to the
+//   platform and to the town, benches, a ticket office and a departure board; the city stations stand farther out from the ring road
+const GENV = { gh: 9, gl: 8, gw: 54 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

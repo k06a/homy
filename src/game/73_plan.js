@@ -15,17 +15,33 @@
 // L, at(s) → [x, z, yaw]) laid in the direction the car faces, so backing up the car goes from its end to its start; R the same for the
 // rear axle (with the headings of the search), ff the angle of the front wheels the search drove each piece of R with. o: { R: extra room
 // around (cells), cones: [[x, z]] seen without blocks, max: expansions, margin }.
-const PLAN_H = 72, PLAN_ARC = 3, PLAN_TOL = 1.2, PLAN_YT = .12, PLAN_HW = 3, PLAN_LOCK = .9, PLAN_GAP = 1.45, PLAN_AHEAD = 10;   // GAP: the distance field counts whole cells, so over 1.41 keeps a cell clear (20 cm) between the car and anything
+const PLAN_H = 72, PLAN_WB = 14.25, PLAN_ARC = 3, PLAN_TOL = 1.2, PLAN_YT = .12, PLAN_HW = 3, PLAN_HWR = 1.6, PLAN_LOCK = .9, PLAN_GAP = 1.45, PLAN_AHEAD = 10;   // GAP: the distance field counts whole cells, so over 1.41 keeps a cell clear (20 cm) between the car and anything
+const PLAN_INF = .15;   // cells the outline of the body is pushed out when poses are looked at: the follower (Pilot.manIn) keeps to the same body
 const PLAN_COST = { back: 1.6, gear: 14, steer: .15, turn: .05 };
 const Plan = {
-  // the room around: a grid of distances (cells) from the nearest solid at body height. y0: the ground the car stands on
+  // the room around: a grid of distances (cells) from the nearest solid at body height. y0: the ground the car stands on. The ground is
+  // followed from under the car, column to column, as the wheels would (Drive.phys): up or down a cell at a time is the slope of a road or a
+  // kerb, so a ramp or a hill is room at its own height all the way; more than that, nothing to stand on, or a block at body height over
+  // the ground there, is a wall. A deck over the road and the road under it are each room at their own height: whichever the car reaches
   room(x0, z0, x1, z1, y0, cones, self) {
-    const w = Walk.w, nx = x1 - x0 + 1, nz = z1 - z0 + 1, D = new Float32Array(nx * nz), BIG = 1e6;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-      const X = x0 + i, Z = z0 + j; let solid = false;
-      if (w) for (let Y = y0 + 1; Y <= y0 + 4 && !solid; Y++) if (w.solid(X, Y, Z)) solid = true;   // body height: a kerb of one is climbed (DRIVE_STEP)
-      if (w && !solid && !w.solid(X, y0 - 1, Z) && !w.solid(X, y0 - 2, Z) && !w.solid(X, y0, Z)) solid = true;   // no ground: a drop is no room either
-      D[i * nz + j] = solid ? 0 : BIG;
+    const w = Walk.w, nx = x1 - x0 + 1, nz = z1 - z0 + 1, N = nx * nz, D = new Float32Array(N), BIG = 1e6;
+    if (!w) D.fill(BIG);
+    else {
+      const lv = new Int16Array(N), tr = new Int16Array(N).fill(-32768), q = new Int32Array(N); let qh = 0, qt = 0;   // (lv: the height of the car on that column; tr: the height it was last tried from)
+      const body = (X, Z, L) => { for (let Y = L + 1; Y <= L + 4; Y++) if (w.solid(X, Y, Z)) return false; return true; };   // (the cell at L itself: a kerb of one, climbed)
+      const sx = (self ? Math.floor(self.x) : (x0 + x1) >> 1) - x0, sz = (self ? Math.floor(self.z) : (z0 + z1) >> 1) - z0;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const i = sx + a, j = sz + b; if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const k = i * nz + j; lv[k] = y0; tr[k] = y0; q[qt++] = k; if (body(x0 + i, z0 + j, y0)) D[k] = BIG; }   // (under the car: room, whatever it stands in now)
+      while (qh < qt) {
+        const k = q[qh++], h = lv[k], i = (k / nz) | 0, j = k - i * nz;
+        for (let d = 0; d < 4; d++) {
+          const a = d === 0 ? i - 1 : d === 1 ? i + 1 : i, b = d === 2 ? j - 1 : d === 3 ? j + 1 : j; if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
+          const m = a * nz + b; if (D[m] || tr[m] === h) continue; tr[m] = h;
+          const X = x0 + a, Z = z0 + b; let L = null;
+          for (let Y = h; Y >= h - 2; Y--) if (w.solid(X, Y, Z)) { L = Y + 1; break; }   // the top of the ground: a cell up, level or a cell down
+          if (L === null || L > h && w.solid(X, L, Z) || !body(X, Z, L)) continue;   // (nothing under it, two up, or no room for the body)
+          lv[m] = L; D[m] = BIG; q[qt++] = m;
+        }
+      }
     }
     // the others: vehicles (their bodies), people and animals (a cell round each), as they stand now
     const mark = (x, z) => { const i = Math.floor(x) - x0, j = Math.floor(z) - z0; if (i >= 0 && j >= 0 && i < nx && j < nz) D[i * nz + j] = 0; };
@@ -55,19 +71,30 @@ const Plan = {
     let x0 = c.x, x1 = c.x, z0 = c.z, z1 = c.z; for (let j = 0; j <= ahead; j += 6) { const q = W.at(s + j); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
     const R = 24 + c.len; return this.room(Math.floor(x0 - R), Math.floor(z0 - R), Math.ceil(x1 + R), Math.ceil(z1 + R), Math.round(c.y), null, c);
   },
-  // the car as points on its outline (every cell or so, from the rear axle): a pose is free when every point is further than `margin` from
-  // the nearest solid cell (the distance field answers each in one lookup; a cone between two points is still nearer than the margin)
-  discs(c, margin) {
-    const g = Kin.geo(c), hl = c.len / 2, hw = (c.wid || 6) / 2, pts = [], na = Math.max(2, Math.ceil(c.len / 1.2)), nb = Math.max(2, Math.ceil(c.wid / 1.2));
-    for (let i = 0; i <= na; i++) { const a = -hl + c.len * i / na - g.ar; pts.push([a, -hw], [a, hw]); }
-    for (let j = 1; j < nb; j++) { const b = -hw + c.wid * j / nb; pts.push([-hl - g.ar, b], [hl - g.ar, b]); }
-    return { r: margin == null ? PLAN_GAP : margin, pts };
+  // the car as points on its outline (every `sp` cells or less, 1.2 by default, from the rear axle): a pose is free when every point is
+  // further than `margin` from the nearest solid cell (the distance field answers each in one lookup). Points closer than a cell apart
+  // (sp ≤ .7) never let a post one cell thin slip between two of them: the fine tiers of the search use those
+  discs(c, margin, sp, inf) {
+    const g = Kin.geo(c), e = inf || 0, hl = c.len / 2 + e, hw = (c.wid || 6) / 2 + e, pts = [], s = sp || 1.2, na = Math.max(2, Math.ceil(2 * hl / s)), nb = Math.max(2, Math.ceil(2 * hw / s));   // (inf: the outline pushed out by that much)
+    for (let i = 0; i <= na; i++) { const a = -hl + 2 * hl * i / na - g.ar; pts.push([a, -hw], [a, hw]); }
+    for (let j = 1; j < nb; j++) { const b = -hw + 2 * hw * j / nb; pts.push([-hl - g.ar, b], [hl - g.ar, b]); }
+    const n = Math.max(1, Math.ceil(c.len / c.wid)), ax = []; for (let i = 0; i < n; i++) ax.push(-hl + 2 * hl * (i + .5) / n - g.ar);
+    return { r: margin == null ? PLAN_GAP : margin, pts, ax, ar: Math.hypot(hw, hl / n) };
   },
-  free(room, dk, rx, rz, yaw) { const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r; for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= r) return false; return true; },
+  // first a few discs down the middle of the car: when the distance field says even the farthest point of each disc is clear by the margin
+  // (less what a cell of the field may be off by) the pose is free at once, which is most poses out in the open; else the outline decides
+  free(room, dk, rx, rz, yaw) {
+    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r;
+    if (dk.ax) { let ok = true; for (const a of dk.ax) if (room.at(rx + s * a, rz + cs * a) < (dk.ar + r) * 1.08 + 1.6) { ok = false; break; } if (ok) return true; }
+    for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= r) return false; return true;
+  },
+  // how many points of the outline stand in the margin (Pilot.manIn: a move may slide along a wall, never press into it)
+  hits(room, dk, rx, rz, yaw) { const s = Math.sin(yaw), cs = Math.cos(yaw); let n = 0; for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= dk.r) n++; return n; },
   // the length of the way from every cell of the room to (gx, gz) for a point that keeps `clear` cells from everything (8 neighbours)
   hol(room, gx, gz, clear) {
+    const k0 = Math.floor(gx) + ',' + Math.floor(gz) + ',' + clear, ch = room.hc || (room.hc = new Map()); if (ch.has(k0)) return ch.get(k0);
     const nx = room.nx, nz = room.nz, D = room.D, out = new Float64Array(nx * nz).fill(1e6), gi = Math.floor(gx) - room.x0, gj = Math.floor(gz) - room.z0;
-    if (gi < 0 || gj < 0 || gi >= nx || gj >= nz) return out;
+    ch.set(k0, out); if (gi < 0 || gj < 0 || gi >= nx || gj >= nz) return out;
     const q = [gi * nz + gj], dq = [0]; out[q[0]] = 0;
     const push = (k, d) => { q.push(k); dq.push(d); let i = q.length - 1; while (i) { const p = (i - 1) >> 1; if (dq[p] <= d) break; q[i] = q[p]; dq[i] = dq[p]; i = p; } q[i] = k; dq[i] = d; };
     const pop = () => { const k = q[0], lk = q.pop(), ld = dq.pop(); if (q.length) { let i = 0; for (;;) { let m = 2 * i + 1; if (m >= q.length) break; if (m + 1 < q.length && dq[m + 1] < dq[m]) m++; if (dq[m] >= ld) break; q[i] = q[m]; dq[i] = dq[m]; i = m; } q[i] = lk; dq[i] = ld; } return k; };
@@ -78,42 +105,101 @@ const Plan = {
     }
     return out;
   },
-  search(c, gx, gz, gyaw, o = {}) {
-    const g = Kin.geo(c), wb = g.wb, tm = Math.tan(Vcls.get(c).sa * PLAN_LOCK), dk = this.discs(c, o.margin);
-    const r0x = c.x + Math.sin(c.yaw) * g.ar, r0z = c.z + Math.cos(c.yaw) * g.ar, rgx = gx + Math.sin(gyaw) * g.ar, rgz = gz + Math.cos(gyaw) * g.ar;
-    const R = (o.R || 30) + c.len, x0 = Math.floor(Math.min(r0x, rgx) - R), x1 = Math.ceil(Math.max(r0x, rgx) + R), z0 = Math.floor(Math.min(r0z, rgz) - R), z1 = Math.ceil(Math.max(r0z, rgz) + R);
-    const room = o.room || this.room(x0, z0, x1, z1, Math.round(c.y), o.cones, c);
-    const sa = Vcls.get(c).sa * PLAN_LOCK, steers = [-1, -.5, 0, .5, 1].map(k => k * sa), nz = room.nz, nx = room.nx;   // (angles of the wheels; a little short of full lock: the follower keeps some wheel to correct with)
-    const key = (x, z, y) => ((Math.floor(x) - room.x0) * nz + (Math.floor(z) - room.z0)) * PLAN_H + ((Math.round(y / (2 * Math.PI) * PLAN_H) % PLAN_H + PLAN_H) % PLAN_H);
+  // the room for a search between two poses of the rear axle (R cells round both)
+  box(c, r0x, r0z, rgx, rgz, o) {
+    const R = (o.R || 30) + c.len;
+    return this.room(Math.floor(Math.min(r0x, rgx) - R), Math.floor(Math.min(r0z, rgz) - R), Math.ceil(Math.max(r0x, rgx) + R), Math.ceil(Math.max(r0z, rgz) + R), Math.round(c.y), o.cones, c);
+  },
+  // the whole search at once (see gen)
+  search(c, gx, gz, gyaw, o = {}) { const G = this.gen(c, gx, gz, gyaw, o); let r; do r = G.next(); while (!r.done); return r.value; },
+  // the search, a slice at a time: a generator that yields every few hundred poses (Pilot.job spreads it over frames, so a driver thinking
+  // never stalls the game) and returns { P, n, g, room } or null. o: arc (cells a move), lock (share of full lock), cell / nh (the grid of
+  // poses: cells, headings a turn), sp (outline points), margin, max (poses looked at), hw (weight of the heuristic), rs (false: the old
+  // heuristic, no Reeds–Shepp: as in build 347), room, R, cones, tol, yt
+  *gen(c, gx, gz, gyaw, o = {}) {
+    const g = Kin.geo(c), wb = g.wb, sa = Vcls.get(c).sa * (o.lock || PLAN_LOCK), tm = Math.tan(sa), rmin = wb / tm, dk = this.discs(c, o.margin, Math.min(o.sp || 1.2, .6), PLAN_INF);   // (the outline never sparser than .6 and a little out: no corner of a wall slips in between)
+    const ks = o.rs === false ? 1 : Math.max(1, wb / PLAN_WB), ARC = (o.arc || PLAN_ARC) * ks, CELL = (o.cell || 1) * ks, NH = o.nh || PLAN_H, NS = Math.max(2, Math.ceil(ARC / .8)), rs = o.rs !== false;   // (ks: a bus gets longer arcs on a coarser grid, as a car's to its size)
+    const F = o.from, y0 = F ? F.y : c.yaw, r0x = F ? F.x : c.x + Math.sin(c.yaw) * g.ar, r0z = F ? F.z : c.z + Math.cos(c.yaw) * g.ar, rgx = gx + Math.sin(gyaw) * g.ar, rgz = gz + Math.cos(gyaw) * g.ar;   // (from: another start, a pose of the rear axle)
+    const room = o.room || this.box(c, r0x, r0z, rgx, rgz, o);
+    const steers = (o.ns === 7 ? [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1] : [-1, -.5, 0, .5, 1]).map(k => k * sa), nz = room.nz, nzc = Math.ceil(room.nz / CELL) + 1;   // (angles of the wheels; a little short of full lock in the first tier: the follower keeps some wheel to correct with)
+    const key = (x, z, y) => (Math.floor((x - room.x0) / CELL) * nzc + Math.floor((z - room.z0) / CELL)) * NH + ((Math.round(y / (2 * Math.PI) * NH) % NH + NH) % NH);
     // the heuristic: the longer of the way round the obstacles for a point as wide as the car (Dijkstra over the room from the goal) and the
-    // turn still to make (an arc of the smallest radius); near the goal the heading weighs more
+    // shortest manoeuvre with nothing in the way (Reeds–Shepp at the radius of the search: it knows that turning round costs a circle)
     const hol = this.hol(room, rgx, rgz, (c.wid || 6) * .45);
-    const H = (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(Math.hypot(x - rgx, z - rgz), hol[i * nz + j]), dy = Math.abs(_wrap(y - gyaw)); return Math.max(d, dy * Math.min(wb / tm, 24) * .8) + (d < 8 ? dy * 4 : 0); };
-    // nodes in flat arrays, an open heap by cost + heuristic
+    const H = rs ? (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(Math.hypot(x - rgx, z - rgz), hol[i * nz + j]); return Math.max(d, RS.bestQ(...RS.local(x, z, y, rgx, rgz, gyaw, rmin)) * rmin); }
+      : (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(Math.hypot(x - rgx, z - rgz), hol[i * nz + j]), dy = Math.abs(_wrap(y - gyaw)); return Math.max(d, dy * Math.min(wb / tm, 24) * .8) + (d < 8 ? dy * 4 : 0); };
+    const HW = o.hw || (rs ? PLAN_HWR : PLAN_HW);
+    // the analytic expansion: the Reeds–Shepp words from a pose straight to the goal, the cheapest three by the costs of the search (backing
+    // up, gear changes), each driven in steps of half a cell against the room; the first that keeps clear ends the search there
+    const shot = a => {
+      const W = RS.words(...RS.local(a.x, a.z, a.y, rgx, rgz, gyaw, rmin)), cost = w => { let s = 0, d = a.dir; for (const l of w.l) { if (Math.abs(l) < 1e-9) continue; const dd = l < 0 ? -1 : 1; s += Math.abs(l) * rmin * (dd < 0 ? PLAN_COST.back : 1) + (d && dd !== d ? PLAN_COST.gear : 0); d = dd; } return s; };
+      const C = W.map(w => [cost(w), w]).sort((p, q) => p[0] - q[0]);
+      for (let k = 0; k < Math.min(3, C.length); k++) {
+        if (RS.len(C[k][1]) * rmin > 6 * rmin + 60) break;
+        const S = RS.sample(C[k][1], a.x, a.z, a.y, rmin, .5); let ok = true; for (const q of S) if (!this.free(room, dk, q.x, q.z, q.y)) { ok = false; break; }
+        if (ok) return S;
+      }
+      return null;
+    };
     const N = [], best = new Map(), heap = [];
     const push = (i) => { const f = N[i].f; heap.push(i); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (N[heap[p]].f <= f) break; heap[k] = heap[p]; k = p; } heap[k] = i; };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { let k = 0; const f = N[last].f; for (;;) { let m = 2 * k + 1; if (m >= heap.length) break; if (m + 1 < heap.length && N[heap[m + 1]].f < N[heap[m]].f) m++; if (N[heap[m]].f >= f) break; heap[k] = heap[m]; k = m; } heap[k] = last; } return top; };
-    if (!this.free(room, dk, r0x, r0z, c.yaw)) dk.r = .3;   // squeezed in already: the least margin
-    N.push({ x: r0x, z: r0z, y: c.yaw, g: 0, f: H(r0x, r0z, c.yaw), p: -1, dir: 0, st: 0 }); push(0);
-    const max = o.max || 60000; let n = 0, end = -1;
+    if (!this.free(room, dk, r0x, r0z, y0)) dk.r = Math.min(dk.r, .3);   // squeezed in already: the least margin
+    N.push({ x: r0x, z: r0z, y: y0, g: 0, f: H(r0x, r0z, y0), p: -1, dir: F ? F.dir || 0 : 0, st: 0 }); push(0);
+    const max = o.max || 60000, tol = o.tol || PLAN_TOL, yt = o.yt || PLAN_YT; let n = 0, end = -1, tail = null;
     while (heap.length && n < max) {
+      if ((n & 255) === 255) yield n;
       const i = pop(), a = N[i]; n++;
       const k0 = key(a.x, a.z, a.y); if (best.get(k0) < a.g - 1e-6) continue;
-      if (Math.hypot(a.x - rgx, a.z - rgz) < (o.tol || PLAN_TOL) && Math.abs(_wrap(a.y - gyaw)) < (o.yt || PLAN_YT)) { end = i; break; }
+      if (Math.hypot(a.x - rgx, a.z - rgz) < tol && Math.abs(_wrap(a.y - gyaw)) < yt) { end = i; break; }
+      if (rs && (n % 6 === 1 || Math.hypot(a.x - rgx, a.z - rgz) < 2 * rmin + c.len)) { const S = shot(a); if (S) { end = i; tail = S; break; } }
       for (const dir of [1, -1]) for (const d of steers) {
-        // the arc: ARC cells along it in 4 steps, each pose checked
-        let x = a.x, z = a.z, y = a.y, ok = true; const st = (o.arc || PLAN_ARC) / 4;
-        for (let q = 0; q < 4 && ok; q++) { y += dir * st * Math.tan(d) / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (!this.free(room, dk, x, z, y)) ok = false; }
+        // the arc: ARC cells along it in NS steps, each pose checked
+        let x = a.x, z = a.z, y = a.y, ok = true; const st = ARC / NS;
+        for (let q = 0; q < NS && ok; q++) { y += dir * st * Math.tan(d) / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (!this.free(room, dk, x, z, y)) ok = false; }
         if (!ok) continue;
-        const cost = PLAN_ARC * (dir < 0 ? PLAN_COST.back : 1) + (a.dir && dir !== a.dir ? PLAN_COST.gear : 0) + Math.abs(d - a.st) / sa * PLAN_COST.steer * PLAN_ARC + Math.abs(d) / sa * PLAN_COST.turn * PLAN_ARC;
+        const cost = ARC * (dir < 0 ? PLAN_COST.back : 1) + (a.dir && dir !== a.dir ? PLAN_COST.gear : 0) + Math.abs(d - a.st) / sa * PLAN_COST.steer * ARC + Math.abs(d) / sa * PLAN_COST.turn * ARC;
         const gg = a.g + cost, k = key(x, z, y), was = best.get(k); if (was != null && was <= gg) continue;
-        best.set(k, gg); N.push({ x, z, y, g: gg, f: gg + H(x, z, y) * (o.hw || PLAN_HW), p: i, dir, st: d }); push(N.length - 1);
+        best.set(k, gg); N.push({ x, z, y, g: gg, f: gg + H(x, z, y) * HW, p: i, dir, st: d }); push(N.length - 1);
       }
     }
     this.last = { n, open: heap.length, best: best.size };
     if (end < 0) return null;
     const P = []; for (let i = end; i >= 0; i = N[i].p) P.push(N[i]); P.reverse();
+    if (tail) for (const q of tail) P.push({ x: q.x, z: q.z, y: q.y, dir: q.dir, st: q.k * sa });
     return { P, n, g, room };
+  },
+  // the cheap way out, when the search finds nothing in its budget (or as a driver without a plan would do it): the K-turn. Full lock one
+  // way and forward until the car is about to touch something (or the heading is right), full lock the other way and back the same, and so
+  // on, a little at a time where there is little room. Only the heading gyaw is aimed at: the way on from there is the driver's usual
+  // business. Both ways round are tried (the shorter first); the one with fewer moves wins. Returns { P, n } as search does, or null
+  shuffle(c, gyaw, o = {}) {
+    const g = Kin.geo(c), wb = g.wb, yt = o.yt || .15, ST = .25; let sa, tm;
+    const r0x = c.x + Math.sin(c.yaw) * g.ar, r0z = c.z + Math.cos(c.yaw) * g.ar;
+    const room = o.room || this.room(Math.floor(r0x - c.len - 14), Math.floor(r0z - c.len - 14), Math.ceil(r0x + c.len + 14), Math.ceil(r0z + c.len + 14), Math.round(c.y), o.cones, c);
+    let best = null; const e0 = _wrap(gyaw - c.yaw);
+    // a cell of room and some wheel kept back first (the driver corrects with it), then to the last inch at full lock
+    for (const [m, lk] of [[1.45, .92], [.85, .96], [.5, 1]]) {
+      sa = Vcls.get(c).sa * lk; tm = Math.tan(sa);
+      const dk = this.discs(c, m, .5, PLAN_INF); if (!this.free(room, dk, r0x, r0z, c.yaw)) dk.r = .3;
+      for (const s of [Math.sign(e0) || 1, -(Math.sign(e0) || 1)]) {
+        let x = r0x, z = r0z, y = c.yaw, rem = s * e0; if (rem < 0) rem += 2 * Math.PI;
+        const P = [{ x, z, y, dir: 0, st: 0 }]; let dir = 0, fails = 0, moves = 0;
+        // which way first: forward when the nose has room for a move
+        const roll = (dir, upto) => { let X = x, Z = z, Y = y, l = 0, t = 0; const d = s * dir * sa, out = [];
+          while (l < upto && t < rem) { const k = Math.min(ST, (rem - t) / (tm / wb) + 1e-6), y1 = Y + dir * k * Math.tan(d) / wb, x1 = X + dir * k * Math.sin(y1), z1 = Z + dir * k * Math.cos(y1); if (!this.free(room, dk, x1, z1, y1)) break; X = x1; Z = z1; Y = y1; l += k; t += k * tm / wb; if (out.length === 0 || l - out[out.length - 1].l >= 1 || t >= rem) out.push({ x: X, z: Z, y: Y, dir, st: d, l }); }
+          return { l, t, out }; };
+        dir = roll(1, 2).l >= 1 ? 1 : -1;
+        while (moves < (o.moves || (m < .6 ? 32 : 16)) && rem > yt) {
+          const r = roll(dir, o.maxL || c.len * 1.6);
+          if (r.l < .5) { if (++fails >= 2) break; dir = -dir; continue; }
+          fails = 0; moves++; for (const q of r.out) P.push(q); const q = r.out[r.out.length - 1]; x = q.x; z = q.z; y = q.y; rem -= r.t; dir = -dir;
+        }
+        if (rem <= yt && (!best || moves < best.n)) best = { P, n: moves, g, room };
+      }
+      if (best) return best;
+    }
+    return null;
   },
   // the moves: the poses of the rear axle cut where the gear changes, turned into ways of the middle of the car
   moves(c, S) {

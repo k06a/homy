@@ -6,7 +6,7 @@ const LIB = `window.car = (kind, x, z, yaw) => { const W = G.Walk, p = W.p; if (
   if (window.HC) { HC.mode = 'park'; HC.v = 0; }   /* the last test car stays where it was left: its driver would drive it off and crush or hit things into the undo list */
   const c = G.Town.build(kind, x, z, yaw, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = Math.floor(W.w.meta.spawn.y); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
   Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.mode; };
-window.go = (n, thr) => { const W = G.Walk, c = HC; W.joy = [0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return [c.x.toFixed(1), c.z.toFixed(1), c.v.toFixed(1), G.Hist.list.map(h => h.cells).join('+'), G.Crash.list.length].join(' '); };
+window.go = (n, thr) => { const W = G.Walk, c = HC; G.Drive.tank = 1, W.joy = [0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); G.Drive.tank = 1, W.joy = [0, 0]; return [c.x.toFixed(1), c.z.toFixed(1), c.v.toFixed(1), G.Hist.list.map(h => h.cells).join('+'), G.Crash.list.length].join(' '); };
 window.ram = (v, n) => { HC.v = v; return go(n); };
 window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
 window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { HC.v = 0; G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; }; 1`.replace(/\n/g, ' ');

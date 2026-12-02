@@ -38,6 +38,7 @@ export const ITEM_EN = {
 };
 
 export const SLOT_EN = {
+  'Плуг': 'Plough', 'Лемех': 'Share', 'Косилка': 'Mower', 'Ножи': 'Blades', 'Брезент': 'Canvas', 'Кабина': 'Cab', 'Грунт': 'Earth', 'Отвал': 'Blade',
   'Металл': 'Metal', 'Золото': 'Gold', 'Глина': 'Clay', 'Бамбук': 'Bamboo', 'Солома': 'Straw',
   'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments',
   'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',
@@ -76,7 +77,7 @@ export const SLOT_EN = {
   'Шарф': 'Scarf', 'Шары': 'Baubles', 'Шерсть': 'Fur', 'Шляпа': 'Hat', 'Шнуры': 'Cords', 'Штакетник': 'Pickets', 'Экран': 'Screen', 'Эмблема': 'Emblem', 'Этикетка': 'Label',
   'Яблоки': 'Apples', 'Ягоды': 'Berries', 'Ящик': 'Box', 'Ящики': 'Drawers',
   'Брюшко': 'Belly', 'Голова': 'Head', 'Гребешок': 'Comb', 'Клюв и лапы': 'Beak & legs', 'Копыта и нос': 'Hooves & nose', 'Попона': 'Saddle cloth', 'Крылья': 'Wings', 'Нос и вымя': 'Nose & udder',
-  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Борта': 'Hull', 'Скамьи': 'Benches', 'Вёсла': 'Oars', 'Весло': 'Paddle', 'Дека': 'Deck', 'Шкурка': 'Grip tape', 'Траки': 'Trucks', 'Ботинки': 'Boots', 'Манжета': 'Cuff', 'Палуба': 'Deck', 'Мотор': 'Motor', 'Навес': 'Canopy', 'Фонарь': 'Lantern', 'Железо': 'Iron', 'Гидрокостюм': 'Wetsuit', 'Доска': 'Board', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
+  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Борта': 'Hull', 'Скамьи': 'Benches', 'Вёсла': 'Oars', 'Весло': 'Paddle', 'Дека': 'Deck', 'Отделка': 'Trim', 'Шкурка': 'Grip tape', 'Траки': 'Trucks', 'Ботинки': 'Boots', 'Манжета': 'Cuff', 'Палуба': 'Deck', 'Мотор': 'Motor', 'Навес': 'Canopy', 'Фонарь': 'Lantern', 'Железо': 'Iron', 'Гидрокостюм': 'Wetsuit', 'Доска': 'Board', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
   'Голова и хвост': 'Head & tail', 'Грива и хвост': 'Mane & tail', 'Иголки': 'Spines', 'Клешни': 'Claws', 'Кожа': 'Skin', 'Копыта и глаза': 'Hooves & eyes', 'Лапы и нос': 'Paws & nose',
   'Морда и ноги': 'Face & legs', 'Отметины': 'Markings', 'Панцирь': 'Shell', 'Плавники': 'Fins', 'Пятачок': 'Snout', 'Спина': 'Back', 'Чешуя': 'Scales',
 };
