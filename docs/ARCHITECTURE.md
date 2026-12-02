@@ -14,3 +14,27 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
+
+## Where water may show
+
+**Rule.** Moving water shows only where the column over the still water is open. A wave never rises through a solid voxel (a pier deck or
+its posts, a seawall, a rock, a boathouse, the sand of a beach, ice): under a solid it stays below it, and over a solid it gets only by
+running up the front and spilling over the top edge, then draining back. The same rule keeps a frozen sea still (ice stands in the surface).
+
+**How.** The wave sheet (`src/game/23_sea.js`) used to know only a coarse depth field (8-cell texels), so its columns were drawn through
+anything the voxel world put there. Now `Sea.mask` keeps a per-cell mask of the solids over the still water in a 256×256 window around the
+player, read from the exact voxels of the loaded columns (`Sea.mblock`, read again whenever `Land.set`, `clear`, `regen` or `meshChunk` bump `col.sv`, and sent to the GPU at once): the lowest solid,
+its top, the room over the top up to the next solid, and the way to the nearest open water (`Sea.reach`, a brushfire from the open cells). `VS_SEAC` clips every
+column to it and computes the run-up from the wave at that open cell: against a steep face the reflected wave climbs 1.35× higher, a breaking
+wave runs up a beach as swash (half its unbroken height); 2/3 of the head above the edge flows over it (the critical depth over a weir),
+thinning as it spreads and arriving later the further it runs. The spill is one water level for the whole top, measured from the crest
+(the edge it pours over), so a post, a rail or a rock standing on a flooded top sticks out of it or is just awash, never carries a pillar of
+water of its own, and up a slope the sheet ends where the sand rises over it. `Sea.h`, `Sea.lift` and `Sea.spill` are the same rule in JS, so everything
+that floats or swims sits on the water that is actually drawn.
+
+**Applies to** every system that draws or places water over the voxel world: the sea sheet, floating animals and boats (`Sea.h`/`lift`),
+swimmers, and any future moving water (rivers, floods, tides) must consult the same mask instead of a depth or height field alone.
+
+**Test.** `node tools/seawash.test.mjs`: in a storm the drawn columns are read back from the GPU (`Sea.peek`) and none may contain a solid
+voxel of a loaded column; the pier deck gets wet and dries again, the beach gets swash, a calm sea leaves the deck dry, and the JS mirror
+agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen sea under the same rule.

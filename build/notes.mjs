@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  402: {
+    ru: ['🌊 Волны больше не проступают сквозь пирс снизу. Вода видна только там, где над спокойной водой открыто: под настилом пирса волна остаётся под досками, а через камни, песок, лёд и постройки не проходит вовсе',
+      '🌬️ Набег и перехлёст: волна взбегает на фронт пирса, волнолома, камня или берега и переливается через верхний край белой водой, а когда гребень проходит, вода стекает обратно. Перелитая вода лежит одним ровным слоем: стойки перил и камни торчат из неё или чуть заливаются, без столбов воды на них. Об отвесную стенку волна отражается и взбегает выше, на пологом пляже разбивается и набегает тонким заплеском',
+      '🦆 То, что плавает, тоже держится этого правила: утки, лодки и пловцы не всплывают сквозь пирс',
+      '🧪 Новый тест seawash.test в шторм считывает с видеокарты каждый столбик воды и сверяет его с вокселями: ни одного сквозь твёрдое, палуба намокает и обсыхает, на пляже есть заплеск'],
+    en: ['🌊 Waves no longer seep up through a pier from below. Water shows only where the column over the still water is open: under a pier deck the wave stays below the planks, and it never comes through rocks, sand, ice or buildings',
+      '🌬️ Run-up and overtopping: a wave runs up the front of a pier, a seawall, a rock or the shore and spills over the top edge as white water, then drains back as the crest passes. The spilt water lies as one level: rail posts and rocks stick out of it or are just awash, with no pillars of water on them. Against a steep wall it is reflected and climbs higher, on a gentle beach it breaks and runs up as a thin sheet of swash',
+      '🦆 Whatever floats keeps the same rule: ducks, boats and swimmers no longer bob up through a pier',
+      '🧪 A new test, seawash.test, reads every water column back from the GPU in a storm and checks it against the voxels: none through a solid, the deck gets wet and dries, the beach gets swash'],
+  },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
     en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
