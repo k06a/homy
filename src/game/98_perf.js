@@ -145,7 +145,7 @@ const Perf = {
   },
   // live: the last second, per system
   overlay() {
-    const c = this.cur, t = now(); if (t - (this.lt || 0) < 1000 || !c || c.cpu.length < 10) return; this.lt = t;
+    const c = this.cur, t = now(); if (t - (this.lt || 0) < 1000 || !c || c.cpu.length < 3) return;   // 3: a software renderer (headless, old phones) makes a few frames a second this.lt = t;
     const r = this.end(); this.begin('live'); this.log = []; this.page = 1;
     this.say(`${r.fps} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} ms · dark ${r.dark} · ${r.draws} draws · up ${r.upMB} MB/s · miss ${(r.miss * 100).toFixed(0)}%` + (GpuT.x ? ` · GPU ${GpuT.ms.toFixed(1)} ms` : '') + '\n' +
       Object.entries(r.sys).sort((a, b) => b[1].mean - a[1].mean).slice(0, 14).map(([k, v]) => `${k.padEnd(22)} ${v.mean.toFixed(2).padStart(6)} ${String(v.p95 != null ? v.p95.toFixed(2) : '').padStart(6)}${v.budget != null && v.mean > v.budget ? '  ⚠️ > ' + v.budget : ''}`).join('\n'));
