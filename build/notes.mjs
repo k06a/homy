@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  358: {
+  359: {
     ru: ['🚗 Фары светят по-настоящему: ночью луч от машины ложится на дорогу, заборы и стены ступенчатыми пятнами, как весь свет этого мира. Включаются сами в сумерках, ночью, в сильный дождь и под крышей (тоннель, паркинг), днём горят только как ходовые огни',
       '🛑 Стоп-сигналы загораются при торможении и когда машина стоит с работающим мотором, задний ход зажигает белые фонари и светит на дорогу позади, у стоящей машины, которая ждёт игрока, моргает аварийка',
       '↪️ Поворотники: водители игры включают их перед поворотом со своего пути, у игрока мигают, когда руль заметно вывернут. Мигают сами фары и фонари нужной стороны жёлтым',
@@ -18,6 +18,13 @@ export const NOTES = {
       '🌐 Playing together, another player\'s car shows its head lights, brake lights and turn signals as they are on their side',
       '📱 Cheap on a phone: all moving lights go to the shader as one short list, the 8 nearest on a phone, 16 on a computer'],
   },
+  358: {
+    ru: ['💡 «Кресты» в центрах городов это уличные фонари с перекладиной. Они твёрдые для всех машин, а такси теперь замечает даже столб толщиной в одну клетку: проверка кузова и взгляд вперёд идут с шагом меньше 0,7 клетки (раньше было 3 линии вдоль машины, и тонкий столб проскальзывал между ними). Замер: столб в любой из 1008 точек под кузовом ловится, было с пропусками',
+      '🚗 Машины потока тоже смотрят вперёд чаще: между точками проверки больше не помещается столб',
+      '🛟 Запасная защита: если позиция такси всё же станет не числом, оно встанет на последнее нормальное место, а в журнале 🧾 останется строка о том, как это вышло. Поиск города по такой точке больше не роняет кадр ошибкой «b[0]»'],
+    en: ['💡 The "crosses" in town centres are street lamps with a crossbar. They are solid for every vehicle, and the taxi now notices even a post one cell thin: its body test and its look ahead check points under 0.7 cells apart (it used to be 3 lines along the car, and a thin post slipped between them). Measured: a post at any of 1008 points under the body is caught, there were gaps before',
+      '🚗 Traffic looks ahead more densely too: no post fits between the points it checks any more',
+      '🛟 A fallback: should the taxi\'s position ever become not a number, it stands at its last good place, and the 🧾 log keeps a line on how it came. Looking up a town at such a point no longer fails every frame with "b[0]"'] },
   357: {
     ru: ['🦮 Собаку и кошку можно взять на поводок: подойди к своему питомцу, зелёная кнопка «На поводок» (E, в VR двойной щипок). Ещё раз — отпустить',
       '🪢 Поводок настоящий: верёвка из вокселей провисает и натягивается, тянет в обе стороны. Собака может утащить тебя к белке, а ты тащишь упрямую кошку',
