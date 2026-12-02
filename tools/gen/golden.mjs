@@ -97,6 +97,9 @@ export const WORLDS = [
   // build 380: GENV gw 42 (the road to town climbs evenly to a high or near town: 31_terrain.js GRADE_GW); 20261139 had a wall of 10 cells on it
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 6, gw: 42 },
   { seed: 20546223, type: 'medit', site: ['town', 'river'], biome: 'autumn', gh: 9, gl: 6, gw: 42 },
+  // build 383: GENV gw 43 (odds and ends of the land, 33_odds.js)
+  { seed: 11077, type: 'cottage', site: ['mount', 'lake'], biome: 'snow', gh: 9, gl: 6, gw: 43 },
+  { seed: 22066, type: 'japan', site: ['sea'], biome: 'sakura', gh: 9, gl: 6, gw: 43 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
