@@ -1192,6 +1192,7 @@
 "🚕 The taxi is cancelled": "🚕 أُلغي التاكسي",
 "🚕 A taxi is on its way: here in {0} s": "🚕 التاكسي في الطريق: يصل خلال {0} ث",
 "🚕 The way is blocked: please get out here": "🚕 الطريق مسدود: انزل هنا من فضلك",
+"🚕 No way through here: taking a detour": "🚕 لا يمكن المرور من هنا: سنسلك طريقًا التفافيًا",
 "🚕 Your taxi is here: get in the back": "🚕 وصل التاكسي: اركب في الخلف",
 "🚕 Here we are!": "🚕 وصلنا!",
 "🚕 The driver saw the police and drove off": "🚕 رأى السائق الشرطة فانطلق مبتعدًا",

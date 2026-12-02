@@ -1192,6 +1192,7 @@
 "🚕 The taxi is cancelled": "🚕 تاکسی لغو شد",
 "🚕 A taxi is on its way: here in {0} s": "🚕 تاکسی در راه است: تا {0} ثانیه دیگر",
 "🚕 The way is blocked: please get out here": "🚕 راه بسته است: لطفاً همین‌جا پیاده شوید",
+"🚕 No way through here: taking a detour": "🚕 از این‌جا نمی‌شود رد شد: از راه دیگر می‌رویم",
 "🚕 Your taxi is here: get in the back": "🚕 تاکسی‌ات رسید: عقب بنشین",
 "🚕 Here we are!": "🚕 رسیدیم!",
 "🚕 The driver saw the police and drove off": "🚕 راننده پلیس را دید و رفت",

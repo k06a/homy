@@ -1,40 +1,23 @@
-// v338: one physics for every vehicle (73_pilot.js): the drivers of the traffic only work the pedals and the wheel, Drive.phys moves the cars
+// v338: the taxi never drives through a house: a wall on the way is passed round off the road (over open ground), or another way is taken
+// (half as long again as what is left at first, then longer), and the ride is never given up on the way. Sidesteps keep to the lanes.
+// Earlier, v313: the top line of a taxi ride says how long is left; v308: the taxi drives the whole way, brakes for cars, people and walls
 import { game, TOWN, LOAD } from './lib.mjs';
-import C from './139.mjs';   // car(), go(), cam(): the player's car on the home lot
-// RUN(done, max): the frames of the game until done() (or max seconds of real time). AT(x, z): fly there and wait for the land.
-// (the land is made by the workers while the game runs: AT waits for it between the frames, asynchronously)
-// TURN(minWa): run until a car the physics drives has its front wheels turned by minWa near the player, then freeze the traffic for the
-// picture (a software renderer draws a frame in seconds) and put the eye behind and above it
-const LIB = `window.RUN = (done, max = 60) => { const W = G.Walk, w = W.w, t0 = performance.now(); while (performance.now() - t0 < max * 1000) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); if (done()) break; } return 1; };
-window.TU = G.Town.update.bind(G.Town); window.FREEZE = on => { G.Town.update = on ? () => {} : window.TU; return 1; };
-window.EYE = (c, back, up, side) => { const p = G.Walk.p, s = Math.sin(c.yaw), k = Math.cos(c.yaw); p.fly = true; p.x = c.x - s * back + k * side; p.z = c.z - k * back - s * side; p.y = c.y + up; p.vy = 0; p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -Math.atan2(up - 2, Math.hypot(c.x - p.x, c.z - p.z)); return 1; };
-window.TURN = (minWa, kinds, max = 90) => { let hit = null; const p = G.Walk.p, x0 = p.x, z0 = p.z; RUN(() => { p.x = x0; p.z = z0; p.vy = 0; hit = G.Town.cars.find(c => c.phy && Math.abs(c.wa || 0) > minWa && Math.abs(c.v) > 6 && (!kinds || kinds.includes(c.kind)) && Math.hypot(c.x - p.x, c.z - p.z) < 120); return !!hit; }, max); window.HIT = hit; FREEZE(1); return hit ? hit.kind + ' wa ' + hit.wa.toFixed(2) + ' v ' + hit.v.toFixed(1) : 'none'; };
-window.AT = (x, z) => new Promise(ok => { const W = G.Walk, p = W.p, T = G.Town, t0 = Date.now(); W.keep = [x, z]; const f = () => { p.fly = true; p.x = x; p.z = z; p.y = W.w.T.at(Math.floor(x), Math.floor(z)) + 40; p.vy = 0; let n = 0; for (let a = 0; a < 16; a++) for (const d of [40, 90, 140]) n += T.loaded(x + Math.cos(a / 16 * 6.283) * d, z + Math.sin(a / 16 * 6.283) * d); if (n >= 44 || Date.now() - t0 > 150000) ok(n); else setTimeout(f, 500); }; f(); }); 1`.replace(/\n/g, ' ');
-const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
-// STUMP(h, wd): a lone wooden stump h high and wd × wd across, 3 cells before the bumper of the car HC (on the home street, the traffic
-// cleared away). CRUSH(thr): pull away from a
-// standstill until the stump is gone, a few frames more, then the flight of the splinters is held for the picture
-const STUMP = `window.STUMP = (h, wd) => { const w = G.Walk.w, wood = w.bid(G.MAT.wood, '#7a5230'), a = HC.len / 2 + 3 + wd / 2, cx = HC.x + Math.sin(HC.yaw) * a, cz = HC.z + Math.cos(HC.yaw) * a, x0 = Math.round(cx - wd / 2), z0 = Math.round(cz - wd / 2), y0 = Math.floor(HC.y); window.ST = [];
-  for (let i = 0; i < wd; i++) for (let j = 0; j < wd; j++) for (let Y = y0; Y < y0 + h; Y++) { w.set(x0 + i, Y, z0 + j, wood); ST.push([x0 + i, Y, z0 + j]); } return ST.length; };
-window.CRUSH = thr => { const w = G.Walk.w; G.Crash.sync = 1; let n = 0; while (n < 400 && ST.some(q => w.get(q[0], q[1], q[2]))) { CLR(); go(1, thr); n++; } go(4, thr); G.Crash.hold = 1; HC.v = 0; return n + ' frames, ' + ST.filter(q => w.get(q[0], q[1], q[2])).length + ' left'; }; 1`.replace(/\n/g, ' ');
-const traffic = {
-  id: 'traffic', start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
+// RUN(done, max): the frames of the walk until done() (or max seconds of real time); the taxi does not wait for the land here (TAXI.land = 0:
+// a picture run never yields to the workers inside RUN; the LOAD step makes the land before each picture)
+const LIB = `window.RUN = (done, max = 60) => { G.Taxi.hold = 0; const W = G.Walk, w = W.w, t0 = performance.now(); while (performance.now() - t0 < max * 1000) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); if (done()) break; } return 1; };
+window.MARK = (x, z) => { const B = G.BigMap, w = G.Walk.w; if (!B.on) B.open(); const i = G.Navi.add(w, x, z); B.edit(i); return i; };
+window.MAP = (x, z, zoom) => { const B = G.BigMap, p = G.Walk.p; if (!B.on) B.open(); B.follow = false; B.cx = (x + p.x) / 2; B.cz = (z + p.z) / 2; B.zt = zoom; B.setZ(zoom); B.moved = true; return 1; };
+window.CALL = (x, z) => { MARK(x, z); document.querySelector('#bmap [data-bm=taxi]').click(); return 1; };
+window.BOARD = () => { const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5)); p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; RUN(() => true); const s0 = T.st, f = D.find(p); G.Walk.act('ride'); RUN(() => !D.tr, 5); return JSON.stringify({ s0, f: f ? [f.u === u, f.n] : 0, in: G.Walk.ride === u, st: T.st, hold: T.hold }); };
+window.TP = z => { G.Walk.setZoom(z, true); return 1; };
+window.KEEP = () => { document.querySelectorAll('.toast-keep').forEach(e => e.remove()); const t = document.querySelector('#toast'); if (t && !t.classList.contains('hidden')) { const c = t.cloneNode(true); c.id = ''; c.classList.add('toast-keep'); t.parentNode.appendChild(c); } return 1; };
+window.TOWNAT = () => { const N = G.Town.net(), p = G.Walk.p; if (!N) return [p.x + 2400, p.z]; const dx = N.kx - p.x, dz = N.cz - p.z; return [Math.round(N.kx + dx * .8), Math.round(N.cz + dz * .8)]; };
+window.AIM = (yaw, pitch, z) => { const p = G.Walk.p; TP(z); p.yaw = yaw; p.pitch = pitch; G.Walk.tpL = null; G.Taxi.hold = 1; return 1; }; 1`.replace(/\n/g, ' ');
+const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; G.TAXI.land = 0; return 1 })()';
+export default {
+  start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
   shots: [
-    { name: 'traffic-turn', title: 'A car of the traffic takes the turn at the junction by the wheel: its driver steers the front wheels and the same physics as the player\'s car swings it about the rear axle', steps: [
-      '(async()=>{ const N = G.Town.net(); await AT(N.kx, (N.zo + N.zi) / 2); const r = TURN(.25); if (HIT) EYE(HIT, 16, 14, -9); return r })()', LOAD, 'wait:20000'] },
-    { name: 'traffic-avenue', title: 'The avenue in town: every car here is driven through the physics (pedals of its class, the wheel, walls and the other cars), none is put on its way', steps: [
-      '(async()=>{ FREEZE(0); const N = G.Town.net(); await AT(N.kx, N.cz + N.a.rr + 60); const r = TURN(.12); if (HIT) EYE(HIT, 30, 26, 12); return r })()', LOAD, 'wait:20000'] },
-    { name: 'home-street', title: 'The home street: the cars keep to their lane with the wheel and brake with the pedal for the car ahead', steps: [
-      '(async()=>{ FREEZE(0); const s = G.Walk.w.meta.spawn; await AT(s.x, -20); RUN(() => false, 8); const c = G.Town.cars.filter(c => c.phy && c.mode === "lane").sort((a, b) => Math.hypot(a.x - s.x, a.z + 20) - Math.hypot(b.x - s.x, b.z + 20))[0]; FREEZE(1); if (c) EYE(c, 22, 12, 10); return c ? c.kind : "none" })()', LOAD, 'wait:20000'] },
+    { name: 'taxi-detour', title: 'A wall across the street ahead: the taxi stops short, backs up a little and goes round it off the road, over open ground (never through a house or a fence), then back onto its way', steps: [
+      '(()=>{ const [x, z] = TOWNAT(); CALL(x, z); RUN(() => G.Taxi.st === 2, 120); TP(0); BOARD(); RUN(() => G.Taxi.car && G.Taxi.car.lg && G.Taxi.car.lg.s > 150, 120); const c = G.Taxi.car, L = c.lg, w = G.Walk.w, a = G.Navi.at(L.l, L.s + 60), nx = Math.cos(a.yaw), nz = -Math.sin(a.yaw), id = w.bid(G.MAT.brick, "#a0442c"), y0 = Math.round(c.y); window.WALL = [a.x, a.z]; for (let k = -9; k <= 9; k += .5) for (let y = y0 - 1; y < y0 + 7; y++) w.set(Math.floor(a.x + nx * k), y, Math.floor(a.z + nz * k), id); RUN(() => L.dt > 0 || L.rr > 0 || c.lg !== L, 120); const s0 = c.lg.s; RUN(() => c.lg.s > s0 + 25, 60); const p = G.Walk.p; return AIM(Math.atan2(WALL[0] - c.x, WALL[1] - c.z), -.55, 2) })()', LOAD, 'wait:20000'] },
   ],
 };
-const crush = {
-  id: 'crush', start: [...C.start, STUMP],
-  shots: [
-    { name: 'stump-before', title: 'A lone wooden stump three cells high and two across stands right before the car standing still', steps: [
-      '(()=>{ window.CLR = () => { const T = G.Town; for (let i = T.cars.length; i--;) if (T.cars[i] !== HC && Math.abs(T.cars[i].z + 20) < 30 && Math.abs(T.cars[i].x - HC.x) < 90) T.cars.splice(i, 1); return 1; }; return car("car", G.Walk.w.meta.spawn.x + 14, -13.5, Math.PI / 2) })()', 'CLR()', 'STUMP(3, 2)', 'cam(Math.PI / 2 + .9, -.35)', 'go(2, 0)', 'wait:8000'] },
-    { name: 'stump-crushed', title: 'The car pulls away gently and simply drives over it: the stump breaks into splinters under the front wheels', steps: [
-      'CRUSH(-.35)', 'cam(Math.PI / 2 + 2.3, -.35)', 'wait:8000'] },
-  ],
-};
-export default { scenes: [traffic, crush] };

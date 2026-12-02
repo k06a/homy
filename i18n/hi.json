@@ -1192,6 +1192,7 @@
 "🚕 The taxi is cancelled": "🚕 टैक्सी रद्द",
 "🚕 A taxi is on its way: here in {0} s": "🚕 टैक्सी आ रही है: {0} सेकंड में पहुँचेगी",
 "🚕 The way is blocked: please get out here": "🚕 आगे रास्ता बंद है: कृपया यहीं उतर जाइए",
+"🚕 No way through here: taking a detour": "🚕 यहाँ से रास्ता नहीं: घूमकर चलते हैं",
 "🚕 Your taxi is here: get in the back": "🚕 आपकी टैक्सी आ गई: पीछे बैठिए",
 "🚕 Here we are!": "🚕 पहुँच गए!",
 "🚕 The driver saw the police and drove off": "🚕 ड्राइवर पुलिस देखकर चला गया",

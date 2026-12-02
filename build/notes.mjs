@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  338: {
+  339: {
     ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
       '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',
       '🌫️ Вдали от игрока, где земля не загружена, машины едут по пути упрощённо с той же скоростью педалей, а при приближении продолжают физикой с того же места, без скачков',
@@ -16,6 +16,15 @@ export const NOTES = {
       '🪵 Cars simply crush lone sticks and stumps 2-3 high, even pulling away from a standstill: they fly off as splinters, while a fence or a wall still stops the car',
       '🛣️ The manner of driving: the driver brakes early before a bend, goes faster on a free straight highway, keeps a gap that grows with the speed and does not go on while something is within its stopping distance ahead'],
   },
+  338: {
+    ru: ['🚕 Такси больше не проезжает сквозь дома и постройки: кузов не встаёт туда, где стоят блоки. Нашлась и главная причина: боковой сдвиг машины на объезде незаметно толкал её вперёд мимо всех проверок',
+      '🚧 Стена или завал на дороге: такси останавливается, сдаёт чуть назад и объезжает по бездорожью, по открытой земле, никогда через дом, забор или дерево',
+      '🗺️ Если объехать нельзя, такси ищет другой путь в обход этого места: сначала не длиннее чем в полтора раза от оставшегося, потом дальше. Поездку на полпути оно больше не бросает',
+      '🛣️ Боковой объезд только по полосам дороги: не по обочине и не по разделительной'],
+    en: ['🚕 The taxi no longer drives through houses and buildings: its body never moves into blocks. The main cause is found too: the sideways shift of a car going round something quietly pushed it forward past every check',
+      '🚧 A wall or a pile on the road: the taxi stops, backs up a little and goes round it off the road, over open ground, never through a house, a fence or a tree',
+      '🗺️ When there is no way round, the taxi finds another way that keeps clear of the place: at first no longer than half as long again as what is left, then further. It no longer gives up a ride half way',
+      '🛣️ Sidesteps keep to the lanes: never onto the verge or the median'] },
   337: {
     ru: ['🏙️ Городские дома новых миров по росту человечка: этаж 3,6 м от пола до пола вместо 2,6–3,0 м, магазины внизу и квартиры над ними просторнее, окна выше и больше вместе с этажом',
       '🧪 Общая таблица масштаба теперь вся зелёная по зданиям: дома, двери, гаражи и этажи городских зданий в пределах настоящих размеров. Старые миры не меняются'],
