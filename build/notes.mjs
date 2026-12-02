@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  381: {
+    ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
+      '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],
+    en: ['❄️ Tyre prints in snow, sand and mud: the wheels press into bare soft ground as wide as their tread (four cells for a monster truck, two for a car). Snow fills a print in after six minutes of the world clock, sand after three, mud after four, the same for every player',
+      '🌻 A field no longer stands up through a car: the body presses the crop down with its whole outline, the bumper before the wheels, the back when reversing, the sides in a turn. A car left in the middle of a field stands on pressed stalks too'],
+  },
   380: {
     ru: ['🛣️ Дорога от домашней улицы к городу больше не упирается в стену: в половине миров город стоит выше или ближе, чем позволял старый уклон, и в двух шагах от улицы вырастал уступ до 10 блоков (2 м). Теперь дорога поднимается ровно, ровные площадки на концах короче, уклон круче там, где этого просит высота, а из нескольких городов рядом дорога ведёт к тому, на который подъём положе. Проверено на 59 мирах: стен 0. Работает в новых мирах',
       '🚕 Такси объезжает препятствие на домашней улице только по проезжей части: раньше там не было ограничения, и машина могла уйти боком на бордюр и тротуар с фонарями. А на полосах 4 м оно теперь может уйти на всю соседнюю полосу, а не на полметра, как на старых узких',

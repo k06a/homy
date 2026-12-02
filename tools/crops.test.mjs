@@ -3,7 +3,7 @@
 // A meadow world (seed 7): the test plants a patch of sunflowers the way the fields grow them on level ground near the start and drives a
 // van through it. The van stays on
 // the ground (not on top of the crop), breaks none of it for good, leaves ruts down to the ground through the tall stalks and a strip
-// pressed down to one cell under its body; the leaves and head middles that hang beside a stalk over air are no obstacle either.
+// pressed down to one cell under its body, and no stalk stands up through the bonnet while it is in the field; the leaves and head middles that hang beside a stalk over air are no obstacle either.
 // Then dense reeds 8-11 cells tall with cattail heads: the van drives through them slowly without slowing to a stop and breaks none.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
@@ -45,7 +45,13 @@ const res = await page.evaluate(() => {
   out.at = [B.x, B.z, B.n]; const mods0 = [...L.cols.values()].filter(o => o.mod).length;
   c.x = B.x + .5; c.z = B.z - hl - 4; c.y = B.g + 1; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
   Object.assign(p, { x: c.x + 3, y: c.y, z: c.z, vy: 0, yaw: 0, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end();
-  const ys = []; W.joy = [0, -.6]; for (let i = 0; i < 400 && c.z < B.z + 30; i++) { step(1); if (i % 10 === 0) ys.push(+(c.y - ground(Math.floor(c.x), Math.floor(c.z))).toFixed(1)); if (i % 40 === 0) (out.vs = out.vs || []).push([+c.v.toFixed(1), +(c.z - B.z).toFixed(1), c.blk || "", G.Drive.halt]); } W.joy = [0, 0]; c.v = 0; step(30); flush();
+  // once the whole van is in the field (and again where it stops): no plant stands higher than the body leaves inside the van's outline,
+  // nothing pokes up through the bonnet (the bumper presses the crop before the wheels get there)
+  const u0 = c.units[0], keep = Math.max(...Gr.wheels(u0).map(w => w[2])), poke = () => { flush(); let k = 0;
+    for (let z = Math.ceil(c.z - u0.len / 2); z < c.z + u0.len / 2; z++) for (let x = Math.ceil(c.x - u0.wid / 2); x < c.x + u0.wid / 2; x++) for (let y = B.g + 1 + keep; y < B.g + 12; y++) if (L.plant[L.get(x, y, z)]) k++;
+    return k; };
+  out.poke = [];
+  const ys = []; W.joy = [0, -.6]; for (let i = 0; i < 400 && c.z < B.z + 30; i++) { step(1); if (!out.poke.length && c.z > B.z + u0.len / 2 + 2) out.poke.push(poke()); if (i % 10 === 0) ys.push(+(c.y - ground(Math.floor(c.x), Math.floor(c.z))).toFixed(1)); if (i % 40 === 0) (out.vs = out.vs || []).push([+c.v.toFixed(1), +(c.z - B.z).toFixed(1), c.blk || "", G.Drive.halt]); } W.joy = [0, 0]; c.v = 0; step(30); flush(); out.poke.push(poke());
   out.drove = c.z - B.z + hl + 4; out.ys = ys; out.mods = [...L.cols.values()].filter(o => o.mod).length - mods0;
   const R = [...Gr.cells.values()].filter(r => r.ap && r.z >= B.z && r.z < B.z + 30);
   out.tall = R.filter(r => r.ids.length >= 5).length; out.flat = R.filter(r => r.ids.length >= 5 && !r.c).every(r => { for (let i = 0; i < r.ids.length; i++) if (L.get(r.x, r.gy + 1 + i, r.z)) return false; return true; });
@@ -78,6 +84,7 @@ else {
   if (res.mods) fail.push('chunks edited (the crop broke): ' + res.mods);
   if (!(res.tall > 10) || !res.flat) fail.push('no ruts in the sunflowers: ' + res.tall);
   if (!(res.under > 3)) fail.push('nothing pressed down under the body: ' + res.under);
+  if (res.poke.length < 2 || res.poke.some(k => k)) fail.push('plants stand up through the body: ' + res.poke);
   if (!(res.side[0] > 0) || res.side[1] !== res.side[0]) fail.push('side leaves solid: ' + res.side);
   const R = res.reed;
   if (!(R.drove > 40) || !(R.vmin > .5)) fail.push('the van stuck in the reeds: ' + JSON.stringify(R));
