@@ -10,6 +10,18 @@
 // What the players cause (a horn, a car rushing at people, standing in somebody's way) is an event stamped with the world clock (Life.T):
 // it is applied here and sent to every other device as one small message ('md', 81_net.js), so everybody sees the same people react the same way.
 const MIND = { far: 60, bubs: 3, show: 70, tauA: .25, tauF: .4, cool: 7 };   // cells, bubbles at once, cells a word is seen from, game hours anger and fear take to fade by e, seconds between two words of one person
+// How a person gets out of the way of a car that honks or rushes at them: a manner per character, not one jump for all.
+// sp — pace of the step aside (×), d — seconds they first stand facing the car, g — gait while stepping, a — arms while stepping,
+// hop — a startled leap, af — seconds they then stand facing the car, aa — arms meanwhile (3 a wave, 5 hands up, 16 a shaken fist), e — the face over the words
+const MIND_DODGE = {
+  run:   { sp: 1.7, d: 0, g: 1.7, a: 0, hop: 0, af: 1.2, aa: 3, e: '😜' },     // a child: off at a run, then a cheeky wave
+  jump:  { sp: 1.9, d: 0, g: 1.6, a: 5, hop: 1, af: .7, aa: 5, e: '😱' },     // nervous or frightened: a leap aside, hands up
+  shuffle: { sp: .45, d: .5, g: .5, a: 0, hop: 0, af: .8, aa: 0, e: '🧓' },   // the old: a slow shuffle (the stick goes first)
+  grump: { sp: .6, d: .7, g: .7, a: 16, hop: 0, af: 1.8, aa: 16, e: '😤' },  // strength: takes their time, glares, shakes a fist
+  stall: { sp: .85, d: 1.4, g: .9, a: 0, hop: 0, af: .6, aa: 0, e: '🤨' },    // order: stands their ground a moment ("I'm in the right here"), then steps aside
+  brisk: { sp: 1.25, d: 0, g: 1.2, a: 0, hop: 0, af: 0, aa: 0, e: '👍' },     // achievement: a quick efficient step, no fuss
+  polite: { sp: .95, d: .15, g: 1, a: 0, hop: 0, af: 1.2, aa: 3, e: '🙏' },   // warmth, clarity, wholeness: steps aside and waves the car on
+};
 const MIND_I = [tr('выживание', 'survival'), tr('сила', 'strength'), tr('достижение', 'achievement'), tr('ясность', 'clarity')];
 const MIND_W = [tr('племя', 'tribe'), tr('порядок', 'order'), tr('тепло', 'warmth'), tr('целостность', 'wholeness')];
 // the moods: what the face says over the words
@@ -160,23 +172,36 @@ const Mind = {
   // the line a person says about a topic; n — the moment (the same on every device: from the world clock or the event)
   line(c, topic, n, alt) {
     const m = this.of(c), q = this.now(c), S = MIND_SAY[topic]; if (!S) return '';
-    const R = hash2(m.k % 1000003, n | 0, 77), R2 = hash2(m.k % 999983, n | 0, 78);
+    const R = hash2(m.k % 1000003, n | 0, 77);
     if (!alt && m.role === 'k' && S.k && R < .45) return S.k[(n >>> 0) % S.k.length];
     if (!alt && m.wise && S.o && R < .55 && q.f < .6) return S.o[(n >>> 0) % S.o.length];
-    const pI = clamp(.5 + (m.i - m.w) * .35, .15, .85), useI = (R2 < pI) !== !!alt, st = clamp(Math.floor(useI ? q.li : q.lw), 0, 3);
-    return (useI ? S.i : S.w)[st];
+    const L = this.lead(c, n, alt); return (L.i ? S.i : S.w)[L.st];
   },
-  say(c, topic, n, force) {
+  // the axis a person answers from at moment n (I or We, by their tilt) and the step on it they stand on now: the words and the manner agree
+  lead(c, n, alt) {
+    const m = this.of(c), q = this.now(c), R2 = hash2(m.k % 999983, n | 0, 78), pI = clamp(.5 + (m.i - m.w) * .35, .15, .85), i = (R2 < pI) !== !!alt;
+    return { i, st: clamp(Math.floor(i ? q.li : q.lw), 0, 3) };
+  },
+  // the manner of getting out of a car's way (MIND_DODGE): a child runs, the old shuffle, fear leaps, anger glares; else the step they answer from
+  manner(c, n, rush) {
+    const m = this.of(c), q = this.now(c);
+    if (m.role === 'k') return q.f > .45 ? 'jump' : 'run';
+    if (m.role === 'o' && (m.cane || m.age > 72)) return 'shuffle';
+    if (q.f > .45) return 'jump'; if (q.a > .5) return 'grump';
+    const L = this.lead(c, n); return L.st === 0 ? 'jump' : L.st === 1 ? (L.i ? 'grump' : rush ? 'jump' : 'stall') : L.st === 2 && L.i ? 'brisk' : 'polite';
+  },
+  say(c, topic, n, force, face) {
     if (!c) return; if (c.of) c = c.of; if (!c.inst || !c.inst.hip) return;
-    const m = this.of(c), t = now(), last = this.said.get(m.k) || 0; if (!force && t - last < MIND.cool * 1000) return;
+    const m = this.of(c), t = now(), last = this.said.get(m.k) || 0; if (!force && t - last < MIND.cool * 1000) return false;
     // the same words twice on the screen sound like a chorus: then the other axis speaks, or nobody
     const n0 = n == null ? Math.floor(Life.T * 3600) : n, dup = t => this.bubs.some(b => b.c !== c && b.t > 0 && b.raw === t);
-    let txt = this.line(c, topic, n0); if (txt && dup(txt)) txt = this.line(c, topic, n0, 1); if (!txt || dup(txt)) return;
+    let txt = this.line(c, topic, n0); if (txt && dup(txt) && !face) txt = this.line(c, topic, n0, 1); if (!txt || dup(txt)) return false;   // (with a manner the words stay those of its step: a second one alike keeps quiet)
     this.said.set(m.k, t); const q = this.now(c);
     const b = this.bubs.find(b => b.c === c) || (this.bubs.length >= MIND.bubs ? this.bubs.shift() : null) || {}; if (this.bubs.indexOf(b) < 0) this.bubs.push(b);
-    b.c = c; b.raw = txt; b.s = MIND_MOOD[q.mood][0] + ' ' + sexed(c.sex, txt); b.t = 4.2;
+    b.c = c; b.raw = txt; b.s = (face || MIND_MOOD[q.mood][0]) + ' ' + sexed(c.sex, txt); b.t = 4.2;
     // and it is heard: a chibi babble in the sound of the language on the screen, from the person's place (17_babble.js)
     if (typeof Babble !== 'undefined') Babble.say(c, sexed(c.sex, txt), { k: m.k, sex: c.sex, age: m.age, role: m.role, mood: q.mood }, txt);
+    return true;
   },
   // ---- what the players cause: events stamped with the world clock, sent to the other devices ----
   // k: 'h' a horn, 'r' a vehicle rushing at people, 'b' somebody stands in a walker's way; x, z, yaw — where and which way; v — the speed
@@ -200,19 +225,25 @@ const Mind = {
     for (const c of this.bodies()) {
       const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz), a = dx * fx + dz * fz, b = dx * fz - dz * fx;
       if (k === 'h') {
-        if (d > 55) continue; const m = this.of(c), path = a > -3 && a < 40 && Math.abs(b) < 8;
-        this.hit(c, (path ? .35 : .15) * (m.i > m.w ? 1.3 : .8), m.role === 'k' ? 0 : path ? .1 : 0);
-        if (path) this.dodge(c, b, yaw, 9 - Math.abs(b), 2.2);
-        hit.push([d - (path ? 20 : 0), c]);
+        if (d > 55) continue; const path = a > -3 && a < 40 && Math.abs(b) < 8;
+        hit.push([d - (path ? 20 : 0), c, path ? b : null]);
       } else if (k === 'r') {
         if (a < -4 || a > 10 + v * 1.6 || Math.abs(b) > 9) continue;
-        this.hit(c, .12, .5); this.dodge(c, b, yaw, 10 - Math.abs(b), 2.6); hit.push([a, c]);
+        hit.push([a, c, b]);
       } else if (k === 'b') {
         if (d > 4.5) continue; this.hit(c, .3, 0); hit.push([d, c]);
       }
     }
     hit.sort((p, q) => p[0] - q[0]);
-    for (let i = 0; i < Math.min(2, hit.length); i++) this.say(hit[i][1], k === 'h' ? 'horn' : k === 'r' ? 'rush' : 'wait', n + i, i === 0);
+    // those in the way step aside, each in their own manner, nearest first
+    // (the manner and the words are those of the moment before: then the horn makes them cross, the rush frightens them)
+    for (let i = 0, said = 0; i < hit.length; i++) {
+      const [, c, b] = hit[i]; if (k === 'b') continue; const mk = b != null ? this.manner(c, n + i, k === 'r') : null, m = this.of(c);
+      if (said < 2 && i < 5 && this.say(c, k === 'h' ? 'horn' : 'rush', n + i, said === 0, mk && MIND_DODGE[mk].e)) said++;   // the two nearest with something different to say say why, from the same step as the manner
+      if (k === 'h') this.hit(c, (b != null ? .35 : .15) * (m.i > m.w ? 1.3 : .8), m.role === 'k' ? 0 : b != null ? .1 : 0); else this.hit(c, .12, .5);
+      if (mk) this.dodge(c, b, yaw, (k === 'r' ? 10 : 9) - Math.abs(b), k === 'r' ? 2.6 : 2.2, mk, k === 'r');
+    }
+    if (k === 'b') for (let i = 0; i < Math.min(2, hit.length); i++) this.say(hit[i][1], 'wait', n + i, i === 0);
   },
   // somebody else's trouble that every device sees anyway (79_evt.js): fear for those near it
   evt(ev) {
@@ -223,12 +254,17 @@ const Mind = {
     for (let i = 0; i < Math.min(2, hit.length); i++) this.say(hit[i][1], 'boom', n + i, true);
   },
   // a step aside out of the way of a vehicle: b — the side the person is on (lateral offset), yaw — the way the vehicle goes, D — how far, t — seconds
-  dodge(c, b, yaw, D, t) {
-    const sd = b >= 0 ? 1 : -1, ox = Math.cos(yaw) * sd, oz = -Math.sin(yaw) * sd, L = clamp(D, 2.5, 10);
+  // mk — the manner (MIND_DODGE; from the character and the moment, so every device sees the same), rush — a car rushing, not a horn: nobody stalls.
+  // Returns the manner (MIND_DODGE)
+  dodge(c, b, yaw, D, t, mk, rush) {
+    mk = MIND_DODGE[mk] ? mk : this.manner(c, Math.floor(Life.T * 3600), rush); const M = MIND_DODGE[mk], sp = rush ? Math.max(M.sp, mk === 'shuffle' ? .8 : 1.3) : M.sp, d0 = rush ? 0 : M.d;
+    const sd = b >= 0 ? 1 : -1, ox = Math.cos(yaw) * sd, oz = -Math.sin(yaw) * sd, L = clamp(D, 2.5, 10), a0 = c.dg && c.dg.a0 != null ? c.dg.a0 : c.inst ? c.inst.arms : 0;
+    const o = { m: mk, d: d0, fy: yaw + Math.PI, a0, af: M.af };   // fy: facing the car (it comes along yaw, from behind them)
     if (c.ag) {   // a resident of a settlement: an offset from where the day puts them, kept off walls
       let s = sd; if (Folk.P && !Folk.open(Folk.P, c.x + ox * L, c.z + oz * L) && Folk.open(Folk.P, c.x - ox * L, c.z - oz * L)) s = -1;
-      c.dg = { x: ox * L * s, z: oz * L * s, t, k: c.dg ? c.dg.k : 0 };
-    } else c.dg = { vx: ox * L / .55, vz: oz * L / .55, t: .55, k: 0, w: t };   // a neighbour of the home street walks on from wherever the jump took them
+      c.dg = Object.assign(o, { x: ox * L * s, z: oz * L * s, t: t + .55 / sp, k: c.dg ? c.dg.k : 0, sp });
+    } else { const T = .55 / sp; c.dg = Object.assign(o, { vx: ox * L / T, vz: oz * L / T, t: T, T, k: 0, w: Math.max(t, M.af + .3) }); }   // a neighbour of the home street walks on from wherever the step took them
+    return mk;
   },
   // ---- every frame ----
   update(dt, p) {
@@ -264,15 +300,26 @@ const Mind = {
     const m = this.of(c), I = c.inst, k = c.ht ? c.ht / 8.3 : 1, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), t = Anim.t + m.ph;
     // the jump aside
     const g = c.dg; if (g) {
-      if (g.vx != null) { if (g.t > 0) { g.t -= dt; c.x += g.vx * dt; c.z += g.vz * dt; c.gait = 1.6; c.yaw = _turn(c.yaw, Math.atan2(g.vx, g.vz), dt * 12); if (c.pause != null) c.pause = Math.max(c.pause, .2); I.arms = 5; } else if ((g.w -= dt) > 0) { if (c.pause != null) c.pause = Math.max(c.pause, .2); c.yaw = _turn(c.yaw, Math.atan2(-g.vx, -g.vz), dt * 6); } else c.dg = null; }
-      else { g.t -= dt; g.k += ((g.t > 0 ? 1 : 0) - g.k) * Math.min(1, dt * (g.t > 0 ? 7 : 1.6)); c.x += g.x * g.k; c.z += g.z * g.k; if (g.t > 0) { c.gait = Math.max(c.gait, g.k < .8 ? 1.6 : 0); I.arms = 5; } if (g.t < -3) c.dg = null; }
+      const M = MIND_DODGE[g.m] || MIND_DODGE.jump, look = () => { g.yw = _turn(g.yw == null ? c.yaw : g.yw, g.fy, dt * 7); c.yaw = g.yw; }, hold = () => { if (c.pause != null) c.pause = Math.max(c.pause, .2); };
+      const end = () => { if (I.arms === M.a || I.arms === M.aa) I.arms = g.a0 || 0; c.jy = 0; c.dg = null; };
+      if (g.d > 0) { g.d -= dt; hold(); look(); if (g.vx == null && g.k) { c.x += g.x * g.k; c.z += g.z * g.k; } if (!c.mob) c.gait = 0; if (M.aa === 16) I.arms = 16; }   // first they stand and look at the car (the stubborn, the cross)
+      else if (g.vx != null) {   // a neighbour of the home street: steps aside, then stands facing the car, then walks on
+        if (g.t > 0) { g.t -= dt; c.x += g.vx * dt; c.z += g.vz * dt; c.gait = M.g; g.yw = null; c.yaw = _turn(c.yaw, g.m === 'grump' || M.hop ? g.fy + (Math.atan2(g.vx, g.vz) - g.fy) * .5 : Math.atan2(g.vx, g.vz), dt * 12); hold(); if (M.a) I.arms = M.a; c.jy = M.hop ? Math.sin(Math.PI * clamp(1 - g.t / g.T, 0, 1)) * 2.2 : 0; }
+        else if ((g.w -= dt) > 0) { hold(); c.gait = 0; c.jy = 0; look(); if (M.aa && (g.af -= dt) > 0) I.arms = M.aa; else if (I.arms === M.aa || I.arms === M.a) I.arms = g.a0 || 0; }
+        else end();
+      } else {   // a resident of a settlement: an offset from where the day puts them, eased in and out
+        g.t -= dt; g.k += ((g.t > 0 ? 1 : 0) - g.k) * Math.min(1, dt * (g.t > 0 ? 7 * g.sp : 1.6)); c.x += g.x * g.k; c.z += g.z * g.k;
+        if (g.t > 0 && g.k < .85) { c.gait = Math.max(c.gait, M.g); if (M.a) I.arms = M.a; c.jy = M.hop ? Math.sin(Math.PI * g.k) * 2.2 : 0; }
+        else if (g.t > -2.5) { c.jy = 0; if ((g.af -= dt) > 0) { look(); if (M.aa) I.arms = M.aa; if (!c.mob) c.gait = 0; } }
+        if (g.t < -3) end();
+      }
     }
     // what they are busy with: Folk — the id of the visit (c.aid, there unless on the way), the home street — the act of the current step
     const s = c.steps && c.steps[0], aid = c.ag ? (c.away ? '' : c.aid) : s && s.x && (s.t === 'roam' || s.t === 'do') && s.on ? s.x.id : '', T = MIND_TOY[aid];
     let run = c.ag ? c.run && c.ag.role !== 'o' : s && s.on && ((s.t === 'roam' && s.x && s.x.sp >= 7) || (s.t === 'go' && (s.sp || c.sp) > 7.5));
     if (T && T.run && c.gait > .3) run = 1;
     if (run && c.gait > .3 && !(g && g.t > 0)) { c.gait = Math.max(c.gait, 1.5); c.ph = (c.ph || 0) + dt * .3; }
-    if (T && !(g && g.t > 0) && !c.ufo) {
+    if (T && !(c.dg && (c.dg.t > 0 || c.dg.d > 0 || c.dg.af > 0)) && !c.ufo) {
       if (T.arms != null && (I.legs !== 1 && I.legs !== 6 || T.at === 'lap' || T.at === 'bench' || T.at === 'h')) I.arms = T.arms;
       if (T.legs != null && !c.gait) I.legs = T.legs;
       if (T.jump && !c.gait) c.jy = Math.abs(Math.sin(t * 5.2)) * .9; else if (T.jump) c.jy = 0;
@@ -287,7 +334,10 @@ const Mind = {
           else if (T.at === 'bench') { o.x = c.x + cs * 3.2 * k; o.z = c.z - sn * 3.2 * k; o.y = hy + 2 * k; }
           else if (T.at === 'feet') { const ph = t * (c.gait > .3 ? 4 : 1.3); o.x = c.x + sn * (2.2 + Math.sin(ph) * .6) * k; o.z = c.z + cs * (2.2 + Math.sin(ph) * .6) * k; o.y = c.y + Math.abs(Math.sin(ph * 1.5)) * (c.gait > .3 ? 1.2 : .5); o.yaw = t * 3; }
           else if (T.at === 'sky') {   // the kite: high up downwind, swaying; the string from the hand
-            const wy = c.yaw + Math.PI + Math.sin(t * .4) * .5, R = 26 + 4 * Math.sin(t * .7); o.x = c.x + Math.sin(wy) * R; o.z = c.z + Math.cos(wy) * R; o.y = c.y + 22 + 3 * Math.sin(t * 1.1); o.yaw = wy; o.tilt = .25 + .15 * Math.sin(t * 1.7);
+            // downwind of the hand, as high and as far as the wind carries it (22_wind.js): in a calm it hangs low and the kid keeps trying
+            const ws = Wind.s, lift = sstep(.18, .7, ws), wy = Math.PI / 2 - Wind.dir + Math.sin(t * .4) * (.15 + .25 * lift), R = 6 + 22 * lift + 3 * lift * Math.sin(t * .7);
+            if (!c.gait) c.yaw = _turn(c.yaw, wy, dt * 1.5);   // facing the kite
+            o.x = c.x + Math.sin(wy) * R; o.z = c.z + Math.cos(wy) * R; o.y = c.y + 3 + 21 * lift + (1 + 2 * lift) * Math.sin(t * (1.1 + ws)); o.yaw = wy; o.tilt = .25 + .15 * Math.sin(t * (1.7 + ws * 2));
             strings.push([c.x + cs * 1.4 * k, c.y + 6.4 * k, c.z - sn * 1.4 * k, o.x, o.y + 1, o.z]);
           }
           props.push(o);

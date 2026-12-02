@@ -314,10 +314,10 @@ const VR = {
   ctxEmo() {
     if (typeof Drive === 'undefined') return '';
     if (Walk.ride) return '🚪';
-    const n = Drive.near; if (!n) return Leash.emo() || Sit.emo();   // no vehicle: a pet to take on the leash (or to let go), a seat within reach, or standing up from one
+    const n = Drive.near; if (!n) return Leash.emo() || Under.emo() || Sit.emo();   // no vehicle: a pet to take on the leash (or to let go), a seat within reach, or standing up from one
     return TOWN_EMO[n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id] || '🚗';
   },
-  ctx() { if (Game.state !== 'walk') return; const e = this.ctxEmo(); if (e && e === Leash.emo()) Leash.toggle(); else if (e) Walk.act('ride'); else Walk.jumpQ = true; },
+  ctx() { if (Game.state !== 'walk') return; const e = this.ctxEmo(); if (e && e === Leash.emo()) Leash.toggle(); else if (e && e === Under.emo()) Under.toggle(); else if (e) Walk.act('ride'); else Walk.jumpQ = true; },
   // a sign floating in front of the player for a moment (nothing of the page's own interface is visible inside a headset)
   flash(e, n) { this.fl = { e, n: n || 0, t: now() }; },
   // --- bare hands in a headset (Vision Pro, Quest without controllers): a pinch is a "select" that lasts while the fingers stay together ---

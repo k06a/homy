@@ -9,18 +9,23 @@
 //    is turned well over; a car that waits for somebody (hailed by the player) flashes all four (hazard lights);
 //  - beacons: the police, the fire engine and the works truck already swap two looks of themselves (instA / instB); the light they throw
 //    on the world follows that swap.
-// The state is six bits (c.lt: 1 head, 2 brake, 4 reverse, 8 left, 16 right, 32 beacons). Another player's vehicle gets its bits with
+// The state is seven bits (c.lt: 1 head, 2 brake, 4 reverse, 8 left, 16 right, 32 beacons, 64 the light inside). Another player's vehicle gets its bits with
 // the poses (81_net.js). What it looks like: the lamp slots of the model are painted every frame they are drawn (paint); the light
-// they throw on the road goes to Beam (57_beam.js): one beam per pair of head lights, a red glow behind a braking car, a white one behind
-// a reversing car, the colour of the beacons all around.
+// they throw on the road goes to Beam (57_beam.js): a beam from each head light (one pair: two pools on the road), a soft red glow along
+// the row of tail lights after dark (brighter on the brake), a white beam behind a reversing car, the colour of the beacons all around, a
+// warm light inside for a while after somebody got in or out.
 // Head torches: a resident out for a run (Folk 'jog', a neighbour's jog in Life) wears one where it is dark: a bright dot on the forehead
 // and a narrow beam onto the road ahead.
 const LAMP = {
   dark: .55,            // the sky darker than this (Render.day): lamps on
   gloom: .55,           // … or the weather this gloomy (Wx.gloom)
   blink: .72,           // seconds of one flash of a turn signal (on and off)
-  head: { r: 190, cone: .5, pitch: .06, c: [1.7, 1.58, 1.3] },   // the beam of a pair of head lights: reach (cells), half cone, aimed down, colour
-  brake: { r: 11, c: [.9, .08, .04] }, tail: { r: 6, c: [.45, .04, .02] }, rev: { r: 40, cone: .75, c: [.8, .8, .78] },
+  head: { pitch: .06, in: .8 },   // each head light throws its own beam (two pools), aimed down a little; in — cells from the side of the body to the lamp. Colour, reach and cone: per car (spec)
+  // the tail lights glow red like the glowing plants of the forest: the lamps themselves bright (k: how much over their colour), and a soft
+  // red light along the whole row of them on the road and on whatever is behind; braking makes both brighter and wider
+  tail: { r: 24, I: 1.15, k: 1.9 }, brake: { r: 34, I: 2.3, k: 3 },   // the glow on the road (I times the red of the car's tail lights) and how bright the lamps rev: { r: 40, cone: .75, c: [.8, .8, .78] },
+  // the light inside: on while a door is open and for a while after somebody got in or out, then it fades (as in a real car)
+  dome: { r: 14, c: [2.1, 1.8, 1.2], hold: 7, fade: 2, up: .78 },
   beacon: { r: 56, blue: [.2, .4, 2.2], red: [2, .15, .1], amber: [1.8, .9, .1], white: [1.2, 1.2, 1.3] },
   torch: { r: 75, cone: .3, pitch: .32, c: [1.05, 1.02, .92] },
   far: 520,             // cells from the eye beyond which no light of a vehicle is offered
@@ -36,11 +41,20 @@ const Lamps = {
     const car = H.length >= 3 && T.length >= 2 && !S[H[1]][3];   // CAR: the left lamps are painted in the editor, the right ones and the reversing lamps are hidden
     return it._lp = !H.length && !T.length ? null : car ? { h: [H[0], H[1]], t: [T[0], T[1]], r: H[2] } : { h: H.length ? [H[0], H[0]] : null, t: T.length ? [T[0], T[0]] : null, r: -1 };
   },
+  // the lights of a vehicle as numbers (CAR.lamp, build/items/71_cars.mjs: the kind of lamp, its colour temperature and tint, brightness,
+  // cone, reach, the red of the tail lights): a street car has them in veh.lamp, a car of the catalog from its look; anything else
+  // (a hand-made vehicle) takes a plain halogen look of its own id
+  spec(c) {
+    const v = c.veh && c.veh.lamp; if (v) return v; const it = c.it; if (it._lamp) return it._lamp;
+    const q = CAR.cat && CAR.cat[it.id]; let h = 0; for (const ch of it.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    return it._lamp = CAR.lamp(q || ['car', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, h & 255]);
+  },
   // ---- the state of every vehicle, every frame (Town.update) ----
   tick(dt) {
     this.t += dt; const w = Walk.w;
     this.dark = Render.day < LAMP.dark || !!(Wx.on && Wx.gloom > LAMP.gloom);
     for (const c of Town.cars) this.state(c, dt, w);
+    if (Net.role) for (const pl of Net.players.values()) if (pl.vn && pl.vu[0]) this.dome(pl.vu[0], dt);   // another player's vehicle: the light inside fades here
   },
   // the engine runs: somebody drives it (a parked car, one its people left, a ferry or a train carry no lamps of their own)
   engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && !(c.empty && c.still) && c.kind !== 'plane'; },
@@ -53,6 +67,7 @@ const Lamps = {
     return c.rf = n >= 2;
   },
   state(c, dt, w) {
+    this.dome(c, dt);
     const L = this.lp(c.it); if (!L || c.mode === 'net') return;
     let b = 0;
     if (this.engine(c)) {
@@ -64,8 +79,25 @@ const Lamps = {
     }
     // beacons: the two looks are being swapped (the police, a fire engine on a call, the works truck at work)
     if (c.instB) { if (c.inst !== c.bI) { c.bI = c.inst; c.bT = 0; } else c.bT = (c.bT || 0) + dt; if (c.bT < .7) b |= 32; }
-    c.lt = b;
+    c.lt = b | (c.dmT > 0 ? 64 : 0);
   },
+  // the light inside (bit 64 of c.lt): whoever gets in or out (the player, a passenger, a resident leaving a parked car, a crew) changes
+  // who is aboard or opens a door; from then on it burns for dome.hold seconds and fades over dome.fade. Another player's vehicle has
+  // the bit from its driver's device and fades here. c.dm: how bright now (0…1)
+  dome(c, dt) {
+    if (!this.cab(c.it)) { c.dm = 0; return; }
+    const D = LAMP.dome;
+    if (c.mode === 'net') { c.dmT = c.lt & 64 ? D.hold : Math.min(c.dmT || 0, 0); }
+    else {
+      const dr = c.inst && c.inst.dr, open = !!(dr && (dr[0] || dr[1] || dr[2] || dr[3])), rd = Walk.ride && Walk.ride.car === c;
+      let n = (c.crew ? c.crew.length : 0) + (rd ? 64 : 0) + (c.mode === 'park' ? 1024 : 0); if (c.units) for (const u of c.units) if (u !== c && u.crew) n += u.crew.length;
+      if (c.dmN !== undefined && n !== c.dmN || open) c.dmT = D.hold; c.dmN = n;
+      c.dmT = (c.dmT || 0) - dt;
+    }
+    c.dm = c.dmT > 0 ? 1 : Math.max(0, 1 + c.dmT / D.fade);
+  },
+  // a vehicle one sits inside of (doors, or a bus): the light inside is worth having
+  cab(it) { if (it._cab == null) { const P = it.model && it.model.parts || []; it._cab = P.some(q => q.a && q.a.d != null) || /bus|tram|van/.test(it.id) ? 1 : 0; } return it._cab; },
   // the turn signals: 8 left, 16 right, both — hazard lights. A turn of the heading by more than a third of a right angle within the
   // next stretch of the way, at the pace of a turn (not a bend of the highway), keeps the signal on for a while after (the wheel back)
   signal(c, dt) {
@@ -89,24 +121,28 @@ const Lamps = {
   paint(u) {
     const c = u.car || u, L = this.lp(u.it); if (!L) return;
     const inst = u.inst, b = c.lt || 0, run = c.mode === 'net' ? b !== 0 || c.spd > .5 : this.engine(c), bl = b & 24 && this.on(), C = inst.cols, M = inst.mats, sl = inst.slots;
-    const set = (i, hex, k, glow, am) => { if (i == null || i < 0 || !sl[i]) return; const o = i * 3; if (am) { C[o] = LAMP_AMBER[0] * 1.3; C[o + 1] = LAMP_AMBER[1] * 1.3; C[o + 2] = LAMP_AMBER[2]; M[i] = MAT.glow; return; } const q = inst._lc || (inst._lc = {}), rgb = q[hex] || (q[hex] = hex2rgb(hex)); C[o] = rgb[0] * k / 255; C[o + 1] = rgb[1] * k / 255; C[o + 2] = rgb[2] * k / 255; M[i] = glow ? MAT.glow : MAT.plain; };
+    const set = (i, hex, k, glow, am) => { if (i == null || i < 0 || !sl[i]) return; const o = i * 3; if (am) { C[o] = LAMP_AMBER[0] * 1.3; C[o + 1] = LAMP_AMBER[1] * 1.3; C[o + 2] = LAMP_AMBER[2]; M[i] = MAT.glow; return; } const q = inst._lc || (inst._lc = {}), rgb = typeof hex !== 'string' ? hex : q[hex] || (q[hex] = hex2rgb(hex).map(v => v / 255)); C[o] = rgb[0] * k; C[o + 1] = rgb[1] * k; C[o + 2] = rgb[2] * k; M[i] = glow ? MAT.glow : MAT.plain; };
+    const P = this.spec(c), hc = P._hc || (P._hc = P.c.map(v => v / Math.max(P.c[0], P.c[1], P.c[2])));   // the lamps of the head lights in the colour of their light
     const one = L.h && L.h[0] === L.h[1];   // a hand-made vehicle: one slot for both sides, only the hazard lights blink it
-    if (L.h) for (let s = 0; s < 2; s++) { const i = L.h[s], am = bl && (one ? (b & 24) === 24 : b & (s ? 16 : 8)); set(i, sl[i] && sl[i][0], !run ? .55 : b & 1 ? 1.3 : .9, run, am); if (one) break; }
-    if (L.t) for (let s = 0; s < 2; s++) { const i = L.t[s], am = bl && (one ? (b & 24) === 24 : b & (s ? 16 : 8)); set(i, sl[i] && sl[i][0], b & 2 ? 1.5 : b & 1 ? .75 : run ? .5 : .4, run && (b & 3) !== 0, am); if (one) break; }
+    if (L.h) for (let s = 0; s < 2; s++) { const i = L.h[s], am = bl && (one ? (b & 24) === 24 : b & (s ? 16 : 8)); set(i, run ? hc : sl[i] && sl[i][0], !run ? .55 : b & 1 ? 1.3 : .9, run, am); if (one) break; }
+    const T = LAMP.tail, lit = this.dark || c.rf, tc = P.tail;   // after dark the tail lights glow a deep bright red (brighter on the brake); by day a braking car shows a plain red
+    if (L.t) for (let s = 0; s < 2; s++) { const i = L.t[s], am = bl && (one ? (b & 24) === 24 : b & (s ? 16 : 8)); if (run && lit && b & 3) set(i, tc, (b & 2 ? LAMP.brake.k : T.k) * P.tk, true, am); else set(i, sl[i] && sl[i][0], b & 2 ? 1.5 : b & 1 ? .75 : run ? .5 : .4, run && (b & 3) !== 0, am); if (one) break; }
     if (L.r >= 0 && sl[L.r]) { const o = L.r * 3; if (b & 4) { C[o] = 1.15; C[o + 1] = 1.15; C[o + 2] = 1.1; M[L.r] = MAT.glow; } else set(L.r, sl[L.r][0], 1, false); }
   },
   // ---- the light they throw (a producer of Beam) ----
   emit(cam) {
     const e = cam.eye, F = LAMP.far, dk = this.dark, me = Walk.ride && Walk.ride.car;
     const each = c => {
-      const b = c.lt || 0; if (!b || !c.units) return; const dx = c.x - e[0], dz = c.z - e[2]; if (dx * dx + dz * dz > F * F) return;
+      const b = (c.lt || 0) | (c.dm > 0 ? 64 : 0); if (!b || !c.units) return; const dx = c.x - e[0], dz = c.z - e[2]; if (dx * dx + dz * dz > F * F) return;
       const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = (c.len || 4) / 2, s = c.it.model.size, y = c.y + (c.jy || 0), pri = c === me ? 2 : 0, sky = c.rf ? 0 : 1, tl = c.tilt || 0;
       const lit = dk || c.rf;
-      if (b & 1) { const H = LAMP.head, hy = y + Math.max(.9, s[1] / 4 * .32), cp = Math.cos(H.pitch + tl), sp = -Math.sin(H.pitch + tl); Beam.add(c.x + fx * (hl + .4), hy, c.z + fz * (hl + .4), fx * cp, sp, fz * cp, H.c[0], H.c[1], H.c[2], H.r, H.cone, pri, sky); }
-      if (lit && b & 6) { const ty = y + Math.max(.9, s[1] / 4 * .34), tx = c.x - fx * (hl + .4), tz = c.z - fz * (hl + .4);
-        if (b & 4) { const R = LAMP.rev; Beam.add(tx, ty, tz, -fx * .97, -.24, -fz * .97, R.c[0], R.c[1], R.c[2], R.r, R.cone, pri, sky); }
-        else { const R = LAMP.brake; Beam.add(tx, ty, tz, 0, 0, 0, R.c[0], R.c[1], R.c[2], R.r, 0, pri - .5, sky); } }
-      else if (b & 1) { const R = LAMP.tail; Beam.add(c.x - fx * (hl + .4), y + Math.max(.9, s[1] / 4 * .34), c.z - fz * (hl + .4), 0, 0, 0, R.c[0], R.c[1], R.c[2], R.r, 0, pri - .8, sky); }
+      const hw = Math.max(.4, s[0] / 8 - LAMP.head.in), sx = fz * hw, sz = -fx * hw;   // half the way from the left lamps to the right ones
+      const P = this.spec(c);
+      if (b & 1) { const H = LAMP.head, hy = y + Math.max(.9, s[1] / 4 * .32), cp = Math.cos(H.pitch + tl), sp = -Math.sin(H.pitch + tl); Beam.add(c.x + fx * (hl + .4), hy, c.z + fz * (hl + .4), fx * cp, sp, fz * cp, P.c[0], P.c[1], P.c[2], P.r, P.cone, pri, sky); Beam.shape(sx, 0, sz, 1); }
+      const ty = y + Math.max(.9, s[1] / 4 * .34), tx = c.x - fx * (hl + .4), tz = c.z - fz * (hl + .4);
+      if (lit && b & 4) { const R = LAMP.rev; Beam.add(tx, ty, tz, -fx * .97, -.24, -fz * .97, R.c[0], R.c[1], R.c[2], R.r, R.cone, pri, sky); Beam.shape(sx, 0, sz, 1); }
+      else if (lit && b & 3) { const R = b & 2 ? LAMP.brake : LAMP.tail, k = R.I * P.tk, T = P.tail; Beam.add(tx, ty, tz, 0, 0, 0, T[0] * k, T[1] * k, T[2] * k, R.r, 0, pri - (b & 2 ? .5 : .8), sky); Beam.shape(sx, 0, sz, 2, true); }
+      if (b & 64 && c.dm > 0 && lit) { const D = LAMP.dome, k = c.dm * c.dm; Beam.add(c.x, y + s[1] / 4 * D.up, c.z, 0, 0, 0, D.c[0] * k, D.c[1] * k, D.c[2] * k, D.r, 0, pri - .3, sky); Beam.shape(fx * hl * .35, 0, fz * hl * .35, 2, true); }
       if (b & 32 && Render.day < .8) {   // the beacons light everything around in their colours, by turns
         const B = LAMP.beacon, A = c.inst === c.instA, k = this.bk(c.it), col = k === 1 ? (A ? B.blue : B.red) : k === 2 ? (A ? B.amber : null) : (A ? B.red : B.white);
         if (col) Beam.add(c.x, y + s[1] / 4 + .6, c.z, 0, 0, 0, col[0], col[1], col[2], B.r, 0, pri, sky);

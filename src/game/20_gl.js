@@ -132,7 +132,8 @@ uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the ey
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
-uniform vec4 uVL[16], uVD[16], uVC[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); how many
+uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); the shape (a pair, a bar, soft); how many
+uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 uCl;   // the same lights binned on a grid of tiles over the ground (57_beam.js, Beam.tiles): the corner of the grid (x, z), 1 / the side of a tile, tiles a side (0: off, the list above is used); per tile the start and the count of its lights in uClI; uClL: four texels a light (L, D, C, S)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -178,6 +179,28 @@ float shadow(vec3 p, vec3 n, float rnd){
   if (nb < .5) return 1.;
   float pen = clamp((s.z - zb/nb)*P.y*.03, .06, .9)*.5/P.x;
   return (shTap(s.xy + r0*pen, L, z) + shTap(s.xy - r0*pen, L, z) + shTap(s.xy + r1*pen, L, z) + shTap(s.xy - r1*pen, L, z))*.25;
+}
+// one moving light on the texel sp (57_beam.js): whole bands like the rest of the light, brighter near and on the faces turned to it; a beam
+// fades out over the outer third of its cone. One under the open sky lights only what is under it too (la: the A channel of the light volume).
+// S: a pair (w 1: two lights at ±xyz, the two head lights of a car) or a bar (w 2: the nearest point of the segment ±xyz, a row of tail
+// lights); w + 4: soft — a smooth glow that fades to nothing, as the glowing plants light their ground, instead of the bands
+vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
+  vec3 d0 = L.xyz - sp, r = vec3(0.); float rr = L.w + length(S.xyz);
+  if (dot(d0, d0) >= rr*rr) return r;
+  float sw = S.w; bool soft = sw > 3.5; int sm = int((soft ? sw - 4. : sw) + .5);
+  for (int j = 0; j < 2; j++) {
+    vec3 d = d0;
+    if (sm == 1) d += j == 0 ? S.xyz : -S.xyz;
+    else if (j == 1) break;
+    else if (sm == 2) d -= S.xyz*clamp(dot(sp - L.xyz, S.xyz)/max(dot(S.xyz, S.xyz), 1e-4), -1., 1.);
+    float l2 = dot(d, d);
+    if (l2 >= L.w*L.w) continue;
+    float l = sqrt(l2); vec3 dn = d/max(l, .01);
+    float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
+    k = soft ? k*k*a : floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
+    r += C.rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*mix(1., la, C.w);
+  }
+  return r;
 }
 void main(){
   if (vWorld.y > uClipY) discard;
@@ -352,17 +375,18 @@ void main(){
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
     }
-    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): whole bands like the rest, brighter near and on the faces turned to them;
-    // a beam fades out over the outer third of its cone. One standing under the open sky lights only what is under it too (lg.a): no glow through walls
-    for (int i = 0; i < 16; i++) {
-      if (i >= uVN) break;
-      vec4 L = uVL[i]; vec3 d = L.xyz - sp; float l2 = dot(d, d);
-      if (l2 >= L.w*L.w) continue;
-      float l = sqrt(l2); vec3 dn = d/max(l, .01); vec4 D = uVD[i];
-      float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
-      k = floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
-      c += alb*uVC[i].rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*vAO*mix(1., lg.a, uVC[i].w);
-    }
+    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): the lights of the tile of the ground under this texel
+    // (any number of them over the view, a short list per tile), or the short list of the nearest that matter most
+    vec3 vl = vec3(0.);
+    if (uCl.w > 0.) {
+      ivec2 tq = ivec2(floor((sp.xz - uCl.xy)*uCl.z)); int gn = int(uCl.w);
+      if (tq.x >= 0 && tq.y >= 0 && tq.x < gn && tq.y < gn) {
+        uint h = texelFetch(uClG, tq, 0).r; int o0 = int(h >> 8u), cn = int(h & 255u);
+        for (int q = 0; q < cn; q++) { int ix = o0 + q, li = int(texelFetch(uClI, ivec2(ix & 1023, ix >> 10), 0).r);
+          vl += vlight(texelFetch(uClL, ivec2(0, li), 0), texelFetch(uClL, ivec2(1, li), 0), texelFetch(uClL, ivec2(2, li), 0), texelFetch(uClL, ivec2(3, li), 0), sp, wn, lg.a); }
+      }
+    } else for (int i = 0; i < 16; i++) { if (i >= uVN) break; vl += vlight(uVL[i], uVD[i], uVC[i], uVS[i], sp, wn, lg.a); }
+    c += alb*vl*vAO;
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
       if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
@@ -429,7 +453,11 @@ uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
 // uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead;
 // uFl: xy — where a bolt has struck (from the eye), z — its flash, w — the size of the map in texels
 uniform sampler2D uWx; uniform vec4 uWxO, uWxH, uFl;
+// a rainbow (25_wx.js, Wx.bow): xyz — the point opposite the sun, w — how strong it may be (the sun shines on the eye, low enough)
+uniform vec4 uBow;
 out vec4 o;
+// the six bands of a rainbow from the inside out: violet, blue, green, yellow, orange, red
+vec3 bowC(float i){ return i < .5 ? vec3(.55,.32,.85) : i < 1.5 ? vec3(.25,.45,1.) : i < 2.5 ? vec3(.3,.85,.35) : i < 3.5 ? vec3(1.,.9,.25) : i < 4.5 ? vec3(1.,.55,.15) : vec3(.95,.2,.15); }
 vec4 wxAt(vec2 p){ ivec2 i = ivec2(floor((p - uWxO.xy)*uWxO.z)); int n = int(uFl.w);
   return i.x < 0 || i.y < 0 || i.x >= n || i.y >= n ? vec4(0.) : texelFetch(uWx, i, 0)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
@@ -522,6 +550,18 @@ void main(){
       const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
       float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y);
       c = mix(c, mix(vec3(.06,.07,.12), vec3(.36,.42,.52), uDay), .9*clamp(floor(veil*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+    }
+    // A rainbow: sunlight turned back by the drops of a rain that falls in front of the eye while the sun shines on it from behind.
+    // It is a circle of 42° around the point opposite the sun (the second one at 51°, its colours the other way round, fainter, the sky
+    // a little brighter inside the first one), seen only where the view meets the rain. In six flat bands, like everything here.
+    if (uBow.w > 0. && ra > 0.) {
+      float th = degrees(acos(clamp(dot(d, uBow.xyz), -1., 1.))), k = uBow.w*clamp(ra*.9, 0., 1.)*smoothstep(-.03, .03, d.y);
+      ivec2 bp = ivec2(gl_FragCoord.xy) >> 1; float dz = ((float((bp.x & 1)*2 + (bp.y & 1)) + .5)/4. - .5)*.35;   // dithered edges of the bands
+      vec3 rb = vec3(0.); float a = 0.;
+      if (th > 40.3 && th < 42.7) { rb = bowC(clamp(floor((th - 40.3)/2.4*6. + dz), 0., 5.)); a = .62; }
+      else if (th > 50.1 && th < 53.7) { rb = bowC(clamp(floor((53.7 - th)/3.6*6. + dz), 0., 5.)); a = .26; }
+      else if (th < 40.3) c += vec3(.05)*k*smoothstep(30., 40.3, th);
+      c = mix(c, c*.5 + rb*.75, a*k);
     }
     c += vec3(.5,.55,.7)*uFl.z*.12;
   }
@@ -790,6 +830,7 @@ const Render = {
   },
   sky(cam) {
     if (this.uw) { const c = this.uw; gl.clearColor(c[2], c[3], c[4], 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under water there is no sky: the water itself is the background (the view is scissored)
+    if (this.ug) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under a town: the dark
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
