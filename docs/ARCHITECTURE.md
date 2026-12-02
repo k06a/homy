@@ -935,6 +935,52 @@ Design and migration: `docs/WORLDGEN.md`.
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
   `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once and what it keeps
   after a collection stay under `tools/boommem.json`; `UPDATE=1` lowers the ceilings after a saving).
+- **Nothing hangs in the air after a blow: support passes through faces only, and gravity is measured as far as the blow reaches.**
+  Anton asked (2026-12-02) that everything within the reach of a blast and twice as far out fall under gravity. The gravity kernel
+  (`src/game/77_fall.js`, the Rust twin `wasm/fall`) gives every block the cost of its cheapest way to the ground; that way goes only
+  through shared faces: two blocks touching along an edge hold each other only when a block beside both closes the corner (a corbel in a
+  wall), a touch at a corner alone holds nothing, and a block that held on to nothing even before the blow goes with whatever it touches
+  that falls or that the blow took. The region the kernel sees reaches twice the blast round (`Crash.reg(cells, reach)`), earth and sand
+  are blocks like the rest (only the border of the region is an anchor), the crater's edge is ragged by smooth noise rather than per
+  cell (no lone cubes left on its rim), and once a command has nothing more in flight, rubble that came to lie on nothing falls on
+  (`Crash.firm`, the same command, so one undo still takes all of it back). Tests: `tools/fall.test.mjs` (an edge or a corner holds
+  nothing, a corbel holds, a leaf on a corner goes with its crown), `tools/boomhang.test.mjs` (blasts of power 6, 10 and 14 by houses
+  and trees: no solid block within 2R is cut off from the ground; undo brings the world back exactly; the same blast twice gives the same
+  world).
+- **After a blast every inhabitant gets up and leaves its danger zone, by one rule.** Anton asked (2026-12-02) that after a blast
+  every inhabitant get back on its feet and disperse. A blast is an event with a danger zone (`Evt` `ev.must`, twice the reach + 4 cells): every
+  person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and
+  waits there (`Life.flee`), every animal (wild, tame, the player's own) sees it as the worst threat (`Etho.danger`, kind `blast`) and
+  runs beyond it whatever its usual flight (no freezing, curling up or bluffing), and whoever the blast left inside rubble stands up on
+  the nearest free floor (`Boom.pass` → `Occ.stand`). An animal with nothing under its feet falls to whatever is below (never hangs
+  over a fresh crater) and scrambles out of the pit up ledges as high as the rim of a crater that deep (`Fauna.inPit`, `c.ldg`; a field
+  of a body means one thing: the ledge used to be written into `c.pit`, the pitch of the body in the picture, and every animal that
+  fell into a crater was drawn on its back for good). Whatever is in the way is a part of the rule, not an excuse: a walker stopped
+  by a fence tries round it in wider and wider turns (`c.fk`), a climber plans a way to any stand farther from the blast (planner goal
+  `away`) and gives up a way that rubble has shut (`Etho.walk3`), and a body caught in rubble that came down later stands up again for
+  as long as the danger lasts (`Boom.up`). Test: `tools/boomflee.test.mjs` (the rule of people for 400 tempers and roles;
+  a charge among the pets and wild animals on the home lawn: all of them leave the zone, nobody stays in a block, hangs in the air or
+  is drawn on its back).
+- **No action freezes the game: work longer than a frame is a job spread over frames by a time budget.** Anton's v465 report
+  (2026-12-02) showed `Boom.update` holding a frame for 0.8 to 1.5 s, once per charge of power 14: the ball, the picture for gravity,
+  removing and throwing the blocks all ran in the frame the fuse ended. A blast is now a generator (`Boom.blastsG`) that `Boom.work`
+  runs for `BOOM.ms` (10 ms) a frame: the same steps in the same order, so the blocks removed are the same whatever the frame times;
+  what a player must see at once (the flash, the sound, the dust, everybody running) is not part of the job. While a job waits, the
+  history finishes it before an undo or a redo (`Boom.finish`) and the gravity picture is not sent off (`Crash.update`). The picture
+  is sized by the highest chunk with anything in it, filled a row at a time through chunks of one block, and the cells noted go
+  straight into typed arrays. Test: `tools/boomframe.test.mjs` (power 14 and 10: no frame of
+  `Boom.update` over the budget, the crater carved within seconds, the same blocks removed as by the one-frame blast, undo in the
+  middle of carving finishes the blast and takes it back).
+- **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
+  first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
+  gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known
+  before it starts (`Boom.box`, `BOOM.land`: the reach of the gravity picture; the columns thrown blocks come down in farther out
+  are found when the blocks are aimed, `Boom.flingG`): it is asked from the workers
+  nearest first while the fuse burns (`Boom.pre` › `Land.have`), kept from unloading and from the cold eviction until the job ends
+  (`Land.held`, `Land.release`), and a column still missing when the job needs it is made by the job itself, a column a step under
+  the same budget (`Boom.needG`). Tests: `tools/boomhang.test.mjs` (the same blast twice gives the same command, cell for cell, with
+  the living world held still: cars and bodies are a part of the world, not of the blast), `tools/boomframe.test.mjs` (no frame over
+  the budget while the land is being made).
 - **Work lists of millions of cells are typed arrays, and nothing kept for later closes over them.** A blast of the top power (Anton's
   iPhone killed again after ×12 ➕, build 461) took 215-286 MB at once and kept ~100 MB: its cell lists were JS arrays (8 bytes a number
   plus the doubling slack), the undo record kept 16 bytes a change and the slack the gravity left, and the undo steps of the things it

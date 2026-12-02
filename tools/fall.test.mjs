@@ -51,6 +51,28 @@ const scene = (nx, ny, nz) => {
   const a = s.run(s.cut(15, 3, 15, 15, 8, 15)); assert.equal(a.n, 22 + 11 * 11 * 11 - 7); assert.equal(a.pieces, 1); assert.equal(a.r.att[0], 0);
   console.log('tree:', a.n, 'blocks in one loose piece');
 }
+{ // Build 466: within a blast and twice as far out nothing may hang. Support passes through faces only: a cube that
+  // touches the rest at an edge or a corner alone looks as if it hangs in the air, so it falls (the sponge a ragged cut used to leave)
+  const s = scene(20, 20, 20); s.box(5, 2, 5, 14, 9, 14);   // a block of rock
+  // after the cut only edges and corners join these cells to the rock: (9, 10, 9) on the edge of (10, 9, 9), (12, 10, 12) on a corner
+  s.box(9, 10, 9, 9, 10, 9); s.box(12, 10, 12, 12, 10, 12); s.box(9, 9, 9, 9, 9, 9);
+  const a = s.run(Int32Array.from([s.I(9, 9, 9), s.I(12, 9, 12), s.I(11, 9, 12), s.I(12, 9, 11), s.I(11, 9, 11)]));
+  const fell = new Set(a.r.idx); assert(fell.has(s.I(9, 10, 9)), 'a cube on the edge of another falls'); assert(fell.has(s.I(12, 10, 12)), 'a cube on the corner of another falls');
+  assert.equal(a.n, 2, 'nothing else falls: ' + a.n);
+}
+{ // a corbel inside a wall still holds (the cell beside both closes the corner): a stair of brick stepping out of a wall stands
+  const s = scene(20, 20, 8); s.box(2, 2, 3, 6, 12, 3);   // a wall 5 wide
+  for (let k = 1; k <= 3; k++) s.box(7, 12 - k + 1, 3, 6 + k, 12 - k + 1, 3);   // a corbelled ledge: each course one further out, on the one under it
+  assert.equal(s.run(new Int32Array(0)).n, 0, 'an untouched corbel stands');
+}
+{ // a leaf a tree touches at a corner only (nothing held it even before): it goes with the crown when the trunk is cut; the same leaf
+  // on a tree nobody touched stays where it is
+  const s = scene(30, 40, 30); s.box(10, 2, 10, 10, 20, 10, 5); s.box(8, 18, 8, 12, 22, 12, 5); s.box(13, 23, 13, 13, 23, 13, 5);   // the leaf at the corner of the crown
+  s.box(22, 2, 22, 22, 20, 22, 5); s.box(20, 18, 20, 24, 22, 24, 5); s.box(25, 23, 25, 25, 23, 25, 5);   // the same tree beside it
+  const a = s.run(s.cut(10, 4, 10, 10, 5, 10)), fell = new Set(a.r.idx);
+  assert(fell.has(s.I(13, 23, 13)), 'the corner leaf goes with the crown'); assert(!fell.has(s.I(25, 23, 25)), 'the other tree keeps its leaf');
+  assert.equal(a.pieces, 1, 'one piece');
+}
 { // speed: a region as large as the game takes (126 × 126 × 80), a building of thin walls in it
   const s = scene(126, 80, 126); for (let k = 0; k < 6; k++) { s.box(20, 2, 20 + k * 16, 105, 60, 20 + k * 16); s.box(20 + k * 16, 2, 20, 20 + k * 16, 60, 105); } for (let f = 0; f < 4; f++) s.box(20, 15 + f * 14, 20, 105, 15 + f * 14, 105, 5);
   const hit = s.cut(40, 2, 20, 80, 8, 60), t = performance.now(), a = s.run(hit); console.log('large region:', a.n, 'blocks fall in', a.pieces, 'pieces,', Math.round(performance.now() - t), 'ms');
