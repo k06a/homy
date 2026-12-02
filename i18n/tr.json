@@ -330,7 +330,6 @@
 "Night": "Gece",
 "Realistic light": "Gerçekçi ışık",
 "Little planet": "Küçük gezegen",
-"Ray-traced horizon": "Işın izlemeli ufuk",
 "🪽 Flying: 🔼 🔽": "🪽 Uçuş: 🔼 🔽",
 "🚶 Walking": "🚶 Yürüyüş",
 "🎥 Third person will turn on after leaving VR": "🎥 Üçüncü şahıs görünümü VR’den çıkınca açılacak",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 Nezaret: {0}",
 "🚓 On the way home": "🚓 Eve gidiliyor",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ Şartlı tahliye {0}: serbestçe gez, kazma, inşa, patlatma, boyama ve koyma yok",
+"🦮 Leash": "🦮 Tasma",
+"🐾 Let go": "🐾 Bırak",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} tasmalı. Haydi yürüyüşe!",
+"{0} will wait for you here": "{0} seni burada bekleyecek",
+"😮 The leash slipped out of your hand": "😮 Tasma elinden kaydı",
+"🐾 {0} is off the leash": "🐾 {0} tasmasız",
+"{0} pulls at the leash: {1} over there!": "{0} tasmayı çekiyor: orada {1} var!",
+"{0} digs in: not one step further!": "{0} direniyor: bir adım daha yok!",
 "✔️ Done": "✔️ Tamam",
 "survival": "hayatta kalma",
 "strength": "güç",
@@ -2654,5 +2661,6 @@
 "Knitting": "Örgü",
 "Walking stick": "Baston",
 "Chess board": "Satranç tahtası",
-"Litter bag": "Çöp torbası"
+"Litter bag": "Çöp torbası",
+"Ray-traced horizon": "Işın izlemeli ufuk"
 }

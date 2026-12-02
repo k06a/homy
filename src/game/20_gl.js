@@ -67,7 +67,7 @@ void main(){
     lp = (lp + (ax == 0 ? d : ax == 1 ? d.zxy : d.yzx)) * 4.; uvw = 0.; rot = aMisc.z; slot = 255;
     if (aCorner > 4.5) {
       ao = AOL[(e >> (cn == 0 ? 0 : cn == 1 ? 2 : cn == 2 ? 6 : 4)) & 3];
-      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), 5.);
+      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), rot > 15.5 ? 19. : 5.);
     }
   }
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
@@ -78,23 +78,29 @@ void main(){
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
   vWN = normalize(mat3(uModel) * n); vRot = rot;
   vUV = uvw > .5 ? vec2(mod(uvw - 1., 128.), floor((uvw - 1.)/128.))/127. : vec2(-1.);   // screens: where on the picture
-  // wind: leaves, stems and flowers (wind byte = 2..5) lean with the wind; light and pattern use the original position
-  if (rot > 2.5 && rot < 7.5 && uWind.z > 0.) {
-    float wf = (rot - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
+  // wind: leaves (wind byte 2..5) and low plants (16..19) lean with the wind; light and pattern use the original position
+  float sw = rot > 15.5 && rot < 19.5 ? rot - 14. : rot;
+  if (sw > 2.5 && sw < 7.5 && uWind.z > 0.) {
+    float wf = (sw - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
     float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
     float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
     w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
     w.y -= lean*lean*.35;
   }
-  // plants part around whoever walks through them: a stem inside a walker's circle bends away from them about its root, the more the nearer
-  // (right at the legs it lies nearly flat); the wind byte says how high above its root a vertex is (2 at the root … 5), so the root stays
-  if (rot > 2.5 && rot < 7.5 && uPart[0].w > 0.) {
-    float hh = min(rot, 5.) - 2.;
+  // low plants (grass, flowers, reeds: wind byte 16..19, the cells above the root) part around whoever walks through them: a stem bends
+  // away about its root, the more the nearer the walker. The bend is a smooth function of the place alone, so the faces of neighbouring
+  // stems keep meeting: every walker pushes with its own strength and direction, the direction is their weighted mean and the strength
+  // the strongest of them (two walkers side by side do not bend it twice as far), and it fades out over the cell under the legs instead
+  // of flipping from one side to the other. Only vertices about as high above the walker's feet as above their root (not a strand
+  // hanging from a tree), and the stem keeps its length: what goes aside comes down.
+  if (rot > 16.5 && rot < 19.5 && uPart[0].w > 0.) {
+    float hh = rot - 16.; vec2 dir = vec2(0.); float ws = 0., ms = 0.;
     for (int i = 0; i < 8; i++) {
       vec4 P = uPart[i]; if (P.w <= 0.) break;
       vec2 d = w.xz - P.xz; float l = length(d), h = w.y - P.y;
-      if (l < P.w && h > -2. && h < 7.) { float k = 1. - l/P.w, th = 1.35*k*sqrt(k); w.xz += d/max(l, .2)*hh*sin(th); w.y -= hh*(1. - cos(th)); }
+      if (l < P.w && h > -1.5 && h < hh + 1.5) { float k = 1. - l/P.w, s = k*k*(3. - 2.*k); dir += d/max(l, 1.)*s; ws += s; ms = max(ms, s); }
     }
+    if (ws > 0.) { vec2 a = dir/ws*ms*hh*.9; float L = min(length(a), hh*.95); w.xz += a; w.y -= hh - sqrt(hh*hh - L*L); }
   }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)

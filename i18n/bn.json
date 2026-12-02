@@ -330,7 +330,6 @@
 "Night": "রাত",
 "Realistic light": "বাস্তবসম্মত আলো",
 "Little planet": "ছোট্ট গ্রহ",
-"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত",
 "🪽 Flying: 🔼 🔽": "🪽 ওড়া: 🔼 🔽",
 "🚶 Walking": "🚶 হাঁটা",
 "🎥 Third person will turn on after leaving VR": "🎥 তৃতীয় পুরুষ দৃশ্য VR থেকে বেরোলে চালু হবে",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 হাজত: {0}",
 "🚓 On the way home": "🚓 বাড়ির পথে",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ প্যারোল {0}: স্বাধীনভাবে হাঁটো, খোঁড়া, বানানো, উড়ানো, রং করা বা রাখা নিষেধ",
+"🦮 Leash": "🦮 বকলস",
+"🐾 Let go": "🐾 ছেড়ে দাও",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} বকলসে বাঁধা। চলো হাঁটতে যাই!",
+"{0} will wait for you here": "{0} এখানে তোমার জন্য অপেক্ষা করবে",
+"😮 The leash slipped out of your hand": "😮 বকলস হাত থেকে ফসকে গেল",
+"🐾 {0} is off the leash": "🐾 {0} বকলস থেকে ছাড়া",
+"{0} pulls at the leash: {1} over there!": "{0} বকলস টানছে: ওখানে {1}!",
+"{0} digs in: not one step further!": "{0} গোঁ ধরেছে: আর এক পা-ও নয়!",
 "✔️ Done": "✔️ হয়ে গেছে",
 "survival": "টিকে থাকা",
 "strength": "শক্তি",
@@ -2654,5 +2661,6 @@
 "Knitting": "উল বোনা",
 "Walking stick": "লাঠি",
 "Chess board": "দাবার বোর্ড",
-"Litter bag": "আবর্জনার ব্যাগ"
+"Litter bag": "আবর্জনার ব্যাগ",
+"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত"
 }

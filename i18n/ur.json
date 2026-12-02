@@ -330,7 +330,6 @@
 "Night": "رات",
 "Realistic light": "حقیقت پسندانہ روشنی",
 "Little planet": "ننھا سیارہ",
-"Ray-traced horizon": "شعاع سے بنا افق",
 "🪽 Flying: 🔼 🔽": "🪽 اڑان: 🔼 🔽",
 "🚶 Walking": "🚶 پیدل",
 "🎥 Third person will turn on after leaving VR": "🎥 تھرڈ پرسن VR سے نکلنے کے بعد آن ہوگا",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 حوالات: {0}",
 "🚓 On the way home": "🚓 گھر کے راستے میں",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ پیرول {0}: آزادی سے گھومیں، کھودنا، بنانا، اڑانا، رنگنا یا رکھنا منع",
+"🦮 Leash": "🦮 پٹا",
+"🐾 Let go": "🐾 چھوڑ دیں",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} پٹے میں ہے۔ چلو سیر کریں!",
+"{0} will wait for you here": "{0} یہاں تمہارا انتظار کرے گا",
+"😮 The leash slipped out of your hand": "😮 پٹا ہاتھ سے پھسل گیا",
+"🐾 {0} is off the leash": "🐾 {0} پٹے سے آزاد ہے",
+"{0} pulls at the leash: {1} over there!": "{0} پٹا کھینچ رہا ہے: وہاں {1}!",
+"{0} digs in: not one step further!": "{0} اڑ گیا: ایک قدم بھی آگے نہیں!",
 "✔️ Done": "✔️ ہو گیا",
 "survival": "بقا",
 "strength": "طاقت",
@@ -2654,5 +2661,6 @@
 "Knitting": "بُنائی",
 "Walking stick": "چھڑی",
 "Chess board": "شطرنج کی بساط",
-"Litter bag": "کچرے کا تھیلا"
+"Litter bag": "کچرے کا تھیلا",
+"Ray-traced horizon": "شعاع سے بنا افق"
 }

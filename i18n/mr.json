@@ -330,7 +330,6 @@
 "Night": "रात्र",
 "Realistic light": "वास्तववादी प्रकाश",
 "Little planet": "छोटा ग्रह",
-"Ray-traced horizon": "किरणाने काढलेले क्षितिज",
 "🪽 Flying: 🔼 🔽": "🪽 उड्डाण: 🔼 🔽",
 "🚶 Walking": "🚶 चालणे",
 "🎥 Third person will turn on after leaving VR": "🎥 तृतीय पुरुषी दृश्य VR मधून बाहेर पडल्यावर सुरू होईल",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 कोठडी: {0}",
 "🚓 On the way home": "🚓 घराच्या वाटेवर",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ पॅरोल {0}: मोकळेपणाने फिरा, खणणे, बांधणे, उडवणे, रंगवणे किंवा ठेवणे मना",
+"🦮 Leash": "🦮 पट्टा",
+"🐾 Let go": "🐾 सोड",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} पट्ट्यात आहे. चला फिरायला!",
+"{0} will wait for you here": "{0} इथे तुझी वाट पाहील",
+"😮 The leash slipped out of your hand": "😮 पट्टा हातातून निसटला",
+"🐾 {0} is off the leash": "🐾 {0} पट्ट्यातून मोकळा",
+"{0} pulls at the leash: {1} over there!": "{0} पट्टा ओढतोय: तिकडे {1}!",
+"{0} digs in: not one step further!": "{0} अडून बसला: आता एक पाऊलही पुढे नाही!",
 "✔️ Done": "✔️ झाले",
 "survival": "जगणे",
 "strength": "शक्ती",
@@ -2654,5 +2661,6 @@
 "Knitting": "विणकाम",
 "Walking stick": "काठी",
 "Chess board": "बुद्धिबळाचा पट",
-"Litter bag": "कचऱ्याची पिशवी"
+"Litter bag": "कचऱ्याची पिशवी",
+"Ray-traced horizon": "किरणाने काढलेले क्षितिज"
 }

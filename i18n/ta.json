@@ -330,7 +330,6 @@
 "Night": "இரவு",
 "Realistic light": "யதார்த்தமான ஒளி",
 "Little planet": "சிறிய கோள்",
-"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்",
 "🪽 Flying: 🔼 🔽": "🪽 பறத்தல்: 🔼 🔽",
 "🚶 Walking": "🚶 நடை",
 "🎥 Third person will turn on after leaving VR": "🎥 மூன்றாம் நபர் பார்வை VR-ஐ விட்டு வெளியேறியதும் இயங்கும்",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 சிறையறை: {0}",
 "🚓 On the way home": "🚓 வீட்டை நோக்கி",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ பரோல் {0}: சுதந்திரமாக நடக்கலாம், தோண்டுதல், கட்டுதல், வெடித்தல், வண்ணம் பூசுதல், வைத்தல் கூடாது",
+"🦮 Leash": "🦮 கயிறு",
+"🐾 Let go": "🐾 விடு",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} கயிற்றில் உள்ளது. நடக்கப் போகலாம்!",
+"{0} will wait for you here": "{0} உனக்காக இங்கே காத்திருக்கும்",
+"😮 The leash slipped out of your hand": "😮 கயிறு கையிலிருந்து நழுவியது",
+"🐾 {0} is off the leash": "🐾 {0} கயிற்றிலிருந்து விடுபட்டது",
+"{0} pulls at the leash: {1} over there!": "{0} கயிற்றை இழுக்கிறது: அங்கே {1}!",
+"{0} digs in: not one step further!": "{0} அசைய மறுக்கிறது: இனி ஒரு அடி கூட இல்லை!",
 "✔️ Done": "✔️ முடிந்தது",
 "survival": "பிழைத்தல்",
 "strength": "வலிமை",
@@ -2654,5 +2661,6 @@
 "Knitting": "பின்னல்",
 "Walking stick": "கைத்தடி",
 "Chess board": "சதுரங்கப் பலகை",
-"Litter bag": "குப்பைப் பை"
+"Litter bag": "குப்பைப் பை",
+"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்"
 }

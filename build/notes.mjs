@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  356: {
+  358: {
     ru: ['🚗 Фары светят по-настоящему: ночью луч от машины ложится на дорогу, заборы и стены ступенчатыми пятнами, как весь свет этого мира. Включаются сами в сумерках, ночью, в сильный дождь и под крышей (тоннель, паркинг), днём горят только как ходовые огни',
       '🛑 Стоп-сигналы загораются при торможении и когда машина стоит с работающим мотором, задний ход зажигает белые фонари и светит на дорогу позади, у стоящей машины, которая ждёт игрока, моргает аварийка',
       '↪️ Поворотники: водители игры включают их перед поворотом со своего пути, у игрока мигают, когда руль заметно вывернут. Мигают сами фары и фонари нужной стороны жёлтым',
@@ -17,6 +17,26 @@ export const NOTES = {
       '🏃 After sunset residents go out running with a head torch: a bright dot on the forehead and a narrow beam on the pavement ahead',
       '🌐 Playing together, another player\'s car shows its head lights, brake lights and turn signals as they are on their side',
       '📱 Cheap on a phone: all moving lights go to the shader as one short list, the 8 nearest on a phone, 16 on a computer'],
+  },
+  357: {
+    ru: ['🦮 Собаку и кошку можно взять на поводок: подойди к своему питомцу, зелёная кнопка «На поводок» (E, в VR двойной щипок). Ещё раз — отпустить',
+      '🪢 Поводок настоящий: верёвка из вокселей провисает и натягивается, тянет в обе стороны. Собака может утащить тебя к белке, а ты тащишь упрямую кошку',
+      '🐕 На прогулке собака идёт рядом, нюхает, присаживается и рвётся к добыче; кошка иногда упирается. Зацепился поводок за стену — питомец сам обходит её',
+      '💾 Поводок переживает перезагрузку, виден другим игрокам по сети, работает от первого и третьего лица и в VR (поводок в руке)',
+      '🚶 Жители с собаками прокладывают маршруты с запасом от стен и заборов, а собаки идут за ними по следу на коротком поводке и останавливаются понюхать'],
+    en: ['🦮 Put your dog or cat on a leash: walk up to your pet and press the green "Leash" button (E, a double pinch in VR). Press again to let go',
+      '🪢 A real leash: a rope of voxels that sags and goes taut and pulls both ways. Your dog can drag you to a squirrel, and you drag a stubborn cat',
+      '🐕 On the walk the dog keeps by your side, sniffs, sits and strains at prey; a cat sometimes digs in. If the leash snags on a wall, the pet walks round it by itself',
+      '💾 The leash survives a reload, other players see it over the network, and it works in first and third person and in VR (the leash in your hand)',
+      '🚶 Townsfolk with dogs plan routes that keep clear of walls and fences, and their dogs follow in their footsteps on a short leash and stop to sniff'],
+  },
+  356: {
+    ru: ['🌿 Трава больше не глючит, когда сквозь неё идёшь: стебли плавно отклоняются от пешехода и возвращаются, без рваных и растянутых граней. Кусты и листва деревьев больше не гнутся вместе с травой',
+      '🍄 Машины сбивают грибы: маленькие разлетаются брызгами и отрастают по одной клетке в игровую минуту, большие грибы-деревья ломаются насовсем, как стены при аварии. У всех игроков одинаково',
+      '🌻 Подсолнухи и другие высокие посевы теперь тоже примятые: колёса оставляют колею, под машиной полоса, всё зарастает по 1 кубу в минуту'],
+    en: ['🌿 Grass no longer glitches when you walk through it: the stems lean smoothly away from a walker and come back, without torn or stretched faces. Bushes and tree leaves no longer bend with the grass',
+      '🍄 Cars knock mushrooms down: small ones burst into specks and grow back one cell per game minute, big tree mushrooms break for good, like walls in a crash. The same for every player',
+      '🌻 Sunflowers and other tall crops get pressed too: the wheels leave ruts, a strip under the car, and it all grows back 1 cube a minute'],
   },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',

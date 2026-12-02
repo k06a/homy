@@ -349,6 +349,14 @@ const Folk = {
       for (let k = 0; k < 4; k++) { const i = Math.min(S - 1, 2 * z + (k >> 1)) * S + Math.min(S - 1, 2 * x + (k & 1)), t = inb[i] ? 0 : CO[m[i]] || 0; if (t) { free++; if (t < v) v = t; } }
       c[q] = free > 1 ? v : 0;
     }
+    { // room to pass: a node next to a wall, a fence, a bench or a tree costs more, and one two nodes away a little more, so the ways keep
+      // a step or two off them instead of scraping along (where there is no other room, a sidewalk along a house, they still go there)
+      const near = new Uint8Array(W * W);
+      for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) if (!c[z * W + x]) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= W) continue; const k = Math.max(Math.abs(dx), Math.abs(dz)), q = Z * W + X; if (c[q] && (!near[q] || k < near[q])) near[q] = k;
+      }
+      for (let q = 0; q < W * W; q++) if (near[q] && c[q] < 90) c[q] = Math.min(89, c[q] + (near[q] === 1 ? 12 : 4));
+    }
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
@@ -551,7 +559,7 @@ const Folk = {
     // the dog trots ahead on the leash and sits down next to its owner
     if (st.dog) {
       let d = c.pet; if (!d) { const R = RNG(ag.hh.seed + 5), fur = R.pick(LIFE_FUR); d = c.pet = this.prop('pet_dog', c, fur[0]); if (d) { d.inst.slots[1][0] = fur[1]; instColors(d.inst); d.dog = true; d.owner = c; d.leash = true; d.name = ag.hh.dog.name; } }
-      if (d) { const q = this._q || (this._q = {}); d.on = 1; d.y = y; if (st.go && st.r) { this.along(st.r, st.dist + 4.5, q, -ag.oz * 2.5, ag.ox * 2.5); d.x = q.x; d.z = q.z; d.yaw = q.yaw; d.gait += ((st.move ? 1 : 0) - d.gait) * Math.min(1, dt < 0 ? 1 : dt * 9); } else { d.x = c.x + cs * 2.2 + sn * 1.5; d.z = c.z - sn * 2.2 + cs * 1.5; d.yaw = c.yaw; d.gait *= .8; } }
+      if (d) { d.on = 1; d.y = y; if (dt < 0) d.T = null; Leash.follow(d, c, dt, !!(st.go && st.move), true); }   // along the trail of its owner, a few steps behind (79_leash.js)
     } else if (c.pet) c.pet.on = 0;
   },
   // One person per place on a bench. Every day is planned on its own, so two people may head for the same place: whoever sits down
