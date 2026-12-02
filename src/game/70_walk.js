@@ -639,7 +639,7 @@ const Walk = {
   },
   // ☰ → System, the 💥 row: when the last crash was (Log.crash, 00_util.js), in the player's language
   crashAt() {
-    const C = Log.crash; if (!C) return '✅';
+    const C = Log.told ? null : Log.crash; if (!C) return '✅';
     try { return '💥 ' + new Date(C.at || C.t0).toLocaleString(I18N.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '💥'; }
   },
   menu(keep) {

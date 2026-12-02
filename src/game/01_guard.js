@@ -61,7 +61,7 @@ const Guard = {
   // an error of system `name` (or of the page: 'page', 'promise', 'frame', 'worker:…'): counted, logged, the card told
   fail(name, e, r) {
     try {
-      const t = now(); r = r || this.rec(name); r.err++; r.lastT = t;
+      const t = now(), ran = !!r; r = r || this.rec(name); r.err++; r.lastT = t;   // ran: it came from run(), which can leave the system out for a while
       const msg = this.msg(e).slice(0, 300), key = name + '|' + msg, wasm = typeof WebAssembly !== 'undefined' && e instanceof WebAssembly.RuntimeError;
       let E = this.errs.get(key), fresh = false;
       if (!E) {
@@ -72,9 +72,11 @@ const Guard = {
       }
       E.n++; E.t2 = Date.now(); this.last = E;
       if (t - E.logT > 1000) { E.logT = t; Log.add('err', `[${name}]${E.n > 1 ? ' ×' + E.n : ''}${wasm ? ' wasm trap' : ''} ${msg}${E.stack && E.n === 1 ? '\n' + E.stack.replace(msg, '').replace(/^\w*Error: ?\n?/, '') : ''}`); }
-      // the circuit breaker: failing on every call, or failing again on the try after a rest
-      r.burst.push(t); while (r.burst.length && t - r.burst[0] > GUARD.win) r.burst.shift();
-      if (r.probe || r.burst.length >= GUARD.burst) {
+      // the circuit breaker: failing on every call, or failing again on the try after a rest. Only for what runs through run(): an error
+      // reported from outside (the frame's own, a worker's, a promise's) has nothing that would rest (build 484 logged "[frame] rests
+      // 60 s" 149 times in ten seconds while every frame went on failing)
+      if (ran) { r.burst.push(t); while (r.burst.length && t - r.burst[0] > GUARD.win) r.burst.shift(); }
+      if (ran && (r.probe || r.burst.length >= GUARD.burst)) {
         r.back = clamp(r.back * 2 || GUARD.back0, GUARD.back0, GUARD.backMax); r.off = t + r.back; r.burst.length = 0; r.rests++; r.probe = false;
         Log.add('warn', `[${name}] rests ${r.back / 1000} s (rest ${r.rests})`);
       }
@@ -157,7 +159,7 @@ setInterval(()=>{const n=Date.now();if(t&&!hid&&!st&&n-t>${GUARD.stall}){st=1;db
     let go = () => { go = () => {}; this.dog(); };
     try {
       const q = indexedDB.open('hsh-guard', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onerror = q.onblocked = () => go();
-      q.onsuccess = () => { try { const s = q.result.transaction('k', 'readwrite').objectStore('k'), g = s.get('stall'); g.onerror = () => go(); g.onsuccess = () => { const v = g.result; if (v && v.at) { this.prev = v; s.delete('stall'); const C = Log.crash; if (C && Log.fresh && v.at >= (C.t0 || 0)) { C.why = 'freeze'; C.frz = v; store.set('logc', C); if (typeof News !== 'undefined' && News.mode === 'log' && News.lc) News.render(); } } go(); }; } catch (e) { go(); } };
+      q.onsuccess = () => { try { const s = q.result.transaction('k', 'readwrite').objectStore('k'), g = s.get('stall'); g.onerror = () => go(); g.onsuccess = () => { const v = g.result; if (v && v.at) { this.prev = v; s.delete('stall'); const C = Log.crash; if (C && Log.fresh && !Log.told && v.at >= (C.t0 || 0)) { C.why = 'freeze'; C.frz = v; store.set('logc', C); if (typeof News !== 'undefined' && News.mode === 'log' && News.lc) News.render(); } } go(); }; } catch (e) { go(); } };
     } catch (e) { go(); }
     setTimeout(() => go(), 10000);   // a storage that never answers still gets a watchdog
   },
@@ -197,7 +199,7 @@ setInterval(()=>{const n=Date.now();if(t&&!hid&&!st&&n-t>${GUARD.stall}){st=1;db
     const slow = [...this.sys.values()].filter(r => r.max > 30).sort((a, b) => b.max - a.max).slice(0, 6);
     if (slow.length) L.push('slowest calls: ' + slow.map(r => `${r.name} ${Math.round(r.max)} ms`).join(' · '), '');
     L.push('--- log ---', ...(Log.lines || []).map(l => `+${(l[0] / 1000).toFixed(1)}s [${l[1]}]${l[3] > 1 ? ' ×' + l[3] : ''} ${l[2]}`));
-    if (Log.crash) L.push('', '=== the last visit that broke off ===', Log.text(Log.crash));
+    if (Log.crash && !Log.told) L.push('', '=== the last visit that broke off ===', Log.text(Log.crash));
     return L.join('\n');
   },
 };

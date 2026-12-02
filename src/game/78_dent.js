@@ -144,17 +144,17 @@ const Dent = {
   undo(cmd) { for (const r of cmd.dn || []) { const L = r.u.dn; if (!L) continue; if (r.was) { r.o.splice(0, 10, ...r.was); } else { const i = L.indexOf(r.o); if (i >= 0) L.splice(i, 1); } this.q.set(r.u, 0); } },
   redo(cmd) { for (const r of cmd.dn || []) { const L = r.u.dn || (r.u.dn = []); if (r.was) r.o.splice(0, 10, ...r.now); else if (L.indexOf(r.o) < 0) L.push(r.o); this.q.set(r.u, 0); } },
   // ---- the model ----
-  // the unit wears its dents (or its clean model again when it has none, or is far: off)
+  // the unit wears its dents (or its clean model again when it has none, or is far: off), in every look of it (Town.wear: the beacons swap two)
   bake(u, off) {
     const it0 = u.it.dbase || u.it, D = u.dn;
     if (u.it.dbase) { u.it.model.free(); this.live.delete(u.it); }
-    if (off || !D || !D.length || !this.can(u)) { u.it = it0; u.inst.it = it0; return; }
-    const def = this.src(it0); if (!def) { u.it = it0; u.inst.it = it0; return; }
+    if (off || !D || !D.length || !this.can(u)) { Town.wear(u, it0); return; }
+    const def = this.src(it0); if (!def) { Town.wear(u, it0); return; }
     const glass = def.meta.slots.map(s => s[2] === 'glass'), t0 = now();
     const b = bakeItem({ id: def.id, meta: def.meta, fn: m => { def.fn(m); dentModel(m, D, glass); } });
     const it = { i: it0.i, id: it0.id, vn: it0.vn, name: it0.name, cat: it0.cat, top: it0.top, cul: it0.cul, emoji: it0.emoji, def: null, state: 2, meta: it0.meta, model: null, thumb: null, veh: it0.veh, sz: it0.sz, dbase: it0 };
     decodeItem(it, b.meta, b.chunks, true); it.model.own(); it.model.kin = it0.model.kin; it.model.hc = it0.model.hc;
-    u.it = it; u.inst.it = it; this.live.add(it); this.n++; this.ms = now() - t0;
+    Town.wear(u, it); this.live.add(it); this.n++; this.ms = now() - t0;
   },
   // every frame: the units waiting for their model (at most two a frame), and once a second the near and far ones and the models nobody wears
   tick(dt) {

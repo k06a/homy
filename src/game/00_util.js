@@ -79,10 +79,10 @@ const store = {
 // lines of its own story in localStorage: errors (with stacks), rejected promises, console output, a lost graphics context,
 // worker failures, taps on the HUD (`crumb`), plus a snapshot of the state every 2 s (what was on screen, memory, quality).
 // The next start moves the story of a visit that ended without a goodbye (see Mem.init) to `logc` and offers it (News 'log'
-// card: show, copy, share); ☰ → System → 🧾 shows it at any time. Nothing here may throw or block: every write is
+// card: show, copy, share); ☰ → System → 🧾 shows it until it was copied or shared, or a newer build ended a visit well. Nothing here may throw or block: every write is
 // capped, repeated lines fold into one with a count, storage is written at most every 2 s (at once for an error).
 const Log = {
-  N: 160, t0: Date.now(), lines: [], ctx: '', dev: '', gl: false, dirty: false, end: '', crash: null, fresh: false,
+  N: 160, t0: Date.now(), lines: [], ctx: '', dev: '', gl: false, dirty: false, end: '', crash: null, fresh: false, told: false,
   add(k, s) {
     if (IN_WORKER) return;
     s = String(s == null ? '' : s).slice(0, k === 'err' ? 1500 : 400);
@@ -124,6 +124,10 @@ const Log = {
     // the last visit ended without a goodbye (killed, crashed) or by a lost graphics context: its story is the crash log
     if (prev && prev.lines && (Mem.gone || prev.end === 'lost')) { prev.why = prev.end === 'lost' ? 'gl' : 'gone'; prev.at = Date.now(); store.set('logc', prev); this.fresh = true; }
     this.crash = store.get('logc', null);
+    // The story of a crash is told until it was handed over (copied or shared: sent) or a newer build ended a visit well. A crash that
+    // was reported, or that a later build no longer has, is not told again with every report (the freeze of build 481 headed the
+    // reports of 484 and 485)
+    if (this.crash && !this.fresh && prev && prev.n > this.crash.n && prev.end === 'bye') { this.crash = null; store.del('logc'); }
     this.dev = this.device(); this.ctx = this.snap(); this.save();
     const C = console;
     for (const k of ['error', 'warn', 'log', 'info']) { const f = C[k]; if (typeof f === 'function') C[k] = function () { try { Log.add(k === 'error' ? 'cerr' : k, [...arguments].map(v => Log.str(v)).join(' ')); } catch (e) {} return f.apply(this, arguments); }; }
@@ -145,7 +149,9 @@ const Log = {
     return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?'), '']
       .concat((r.lines || []).map(l => `+${(l[0] / 1000).toFixed(1)}s [${l[1]}]${l[3] > 1 ? ' ×' + l[3] : ''} ${l[2]}`)).join('\n');
   },
-  all() { return (this.crash ? '=== CRASH ===\n' + this.text(this.crash) + '\n\n' : '') + '=== NOW ===\n' + this.text((this.ctx = this.snap(), this.rec())); },
+  // handed over: no later report tells it again; the card that shows it keeps it until this visit ends
+  sent() { if (this.crash && !this.told) { this.told = true; store.del('logc'); } },
+  all() { return (this.crash && !this.told ? '=== CRASH ===\n' + this.text(this.crash) + '\n\n' : '') + '=== NOW ===\n' + this.text((this.ctx = this.snap(), this.rec())); },
 };
 
 let toastT = 0;

@@ -2,8 +2,9 @@
 // 1. errors, rejected promises and console output land in the log with their stacks, and the log is in localStorage at once;
 // 2. the updates card (a tap on the version) has the 🧾 Log button, the card shows the current visit;
 // 3. a page that crashes (the renderer is killed, as a phone kills a page that took too much memory) leaves its log behind:
-//    the next start opens the "The game crashed" card with that log, Copy puts it on the clipboard, Share hands over a .txt file;
-// 4. a normal reload shows no card (the crash log stays for ☰ → 🧾);
+//    the next start opens the "The game crashed" card with that log (Copy puts it on the clipboard, Share hands over a .txt file: 4b);
+// 4. a normal reload shows no card (the crash log stays for ☰ → 🧾); 4b. once it was copied or shared it is not told again (no report,
+//    no storage, no 💥 row); 4c. a crash of an older build nobody took leaves once a newer build ended a visit well;
 // 5. a lost graphics context is written at once and the reload it causes opens the card with the reason.
 // SHOTS=dir also writes pictures.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -68,19 +69,45 @@ try {
   assert.ok(c.log.includes('boom-test') && c.log.includes('ended without a goodbye') && !c.log.includes('=== NOW ==='), 'the card shows the log of the crashed visit');
   assert.equal(await page.evaluate(() => G.Log.crash.why), 'gone');
   await shot(page, 'crash-card');
+  await page.click('#news [data-act="later"]');
+  pass('after a crash the next start opens the card with the log of that visit');
+
+  // ----- 4. a normal reload: the crash was not handed over yet, it is kept -----
+  await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(4000);
+  assert.equal(await card(page), null, 'no crash card after a normal reload');
+  assert.equal(await page.evaluate(() => G.Log.crash && G.Log.crash.why), 'gone', 'the crash log is kept for ☰ → 🧾');
+  assert.ok((await page.evaluate(() => G.Log.all())).startsWith('=== CRASH ==='), 'the log tells the crash that nobody took yet');
+  pass('a normal reload shows no card and keeps the crash log');
+
+  // ----- 4b. handed over (Copy, Share): told once, never again -----
+  // Anton, build 485: the freeze of build 481 still headed every report of the builds after it, where nothing of it was left
+  await page.evaluate(() => G.News.log(true)); await until(page, `G.News.mode === 'log'`, 'the crash card');
   await page.click('#news [data-act="lcopy"]'); await sleep(400);
   assert.ok((await page.evaluate(() => navigator.clipboard.readText())).includes('boom-test'), 'Copy puts the log on the clipboard');
   await page.evaluate(() => { navigator.share = d => { window.__sh = d; return Promise.resolve(); }; navigator.canShare = () => true; G.News.render(); });
   await page.click('#news [data-act="lshare"]'); await sleep(300);
   const sh = await page.evaluate(async () => { const f = window.__sh && window.__sh.files && window.__sh.files[0]; return f ? { name: f.name, text: await f.text() } : null; });
-  assert.ok(sh && /^homy-v\d+-\d{12}\.txt$/.test(sh.name) && sh.text.includes('boom-test'), 'Share hands over a .txt file: ' + (sh && sh.name));
-  pass('after a crash the next start opens the card; Copy and Share hand the log over');
+  assert.ok(sh && /^homy-v\d+-\d{12}\.txt$/.test(sh.name) && sh.text.includes('boom-test'), 'Share hands over a .txt file (the card keeps the crash it shows): ' + (sh && sh.name));
+  await page.click('#news [data-act="later"]');
+  let told = await page.evaluate(() => ({ all: G.Log.all(), rep: G.Guard.report(), st: localStorage.getItem('hsh.logc'), row: G.Walk.crashAt() }));
+  assert.ok(told.all.startsWith('=== NOW ===') && !told.all.includes('=== CRASH ==='), 'after Copy the log of this visit no longer tells the crash');
+  assert.ok(!told.rep.includes('the last visit that broke off'), 'nor does an error report'); assert.equal(told.st, null, 'it left the storage'); assert.equal(told.row, '✅', 'the 💥 row of ☰ is clear');
+  await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(1500);
+  assert.equal(await page.evaluate(() => G.Log.crash), null, 'the next visit knows no crash');
+  pass('a crash that was copied or shared is not told again');
 
-  // ----- 4. a normal reload -----
-  await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(4000);
-  assert.equal(await card(page), null, 'no crash card after a normal reload');
-  assert.equal(await page.evaluate(() => G.Log.crash && G.Log.crash.why), 'gone', 'the crash log is kept for ☰ → 🧾');
-  pass('a normal reload shows no card and keeps the crash log');
+  // ----- 4c. a crash of an older build nobody took: gone once a newer build ended a visit well -----
+  const old = await page.evaluate(() => { const r = G.Log.rec(); return JSON.stringify({ ...r, n: r.n - 4, why: 'freeze', at: Date.now() - 6e5, lines: [[100, 'err', 'old-build-crash']] }); });
+  await page.evaluate(v => localStorage.setItem('hsh.logc', v), old);
+  // (this visit is one of the newer build, and it ends well with the reload)
+  await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(1500);
+  told = await page.evaluate(() => ({ c: G.Log.crash, all: G.Log.all(), st: localStorage.getItem('hsh.logc') }));
+  assert.ok(told.c === null && told.st === null && !told.all.includes('old-build-crash'), 'after the newer build ended a visit well the old crash is gone');
+  await page.evaluate(v => localStorage.setItem('hsh.logc', v), JSON.stringify({ ...JSON.parse(old), n: JSON.parse(old).n + 4 }));
+  await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(1500); await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(1500);
+  assert.equal(await page.evaluate(() => G.Log.crash && G.Log.crash.why), 'freeze', 'a crash of this very build stays through good visits until somebody takes it');
+  await page.evaluate(() => { G.Log.sent(); });
+  pass('a crash of an older build leaves once a newer build ended a visit well; one of this build stays until taken');
 
   // ----- 5. a lost graphics context -----
   const nav = page.waitForNavigation({ timeout: 60000 });

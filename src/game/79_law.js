@@ -214,7 +214,7 @@ const Law = {
     const seed = (this.R() * 4294967296) >>> 0, R = RNG(seed), c = Town.build(id, x, z, yaw, { R, seed, solo: true, col: '#f4f6f8' }); if (!c) return null;
     const bt = id === 'boat_police', sl = c.inst.slots.map(s => s.slice());
     if (bt) { c.inst.slots[6][0] = '#3a0a0a'; instColors(c.inst); sl[5][0] = '#101a3a'; } else { sl[11][0] = '#101a3a'; sl[12][0] = '#ff2a2a'; }
-    c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl);
+    Town.looks(c, sl);
     Object.assign(c, { mode: 'cop', ghost: !!bt, v: 0, edge: false, dir: 1, empty: false, boat: bt ? 1 : 0 });
     for (let k = 0; k < 2; k++) { const o = Town.sit(c, k, 'a', 1, k ? 0 : 4, null, R); if (!o) continue; o.inst.slots[2][0] = LAW_UNI[0]; o.inst.slots[3][0] = LAW_UNI[1]; instColors(o.inst); o.cop = c; o.blk = 0; o.ph = R() * 9; }
     return c;
