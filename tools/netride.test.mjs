@@ -23,7 +23,7 @@ const fail = m => { bad++; if (bad <= 20) console.log('✗ ' + m); };
   let s = 12345; const rnd = n => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) % n; };
   // what Net.tick does for the vehicles (81_net.js): the units of the last pose and the count of them
   const tick = pl => { const U = pl.vd ? N.units(pl) : null; pl.vn = U && U.length === (pl.vd ? pl.vd.length : 0) ? U.length : 0; };
-  const readers = [['Lamps.tick', () => G.Lamps.tick(1 / 60)], ['Net.bodies', () => N.bodies()]];
+  const readers = [['Lamps.tick', () => G.Lamps.tick(1 / 60)], ['Net.bodies', () => N.bodies()], ['Horn.net', () => { for (const id of N.players.keys()) G.Horn.net(id, false, 0); }]];   // (Horn.net: the host's 'hn' message, Anton's v392 log)
   let steps = 0, reads = 0;
   for (let run = 0; run < 40; run++) {
     N.players.clear();
