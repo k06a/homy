@@ -135,7 +135,7 @@ node /tmp/b/bench.js; jsc /tmp/b/bench.js             # V8 and JavaScriptCore; b
 MINIFY=0 … then node tools/wasm/profile.mjs <html>    # CPU profile; CORE=1 for the Rust mesher; node tools/wasm/top.mjs <file>
 ```
 
-## 8. Meshing and voxel physics: what is left to port (build 392, 2026-12-02)
+## 8. Meshing and voxel physics: what is left to port (build 396, 2026-12-02)
 
 Anton's rule for every performance port: measure it, merge only a win of tens of percent, bring everything else as numbers.
 Tools: `tools/wasm/town.prof.mjs` (CPU of the walk's frames without drawing: a town at rest `town`, 40 cars `traffic`, a taxi ride
@@ -159,7 +159,7 @@ What the profiles show instead (for other threads): on a taxi ride the main thre
 than on voxel physics; with 40 cars `World.buildFurn` re-uploads furniture batches every frame (`bufferData` 0.47 ms a frame);
 a car's DSL drawing (`bakeItem`, about 4 ms) is now the larger half of a car's first appearance.
 
-## 9. The world generator: what WASM would give, and what gave more (build 395, 2026-12-02)
+## 9. The world generator: what WASM would give, and what gave more (build 396, 2026-12-02)
 
 Question: move the generator (`Terr.nat` and the planners of roads, towns, railways and airports, `Land.gen`, `Land.lodData`) to Rust WASM
 in the workers, with the same output. Measured in node 22 (V8 as in a worker) on a 4-core Xeon, `node tools/genbench.mjs`.
