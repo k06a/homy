@@ -708,10 +708,11 @@ const Net = {
     }
     u.occ = []; u.sto = [];
   },
-  // only the seats or the people aboard changed: the same units, new people in them. Other units: none until the next poses make them (vn 0
-  // with vu, so that nobody reads units that are gone: 79_lamps.js did, on a guest whose host got into a taxi)
-  rideIn(pl, u) {
+  rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them
     const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? [e[0], e[1], e[2], e[5] || 0] : e));   // (other dents: the units are made anew)
+    // pl.vn (how many of pl.vu are posed, set in tick) belongs to pl.vu: dropping the units drops the count with them, or every reader
+    // that trusts `pl.vn ? pl.vu[i]` (lamps, radio, bodies, drive) throws until the next tick, and a tick that never comes (Bg.step
+    // stopped by that very throw, build 392) turns it into a freeze
     if (key(d) !== key(pl.vd)) { pl.vu = null; pl.vn = 0; } else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
     pl.vd = d; if (pl.vu && d) pl.vu.forEach((v, i) => { v.tilt = d[i] && +d[i][6] || 0; });
   },
