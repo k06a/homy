@@ -140,27 +140,35 @@ const Boat = {
     if (this.pend) { this.pend = 0; Drive.enter({ u, n: 0 }); }   // the player was at the oars in the last session
   },
   // one step (from Drive.step): rowing while the player sits at the oars, otherwise the boat drifts to a stop
-  // c.v is the speed through the water; a river adds its current (cur) to the way over the ground while somebody sits in the boat
-  // (a boat nobody sits in is moored or pulled up where it was left). R: the pull of the oars or the paddle, the drag of the water,
-  // how fast it turns, how fast it backs (veh.row; the rowing boat: BOAT_ROW)
   step(c, dt, p) {
-    const you = c.mode === 'you', st = you ? Drive.in[0] : 0, thr = you ? Drive.in[1] : 0, R = c.veh.row || BOAT_ROW; if (!you) c.mode = 'park';
+    const you = c.mode === 'you'; if (!you) c.mode = 'park';
+    this.phys(c, you ? Drive.in[1] : 0, you ? Drive.in[0] : 0, dt, you || c.crew.length);
+    if (you && Math.abs(Drive.in[0]) > .2) c.gait = Math.max(c.gait, .6);   // the oars work in a turn on the spot too
+  },
+  // the one physics of a small boat, whoever is at the oars or the helm (the player, a police helmsman: 79_law.js): thr the pull (−1 … 1),
+  // st the helm (−1 … 1, + to the left). c.v is the speed through the water; a river adds its current (cur) to the way over the ground while
+  // somebody sits in the boat (a boat nobody sits in is moored or pulled up where it was left). R: the pull of the oars, the paddle or the
+  // engine, the drag of the water, how fast it turns, how fast it backs (veh.row; the rowing boat: BOAT_ROW). It never goes onto land or
+  // through another vessel (Boat.free). Returns false when it could not move as it wanted
+  phys(c, thr, st, dt, crew) {
+    const R = c.veh.row || BOAT_ROW; let ok = true;
     c.v = clamp(c.v + (thr * R[0] - c.v * R[1]) * dt, -R[3], c.vmax); if (!thr && Math.abs(c.v) < .15) c.v = 0;
-    const F = you || c.crew.length ? this.cur(c.x, c.z) : BOAT_STILL, fx = F[0] * dt, fz = F[1] * dt;
+    const F = crew ? this.cur(c.x, c.z) : BOAT_STILL, fx = F[0] * dt, fz = F[1] * dt;
     const ny = c.yaw - st * R[2] * (c.v < -.3 ? -1 : 1) * dt, d = c.v * dt, nx = c.x + Math.sin(ny) * d + fx, nz = c.z + Math.cos(ny) * d + fz;
     let wl = (d || fx || fz || ny !== c.yaw) ? this.free(c, nx, nz, ny) : this.wet(c.x, c.z);
     if (wl) { c.x = nx; c.z = nz; c.yaw = ny; }
     else if ((d || fx || fz) && (wl = this.free(c, c.x + Math.sin(c.yaw) * d + fx, c.z + Math.cos(c.yaw) * d + fz, c.yaw))) { c.x += Math.sin(c.yaw) * d + fx; c.z += Math.cos(c.yaw) * d + fz; }
     else if (d && (wl = this.free(c, c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d, c.yaw))) { c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; }   // the current pushes it onto the bank: it stays there, the paddle still moves it
-    else { c.v *= -.2; wl = this.wet(c.x, c.z); }
+    else { c.v *= -.2; wl = this.wet(c.x, c.z); ok = false; }
     c.drift = Math.hypot(F[0], F[1]);
     if (wl) {   // the floor planks lie just above the water; on a swell the hull rises with it and pitches along the slope under bow and stern
       const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = c.len * .4, hb = Sea.h(c.x + s * L, c.z + k * L), hs = Sea.h(c.x - s * L, c.z - k * L), e = dt ? Math.min(1, dt * 8) : 1;
       let top = Sea.lift(c.x, c.z); for (const [a, b] of [[L, 0], [-L, 0], [L * .5, 2], [L * .5, -2], [-L * .5, 2], [-L * .5, -2]]) top = Math.max(top, Sea.lift(c.x + s * a + k * b, c.z + k * a - s * b));   // no column of water stands higher than the floor planks
-      c.y += (wl - .45 + top - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(hs - hb, L * 2), -.4, .4) - (c.tilt || 0)) * e;
+      c.y += (wl - .45 + top - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(hs - hb, L * 2), -.4, .4) - (c.tilt || 0) - (R[4] || 0) * Math.max(0, c.v) / c.vmax) * e;   // (a motor boat lifts its bow at speed: R[4])
     }
     c.dist += d; c.jy = .04 * Math.sin(Render.time * 1.7 + 1);
-    Town.place(c, dt); if (you && Math.abs(st) > .2) c.gait = Math.max(c.gait, .6);   // the oars work in a turn on the spot too
+    Town.place(c, dt);
+    return ok;
   },
 };
 Ent.reg('boat', { v: 1, q: { x: 8, z: 8, yaw: 40 },

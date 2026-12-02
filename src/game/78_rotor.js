@@ -1,0 +1,100 @@
+// ---------- a helicopter in the air: one physics for every rotorcraft, and a pilot that only works its controls ----------
+// Anton: police, taxis and builders obey the same rules as everybody; their tasks are what makes them special, never a way round the rules.
+// So a helicopter is not put where it should be: it flies. Rotor.step is the machine: the main rotor pulls along the mast with the
+// collective (col, 0 … 1 of its full pull ROTOR.T × g), the cyclic tilts the disc (cp nose down / up, cr to the right / left, −1 … 1 of
+// ROTOR.A), the pedals turn it about the mast (cy, −1 … 1 of ROTOR.W rad/s). The body follows the disc with a lag, gravity pulls, the air
+// holds it back (more across the way it flies than along it, and much more up and down), and it never goes through blocks: its skids, its
+// nose, its tail and the tips of its rotor stop at whatever stands there (a wall, a roof, a tree), and it sits down on the ground or a roof.
+// Rotor.aim is the pilot: from where it should be (and how fast it may go there) it works out the controls, nothing more. Its numbers
+// (how hard it may lean, how fast it climbs) are the machine's, so whatever it does a player at the same controls could do too.
+// H: x, y (the skids), z, yaw; vx, vy, vz (cells/s); tilt (nose down, rad), bank (Town.mat: + lifts the right side, so the right turn is
+// a negative bank); in: { col, cp, cr, cy } the controls; gnd: sits on something. Units: cells (20 cm) and seconds.
+const ROTOR = {
+  g: 49, T: 1.6, A: .55, W: 1.3, lag: 4, wlag: 3,   // gravity (9.8 m/s²), full pull (× g), the most the disc tilts, the fastest turn, how fast the body follows
+  dF: .02, dQ: 2.6e-4, dS: .12, dY: .3,           // the air: along the way (linear and with the square of the speed), across it, up and down
+  // the body, in cells from the mast: ahead (f), to the right (r), up (h): skids, nose, tail, and the tips of the rotor
+  pts: [[14, 0, 2], [8, 4.7, .1], [8, -4.7, .1], [-4, 4.7, .1], [-4, -4.7, .1], [-20, 0, 8], [0, 0, 6], [16, 0, 13], [-16, 0, 13], [0, 16, 13], [0, -16, 13]],
+};
+const Rotor = {
+  // a new rotorcraft state on H (hovering where it is)
+  init(H) { H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
+  // the ground the skids cannot go below where nothing is loaded yet (the terrain, the water)
+  floor(x, z) { const T = Walk.w.T, q = T.q; T.q = 0; const h = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; return h; },
+  // is any point of the body at (x, y, z) heading yaw in a block
+  hits(x, y, z, yaw) {
+    const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw);
+    for (const [f, r, h] of ROTOR.pts) { const px = x + s * f + c * r, pz = z + c * f - s * r; if (w.solid(Math.floor(px), Math.floor(y + h), Math.floor(pz))) return true; }
+    return false;
+  },
+  // one step of the machine (dt in seconds; long frames in short steps)
+  step(H, dt) {
+    if (!H.in) this.init(H);
+    for (let n = Math.ceil(dt / (1 / 30)), h = dt / Math.max(1, n); n > 0; n--) this.sub(H, h);
+  },
+  sub(H, dt) {
+    const R = ROTOR, I = H.in, k = Math.min(1, dt * R.lag);
+    // the body follows the disc: the cyclic sets the tilt and the bank it leans to, the pedals the rate of turn
+    H.tilt += (clamp(I.cp, -1, 1) * R.A - H.tilt) * k; H.bank += (-clamp(I.cr, -1, 1) * R.A - H.bank) * k;
+    H.wy += (clamp(I.cy, -1, 1) * R.W - H.wy) * Math.min(1, dt * R.wlag); H.yaw = _wrap(H.yaw + H.wy * dt);
+    // the pull of the rotor along the mast, tilted with the body: ahead by the tilt, to the right by minus the bank
+    const T = clamp(I.col, 0, 1) * R.T * R.g, st = Math.sin(H.tilt), sb = Math.sin(-H.bank), up = Math.cos(H.tilt) * Math.cos(H.bank);
+    const s = Math.sin(H.yaw), c = Math.cos(H.yaw), af = T * st, ar = T * sb;
+    let ax = s * af + c * ar, az = c * af - s * ar, ay = T * up - R.g;
+    // the air: along the way it flies (the nose), across it and up and down
+    const vf = H.vx * s + H.vz * c, vr = H.vx * c - H.vz * s, df = (R.dF + R.dQ * Math.abs(vf)) * vf, dr = (R.dS + R.dQ * Math.abs(vr)) * vr;
+    ax -= s * df + c * dr; az -= c * df - s * dr; ay -= R.dY * H.vy;
+    H.vx += ax * dt; H.vy += ay * dt; H.vz += az * dt;
+    // where it would be; whatever is in the way stops that part of the move (it slides along a wall, sits down on a roof)
+    let nx = H.x + H.vx * dt, ny = H.y + H.vy * dt, nz = H.z + H.vz * dt;
+    if (this.hits(nx, ny, nz, H.yaw)) {
+      if (!this.hits(nx, H.y, nz, H.yaw)) { if (H.vy < 0) H.gnd = 1; H.vy = 0; ny = H.y; }
+      else if (!this.hits(H.x, ny, H.z, H.yaw)) { H.vx *= -.1; H.vz *= -.1; nx = H.x; nz = H.z; }
+      else { H.vx = H.vy = H.vz = 0; nx = H.x; ny = H.y; nz = H.z; }
+    } else if (H.vy > .5 || !this.hits(nx, ny - .3, nz, H.yaw)) H.gnd = 0;
+    const fl = this.floor(nx, nz); if (ny <= fl) { ny = fl; if (H.vy < 0) H.vy = 0; H.gnd = 1; }
+    if (H.gnd) { const f = Math.max(0, 1 - dt * 6); H.vx *= f; H.vz *= f; H.wy *= f; }   // the skids hold it where it sits
+    H.x = nx; H.y = ny; H.z = nz; H.v = Math.hypot(H.vx, H.vz);
+  },
+  // what the pilot sees ahead on the way to the point (as far as it takes to stop, at least 30 cells): a block anywhere from the skids
+  // to the rotor. Returns [the height to fly at to clear it, how far it is] or null
+  see(H, dx, dz, d) {
+    const w = Walk.w, vx = H.v > 4 ? H.vx / H.v : d > .01 ? dx / d : 0, vz = H.v > 4 ? H.vz / H.v : d > .01 ? dz / d : 0, far = Math.min(Math.max(30, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 20), d + 20);
+    if (!vx && !vz) return null;
+    for (let k = 10; k <= far; k += 8) {
+      const X = Math.floor(H.x + vx * k), Z = Math.floor(H.z + vz * k); let y = -1;
+      for (let h = -2; h <= 16; h += 3) if (w.solid(X, Math.floor(H.y + h), Z)) { y = Math.floor(H.y + h); break; }
+      if (y < 0) continue;
+      let n = 0; while (n < 240 && w.solid(X, y, Z)) { y++; n++; }   // up to the top of it
+      return [y + 4, k];
+    }
+    return null;
+  },
+  // ---- the pilot: the controls that take it to (tx, ty, tz) at up to V cells/s over the ground ----
+  // It flies at the point, faster the further it is but never faster than it can still stop there (leaning back as hard as the machine
+  // lets it), keeps up with a point that moves (the speed of the point is added), climbs or sinks to ty at up to o.vy cells/s (o.dn
+  // down), and turns its nose the way it flies once it goes faster than a walk (o.yaw: a heading of its own). Returns the distance.
+  aim(H, tx, ty, tz, V, dt, o) {
+    if (!H.in) this.init(H);
+    const R = ROTOR, I = H.in, aMax = R.g * Math.tan(R.A) * .85;
+    // the speed of the point it follows (smoothed): to keep up with something that moves
+    let tvx = 0, tvz = 0; if (H.ptx != null && dt > 0) { const k = Math.min(1, dt * 3); H.tvx += ((tx - H.ptx) / dt - H.tvx) * k; H.tvz += ((tz - H.ptz) / dt - H.tvz) * k; tvx = H.tvx; tvz = H.tvz; } else { H.tvx = H.tvz = 0; }
+    H.ptx = tx; H.ptz = tz;
+    const dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), see = this.see(H, dx, dz, d);   // a tower, a hill, a tree in the way: over it
+    if (see) { ty = Math.max(ty, see[0]); }
+    const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aMax * .6 * d), d * 1.2, see && see[0] > H.y + 4 ? Math.max(4, Math.sqrt(2 * aMax * .6 * Math.max(0, see[1] - 22))) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
+    let wx = ux + tvx, wz = uz + tvz; const wv = Math.hypot(wx, wz), cap = Math.max(V, Math.hypot(tvx, tvz) + 12); if (wv > cap) { wx *= cap / wv; wz *= cap / wv; }
+    // the lean that gets that speed in about two thirds of a second, as far as the disc tilts
+    let axw = (wx - H.vx) * 1.5, azw = (wz - H.vz) * 1.5; const am = Math.hypot(axw, azw); if (am > aMax) { axw *= aMax / am; azw *= aMax / am; }
+    // the air holds it back at speed: lean that much more to keep the speed (as the pilot feels it)
+    const s = Math.sin(H.yaw), c = Math.cos(H.yaw), vf = H.vx * s + H.vz * c, vr = H.vx * c - H.vz * s;
+    const af = axw * s + azw * c + (R.dF + R.dQ * Math.abs(vf)) * vf, ar = axw * c - azw * s + (R.dS + R.dQ * Math.abs(vr)) * vr;
+    I.cp = clamp(Math.atan2(af, R.g) / R.A, -1, 1); I.cr = clamp(Math.atan2(ar, R.g) / R.A, -1, 1);
+    // up and down: the collective that holds the height plus what it takes to climb or sink at the speed wanted
+    const up = o && o.vy || 30, dn = o && o.dn || up, vy = clamp((ty - H.y) * 1.1, -dn, up), ay = clamp((vy - H.vy) * 2.5, -R.g * .8, R.g * (R.T - 1));
+    I.col = clamp((R.g + ay + R.dY * H.vy) / (R.T * R.g * Math.max(.5, Math.cos(H.tilt) * Math.cos(H.bank))), 0, 1);
+    // the nose: the way it flies (or wants to), or its own heading
+    const Y = o && o.yaw != null ? o.yaw : H.v > 10 ? Math.atan2(H.vx, H.vz) : null;
+    I.cy = Y == null ? clamp(-H.wy, -1, 1) * .5 : clamp(_wrap(Y - H.yaw) * 1.6 - H.wy * .4, -1, 1);
+    return Math.hypot(d, ty - H.y);
+  },
+};

@@ -104,14 +104,14 @@ try {
     await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; window.R4 = {}; window.reload = () => { const rows = JSON.parse(JSON.stringify(K.save(w))); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); K.load(rows, K.v, w); return rows[0] && rows[0].s; }; return 1 })()`);
     const R = k => ev(`(() => { const W = G.Walk, L = G.Law; return { st: L.st, t: Math.round(L.t), ride: !!(W.ride && L.car && W.ride.car === L.car), k: L.car && L.car.lg && L.car.lg.k } })()`);
     // a ride is driven the whole way (no black moment): run it in short steps with real time between them, for the land to load on the way
-    const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what); await sleep(250); } };
+    const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what + ' ' + await ev(`(() => { const L = G.Law, c = L.car, p = G.Walk.p, l = c && c.lg; return JSON.stringify({ st: L.st, p: [p.x, p.z].map(Math.round), c: c && { x: Math.round(c.x), z: Math.round(c.z), v: +c.v.toFixed(1), phy: c.phy, k: l && l.k, s: l && l.l && Math.round(l.s), L: l && l.l && Math.round(l.l.L), done: l && l.done, bk: c.bk, stN: c.stN, blkT: c.blkT, hid: c.hid }, gate: L.gate().map(Math.round) }) })()`)); await sleep(250); } };
     const st0 = await ev('G.Law.st'); assert.equal(st0, 2, 'handcuffed before the reload');
     await ev('reload()'); await until('!G.Law.pend', 'the restore of the arrest'); const r2 = await R();
     assert(r2.st === 3 && r2.ride && r2.k === 'go', 'handcuffed: after a reload on the back seat to the station ' + JSON.stringify(r2));
     await drive(4, 'to the cell'); await sleep(3000); await ev('run(3)'); const t0 = await ev('G.Law.t');
     assert.equal(await ev('G.Law.st'), 4, 'in the cell');
-    await ev('reload()'); await until('!G.Law.pend', 'the restore of the cell'); const r4 = await R(), inCell = await ev('(() => { const C = G.Law.cell(), p = G.Walk.p; return C ? Math.hypot(p.x - C.x, p.z - C.z) : -1 })()');
-    assert(r4.st === 4 && Math.abs(r4.t - t0) <= 3 && inCell >= 0 && inCell < 5, 'the cell after a reload, the same time left ' + JSON.stringify({ r4, t0, inCell }));
+    await ev('reload()'); await until('!G.Law.pend', 'the restore of the cell'); const r4 = await R(), inCell = await ev('(() => { const C = G.Law.cell(), p = G.Walk.p; return C ? Math.hypot(p.x - C.x, p.z - C.z) / C.r : -1 })()');   // (the share of the way from the middle of the cell to its bars)
+    assert(r4.st === 4 && Math.abs(r4.t - t0) <= 3 && inCell >= 0 && inCell < 1.05, 'the cell after a reload, the same time left ' + JSON.stringify({ r4, t0, inCell }));
     await ev('G.Law.t = .5; run(10, () => G.Law.st === 5)'); assert.equal(await ev('G.Law.st'), 5, 'out of the cell into the car');
     await ev('reload()'); await until('!G.Law.pend', 'the restore of the ride home'); const r5 = await R();
     assert(r5.st === 5 && r5.ride && r5.k === 'home', 'the ride home after a reload ' + JSON.stringify(r5));
