@@ -42,6 +42,7 @@ try {
     window.frames = n => { let max = 0, at = -1; for (let i = 0; i < n; i++) { if (window.PT) for (const k in PT) PT[k] = 0; W.update(1 / 30); if (BT > max) { max = BT; at = i; } if (window.PT && BT > (window.PB || 0)) { window.PB = BT; window.PMAX = Object.assign({ BT, i }, PT); } } return [max, at]; };
     // every block in the box round the blast (and twice its reach), as one hash
     window.sum = (x, y, z, r) => { let h = 0; for (let Y = Math.max(1, y - r); Y <= y + r; Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) h = (Math.imul(h, 31) + w.get(X, Y, Z) * (X * 7 + Y * 131 + Z * 3) | 0) | 0; return h; };
+    { const g = w.gen; window.GEN = [0, 0]; w.gen = function () { const t = performance.now(); try { return g.apply(this, arguments); } finally { GEN[0]++; GEN[1] += performance.now() - t; } }; }
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 300, y: 160, z: 8, vy: 0 }); return 1; })()`);
   for (let k = 0; k < 10; k++) { await ev('frames(20)'); await sleep(300); }
   const X = 8, Z = 8, y = await ev(`gy(${X}, ${Z})`);
@@ -52,7 +53,7 @@ try {
     const h0 = await ev(`sum(${X}, ${y}, ${Z}, ${r})`);
     assert.equal(await ev(`put(${X}, ${y}, ${Z}, ${n})`), 1, 'a charge is set');
     let max = 0, frames = 0, done = -1;
-    for (let s = 0; s < 40 && done < 0; s++) { const [m] = await ev('frames(15)'); frames += 15; if (s > 18) max = Math.max(max, m); if (s > 20 && await ev('!(G.Boom.jobs || []).length && !G.Boom.list.length')) done = frames; await sleep(20); }
+    for (let s = 0; s < 40 && done < 0; s++) { const [m] = await ev('frames(15)'); if (process.env.TRACE) console.log(s, m.toFixed(0), JSON.stringify(await ev(`(() => { const B = G.Boom, d = B.list[0], w = G.Walk.w, g = GEN.slice(); GEN[0] = GEN[1] = 0; return { pre: d && d.pre && d.pre.length, ph: B.jobs.length ? B.ph : '', cols: w.cols.size, held: w.held.size, gpend: w.gpend.size, gen: g[0], genMs: Math.round(g[1]) }; })()`))); frames += 15; if (s > 18) max = Math.max(max, m); if (s > 20 && await ev('!(G.Boom.jobs || []).length && !G.Boom.list.length')) done = frames; await sleep(20); }
     const rh = await ev('RH'); await ev('G.Crash.settle(); 1'); const h1 = await ev(`sum(${X}, ${y}, ${Z}, ${r})`);
     while (await ev('G.Hist.at') > at) await ev('G.Build.undoLast(); 1');
     await ev('frames(30); G.Crash.settle(); 1'); const h2 = await ev(`sum(${X}, ${y}, ${Z}, ${r})`);

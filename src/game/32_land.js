@@ -367,7 +367,7 @@ class Land {
       this.freeze(c); if (now() - t0 > COLD.ms) break;
     }
     if (Cold.bytes() > COLD.max) {
-      const old = [...this.cols.values()].filter(c => c.z && !c.mod && !c.mesh).sort((a, b) => a.t - b.t);
+      const old = [...this.cols.values()].filter(c => c.z && !c.mod && !c.mesh && !(this.held.size && this.held.has(ckey(c.cx >> 2, c.cz >> 2)))).sort((a, b) => a.t - b.t);
       for (const c of old) { if (Cold.bytes() < COLD.max * .8) break; this.cfree(c); if (c.occ) this.occs.set(c.key, c.occ); this.cols.delete(c.key); }
     }
   }
@@ -1679,15 +1679,14 @@ class Land {
   // over any part of the lot is made here. The lot is as deep as its garden (up to ~600 cells), not one slot of the street: a back garden
   // past SLOT made by a worker had no outbuildings, and their furniture stood in the open (Anton, 2026-12-02; tools/lotw.test.mjs)
   lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; }
-  // A column for work on the land out of the player's sight (a blast far out, its rubble): 1 when it is there. Else it is asked from a
-  // worker (2: on its way; 0: the workers have enough in hand, ask again) and its tile is held (not unloaded, see update) until
-  // release. Where no worker may make it (the lot, lava over it) it is made here when `here` is set (3; one costs up to 100 ms of a
-  // frame), else -1. here 2: made here in any case (the work has to end now). Never skip a column that is not there: what the work
-  // gives would depend on what this device happened to have loaded (docs/ARCHITECTURE.md, "no action freezes the game").
+  // A column for work on the land out of the player's sight (a blast far out, its rubble): 1 when it is there. Else its tile is held
+  // (not unloaded, see update and cool) until release, and it is asked from a worker (2: on its way; 0: the workers have enough in
+  // hand, ask again; -1: no worker may make it: the lot, lava over it) or, with `here`, made on this thread at once (3). Never skip
+  // a column that is not there: what the work gives would depend on what this device happened to have loaded.
   have(cx, cz, p, here) {
     const k = ckey(cx, cz); if (this.cols.has(k)) return 1; this.held.add(ckey(cx >> 2, cz >> 2));
-    if (here !== 2) { if (this.gpend.has(k)) return 2; if (this.genOk(cx, cz, k)) return LodPool.gen(this, cx, cz, p || 0) ? 2 : 0; }
-    if (!here) return -1; this.col(cx, cz); return 3;
+    if (here) { this.col(cx, cz); return 3; }
+    return this.gpend.has(k) ? 2 : !this.genOk(cx, cz, k) ? -1 : LodPool.gen(this, cx, cz, p || 0) ? 2 : 0;
   }
   release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } }
   genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz) && !(z0 < SLOT && z0 + 15 >= 0 && this.T.built(Math.floor(x0 / SLOT))) && !this.hot(cx, cz) && !this.gbad.has(k); }

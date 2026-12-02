@@ -96,7 +96,7 @@ try {
       const c = { y, ht: 1 }, f = G.Fauna.foot(c, x + .5, z + .5);
       const col = w.cols.get(G.ckey(x >> 4, z >> 4)), why = [G.Town.loaded(x + .5, z + .5), !!col && col.ready, col && col.todo, !!col && !!col.z, w.modC.has(G.ckey(x >> 4, z >> 4))];
       for (const [X, Y, Z, id] of keep) w.set(X, Y, Z, id);
-      return [y, g, a, b, f, c.pit, why]; })()`);
+      return [y, g, a, b, f, c.ldg, why]; })()`);
     assert(r[1] === r[0] - 8 && r[2] === r[1], 'the bottom of the pit is found: ' + r); assert.equal(r[3], r[0], 'and the way out climbs back: ' + r);
     assert(r[4] === r[1] && r[5] > 1, 'an animal goes down too and may scramble up ledges: ' + r);
     // the car of the crater: a small one (13 cells long: its wheels stand well within the mouth of a crater of power 6 eleven cells down,
