@@ -1003,6 +1003,9 @@ const Walk = {
     me.inst.legs = dk > .5 ? 3 : 0;
     const jump = sp > 1500 || Math.abs(vy) > 1500;   // carried somewhere else in one frame: not a movement
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
+    // playing from above the controls are those of the body (tank-like, BigMap.steer): the body is what the player steers, so it faces
+    // the player's own turn. ← → turn it where it stands, ↓ walks it backwards facing ahead (Anton: "стрелки вбок должны поворачивать игрока")
+    else if (BigMap.top()) me.yaw = _turn(me.yaw, p.yaw, dt * 11);
     else if (sp > 1.5 && !jump) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     // running: wider swings (a gait over 1.25 is the run, so the other players' screens can tell it, see Walk.cad), quicker steps and the
     // body leaning into the run
