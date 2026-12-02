@@ -476,7 +476,8 @@ const Town = {
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
     // the bays along the kerbs of the streets with a parking strip (worlds since GENV.gw 17): fuller at night, when people are home
-    if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
+    // (since build 443 most of them belong to the residents of a planned town, whose cars stand there by their own plans: only the rest is strangers')
+    if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { if (b.st && !b.st.vis && urb && P.own) return; const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
     // the shops of the home street
     if (Math.abs(p.z) < Sim.r(330)) for (let i = Math.floor((p.x - nr) / SLOT); i <= Math.floor((p.x + nr) / SLOT); i++) {
       const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < nr - 10;

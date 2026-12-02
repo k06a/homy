@@ -249,6 +249,23 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
 
+### Townsfolk
+
+- **Every home has its residents, and whatever moves in a town comes from their day plans.** Every storey people can live on holds flats
+  (`Folk.dwells`, `src/game/77_folk.js`: as many as fit at 60 m² a flat, at least one a storey; a tower over a podium and the flats over a
+  shop belong to the way in under them; over an office, a school or a hospital nobody lives), every flat is a household, offices and
+  workshops hire by their floors (`FLAT_DESK`), and the cars in the kerb bays are the residents' own (`Urban.kerbs`, `src/game/37_urban.js`):
+  they leave forwards with the traffic and come in from behind. Fix emptiness in these generators, never with random spawns: a stranger's
+  car or walker is only what the residents leave free (a share of the bays and stalls). Residents are never stored, so a change of the
+  census holds in every world at once. A body of a driver reaches as far as the body of the car (`Folk.far`, `FOLK_CAR_R`): no car is
+  ever seen driving with nobody at the wheel. Test: `tools/folk.test.mjs` (flats and households, tall buildings, offices, kerb drives,
+  cars on the move at the rush hour, driver radius); the days themselves: `tools/urban.test.mjs`; the numbers before and after:
+  `tools/folk.audit.mjs`.
+- **A body pushed out of blocks never crosses a gap or a wall.** When a block appears inside somebody, `Nav.out` (`src/game/71_nav.js`) moves
+  them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
+  climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
+  `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
+
 ## Performance
 
 - **Every system the frame runs is on a clock, found by its name, not by a list.** `Perf` (`src/game/98_perf.js`) puts a clock on every

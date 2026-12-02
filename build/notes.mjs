@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  443: {
+    ru: ['🏢 В каждом доме живут люди: на каждом жилом этаже квартиры, в каждой квартире своя семья. Башни над подиумами и квартиры над магазинами больше не пустуют, поэтому в городе теперь в 4–5 раз больше жителей (было около 150 на город, стало 700–800), и у каждого свой план дня',
+      '💼 Офисы и мастерские нанимают людей по площади своих этажей, поэтому утром весь город едет на работу, а вечером домой',
+      '🚗 Машины у бордюров теперь принадлежат жителям: они спят у дома, утром выезжают вперёд в поток, а вечером заезжают на место сзади вдоль бордюра. Машин у жителей в 4–5 раз больше, в час пик по городу едут десятки машин вместо 2–5',
+      '🧑‍✈️ Исправлено: машины жителей больше не ездят без водителя на расстоянии 46–67 м от игрока, водитель за рулём сразу, как машина тронулась'],
+    en: ['🏢 Every home has its residents: every storey people can live on holds flats, and every flat a family. Towers over podiums and flats over shops are no longer empty, so a town now has 4 to 5 times the people (some 150 a city before, 700 to 800 now), each with a day plan of their own',
+      '💼 Offices and workshops take on people by the floor they have, so in the morning the whole town drives to work and in the evening home',
+      '🚗 The cars along the kerbs now belong to the residents: they sleep by the house, pull out forwards into the traffic in the morning and come in from behind along the kerb in the evening. Residents own 4 to 5 times as many cars, and the rush hour has dozens of cars on the move instead of 2 to 5',
+      '🧑‍✈️ Fixed: residents\' cars no longer drive with nobody at the wheel 46 to 67 m from the player; the driver is in the seat the moment the car moves'],
+  },
   442: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
