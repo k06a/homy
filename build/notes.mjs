@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  353: {
+    ru: ['🦮 Собаку и кошку можно взять на поводок: подойди к своему питомцу, зелёная кнопка «На поводок» (E, в VR двойной щипок). Ещё раз — отпустить',
+      '🪢 Поводок настоящий: верёвка из вокселей провисает и натягивается, тянет в обе стороны. Собака может утащить тебя к белке, а ты тащишь упрямую кошку',
+      '🐕 На прогулке собака идёт рядом, нюхает, присаживается и рвётся к добыче; кошка иногда упирается. Зацепился поводок за стену — питомец сам обходит её',
+      '💾 Поводок переживает перезагрузку, виден другим игрокам по сети, работает от первого и третьего лица и в VR (поводок в руке)',
+      '🚶 Жители с собаками прокладывают маршруты с запасом от стен и заборов, а собаки идут за ними по следу на коротком поводке и останавливаются понюхать'],
+    en: ['🦮 Put your dog or cat on a leash: walk up to your pet and press the green "Leash" button (E, a double pinch in VR). Press again to let go',
+      '🪢 A real leash: a rope of voxels that sags and goes taut and pulls both ways. Your dog can drag you to a squirrel, and you drag a stubborn cat',
+      '🐕 On the walk the dog keeps by your side, sniffs, sits and strains at prey; a cat sometimes digs in. If the leash snags on a wall, the pet walks round it by itself',
+      '💾 The leash survives a reload, other players see it over the network, and it works in first and third person and in VR (the leash in your hand)',
+      '🚶 Townsfolk with dogs plan routes that keep clear of walls and fences, and their dogs follow in their footsteps on a short leash and stop to sniff'],
+  },
   352: {
     ru: ['🛣️ Домашняя улица стала шире: две полосы примерно по 4 м вместо 2,7 м, машина (2,1 м) идёт по своей полосе с запасом. Проезжая часть 8,2 м вместо 5,4 м, дальний тротуар отодвинулся вместе с ней',
       '🚕 Такси, автобусы, велосипедисты и прохожие держатся новых полос и тротуаров; разметка, мосты, паром и светофор на перекрёстке с дорогой в город сдвинуты под новую ширину',

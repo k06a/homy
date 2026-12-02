@@ -330,7 +330,6 @@
 "Night": "ਰਾਤ",
 "Realistic light": "ਯਥਾਰਥਵਾਦੀ ਰੋਸ਼ਨੀ",
 "Little planet": "ਨਿੱਕਾ ਗ੍ਰਹਿ",
-"Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ",
 "🪽 Flying: 🔼 🔽": "🪽 ਉਡਾਣ: 🔼 🔽",
 "🚶 Walking": "🚶 ਪੈਦਲ",
 "🎥 Third person will turn on after leaving VR": "🎥 ਤੀਜੇ ਪੁਰਖ ਵਾਲਾ ਦ੍ਰਿਸ਼ VR ਤੋਂ ਨਿਕਲਣ ਮਗਰੋਂ ਚਾਲੂ ਹੋਵੇਗਾ",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 ਹਵਾਲਾਤ: {0}",
 "🚓 On the way home": "🚓 ਘਰ ਦੇ ਰਾਹ",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ ਪੈਰੋਲ {0}: ਖੁੱਲ੍ਹ ਕੇ ਘੁੰਮੋ, ਪੁੱਟਣਾ, ਬਣਾਉਣਾ, ਉਡਾਉਣਾ, ਰੰਗਣਾ ਜਾਂ ਰੱਖਣਾ ਮਨ੍ਹਾ",
+"🦮 Leash": "🦮 ਪਟਾ",
+"🐾 Let go": "🐾 ਛੱਡੋ",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} ਪਟੇ 'ਤੇ ਹੈ। ਚਲੋ ਸੈਰ ਕਰੀਏ!",
+"{0} will wait for you here": "{0} ਇੱਥੇ ਤੁਹਾਡੀ ਉਡੀਕ ਕਰੇਗਾ",
+"😮 The leash slipped out of your hand": "😮 ਪਟਾ ਹੱਥੋਂ ਤਿਲਕ ਗਿਆ",
+"🐾 {0} is off the leash": "🐾 {0} ਪਟੇ ਤੋਂ ਆਜ਼ਾਦ ਹੈ",
+"{0} pulls at the leash: {1} over there!": "{0} ਪਟਾ ਖਿੱਚ ਰਿਹਾ ਹੈ: ਉੱਥੇ {1}!",
+"{0} digs in: not one step further!": "{0} ਅੜ ਗਿਆ: ਇੱਕ ਕਦਮ ਵੀ ਅੱਗੇ ਨਹੀਂ!",
 "✔️ Done": "✔️ ਹੋ ਗਿਆ",
 "survival": "ਬਚਾਅ",
 "strength": "ਤਾਕਤ",
@@ -2654,5 +2661,6 @@
 "Knitting": "ਬੁਣਾਈ",
 "Walking stick": "ਸੋਟੀ",
 "Chess board": "ਸ਼ਤਰੰਜ ਦਾ ਫੱਟਾ",
-"Litter bag": "ਕੂੜੇ ਦਾ ਥੈਲਾ"
+"Litter bag": "ਕੂੜੇ ਦਾ ਥੈਲਾ",
+"Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ"
 }

@@ -330,7 +330,6 @@
 "Night": "Đêm",
 "Realistic light": "Ánh sáng chân thực",
 "Little planet": "Hành tinh nhỏ",
-"Ray-traced horizon": "Chân trời dò tia",
 "🪽 Flying: 🔼 🔽": "🪽 Bay: 🔼 🔽",
 "🚶 Walking": "🚶 Đi bộ",
 "🎥 Third person will turn on after leaving VR": "🎥 Góc nhìn thứ ba sẽ bật sau khi thoát VR",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 Phòng giam: {0}",
 "🚓 On the way home": "🚓 Đang về nhà",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ Tạm tha {0}: được tự do đi lại, không đào, xây, cho nổ, sơn hay đặt đồ",
+"🦮 Leash": "🦮 Dây dắt",
+"🐾 Let go": "🐾 Thả ra",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} đã đeo dây dắt. Đi dạo thôi!",
+"{0} will wait for you here": "{0} sẽ đợi bạn ở đây",
+"😮 The leash slipped out of your hand": "😮 Dây dắt tuột khỏi tay",
+"🐾 {0} is off the leash": "🐾 {0} đã được tháo dây",
+"{0} pulls at the leash: {1} over there!": "{0} kéo dây: đằng kia có {1}!",
+"{0} digs in: not one step further!": "{0} ì ra: không nhích thêm bước nào!",
 "✔️ Done": "✔️ Xong",
 "survival": "sinh tồn",
 "strength": "sức mạnh",
@@ -2654,5 +2661,6 @@
 "Knitting": "Đồ đan len",
 "Walking stick": "Gậy chống",
 "Chess board": "Bàn cờ vua",
-"Litter bag": "Túi rác"
+"Litter bag": "Túi rác",
+"Ray-traced horizon": "Chân trời dò tia"
 }
