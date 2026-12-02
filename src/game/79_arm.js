@@ -17,7 +17,7 @@
 // then Shift held (on a touch screen the green 💦) pours water from the hands towards the crosshair, aimed over its arc like the monitor
 // (Shift is the hose's while it is in the hands, not the crouch: Walk.shiftOwn). The hose lies on the ground from the engine to the hands
 // and lets go when the player walks further than it reaches, gets into a vehicle or takes a tool; E by the engine puts it back.
-const HOSE = { take: 14, len: 48 };   // cells from the outlet of the engine: where the nozzle is taken, how far the hose reaches
+const HOSE = { take: 14, len: 50 };   // cells from the outlet of the engine: where the nozzle is taken, how far the hose reaches
 const ARM = {
   // P: the pivot of the turret; F: the foot (pin) of the boom; n sections Ls long, each heel behind the foot when in and 2 further out than
   // the one under it; step: how far each one slides out at most; ph1: the steepest elevation; clear: the elevation the boom needs before
@@ -400,3 +400,4 @@ const Arm = {
     }
   },
 };
+Walk.shiftOwn = () => !!Arm.hose;   // the hose in the hands: Shift is the water, not the crouch (Walk.keyMap)

@@ -1,4 +1,4 @@
-// v401: the hose of the fire engine: on foot by an engine E (🧯) takes the nozzle and Shift (💦 on a touch screen) pours water from the hands
+// v419: the hose of the fire engine: on foot by an engine E (🧯) takes the nozzle and Shift (💦 on a touch screen) pours water from the hands
 // towards the crosshair; the hose lies on the ground from the engine to the hands (79_arm.js)
 import { game, TOWN, LOAD } from './lib.mjs';
 import S400 from './417.mjs';
@@ -12,6 +12,6 @@ export default {
   shots: [
     { name: 'fire-hose', note: 1, title: 'The hose of the fire engine: on foot by the engine, 🧯 (E) takes the nozzle and Shift (💦) pours water from the hands at the burning tree; the hose lies on the ground back to the engine', steps: [
       '(()=>{ const t = tree().split(",").map(Number); engine(t[0] - 30, t[1] + 4); stand(t[0] - 22, t[1] - 3); run(120); G.Fire._wet = G.Fire.wet; G.Fire.wet = () => 0; aim(TT.x, Math.floor(G.Walk.w.T.at(TT.x, TT.z)) + 5, TT.z); G.Walk.act("hose"); G.Walk.keys.ShiftLeft = true; run(90); return G.Arm.hose ? "held" : "none" })()',
-      '(()=>{ const p = G.Walk.p; return cam(Math.atan2(TT.x - p.x, TT.z - p.z) + .7, -.16, .5) })()', LOAD, '(()=>{ G.Walk.keys.ShiftLeft = true; return 1 })()', 'wait:9000'] },
+      '(()=>{ const p = G.Walk.p; return cam(Math.atan2(TT.x - p.x, TT.z - p.z) - .9, -.28, .62) })()', LOAD, '(()=>{ G.Walk.keys.ShiftLeft = true; return 1 })()', 'wait:9000'] },
   ],
 };
