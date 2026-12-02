@@ -15,8 +15,11 @@
 // Water never climbs: a pit above the surface stays dry. One rule and the world as it is: nothing random, the order of the cells is
 // the order of the flood fill, the same water everywhere. The water that ran in (and the lake that ran out) belongs to the command that
 // opened the way (c.wet, chunk bitsets): one undo step takes it away together with the hole, redo brings both back. Cells where
-// flying rubble is about to land (Crash.rc) are left to it. Playing together the owner of the world lets the water run; the guests get
-// the words of the chunk bitsets that changed in one 'fw' message a frame.
+// flying rubble is about to land (Crash.rc) are left to it.
+// Playing together (build 430, Anton: only the player's input travels, every device works out the world itself): no water goes over the
+// net. The edits travel as they always did ('b', 81_net.js), each batch with the number of the command that made it (nk: who + number);
+// every device, the owner's and the guests', lets the water run into the hole with this same engine and keeps it in a record of that
+// command (ext: the commands of the others). An undo or a redo is one 'fu' message: each device takes back or brings back its own water.
 const FLOOD = { min: 900, T: 4, cd: 3, max: 1 << 22, up: LSY, ms: 4, path: 400, lake: 1 << 21 };   // cells a second at least, the longest fill in seconds, Torricelli factor (cells), the largest basin, how far above the opening its surface is looked for, ms of scanning a frame, the longest stream, the widest lake surface (cells)
 const FBIT = new Uint32Array(128).fill(0xffffffff);   // all the cells of a chunk
 
@@ -32,14 +35,15 @@ class Wet {
     const e = { cx, cy, cz, a, b, bits: new Uint32Array(128) }; l.push(e); this.cs.push(e); return e;
   }
   pack() {}
-  do(w) { for (const e of this.cs) Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.a, e.b, null); Flood.send(w); }
-  undo(w) { for (let i = this.cs.length - 1; i >= 0; i--) { const e = this.cs[i]; Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.b, e.a, null); } Flood.send(w); }
+  do(w) { for (const e of this.cs) Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.a, e.b, null); }
+  undo(w) { for (let i = this.cs.length - 1; i >= 0; i--) { const e = this.cs[i]; Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.b, e.a, null); } }
   rows() { const o = []; for (const e of this.cs) o.push([e.cx, e.cy, e.cz, e.a, e.b, Flood.pop(e.bits)]); return o; }   // for tests
 }
 
 const Flood = {
-  w: null, n: 0, ps: [], mute: 0, cur: null, nq: [], fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
-  reset() { this.w = null; this.ps.length = 0; this.n = 0; this.nq.length = 0; },
+  w: null, n: 0, ps: [], mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
+  ext: new Map(), xw: null, seq: Date.now() % 1e9, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
+  reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); },
   busy() { return this.ps.length > 0; },
   water(w, id) { return id && w.pm[id] === MAT.water; },
   // one body of water: the shades of the sea (by depth) are one family, so are those of lakes (Land.B.sea / B.lake, w.wave 12..15 /
@@ -50,23 +54,51 @@ const Flood = {
   key(x, y, z) { return (y * 65536 + z + 32768) * 65536 + x + 32768; },
   pop(M) { let n = 0; for (let j = 0; j < 128; j++) { let m = M[j]; m -= (m >>> 1) & 0x55555555; m = (m & 0x33333333) + ((m >>> 2) & 0x33333333); n += (((m + (m >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; } return n; },
   // a cell of the world has become empty (Land.set): water beside it or above it runs in
-  near(w, x, y, z) {
-    if (this.mute || Net.mute || Net.role === 'guest' || w !== Walk.w || !w.inf) return;
+  near(w, x, y, z, c) {
+    if (this.mute || w !== Walk.w || !w.inf) return;
     for (let k = 0; k < 5; k++) {
       const dx = k === 1 ? 1 : k === 2 ? -1 : 0, dz = k === 3 ? 1 : k === 4 ? -1 : 0, dy = k ? 0 : 1, X = x + dx, Y = y + dy, Z = z + dz, id = this.peek(w, X, Y, Z);
       if (!this.water(w, id)) continue;
       const f = this.fam(w, id); let t = Y; while (t < Y + FLOOD.up && this.same(w, f, this.peek(w, X, t + 1, Z))) t++;   // the surface of that water: everything below it fills
       if (y > t) continue;
-      const c = this.cur === 0 ? null : this.cur || (Hist.at ? Hist.list[Hist.at - 1] : null);
-      return this.open(w, x, y, z, t + 1, f, this.deep(w, f, id), c, X, Z);
+      return this.open(w, x, y, z, t + 1, f, this.deep(w, f, id), c === undefined ? this.who() : c, X, Z);
     }
+    // no water beside it yet, but a basin that is filling right now is: the cell waits for the end of that pour and then runs in as
+    // an opening of its own (else a cell opened next to the rising water mid-pour stayed an air bubble under it)
+    for (const P of this.ps) { if (P.st < 1 || y >= P.L) continue; for (let k = 0; k < 6; k++) if (this.has(P, x + (k === 0) - (k === 1), y + (k === 2) - (k === 3), z + (k === 4) - (k === 5))) { (P.late || (P.late = [])).push(x, y, z); return; } }
+  },
+  // the command a change belongs to: the one being done, else the last of the history (0: nobody's)
+  who() { return this.cur === 0 ? null : this.cur || (Hist.at ? Hist.list[Hist.at - 1] : null); },
+  // ---- playing together: the edits carry the number of their command, each device runs the water itself ----
+  tag(c) { return c.nk || (c.nk = ++this.seq); },
+  // the key of a cell edit going over the net (Net.blk): -1 an undo or a redo (no water runs for it), else the command's number (0: nobody's)
+  nk() { if (this.mute) return -1; const c = this.who(); return c && !c.ext ? this.tag(c) : 0; },
+  // the record of another player's command f:k on this device; the oldest are forgotten past EXT bytes (as Hist forgets its own)
+  of(f, k) {
+    if (this.xw !== Walk.w) { this.ext.clear(); this.xw = Walk.w; }   // another world: the records of the last one go
+    const key = f + ':' + k; let h = this.ext.get(key); if (h) return h;
+    this.ext.set(key, h = { ext: key, wet: null });
+    let b = 0; for (const e of this.ext.values()) b += e.wet ? e.wet.bytes : 0;
+    for (const [q, e] of this.ext) { if (b <= this.EXT || e === h) break; b -= e.wet ? e.wet.bytes : 0; this.cancel(e); this.ext.delete(q); }
+    return h;
+  },
+  // the cells of another player's edit are put by fn (Net.blocksIn): the water runs into them here as it did there (k as nk gives it)
+  remote(f, k, fn) {
+    if (k < 0) { this.mute++; try { return fn(); } finally { this.mute--; } }
+    const c0 = this.cur; this.cur = k > 0 ? this.of(f, k) : 0;
+    try { return fn(); } finally { this.cur = c0; }
+  },
+  // another player undid (u = 1) or redid their command f:k: the water this device ran for it goes back or comes back
+  fu(f, k, u) {
+    const h = this.ext.get(f + ':' + k), w = Walk.w; if (!h || !w || w !== this.xw) return;
+    this.mute++; try { if (u) { this.cancel(h); if (h.wet) h.wet.undo(w); } else if (h.wet) h.wet.do(w); } finally { this.mute--; }
   },
   // a block of a column that is loaded (water never makes the world generate more land)
   live(w, x, z) { const c = w.cols.get(ckey(x >> 4, z >> 4)); return !!c && !c.z; },   // loaded and not packed away (32_cold.js)
   peek(w, x, y, z) { if (y < 0 || y >= LSY) return 0; const c = w.cols.get(ckey(x >> 4, z >> 4)); if (!c || c.z) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; },
   // an opening: one more cell of the breach of a pour that has it (or is about to look for its basin), else a new pour
   open(w, x, y, z, L, f, id, c, wx, wz) {
-    if (this.w !== w) { this.reset(); this.w = w; }
+    if (this.w !== w) { this.ps.length = 0; this.n = 0; this.w = w; }
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const P = this.ps[i]; if (P.f !== f || P.L !== L || P.c !== c) continue;
       if (P.st === 0) { P.seeds.push(x, y, z); P.A++; return P; }
@@ -262,16 +294,16 @@ const Flood = {
   // the far tiles, the walkers, the meshes around) is done once for the chunk. Returns the cells changed.
   wr(w, cx, cy, cz, M, j0, j1, from, to, done) {
     const col = w.cols.get(ckey(cx, cz)); if (!col || col.z) return 0;   // gone or packed meanwhile: it stays as it is
-    const occ = col.occ && col.occ[cy], a = col.ch[cy], net = from >= 0 && Net.role === 'host' && !Net.mute && w === Walk.w, C = net ? new Uint32Array(128) : null, rc = from === 0 && Crash.rc && Crash.rc.size ? Crash.rc : null; let n = 0, c0 = 128, c1 = 0;   // rc: cells where flying rubble is about to land (78_crash.js): taken
+    const occ = col.occ && col.occ[cy], rc = from === 0 && Crash.rc && Crash.rc.size ? Crash.rc : null; let n = 0;   // rc: cells where flying rubble is about to land (78_crash.js): taken
     if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(w, col, cy);   // flattened grass stands up again first (79_grass.js)
     if (j0 === 0 && j1 === 128 && !occ && !rc && typeof col.ch[cy] === 'number' && (from < 0 ? col.ch[cy] !== to : col.ch[cy] === from) && this.full(M)) {
-      col.ch[cy] = to; n = 4096; if (done) done.set(FBIT); if (C) { C.set(FBIT); c0 = 0; c1 = 128; }   // the whole chunk is one number again
+      col.ch[cy] = to; n = 4096; if (done) done.set(FBIT);   // the whole chunk is one number again
     } else {
       const A = w.arr(col, cy);
       for (let j = j0; j < j1; j++) {
         let m = M[j] | 0, d = 0; if (!m) continue; const o = j << 5;
         while (m) { const lb = m & -m, i = o + 31 - Math.clz32(lb); m ^= lb; const v = A[i]; if ((from < 0 ? v !== to : v === from) && !(occ && occ[i]) && !(rc && rc.has(this.key(cx * 16 + (i & 15), cy * 16 + (i >> 8), cz * 16 + (i >> 4 & 15))))) { A[i] = to; d |= lb; n++; } }
-        if (d) { if (done) done[j] |= d; if (C) { C[j] = d; if (j < c0) c0 = j; c1 = j + 1; } }
+        if (d && done) done[j] |= d;
       }
       if (n && j1 === 128 && !occ) { let u = true; for (let i = 0; i < 4096; i++) if (A[i] !== to) { u = false; break; } if (u) col.ch[cy] = to; }   // all water (or all air) now: one number again
     }
@@ -279,35 +311,11 @@ const Flood = {
     col.sv = (col.sv | 0) + 1; if (!col.mod) w.modMark(cx, cz); col.mod |= 1 << cy; w.ltDirty = true; w.modEdit(cx * 16 + 8, cz * 16 + 8);
     if (w.ed && w.ed.length < 8192) w.ed.push(cx * 16 + 8, cz * 16 + 8);   // the walkers learn about it (Nav.edits)
     for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) { const k = ckey(x, z); for (let c = cy - 1; c <= cy + 1; c++) if (c >= 0 && c < LNCY) w.dirty.add(k * 32 + c); }
-    if (C) this.nq.push([cx, cy, cz, to, c0, c1, C]);   // playing together: the cells changed (the words that hold them), to the guests at the end of the frame
     return n;
   },
   full(M) { if (M === FBIT) return true; for (let j = 0; j < 128; j++) if ((M[j] | 0) !== -1) return false; return true; },
-  // the chunks written this frame, to the guests: one 'fw' message, a palette and per chunk the words of its bitset that changed:
-  // cx, cy, cz, palette index, j0, j1, words j0..j1 (a layer of a chunk is 8 words: 56 bytes for 256 cells)
-  send(w) {
-    const q = this.nq; if (!q.length) return; this.nq = [];
-    if (!(Net.role === 'host' && Net.live && Net.live())) return;
-    let len = 0; for (const e of q) len += 6 + e[5] - e[4];
-    const buf = new ArrayBuffer(len * 4), H = new Int32Array(buf), U = new Uint32Array(buf), pal = [], at = new Map(); let o = 0;
-    for (const [cx, cy, cz, to, j0, j1, C] of q) {
-      let k = 0; if (to) { k = at.get(to); if (!k) { pal.push(w.pal[to]); k = pal.length; at.set(to, k); } }
-      H[o] = cx; H[o + 1] = cy; H[o + 2] = cz; H[o + 3] = k; H[o + 4] = j0; H[o + 5] = j1; U.set(C.subarray(j0, j1), o + 6); o += 6 + j1 - j0;
-    }
-    Net.cast({ t: 'fw', p: pal }, buf);
-  },
-  // a guest: the owner's water chunks
-  take(o, bin) {
-    const w = Walk.w, n = bin.length >> 2; if (!w || !n || !Array.isArray(o.p) || o.p.length > 4096) return;
-    const b = bin.buffer.slice(bin.byteOffset, bin.byteOffset + n * 4), H = new Int32Array(b), U = new Uint32Array(b), ids = o.p.map(e => w.bid(e[0] | 0, String(e[1]))), M = new Uint32Array(128);
-    Net.mute++;
-    try {
-      for (let s = 0; s + 6 <= n;) {
-        const k = H[s + 3], j0 = H[s + 4], j1 = H[s + 5], id = k ? ids[k - 1] || 0 : 0; if (j0 < 0 || j1 > 128 || j0 >= j1 || s + 6 + j1 - j0 > n) break;
-        M.fill(0); M.set(U.subarray(s + 6, s + 6 + j1 - j0), j0); this.wr(w, H[s], H[s + 1], H[s + 2], M, j0, j1, -1, id, null); s += 6 + j1 - j0;
-      }
-    } finally { Net.mute--; }
-  },
+  // the cells opened beside the basin while it filled: those still empty run in now, for the same command
+  later(w, P) { const L = P.late; P.late = null; for (let i = 0; i < L.length; i += 3) if (this.peek(w, L[i], L[i + 1], L[i + 2]) === 0) this.near(w, L[i], L[i + 1], L[i + 2], P.c); },
   update(dt) {
     if (!this.ps.length) return; const w = this.w; if (w !== Walk.w) return this.reset(); if (Crash.hold) return;
     const end = now() + FLOOD.ms;
@@ -315,8 +323,8 @@ const Flood = {
       const P = this.ps[i];
       if (P.st < 2 && (now() > end || !this.scan(P, end))) continue;   // the time of this frame is used up: on in the next one
       if (P.st === 2 && (now() > end || !this.lake(P, end))) continue;
-      if (P.st === 3 && this.pour(P, Math.min(dt, .1))) { const r = P.c && P.c.wet; if (r) r.pack(); this.ps.splice(i--, 1); }
+      if (P.st === 3 && this.pour(P, Math.min(dt, .1))) { const r = P.c && P.c.wet; if (r) r.pack(); this.ps.splice(i--, 1); if (P.late) this.later(w, P); }
     }
-    this.n = this.ps.length; this.send(w);
+    this.n = this.ps.length;
   },
 };
