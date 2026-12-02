@@ -196,6 +196,10 @@ const Taxi = {
     // over in a moment instead); Kin keeps its axles moved by the same amount
     if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25 * Math.min(1, Math.abs(c.v) / 2);
       if (d > mx) { const k = c.kt, ox = dx * (mx / d - 1), oz = dz * (mx / d - 1); c.x += ox; c.z += oz; if (k) { k.fx += ox; k.rx += ox; k.fz += oz; k.rz += oz; } } }
+    // a pose that is not a number (seen on the phones: then every look at the land under it failed, every frame) is never kept: back to the
+    // last good one, standing, and the log gets one line about how it came (🧾)
+    if (!Number.isFinite(c.x + c.z + c.yaw + c.v + L.s + (c.lo || 0))) { const q = c.lq; if (!this.nan) { this.nan = 1; Log.add('err', 'taxi pose NaN · ' + JSON.stringify({ x: c.x, z: c.z, yaw: c.yaw, v: c.v, s: L.s, L: l.L, lo: c.lo, tv, kt: c.kt, q, rnd: c.rnd, k: L.k })); }
+      c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.kt = null; L.s = Number.isFinite(q[4]) ? q[4] : 0; c.y = q[5]; c.tilt = q[6]; c.v = 0; c.lo = 0; c.rnd = null; c.lp = null; if (!Number.isFinite(c.x + c.z + c.yaw)) { const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; } }
     this.lay(c, dt);
     // never into a house: a pose where the body is in the blocks (Drive.buried, the same test as for the player's car) while the last one was
     // free is not taken; the car stays, stopped, and the next frame sees a wall (round it, off the road, another way)
@@ -224,10 +228,9 @@ const Taxi = {
   core(c, x, z, yaw, y, tilt) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(tilt || 0);
     for (const u of c.units) {
-      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 * TAXI.core), na = Math.max(1, Math.ceil(hl)), top = clamp(Math.ceil(u.ht), 4, 8);
-      for (let i = -na; i <= na; i++) for (const j of [-1, 0, 1]) {
-        if (j === 0 && i % 2) continue;
-        const a = hl * i / na, b = hw * j, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(y - slope * (u.off + a));
+      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 * TAXI.core), na = Math.max(1, Math.ceil(hl / .7)), nb = Math.max(1, Math.ceil(hw / .7)), top = clamp(Math.ceil(u.ht), 4, 8);
+      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {   // every cell of the core: points under .7 apart, so that a lamp post one cell thin never slips between them however the car is turned
+        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(y - slope * (u.off + a));
         for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]]) return true;
       }
     }
