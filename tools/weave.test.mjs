@@ -1,5 +1,4 @@
-// Towns that grow (src/game/34_weave.js, GENV.gw WEAVE_GW). Anton (2026-12-02): the towns looked unthought-out and
-// alike, a regular circle with straight lines. The defect, as numbers (run with GW=<WEAVE_GW − 1> to see the old generator fail them):
+// Towns that grow (src/game/34_weave.js, GENV.gw WEAVE_GW). Anton (2026-12-02): towns look thoughtless and alike, a regular circle of straight lines. The defect, as numbers (run with GW=<WEAVE_GW − 1> to see the old generator fail them):
 //   1. every town was levelled as a disc: the levelled ground of a town must follow what was built (roundness, tools/weave.lib.mjs)
 //   2. one template per town, straight lines: the streets of the towns must differ in order φ (Boeing 2019), share of bent streets,
 //      T vs X junctions, and no two towns may come out alike
@@ -20,7 +19,7 @@
 import { load as loadCity, fakeLand, town } from './city.mjs';
 import { load as loadWorld } from './roads.mjs';
 import { towns } from './weave.mjs';
-import { stats, roundness, fromSegs, graph } from './weave.lib.mjs';
+import { stats, roundness, fromSegs, graph, phiFloor } from './weave.lib.mjs';
 import { REAL, range } from './weave.real.mjs';
 import fs from 'node:fs';
 
@@ -119,7 +118,9 @@ if (GW >= WGW) {
   const one = (core, ext, seed) => { X.Weave.force = { core, ext, wall: false }; const s = { gx: 0, gz: 0, x: 5000, z: 5000, y: 70, R: 600, kind: 2, cu: 'fachwerk', style: 'euro', seed, geo: 'plain' }; const V = X.Weave.make(T, s); X.Weave.force = null; return { V, m: stats(V.st, { edge: (x, z) => X.Vill.d(V, x, z) > -40 || Math.hypot(x - s.x, z - s.z) > s.R - 60 }) }; };
   for (const seed of [1, 2, 3]) {
     const g = one('indies', 'ensanche', seed); ok(g.m.phi > .8 && g.m.bent < .2, `5: a planned grid is not ordered (φ ${g.m.phi.toFixed(2)}, bent ${g.m.bent.toFixed(2)})`);
-    const md = one('medina', 'loops', seed); ok(md.m.phi < .35 && md.m.dead > .05 && md.m.T > .6, `5: a medina is too ordered or has no dead ends (φ ${md.m.phi.toFixed(2)}, dead ${md.m.dead.toFixed(2)}, T ${md.m.T.toFixed(2)})`);
+    // (no order: within 0.14 of what streets drawn at random show at this size, phiFloor; the limit was 0.35 for every size, which is
+    // that for the 35 streets of a medina before WVS_GW and below the floor itself for the 20-25 streets of one since)
+    const md = one('medina', 'loops', seed); ok(md.m.phi < phiFloor(md.m.n) + .14 && md.m.dead > .05 && md.m.T > .6, `5: a medina is too ordered or has no dead ends (φ ${md.m.phi.toFixed(2)} of ${md.m.n} streets, at most ${(phiFloor(md.m.n) + .14).toFixed(2)}; dead ${md.m.dead.toFixed(2)}, T ${md.m.T.toFixed(2)})`);
     const sr = one('star', 'wedges', seed); ok(sr.V.st.filter(q => q.art).length >= 5, `5: a star has ${sr.V.st.filter(q => q.art).length} avenues`);
     const bg = one('burg', 'ribbon', seed); ok(bg.m.bent > .4 && bg.m.T > bg.m.X, `5: a burg is straight or crosses more than it meets (bent ${bg.m.bent.toFixed(2)}, T ${bg.m.T.toFixed(2)}, X ${bg.m.X.toFixed(2)})`);
   }

@@ -1,21 +1,21 @@
-// Towns to the measure of real small towns (worlds since GENV.gw WVS_GW, src/game/34_weave.js): fewer and narrower streets (a quarter of
-// the town's ground at most, as in real small towns), every house on a street, lanes without sidewalks in the old cores, and every road
-// that comes in reaches a street of its town
+// v482: a blast of the top power (14, reach 100 cells) on a phone takes ~145 MB at once instead of ~235 and keeps ~55 MB instead of ~100
+// (typed cell lists, 10-byte undo records, undo steps made outside the blast); the crater is the same, undo still brings it all back
 import { game, TOWN, LOAD } from './lib.mjs';
-// TW(core): the nearest town (or city) whose old core is of that tradition; its plan in G.__P. SKY(d, h, a): the camera d cells from the
-// middle of the town in the direction a, h cells above it, looking at the middle. LANE(): low over the longest street of the town
-const LIB = `window.TW = (core) => { const W = G.Walk, w = W.w; let s = null; for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (!q || q.kind < 1) continue; const V = G.Weave.make(w.T, q); if (core && V.tr.core !== core) continue; if (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z)) s = q; } G.__s = s; if (!s) return 'none'; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.wv.tr.core + '+' + s.wv.tr.ext + ' ' + s.cu + ' R ' + s.R; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.wv, cx = V.cx, cz = V.cz; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.LANE = () => { const s = G.__s, V = s.wv, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.art || q.ring) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
-  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.2; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = core => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${JSON.stringify(core)}) })()`;
-const scene = (id, seed, core, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day(core), 'wait:3000'], shots });
-const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('burg', 20261201, 'burg', [sky('town-burg', 'A small old town: narrow lanes round the market, houses shoulder to shoulder along them, far less asphalt', 240, 520, .6),
-    { name: 'town-lane', title: 'A lane of the old town: one carriageway, no sidewalks, houses on both sides', steps: ['LANE()', LOAD, 'wait:20000'] }]),
-  scene('grid', 20261201, 'indies', [sky('town-grid', 'A planned town: blocks as deep as two rows of lots, not one house between two streets', 260, 600, 4)]),
-  scene('strip', 20261139, 'strip', [sky('town-strip', 'A street town: the roads from outside wind in over the land and meet its streets', 260, 620, 1.2)]),
-] };
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
+window.wall = (x, z) => { const w = G.Walk.w, y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; }; 1`.replace(/\n/g, ' ');
+const SET = `(()=>{ G.Mem.budget = 260; G.Fp.on = false; const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(1); for (let i = 0; i < 20; i++) W.act('pow+');
+  const X = 78, Z = wall(78, 23) - 1, Y = gy(X, Z); window.SPOT = [X, Y, Z]; G.Boom.last = 0; G.Build.tap({ x: X, y: Y - 1, z: Z, nx: 0, ny: 1, nz: 0, id: w.get(X, Y - 1, Z) }); return G.Boom.pow })()`.replace(/\n/g, ' ');
+const VIEW = `(()=>{ const [x, y, z] = SPOT; return look(x, y + 150, z + 210, Math.PI, -.6) })()`;
+// in the air over the edge of the crater, where the exact voxels are drawn (seen from afar the far layers keep the old garden for a while)
+const IN = `(()=>{ const [x, y, z] = SPOT; return look(x, y + 34, z + 88, Math.PI, -.62) })()`;
+export default {
+  scenes: [
+    { id: 'top', w: 440, h: 796, start: [...game(TOWN, 20261129), LOAD, LIB, 'wait:3000', SET], shots: [
+      { name: 'boom14-before', note: 1, title: 'A phone, power 14: the charge is set by the house', steps: [VIEW, 'wait:4000'] },
+      { name: 'boom14-after', note: 1, title: 'The crater of power 14 on a phone: the same blast, about 90 MB less memory at its peak and half as much kept', steps: ['run(10.5)', 'wait:1500', 'run(3)', 'wait:1500', 'run(2)', '(()=>{ G.Crash.settle(); return 1 })()', IN, LOAD, 'wait:12000', LOAD, 'wait:6000'] },
+      { name: 'boom14-undo', note: 1, title: 'One undo step brings it all back', steps: ['(()=>{ G.Build.undoLast(); return run(.3) })()', VIEW, LOAD, 'wait:12000', LOAD, 'wait:6000'] },
+    ] },
+  ],
+};

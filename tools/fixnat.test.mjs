@@ -1,5 +1,5 @@
 // What the repair crews mend (79_fix.js, Fix.mends): node tools/fixnat.test.mjs
-// Anton (2026-12-02): "the builders mend only the shared infrastructure, roads, poles, stops, houses; they do not fill pits on a beach".
+// Anton (2026-12-02): the builders mend only the shared infrastructure, roads, poles, stops, houses; they do not fill pits on a beach.
 // What people built and the ground that holds it up (under a road, a street, a lot or a built block) is mended; nature's ground anywhere
 // else stays as it was left: a pit dug or blown in the wild is never put into the work list and sends no truck.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)

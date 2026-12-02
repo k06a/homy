@@ -6,6 +6,10 @@
 //         is 3 % longer than its chord)
 //   T, X, dead  junctions where a street ends on another, where two cross, and ends that lead nowhere (not at the town's edge)
 //   round how much of the disc round the town it fills: 1 a disc, a town stretched along its roads or cut by the land much less
+// The order a network of n streets shows when their bearings are drawn at random: the entropy of n samples in 18 bins (36, both ways)
+// falls short of the full one by (18 − 1) / 2n (Miller 1955), so few streets always look ordered: 20 random straight streets give
+// φ ≈ 0.35-0.40, 35 give 0.21-0.24, Boeing's cities of thousands 0. A town is as disordered as its size lets it be seen at φ ≈ phiFloor(n).
+export const phiFloor = n => { const Hmax = Math.log(36), Hg = Math.log(4); return Math.max(0, 1 - ((Hmax - 17 / (2 * Math.max(1, n)) - Hg) / (Hmax - Hg)) ** 2); };
 export function stats(st, o = {}) {
   const B = new Float64Array(36); let Lt = 0, Lb = 0;
   for (const q of st) {

@@ -192,7 +192,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(truth(w, 40, 0, 64, 0, 64), 0, 'no air bubble under the sea');
   console.log('late openings: ok');
 }
-{ // 14. a dam broken on a hillside (Anton, build 445: "it fills fast, but every time up to some boundary that is not there"; a flat
+{ // 14. a dam broken on a hillside (Anton, build 445: the water filled fast, but each time up to a boundary that was not there; a flat
   // sheet stood over the valley with a straight wall at the edge of the land loaded). An endless river behind a dam at 40, the valley
   // below falls away to the edge of the land loaded, with a hollow on the way: the water runs down the slope, fills the hollow to its
   // rim and runs on off the edge; it never stands against land not loaded, never above the ground of the slope but for the stream
@@ -232,7 +232,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   Flood.mute++; c.wet.undo(w); c.undo(w); Flood.mute--; assert.equal(w.hash(), h0, 'undo gives the pond, the dam and the dry slope back exactly');
   console.log('pond: ok', { front_x: far0, game_s: +t.toFixed(1) });
 }
-{ // 16. the sea has nowhere lower to run off to (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?"; a crater by
+{ // 16. the sea has nowhere lower to run off to (Anton, build 451: he asked whether the sea not flowing in was the edge of the territory; a crater by
   // the sea stayed half dry with the sea standing as a wall). A sea (shades 12..15) with a swell by the shore (a cell higher there, so
   // the rest of the sea is lower than the water beside the crater) and a crater by the shore that reaches the edge of the land loaded: it fills up to the sea's level, every cell of it
   for (const [edge, shade] of [[false, 12], [true, 12], [true, 8]]) {   // the sea; a lake so wide it runs on into land not loaded (build 457: a big lake on a new map)
@@ -244,7 +244,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   }
   console.log('sea: ok (a swell, the edge of the land loaded)');
 }
-{ // 18. a crater by a river that steps down along it (Anton, build 457: "not all of it fills and not right"; a river below the garden): the
+{ // 18. a crater by a river that steps down along it (Anton, build 457: not all of the crater filled, and not the right way; a river below the garden): the
   // lower reach is where the water runs off, but only from its surface up: the crater fills up to the level of the lower reach, not
   // only as far as the first cell of river water lower than the source it touches deep down by the bed
   const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 8;

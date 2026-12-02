@@ -2,7 +2,7 @@
 // The built game in headless Chrome, on the screen of a phone. A phone kills a page that takes too much memory (the page
 // "reloads by itself"), so the big things are counted and held to budgets:
 // 1. the start screen: bytes of vertex buffers, drawn catalog models, worker threads;
-// 2. a phone (its user agent, no deviceMemory): the small budget, no worker with a copy of the game (the few MB mesher worker is there), small shadow maps;
+// 2. a phone (its user agent, no deviceMemory): the small budget, one worker with a copy of the game (the few MB mesher worker is there too), small shadow maps;
 // 3. standing in the world: the count of the game (Mem) against the budget, and against the real buffers of the context;
 // 4. the quality gives way to memory: started far too high, it comes down until the count fits the budget of the phone;
 // 5. a flight of a kilometre down the street and back: nothing grows (columns, furniture batches, buffers, lots, drawn models);
@@ -62,7 +62,7 @@ async function open(phone) {
     try { for(;performance.now()-t<20000;){ w.update(p.x,p.y,p.z,60,w.fx,w.fz); if(w._idle) break; await new Promise(r=>setTimeout(r,0)); } } finally { R.frame=f; } return w._idle })()`;
   const load = async () => { await until(LOAD, 'the world in view'); await sleep(800); await until(LOAD, 'the world in view'); };
   const stat = () => ev(`(()=>{ const w=G.Walk.w, M=window.__M, L=G.Lib, m=G.Mem; let cols=0, lods=0; if(w){ cols=w.cols.size; for(const k of w.lods) lods+=k.size; }
-    if (w) m.world = w.mem(); return { mem: m.mb(), world: m.world/${MB}, gpu: m.gpu/${MB}, buf: M.buf/${MB}, nbuf: M.nbuf, workers: M.workers - (G.MeshW.w ? 1 : 0), meshw: G.MeshW.w ? 1 : 0, budget: m.budget, models: L.live.length, lib: L.mem()/${MB}, cols, lods, fb: w?w.fb.size:0, groups: w?w.groups.size:0, slots: w?w.slots.size:0, insts: w?w.insts.filter(Boolean).length:0, q: G.Quality.cur(), shadow: G.Shadow.size }; })()`);
+    if (w) m.world = w.mem(); return { mem: m.mb(), world: m.world/${MB}, gpu: m.gpu/${MB}, buf: M.buf/${MB}, nbuf: M.nbuf, workers: G.LodPool.ws ? G.LodPool.ws.length : 0, meshw: G.MeshW.w ? 1 : 0, budget: m.budget, models: L.live.length, lib: L.mem()/${MB}, cols, lods, fb: w?w.fb.size:0, groups: w?w.groups.size:0, slots: w?w.slots.size:0, insts: w?w.insts.filter(Boolean).length:0, q: G.Quality.cur(), shadow: G.Shadow.size }; })()`);
   // lodC: the far rings as wide as they get at this quality on this screen, fixed from the start (in the game they widen over the first seconds)
   const play = async (q, lodC = 64) => { await ev('G.Game.play(); 1'); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(3000); await ev(`(()=>{ G.Quality.lock = ${q}; Object.defineProperty(G.Walk.w, 'lodC', { get: () => ${lodC}, set() {} }); return 1 })()`); await sleep(1500); await load(); };
   return { page, ev, until, load, load1: () => until(LOAD, 'a stop of the flight'), stat, play, errs };
@@ -124,7 +124,7 @@ try {
     const T = await open(true);
     let s = await T.stat(); show('2. phone, start screen', s);
     check(s.budget <= LIMIT.phoneFit, `the budget of a phone: ${r1(s.budget)} MB`);
-    check(s.workers === 0, `no worker thread with a copy of the game on a phone: ${s.workers} (the small mesher worker of the Rust core is there: ${s.meshw})`);
+    check(s.workers === 1, `one worker thread with a copy of the game on a phone (counted at what it holds, LodPool.count; tools/wcount.test.mjs): ${s.workers} (the small mesher worker of the Rust core is there: ${s.meshw})`);
     // far too high a quality, with the far cubes as fine as the screen of a real phone asks for (the test window is small)
     await T.play(9, 240); await T.ev('G.Quality.memTest = true; 1');
     await T.load(); s = await T.stat(); show('4. phone, q 9', s);

@@ -1,5 +1,5 @@
 // ---------- the stick at the wheel is a direction: the vehicle goes where it is pulled ----------
-// Anton (2026-12-02): "Может в машине джойстик тоже должен иначе работать? Куда тянем - туда и едем? В отличие от клавиатуры".
+// Anton (2026-12-02): the joystick in a vehicle could work differently: the car goes where you pull, unlike the keyboard.
 // The keys stay the pedals and the wheel (↑ gas, ↓ brake and reverse, ← → the wheel). The stick (a finger on the ring, a gamepad stick,
 // a VR thumbstick or a pinch drag: whatever writes Walk.joy) is a direction on the screen: its angle is the heading wanted, how far it
 // is pushed is the speed wanted (a share of the top of the class). Aim turns that into the very pedals and wheel the keys give, the way

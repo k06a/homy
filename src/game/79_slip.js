@@ -13,8 +13,8 @@ const SLIP = { look: 4, bow: 6, ang: .7, sl: 5, ns: 6, vmax: 26, near: 220, far:
 // straight it must point; sl, ns: where the boat's colours sit in the trailer's slots, how many; vmax: cells/s; near: boats on the water are
 // put back within this distance of the player; far: trailers this near the player are looked at
 const Slip = {
-  boats: [], of: null, ofT: 0, lab: '',
-  reset() { this.boats = []; this.of = null; this.ofT = 0; this.lab = ''; },
+  boats: [], of: null, ofT: 0, lab: '', hl: null,   // hl: the hull asked about before it is on the water (spot)
+  reset() { this.boats = []; this.of = null; this.ofT = 0; this.lab = ''; this.hl = null; },
   is(i) { return !!i && i.id === 'trailer_boat'; },
   // the pose of a trailer, on the hitch (a unit) or standing as furniture: [x, z, yaw, length, its inst]
   pose(t) {
@@ -25,15 +25,24 @@ const Slip = {
   rear(P) { return [P[0] - Math.sin(P[2]) * P[3] / 2, P[1] - Math.cos(P[2]) * P[3] / 2]; },
   len() { const it = Lib.byId.motorboat; return it ? it.model.size[2] / 4 : 26; },
   // where the boat floats once it slides off astern: the first place behind the stern with water under the whole hull
+  // (asked of the boat itself, not of a box of its length: the hull that is not on the water yet is the same body as the one that will
+  // float, and the one test of every body (Hull.free, 71_occ.js) reads its columns)
   spot(t) {
-    const P = this.pose(t), R = this.rear(P), s = Math.sin(P[2]), c = Math.cos(P[2]), bl = this.len(), stub = { len: bl, veh: TOWN_VEH.motorboat };
-    for (let d = 0; d <= SLIP.look; d++) { const x = R[0] - s * (bl / 2 + d), z = R[1] - c * (bl / 2 + d), wl = Boat.free(stub, x, z, P[2]); if (wl) return [x, z, P[2], wl, d]; }
+    const P = this.pose(t), R = this.rear(P), s = Math.sin(P[2]), c = Math.cos(P[2]), bl = this.len(), b = this.hl || (this.hl = this.body(null, 0, 0, 0, 0)); if (!b) return null;
+    for (let d = 0; d <= SLIP.look; d++) {
+      const x = R[0] - s * (bl / 2 + d), z = R[1] - c * (bl / 2 + d), w0 = Boat.wet(x, z); if (!w0) continue;
+      b.x = x; b.z = z; b.yaw = P[2]; b.y = w0 - .45; const wl = Boat.free(b, x, z, P[2]); if (wl) return [x, z, P[2], wl, d];
+    }
     return null;
   },
-  // a boat on the water: a vehicle of the street of kind 'boat' (Boat.step moves it)
-  make(slots, x, z, yaw, wl, you) {
+  // the body of the boat: one unit that is its own vehicle, of kind 'boat' (Boat.step moves it)
+  body(slots, x, z, yaw, wl) {
     const u = Town.unit('motorboat', slots, x, z, yaw); if (!u) return null;
-    Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: SLIP.vmax, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: wl - .45, seed: 3, empty: false, slip: 1 });
+    return Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: SLIP.vmax, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: wl - .45, seed: 3, empty: false, slip: 1 });
+  },
+  // a boat on the water: its body among the vehicles of the street
+  make(slots, x, z, yaw, wl, you) {
+    const u = this.body(slots, x, z, yaw, wl); if (!u) return null;
     Town.cars.push(u); if (you) Drive.enter({ u, n: 0, now: 1 }); return u;
   },
   // the boat slides off the trailer t into the water
