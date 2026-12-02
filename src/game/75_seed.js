@@ -60,7 +60,8 @@
 //   ruts of a track, which lies under the road's snow in winter (32_land.js)
 // gw 78: the drove way of a fold (79_pen.js PEN_WAY_GW): from the gate to the pasture the land stays open (no tree, bush, rock, fallen
 //   trunk or low plant on the way, the trees further back from the fence) and the way is trodden bare; a pasture only where the way to
-//   it can be walked; the posts, hay and trough of a pen stand on the ground (their lowest cell was dropped before)
+//   it can be walked; the posts, hay and trough of a pen stand on the ground (their lowest cell was dropped before); no pen, pasture or
+//   drove way on a field of the farms
 const GENV = { gh: 9, gl: 9, gw: 78 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

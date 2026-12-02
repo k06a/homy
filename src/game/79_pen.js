@@ -16,8 +16,8 @@ const PEN_GW = 67;
 // gw 78: the drove way. A fold is worked ground: from the gate to the pasture runs a way the flock is driven along, twice a day. The
 // land keeps it open (no tree, bush, rock or trunk on it, PEN_WAY cells to either side on top of what each of them keeps off a pen),
 // the trees stand further back from the fence, so their crowns do not reach it, and the way is trodden bare. A pasture is taken only
-// where the way to it can be walked: no water, road, rock or step of the land across it. Before, a fold could stand in a wood with its
-// pasture behind the thicket, and the dog could not bring the flock through.
+// where the way to it can be walked: no water, road, rock, field or step of the land across it; no pen stands on a field of the farms.
+// Before, a fold could stand in a wood with its pasture behind the thicket, and the dog could not bring the flock through.
 const PEN_WAY_GW = 78, PEN_WAY = 4;
 const PEN_G = 288;   // the grid of the generator: at most one pen per cell
 // the kinds: sp — the species, n — how many, W × D — the fence (cells, W along the gate side), pas — goes out to a pasture with a shepherd
@@ -95,10 +95,12 @@ const Pen = {
     const d = Math.floor(H(4) * 4), along = d & 1;   // the side of the gate: 0 +x, 1 +z, 2 −x, 3 −z
     const WX = along ? K.W : K.D, WZ = along ? K.D : K.W, x0 = cx - (WX >> 1), z0 = cz - (WZ >> 1), x1 = x0 + WX, z1 = z0 + WZ;
     // level open ground: the heights under the fence and around it, no water, no road, no town, no giant tree
+    // (nor a field of the farms since gw 78: a sty stood in the middle of the stubble, in the way of the combine)
+    const fld = T.gw >= PEN_WAY_GW ? (x, z) => !T.flat && T.crop(x, z, T.b, T.m, T.f) : () => 0;
     let lo = 1e9, hi = -1e9, sum = 0, n = 0;
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) {
       const x = x0 - 6 + (WX + 12) * i / 6, z = z0 - 6 + (WZ + 12) * j / 6, y = T.at(x, z);
-      if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || y < WL + 1.5) return null;
+      if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || y < WL + 1.5 || fld(x, z)) return null;
       lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y; n++;
     }
     if (hi - lo > 5) return null;
@@ -108,12 +110,12 @@ const Pen = {
     // the pasture of a fold: open grass in front of the gate, 70–110 cells out, a little to either side if needed
     if (K.pas) for (let t = 0; t < 6 && q.px == null; t++) {
       const a = Math.atan2(N[1], N[0]) + (t ? (t & 1 ? 1 : -1) * Math.ceil(t / 2) * .35 : 0), L = (along ? WZ : WX) / 2 + 70 + H(6 + t) * 40, px = cx + Math.cos(a) * L, pz = cz + Math.sin(a) * L;
-      let ok = true; for (let i = 0; i < 9 && ok; i++) { const u = i ? i * .7 : 0, rr = i ? 26 : 0, xx = px + Math.cos(u) * rr, zz = pz + Math.sin(u) * rr, yy = T.at(xx, zz); if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || T.f > .35 || yy < WL + 1.5 || Math.abs(yy - y) > 12) ok = false; }
+      let ok = true; for (let i = 0; i < 9 && ok; i++) { const u = i ? i * .7 : 0, rr = i ? 26 : 0, xx = px + Math.cos(u) * rr, zz = pz + Math.sin(u) * rr, yy = T.at(xx, zz); if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || T.f > .35 || yy < WL + 1.5 || Math.abs(yy - y) > 12 || fld(xx, zz)) ok = false; }
       if (ok) { const st = Settle.at(T, px, pz); if (st && Math.hypot(px - st.x, pz - st.z) < st.R + 40) ok = false; }
       if (ok) for (const g of T.giants(px - 40, pz - 40, px + 40, pz + 40, [])) if (Math.hypot(g.x - px, g.z - pz) < g.r + 34) { ok = false; break; }
       if (ok && T.gw >= PEN_WAY_GW) {   // the way there from the gate can be walked: dry, no road, rock or step across it, no giant on it
         const g0x = cx + N[0] * ((along ? WZ : WX) / 2 + 4), g0z = cz + N[1] * ((along ? WZ : WX) / 2 + 4), n = Math.ceil(Math.hypot(px - g0x, pz - g0z) / 3); let py = y;
-        for (let i = 0; i <= n && ok; i++) { const xx = g0x + (px - g0x) * i / n, zz = g0z + (pz - g0z) * i / n, yy = T.at(xx, zz); if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || yy < WL + 1.5 || Math.abs(yy - py) > 2.5) ok = false; py = yy; }
+        for (let i = 0; i <= n && ok; i++) { const xx = g0x + (px - g0x) * i / n, zz = g0z + (pz - g0z) * i / n, yy = T.at(xx, zz); if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || yy < WL + 1.5 || Math.abs(yy - py) > 2.5 || fld(xx, zz)) ok = false; py = yy; }
         if (ok) for (const g of T.giants(Math.min(g0x, px) - 30, Math.min(g0z, pz) - 30, Math.max(g0x, px) + 30, Math.max(g0z, pz) + 30, [])) { const t = clamp(((g.x - g0x) * (px - g0x) + (g.z - g0z) * (pz - g0z)) / ((px - g0x) ** 2 + (pz - g0z) ** 2), 0, 1); if (Math.hypot(g.x - g0x - (px - g0x) * t, g.z - g0z - (pz - g0z) * t) < g.r + 12) { ok = false; break; } }
       }
       if (ok) { q.px = Math.round(px); q.pz = Math.round(pz); }
