@@ -761,6 +761,12 @@ Design and migration: `docs/WORLDGEN.md`.
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net
     are joined by lanes, shortest first (Kruskal's order); footpaths are traced in as lanes.
+  - *A search of a generator ends by its own form: every pass makes the problem smaller, and with nothing left it answers "none"*
+    (`Rail.make`): the passes that leave a town out of a loop go on only while there is a town to leave out; a line of one town that
+    cannot be served turns to its next side (four at most), then the region has no loop. A loop that waits for "no change" with nothing
+    that must change is a world that never comes up: the one town of a region was left out, the next pass found no town, kept the last
+    line and asked again for ever (seed 20261146, Gordane: the start screen stayed for 25 minutes). `tools/ways.test.mjs` (`ends`)
+    counts the passes of every region of four worlds.
   - *A road that ends at a village has a street up to its very end, whichever plan drew the village* (`Vill.grow`, `VIL_IN_GW`, gw 78):
     an arm of the main street sent to a road may stop where it meets another street, and a way in traced from the rim may find no first
     step; after every plan type has drawn its streets, a lane winds from the nearest street to each road end that none reaches (Porto
