@@ -27,6 +27,14 @@ try {
   const at = await ev(`(() => { const W = G.Walk, w = W.w, p = W.p, x = Math.round(p.x) + 4, y = Math.round(p.y) + 2, z = Math.round(p.z) + 4; w.set(x, y, z, w.bid(1, '#12ab34')); return [x, y, z]; })()`);
   const id = await ev('G.Save.now(); G.Save.id'); await sleep(800);
   assert.equal(await ev('G.Walk.w.opt.gw'), GENV.gw, 'a new world is made by the current numbers');
+  // a save of a new world is current and opens without a question: a saved world is judged by the layer it still generates (gw, Seed.SAVED);
+  // its house and lot are stored as built, so their numbers are not in its options at all (every reload asked to rebuild: found by copy.test and leash.test)
+  assert.equal(await ev(`G.DB.get(${JSON.stringify(id)}).then(d => [G.Save.stale(d), 'gh' in d.opt, 'gl' in d.opt].join())`), 'false,false,false', 'a save of a new world is not stale');
+  await ev(`G.Walk.exit(); 1`); await until(`G.Game.state !== 'walk'`, 'back at the start'); await sleep(1500);
+  await ev(`window._v = undefined; G.Save.resume(${JSON.stringify(id)}).then(v => window._v = v); 1`);
+  await until(`window._v !== undefined || !!document.querySelector('#regen')`, 'the new world opened again');
+  assert.equal(await ev(`!!document.querySelector('#regen')`), false, 'a new world asks nothing when opened again');
+  await until(`window._v === true && G.Game.state === 'walk' && G.Walk.w && G.Walk.w.inf`, 'in the new world again'); assert.equal(await ev('G.Walk.w.old ? 1 : 0'), 0);
   // the save turned into one made by an old generator: its options and its seed say gw OLD
   await ev(`G.Walk.exit(); 1`); await until(`G.Game.state !== 'walk'`, 'back at the start'); await sleep(1500);
   await ev(`(async () => { const d = await G.DB.get(${JSON.stringify(id)}); d.opt.gw = ${OLD}; d.code = G.Seed.patch(d.code, { gw: ${OLD} }); await G.DB.put(${JSON.stringify(id)}, d); return 1 })()`);
@@ -50,7 +58,7 @@ try {
   assert.deepEqual(w, { old: true, gw: GENV.gw, T: GENV.gw, code: GENV.gw }, 'the world, its land and its seed carry the current numbers');
   assert.equal(await ev(`(() => { const w = G.Walk.w, b = w.get(${at.join(',')}); return b ? w.pal[b].join() : '' })()`), '1,#12ab34', 'the lot is kept');
   await ev('G.Save.now(); 1'); await sleep(800);
-  assert.equal(await ev(`G.DB.get(${JSON.stringify(id)}).then(d => G.Save.stale(d) ? 'stale' : d.opt.gw)`), GENV.gw, 'the save is current now');
+  assert.equal(await ev(`G.DB.get(${JSON.stringify(id)}).then(d => G.Save.stale(d) ? 'stale' : 'gh' in d.opt || 'gl' in d.opt ? 'house numbers in a world' : d.opt.gw)`), GENV.gw, 'the save is current now');
   await ev(`G.Walk.exit(); 1`); await until(`G.Game.state !== 'walk'`, 'back at the start'); await sleep(1500);
   // the next opening asks nothing
   await ev(`window._v = undefined; G.Save.resume(${JSON.stringify(id)}).then(v => window._v = v); 1`);
