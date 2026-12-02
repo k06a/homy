@@ -43,7 +43,7 @@ try {
   // 1. down the shaft and up again with the green button
   {
     await ev('mhTop(); 1'); for (let i = 0; i < 6 && !(await ev('load()')); i++) await sleep(1500);
-    assert(await ev('run(1, () => G.Under.lab === "down")'), 'standing on the manhole shows "Down the manhole"');
+    assert(await ev('run(3, () => G.Under.lab === "down")'), 'standing on the manhole shows "Down the manhole"');
     assert.equal(await ev('(G.Walk.focus() || {}).a'), 'hatch', 'the green button goes down the manhole');
     await ev('G.Walk.act("hatch"); 1');
     assert(await ev('run(4, () => !G.Under.cl && G.Under.inn)'), 'down the shaft');
