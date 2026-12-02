@@ -155,7 +155,7 @@ item('pinwheel', { name: 'Вертушка', cat: 'yard', emoji: '🎡', size: [
     m.set(4, 15, 1, 2, 2); m.set(4, 15, 2, 2, 5);
   });
 });
-item('flag_pole', { name: 'Флагшток', cat: 'yard', emoji: '🚩', size: [18, 60, 4], slots: [['Флагшток', '#c9ccd2', 'metal'], ['Флаг', '#3f7fc4', 'fabric'], ['Эмблема', '#f6d24a', 'fabric']] }, m => {
+item('flag_pole', { real: 6.0, name: 'Флагшток', cat: 'yard', emoji: '🚩', size: [18, 60, 4], slots: [['Флагшток', '#c9ccd2', 'metal'], ['Флаг', '#3f7fc4', 'fabric'], ['Эмблема', '#f6d24a', 'fabric']] }, m => {
   m.cyl(2, 0, 2, 1.9, 2, 0, 3); m.box(1, 2, 1, 2, 56, 2, 0); m.box(1, 58, 1, 2, 2, 2, 0, 6);
   m.part({ t: 'vane', axis: 'y', p: [3, 0, 2], fl: .14 }, () => {   // the flag flies downwind (22_wind.js)
     m.box(3, 46, 1, 15, 10, 1, 1); m.box(3, 46, 1, 15, 2, 1, 2); m.cyl(10.5, 1, 52, 2.6, 1, 2, 5, 'z');

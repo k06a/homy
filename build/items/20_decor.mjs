@@ -91,7 +91,7 @@ item('cuckoo_clock', { name: 'Часы с кукушкой', cat: 'clocks', emoj
 });
 
 // ---------- desk clock and fan ----------
-item('alarm_clock', { name: 'Будильник', cat: 'clocks', emoji: '⏰', size: [9, 11, 4], slots: [['Корпус', '#d8443c', 'metal'], ['Циферблат', '#f4efe2', 'plain'], ['Стрелки', '#1b1b1f', 'metal'], ['Звонки', '#c9c9cf', 'metal']] }, m => {
+item('alarm_clock', { real: 0.3, name: 'Будильник', cat: 'clocks', emoji: '⏰', size: [9, 11, 4], slots: [['Корпус', '#d8443c', 'metal'], ['Циферблат', '#f4efe2', 'plain'], ['Стрелки', '#1b1b1f', 'metal'], ['Звонки', '#c9c9cf', 'metal']] }, m => {
   m.cyl(4.5, 0, 5.5, 4.4, 3, 0, 4, 'z'); m.cyl(4.5, 2, 5.5, 3.4, 1, 1, 5, 'z');
   for (const [x, y] of [[4, 8], [4, 2], [1, 5], [7, 5]]) m.set(x, y, 2, 2, 3);
   m.box(2, 0, 1, 1, 2, 1, 0, 3); m.box(6, 0, 1, 1, 2, 1, 0, 3);
