@@ -15,10 +15,10 @@ const OUT = `(()=>{ const T = G.Town, W = G.Walk, w = W.w, p = W.p, D = G.Drive,
   Object.assign(p, { x: c.x, y: g, z: c.z - 5 }); D.enter({ u: c, n: 0, now: 1 }); D.exit(1); c.mode = 'park'; c.v = 0; for (let i = 0; i < 30; i++) W.update(1 / 60);
   if (!W.tp) W.act('tp'); p.yaw = Math.atan2(c.x - p.x, c.z - p.z) + .5; p.pitch = -.3; return [p.x - c.x, p.z - c.z].map(v => v.toFixed(1)).join(',') })()`;
 // a road through a forest seen from along it, from afar and from up close: no trunk, bush or fallen tree on it at any distance (Terr.clear).
-// The spot: the road point within 600 cells of home with the most wild trees within 30 cells (out of towns); the camera looks along the road
+// The spot: the road point within 1200 cells of home with the most wild trees within 30 cells; the camera looks along the road
 const SPOT = `(()=>{ const T = G.Walk.w.T, p = G.Walk.p; let best = null, bn = 0;
-  for (let r = 160; r <= 600; r += 20) for (let k = 0, n = Math.ceil(r / 6); k < n; k++) { const a = k * 2 * Math.PI / n, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
-    if (!G.Roads.on(T, x, z, 0) || G.Settle.over(T, x - 60, z - 60, x + 60, z + 60, []).length) continue;
+  for (let r = 160; r <= 1200; r += 20) for (let k = 0, n = Math.ceil(r / 6); k < n; k++) { const a = k * 2 * Math.PI / n, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
+    if (!G.Roads.on(T, x, z, 0)) continue;
     const m = T.smalls(x - 30, z - 30, x + 30, z + 30, []).length; if (m > bn) { bn = m; best = [x, z]; } }
   G._spot = best; return best ? 1 : 0 })()`;
 const ROAD = (d, h, secs = 4) => `(()=>{ const W = G.Walk, w = W.w, T = w.T, p = W.p, [tx, tz] = G._spot; p.fly = true; W.night = false;
