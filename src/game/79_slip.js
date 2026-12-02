@@ -8,7 +8,7 @@
 // The boats on the water are kept here (Slip.boats) with where they were left, saved by the 'slip' kind of Ent, and put back on the water
 // when the player comes near (a vehicle of the water far away is not kept in Town.cars).
 TOWN_VEH.motorboat = { hip: 8, hw: 4.5, seats: [[8, 53], [-8, 53], [0, 18]], row: [24, 1, .9, 6] };   // row: thrust, drag, turn (rad/s), backing
-const SLIP = { look: 24, bow: 6, ang: .7, sl: 5, ns: 6, vmax: 26, near: 220, far: 60 };
+const SLIP = { look: 4, bow: 6, ang: .7, sl: 5, ns: 6, vmax: 26, near: 220, far: 60 };
 // look: cells astern searched for water deep enough for the hull; bow: how near the bow must come to the stern to be taken up, ang: how
 // straight it must point; sl, ns: where the boat's colours sit in the trailer's slots, how many; vmax: cells/s; near: boats on the water are
 // put back within this distance of the player; far: trailers this near the player are looked at
