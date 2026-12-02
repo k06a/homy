@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  461: {
+  462: {
     ru: ['🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно',
       '🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика',
       '❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним',
@@ -11,6 +11,10 @@ export const NOTES = {
       '🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them',
       '❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it',
       '〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged'] },
+  461: {
+    ru: ['🧨 Динамит снова доходит до мощности 14 на телефонах: ограничение по памяти из сборки 459 снято. Вместо него тест держит, сколько памяти разом берёт самый сильный взрыв, и это число может только уменьшаться'],
+    en: ['🧨 Dynamite reaches power 14 on phones again: the memory cap of build 459 is gone. Instead a test holds how much memory the strongest blast takes at once, and that number may only go down'],
+  },
   460: {
     ru: ['🏜️ Дальняя земля больше не отстаёт в пути. На новом месте (каньон, куда только что прилетел или приехал) дальние уровни приходили только после всех точных колонок, а в движении колонки идут без конца, и дальние плитки не приходили вовсе: в кольцах зияли дыры, и через их дизерные края просвечивало небо высокими «шторами». Теперь у дальних плиток свои места в очереди потоков, и поток берёт то, что нужно раньше: через 5 секунд после прибытия в незнакомый каньон дальних плиток в 6 раз больше, очередь пуста. В быстрой езде у дальних плиток меньше мест, чтобы колонки впереди машины приходили первыми',
       '✈️ Высоко над землёй (полёт, дракон, самолёт) точные воксели не строятся и не рисуются, если с этой высоты ни один из них не виден лучше дальнего уровня, и свет не пересчитывается для пустого воздуха. Полёт на 120 м: время кадра на процессоре −63%, кадров дольше 50 мс −77%, колонок на главном потоке в несколько раз меньше',
