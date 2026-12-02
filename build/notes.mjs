@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  491: {
+    ru: ["⏱️ Меньше рывков на месте: машина у края загруженной земли больше не заставляет строить колонку мира прямо в кадре (трава перед бампером, фары под крышей)",
+      "🧪 Следы шагов и колёс лежат поверх мира: тесты, которые сверяют землю с генератором и между игроками, сначала снимают их (Grass.heal), а trample.test проверяет край загруженной земли"],
+    en: ["⏱️ Fewer hitches while standing still: a car at the border of the loaded land no longer makes a column of the world right in the frame (the grass before its bumper, the lamps under a roof)",
+      "🧪 Footprints and tyre tracks lie on top of the world: the tests that compare the land with the generator and between players set them aside first (Grass.heal), and trample.test checks the border of the loaded land"],
+  },
   490: {
     ru: ["🛣️ Машины теперь видны на дорогах до самого горизонта, а не только в 65 метрах от вас. Раньше дорога уходила вдаль пустой: живые машины есть только рядом с игроком. Теперь каждая машина потока рисуется и вдали, на своём месте по мировым часам: тех же размеров и того же цвета, а подъехав ближе, она без скачка становится настоящей",
       "🌙 Ночью дальние дороги светятся фарами: белые огни навстречу, красные вслед. Огни видны дальше самих машин, как в жизни",

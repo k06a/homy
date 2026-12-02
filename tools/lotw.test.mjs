@@ -41,6 +41,7 @@ try {
   // page right now (the land draws a little over the lot by design, such as the trunks of the lot's tall trees, the same on every device):
   // [cells of the lot, wrong cells, wrong cells per column and the first few as "x y z page land"]
   const check = () => ev(`(() => { const w = G.Walk.w, l = w.lot, ly = w.ly, bad = new Map(), ex = [], ref = new Map(); let n = 0, wrong = 0;
+    G.Grass.heal();   // the player's own steps print the lawn for a minute (79_grass.js): marks on top of the lot, not a lot built wrong
     const page = (x, y, z) => { const k = G.ckey(x >> 4, z >> 4); let c = ref.get(k); if (!c) ref.set(k, c = w.gen(x >> 4, z >> 4).ch); const a = c[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; };
     for (let y = 0; y < l.sy; y++) for (let z = 0; z < l.sz; z++) for (let x = 0; x < l.sx; x++) {
       const id = l.blk[(y * l.sz + z) * l.sx + x]; if (!id || !w.cols.has(G.ckey(x >> 4, z >> 4))) continue; n++;
