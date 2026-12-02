@@ -12,11 +12,11 @@ const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => {
   G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); return 1; })()`.replace(/\n/g, ' ');
 // the nearest pen of a kind (a fold with its pasture), the eye above, between the pen and its pasture, looking across both
 const pen = (kind, D, h) => `(()=>{ const W = G.Walk, w = W.w, s = w.meta.spawn; hourAt(${D}, ${h});
-  const a = near(w.T.pens(s.x - 2500, s.z - 2500, s.x + 2500, s.z + 2500, []).filter(q => q.kind === '${kind}' && (q.kind !== 'fold' || q.px != null)), s); if (!a.length) return 'no ${kind}';
+  const a = near(w.T.pens(s.x - 5000, s.z - 5000, s.x + 5000, s.z + 5000, []).filter(q => q.kind === '${kind}' && (q.kind !== 'fold' || q.px != null)), s); if (!a.length) return 'no ${kind}';
   const q = window.PQ = a[0], cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, mx = q.px != null ? (cx + q.px) / 2 : cx, mz = q.pz != null ? (cz + q.pz) / 2 : cz, L = q.px != null ? 95 : 55;
   const ax = q.nz, az = -q.nx; eyeAt(mx + ax * L - q.nx * 10, q.y + L * .75, mz + az * L - q.nz * 10, mx, q.y, mz); return '${kind} ' + q.sp + ' x' + q.n + ' at ' + [cx, cz].map(Math.round); })()`.replace(/\n/g, ' ');
 // the pen comes to life once its land is built: a few seconds of the world with the eye held
-const wake = `(()=>{ hold(45); const st = [...G.Pen.live.values()].find(t => t.q.key === PQ.key); window.ST = st; return st ? st.m.length + ' animals, keeper ' + !!st.man + ', dog ' + !!st.dog + ', ' + st.ph : 'not awake'; })()`;
+const wake = `(()=>{ hold(45); const st = [...G.Pen.live.values()].find(t => t.q.key === PQ.key); window.ST = st; if (!st) { const Pn = G.Pen, e = G.Walk.p, cx = (PQ.x0 + PQ.x1) / 2, cz = (PQ.z0 + PQ.z1) / 2; return 'not awake: on ' + Pn.on() + ', loaded ' + G.Fauna.loaded(cx, cz) + ', eye ' + Math.round(Math.hypot(cx - e.x, cz - e.z)) + ', live ' + Pn.live.size + ', lib ' + G.Lib.done + ' ' + G.Lib.loaded + '/' + G.Lib.total + ', item ' + !!G.Lib.byId[PQ.sp]; } return st.m.length + ' animals, keeper ' + !!st.man + ', dog ' + !!st.dog + ', ' + st.ph; })()`;
 // the world runs until the flock is in and the gate is shut (or 4 minutes), the eye held
 const penned = `(()=>{ const st = ST; if (!st) return 'no pen'; let t = 0; for (; t < 240; t++) { hold(30); if (st.m.every(c => G.Flock.inPen(st.P, c.sx, c.sz)) && !st.gw && !st.ga) break; } return 'penned after ' + t + ' s'; })()`;
 // the eye behind the dog at work, looking past it at the flock
@@ -27,7 +27,7 @@ const atFence = `(()=>{ const st = ST, P = st.P, W = G.Walk, p = W.p, o = G.Pen.
 const feed = `(()=>{ const W = G.Walk, p = W.p; G.Pen.feed(); const x = p.x, z = p.z; run(450, () => { p.x = x; p.z = z; }); return G.Pen.lab; })()`;
 // a wild herd of a species: the nearest cell that has one, the eye off its grounds; the herd wakes around them
 const herd = (sp, D, h) => `(()=>{ const W = G.Walk, s = W.w.meta.spawn, Hd = G.Herd, o = [0, 0]; hourAt(${D}, ${h}); Hd.on = () => true; let b = null, bd = 1e9;
-  for (let gz = -8; gz <= 8; gz++) for (let gx = -8; gx <= 8; gx++) { const g = Hd.cell(Math.floor(s.x / 512) + gx, Math.floor(s.z / 512) + gz); if (!g || g.sp !== '${sp}') continue; Hd.at(g, G.Life.T, o); const d = Math.hypot(o[0] - s.x, o[1] - s.z); if (d < bd) { bd = d; b = g; } }
+  for (let gz = -5; gz <= 5; gz++) for (let gx = -5; gx <= 5; gx++) { const g = Hd.cell(Math.floor(s.x / 512) + gx, Math.floor(s.z / 512) + gz); if (!g || g.sp !== '${sp}') continue; Hd.at(g, G.Life.T, o); const d = Math.hypot(o[0] - s.x, o[1] - s.z); if (d < bd) { bd = d; b = g; } }
   if (!b) return 'no ${sp} herd'; Hd.at(b, G.Life.T, o); window.HB = b; const y = W.w.T.at(o[0], o[1]); eyeAt(o[0] - 70, y + 40, o[1] - 70, o[0], y, o[1]); return '${sp} herd of ' + b.n + ' at ' + o.map(Math.round); })()`.replace(/\n/g, ' ');
 const herdWake = `(()=>{ hold(60); const g = G.Herd.live.get(HB.id); if (!g) return 'not awake'; const m = G.Flock.mid(g.mem, {}), c = g.mem[0], y = c.y; eyeAt(m.x - 34, y + 18, m.z - 30, m.x, y + 2, m.z); hold(20); return g.mem.length + ' ' + g.sp + ', alarm ' + g.al.toFixed(2); })()`;
 // the player walks in on foot from the side of the eye: the herd bolts together; the eye follows from behind and above
@@ -48,9 +48,13 @@ export default {
       { name: 'fold-dog-at-work', note: 2, title: 'At dusk the dog runs wide round the flock, picks up the stragglers and drives them to the open gate', steps: [`(()=>{ hourAt(50, 18.6); hold(240); return ST.dog.mode + ', ' + ST.m.filter(c => G.Flock.inPen(ST.P, c.sx, c.sz)).length + ' in'; })()`, dogCam, LOAD, 'wait:20000'] },
       { name: 'fold-penned', note: 2, title: 'Everybody is home: the shepherd shuts the gate behind the last sheep', steps: [penned, pen('fold', 50, 19.2), LOAD, 'wait:20000'] },
       { name: 'fold-feed', note: 3, title: 'Feeding over the fence: the sheep hurry over for a treat', steps: [atFence, feed, 'wait:20000'] },
+    ] },
+    { id: 'pens', start: [...game(P, 20261129), HELP, 'wait:3000'], shots: [
       { name: 'cattle-paddock', note: 1, title: 'A cattle paddock with its keeper', steps: [pen('paddock', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
       { name: 'horse-corral', note: 1, title: 'A horse corral', steps: [pen('corral', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
       { name: 'pigsty', note: 1, title: 'A pigsty with a muddy floor', steps: [pen('sty', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
+    ] },
+    { id: 'wild', start: [...game(P, 20261129), HELP, 'wait:3000'], shots: [
       { name: 'herd-grazing', note: 4, title: 'A wild herd grazes together on its grounds', steps: [herd('horse', 52, 10), LOAD, herdWake, LOAD, 'wait:20000'] },
       { name: 'herd-bolting', note: 4, title: 'The player comes close and the whole herd bolts as one', steps: [bolt, LOAD, 'wait:20000'] },
       { name: 'deer-herd', note: 4, title: 'Deer in the meadow', steps: [herd('deer', 52, 9), LOAD, herdWake, LOAD, 'wait:20000'] },

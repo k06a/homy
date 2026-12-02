@@ -23,6 +23,20 @@ const PEN_KIND = {
   corral: { sp: 'horse', n: [3, 6], W: 62, D: 62, sh: [14, 10], feed: [8, 18], e: '🐎', name: tr('Конный загон', 'Horse corral') },
   sty: { sp: 'pig', n: [3, 5], W: 36, D: 28, mud: 1, sh: [10, 8], feed: [8, 17], e: '🐖', name: tr('Свинарник', 'Pigsty') },
 };
+// what people keep where, by biome (weights out of 100): sheep on the green meadows and in the cold, goats in the dry and on the hills (9),
+// cattle and pigs in the warm wet lands, horses wherever there is grass enough
+const PEN_BIO = [
+  [['fold', 40], ['paddock', 22], ['corral', 20], ['sty', 18]],   // meadow
+  [['fold', 60], ['goats', 20], ['corral', 20]],                  // snow
+  [['goats', 70], ['corral', 30]],                                // desert
+  [['sty', 40], ['paddock', 30], ['goats', 30]],                  // tropic
+  [['fold', 35], ['paddock', 25], ['corral', 20], ['sty', 20]],   // autumn
+  [['fold', 40], ['goats', 20], ['corral', 20], ['sty', 20]],     // sakura
+  [['paddock', 50], ['goats', 30], ['corral', 20]],               // savanna
+  [['sty', 50], ['paddock', 30], ['goats', 20]],                  // swamp
+  [['fold', 50], ['sty', 50]],                                    // mushroom
+  [['goats', 70], ['fold', 30]],                                  // hills
+];
 // gw — half the gate; R — pens this near the player live; out / back — the hours the fold goes out and comes in; post — the fence height
 const PEN = { gw: 6, R: 230, out: 7.5, back: 18.5, post: 5, see: 9, esc: 14, net: 400 };
 const PEN_DOG = [['#1b1b1f', '#f4f4f0', '#d8443c', '#1b1b1f'], ['#5a3a22', '#f4f4f0', '#3a5fa8', '#1b1b1f'], ['#8a8a92', '#f4f4f0', '#e8b83a', '#1b1b1f']];   // border collies
@@ -58,14 +72,15 @@ const Pen = {
   // ---- where a pen stands (pure: the seed, the grid cell) ----
   site(T, gx, gz, key) {
     const s = T.s, H = k => hash2(gx, gz, s + 7100 + k);
-    if (H(0) > .55) return null;
+    if (H(0) > .75) return null;
     const cx = Math.floor((gx + .25 + H(1) * .5) * PEN_G), cz = Math.floor((gz + .25 + H(2) * .5) * PEN_G);
     if (cx > -140 && cz > ROAD.side0 - 120 && cx < T.lx + 140 && cz < T.lz + 140) return null;   // not by the home lot
     if (cz > ROAD.side0 - 90 && cz < SLOT + 90) return null;   // nor on the home street
     const h = T.at(cx, cz), b = T.b;
-    if ((b !== 0 && b !== 4 && b !== 5) || T.f > .4 || T.m > .3 || T.sand || T.flat > 0 || T.rd || T.pool || T.rk || T.lf > 1 || h < WL + 2) return null;
+    if (T.f > .5 || T.m > .42 || T.sand || T.flat > 0 || T.rd || T.pool || T.rk || T.lf > 1 || h < WL + 2) return null;
     { const st = Settle.at(T, cx, cz); if (st && Math.hypot(cx - st.x, cz - st.z) < st.R + 70) return null; }   // outside the villages and towns
-    const r = H(3), kind = T.m > .12 ? (r < .7 ? 'goats' : 'fold') : r < .4 ? 'fold' : r < .62 ? 'paddock' : r < .82 ? 'corral' : 'sty', K = PEN_KIND[kind];
+    let r = H(3) * 100, kind = 'fold'; for (const [k, w] of PEN_BIO[T.m > .12 ? 9 : b] || PEN_BIO[0]) { kind = k; if ((r -= w) < 0) break; }
+    const K = PEN_KIND[kind];
     const d = Math.floor(H(4) * 4), along = d & 1;   // the side of the gate: 0 +x, 1 +z, 2 −x, 3 −z
     const WX = along ? K.W : K.D, WZ = along ? K.D : K.W, x0 = cx - (WX >> 1), z0 = cz - (WZ >> 1), x1 = x0 + WX, z1 = z0 + WZ;
     // level open ground: the heights under the fence and around it, no water, no road, no town, no giant tree
