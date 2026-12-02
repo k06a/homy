@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  423: {
+    ru: ['🌙 Ночная дорога без ступеньки: дальний уровень земли (кубы 40 и 80 см) стоял на клетку выше точных вокселей. Там, где точная земля ещё не достроилась, поперёк дороги шла ступенька, фары высвечивали её яркой полосой, а дорога за ней освещалась только вскользь. Теперь дальние кубы стоят ровно на высоте настоящей земли, а 80-сантиметровые никогда не выше её.'],
+    en: ['🌙 No more step across the road at night: the far level of the land (40 and 80 cm cubes) stood one cell above the exact voxels. Where the exact land was not built yet, a step crossed the road, the head lights lit it as a bright line and the road beyond only at a graze. Now the far cubes stand at the height of the real ground, and the 80 cm ones are never above it.'],
+  },
   422: {
     ru: ['🎪 Игра больше не замирает возле городов с уличными артистами, если часы перевели назад в первый день мира: номер дня там бывает отрицательным, и жители выбирали место у артиста или ярмарки по несуществующему расписанию'],
     en: ['🎪 The game no longer freezes near towns with street performers when the clock is set back on the world\'s first day: the day number there can be negative, and residents picked their place at an act or a fair from a set that did not exist'],

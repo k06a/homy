@@ -36,6 +36,19 @@ export async function run(R, W) {
     const sp = L.meta.spawn, x = Math.floor(sp.x), y = Math.floor(sp.y), z = Math.floor(sp.z); let free = true;
     for (let k = 0; k < 9; k++) { const b = L.col(x >> 4, z >> 4).ch[(y + k) >> 4], v = typeof b === 'number' ? b : b[(((y + k) & 15) << 8) | ((z & 15) << 4) | (x & 15)]; if (solid(v)) free = false; }
     R.ok(free, `${id}: the player is put inside blocks at the spawn point ${[x, y, z]}`);
+    // the far levels stand where the exact voxels stand: the top of a far cube (from the ray field of the tile, its low 9 bits) against
+    // the top of the real column at the same spot. Until build 413 every far level stood a cell high: where it met the exact voxels a
+    // step crossed the road, its riser lit by the head lights at night. Trees, houses and props raise single samples, so the middle counts
+    for (const k of [0, 1]) {
+      const st = 2 << k, size = 64 * st / 2, tx = Math.floor((2600 + d(3)) / size), tz = Math.floor((-1900 + d(13)) / size), fd = L.lodData(tx, tz, size, st, Math.max(1, st >> 1), 5), n = size / st, f = new Uint32Array(fd.buf), dif = [];
+      for (let q = 0; q < n * n; q += 7) {
+        const X = tx * size + (q % n) * st + st / 2, Z = tz * size + Math.floor(q / n) * st + st / 2, c = L.col(X >> 4, Z >> 4).ch; let Y = 383;
+        for (; Y > 0; Y--) { const b = c[Y >> 4], v = typeof b === 'number' ? b : b[((Y & 15) << 8) | ((Z & 15) << 4) | (X & 15)]; if (v) break; }
+        dif.push((f[q] & 511) - (Y + 1));
+      }
+      dif.sort((a, b) => a - b); const mid = dif[dif.length >> 1], hi = dif.filter(v => v > 0).length / dif.length;
+      R.ok((k ? mid <= 0 && mid >= -1 : mid === 0) && hi < .25, () => `${id}: the ${st * 20} cm far level stands ${mid} cells off the exact voxels in the middle (${(hi * 100).toFixed(0)}% of samples higher), tile ${tx},${tz}`);   // the 0.8 m level is in steps of two cells, rounded down: never over the exact voxels where the two overlap at its ring
+    }
   }
   R.log(`${regions} places, ${leaves} stray leaves, ${wet} pieces floating on water`);
 }
