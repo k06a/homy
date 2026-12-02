@@ -892,5 +892,17 @@
   "town asian": "a526d9b8",
   "land in the town": "616c1b16",
   "roads": "1eac5cc8"
+ },
+ "{\"seed\":20261202,\"type\":\"any\",\"site\":[\"town\"],\"biome\":\"desert\",\"gh\":9,\"gl\":8,\"gw\":61}": {
+  "house": "0b86aa46",
+  "furniture": "0c58111f",
+  "terrain": "7a29b1a6",
+  "land at home": "d38ed178",
+  "land in the wild": "ae9ff2da",
+  "far tile level 2": "2accb54f",
+  "far tile level 5": "4d6e8380",
+  "town tropic": "a88c9dc5",
+  "land in the town": "e1d7fb29",
+  "roads": "ad2fb33a"
  }
 }
