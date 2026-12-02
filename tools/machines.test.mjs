@@ -73,7 +73,8 @@ for (const op of OPS) {
     p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + 2;
     D.enter({ u: c.units[0], n: 0, now: 1 }); const u = c.units[0], r = { mine: W.ride && W.ride.car === c, mode: c.mode, out: (u.out || []).includes(o) || u.occ.indexOf(o) > 0 };
     for (let i = 0; i < 60; i++) W.update(1 / 30);
-    D.leave(W.ride, W.seat); r.back = c.mode; r.again = c.units[0].occ[0] === o; let lx = c.x, lz = c.z, mv = 0;
+    // then back up in the air beside it, as before (a player standing at the door is in its way, and the farmer waits)
+    D.leave(W.ride, W.seat); p.fly = true; p.x = c.x - 20; p.z = c.z + 30; p.y = c.y + 25; r.back = c.mode; r.again = c.units[0].occ[0] === o; let lx = c.x, lz = c.z, mv = 0;
     for (let i = 0; i < 300; i++) { W.update(1 / 30); mv += Math.hypot(c.x - lx, c.z - lz); lx = c.x; lz = c.z; if (i % 60 === 0) await new Promise(r => setTimeout(r, 10)); }
     r.on = +mv.toFixed(1); r.mode2 = c.mode; return r;
   }, op);
