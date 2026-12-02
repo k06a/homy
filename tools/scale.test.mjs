@@ -28,6 +28,7 @@ const rng = (arr, f) => [Math.min(...arr.map(f)), Math.max(...arr.map(f))];
 M['car.w'] = rng(looks('car'), m => V(m.veh.bw || m.size[0] - 4));
 for (const c of ['car', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_tri']) M[c + '.len'] = rng(looks(c), m => V(m.size[2]));
 M['car_tri.w'] = rng(looks('car_tri'), m => V(m.size[0] - 4));
+M['car_monster.w'] = rng(looks('car_monster'), m => V(m.size[0])); M['car_monster.tyre'] = rng(looks('car_monster'), m => V(2 * m.veh.wr)); M['car_monster.h'] = rng(looks('car_monster'), m => V(m.size[1]));
 M['bus.len'] = V(BUS.D); M['bus.w'] = V(BUS.W); M['bus.h'] = V(BUS.H);
 const size = id => { const d = itemDef(id); if (!d) throw new Error('no item ' + id); return d.meta.size; };
 M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M['tractor.len'] = V(size('tractor')[2]);

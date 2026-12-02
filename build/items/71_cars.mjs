@@ -1,4 +1,4 @@
-import { item } from '../dsl.mjs';
+import { item, Model } from '../dsl.mjs';
 
 // ---------- cars put together from parts ----------
 // A car is a few small numbers (CAR.make): a body type of its class with its proportions, then the styles of the head lights, the tail
@@ -102,7 +102,7 @@ const carDraw = (m, S) => {
       const d = Math.hypot(y + .5 - cy, zz + .5 - z); if (y < cy ? Math.abs(zz + .5 - z) < ar : d < ar) m.del(x0, y, zz, 8, 1, 1); else if (d < ar + 1 && y > H0 && carGet(m, x0 - 1, y, zz)) m.box(x0, y, zz, 8, 1, 1, 9, 2);
     }
   }
-  for (const z of [S.za, S.zb]) for (const s of [0, 1]) {
+  for (const z of S.mt ? [] : [S.za, S.zb]) for (const s of [0, 1]) {   // (a monster truck: its wheels stand out beside the body, monsterDraw)
     if (z === S.za && S.mono === 2 || z === S.zb && S.mono === 1) continue;
     const X = i => s ? W - 1 - i : i, y1 = Math.min(belt - 1, Math.ceil(cy + ar)), z0 = Math.max(0, Math.floor(z - ar) - 1), z1 = Math.min(L - 1, Math.ceil(z + ar));
     for (let zz = z0; zz <= z1; zz++) for (let y = H0; y <= y1; y++) {
@@ -228,7 +228,7 @@ const carDraw = (m, S) => {
     case 11: { const z0 = S.rows[0] - 4; m.box(cx - 10, top + 1, z0, 20, 1, 5, 7, 3); m.box(cx - 9, top + 2, z0, 9, 3, 5, 11, 4); m.box(cx, top + 2, z0, 9, 3, 5, 12, 4); m.box(cx - 1, top + 2, z0 + 1, 2, 3, 3, 10, 4); break; }   // a police light bar: blue and red (slots 11 and 12)
     case 10: m.box(cx - 9, top + 1, r1 - 2, 18, 3, 2, 7, 3); for (const x of [cx - 8, cx - 3, cx + 1, cx + 5]) m.box(x, top + 1, r1, 3, 2, 1, 4, 5); break;   // a row of lamps
   }
-  carWheels(m, S, S.za, S.r, 0, S.mono === 2); carWheels(m, S, S.zb, S.r, 1, S.mono === 1);
+  if (!S.mt) { carWheels(m, S, S.za, S.r, 0, S.mono === 2); carWheels(m, S, S.zb, S.r, 1, S.mono === 1); }
   // the doors: cut out of the finished body with their glass and mirrors, hinged at the front edge
   S.doors.forEach((d, row) => { for (const s of [0, 1]) m.cut({ t: 'open', axis: 'y', p: [s ? 2 : W - 2, 0, d[1] + 1], ang: s ? 1.15 : -1.15, d: s + row * 2 }, s ? 0 : W - 4, s ? 3 : W - 1, H0 + 1, S.open ? belt + 2 : top - 2, d[0], d[1],
     (x, y, z) => y < belt || x < 2 || x > W - 3 || (row ? z > zry(y + 1) + S.cw : z < zfy(y + 1))); });
@@ -300,13 +300,48 @@ const triDraw = (m, S) => {
   m.box(cx - 3, 6, 0, 6, 2, 1, 10, 7); m.box(3, 4, 0, W - 6, 2, 1, bc[0], bc[1]);
   carWheels(m, S, za, S.r); carWheels(m, S, zb, S.r, 1, 1);
 };
+// ---------- a monster truck: a body of the generator lifted on a chassis between huge wheels ----------
+// The body (a pickup, an off-roader, a coupe) is drawn by carDraw in a box of its own and set onto the chassis lift voxels up, in the middle
+// of the track; the tyres (radius R, tw wide, a deep tread) stand out beside it. Under it: two beam axles with a differential, the frame
+// rails, a drive shaft and two long shocks with coil springs at every wheel. M = { R, tw, lift, W }; o = [ox, oy, oz] the place of the body.
+const monsterDraw = (m, S, M, o, body) => {
+  const W = m.W, cx = W / 2, R = M.R, tw = M.tw, cy = R, rr = R * .5, [ox, oy, oz] = o, za = S.za + oz, zb = S.zb + oz, y0 = oy + S.H0;   // y0: the floor of the body
+  for (const z of [za, zb]) {
+    m.box(tw - 1, cy - 1, z - 1, W - 2 * tw + 2, 3, 3, 7, 2); m.box(Math.floor(cx) - 3, cy - 3, z - 3, 6, 6, 6, 7, 3);   // the axle, the differential
+    for (const s of [0, 1]) for (const dz of [-4, 3]) {   // the shocks: a chrome rod in a coil (the second colour) up to the frame
+      const x = s ? W - tw - 3 : tw + 1; m.box(x, cy + 2, z + dz, 2, y0 - cy - 2, 1, 10, 5);
+      for (let y = cy + 3; y < y0 - 2; y += 2) m.box(x, y, z + dz, 2, 1, 2, 8, 3);
+    }
+    for (const s of [0, 1]) m.box(s ? W - tw - 5 : tw + 3, cy + 1, z - 6, 2, 2, 12, 7, 1);   // the links of the axle
+  }
+  for (const x of [ox + 8, W - ox - 10]) m.box(x, y0 - 4, za - 8, 2, 4, zb - za + 16, 7, 2);   // the frame rails
+  m.box(Math.floor(cx) - 1, cy + 1, za + 3, 2, 2, zb - za - 6, 7, 1);   // the drive shaft
+  m.box(Math.floor(cx) - 8, y0 - 3, za + 6, 16, 3, zb - za - 12, 7, 1);   // the belly pan under the cab
+  // the tyres: a deep tread of lugs in a chevron, the rim on the outer face
+  const tyre = (x0, outer, z) => {
+    m.fn(x0, 0, Math.floor(z - R), tw, Math.ceil(2 * R), Math.ceil(2 * R) + 1, (i, j, k) => {
+      const dy = j + .5 - cy, dz = Math.floor(z - R) + k + .5 - z, d = Math.hypot(dy, dz); if (d >= R) return null;
+      if (d >= R - 1.6) { const a = Math.atan2(dy, dz) + (i < tw / 2 ? 0 : .13); return Math.floor(a / .26) & 1 ? null : [2, 2]; }
+      return d < rr + .6 ? (i === 0 || i === tw - 1 ? null : [7, 1]) : [2, d > R - 3 ? 3 : 4];
+    });
+    carRim(m, cy, outer, z, S.r, rr); m.cyl(cy, outer, z, 1.6, 1, 10, 6, 'x');
+  };
+  m.part({ t: 'spin', axis: 'x', p: [0, cy, za], walk: 1 }, () => { tyre(0, 0, za); tyre(W - tw, W - 1, za); });
+  for (const s of [0, 1]) m.part({ t: 'wheel', p: [s ? W - tw / 2 : tw / 2, cy, zb], walk: 1 }, () => tyre(s ? W - tw : 0, s ? W - 1 : 0, zb));
+  // the body: drawn on its own, every part of it moved onto the chassis (the doors keep opening about their hinges)
+  for (let i = 0; i < body.parts.length; i++) {
+    const g = body.parts[i].g, a = body.parts[i].anim; if (!g) continue;
+    const put = () => { const w = body.W, h = body.H, d = body.D; for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { const v = g[(y * d + z) * w + x]; if (v) m._put(x + ox, y + oy, z + oz, v); } };
+    if (!i) put(); else m.part(a && a.p ? Object.assign({}, a, { p: [a.p[0] + ox, a.p[1] + oy, a.p[2] + oz] }) : a, put);
+  }
+};
 // ---------- the kits: sets of add-on parts a body may wear ----------
 // A look picks a kit of its body (CAR.body[…].kit), then every part from the kit's list: f head lights, t tail lights, g grille, r rims, k bumpers,
 // s paint (0 one colour, 1 a roof of the second colour, 2 stripes over the top, 3 a side stripe, 5 a lower body of the second colour,
 // 6 wooden side panels, 7 a sweep along the side), sk the sides below the doors, mi mirrors, sp spoilers, gd guards, hd the bonnet,
 // x more things for the roof. rp low tyres, wr bigger wheels, twin a double exhaust, spare a wheel on the tailgate. col names the palette of
 // the body colours (CAR.pal), c8 the one of the second colour; the street picks the colours by the kit (Cars.slots in src/game/74_town.js).
-const KIT_ID = ['base', 'lux', 'sport', 'off', 'retro', 'util', 'eco', 'deco', 'taxi3'];
+const KIT_ID = ['base', 'lux', 'sport', 'off', 'retro', 'util', 'eco', 'deco', 'taxi3', 'show'];
 const KIT = {
   base:  { f: [0, 1, 2, 3, 4], t: [0, 1, 2, 3], g: [0, 1, 2, 3], r: [0, 1, 2, 6], k: [0, 1], s: [0, 0, 0, 1, 3], sk: [0], mi: [0, 1], sp: [0], gd: [0], hd: [0], col: 'all' },
   lux:   { f: [2, 4, 5], t: [2, 4], g: [3, 5, 6], r: [1, 4, 7], k: [2, 1], s: [0, 0, 1], sk: [3], mi: [2, 0], sp: [0, 1], gd: [0], hd: [0, 2], col: 'lux' },
@@ -317,6 +352,7 @@ const KIT = {
   eco:   { f: [2, 5], t: [2], g: [2], r: [6, 0], k: [1], s: [0, 1], sk: [0, 1], mi: [0], sp: [0, 3], gd: [0], hd: [0], col: 'eco' },
   deco:  { f: [1, 3], t: [3, 1], r: [2, 1], k: [2], s: [0, 5], x: [0, 4], col: 'tuk', c8: 'tukTop' },   // painted and chromed tuk-tuks
   taxi3: { f: [1, 0], t: [0, 1], r: [2], k: [0], s: [5], x: [0], col: 'taxi3', c8: 'taxi3Top' },   // the black-and-yellow tuk-tuk taxi
+  show:  { f: [1, 3, 4], t: [1, 5], g: [3, 6, 4], r: [7, 3, 2, 4], k: [4], s: [0, 2, 3, 7, 7], sk: [0], mi: [1], sp: [0], gd: [1, 2, 0], hd: [1, 3, 0], col: 'show', c8: 'showTop' },   // monster trucks: loud paint, flames of a sweep, steel
 };
 const CAR_SLOTS = [['Кузов', '#d8443c', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'],
   ['Сиденья', '#34343c', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal'], ['Панель', '#22242a', 'plain'], ['Детали', '#e9ecef', 'metal']];
@@ -371,6 +407,13 @@ export const CAR = {
       { L: 60, bw: 26, hip: 7, zr: 4, sr: .35, zf: 44, sf: .6, hb: 3, wr: 5.5, za: 11, zb: 50, rows: 2, dr: 2, p: 2, cw: 2, mono: 1, tf: 6, tfz: 44, cg: [11, .55], x: [0, 0, 3], kit: ['base', 'base', 'retro', 'eco'] },   // 3 a three-wheel saloon
       { L: 62, bw: 22, H0: 3, hip: 5, open: 2, zr: 22, sr: 0, zf: 40, sf: .8, ht: 0, hb: 2, wr: 6.5, za: 8, zb: 52, rows: 1, dr: 0, p: 2, cw: 1, mono: 2, tf: 9, tfz: 40, tfe: .35, tr: 7, trz: 20, cyc: 1, lamps: 1, vtw: 1, cg: [7, .75], x: [0], kit: ['sport', 'retro'] },   // 4 a roadster on three wheels (two in front)
     ],
+    // monster trucks (rare on the roads): the sizes of the body as they are (not grown), mt — the chassis: R the tyre radius (1.7 m tyres),
+    // tw their width, lift how high the body rides, W the width over the tyres (3.7 m, as real ones); see monsterDraw
+    car_monster: [
+      { mt: { R: 17, tw: 12, lift: 24, W: 74 }, L: 92, bw: 42, hip: 7, zr: 46, sr: .05, zf: 74, sf: .45, ht: 0, hb: 2, za: 11, zb: 81, rows: 1, dr: 2, p: 0, cw: 1, x: [10, 10, 9, 0], bed: 42, bedY: 11, cg: [0, .45], kit: ['show'] },   // 0 a pickup
+      { mt: { R: 17, tw: 12, lift: 24, W: 74 }, L: 88, bw: 42, hip: 9, zr: 3, sr: .12, zf: 60, sf: .45, hb: 2, za: 11, zb: 77, rows: 2, dr: 4, p: 1, cw: 2, x: [10, 1, 0], cg: [0, .5], kit: ['show'] },   // 1 an off-roader
+      { mt: { R: 17, tw: 12, lift: 24, W: 74 }, L: 86, bw: 42, hip: 6, rh: 22, zr: 8, sr: 1.25, zf: 56, sf: .7, ht: 1, hb: 3, za: 11, zb: 75, rows: 2, dr: 2, p: 1, cw: 3, x: [0, 7, 0], cg: [0, .5], kit: ['show'] },   // 2 a muscle coupe
+    ],
   },
   // the colours of the body by kit (white, black, grey and silver are most cars in life); c8: the second colour
   pal: {
@@ -383,6 +426,7 @@ export const CAR = {
     eco: ['#f4f4f0', '#c9ccd2', '#8fd3e8', '#7ac943', '#f2d21b', '#e8604c', '#a8c8e8'],
     tuk: ['#2f8a3a', '#f2c230', '#2a6ab8', '#d8443c', '#1b1b1f', '#ff8a00', '#2ce8f5', '#e8508a'],
     taxi3: ['#1b1b1f', '#1b1b1f', '#2f8a3a'],
+    show: ['#e8251f', '#2f6bff', '#f2d21b', '#7ac943', '#1b1b1f', '#ff6a00', '#a020c0', '#f4f4f0', '#0aa0a0'], showTop: ['#f2d21b', '#ff6a00', '#1b1b1f', '#f4f4f0', '#e8251f'],
     cream: ['#f4f1ea', '#e9e2d0', '#f4e6c8', '#1b1b1f'], wood: ['#8a5a36', '#a8743e', '#6e4630'],
     tukTop: ['#1b1b1f', '#1b1b1f', '#f2c230', '#2f8a3a', '#2a6ab8', '#d8443c', '#f4f1ea'], taxi3Top: ['#f2c230'],
   },
@@ -392,7 +436,7 @@ export const CAR = {
     car_works: ['car_pickup', 1, 3, 0, 3, 2, 11, 2, 0],   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
     car_taxi: ['car', 0, 1, 0, 1, 2, 5, 0, 4],   // the taxi of src/game/79_taxi.js: a saloon with a lamp on the roof
     car_xl: ['car_xl', 0, 5, 4, 6, 7, 1, 2, 0, 0, 1, 3, 2, 0, 0, 2], car_limo: ['car_xl', 3, 2, 2, 5, 7, 0, 2, 0, 0, 1, 3, 2, 0, 0, 0],
-    car_tuktuk: ['car_tri', 0, 1, 3, 0, 2, 0, 2, 0, 0, 7], car_cargo3: ['car_tri', 1, 0, 0, 0, 2, 0, 0, 0, 0, 0], car_trike: ['car_tri', 4, 1, 3, 0, 1, 0, 2, 0, 0, 4, 0, 2, 0, 0, 0] },
+    car_monster: ['car_monster', 0, 4, 1, 3, 7, 10, 4, 7, 0, 9, 0, 1, 0, 1, 1], car_tuktuk: ['car_tri', 0, 1, 3, 0, 2, 0, 2, 0, 0, 7], car_cargo3: ['car_tri', 1, 0, 0, 0, 2, 0, 0, 0, 0, 0], car_trike: ['car_tri', 4, 1, 3, 0, 1, 0, 2, 0, 0, 4, 0, 2, 0, 0, 0] },
   // the look number n of a class: every number is a car of its own. The body, then one of its kits, then every part from that kit
   look(c, n) {
     let h = (n * 2654435761 + c.length * 40503 + 977) >>> 0; const r = k => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return (h >>> 8) % k; };
@@ -422,7 +466,7 @@ export const CAR = {
       if (B0.bed) { veh.bed = B0.bed; veh.bz = B0.bz; }
       return { size: [B0.W, H, B0.L], veh, slots: B0.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#8a6a48', 'wood'] : s) : CAR_SLOTS, draw: m => triDraw(m, S), S };
     }
-    const B = this.grown(B0, cls), d = q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
+    const B = B0.mt ? Object.assign({}, B0) : this.grown(B0, cls), d = B0.mt ? 0 : q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
     S.L = B.L + d * 2; S.zb = B.zb + d; S.W = B.bw + 4; S.belt = S.hip + 10; S.top = S.hip + S.rh; S.sx = Math.max(6, B.bw / 2 - 10);   // a person is 12 wide: two sit side by side, see tools/seats.test.mjs
     S.f = q[2]; S.t = q[3]; S.g = q[4]; S.r = q[5]; S.x = q[6]; S.k = q[7]; S.s = q[8];
     // the kit: what it adds (the sides, the mirrors, a spoiler, a guard, the bonnet; bigger wheels, low tyres, a double exhaust, a spare wheel)
@@ -438,7 +482,18 @@ export const CAR = {
     const za = S.za, zb = S.zb, cg = B.cg || [(S.H0 + S.belt) / 2, .5];
     const veh = { wr: S.wr, hip: S.hip, seats, tk: [S.mono === 1 ? 0 : S.W - 6, S.mono === 2 ? 0 : S.W - 6], cg: [cg[0], za + cg[1] * (zb - za)] }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }
     if (S.x === 11) return { size: [S.W, H, S.L], veh, slots: CAR_SLOTS.concat([['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow']]), draw: m => carDraw(m, S), S };
-    return { size: [S.W, H, S.L], veh, slots: B.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s) : CAR_SLOTS, draw: m => carDraw(m, S), S };
+    const slots = B.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s) : CAR_SLOTS;
+    if (B.mt) return this.monster(S, B.mt, [S.W, H, S.L], veh, slots);
+    return { size: [S.W, H, S.L], veh, slots, draw: m => carDraw(m, S), S };
+  },
+  // a monster truck round the body of a look: the box grows by the chassis, everything inside moves with the body; the wheels are the
+  // shared physics' own numbers (veh.wr, the track tk, the weight cg; clr — the ground clearance under the axles)
+  monster(S, M, sz, veh, slots) {
+    S.mt = M; const ox = (M.W - sz[0]) >> 1, oy = M.lift, oz = Math.max(0, M.R + 2 - S.za, M.R + 2 - (sz[2] - 1 - S.zb)), L = sz[2] + 2 * oz, H = sz[1] + oy;
+    const cgH = (2 * M.R + oy + (S.H0 + S.belt) / 2) / 3;   // the tyres and the axles are a good share of the weight, and they are low
+    const v = { wr: M.R, hip: veh.hip + oy, seats: veh.seats.map(q => [q[0], q[1] + oz]), tk: [M.W - M.tw, M.W - M.tw], cg: [cgH, veh.cg[1] + oz], clr: M.R - 3 };
+    if (veh.bed) { v.bed = veh.bed + oy; v.bz = veh.bz + oz; }
+    return { size: [M.W, H, L], veh: v, slots, S, draw: m => { const b = new Model(m.id + ':body', { size: sz, slots }); carDraw(b, S); monsterDraw(m, S, M, [ox, oy, oz], b); } };
   },
 };
 const carItem = (id, name, emoji, col, more, en) => {
@@ -510,6 +565,7 @@ carItem('car_limo', 'Лимузин', '🚘', '#f4f4f0', { 6: '#2a2a30', 1: '#3a
 carItem('car_tuktuk', 'Тук-тук', '🛺', '#2f8a3a', { 8: '#f2c230' }, 'Tuk-tuk');
 carItem('car_cargo3', 'Грузовой трицикл', '🛺', '#3a5fa8', null, 'Cargo trike');
 carItem('car_trike', 'Трёхколёсный родстер', '🏎️', '#2f5a4a', { 6: '#8a5a36' }, 'Three-wheel roadster');
+carItem('car_monster', 'Монстр-трак', '🛻', '#e8251f', { 8: '#f2d21b', 3: '#c9ccd2' }, 'Monster truck');
 
 // ---------- small vehicles ----------
 // Two wheels, three and four: all of them are ridden by the player and by the neighbours (TOWN_VEH in src/game/74_town.js keeps the seats).

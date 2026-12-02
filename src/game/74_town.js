@@ -9,7 +9,7 @@
 // (the character itself follows from the world seed, see Town.reset)
 const TOWN_RAGE = [120, 60];   // seconds a driver waits in front of a wall across the road before ramming it: from, plus up to (by the driver)
 const TOWN_VL = 34;   // the speed limit in a town and on the home street (cells/s; a highway home street: × 1.45); the roads between towns: RD_CLS[].vl
-const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_xl', .9, .2], ['car_tri', .35, -.4], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0], ['moto', .7, 0], ['moped', .6, -.2], ['scoot', .8, -.5], ['quad', .3, 1], ['golf', .15, 0]];
+const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_xl', .9, .2], ['car_tri', .35, -.4], ['car_monster', .03, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0], ['moto', .7, 0], ['moped', .6, -.2], ['scoot', .8, -.5], ['quad', .3, 1], ['golf', .15, 0]];
 // vehicle bodies, in model voxels: wr — wheel radius, hip — height of the hips of those sitting there,
 // seats — [sideways from the middle, z] (the driver first; the places of the bus are generated below), sh — solid up to this height (cells),
 // stand — places to stand: [sideways, z, facing: 0 ahead, ±1 to that side], floor — the height of the floor they stand on,
@@ -39,7 +39,7 @@ for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
 TOWN_VEH.plane = { hip: PLANE.hip, floor: PLANE.floor, hw: PLANE.a / 4 + .5, seats: [[9, PLANE.pilots], [-9, PLANE.pilots]] };   // the captain on the left (the model's +x)
 for (const z of PLANE.rows) for (const k of [0, 3, 1, 2]) TOWN_VEH.plane.seats.push([PLANE.cols[k], z + 6]);
-const TOWN_EMO = { car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
+const TOWN_EMO = { car_monster: '🛻', car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
 const BUS_EVERY = 20, BUS_SEE = 220;
@@ -75,9 +75,9 @@ const TOWN_SAY = {
 // vehicle that wears it first appears (a few milliseconds) and dropped again when nothing drives in it: at most CARS_KEEP models
 // stay in memory besides those on the road (a model is about 0.3 MB on the graphics card).
 // (build 353: every body wears one of its kits and the parts of that kit, so the classes have many more looks: CAR.look)
-const CARS_N = { car: 96, car_mini: 36, car_van: 40, car_pickup: 36, car_xl: 40, car_tri: 40 }, CARS_KEEP = 8;
+const CARS_N = { car: 96, car_mini: 36, car_van: 40, car_pickup: 36, car_xl: 40, car_tri: 40, car_monster: 12 }, CARS_KEEP = 8;
 // the passenger cars a driver of the town picks from: [class, weight] (trips, parking places, residents' cars)
-const CARS_PICK = [['car', 4], ['car_mini', 3], ['car_van', 1.3], ['car_pickup', 1.2], ['car_xl', 1.2], ['car_tri', .35]];
+const CARS_PICK = [['car', 4], ['car_mini', 3], ['car_van', 1.3], ['car_pickup', 1.2], ['car_xl', 1.2], ['car_tri', .35], ['car_monster', .02]];
 const carPick = R => { let t = 0; for (const k of CARS_PICK) t += k[1]; let x = R() * t; for (const k of CARS_PICK) if ((x -= k[1]) < 0) return k[0]; return 'car'; };
 const CARS_COL = { rim: ['#c9ccd2', '#e9ecef', '#c9ccd2', '#8a8f98', '#2a2a30', '#d9b24a'], seat: ['#34343c', '#34343c', '#f4efe2', '#8a5a36', '#c9a273', '#7a2a2a', '#4a4e58', '#2a3a5a'], dash: ['#22242a', '#22242a', '#3a2a22', '#4a4e58'], two: ['#f4f1ea', '#1b1b1f', '#c9ccd2', '#f4f1ea', '#2a2a30', '#feae34'] };
 const Cars = {
@@ -197,7 +197,8 @@ const Town = {
   build(kind, x, z, yaw, opt) {
     const seed = opt && opt.seed != null ? opt.seed : Net.salt((this.R() * 4294967296) >>> 0), R = opt && opt.R || RNG(seed), skin = R.pick(TOWN_COL.skin), solo = opt && opt.solo;
     // a car is one of the looks of its class (Cars): which one, and the colours of its seats, rims and roof, follow from the seed of the vehicle
-    const unit = (id, col) => { let it = this.it(id); if (!it) return null; const vn = CARS_N[id]; if (vn) it = Cars.it(id, (Math.imul(seed, 2654435761) >>> 9) % vn); const sl = vn ? Cars.slots(it, Math.imul(seed ^ 0x9e3779b9, 2246822519) >>> 0, col) : defSlots(it); if (col && !vn) sl[0][0] = col; return this.unit(id, sl, x, z, yaw, it); };
+    const unit = (id, col) => { const vn = CARS_N[id], it = vn ? Cars.it(id, (Math.imul(seed, 2654435761) >>> 9) % vn) : this.it(id); if (!it) return null;   // (a class of the generator needs no catalog item: car_tri has none)
+    const sl = vn ? Cars.slots(it, Math.imul(seed ^ 0x9e3779b9, 2246822519) >>> 0, col) : defSlots(it); if (col && !vn) sl[0][0] = col; return this.unit(id, sl, x, z, yaw, it); };
     // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
     const put = (u, o, sx, sz, hy) => { o.sx = sx / 4; o.sz = (sz - u.it.model.size[2] / 2) / 4; o.sy = hy / 4; u.crew.push(o); };
     const sit = (u, n, role, legs, arms) => this.sit(u, n, role, legs, arms, skin, R);

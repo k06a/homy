@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  356: {
+    ru: ['🚗 У каждого вида машин теперь несколько обвесов (люкс, спорт, внедорожный, ретро, рабочий, эко, расписной) и детали внутри них комбинируются: 6 видов бамперов, 7 решёток, 7 видов фар и 6 фонарей, 8 дизайнов дисков, пороги и подножки, спойлеры и антикрылья, кенгурятники и лестницы, воздухозаборники и шноркели, багажники на крышу, зеркала, низкий профиль шин, запаска на двери',
+      '🎨 Цвета берутся из палитры обвеса: спокойные у люкса, яркие у спорта, песочные и хаки у внедорожника, пастель у ретро; плюс двухцветная окраска низа, «под дерево» и стреловидная полоса',
+      '🚙 Три ряда сидений: семиместный внедорожник, семиместный кроссовер и универсал, длинный минивэн, высокий микроавтобус на 4 ряда и лимузин. Пассажиры садятся на все места, в багажнике бывает собака',
+      '🛺 Трёхколёсные: тук-тук с тентом и лавкой на двоих, грузовой трицикл с бортовой платформой или фургончиком, трёхколёсная малолитражка с одним передним колесом и родстер с двумя колёсами спереди и мотоциклетным мотором',
+      '⚖️ В общей физике появилось опрокидывание, считанное из геометрии: ширина колеи у центра масс и его высота. Трёхколёсник с одним колесом спереди валится в резком повороте на скорости, широкая машина нет. Перевернулись, проехали юзом на боку и через 3 секунды снова на колёсах. Водители-боты берут повороты ниже этого предела',
+      '🛻 Монстр-траки: шины 1,7 м, ширина 3,7 м, кузов пикапа, внедорожника или маслкара поднят на раме с мостами, амортизаторами и пружинами. Пять тонн в общей физике: колёса, колея и высокий центр масс те же числа, что у всех машин. Встречаются очень редко, а в каталоге есть всегда',
+      '🏙️ Новые машины ездят по городу и стоят на парковках: тук-тук и грузовые трициклы чаще в старых и тёплых городах, большие семиместные в богатых районах'],
+    en: ['🚗 Every kind of car now has several kits (luxury, sport, off-road, retro, work, eco, painted) and the parts within them combine: 6 kinds of bumpers, 7 grilles, 7 head lamp and 6 tail lamp styles, 8 rim designs, sills and running boards, lips and wings, bull bars and ladders, scoops and snorkels, roof racks, mirrors, low-profile tyres, a spare on the tailgate',
+      '🎨 The colours come from the palette of the kit: calm for luxury, bright for sport, sand and khaki off-road, pastels for retro; plus a two-tone lower body, wood panels and a sweep stripe',
+      '🚙 Three rows of seats: a seven-seat SUV, a seven-seat crossover and estate, a long people carrier, a high-roof minibus with 4 rows and a limousine. Passengers take every seat, sometimes with a dog in the boot',
+      '🛺 Three wheelers: a tuk-tuk with a canvas top and a bench for two, a cargo trike with a drop-side bed or a box, a small car with one front wheel and a roadster with two wheels in front and a motorcycle engine',
+      '⚖️ The shared physics can now tip a vehicle over, worked out from its geometry: how far the wheel track is from the centre of mass and how high that is. A three wheeler with one front wheel rolls over in a hard bend at speed, a wide car does not. Over it goes, slides on its side and is back on its wheels in 3 seconds. Bot drivers take bends below that limit',
+      '🛻 Monster trucks: 1.7 m tyres, 3.7 m wide, a pickup, off-roader or muscle car body lifted on a frame with beam axles, shocks and coil springs. Five tonnes in the shared physics: the wheels, the track and the high centre of mass are the same numbers every car has. Met very rarely on the roads, always in the catalog',
+      '🏙️ The new cars drive about the towns and park there: tuk-tuks and cargo trikes more in old and warm towns, the big seven-seaters in rich districts'],
+  },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
       '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',

@@ -25,9 +25,10 @@ const VCLS = {
   estate7: { top: 50, acc: 17, brk: 66, m: 1.9 },
   limo:    { top: 48, acc: 13, brk: 55, m: 3, sa: .5 },     // a stretch limousine: its wheelbase is 6 m, it turns wide
   bigvan:  { top: 40, acc: 11, brk: 52, m: 3 },
-  tuk:     { top: 26, acc: 9, brk: 40, m: .45, p: .75, sa: .75 },     // three wheels (CAR.body.car_tri): they tip over in a hard turn (Kin.tip)
-  cargo3:  { top: 24, acc: 7, brk: 38, m: .6, p: .75, sa: .7 },
+  tuk:     { top: 38, acc: 13, brk: 45, m: .45, p: .75, sa: .75 },     // three wheels (CAR.body.car_tri): they tip over in a hard turn (Kin.tip)
+  cargo3:  { top: 32, acc: 10, brk: 42, m: .6, p: .75, sa: .7 },
   tri:     { top: 40, acc: 14, brk: 55, m: .5, sa: .65 },
+  monster: { top: 46, acc: 22, brk: 48, m: 5, p: .7, sa: .5 },     // a monster truck (CAR.body.car_monster): five tonnes on 1.7 m tyres
   trike:   { top: 62, acc: 30, brk: 70, m: .55, sa: .55, nos: [.6, 1.2, 3, 20] },   // two wheels in front: it does not tip
   truck:   { top: 46, acc: 10, brk: 45, m: 14, sa: .55 },     // the fire engine
   bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .7 },      // a 12 m bus turns sharper than a car (its wheelbase is 7 m)
@@ -49,7 +50,7 @@ const VCLS = {
 };
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
-  car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'] };
+  car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
 const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon', plane: 'plane' };
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
