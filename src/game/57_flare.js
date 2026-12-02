@@ -39,11 +39,12 @@ void main(){
   if (core < 1.) vC *= max(.7, sqrt(core));   // a far lamp is one bright pixel with a faint ring, a little dimmer the farther it is
 }`, `#version 300 es
 precision mediump float; in vec3 vC; in float vK; out vec4 o;
+${GLOW_GLSL}
 void main(){
   float d = length(gl_PointCoord - .5)*2.; if (d > 1.) discard;
   float a = d < vK ? 1. : .7*pow(1. - (d - vK)/(1. - vK + 1e-3), 1.5);
   a = floor(a*4. + .5)/4.;   // the halo in steps, as the rest of the picture
-  o = vec4(vC*a, 1.);
+  o = vec4(emit(vC, 1. + (LUM_FLARE - 1.)*a*a)*a, 1.);   // the core is a light of its own (19_glow.js), the halo fades to plain
 }`);
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.a.byteLength, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.bindVertexArray(null);
@@ -56,7 +57,7 @@ void main(){
     for (const fn of this.prods.values()) fn(this, cam, this.t);
     const n = this.n; this.n = 0; if (!n) return;
     const P = this.prog(), u = P.u, vh = Render.cur[3];   // the height of the view in pixels (no gl.getParameter: it would stall the pipeline every frame)
-    gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); gl.uniform1f(u.uPx, cam.p[5] * vh / 2);
+    gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); gl.uniform1f(u.uPx, cam.p[5] * vh / 2); Glow.uni(u, Render.day);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.a, 0, n * 8);
     gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, n); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(null); gl.useProgram(PM.p); Stats.draws++;
