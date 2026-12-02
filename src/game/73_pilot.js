@@ -165,7 +165,7 @@ const Pilot = {
     if (G.M) { if (this.man(c, G.M, dt)) { G.M = null; G.s = this.proj(G.W, c.x, c.z, G.s + G.j, G.j + 4, 8); c.ps = G.s; G.wait = 0; } return false; }
     const K = Vcls.get(c), T = this.trait(c), rest = G.W.L - G.s, free = this.clear(c, G.W, G.s);
     let vt = rest < .3 ? 0 : Math.min(G.v, this.bend(c, G.W, G.s, 34), Math.sqrt(2 * K.brk * .45 * Math.max(0, rest)) + .3);
-    const lv = free ? this.life(c, G.W, G.s) : 0, q = c.lq, still = lv < .5 && q && Math.hypot(q.vx || 0, q.vz || 0) < .3;   // (one that stands on the way: round it after a while)
+    const lv = free ? this.life(c, G.W, G.s) : 0, q = c.wq, still = lv < .5 && q && Math.hypot(q.vx || 0, q.vz || 0) < .3;   // (one that stands on the way: round it after a while)
     vt = Math.min(vt, lv);
     const ns = this.drive(c, G.W, G.s, vt, dt, G.o || PILOT_TR);
     if (ns != null) G.s = ns; else { this.speed(c, vt, dt, G.o); G.s += c.v * dt; }
@@ -186,11 +186,11 @@ const Pilot = {
   // people and animals near the way (Nav.bodies, with how they move): the driver lets them go and passes only behind one that crosses,
   // never in front of it. Whoever is in the corridor of the car, or will be before its tail is past that point (and a moment more, the
   // more courteous the driver the longer), makes it stop short of them; one walking away from the way frees it as soon as it is out.
-  // Returns the speed that still stops in time (1e9: nobody), c.lq — who it waits for; skip: one not to wait for (the fare of a taxi)
+  // Returns the speed that still stops in time (1e9: nobody), c.wq — who it waits for (not c.lq: the taxi keeps its pose of the frame there, 79_taxi.js); skip: one not to wait for (the fare of a taxi)
   // (mov: only those on the move: the plan of a manoeuvre already keeps clear of whoever stands)
   life(c, W, s, rev, skip, mov) {
     const K = Vcls.get(c), T = this.trait(c), brk = K.brk * .55, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + .8 + T.courtesy, sg = rev ? -1 : 1, look = v * v / (2 * brk) + 14;
-    c.lq = null; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
+    c.wq = null; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || Math.abs(q.y - c.y) > 6 || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2) near.push(q); }
     if (!near.length) return lim;
     const vs = Math.max(v, 3), t2 = (c.len + 3) / vs + .6 + T.courtesy;
@@ -198,7 +198,7 @@ const Pilot = {
       const a = W.at(s + sg * (hl + e)), t1 = e / vs + t2;
       for (const q of near) {
         const vx = q.vx || 0, vz = q.vz || 0, ax = q.x - a[0], az = q.z - a[1], L2 = vx * vx + vz * vz, t = L2 > .01 ? clamp(-(ax * vx + az * vz) / L2, 0, t1) : 0, ex = ax + vx * t, ez = az + vz * t;
-        if (ex * ex + ez * ez < hw * hw) { const u = Math.sqrt(2 * brk * Math.max(0, e - 2.5)); if (u < lim) { lim = u; c.lq = q; } }
+        if (ex * ex + ez * ez < hw * hw) { const u = Math.sqrt(2 * brk * Math.max(0, e - 2.5)); if (u < lim) { lim = u; c.wq = q; } }
       }
       if (lim < 1e8) break;
     }

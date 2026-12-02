@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  350: {
+    ru: ['🚕 Такси больше не роняет игру посреди поездки (ошибка «null is not an object (evaluating \'b[0]\')»): с 347-й сборки взгляд водителя на людей и животных затирал позу, по которой такси проверяет, не въехало ли в дом. Стоило кому-то оказаться рядом с дорогой, а кузову коснуться блоков, машина вместе с пассажиром улетала в никуда, и игра замирала',
+      '🏠 Защита такси от въезда в дома снова работает всегда, а не только когда рядом нет людей и зверей'],
+    en: ['🚕 The taxi no longer brings the game down in the middle of a ride (the error "null is not an object (evaluating \'b[0]\')"): since build 347 the driver\'s look for people and animals overwrote the pose the taxi checks against driving into houses with. Once somebody was near the way and the body touched blocks, the car and its passenger flew off into nowhere and the game froze',
+      '🏠 The taxi\'s guard against driving into houses works all the time again, not only while no people or animals are near'],
+  },
   349: {
     ru: ['📸 Снимки манёвров водителя на конусах переснят: каждое упражнение начинается на чистой площадке (раньше снимки 2–4 стартовали в остатках предыдущего и стояли на месте)'],
     en: ['📸 The pictures of the driver manoeuvring among cones are retaken: each exercise starts on a clean floor (shots 2–4 used to start among the leftovers of the one before and never moved)'],
