@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  349: {
+    ru: ['📸 Снимки манёвров водителя на конусах переснят: каждое упражнение начинается на чистой площадке (раньше снимки 2–4 стартовали в остатках предыдущего и стояли на месте)'],
+    en: ['📸 The pictures of the driver manoeuvring among cones are retaken: each exercise starts on a clean floor (shots 2–4 used to start among the leftovers of the one before and never moved)'],
+  },
   348: {
     ru: ['🔭 Дальний горизонт теперь всегда рисуется лучом, переключатель «Горизонт лучом» убран. Замер на Mac M5 Max при одинаковой дальности: 20 км лучом — 8.9 мс и 155 тыс. треугольников против 29.6 мс и 713 тыс. сетками. Луч платит за пиксели экрана, а не за километры, поэтому выигрыш растёт с дальностью на любой видеокарте, а слабым устройствам по-прежнему помогает регулятор «Держать FPS». Если видеокарта не соберёт шейдер луча, игра сама рисует даль сетками, как раньше',
       '🗺️ Большая карта на среднем и дальнем масштабе снова показывает настоящую картинку сверху: при включённом луче там оставалась только схема',

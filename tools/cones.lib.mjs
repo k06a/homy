@@ -64,6 +64,7 @@ export function lib() {
   C.run = (name, ctl, drv, rec, stop) => {
     const t00 = performance.now();
     if (!C.made) C.ground();
+    if (C.left) { const k = G.Town.cars.indexOf(C.it); if (k >= 0) G.Town.cars.splice(k, 1); C.clean(C.left); C.left = null; }   // a run stopped for a picture left its car and cones: off the floor first
     const p = W.p; p.fly = true; p.x = OX; p.z = OZ; p.y = Y0 + 40; p.vy = 0;
     const probe = C.car(0, 0, 0, null), E = C.layout(probe)[name], dt = 1 / 60;
     const old = P.ctl; P.ctl = Object.assign({}, G.Pilot.ctl0 || old, ctl || {});
@@ -107,17 +108,20 @@ export function lib() {
         const gone = !w.get(X - .5, Y0 + 1, Z - .5); if (gone || c.units.some(u => D.inside(u, u.x, u.z, u.yaw, X, Z, .5))) { hit.add(i); (res.why = res.why || []).push([gone ? 'gone' : 'touch', x, z, +res.t.toFixed(1), +(c.x - OX).toFixed(1), +(c.z - OZ).toFixed(1), +c.yaw.toFixed(2)].join(' ')); } }
       if (rec && f % 4 === 0) fr.push([+(c.x - OX).toFixed(2), +(c.z - OZ).toFixed(2), +c.yaw.toFixed(3), +(c.wa || 0).toFixed(3), hit.size, life.map(l => [+(l.o.x - OX).toFixed(1), +(l.o.z - OZ).toFixed(1)])]);
       if (fin) { res.done = true; break; }
-      if (stop && res.t >= stop) { c.v = 0; c.mode = 'park'; c.wa = c.wa || 0; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); G.Nav.bodies = NB; P.ctl = old; C.it = c; C.ox = OX; C.oz = OZ; C.y0 = Y0; return res; }   // (for a picture: everything stays)
+      if (stop && res.t >= stop) { c.v = 0; c.mode = 'park'; c.wa = c.wa || 0; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); G.Nav.bodies = NB; P.ctl = old; C.it = c; C.ox = OX; C.oz = OZ; C.y0 = Y0; C.left = cells; return res; }   // (for a picture: everything stays)
     }
     res.hits += hit.size; G.Nav.bodies = NB; res.err = +(Math.hypot(c.x - end[0], c.z - end[1]) + Math.abs(wrapA(c.yaw - end[2])) * c.len / 2).toFixed(2);
     res.score = (res.done ? 0 : 1000) + 100 * res.hits + 10 * res.off + 2 * res.dev + res.t + 10 * res.err;
     for (const k of ['dev', 'off', 't', 'score']) res[k] = +res[k].toFixed(2);
     if (rec) res.rec = { fr, cones: E.cones, way: E.way || (M ? M.moves.map(m => ({ dir: m.dir, p: Array.from(m.W.x, (x, i) => [+(x - OX).toFixed(1), +(m.W.z[i] - OZ).toFixed(1)]) })) : []), len: c.len, wid: c.wid, goal: E.goal };
-    // clean up: the cones and what is left of them, the floor under the car
+    C.clean(cells);
+    P.ctl = old; res.wall = Math.round(performance.now() - t00); return res;
+  };
+  // clean up: the cones and what is left of them, the floor under the car
+  C.clean = cells => {
     for (const q of cells) w.set(q[0], q[1], q[2], 0);
     for (let x = -HX; x <= HX; x++) for (let z = -HZ; z <= HZ; z++) { const X = OX + x, Z = OZ + z; if (w.get(X, Y0 - 1, Z) !== floor) w.set(X, Y0 - 1, Z, floor); for (let Y = Y0; Y < Y0 + 4; Y++) if (w.get(X, Y, Z)) w.set(X, Y, Z, 0); }
     G.Crash.list && (G.Crash.list.length = 0);
-    P.ctl = old; res.wall = Math.round(performance.now() - t00); return res;
   };
   const wrapA = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
   { const nr = G.Pilot.near.bind(G.Pilot); G.Pilot.near = c => c.mode === 'drill' || nr(c); }   // the course floor is laid here by hand: its car is driven by the physics whether or not the land around has loaded
