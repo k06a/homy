@@ -404,6 +404,11 @@ Design and migration: `docs/WORLDGEN.md`.
   only after `Guard.stale()` has read the last visit's note, and arms on its first beat (a drawn frame), so a slow start (a phone
   building the world before its first frame) is neither a hang nor able to overwrite or take back the note of the visit that really
   hung. Test: `tools/guard.test.mjs` page part 9 (the reopened page stands 5.5 s before its first frame).
+- **Watching the game costs nothing: no timer reads the GPU's state.** `gl.getError()`, `readPixels`, `finish` and state queries make
+  the main thread wait until the GPU has drawn everything queued. Build 434 polled `gl.getError()` every 2 s: each read held the page
+  2 to 9 s on a software GPU, two players never got a direct link in time and the world clock and the horn ran late (lockfix and pax
+  red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
+  a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
 - **What one action of the player costs in memory is bounded by the device, not by the size of the action.** A blast's work grows
   with the cube of its reach: on an iPhone (Mem.budget 260 MB) one charge of power 14 took about 215 MB at once and the page was killed
   (Anton, build 448). Every action whose cost grows without bound (a blast, a flood, a fill, a big paste) has a measured estimate of its
