@@ -1,4 +1,4 @@
-// ---------- species of trees: rule sets instead of stored shapes (worlds made since GENV.gw 3, lots since GENV.gl 1) ----------
+// ---------- species of trees: rule sets instead of stored shapes ----------
 // A species is one row: f — the form it grows by, H — its range of heights in cells (a cell is 20 cm), g — the measures of the
 // form as fractions of the height, the colours of bark and leaves, and a few traits. A tree is { x, y, z, H, sp, seed, b, th }
 // (b — biome, th — how deep in a thicket it stands, 0..1); Sp.draw writes it into a column cell by cell, the same on every device.
@@ -63,9 +63,8 @@ const BUSH = {
   6: [[1, 2.5, 4, 1.2, '#8a6a3a', '#a8a04a', 0, 0], [0, 2, 3, .8, '#7f9a3c', '#a8a04a', '#feae34', .06]],
   7: [[0, 2.5, 4, .9, '#4a7a3a', '#6a8f44', 0, 0], [2, 3, 5, .3, '#4f7a3c', '#3f6e34', 0, 0]],
 };
-// HANG_GW: a strand (a liana, a weeping twig, beard lichen) hangs right under a leaf of its clump: it was put under the smooth outline of
+// a strand (a liana, a weeping twig, beard lichen) hangs right under a leaf of its clump: it was put under the smooth outline of
 // the clump, and where the ragged rim had no leaf there it hung in the air (tools/gen land: a liana of a kapok, seed 144965597)
-const HANG_GW = 51;
 const Sp = {
   // ---- the undergrowth: bushes, ferns, tussocks, stumps, fallen trunks, young trees (Terr.under gives p) ----
   uids(L, b) {
@@ -88,7 +87,7 @@ const Sp = {
         const e = n + r * 3 + 2; p.sk = { seg: new Float32Array(S), leaf: new Float32Array(0), box: [p.x - e, 0, p.z - e, p.x + e + 1, 999, p.z + e + 1] }; p.cy = (ay + by) / 2 + r * .15;
       }
       const wood = p.th > .5 || (sd & 4) ? I.dead : I.bark, ms = .3 + p.th * .5;
-      return Flora.draw(p.sk, X0, Z0, X1, Z1, put, (x, y, z) => y >= p.cy && hash2(x, z + y * 3, sd) < ms ? I.moss : wood, null, 1, this.tie(L));
+      return Flora.draw(p.sk, X0, Z0, X1, Z1, put, (x, y, z) => y >= p.cy && hash2(x, z + y * 3, sd) < ms ? I.moss : wood, null, 1, true);   // trees hang together (Flora.draw tie)
     }
     const B = k === 'bush' ? BUSH[p.b] || BUSH[0] : null, bi = B ? Math.floor(v * B.length) % B.length : 0, row = B ? B[bi] : null, ids = B ? I.bush[bi] : null, q2 = hash2(sd & 1023, 7, 3);
     const r = B ? row[1] + (row[2] - row[1]) * q2 : k === 'fern' ? 2.6 + q2 * 2 + p.th * 2 : k === 'tuss' ? 1.4 + q2 * 1.4 : 1.5 + q2 * 1.3, R = Math.ceil(r) + 1, snow = p.b === 1;
@@ -143,14 +142,10 @@ const Sp = {
         tropism: [0, g[6], 0], leaf: 2.6 + H * .035 + (S.dead ? -1 : 0), roots: t.lot ? 0 : rt[0], rootL: H * rt[1], rootR: r0 * rt[2], ground: (x, z) => Math.floor(T.at(x, z)) });
     });
   },
-  // trees that hang together (Flora.draw tie): the land since GENV.gw 13, a lot since gl 3 (buildHouse sets w.tie)
-  tie(L) { return L.opt ? (L.opt.gw | 0) >= 13 : !!L.tie; },
-  // strands that hang from a leaf (HANG_GW): the land since GENV.gw 51, a lot since gl 8 (buildHouse sets w.hang)
-  hang(L) { return L.opt ? (L.opt.gw | 0) >= HANG_GW : !!L.hang; },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= 4;   // far tiles in cubes of 4 cells and more: one leaf colour per tree, so that their faces merge into long runs
-    if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, this.tie(L));
+    if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, true);
     if (S.f === 'g') return this.grove(t, S, I, X0, Z0, X1, Z1, put);
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     // bark: marks of a birch, the orange upper trunk of a pine, a climber that winds up a jungle trunk, moss on the foot of the
@@ -164,8 +159,8 @@ const Sp = {
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
     };
     const gap = S.dead ? 2 : S.gap || 0, fr = S.fr, lf = far ? (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0] : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
-    const mac = H >= 36 ? 2 : 1, tie = this.tie(L), hang = this.hang(L);
-    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, tie);
+    const mac = H >= 36 ? 2 : 1;
+    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, true);
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
     const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : null); if (!st || (far && L._lt >= 8)) return;
     const F = sk.leaf, sid = S.st ? I.st : I.lich, m = H >= 48 ? 3 : 2;
@@ -176,8 +171,8 @@ const Sp = {
         const a = hash2(i, j + 7, sd) * TAU, q = .35 + .6 * hash2(i, j + 13, sd), x = Math.floor(F[i] + Math.cos(a) * r * q), z = Math.floor(F[i + 2] + Math.sin(a) * r * q);
         if (x < X0 || x > X1 || z < Z0 || z > Z1) continue;
         let yb = Math.floor(F[i + 1] - r * .75 * Math.sqrt(1 - q * q)), len = Math.min(yb - y0 - 3, Math.round(H * (st[1] + (st[2] - st[1]) * hash2(i, j + 19, sd))));
-        if (hang && len > 0) {   // HANG_GW: the strand starts right under the lowest leaf of its clump in its column (the rim is ragged), none where the column has no leaf
-          const lo = Flora.bottom(sk, i, x, z, lf, mac, tie); if (lo == null) continue;
+        if (len > 0) {   // the strand starts right under the lowest leaf of its clump in its column (the rim is ragged), none where the column has no leaf
+          const lo = Flora.bottom(sk, i, x, z, lf, mac, true); if (lo == null) continue;
           const bot = yb - len + 1; yb = lo - 1; len = Math.min(Math.max(yb - bot + 1, 1), yb - y0 - 3);
         }
         for (let k = 0; k < len; k++) put(x, yb - k, z, sid, true);

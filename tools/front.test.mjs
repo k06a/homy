@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { load, fakeLand } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cmd = process.argv[2] || 'test';
-const X = load(), SM = X.SM, GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+const X = load(), SM = X.SM, GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
 const MAX = +(process.env.MAX || (GW >= 37 ? .005 : 1));   // the share of houses that may fail (a house squeezed between two lanes may look onto both)
 const STREET = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK]), SLACK = 10, FAR = 50;
 const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['forest'], ['lake']];

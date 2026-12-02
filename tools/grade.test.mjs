@@ -1,14 +1,15 @@
-// No road climbs steeper than a car can, whatever its junctions ask for (35_span.js Span.ease, CLIMB_GW), without a browser:
+// No road climbs steeper than a car can, whatever its junctions ask for (35_span.js Span.ease), without a browser:
 //   node tools/grade.test.mjs   (env SEEDS, R: cells round the home)
 // Every road and street of the network round the home of several worlds: the height between two points of its profile (16 cells
-// apart) never changes by more than SP_CLIMB. Before CLIMB_GW two holds a few points apart (a crossing over a railway by the roundabout
+// apart) never changes by more than SP_CLIMB. Before build 389 two holds a few points apart (a crossing over a railway by the roundabout
 // of a ring, a junction by the end of a road, a pontoon next to a high bank) left cliffs of up to 40 cells in 16: a voxel stair a car
 // drove into.
 import { load } from './roads.mjs';
+import { GW } from './genv.mjs';   // the current generator version
 const X = load(), SEEDS = (process.env.SEEDS || '20261129,7,123456,99,5150').split(',').map(Number), RAD = +(process.env.R || 3500);
 const lim = 16 * .22 + .05; let roads = 0, bad = 0, worst = 0, pts = 0, kink = 0;
 for (const seed of SEEDS) {
-  const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: 46 }); T.at(0, 0); let n = 0;
+  const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW }); T.at(0, 0); let n = 0;
   for (const r of X.Roads.list(T, -RAD, -RAD, RAD, RAD, 1)) {
     if (r.cls > 4) continue; roads++; n++;
     // the crests and the dips are rounded (Span.vc): the profile bends no sharper than its vertical curve, except where held points leave no room

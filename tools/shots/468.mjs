@@ -1,21 +1,22 @@
-// Towns to the measure of real small towns (worlds since GENV.gw WVS_GW, src/game/34_weave.js): fewer and narrower streets (a quarter of
-// the town's ground at most, as in real small towns), every house on a street, lanes without sidewalks in the old cores, and every road
-// that comes in reaches a street of its town
+// v468: the generator version floor (75_seed.js GFLOOR): a world saved by a version below it asks once to rebuild its surroundings
+// (75_save.js Save.ask, the #regen card); "Rebuild" keeps the house and the lot; an old seed typed on the start screen is lifted (a toast).
 import { game, TOWN, LOAD } from './lib.mjs';
-// TW(core): the nearest town (or city) whose old core is of that tradition; its plan in G.__P. SKY(d, h, a): the camera d cells from the
-// middle of the town in the direction a, h cells above it, looking at the middle. LANE(): low over the longest street of the town
-const LIB = `window.TW = (core) => { const W = G.Walk, w = W.w; let s = null; for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (!q || q.kind < 1) continue; const V = G.Weave.make(w.T, q); if (core && V.tr.core !== core) continue; if (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z)) s = q; } G.__s = s; if (!s) return 'none'; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.wv.tr.core + '+' + s.wv.tr.ext + ' ' + s.cu + ' R ' + s.R; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.wv, cx = V.cx, cz = V.cz; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.LANE = () => { const s = G.__s, V = s.wv, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.art || q.ring) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
-  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.2; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = core => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${JSON.stringify(core)}) })()`;
-const scene = (id, seed, core, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day(core), 'wait:3000'], shots });
-const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('burg', 20261201, 'burg', [sky('town-burg', 'A small old town: narrow lanes round the market, houses shoulder to shoulder along them, far less asphalt', 240, 520, .6),
-    { name: 'town-lane', title: 'A lane of the old town: one carriageway, no sidewalks, houses on both sides', steps: ['LANE()', LOAD, 'wait:20000'] }]),
-  scene('grid', 20261201, 'indies', [sky('town-grid', 'A planned town: blocks as deep as two rows of lots, not one house between two streets', 260, 600, 4)]),
-  scene('strip', 20261139, 'strip', [sky('town-strip', 'A street town: the roads from outside wind in over the land and meet its streets', 260, 620, 1.2)]),
-] };
+// the world of this shot, saved, then turned into a save of an old generator (its options and its seed say gw floor − 1)
+const OLDEN = `(async () => { const id = G.Save.id; G.Save.now(); await new Promise(r => setTimeout(r, 800)); G.Walk.exit(); await new Promise(r => setTimeout(r, 1500));
+  const d = await G.DB.get(id), old = G.GFLOOR.gw - 1; d.opt.gw = old; d.code = G.Seed.patch(d.code, { gw: old }); await G.DB.put(id, d); window.SID = id; return G.Save.stale(d) })()`.replace(/\n/g, ' ');
+const ASK = `(()=>{ window._v = undefined; G.Save.resume(SID).then(v => window._v = v); return 1 })()`;
+export default {
+  start: [...game(TOWN, 20261129, true), LOAD, 'wait:3000', OLDEN, 'wait:1500'],
+  shots: [
+    { name: 'regen-card', title: 'A world saved by an old version asks once: rebuild the surroundings (the house and the lot stay) or not now', note: 2,
+      steps: [ASK, 'until:!!document.querySelector("#regen")', 'wait:1200'] },
+    { name: 'regen-card-ru', title: 'The same card in Russian', note: 2,
+      steps: ['(()=>{ document.querySelector("#regen [data-act=no]").click(); return 1 })()', 'until:window._v === false', `(()=>{ G.I18N.set('ru'); return 1 })()`, 'wait:800', ASK, 'until:!!document.querySelector("#regen")', 'wait:1200'] },
+    { name: 'regen-rebuilt', title: 'After "Rebuild the surroundings": the same house and lot, the land around made by the current rules', note: 2,
+      steps: ['(()=>{ document.querySelector("#regen [data-act=yes]").click(); return 1 })()', 'until:window._v === true && G.Game.state === "walk" && G.Walk.w && G.Walk.w.inf', `(()=>{ G.I18N.set('en'); return 1 })()`,
+        `(()=>{ const W=G.Walk,p=W.p; W.night=false; p.fly=true; p.y+=40; p.z+=70; p.x+=30; p.yaw=Math.atan2(-30,-70); p.pitch=-.45; return G.Walk.w.old ? 'rebuilt' : 'not rebuilt' })()`, LOAD, 'wait:5000'] },
+    { name: 'seed-lifted', title: 'A seed of an old version typed on the start screen is lifted to the current rules, and a hint says so', note: 3,
+      steps: [`(()=>{ G.Walk.exit(); return 1 })()`, 'until:G.Game.state !== "walk"', 'wait:2000',
+        `(()=>{ const s = G.Seed.enc(Object.assign({}, G.P, { gw: 40, gh: 5, gl: 4 }), 4242); G.UIStart.typed(s); return [G.P.gw, G.P.gh, G.P.gl].join() })()`, 'wait:600'] },
+  ],
+};

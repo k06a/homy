@@ -11,12 +11,12 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load(tail = '') {   // tail: more code run after the game files (a slice of a runtime file a test needs)
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, StShare: { pre: null }, structuredClone, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '09_rphys', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_tunnel', '36_arch', '36_cult', '38_air', '38_port', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '09_rphys', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_tunnel', '36_arch', '36_cult', '37_estate', '38_air', '38_port', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n') + '\n' + tail;
-  vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Xplan: typeof Xplan === "undefined" ? null : Xplan, Terr, Settle, Air, Span: typeof Span === "undefined" ? null : Span, Xing: typeof Xing === "undefined" ? null : Xing, SP_NAME: typeof BRT_NAME === "undefined" ? null : BRT_NAME, XG_NAME: typeof XG_NAME === "undefined" ? null : XG_NAME, Roads: typeof Roads === "undefined" ? null : Roads, Weave: typeof Weave === "undefined" ? null : Weave, Vill, ST_G, LG, hash2, ROAD, getWL: () => WL, Navi: typeof Navi === "undefined" ? null : Navi, Rail: typeof Rail === "undefined" ? null : Rail, RailPhys: typeof RailPhys === "undefined" ? null : RailPhys, Train: typeof Train === "undefined" ? null : Train, TRAIN_BODY: typeof TRAIN_BODY === "undefined" ? null : TRAIN_BODY, RL_LEN: typeof RL_LEN === "undefined" ? 0 : RL_LEN, RL_V: typeof RL_V === "undefined" ? 0 : RL_V, RL_REACH_GW: typeof RL_REACH_GW === "undefined" ? 0 : RL_REACH_GW, RL_REACH: typeof RL_REACH === "undefined" ? 0 : RL_REACH, Wl: () => WL };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Xplan: typeof Xplan === "undefined" ? null : Xplan, Estate: typeof Estate === "undefined" ? null : Estate, Terr, Settle, Air, Span: typeof Span === "undefined" ? null : Span, Xing: typeof Xing === "undefined" ? null : Xing, SP_NAME: typeof BRT_NAME === "undefined" ? null : BRT_NAME, XG_NAME: typeof XG_NAME === "undefined" ? null : XG_NAME, Roads: typeof Roads === "undefined" ? null : Roads, Weave: typeof Weave === "undefined" ? null : Weave, Vill, ST_G, LG, hash2, ROAD, getWL: () => WL, Navi: typeof Navi === "undefined" ? null : Navi, Rail: typeof Rail === "undefined" ? null : Rail, RailPhys: typeof RailPhys === "undefined" ? null : RailPhys, Train: typeof Train === "undefined" ? null : Train, TRAIN_BODY: typeof TRAIN_BODY === "undefined" ? null : TRAIN_BODY, RL_LEN: typeof RL_LEN === "undefined" ? 0 : RL_LEN, RL_V: typeof RL_V === "undefined" ? 0 : RL_V, RL_REACH_GW: typeof RL_REACH_GW === "undefined" ? 0 : RL_REACH_GW, RL_PASS_GW: typeof RL_PASS_GW === "undefined" ? 0 : RL_PASS_GW, RL_REACH: typeof RL_REACH === "undefined" ? 0 : RL_REACH, Wl: () => WL };', ctx);
   return ctx.X;
 }
-const GW = +(process.env.GW || 6);
+const GW = +(process.env.GW || (await import('./genv.mjs')).GW);
 const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`), img]));
 export function drawMap(X, T, file, cx, cz, span, W) {
   const img = Buffer.alloc(W * W * 3), sc = span / W, R = X.Roads;
@@ -35,7 +35,7 @@ export function drawMap(X, T, file, cx, cz, span, W) {
 }
 const cmd = import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href ? process.argv[2] : null;   // only when run, not when imported (tools/bridges.mjs)
 if (cmd === 'map') {
-  const X = load(), a = process.argv, seed = +(a[4] || 20261139), T = new X.Terr(seed, 120, 124, { site: ['town'], gw: process.env.OLD ? 3 : GW });
+  const X = load(), a = process.argv, seed = +(a[4] || 20261139), T = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW });
   const t0 = performance.now(); drawMap(X, T, a[3], +(a[5] || 0), +(a[6] || 0), +(a[7] || 16000), +(a[8] || 800)); console.log('map', Math.round(performance.now() - t0), 'ms');
 }
 if (cmd === 'time') {
@@ -75,7 +75,7 @@ if (cmd === 'test') {
       if (!r.ring) for (let i = 0; i < r.n; i += 4) { const s = X.Settle.at(A, r.px[i], r.pz[i]); if (s && s !== r.a && s !== r.b && Math.hypot(r.px[i] - s.x, r.pz[i] - s.z) < s.R) { fail(`${r.key} runs through ${s.name}`); break; } }
     }
     // footpaths: the same whatever is asked first, on the land, winding but not much longer than the straight line
-    if (GW >= 6) {
+    {
       const PB = []; for (let gz = 2; gz >= -2; gz--) for (let gx = 2; gx >= -2; gx--) for (const r of R.paths(B, gx * G, gz * G, gx * G + G, gz * G + G)) PB.push(r);
       const PA = R.paths(A, -2 * G, -2 * G, 3 * G, 3 * G), fs0 = r => sig(r).replace(/:[^:]*$/, ""), fa = new Set(PA.map(fs0)), fb = new Set(PB.map(fs0));
       for (const k of fa) if (!fb.has(k)) { fail(`seed ${seed} ${site}: footpath ${k} differs with the order of the questions`); break; }
@@ -91,12 +91,12 @@ if (cmd === 'test') {
     // the land under a road is the road
     for (const r of LA.slice(0, 12)) { const i = r.n >> 1, h = A.at(r.px[i], r.pz[i]); if (A.tn && A.tnr === r) continue; if (!A.rd) fail(`${r.key}: no road flag on its own axis`); else if (!A.rdb && Math.abs(h - r.hy[i]) > 1.5 && A.rdr === r) fail(`${r.key}: land ${h.toFixed(1)} under a road at ${r.hy[i].toFixed(1)}`); }
   }
-  if (GW >= 6) console.log(`footpaths: ${paths} (${kinds.join(' / ')} between settlements / to hill tops / to water), ${(plen / Math.max(1, pstr)).toFixed(2)} times the straight line, steepest ${pmax.toFixed(2)}, ${psteep} pieces steeper than 0.6`);
+  console.log(`footpaths: ${paths} (${kinds.join(' / ')} between settlements / to hill tops / to water), ${(plen / Math.max(1, pstr)).toFixed(2)} times the straight line, steepest ${pmax.toFixed(2)}, ${psteep} pieces steeper than 0.6`);
   console.log(`${bad ? 'FAILED' : 'ok'}: ${roads} roads, ${bridges} with bridges, ${steep} steep steps, steepest step ${worst.toFixed(2)} cells per 16`);
   process.exit(bad ? 1 : 0);
 }
 if (cmd === 'start') {
-  const X = load(); for (const gw of [3, 5, GW]) { let t0 = performance.now(); const T = new X.Terr(20261139, 120, 124, { site: ['town'], gw }); T.at(0, 0); const a = performance.now() - t0; t0 = performance.now(); for (let z = -800; z < 800; z += 16) for (let x = -800; x < 800; x += 16) T.at(x, z); console.log('gw', gw, 'first at', Math.round(a), 'ms; 1600x1600 around home at 16:', Math.round(performance.now() - t0), 'ms'); }
+  const X = load(); for (const gw of [GW]) { let t0 = performance.now(); const T = new X.Terr(20261139, 120, 124, { site: ['town'], gw }); T.at(0, 0); const a = performance.now() - t0; t0 = performance.now(); for (let z = -800; z < 800; z += 16) for (let x = -800; x < 800; x += 16) T.at(x, z); console.log('gw', gw, 'first at', Math.round(a), 'ms; 1600x1600 around home at 16:', Math.round(performance.now() - t0), 'ms'); }
 }
 if (cmd === 'prof') {
   const X = load(), R = X.Roads, T = new X.Terr(20261139, 120, 124, { site: ['town'], gw: GW }); T.at(-99999, -99999); const N = T._rn;

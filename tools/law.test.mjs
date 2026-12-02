@@ -7,6 +7,7 @@
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
 // or saw the player alone near the blast; 9. so does a car blown up (not the player's own); 10. caught by the SWAT team, the player is flown
 // to the station in their helicopter. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
+// @parts LAW=a,b,c
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -35,6 +36,8 @@ try {
     window.dig = (x, z, h) => { const g = Math.floor(T.at(x, z)), c = []; for (let y = g + 1; y < g + (h || 5); y++) if (w.get(x, y, z)) c.push([x, y, z, 0]); if (!c.length) return 0; W.setMode('del'); G.Build.setBlocks(c); W.setMode('look'); return c.length; };
     window.called = () => L.st || (L.alarm ? 1 : 0);
     return 1; })()`);
+  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10 (each its own job)
+  if (on('a')) {
   // 1. the own lot
   {
     const n = await ev('(() => { const T = G.Walk.w.T; let n = 0; for (let x = 0; x < T.lx; x += 5) for (let z = 0; z < T.lz; z += 5) n += dig(x, z) ? 1 : 0; return n })()');
@@ -48,8 +51,10 @@ try {
     }
     console.log(`own lot: ${n} pickaxe holes and 8 blasts, no police`);
   }
-  // 2. the neighbours' house
+  }
   let b;
+  if (on('a')) {
+  // 2. the neighbours' house
   {
     // a wall of the house itself (from z 32 on; posts of a porch in front of it are not walls)
     b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
@@ -104,14 +109,14 @@ try {
     await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; window.R4 = {}; window.reload = () => { const rows = JSON.parse(JSON.stringify(K.save(w))); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); K.load(rows, K.v, w); return rows[0] && rows[0].s; }; return 1 })()`);
     const R = k => ev(`(() => { const W = G.Walk, L = G.Law; return { st: L.st, t: Math.round(L.t), ride: !!(W.ride && L.car && W.ride.car === L.car), k: L.car && L.car.lg && L.car.lg.k } })()`);
     // a ride is driven the whole way (no black moment): run it in short steps with real time between them, for the land to load on the way
-    const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what); await sleep(250); } };
+    const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what + ' ' + await ev(`(() => { const L = G.Law, c = L.car, p = G.Walk.p, l = c && c.lg; return JSON.stringify({ st: L.st, p: [p.x, p.z].map(Math.round), c: c && { x: Math.round(c.x), z: Math.round(c.z), v: +c.v.toFixed(1), phy: c.phy, k: l && l.k, s: l && l.l && Math.round(l.s), L: l && l.l && Math.round(l.l.L), done: l && l.done, bk: c.bk, stN: c.stN, blkT: c.blkT, hid: c.hid }, gate: L.gate().map(Math.round) }) })()`)); await sleep(250); } };
     const st0 = await ev('G.Law.st'); assert.equal(st0, 2, 'handcuffed before the reload');
     await ev('reload()'); await until('!G.Law.pend', 'the restore of the arrest'); const r2 = await R();
     assert(r2.st === 3 && r2.ride && r2.k === 'go', 'handcuffed: after a reload on the back seat to the station ' + JSON.stringify(r2));
     await drive(4, 'to the cell'); await sleep(3000); await ev('run(3)'); const t0 = await ev('G.Law.t');
     assert.equal(await ev('G.Law.st'), 4, 'in the cell');
-    await ev('reload()'); await until('!G.Law.pend', 'the restore of the cell'); const r4 = await R(), inCell = await ev('(() => { const C = G.Law.cell(), p = G.Walk.p; return C ? Math.hypot(p.x - C.x, p.z - C.z) : -1 })()');
-    assert(r4.st === 4 && Math.abs(r4.t - t0) <= 3 && inCell >= 0 && inCell < 5, 'the cell after a reload, the same time left ' + JSON.stringify({ r4, t0, inCell }));
+    await ev('reload()'); await until('!G.Law.pend', 'the restore of the cell'); const r4 = await R(), inCell = await ev('(() => { const C = G.Law.cell(), p = G.Walk.p; return C ? Math.hypot(p.x - C.x, p.z - C.z) / C.r : -1 })()');   // (the share of the way from the middle of the cell to its bars)
+    assert(r4.st === 4 && Math.abs(r4.t - t0) <= 3 && inCell >= 0 && inCell < 1.05, 'the cell after a reload, the same time left ' + JSON.stringify({ r4, t0, inCell }));
     await ev('G.Law.t = .5; run(10, () => G.Law.st === 5)'); assert.equal(await ev('G.Law.st'), 5, 'out of the cell into the car');
     await ev('reload()'); await until('!G.Law.pend', 'the restore of the ride home'); const r5 = await R();
     assert(r5.st === 5 && r5.ride && r5.k === 'home', 'the ride home after a reload ' + JSON.stringify(r5));
@@ -126,11 +131,14 @@ try {
     assert(mine.own.includes('law') && mine.law === 3 && mine.now === 3, 'the police are the player\'s own: ' + JSON.stringify(mine));
     console.log('reload: handcuffed, the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were; an old save too');
   }
+  }
+  if (on('b')) {
   // 5. the chase by car: the officers get back in, the car follows the player at the wheel, they are caught once they stop
   {
     const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w);
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
-      let chase = 0, best = 1e9; for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { G.Drive.tank = 1, W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
+      let chase = 0, best = 1e9; const wet = () => { const R = W.ride && W.ride.car || c; for (let d = 0; d <= 60; d += 10) { const x = R.x + Math.sin(R.yaw) * d, z = R.z + Math.cos(R.yaw) * d; if (w.T.at(x, z) < w.T.wl + .5) return true; } return false; };   // (it brakes before the water: a chase by car, not by boat)
+      for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { const R = W.ride && W.ride.car || c; G.Drive.tank = 1, W.joy = [0, !wet() ? -1 : R.v > .5 ? 1 : 0]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
       G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
     // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile); up to
     // 400 s of the world: since the continents (gw 48) the station may be 3000 cells away by road
@@ -155,12 +163,16 @@ try {
   {
     const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); p.fly = false; p.x = 60; p.z = -3; p.y = gy(60, -3) + 1; run(1);
       const b = G.Fauna.make(G.Lib.byId.dragon, p.x + 2, p.y + 12, p.z + 9, 2.4), u = G.Drive.mount(b); G.Drive.enter({ u, n: 0, now: 1 }); run(1);
-      W.keys = { KeyW: true }; p.pitch = .5; run(4); L.wanted(); L.next = 1; let d = 1e9;
-      for (let i = 0; i < 40 * 30; i++) { W.keys = { KeyW: true }; p.yaw += .006; p.pitch = p.y - L.ground(p.x, p.z) < 70 ? .15 : -.05; W.update(1 / 30); if (i > 30 * 30) for (const h of L.air) d = Math.min(d, Math.hypot(h.x - p.x, h.z - p.z)); }
-      W.keys = {}; return { m: L.m, n: L.air.length, d: Math.round(d), cars: L.cars.length } })()`);
+      W.keys = { KeyW: true }; p.pitch = .5; run(4); L.wanted(); L.next = 1; let d = 1e9; const tr = [];   // (tr: where the first helicopter was every 5 s, for a failure)
+      for (let i = 0; i < 40 * 30; i++) { W.keys = { KeyW: true }; p.yaw += .006; p.pitch = p.y - L.ground(p.x, p.z) < 70 ? .15 : -.05; W.update(1 / 30); if (i > 30 * 30) for (const h of L.air) d = Math.min(d, Math.hypot(h.x - p.x, h.z - p.z)); const h = L.air[0]; if (h && i % 150 === 0) tr.push([Math.round(h.x - p.x), Math.round(h.y - p.y), Math.round(h.z - p.z), Math.round(h.v), +(h.blk || 0).toFixed(1)]); }
+      W.keys = {}; return { m: L.m, n: L.air.length, d: Math.round(d), cars: L.cars.length, tr } })()`);
     assert.equal(r.m, 'air', 'flying: ' + JSON.stringify(r)); assert(r.n >= 1 && r.d < 150, 'a helicopter keeps close: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no cars after a dragon');
     console.log(`on a dragon: ${r.n} helicopter(s), the nearest within ${r.d} cells`);
   }
+  }
+  if (on('c')) {
+    if (!b) { b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
+      for (let x = -30; x > -170; x--) for (let z = 31; z < 60; z++) { const g = Math.floor(T.at(x, z)); let wall = true; for (let y = g + 1; y < g + 4 && wall; y++) if (!ok(x, y, z)) wall = false; if (wall) return [x, z]; } return null })()`); assert(b, 'a neighbours\' house'); }
   // 8. dynamite: who saw what (the people around are stubbed: L.folks)
   {
     const r = await ev(`(() => { const W = G.Walk, w = W.w, L = G.Law, p = W.p, f0 = L.folks, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } W.keys = {};
@@ -213,6 +225,7 @@ try {
     assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
     assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
     console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
+  }
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');

@@ -1,11 +1,10 @@
-// ---------- odds and ends of the land (worlds since GENV.gw ODDS_GW): ten kinds of things a walker stumbles on ----------
+// ---------- odds and ends of the land : ten kinds of things a walker stumbles on ----------
 // Fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old campfires, hot springs, shipwrecks and torii gates.
 // One level of the generator: an 80×80 grid, at most one thing per cell, a pure function of the seed and the cell (Odds.cell), so any
 // part of the world makes the same things in the same places, and nothing is stored. Where and what: the habitat at the centre of the
 // cell (biome, forest, mountains, beach) picks the kind by weight; a thing that needs level ground or a clear glade only takes a place
 // that is level and clear, and none stands on a road, in a settlement, at an airport, by the home lot, on a field or under a giant tree.
 // The land draws them with the wild things (32_land.js, after the animal homes) and keeps their cells from plants (kp).
-const ODDS_GW = 43;
 const ODD = { G: 80, R: 18 };   // R: the farthest a thing reaches from its centre (the grid looks that far around a column)
 // kind → [emoji, name, how far it reaches]
 const ODD_KIND = {
@@ -23,7 +22,6 @@ const ODD_KIND = {
 const Odds = {
   // things whose reach touches the rectangle (cells x0..x1, z0..z1)
   over(T, x0, z0, x1, z1, out) {
-    if (T.gw < ODDS_GW) return out;
     const G = ODD.G, R = ODD.R;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const o = this.cell(T, gx, gz); if (o && o.x + o.r >= x0 && o.x - o.r <= x1 && o.z + o.r >= z0 && o.z - o.r <= z1) out.push(o);
@@ -76,9 +74,9 @@ const Odds = {
     }
     if (hi - lo > flatN) return null;
     if (T.crop(x, z, b, m, f)) return null;
-    if (T.gw >= 5 && typeof Roads !== 'undefined' && Roads.on && Roads.on(T, x + .5, z + .5, R0 + 4)) return null;
+    if (typeof Roads !== 'undefined' && Roads.on && Roads.on(T, x + .5, z + .5, R0 + 4)) return null;
     if (typeof Settle !== 'undefined' && Settle.on) { const st = Settle.at(T, x, z); if (st && Math.hypot(x - st.x, z - st.z) < st.R + R0 + 30) return null; }
-    if (typeof Air !== 'undefined' && T.gw >= 8 && (Air.at(T, x - R0, z - R0) || Air.at(T, x + R0, z + R0))) return null;
+    if (typeof Air !== 'undefined' && (Air.at(T, x - R0, z - R0) || Air.at(T, x + R0, z + R0))) return null;
     for (const l of T.lairs0(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(l.x - x, l.z - z) < R0 + 14) return null;   // not on an animal's home
     for (const g of T.giants(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(g.x - x, g.z - z) < (g.r || 20) + R0) return null;
     if (kind !== 'fairy' && kind !== 'ants') {   // trunks of ordinary trees keep out of what is built (a glade)
@@ -243,7 +241,6 @@ const Odds = {
   },
   // the name of the thing the walker is near (within about 3 m of its edge), or ''
   label(T, x, z) {
-    if (T.gw < ODDS_GW) return '';
     const G = ODD.G, cx = Math.floor(x / G), cz = Math.floor(z / G);
     for (let gz = cz - 1; gz <= cz + 1; gz++) for (let gx = cx - 1; gx <= cx + 1; gx++) {
       const o = this.cell(T, gx, gz); if (o && Math.hypot(x - o.x, z - o.z) <= o.r + 16) { const K = ODD_KIND[o.kind]; return K[0] + ' ' + K[1]; }

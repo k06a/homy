@@ -86,10 +86,15 @@ const Navi = {
     const flush = () => { if (cur.length) L.push({ pts: cur }); cur = []; };
     const ln = r => { const C = RD_CLS[r.cls]; return !C ? NAVI_LANE : C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5; };   // the kerb lane, as Town.rdPath drives it
     // (a road that leaves a greater one at a fork, 35_roads.js fork: its end in the settlement is the greater road from the fork on)
-    const fork = (r, i, out) => { const e = i < .5 ? 0 : i > r.n - 1.5 ? 1 : -1, f = e >= 0 && r.fk && r.fk[e]; if (!f) return null; const G = f.r, g = f.st ? G.n - 1 : 0, l = ln(G), seg = []; for (let k = f.k; k !== g; k += g > f.k ? 1 : -1) seg.push([G.px[k], G.pz[k], l]); seg.push([G.px[g], G.pz[g], l]); return out ? seg : seg.reverse(); };
-    const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), l = ln(r); let seg = []; for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); if (r.isl) seg = this.isle(r.isl, seg, l);
+    const fork = (r, i, out) => { const e = i < .5 ? 0 : i > r.n - 1.5 ? 1 : -1, f = e >= 0 && r.fk && r.fk[e]; if (!f) return null; const G = f.r, g = f.st ? G.n - 1 : 0, l = ln(G), seg = []; for (let k = f.k; k !== g; k += g > f.k ? 1 : -1) seg.push([G.px[k], G.pz[k], l]); seg.push([G.px[g], G.pz[g], l]); if (!out) seg.reverse(); isl(G); return seg; };
+    const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), l = ln(r); let seg = []; for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); isl(r);
       const pre = fork(r, i0, 0), post = fork(r, i1, 1); if (pre) seg = pre.concat(seg); if (post) seg = seg.concat(post); for (const q of seg) put(q); };
     const put = q => { if (open) { open.b = q; L.push(open); open = null; } cur.push(q); };
+    // the islands of the roundabouts on the roads of the way, gone round on the whole line (Navi.join): asked of the road whatever was asked
+    // of it before (Xing.isls; r.isl came only with its profile, and a way across a road not profiled yet ran over the island: seed 20261140
+    // at 1467,-612), of the greater road a fork runs on along too, and round on the joined line, where the way comes in from the leg before
+    // (a road that starts at the middle of a roundabout gave isle no side to come in from: seed 20261129 at 2830,1768)
+    const IS = L.isl = [], isl = r => { for (const s of Xing.isls(T, T._rn || Roads.init(T), r)) if (IS.indexOf(s) < 0) IS.push(s); };
     const town = (id, a) => { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; if (s) { flush(); open = { s, a, b: null }; } };
     if (A.s) town(A.id, J.a); else { put(J.a); put([A.x, A.z]); }
     if (!last) part(A.r, A.i, B.i);
@@ -107,7 +112,7 @@ const Navi = {
     else { put([B.x, B.z]); cur.push(J.b); }
     flush(); return L;
   },
-  // gw 15: the way round the island of a roundabout on the right-hand side (as Town.rdPath drives it), not across it: the points of
+  // the way round the island of a roundabout on the right-hand side (as Town.rdPath drives it), not across it: the points of
   // the road's axis inside the ring become an arc from where the way comes in to where it leaves, a point every 5 cells
   isle(I, seg, l) {
     for (const s of I) {
@@ -116,7 +121,7 @@ const Navi = {
       const p = seg[Math.max(0, i0 - 1)], q = seg[Math.min(seg.length - 1, i1 + 1)], dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
       const a0 = Math.atan2(p[1] - s.z, p[0] - s.x), a1 = Math.atan2(q[1] - s.z, q[0] - s.x), am = Math.atan2(dx / dl, -dz / dl);   // am: the right-hand side, the way rdPath offsets a lane
       const ccw = (((am - a0) % TAU) + TAU) % TAU <= (((a1 - a0) % TAU) + TAU) % TAU, sw = ccw ? (((a1 - a0) % TAU) + TAU) % TAU : -((((a0 - a1) % TAU) + TAU) % TAU), n = Math.max(2, Math.ceil(Math.abs(sw) * R / 5)), arc = [];
-      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R, l]); }
+      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R, l == null ? p[2] : l]); }
       seg = seg.slice(0, i0).concat(arc, seg.slice(i1 + 1));
     }
     return seg;
@@ -124,6 +129,7 @@ const Navi = {
   // the legs as one line: points that sit on top of each other dropped, the corners rounded
   join(L, road) {
     let P = []; for (const g of L) for (const q of g.pts || []) { const e = P[P.length - 1]; if (!e || Math.hypot(q[0] - e[0], q[1] - e[1]) > .5) P.push(q); }
+    if (L.isl && L.isl.length && P.length > 2) P = this.isle(L.isl, P);
     if (P.length < 2) P = [L[0].a || L[0].pts[0], L[L.length - 1].b || L[L.length - 1].pts.slice(-1)[0]];
     P = this.round(P); let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
     return { pts: P, len, road };
@@ -181,7 +187,7 @@ const Navi = {
     }
     part('g');
     part('gf');   // the parts that hang together: g for a car, gf for a walker (with the square)
-    if (P.str) { const sz = new Map(); for (const q of N) sz.set(q.g, (sz.get(q.g) || 0) + 1); let main = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; main = k; } Street.fix(N, E, main); }   // a car can come back from every street (Street.fix)
+    { const sz = new Map(); for (const q of N) sz.set(q.g, (sz.get(q.g) || 0) + 1); let main = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; main = k; } Street.fix(N, E, main); }   // a car can come back from every street (Street.fix)
     const H = new Map(); E.forEach((e, i) => { const a = N[e.a], b = N[e.b]; for (let bz = Math.floor(Math.min(a.z, b.z) / 32); bz <= Math.floor(Math.max(a.z, b.z) / 32); bz++) for (let bx = Math.floor(Math.min(a.x, b.x) / 32); bx <= Math.floor(Math.max(a.x, b.x) / 32); bx++) { const k = bx * 65536 + bz; let l = H.get(k); if (!l) H.set(k, l = []); l.push(i); } });
     return P._tg = { N, E, H };
   },
@@ -213,7 +219,7 @@ const Navi = {
     for (const [g, o] of NA) { const q = NB.get(g); if (q && o.d + q.d < bd) { bd = o.d + q.d; sa = o; sb = q; } }
     // no part of the net has both ends near it (a house was put over a junction): the street mask decides, else the nearest part all the same
     if (!sa || bd > 24) { const q = this.streets(w, s, a, b, car); if (q) return q; if (!sa) return [a, [s.x, s.z], b]; }
-    // a car keeps to the kerb lane of a street with lanes (e.p, worlds since GENV.gw 17) and drives a one-way piece only from its a to its b
+    // a car keeps to the kerb lane of a street with lanes (e.p) and drives a one-way piece only from its a to its b
     const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
     const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
     const out = [a, [sa.x, sa.z, lane(ea)]];

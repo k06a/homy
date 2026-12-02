@@ -9,20 +9,7 @@ const THEMES = [
   { wood: '#a9794d', wood2: '#5a3a22', a: '#5a6fa8', b: '#e2b84a', rug: '#3a4a7a', k: '#34506b' },   // classic, blue and gold
   { wood: '#c9a273', wood2: '#8a6a4a', a: '#a8708a', b: '#e8d5c8', rug: '#8a5a7a', k: '#efe6da' },   // warm wood and dusty rose
 ];
-const GLIDE_GL = 7;   // GENV.gl since which a skateboard and roller skates lie about the lot (78_glide.js)
 const BED_ACCENTS = ['#5a7fb5', '#b5705a', '#6f9a7a', '#a87fb5', '#d9a441', '#5a9aa8', '#c96a7a'];
-// BIKE_GL: build 369 swept the bars of the bicycle back to the rider's hands (build/items/70_garden.mjs, grip), which moved its top
-// cells; a lot made before gl 7 tries the spots of its bicycle with the cells of the old bars (x 0 and 1 at the top, z 5 instead of
-// z 4 and 5), so its bicycle stands where it stood (tools/gen/golden.mjs)
-const BIKE_GL = 7;
-const BIKE_OLD = [[0, 4, 5], [1, 4, 5]];   // the top cells (x, y, z of the model's mask) of the bicycle before build 369
-function oldBike(it) {
-  const m = it.model; if (m._old) return m._old;
-  const mk = m.mask.slice(), top = m.ch - 1;
-  for (let k = 0; k < m.cd; k++) for (let i = 0; i < m.cw; i++) mk[(top * m.cd + k) * m.cw + i] = 0;
-  for (const [i, j, k] of BIKE_OLD) mk[(j * m.cd + k) * m.cw + i] = 1;
-  return m._old = mk;
-}
 const THEMED_WOOD = new Set(['sofa2', 'sofa3', 'sofa_corner', 'armchair', 'bed_double', 'bed_single', 'bunk_bed', 'chair', 'dining_table', 'round_table', 'coffee_table', 'wardrobe', 'wardrobe_wide', 'nightstand', 'desk', 'bookshelf', 'side_table',
   'dresser', 'tv_stand', 'tv_console', 'console_table', 'bookcase_low', 'display_cabinet', 'vanity', 'bench_seat', 'shoe_rack', 'wall_shelf', 'pouf', 'rocking_chair', 'toy_box', 'crib', 'high_chair']);
 const THEMED_SOFT = new Set(['sofa2', 'sofa3', 'sofa_corner', 'armchair', 'pouf', 'bean_bag', 'floor_cushion', 'rocking_chair', 'bed_double', 'bed_single', 'bunk_bed', 'office_chair', 'bench_seat']);
@@ -92,7 +79,7 @@ function furnKit(w, R, L, add, S) {
   };
   const wallAny = (rm, id, mode, yo, ks, pref) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo, null, pref); if (i) return i; } return null; };
   const mid = (rm, id, r, cx, cz, y) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return add(it, Math.round((cx == null ? (rm.X0 + rm.X1 + 1) / 2 : cx) - d[0] / 2), y == null ? rm.y : y, Math.round((cz == null ? (rm.Z0 + rm.Z1 + 1) / 2 : cz) - d[2] / 2), r); };
-  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + (rm.ch || 13) + (rm.up || 0) - it.model.ch); };   // rm.ch — the clear height of the room (13 cells before GENV.gh 5); rm.up — a double-height room: its ceiling is a storey higher
+  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + (rm.ch || 13) + (rm.up || 0) - it.model.ch); };   // rm.ch — the clear height of the room ; rm.up — a double-height room: its ceiling is a storey higher
   // put on top of item sup (table, nightstand), sitting at the real height of its surface
   const onTop = (sup, id, fx, r) => {
     const it = L(id); if (!it || !sup) return null;
@@ -290,9 +277,9 @@ function furnishWorld(w, P) {
   for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);
   if (!P.furnish) return;
   // keep the areas in front of doors free: temporarily mark them in the occupancy grid
-  const keep = [], fh = fhOf(plan);   // fh — the storey of the plan (40_house.js HM_XL)
+  const keep = [], fh = fhOf(plan);   // fh — the storey of the plan (40_house.js HM)
   const zone = (x0, y, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let yy = y; yy < y + 2; yy++) if (w.inb(x, yy, z)) { const q = (yy * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } } };
-  // houses true to scale (40_house.js HM_REAL) have rooms just as big as their furniture needs, so a room one walks through to another
+  // houses true to scale (40_house.js HM) have rooms just as big as their furniture needs, so a room one walks through to another
   // keeps a way 3 cells wide (0.6 m) from each of its doors to the first one: straight in from a door, across, straight to the other
   const walkway = (r, f, y) => {
     const fl = plan.floors[f], ds = [], X0 = r.x0 + 1, X1 = r.x1 - 1, Z0 = r.z0 + 1, Z1 = r.z1 - 1;
@@ -374,8 +361,7 @@ function furnishWorld(w, P) {
   const free = (x, z, cw, cd) => { for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) { if (!w.inb(xx, GY, zz) || w.get(xx, GY, zz) || w.occ[(GY * w.sz + zz) * w.sx + xx]) return false; const b = w.get(xx, GY - 1, zz); if (!b || (w.groundId ? b !== w.groundId : w.pm[b] !== MAT.grass)) return false; } return true; };
   const scatter = (id, back) => {
     const it = L(id); if (!it) return;
-    const old = id === 'bicycle' && (P.gl | 0) < BIKE_GL;   // BIKE_GL: the spot is tried with the old bars, the bicycle of today stands on it
-    const fit = (x, z, r) => { if (!old) return add(it, x, GY, z, r); const m = it.model, mk = m.mask; m.mask = oldBike(it); let ok; try { ok = w.canPlace(it, x, GY, z, r, 0); } finally { m.mask = mk; } return ok && put(it, x, GY, z, r); };
+    const fit = (x, z, r) => add(it, x, GY, z, r);
     for (let t = 0; t < 40; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = back ? R.int(oz + D + 6, w.sz - d[2] - 4) : R.int(4, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && fit(x, z, r)) return; }
   };
   if (P.garden) for (const id of R.shuffle(['swing_set', 'fire_pit', 'sandbox', 'fountain', 'trampoline', 'picnic_table', 'slide', 'dog_house', 'pinwheel', 'garden_gnome', 'wheelbarrow', 'flag_pole', 'hammock', 'well', 'bird_house', m.pool ? 'garden_gnome' : 'kiddie_pool']).slice(0, P.garden === 2 ? 11 : 5)) scatter(id, true);
@@ -385,5 +371,5 @@ function furnishWorld(w, P) {
   g('flower_pot_big', px - 8, oz - 5, 0); g('flower_pot_big', px + 5, oz - 5, 0);
   scatter('bicycle', false); scatter('garden_gnome', false);
   if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
-  if ((P.gl | 0) >= GLIDE_GL) { scatter('skateboard', false); scatter('roller_skates', false); }   // to ride (78_glide.js), lots since GENV.gl 7
+  scatter('skateboard', false); scatter('roller_skates', false);   // to ride (78_glide.js)
 }

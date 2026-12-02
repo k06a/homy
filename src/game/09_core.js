@@ -3,6 +3,9 @@
 // Every kernel is a 1:1 port of its JS twin and gives the same bytes, so either can be used: the JS code stays the reference
 // and the fallback (no WebAssembly, a failure while loading). On by default; localStorage hsh.core = 0 (or G.Core.on = false)
 // turns it off, G.Core.verify = true runs both and compares.
+// The padded copy of a chunk the mesher reads: 18 × PADY × 18 cells, the chunk's own 16³ with one cell around it on the sides and on top
+// and PADB below, so a stem can find its root (a low plant up to PLANT_LV cells tall, 10_vox.js) even when it crosses the chunk's floor
+const PADB = 12, PADY = 16 + PADB + 1, PADN = 18 * PADY * 18;
 const Core = {
   x: null, mod: null, buf: null, on: false, verify: false, bad: 0, why: {}, ex: [], n: 0, land: null, palN: 0, rec: null,
   // verify found a kernel that gave something else than its JS twin: counted by kernel, the first few cases kept for a test to print
@@ -20,7 +23,7 @@ const Core = {
   // and a growth detaches every view taken before, so Cold takes them again after each pack
   views() {
     const x = this.x, m = x.memory.buffer; if (m === this.buf) return; this.buf = m;
-    this.pad = new Uint16Array(m, x.pad_ptr(), 18 * 20 * 18); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m); this.i32 = new Int32Array(m); this.grid = new Float64Array(m, x.grid_ptr(), 4096);
+    this.pad = new Uint16Array(m, x.pad_ptr(), PADN); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m); this.i32 = new Int32Array(m); this.grid = new Float64Array(m, x.grid_ptr(), 4096);
   },
   // the palette tables of a land (which blocks are transparent or soft, their colours and materials): copied when the land or its palette changes
   tables(L) {
@@ -90,7 +93,7 @@ const MeshW = {
     try {
       const src = `'use strict';const AOI=new Uint8Array([${[..._AOI]}]),PQ=(${packQuads.toString()});let x,pad,tab,u8,oo,ot,fm=null,fk=0,fx=null;
 onmessage=e=>{const m=e.data;
-if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),6480);tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);oo=x.out_o_ptr();ot=x.out_t_ptr();return;}
+if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),${PADN});tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);oo=x.out_o_ptr();ot=x.out_t_ptr();return;}
 if(m.tab){for(let i=0;i<7;i++)tab.set(m.tab[i],i*65536);return;}
 if(m.fmod){fm=m.fmod;fk=m.keep;return;}
 if(m.g){try{const g=m.g,n=g.length,h=m.hit,s=n<=fk,y=s&&fx||new WebAssembly.Instance(fm,{}).exports;fx=s?y:null;const gp=y.begin(n,h.length);new Uint8Array(y.memory.buffer,gp,n).set(g);new Int32Array(y.memory.buffer,y.hit_ptr(),h.length).set(h);const k=y.run(m.nx,m.ny,m.nz,h.length),b=y.memory.buffer,np=y.pieces(),r={idx:new Int32Array(b,y.idx_ptr(),k).slice(),comp:new Int32Array(b,y.comp_ptr(),np+1).slice(),att:new Uint8Array(b,y.att_ptr(),np).slice()};postMessage({fj:m.fj,r},[r.idx.buffer,r.comp.buffer,r.att.buffer]);}catch(e){fx=null;postMessage({fj:m.fj,bad:1,g:m.g,hit:m.hit,nx:m.nx,ny:m.ny,nz:m.nz});}return;}
@@ -105,7 +108,7 @@ const vo=PQ(u8.subarray(oo,oo+no*64),AOI),vt=PQ(u8.subarray(ot,ot+nt*64),AOI);po
   // (its gravity jobs end as if nothing came down)
   fail() { try { if (this.w) this.w.terminate(); } catch (e) {} this.w = 0; if (this.fq) { for (const j of this.fq) Crash.solved(j, { idx: new Int32Array(0), comp: [0], att: [] }); this.fq.clear(); } for (const J of this.jobs.values()) J.L.fin(J.col); this.jobs.clear(); this.n = 0; },
   // a buffer for the padded chunk (they come back with the answers)
-  buf() { return this.pool.pop() || new Uint16Array(18 * 20 * 18); },
+  buf() { return this.pool.pop() || new Uint16Array(PADN); },
   send(L, col, cy, P, ax, ay, az) {
     if (this.land !== L || this.palN !== L.pal.length) {   // the palette tables of the land, as Core.tables
       const n = L.pal.length; this.land = L; this.palN = n;

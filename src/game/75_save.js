@@ -77,14 +77,27 @@ const Save = {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; w.code = d.code || null; if (d.way) w.way = { x: d.way.x | 0, z: d.way.z | 0 }; if (Array.isArray(d.marks)) { w.marks = d.marks.slice(0, NAVI_MAX).map(m => ({ x: m.x | 0, z: m.z | 0, ic: clamp(m.ic | 0, 0, NAVI_IC.length - 1) })); w.mark = d.mark >= 0 && d.mark < w.marks.length ? d.mark | 0 : -1; } if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
-    // a world from an older generator version: the surroundings are rebuilt, the lot with the house and the furniture stays as it was
-    const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
+    // a world from an older generator version (Save.stale): it is made by the current rules (its numbers lifted, Seed.lift), never by old ones
+    const old = this.stale(d), opt = (d.gen | 0) < GEN_OPT ? null : d.opt, o = old ? Object.assign({}, opt || {}) : opt; if (old) Seed.lift(o, Seed.SAVED);
+    const w = new Land(d.seed, lot, d.pal, o); w.lotRle = l.blk; w.code = d.code ? (old ? Seed.liftCode(d.code) : d.code) : null; if (d.way) w.way = { x: d.way.x | 0, z: d.way.z | 0 }; if (Array.isArray(d.marks)) { w.marks = d.marks.slice(0, NAVI_MAX).map(m => ({ x: m.x | 0, z: m.z | 0, ic: clamp(m.ic | 0, 0, NAVI_IC.length - 1) })); w.mark = d.mark >= 0 && d.mark < w.marks.length ? d.mark | 0 : -1; } if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
+    // the surroundings of an old world are rebuilt, the lot with the house and the furniture stays as it was
+    const home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.old = true; }
     else if (d.lots) w.popped = new Set(d.lots);
     if (d.dg && !old) w.dg = new Set(d.dg);
     for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); if (!col.mod) w.modMark(c[0], c[1]); col.mod |= 1 << c[2]; }
     return w;
+  },
+  // a save made by older generators: an old save format (gen) or the number of its surroundings below the floor (GFLOOR, Seed.SAVED in 75_seed.js)
+  stale(d) { return (d.gen | 0) < GEN || Seed.old((d.gen | 0) < GEN_OPT ? null : d.opt, Seed.SAVED); },
+  // the one question before an old world is opened: rebuild its surroundings by the current rules (the house and the lot stay), or not now.
+  // Resolves true to go on. A card of its own (not a browser dialog: it shows in the headset and in screenshots)
+  ask() {
+    return new Promise(ok => {
+      const c = el(`<div id="regen" class="px"><div class="nh"><b>${tr('🌍 Мир из старой версии', '🌍 A world from an old version')}</b></div><div class="njs">${tr('Этот мир сделан старыми правилами генератора, а игра их больше не хранит. Окрестности будут построены заново по нынешним: дом, участок и всё на нём останутся как есть.', 'This world was made by old generator rules, and the game no longer keeps them. Its surroundings will be built again by the current rules: the house, the lot and everything on it stay as they are.')}</div><div class="nf"><button class="btn" data-act="no">${tr('Не сейчас', 'Not now')}</button><button class="btn go" data-act="yes">${tr('🔨 Перестроить окрестности', '🔨 Rebuild the surroundings')}</button></div></div>`);
+      $('#ui').appendChild(c); this.asking = c;
+      c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; c.remove(); this.asking = null; ok(b.dataset.act === 'yes'); });
+    });
   },
   index(patch, id) {
     id = id || this.id; if (!id) return;
@@ -161,6 +174,7 @@ const Save = {
     if (this.busy) return; this.busy = true;
     try {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
+      if (this.stale(d) && !await this.ask()) return false;
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
       // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
       // (the player's own story, as the police holding them, goes on even then: Ent own kinds)
