@@ -1,4 +1,4 @@
-// v370: dents (src/game/59_dent.js, src/game/78_dent.js): the body of a vehicle is pushed in where the blow landed, as deep as the energy of
+// v380: dents (src/game/59_dent.js, src/game/78_dent.js): the body of a vehicle is pushed in where the blow landed, as deep as the energy of
 // the blow along it. Into a brick wall at the front, into a lamp post (narrow: deeper), backing into a wall, a pickup into the side of a parked
 // car, a three-wheeler that tipped over (the side and the edge of the roof), a monster truck and a bus into a wall.
 import { game, TOWN } from './lib.mjs';

@@ -10,7 +10,7 @@ const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the 
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, dragon: .22, unicorn: .35, fairy: .5, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
-const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'),
+const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'), owl: tr('ух-ху-у!', 'hoo-hoo!'),
   alien: tr('бип-буп! Мы пришли с миром', 'beep boop! We come in peace'), ufo: tr('у-у-у-и-и!', 'woo-oo-eee!'), dragon: tr('р-р-рау! 🔥', 'rooaar! 🔥'), unicorn: tr('и-го-го! ✨', 'neigh! ✨'), fairy: tr('дзинь! ✨', 'ting! ✨') };
 // Categories of living creatures, each one is switched on and off on its own (the start screen and the ☰ menu):
 // pet — pets and farm animals, wild — wildlife, people — the neighbours on the street, alien — visitors from space, magic — fairy-tale creatures
@@ -18,7 +18,9 @@ const LIFE = ['pet', 'wild', 'people', 'alien', 'magic'];
 const LIFE_UI = { pet: ['🐕', tr('Питомцы', 'Pets')], wild: ['🦌', tr('Дикие', 'Wildlife')], people: ['🧑', tr('Люди', 'People')], alien: ['👽', tr('Инопланетяне', 'Aliens')], magic: ['🐉', tr('Волшебные', 'Magical')] };
 // is a category on in the world options? Worlds made before the categories only knew "pets" (0 — none, 1 — pets, 2 — pets and wildlife)
 const lifeOn = (opt, k) => Array.isArray(opt && opt.life) ? opt.life.includes(k) : k === 'people' ? true : k === 'pet' ? !opt || opt.pets == null || opt.pets > 0 : k === 'wild' ? !opt || opt.pets == null || opt.pets > 1 : false;
-const lifeOf = it => { const a = it.meta.animal; return a.kind || (a.wild ? 'wild' : 'pet'); };
+const lifeOf = it => { const a = it.meta.animal; return !a ? 'machine' : a.kind || (a.wild ? 'wild' : 'pet'); };
+// a member that is not an animal (a combine or a tractor a module drives, 79_farm.js): stands still unless its module moves it
+const FAUNA_STILL = { move: 'walk', speed: 0 };
 // homes an animal can disappear into, and how far in front of the home its "door" is
 const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
 const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6 };
@@ -31,7 +33,7 @@ const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
   // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
   reset(w, saved) {
-    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w); Legend.reset(w); Ufo.reset(w);
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w); Legend.reset(w); Ufo.reset(w); Night.reset(w); Nest.reset(w); Farm.reset(w); Farm.T = Life.T; Bloom.reset(w); Quake.reset(w);
     this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
   },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
@@ -39,12 +41,12 @@ const Fauna = {
   // switch a category in a running world: creatures of a category that went off leave (own ones stay)
   toggle(k) {
     const o = this.w.opt; if (!Array.isArray(o.life)) o.life = LIFE.filter(c => lifeOn(o, c));
-    const i = o.life.indexOf(k); if (i < 0) o.life.push(k); else { o.life.splice(i, 1); this.list = this.list.filter(c => { if (c.own || c.aq || c.lg || lifeOf(c.it) !== k) return true; if (c.home) this.stow(c); return false; }); if (k === 'people') Town.ppl = []; }
+    const i = o.life.indexOf(k); if (i < 0) o.life.push(k); else { o.life.splice(i, 1); this.list = this.list.filter(c => { if (c.own || c.aq || c.lg || c.ext || lifeOf(c.it) !== k) return true; if (c.home) this.stow(c); return false; }); if (k === 'people') Town.ppl = []; }
     Save.touch();
   },
   // ---- creation ----
   make(it, x, y, z, yaw, slots, own) {
-    const a = it.meta.animal, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
+    const a = it.meta.animal || FAUNA_STILL, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
     const c = { it, inst, x, y, z, yaw: yaw || 0, own: own ? 1 : 0, hx: x, hy: y, hz: z, mv: a.move, sp: a.speed, wait: Math.random() * 2, go: false, tx: x, ty: y, tz: z, gait: 0, hop: 0, run: 1,
       rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, alt: 0, stuck: 0, deep: a.move === 'swim' && (it.id === 'fish' || !!a.aq && (a.aq.y === 'mid' || a.aq.y === 'bed')) };
     // what the way finder has to know about this body (see Nav): the same steps as foot(), its height, half of its width, how far its nose is
@@ -314,11 +316,15 @@ const Fauna = {
     let n = 0; const wild = this.wild();
     Aqua.update(dt, p, ready && w.inf && this.on('wild'));
     Legend.update(dt, p, ready && w.inf && this.on('magic'));
+    Night.update(dt, p, ready && w.inf && this.on('wild'));   // fireflies, bats, owls (72_night.js)
+    Nest.update(dt, p, ready && w.inf && this.on('wild'));    // nests, eggs, chicks (72_nest.js)
+    Bloom.update(dt, p, ready && w.inf && this.on('wild'));    // bees between the hives and the bloom, butterflies over the fields (79_bloom.js)
+    Farm.update(dt, p, ready && w.inf);    // the farming year: fields made again as they change, the combine and the tractors (79_farm.js)
     if (!wild && this.homes.size) this.homes.clear();
     const e = Sim.eye(p);   // where the animals are made and dropped: the player, or the middle of the big map (Sim.E)
     this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = Sim.E ? .4 : 1; this.settle(e); }
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const c = this.list[i]; if (c.aq || c.lg || c.ufo) continue;   // water life: placed by Aqua; legends: by Legend; carried by a flying saucer: by Ufo (79_ufo.js)
+      const c = this.list[i]; if (c.aq || c.lg || c.ufo || c.ext) continue;   // water life: placed by Aqua; legends: by Legend; carried by a flying saucer: by Ufo (79_ufo.js)
       const d = Math.hypot(c.x - e.x, c.z - e.z);
       if (c.home) { if (d > Sim.r(Sim.R + 150) || !this.loaded(c.x, c.z)) { this.stow(c); this.list.splice(i, 1); continue; } }
       else if (!c.own) { if (d > Sim.r(185) || !this.loaded(c.x, c.z)) { this.list.splice(i, 1); continue; } n++; }
@@ -348,7 +354,7 @@ const Fauna = {
         M[12] = c.x - (M[0] * hx + M[4] * hy + M[8] * hz); M[13] = c.y + hy * .25 - (M[5] * hy + M[9] * hz); M[14] = c.z - (M[2] * hx + M[6] * hy + M[10] * hz);
       }
       if (c.kn) { const k = c.kn * c.kn * (3 - 2 * c.kn); M[13] -= k * CAMEL_KNEEL; I.act = k; }   // a resting camel (step)
-      I.gait = c.gait; Anim.t = c.aq || c.lg ? c.at : t0 + c.ph; drawInst(I, pass);
+      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; drawInst(I, pass);
     }
     Anim.t = t0;
   },
@@ -369,13 +375,13 @@ const Fauna = {
     if (mode === 'del') {
       if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break', c); Save.touch(); toast(tr('{0} — отпущен на волю', '{0} — set free', nm)); }
       else if (c.lg) return Legend.tap(c, mode);
-      else if (c.aq) { Aqua.spook(c.aq, Walk.p); toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
+      else if (c.aq || c.ext) { if (c.aq) Aqua.spook(c.aq, Walk.p); toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       return;
     }
     if (c.lg) return Legend.tap(c, mode);
     if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs
-    Sfx.animal(c.it.id, c); c.go = false; c.wait = 1.5; if (!c.aq) c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
+    Sfx.animal(c.it.id, c); c.go = false; c.wait = 1.5; if (!c.aq && !c.ext) c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
   },
 };
@@ -387,7 +393,7 @@ Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx
     const out = (Fauna.pending || []).slice();
     // a dragon the player rides right now is out of the list (see Drive.mount): it is saved where it flies, fl 8 puts the player back on it
     { const u = Walk.ride, c = u && u.fa; if (c && !Net.pk) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
-    for (const c of Fauna.list) if (!c.home && !c.aq && !c.lg) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+    for (const c of Fauna.list) if (!c.home && !c.aq && !c.lg && !c.ext) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
     return out;
   },
   load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list

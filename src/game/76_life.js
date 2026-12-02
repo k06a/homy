@@ -80,7 +80,7 @@ const LIFE_ACTS = [];
   A('you', '🏡', tr('идёт к вам в гости', 'is coming to visit you'), { at: 'you', h: [[10, 20]], w: 1.5 });
   A('dogwalk', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', arms: 6, who: 'ak', h: [[7, 22.5]], w: 9, dog: 1 });
   A('famwalk', '👨‍👩‍👧', tr('гуляет всей семьёй', 'is out for a family walk'), { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
-  A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
+  A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', h: [[7, 10], [17, 21], [21.3, 22.3]], w: 3, sp: 9, far: 1 });   // after dark with a head torch (79_lamps.js)
   A('stroll', '🌳', tr('гуляет, погода чудесная', 'is out for a stroll'), { at: 'walk', h: [[8, 21]], w: 3 });
   // toys and occupations in the yard (79_mind.js puts the toy in the hand)
   A('net', '🦋', tr('ловит бабочек сачком', 'is catching butterflies with a net'), { at: 'yard', who: 'k', h: [[9, 19.5]], w: 5, sp: 7, d: [.3, .5] });
@@ -89,6 +89,10 @@ const LIFE_ACTS = [];
   A('ball', '⚽', tr('гоняет мяч', 'is kicking a ball around'), { at: 'yard', who: 'ak', h: [[10, 20]], w: 4, sp: 7, d: [.3, .5] });
   A('phone', '📱', tr('болтает по телефону', 'is chatting on the phone'), { at: 'yard', arms: 4, who: 'a', h: [[9, 21]], w: 2, d: [.1, .2] });
   A('knit', '🧶', tr('вяжет', 'is knitting'), { at: ['arm', 'sofa'], arms: 1, who: 'o', w: 4 });
+  // the things of the world (79_art.js): a telescope in the yard on a clear night, binoculars for the birds, a spade to dig for treasure
+  A('stars', '🔭', tr('смотрит на звёзды в телескоп', 'is looking at the stars through a telescope'), { at: 'yard', who: 'ak', h: [[21, 23.8]], w: 3, d: [.3, .5] });
+  A('birds', '🐦', tr('смотрит на птиц в бинокль', 'is watching birds through binoculars'), { at: 'yard', who: 'ao', h: [[7, 11]], w: 2, d: [.2, .35] });
+  A('dig', '⛏️', tr('копает клад', 'is digging for treasure'), { at: 'yard', who: 'k', h: [[10, 19]], w: 3, d: [.2, .35] });
 })();
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
@@ -460,6 +464,7 @@ const Life = {
     let sp = x.sp || a.sp;
     if (x.fam) { for (const m of f.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m)) sp = Math.min(sp, m.sp); this.invite(a, null, (m, n) => walk(m, n, sp)); }
     a.steps = walk(a, 0, sp);
+    if (x.id === 'jog') { a.jog = 1; a.steps.push({ t: 'fn', fn: () => { a.jog = 0; } }); }   // a runner: a head torch where it is dark (79_lamps.js)
     const d = f.dog; if (d && !d.owner && (x.dog || (x.fam && R.chance(.7)))) { d.owner = a; d.leash = true; a.steps.push({ t: 'fn', fn: () => { d.owner = null; d.leash = false; } }); if (!x.dog) a.steps[2].arms = 6; }
   },
   // ---- living: one step of a person ----
@@ -469,7 +474,7 @@ const Life = {
     this.plan(a); const s = a.steps[0];
     if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; this.next(a); }
   },
-  finish(a) { const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
+  finish(a) { a.jog = 0; const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
   end(a, s) { const i = a.inst; i.legs = 0; i.arms = 0; a.tilt = 0; a.jump = 0; a.jy = 0; a.hide = false; if (s.t === 'do') { this.drop(a); if (s.back) { a.x = s.back[0]; a.z = s.back[1]; a.y = s.back[2]; } } },
   // ---- carrying on after a reload: the saved row r of a person → the same plan from the same step ----
   // false — not yet: the lot the person stands on is still being scanned, or the one who leads has not resumed yet
