@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  449: {
+    ru: ['🤝 Игра вдвоём снова соединяется напрямую и держит общие часы: окно ошибок раз в 2 с спрашивало у видеокарты флаг ошибки, а этот вопрос ждёт, пока GPU дорисует всё из очереди. На слабой графике главный поток вставал на 2–9 с, прямой канал не успевал, время мира и гудок у гостя плыли. Теперь флаг читается только когда собирается отчёт'],
+    en: ['🤝 Playing together links directly again and keeps the shared clock: the error guard asked the graphics card for its error flag every 2 s, and that question waits until the GPU has drawn everything queued. On weak graphics the main thread stood for 2–9 s, the direct link timed out, and a guest\'s world time and horn ran late. Now the flag is read only when a report is made'],
+  },
   448: {
     ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
       '🧭 Вода ищет путь сама: всегда занимает самое низкое свободное место рядом с собой, сначала заливает ямы и ложбины по дороге, а пруд за дамбой опускается до дна пролома. Когда пруд перестаёт отдавать воду, ручей стекает следом, склон высыхает сверху вниз, а вода остаётся только в ямах',
