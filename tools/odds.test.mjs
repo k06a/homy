@@ -1,4 +1,4 @@
-// Odds and ends of the land (src/game/33_odds.js, worlds since GENV.gw 41): node tools/odds.test.mjs   (no browser)
+// Odds and ends of the land (src/game/33_odds.js, worlds since GENV.gw 42): node tools/odds.test.mjs   (no browser)
 // Three worlds that between them hold all ten kinds near the house. For every kind (one case each):
 //   · it exists, and where it stands keeps its rules: its biome or habitat, dry or level ground, off roads, out of settlements, airports and
 //     the home lot and street, not on a field;
@@ -7,7 +7,7 @@
 //     the hull and stem post of the wreck, the posts and top beam of the torii);
 //   · nothing it draws floats (pieces of solid blocks with its blocks in them that touch neither the ground nor the side of the box).
 // And for all: the same seed gives the same things in a fresh copy of the game (a pure function of the seed and the cell), old worlds
-// (gw 40) get none, and the cost per grid cell once the land around is known.
+// (gw 41) get none, and the cost per grid cell once the land around is known.
 import { game, land, vox, dense, floating } from './gen/lib.mjs';
 const W = await game(), O = W.Odds, K = W.ODD_KIND, KINDS = Object.keys(K);
 const WORLDS = [{ seed: 11077, site: ['mount', 'lake'], biome: 'snow' }, { seed: 22066, site: ['sea'], biome: 'sakura' }, { seed: 7777, site: ['sea'], biome: 'tropic' }];
@@ -17,7 +17,7 @@ const lands = WORLDS.map(spec => land(W, spec)), found = {};
 const t0 = performance.now(); let cells = 0;
 for (const [wi, w] of lands.entries()) {
   const T = w.L.T, list = O.over(T, -R, -R, R, R, []); cells += (2 * R / 80 + 1) ** 2;
-  ok(T.gw >= 41, `world ${wi}: made with gw ${T.gw}, expected 41 or later`);
+  ok(T.gw >= 42, `world ${wi}: made with gw ${T.gw}, expected 42 or later`);
   for (const o of list) {
     (found[o.kind] = found[o.kind] || []).push({ o, w, wi });
     const at = `${o.kind} at ${o.x},${o.z} in world ${wi}`;
@@ -44,7 +44,7 @@ console.log(`${Object.values(found).reduce((a, l) => a + l.length, 0)} things in
   const t1 = performance.now(); w2.L.T._odc = null; W2.Odds.over(w2.L.T, -R, -R, R, R, []); console.log(`warm: ${((performance.now() - t1) / cells * 3).toFixed(3)} ms a grid cell`);
 }
 // old worlds have none
-{ const w = land(W, { ...WORLDS[0], gw: 40 }); ok(O.over(w.L.T, -R, -R, R, R, []).length === 0, 'a world of gw 40 got odds and ends'); }
+{ const w = land(W, { ...WORLDS[0], gw: 41 }); ok(O.over(w.L.T, -R, -R, R, R, []).length === 0, 'a world of gw 41 got odds and ends'); }
 // the voxels of each kind
 const id = (L, x, y, z) => vox(L, x, y, z), P = L => O.pal(L);
 const CHECK = {

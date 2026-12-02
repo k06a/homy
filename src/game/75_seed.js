@@ -83,9 +83,11 @@
 //   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
 //   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
 // gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
-// gw 41: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
+// gw 41: the farming year (79_farm.js FARM_GW): fields are sown, grow green, ripen to gold and are harvested by a combine plot after plot,
+//   ploughed and sown again by a tractor, by the world clock; lavender is cut and flowers again, hay meadows are mown with bales left in rows
+// gw 42: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
-const GENV = { gh: 9, gl: 6, gw: 41 };
+const GENV = { gh: 9, gl: 6, gw: 42 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

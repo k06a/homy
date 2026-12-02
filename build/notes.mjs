@@ -2,13 +2,31 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  377: {
+  378: {
     ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
       '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',
       '📅 Это первая ежедневная десятка: теперь каждый день мир пополняется десятью новыми вещами'],
     en: ['🗺️ Ten new things to come across on a walk (in new worlds): 🍄 fairy rings of mushrooms, 🐜 anthills in the forest, 🪨 cairns on mountain passes, 🗿 stone circles with lintels and an altar stone, 🪣 old wells with a windlass and a bucket, 🏚️ ruined cottages with the gable end and the chimney still standing, 🔥 old campfires with logs around them, ♨️ hot springs in the snow and the mountains, ⚓ shipwrecks on sea beaches, ⛩️ torii gates with a stone path and lanterns in the sakura lands',
       '🧭 Each stands where it belongs: in a level clearing, away from roads, towns and fields, and the hint at the bottom of the screen names it when you are near',
       '📅 The first daily ten: from now on the world grows by ten new things every day'],
+  },
+  377: {
+    ru: ['🌙 Ночью мир живёт своей жизнью: над тёплыми лугами у воды вспыхивают волнами светлячки, в сумерках над охотничьими угодьями кружат летучие мыши, совы сидят на макушках высоких деревьев, ухают, перелетают и пикируют за мышами',
+      '🪺 На деревьях появились гнёзда птиц, на берегах тихой воды утиные. Яйца откладываются, насиживаются и вылупляются по мировым часам: за минуты до вылупления яйцо качается, птенцы растут и разевают клювы, когда родитель прилетает с едой, потом улетают. Подойди к гнезду, и увидишь, сколько осталось ждать',
+      '🌈 После дождя встаёт радуга: настоящая дуга в 42° напротив низкого солнца и бледная вторая снаружи с обратным порядком цветов, только там, где идёт дождь',
+      '🌬️ Ветер стал общим ресурсом мира: флюгеры, флаги, вертушки и мельницы поворачиваются и крутятся по ветру погоды, одинаково на всех устройствах, а воздушный змей у детей летит по ветру и поднимается выше, когда дует сильнее',
+      '🌾 Поля живут по году: в новых мирах их пашут и засевают, всходы зеленеют, наливаются и желтеют, а потом комбайн убирает участок полосу за полосой, оставляя стерню с рулонами соломы. За ним трактор пашет и сеет. Лаванду срезают, и она зацветает снова, луга косят. Всё по мировым часам, одинаково на всех устройствах; на краю поля видно, что с ним и когда урожай',
+      '🐝 Опыление: пчёлы летают из диких ульев к цветущим полям и обратно, над цветущими подсолнухами и лавандой порхают бабочки. Поля рядом с ульями завязывают семена в каждой головке, а вдали от ульев у подсолнухов много пустых бледных голов',
+      '🌍 Землетрясения: земля трясётся и гудит, люди на улице выбегают на открытое место. Сильный толчок рядом открывает разлом поперёк местности: стены, заборы и стволы на нём режет, и всё, что над ними, рушится. Дороги и дома потом чинят ремонтные бригады',
+      '🧪 Новый тест природы проверяет, что светлячки, совы, летучие мыши, гнёзда, поля, пчёлы и землетрясения одинаковы на двух копиях мира, стоят на настоящих деревьях, берегах и полях и живут по правильным часам'],
+    en: ['🌙 The night has a life of its own: fireflies flash in waves over warm meadows by the water, bats loop over their hunting grounds at dusk, owls sit on the tops of tall trees, hoot, glide from tree to tree and dive for mice',
+      '🪺 Birds nest in the trees, ducks in the grass by still water. The eggs are laid, warmed and hatch by the clock of the world: minutes before, an egg rocks; the chicks grow and gape whenever a parent comes back with food, then they leave. Come close to a nest to see how long is left',
+      '🌈 After rain a rainbow stands: the real arc of 42° opposite a low sun and a pale second one outside it with its colours reversed, only where rain falls',
+      '🌬️ The wind is one resource of the world now: weather vanes, flags, pinwheels and windmills turn with the wind of the weather, the same on every device, and the children\'s kite flies downwind and climbs higher when it blows harder',
+      '🌾 Fields live through a year: in new worlds they are ploughed and sown, come up green, fill out and turn gold, then a combine harvests a plot strip by strip and leaves stubble with round straw bales; a tractor ploughs and sows after it. Lavender is cut and flowers again, meadows are mown. All by the clock of the world, the same on every device; at the edge of a field a card says what is going on and when the harvest comes',
+      '🐝 Pollination: bees fly from wild hives to fields in bloom and back, butterflies flutter over sunflowers and lavender in flower. Fields near hives set seed in every head, far from any hive sunflowers stand with many pale empty heads',
+      '🌍 Earthquakes: the ground shakes and rumbles, people in the street run into the open. A strong one nearby opens a fault across the land: walls, fences and trunks on it are cut through and whatever stands over the cut falls. Repair crews then mend the roads and houses',
+      '🧪 A new nature test checks that fireflies, owls, bats, nests, fields, bees and earthquakes are the same in two copies of a world, stand on real trees, shores and fields and keep the right hours'],
   },
   376: {
     ru: ['🛞 Колеи по ширине колёс: каждая шина приминает траву на всю свою ширину. Монстр-трак оставляет в высокой траве две колеи по четыре клетки (у обычной машины по две), а траву между колёсами почти не трогает: под его мостами высокий просвет',
