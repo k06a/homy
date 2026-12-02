@@ -528,7 +528,9 @@ const Walk = {
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'm-vox': Babble.toggle(); this.said('🗣️ ', tr('Голоса жителей', 'Voices of the residents'), Babble.on); this.menu(1); break;
       case 'm-ver': News.diag(); break;
-      case 'm-log': News.log(); break;   // 🧾 next to the version: the log of this visit and of the last crash
+      case 'm-new': News.open('new', NOTES, BUILD.n); break;   // ✨ the notes of the last builds, as after an update
+      case 'm-log': News.log(); break;   // 🧾 ☰ → System: the log of this visit and of the last crash
+      case 'm-err': News.err(Guard.last); break;   // ⚠️ ☰ → System: the report of the errors caught in this visit (01_guard.js)
       case 'board': Plane.board(); break;
       case 'sail': Ships.board(); break;   // up the gangway of a passenger ship (77_ship.js)
       case 'ashore': Ships.ashore(); break;   // the check-in desk of an airport (77_plane.js)
@@ -607,8 +609,30 @@ const Walk = {
     }
     const b = $(`[data-rv="${k}"]`, this.hud); if (b) b.textContent = this.rngLabel(k);
   },
-  // the 🔄 row of ☰ → Screen and sound follows every update check (News.diagUp)
+  // the 🔄 row of ☰ → System follows every update check (News.diagUp)
   verUp() { const b = this.hud && $('.mver', this.hud); if (b) b.textContent = `v${BUILD.n} ${News.icon()}`; },
+  // ☰ → System, the 📱 line: what this device is, in a few words (the same facts as the device line of a report, Log.device)
+  devLine() {
+    const n = navigator, p = [];
+    try { const x = gl.getExtension('WEBGL_debug_renderer_info'); p.push(Walk.gpuName(String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)))); } catch (e) {}
+    if (n.hardwareConcurrency) p.push(tr('{0} ядер', '{0} cores', n.hardwareConcurrency));
+    if (n.deviceMemory) p.push(tr('{0} ГБ', '{0} GB', n.deviceMemory));
+    p.push(tr('память игры {0} МБ', 'game memory {0} MB', Math.round(Mem.budget)));
+    return p.join(' · ');
+  },
+  // the graphics chip in a few words: "ANGLE (vendor, chip (0x…) api, driver)" → the chip ("ANGLE (Apple, ANGLE Metal Renderer: Apple M1,
+  // Unspecified Version)" → "Apple M1"; iPhone Safari says just "Apple GPU")
+  gpuName(r) {
+    const m = /^ANGLE \((.*)\)$/.exec(r); if (m) { const q = m[1].split(', '); r = q.length >= 3 ? q.slice(1, -1).join(', ') : m[1]; }
+    r = r.replace(/^ANGLE \w+ Renderer: /, '').split(/\s\(0x/)[0].replace(/\s+(Direct3D|OpenGL|vs_)\S*.*$/, '');
+    for (let i = 0; i < 4 && (r.match(/\(/g) || []).length > (r.match(/\)/g) || []).length; i++) r = r.slice(0, r.lastIndexOf('(')).trim();
+    return r.slice(0, 48);
+  },
+  // ☰ → System, the 💥 row: when the last crash was (Log.crash, 00_util.js), in the player's language
+  crashAt() {
+    const C = Log.crash; if (!C) return '✅';
+    try { return '💥 ' + new Date(C.at || C.t0).toLocaleString(I18N.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '💥'; }
+  },
   menu(keep) {
     const m = $('#menu', this.hud);
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
@@ -625,20 +649,22 @@ const Walk = {
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
     // Built from what the player opens the menu for (the Product-Mind Fit reading of it):
     // 1. to do something right now → large tiles on top, each an action with a picture and a word;
-    // 2. to change how things are → settings by owner: this world, my hands (controls), this device (sound and picture);
-    //    in each the switches come first, then the sliders;
+    // 2. to change how things are → settings by owner, from the world outwards: this world, the people in it (together), my hands
+    //    (controls), this device's picture and sound, the game itself (system: version and updates, crashes and errors, language, the
+    //    device); in each the switches come first, then the sliders, then the lines that only inform;
     // 3. to leave → one button at the very bottom, apart from everything else and always in sight.
     // The whole menu fits any screen without scrolling: the settings are three tabs (one owner at a time), so its height is the tiles,
     // the tab strip, the rows of one tab and the way out; ❓ shows the help in the place of the rows. On a low wide screen (a phone on its
     // side) the tiles and the way out stand in a column on the left of the tabs (style.css). Only if even one tab is too tall its rows scroll.
-    const tabs = [...(inf ? [['w', '🌍', tr('Мир', 'World')]] : []), ...(Net.can() ? [['n', '👥', tr('Вместе', 'Together')]] : []), ['c', '🎮', tr('Управление', 'Controls')], ['d', '🖥️', tr('Экран и звук', 'Screen and sound')]];   // 👥: everything of playing together (81_net.js tab())
+    const tabs = [...(inf ? [['w', '🌍', tr('Мир', 'World')]] : []), ...(Net.can() ? [['n', '👥', tr('Вместе', 'Together')]] : []), ['c', '🎮', tr('Управление', 'Controls')], ['d', '🖥️', tr('Экран и звук', 'Screen and sound')], ['s', '⚙️', tr('Система', 'System')]];   // 👥: everything of playing together (81_net.js tab())
     if (!tabs.some(t => t[0] === this.mtab)) this.mtab = tabs[0][0];
     const T = this.helpOn ? '' : this.mtab;
     const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
     const adm = Net.admin(), lock = adm ? '' : `<b class="lki" title="${tr('Это меняет только хозяин мира', 'Only the owner of the world changes this')}">🔒</b>`;   // a guest: the world's clock and weather are the owner's
     const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · Ctrl / C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · Ctrl / C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : []), tr('🏃 бег: Shift · W дважды · джойстик за край круга · клик левого стика', '🏃 run: Shift · W twice · the joystick past the edge of its ring · a click of the left stick')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
-    // the tiles stand in as many columns as make full rows (4 → one row of four, or two by two on a low wide screen)
-    const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('clean', '📷', tr('Фото', 'Photo')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
+    // the tiles stand in as many columns as make full rows (3 → one row of three, also on a low wide screen; 4 → four, or two by two there).
+    // (the 📷 photo tile is gone, Anton 2026-12-02: the key H still hides the interface on a computer)
+    const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
     m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
       `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}"><i>${t[1]}</i><span>${t[2]}</span></button>`).join('')}</div><div class="mbody">` + help +
       (T === 'w' ?
@@ -654,14 +680,19 @@ const Walk = {
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) : '') +
       (T === 'd' ?
-      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button>${I18N.select()}</div>` +
+      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
       `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
-      // the version and the state of updates; a tap opens the card that says why no update is offered (99_main.js News.diag)
-      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button><button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +
+      (T === 's' ?
+      // the version and the state of updates: a tap opens the card that says why no update is offered (99_main.js News.diag), ✨ what is new
+      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button><button class="btn sm" data-act="m-new" title="${tr('✨ Что нового', '✨ What’s new')}">✨</button></div>` +
+      // crashes and errors: when the game last broke off, ⚠️ the errors of this visit (only when there are some), 🧾 the log to copy or share
+      `<div class="mrow"><i>💥</i><span>${tr('Сбои', 'Crashes')}</span><b class="mcrash">${this.crashAt()}</b>${Guard.errs.size ? `<button class="btn sm" data-act="m-err" title="${tr('⚠️ Ошибка в игре', '⚠️ Something broke')}">⚠️ ${[...Guard.errs.values()].reduce((n, E) => n + E.n, 0)}</button>` : ''}<button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
+      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
+      `<div class="mrow"><small class="mdev">📱 ${esc(this.devLine())}</small></div>` : '') +
       `</div><div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)

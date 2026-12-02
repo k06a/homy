@@ -2,13 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  462: {
+  463: {
     ru: ['🚤 Прицеп с катером на шаровом сцепном: сдайте его задним ходом к воде, и кнопка 🚤 спускает катер. Катер плавает и идёт под подвесным мотором, а подведённый носом к корме пустого прицепа кнопкой ⚓ поднимается лебёдкой обратно. Без катера прицеп легче, катер на воде сохраняется и ждёт там, где его оставили. Изредка большие машины горожан тоже везут катер',
       '🛥️ У проката каяков (в новых мирах) теперь есть бетонный слип рядом с причалом: гладкий пандус из скошенных блоков, как у дорог на подъёме, уходит под воду, по нему прицеп съезжает прямо в озеро или реку',
       '🧪 Новый тест slip.test (пандус, спуск, катер на воде, подъём на прицеп, сохранение); rent.test проверяет, где лежат слипы'],
     en: ['🚤 A boat trailer on the ball hitch: back it down to the water and 🚤 launches the boat. The boat floats and runs under its outboard motor; brought bow first to the stern of the empty trailer, ⚓ winches it up again. Without the boat the trailer is lighter; a boat left on the water is saved and waits where you left it. Now and then a big car of the townsfolk tows a boat too',
       '🛥️ A kayak rental (in new worlds) now has a concrete slipway beside its jetty: a smooth ramp of sloped blocks, like a road that climbs, running down under the water, so a trailer backs straight into the lake or the river',
       '🧪 A new test, slip.test (the ramp, launching, the boat on the water, winching it up, saving); rent.test checks where the slipways lie'],
+  },
+  462: {
+    ru: ['⚙️ В меню ☰ новая вкладка «Система»: версия и проверка обновлений, ✨ что нового, 💥 когда игра падала в последний раз, ⚠️ отчёт об ошибках и 🧾 журнал (скопировать или отправить), язык и строка об устройстве',
+      '📷 Плитка «Фото» убрана из меню (на компьютере интерфейс по-прежнему прячет клавиша H); язык и версия переехали из «Экран и звук» в «Систему», каждая кнопка теперь живёт на одной вкладке своего хозяина'],
+    en: ['⚙️ The ☰ menu has a new System tab: the version and the update check, ✨ what is new, 💥 when the game last crashed, ⚠️ the error report and 🧾 the log (copy or share), the language and a line about the device',
+      '📷 The Photo tile is gone from the menu (on a computer the H key still hides the interface); language and version moved from Screen and sound to System, so every button now lives on the one tab of its owner'],
   },
   461: {
     ru: ['🧨 Динамит снова доходит до мощности 14 на телефонах: ограничение по памяти из сборки 459 снято. Вместо него тест держит, сколько памяти разом берёт самый сильный взрыв, и это число может только уменьшаться'],
