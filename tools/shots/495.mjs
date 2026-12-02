@@ -11,8 +11,8 @@ const start = gw => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringi
 const find = `(()=>{ const T=G.Walk.w.T, L=G.Rail.list(T,-9000,-9000,9000,9000,1); let b=null; for(const r of L) for(const q of r.st){ if(!q.hall) continue; const ss=q.i*16+q.hu;
   for(const u of [-150,-120,-90,90,120,150]) for(const a of [30,42,54]){ const [x,z]=G.Train.pt(r, ss+u, q.side*a), d=Math.abs(T.natC(x,z)-q.y); if(!b||d>b.d) b={r,q,d,u,a}; } }
   window._b=b; return b.q.name+' gw '+T.gw+' step '+b.d.toFixed(1)+' at '+b.u+','+b.a })()`.replace(/\n\s*/g, ' ');
-// the camera over the far side of the tracks, past the end of the hall, looking at that place
-const fly = `(()=>{ const b=window._b, r=b.r, q=b.q, ss=q.i*16+q.hu, s=Math.sign(b.u), [x,z]=G.Train.pt(r, ss+b.u+s*110, -q.side*60), [x2,z2]=G.Train.pt(r, ss+b.u, q.side*b.a); const W=G.Walk,p=W.p; W.night=false; p.fly=true; p.x=x; p.z=z; p.y=q.y+85; p.vy=0; p.yaw=Math.atan2(x2-x,z2-z); p.pitch=Math.atan2(-85, Math.hypot(x2-x,z2-z)); return 1 })()`;
+// the camera over the far side of the tracks, past the end of the hall, looking at that place (clear weather, by day)
+const fly = `(()=>{ const b=window._b, r=b.r, q=b.q, ss=q.i*16+q.hu, s=Math.sign(b.u), [x,z]=G.Train.pt(r, ss+b.u+s*110, -q.side*60), [x2,z2]=G.Train.pt(r, ss+b.u, q.side*b.a); const W=G.Walk,p=W.p; G.Wx.hold=0; G.Wx.bolts.length=0; G.Wx.setMode(1); W.night=false; p.fly=true; p.x=x; p.z=z; p.y=q.y+85; p.vy=0; p.yaw=Math.atan2(x2-x,z2-z); p.pitch=Math.atan2(-85, Math.hypot(x2-x,z2-z)); return 1 })()`;
 const shot = (name, title) => ({ name, note: 3, title, steps: [find, fly, 'wait:20000', LOAD, 'wait:15000'] });
 export default {
   scenes: [
