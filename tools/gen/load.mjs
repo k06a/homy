@@ -8,8 +8,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const EXPOSE = ['Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Fauna', 'Aqua', 'Urban', 'Arch',
-  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE'];
+const EXPOSE = ['Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Fauna', 'Aqua', 'Urban', 'Arch',
+  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE'];
 let SRC = null;
 async function source() {
   if (SRC) return SRC;

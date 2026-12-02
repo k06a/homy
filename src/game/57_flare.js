@@ -55,8 +55,8 @@ void main(){
     this.cam = cam; this.t = performance.now() / 1000; this.night = Math.max(0, Math.min(1, 1 - Render.day));
     for (const fn of this.prods.values()) fn(this, cam, this.t);
     const n = this.n; this.n = 0; if (!n) return;
-    const P = this.prog(), u = P.u, vp = gl.getParameter(gl.VIEWPORT);
-    gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); gl.uniform1f(u.uPx, cam.p[5] * vp[3] / 2);
+    const P = this.prog(), u = P.u, vh = Render.cur[3];   // the height of the view in pixels (no gl.getParameter: it would stall the pipeline every frame)
+    gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); gl.uniform1f(u.uPx, cam.p[5] * vh / 2);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.a, 0, n * 8);
     gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, n); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(null); gl.useProgram(PM.p); Stats.draws++;

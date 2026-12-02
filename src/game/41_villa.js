@@ -38,15 +38,20 @@ function villaTry(P, seed, type, am, nx, parti) {
   const lo = (P.gh | 0) < 3, pc = (a, b) => lo ? a : b;   // since GENV.gh 3 every move comes up more often (the same draws, other odds: older houses stay as they were)
   const bd = bold ? { ov: Rb.int(4, 7), round: Rb.chance(pc(.6, .7)), fins: Rb.chance(pc(.45, .55)), frame: Rb.chance(pc(.6, .8)), deck: F > 1 && Rb.chance(pc(.45, .6)), dh: F > 1 && Rb.chance(pc(.5, .6)), sunk: Rb.chance(pc(.4, .55)), thru: Rb.chance(pc(.7, .85)) } : null;
   if (cross && (!bold || F !== 2)) return null;
+  // GU — a Gulf villa (GENV.gh 9, the trait vil.gulf): crisp corners and a thin cornice, a mashrabiya screen on the street face, no double-height
+  // living room (the day rooms run hall – living – dining – kitchen and the maid's room comes after the kitchen)
+  const GU = !!V.gulf && (P.gh | 0) >= 9; if (GU && bd) Object.assign(bd, { ov: 1, round: false, fins: true, dh: false });
   const dR = Math.max(clamp(Math.round(R.int(19, 23) * Math.sqrt(am)), sc(17), sc(27)), F > 1 && M.st ? sO.sd : 0), Df = g + dR + 1, dW = clamp(Math.round(R.int(17, 20) * Math.sqrt(am)), sc(16), sc(24)), Dw = g + dW + 1;
   const S = (type, a0, a1, minW, o) => Object.assign({ type, area: Math.round(R.int(a0, a1) * am), minW: sc(minW), maxW: sc(VIL_MAXW[type] || 40) }, o);
   // --- the programme: day rooms, night units (a bedroom with its bathroom), service rooms, spare rooms ---
   const day = [S('living', 620, 800, 16, { full: 1 }), S('dining', 280, 360, 12, { full: 1 }), S('kitchen', 340, 450, 13, { full: 1 })];
-  if (R.chance(.5)) day.reverse();   // the living room next to the hall, or at the far end with glass on three sides
+  if (R.chance(.5) && !GU) day.reverse();   // the living room next to the hall, or at the far end with glass on three sides
   const dhOn = bd && bd.dh && (parti === 'bar' || parti === 'ell' || parti === 'court'); if (dhOn) day.sort((a, b) => (a.type === 'living') - (b.type === 'living'));   // a double-height living room stands at the far end
   const units = [];
   for (let i = 0, b = P.baths; i < P.beds; i++) { const u = [i ? S('bed', 280, 350, 13) : S('bed', 380, 470, 14)]; if (b > 0 && (i === 0 || P.beds - i <= b)) { u.push(S('bath', 150, 200, 9)); b--; } units.push(u); }
-  const serv = [S('wc', 70, 95, 6), S(R.pick(['storage', 'laundry']), 90, 130, 7)];
+  const serv = [S('wc', 70, 95, 6)], sv = R.pick(['storage', 'laundry']); serv.push(S(GU ? 'storage' : sv, 90, 130, 7));   // a Gulf villa has its laundry by the maid's room
+  // a Gulf villa: the majlis behind its own little hall (the guests' door) next to the entrance hall; the maid's room with a shower behind the kitchen
+  const maj = GU ? [S('majlis', 430, 540, 17)] : [], maid = GU ? [S('laundry', 90, 120, 7), S('maid', 170, 210, 13), S('bath', 110, 130, 10)] : [];
   const spare = R.shuffle(['office', 'play', 'gym', 'wardrobe', 'office', 'play', 'storage', 'gym', 'laundry']);
   const ex = o => { const t = spare.pop() || 'storage', small = t === 'storage' || t === 'laundry' || t === 'wardrobe'; return S(t, small ? 120 : 240, small ? 180 : 340, small ? 7 : 11, o); };
   const ups = []; let priv = units;
@@ -61,14 +66,16 @@ function villaTry(P, seed, type, am, nx, parti) {
   for (let i = 0; i < nx; i++) priv.push([ex()]);
   const count = us => us.reduce((a, u) => a + u.length, 0), need = n => { while (count(priv) < n) priv.push([ex()]); };
   const halves = us => { const a = [], b = []; for (const u of us) (a.length <= b.length ? a : b).push(...u); return [a, b]; };
-  const hall = { type: 'hall', fix: sc(9), full: 1, minW: sc(9), area: 0 }, st = F > 1 ? [{ type: 'stairs', fix: 11, minW: 11, area: 0 }] : [], corner = () => ({ type: 'corr', fix: M.cw, full: 1, minW: M.cw, area: 0 });
+  const hall = { type: 'hall', fix: sc(9), full: 1, minW: sc(9), area: 0 }, HM = [hall, ...maj], st = F > 1 ? [{ type: 'stairs', fix: 11, minW: 11, area: 0 }] : [], corner = () => ({ type: 'corr', fix: M.cw, full: 1, minW: M.cw, area: 0 });
   // --- the parti: which rooms stand in which bar. A slot that is not `full` stands behind the gallery ---
   let front, wingL = null, wingR = null, back = null;
-  if (parti === 'bar' || cross) front = [...[].concat(...priv).reverse(), ...serv, ...st, hall, ...day];
-  else if (parti === 'ell') { need(2); wingL = [].concat(...priv); front = [corner(), ...serv, ...st, hall, ...day]; }
-  else if (parti === 'court') { need(4); [wingL, wingR] = halves(priv); front = [corner(), ...serv, ...st, hall, ...day]; }
-  else if (parti === 'aitch') { const [a, b] = halves(priv); front = [...a, ...serv, ...st, hall, ...b]; back = day; }
-  else { need(4); [wingL, wingR] = halves(priv); front = [corner(), ...serv, ...st, hall, corner()]; back = day; }
+  // the maid's rooms follow the kitchen: at the end of its bar, or (a court) at the head of the wing that starts behind the kitchen
+  if (parti === 'bar' || cross) front = [...[].concat(...priv).reverse(), ...serv, ...st, ...HM, ...day, ...maid];
+  else if (parti === 'ell') { need(2); wingL = [].concat(...priv); front = [corner(), ...serv, ...st, ...HM, ...day, ...maid]; }
+  else if (parti === 'court' && GU) { if (F > 1) priv.unshift([S('bed', 280, 350, 13), S('bath', 150, 200, 9)]); need(2); wingL = [].concat(...priv); wingR = [...day, ...maid]; front = [corner(), ...serv, ...st, ...HM, corner()]; }   // the family's day rooms make a wing of their own along the court, the bedrooms the other one: nobody crosses the living room to bed
+  else if (parti === 'court') { need(4); [wingL, wingR] = halves(priv); front = [corner(), ...serv, ...st, ...HM, ...day]; }
+  else if (parti === 'aitch') { const [a, b] = halves(priv); front = [...a, ...serv, ...st, ...HM, ...b]; back = [...day, ...maid]; }
+  else { need(4); [wingL, wingR] = halves(priv); front = [corner(), ...serv, ...st, ...HM, corner()]; back = [...day, ...maid]; }
   // widths: the natural one follows the area, then a bar is stretched or squeezed to the length the parti needs
   const len = sl => sl.reduce((a, s) => a + s.w + 1, 0), natW = (s, dep) => s.fix || clamp(Math.round(s.area / (s.full ? dep : dep - g)), s.minW, s.maxW);
   const nat = (sl, dep) => { for (const s of sl) s.w = natW(s, dep); return len(sl); };
@@ -83,7 +90,8 @@ function villaTry(P, seed, type, am, nx, parti) {
   if (wingL) Lw = nat(wingL, depW); if (wingR) Lw = Math.max(Lw, nat(wingR, depW)); if (back) Wg = Math.max(Wg, nat(back, depF));
   if (parti === 'court' || parti === 'atrium') { Lw = Math.max(Lw, sc(parti === 'atrium' ? 32 : 28)); Wg = Math.max(Wg, 2 * Dw + Math.max(sc(32), Math.round(Lw * .62))); }   // a court is never a slot between two long wings else if (parti === 'ell') { Wg = Math.max(Wg, Dw + sc(38)); Lw = Math.max(Lw, sc(24)); }
   const fi = front.findIndex(s => s.type === 'stairs' || s.type === 'hall');
-  if (!fit(front, Wg, depF, fi) || (back && !fit(back, Wg, depF, -1, 1)) || (wingL && !fit(wingL, Lw, depW, -1)) || (wingR && !fit(wingR, Lw, depW, -1))) return null;
+  const LwL = GU && parti === 'court' ? Math.max(sc(24), len(wingL)) : Lw;   // a Gulf court: the wing of the bedrooms keeps its own length (a U with arms of two lengths)
+  if (!fit(front, Wg, depF, fi) || (back && !fit(back, Wg, depF, -1, 1)) || (wingL && !fit(wingL, LwL, depW, -1)) || (wingR && !fit(wingR, Lw, depW, -1))) return null;
   let Lz = 0;   // the length of the crossing box: its rooms in a row, never less than a flight of 6 m over the garden
   if (cross) { const lo = Df + Math.max(sc(R.int(30, 38)), west.reduce((a, s) => a + s.minW + 1, 0)); Lz = clamp(Math.max(nat(east, depW), lo), lo, Df + sc(48)); nat(west, g + 11); if (!fit(east, Lz, depW, 0) || !fit(west, Lz - Df, g + 11, -1)) return null; }
   let xs = -1, hx = 0, dx0 = 0, dx1 = 0; { let x = 0; for (const s of front) { if (s.type === 'stairs') xs = x; if (s.type === 'hall') hx = x; if (VIL_PUB[s.type]) { if (!dx1) dx0 = x; dx1 = x + s.w + 1; } x += s.w + 1; } }
@@ -215,6 +223,8 @@ function villaTry(P, seed, type, am, nx, parti) {
     return null;
   };
   let ok = true;
+  // the little hall of the majlis: a door (not an open wall) to the day rooms of the family, so the guests stay in their part of the house
+  const mg = GU ? (floors[0].rooms.find(r => r.type === 'majlis') || {}).gal : null; if (mg) mg.maj = 1;
   floors.forEach((fl, f) => {
     const rs = fl.rooms, n = rs.length, adj = rs.map(() => []);
     const link = (i, j, w, far) => {   // w: 0 — a door, -1 — an open plan (the wall is all but gone), else the width of an opening
@@ -223,7 +233,7 @@ function villaTry(P, seed, type, am, nx, parti) {
     };
     for (let i = 0; i < n; i++) {
       const a = rs[i]; if (a.gal) link(i, rs.indexOf(a.gal), a.type === 'stairs' ? 99 : 0, R.chance(.5));
-      for (let j = i + 1; j < n; j++) { const b = rs[j]; if (VIL_OPEN[a.type] && VIL_OPEN[b.type]) link(i, j, VIL_PUB[a.type] && VIL_PUB[b.type] ? -1 : a.type === 'corr' || b.type === 'corr' ? 99 : 14); }
+      for (let j = i + 1; j < n; j++) { const b = rs[j]; if (VIL_OPEN[a.type] && VIL_OPEN[b.type]) link(i, j, VIL_PUB[a.type] && VIL_PUB[b.type] ? -1 : (a.maj && VIL_PUB[b.type]) || (b.maj && VIL_PUB[a.type]) ? 0 : a.type === 'corr' || b.type === 'corr' ? 99 : 14); }
     }
     const seen = new Set(), walk = i => { if (seen.has(i)) return; seen.add(i); adj[i].forEach(walk); };
     walk(Math.max(0, rs.findIndex(r => r.type === (f ? 'stairs' : 'hall'))));
@@ -239,9 +249,15 @@ function villaTry(P, seed, type, am, nx, parti) {
     // an ensuite: the first bathroom of the storey opens to the bedroom next to it too
     const bi = rs.findIndex(r => r.type === 'bath' && r.gal), ni = bi < 0 ? -1 : rs.findIndex(r => r.type === 'bed' && r.gal === rs[bi].gal && share(r, rs[bi]) && !adj[bi].includes(rs.indexOf(r)));
     if (ni >= 0 && R.chance(.8)) link(bi, ni, 0, true);
+    // the maid's shower opens to her room
+    const mi = GU ? rs.findIndex(r => r.type === 'maid') : -1, si = mi < 0 ? -1 : rs.findIndex(r => r.type === 'bath' && r.gal === rs[mi].gal && share(r, rs[mi]));
+    if (si >= 0 && !adj[si].includes(mi)) link(si, mi, 0, true);
   });
   if (!ok) return null;
   const hl = floors[0].rooms.find(r => r.type === 'hall'); plan.door = { x: hl.x0 + 3, w: M.dw, h: M.dh }; if (k !== 1) plan.hm = M;
+  // the guests' door: in the street wall of the majlis hall, a solid door like the front door (gd marks it among the doors to the outside)
+  if (mg && mg.z0 === 0 && mg.x1 - mg.x0 >= M.dw + 4) { plan.xd.push({ f: 0, ax: 'x', x: mg.x0 + ((mg.x1 - mg.x0 - M.dw + 1) >> 1), z: 0, w: M.dw, h: M.dh, s: 1 }); }
+  if (GU) plan.garage = true;   // a car port for the family cars
   // --- glass: every outer stretch of a wall is glazed by what it looks at ---
   const GW = W + 3, cov = floors.map(fl => { const a = new Uint8Array(GW * (D + 3)); for (const r of fl.rooms) for (let z = r.z0; z <= r.z1; z++) a.fill(1, (z + 1) * GW + r.x0 + 1, (z + 1) * GW + r.x1 + 2); return a; });
   if (dhr) for (let z = dhr.z0; z <= dhr.z1; z++) cov[1].fill(1, (z + 1) * GW + dhr.x0 + 1, (z + 1) * GW + dhr.x1 + 2);   // the void over the living room belongs to the house
@@ -262,7 +278,7 @@ function villaTry(P, seed, type, am, nx, parti) {
       for (const k of [2, 3, 1, 0]) {   // sides: 0 — z0, 1 — x0, 2 — z1, 3 — x1; the garden side first
         const onX = !(k & 1), line = k === 0 ? r.z0 : k === 1 ? r.x0 : k === 2 ? r.z1 : r.x1, o = k < 2 ? -1 : 1, a0 = (onX ? r.x0 : r.z0) + 1, a1 = (onX ? r.x1 : r.z1) - 1;
         const cell = (a, d) => onX ? [a, line + d] : [line + d, a];
-        const free = a => { const [x, z] = cell(a, o); if (C(f, x, z)) return false; if (f === 0 && k === 0 && line === 0 && a >= plan.door.x - 2 && a <= plan.door.x + plan.door.w + 1) return false; if (f === 0 && plan.garage && k === 3 && line === W && a <= 32) return false; return true; };
+        const free = a => { const [x, z] = cell(a, o); if (C(f, x, z)) return false; if (f === 0 && k === 0 && line === 0 && a >= plan.door.x - 2 && a <= plan.door.x + plan.door.w + 1) return false; if (f === 0 && k === 0 && line === 0 && plan.xd.some(d => d.s && a >= d.x - 2 && a <= d.x + d.w + 1)) return false; if (f === 0 && plan.garage && k === 3 && line === W && a <= 32) return false; return true; };
         for (let s = a0; s <= a1; s++) {
           if (!free(s)) continue; let e = s; while (e < a1 && free(e + 1)) e++;
           const L = e - s + 1, [mx, mz] = cell((s + e) >> 1, o), roof = f > 0 && flat && (C(f - 1, mx, mz) || balc(f, mx, mz));
@@ -299,7 +315,9 @@ function villaPlan(P, seed, kind, type) {
   if (!tight && pt.bar && (R() * (pt.bar + 6) < pt.bar || (P.area && P.area < 110 && P.floors === 1))) order.unshift('bar'); else order.push('bar');
   if (!tight) for (const k of VIL_PARTIS) if (!order.includes(k)) order.push(k);   // the last resort: any parti the rooms fit
   const gen = (am, nx) => {
-    for (const parti of order) { let b = null; for (let i = 0, n = 0; i < 14 && n < 4; i++) { const p = villaTry(P, seed + i * 7919, type, am, nx, parti); if (p) { n++; if (!b || p.pen < b.pen) b = p; } } if (b) return b; }
+    // gh 8: the tries of a parti are graded by the critic of 42_plan.js too, and a few more of them are made
+    const g8 = (P.gh | 0) >= 8, cost = p => g8 ? p._c ??= p.pen + Grade.plan(p).cost / 8 : p.pen;
+    for (const parti of order) { let b = null; for (let i = 0, n = 0; i < (g8 ? 20 : 14) && n < (g8 ? 6 : 4); i++) { const p = villaTry(P, seed + i * 7919, type, am, nx, parti); if (p) { n++; if (!b || cost(p) < cost(b)) b = p; } } if (b) { delete b._c; return b; } }
     return null;
   };
   let best = null, am = [.84, 1, 1.2][P.size == null ? 1 : P.size], nx = P.extra || 0, err = 1e9;
@@ -323,7 +341,7 @@ function villaBody(c) {
   const dh = Bb && Bb.dh; if (dh) for (let z = dh.z0; z <= dh.z1; z++) for (let x = dh.x0; x <= dh.x1; x++) if (!cov[1][q(x, z)]) cov[1][q(x, z)] = 2;   // 2 — the void over a double-height room: inside the house, but no floor
   const C = (f, x, z) => f >= 0 && x >= -M && x <= W + M && z >= -M && z <= D + M && cov[f][q(x, z)] > 0;
   const lgm = new Uint8Array(GW * GD); for (const r of V.lg) for (let z = r.z0; z <= r.z1; z++) lgm.fill(1, q(r.x0, z), q(r.x1, z) + 1);
-  const flat = plan.roof === 'flat', ov = Bb && flat ? Bb.ov : Math.min(K.ov, 5), deckOn = !!(Bb && Bb.deck && flat && plan.stairs), sl = Math.min(K.sl, 1), cap = K.cap || 12, wood = B(MAT.wood, '#a47b52'), frame = B(MAT.wood, K.fc || '#5a4632');
+  const flat = plan.roof === 'flat', gu = K.par === 'gulf' && (P.gh | 0) >= 9, ov = Bb && flat ? Bb.ov : Math.min(K.ov, 5), deckOn = !!(Bb && Bb.deck && flat && plan.stairs), sl = Math.min(K.sl, 1), cap = K.cap || 12, wood = B(MAT.wood, '#a47b52'), frame = B(MAT.wood, K.fc || '#5a4632');
   let bedN = 0; const fh = fhOf(plan), ct = fh - 2, sO = stairM(plan);   // fh — the storey of this plan (40_house.js HM_XL)
   for (let f = 0; f < F; f++) {
     const fy = GY + f * fh, fl = plan.floors[f], wf = wallOf(f), s = plan.stairs;
@@ -371,7 +389,10 @@ function villaBody(c) {
         if (C(f + 1, x, z)) continue;
         if (top(x, z)) {
           const terr = (f < F - 1 || deckOn) && C(f, x, z); hp(x, ry, z, terr ? wood : conc); if (bio === 1) hp(x, ry + 1, z, snowId);
-          if (terr && !(top(x - 1, z) && top(x + 1, z) && top(x, z - 1) && top(x, z + 1)) && !C(f + 1, x - 1, z) && !C(f + 1, x + 1, z) && !C(f + 1, x, z - 1) && !C(f + 1, x, z + 1)) hf(x, ry + 1, z, x, ry + 4, z, glass);
+          // gh 8: a rail wherever the terrace has an open edge, also in a corner by the wall of the storey above (one stepped past it onto the eaves)
+          const edge = (P.gh | 0) >= 8 ? [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !top(x + dx, z + dz) && !C(f + 1, x + dx, z + dz)) : !(top(x - 1, z) && top(x + 1, z) && top(x, z - 1) && top(x, z + 1)) && !C(f + 1, x - 1, z) && !C(f + 1, x + 1, z) && !C(f + 1, x, z - 1) && !C(f + 1, x, z + 1);
+          if (gu && edge) { hf(x, ry + 1, z, x, ry + 2, z, wf); hp(x, ry + 3, z, trim); if (terr) hp(x, ry + 4, z, glass); }   // a Gulf villa: a parapet round every roof, glass on top where one walks
+          else if (terr && edge) hf(x, ry + 1, z, x, ry + 4, z, glass);
         } else { let near = false; for (let dz = -ov; dz <= ov && !near; dz++) for (let dx = -ov; dx <= ov; dx++) if (!(Bb && Bb.round && dx * dx + dz * dz > ov * ov + ov) && top(x + dx, z + dz)) { near = true; break; } if (near) hp(x, ry, z, trim); }
       }
     } else {
@@ -428,13 +449,15 @@ function villaBody(c) {
 function villaBold(c, C, ov) {
   const { plan, hf, hp, hg, B, trim, glass, K, bio, snowId } = c, V = plan.vil, Bb = V.b, { W, D, F } = plan, fh = fhOf(plan), S = stairM(plan), sd = S.sd, ry = GY + F * fh, dark = B(MAT.wood, K.fc || '#5a4632');
   if (Bb.fins) {   // vertical fins on a lip of the slab: along the street face, and along the closed long side of a crossing box
-    const fin = B(MAT.wood, '#8a6a48'), fs = V.bars[F - 1][0].fs, dirs = fs ? [[0, -1], [fs === 'x1' ? -1 : 1, 0]] : [[0, -1]];
+    const mash = K.par === 'gulf', fin = mash ? B(MAT.wood, '#b08a5c') : B(MAT.wood, '#8a6a48'), fs = V.bars[F - 1][0].fs, dirs = fs ? [[0, -1], [fs === 'x1' ? -1 : 1, 0]] : [[0, -1]];
     const gal = (x, z) => plan.floors[0].rooms.some(r => r.type === 'corr' && x > r.x0 && x < r.x1 && z >= r.z0 && z <= r.z1);   // a house of one storey screens its gallery only
     for (let f = F > 1 ? 1 : 0; f < F; f++) for (const [dx, dz] of dirs) for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) {
       if (!C(f, x, z) || C(f, x + dx, z + dz)) continue; const X = x + dx, Z = z + dz, fy = GY + f * fh;
       if (f === 0 && ((x >= plan.door.x - 3 && x <= plan.door.x + plan.door.w + 2) || !gal(x, z))) continue;
       if (f > 0 && !hg(X, fy, Z)) hp(X, fy, Z, trim);
-      if ((dz ? x : z) % 3 === 0) hf(X, fy + 1, Z, X, fy + fh - 1, Z, fin);
+      if (f === 0 && plan.xd.some(d => d.s && x >= d.x - 2 && x <= d.x + d.w + 1)) continue;   // the guests' door of a Gulf villa
+      if (mash) { const a = dz ? x : z; for (let y = 1; y < fh; y++) { const u = (a + y) % 4, v = (a - y + 400) % 4; if (u === 0 || v === 0 || y === 1 || y === fh - 1) hp(X, fy + y, Z, fin); } }   // a mashrabiya: a lattice of diamonds
+      else if ((dz ? x : z) % 3 === 0) hf(X, fy + 1, Z, X, fy + fh - 1, Z, fin);
       if (!hg(X, fy + fh, Z)) hp(X, fy + fh, Z, trim);
     }
   }
