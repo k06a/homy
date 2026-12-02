@@ -4,12 +4,12 @@
 //   reach  — every place of a person (spots: staff, browse, queue, sit, lie, cell) is reached from the door by a walker 2 cells
 //            (40 cm) wide, round every fitting, partition and the stair hall of the flats above
 //   way    — the way a person is sent along (spot.via, then the spot) never passes through a fitting
-//   zones  — (worlds since VPLAN_GW) the critic of 47_vplan.js: back of house, kitchen behind the pass, WC, sizes and aisles from real
+//   zones  — the critic of 47_vplan.js: back of house, kitchen behind the pass, WC, sizes and aisles from real
 //            norms, customers never walk through the staff rooms (Grade-like findings, see Vplan.grade)
 //   node tools/venue.test.mjs            — the 12 seeds of doors.test.mjs (PART=1..4 a quarter of them); GW=n another generator version;
 //                                          KIND=a,b only those kinds; SEEDS=a,b only those seeds
 //   node tools/venue.test.mjs list       — every failing venue printed; PIC=n draws the first n plans of each kind as text
-// Since VPLAN_GW only the trades with a plan programme (Vplan.TRADE, marked * in the table) fail the run; EVERY=1 makes every kind count
+// Only the trades with a plan programme (Vplan.TRADE, marked * in the table) fail the run; EVERY=1 makes every kind count
 // (the other building families get their plans in later batches, see docs/PLANS.md).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,7 +68,7 @@ const cmd = process.argv[2] || 'test';
 // above takes the whole back of a small unit: what remains of these waits for the flats' own entrance (building family 4, docs/PLANS.md)
 const NORM = +(process.env.NORM || .02);
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
-  const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+  const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const ALL = [20261139, 20261140, 7, 123456, 99, 20261133, 4242, 31337, 555, 8080, 2718, 161803], SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   const seeds = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : process.env.PART ? ALL.filter((_, i) => i % 4 === +process.env.PART - 1) : ALL;
   const by = {}, picN = {}; let n = 0, badV = 0, normV = 0, famN = 0; const t0 = performance.now();
@@ -86,7 +86,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
         for (const s of V.sp) { o.sp++; if (s.k !== 'cell' && !near(V, seen, s.u, s.w)) { lost++; if (process.env.WHO) console.log('  lost', sh.kind, s.k, s.u, s.w); } if (wayHits(V, s)) way++; }
         o.lost += lost; o.way += way;
         const G = V.plan && X.Vplan ? X.Vplan.grade(V.plan, V) : null; if (G) for (const f of G.f) o.f[f.k] = (o.f[f.k] || 0) + 1;
-        const bad = lost || way || (G && G.err), fam = !X.Vplan || !X.Vplan.on(L) || X.Vplan.TRADE[sh.kind] || process.env.EVERY; if (bad) { o.bad++; if (fam) { if (lost || way) badV++; else normV++; } }
+        const bad = lost || way || (G && G.err), fam = !X.Vplan || X.Vplan.TRADE[sh.kind] || process.env.EVERY; if (bad) { o.bad++; if (fam) { if (lost || way) badV++; else normV++; } }
         if (fam) famN++;
         if (bad && cmd === 'list') console.log(`${sh.kind} seed ${seed} ${s.name}: ${lost} places out of reach, ${way} ways through fittings${G ? ' ' + G.f.map(f => f.k).join(' ') : ''}`);
         if (process.env.PIC && (!process.env.BAD || bad) && (picN[sh.kind] = (picN[sh.kind] || 0) + 1) <= +process.env.PIC) console.log(`\n${sh.kind} ${V.len}×${V.dep} seed ${seed} ${s.name}${G ? ' ' + JSON.stringify(G.f) : ''}\n` + pic(V, seen));

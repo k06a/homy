@@ -54,7 +54,11 @@ void main(){
   int ni = int(aMisc.x + .5), bn = aCorner < .5 ? ni >> 3 : 0; ni -= bn * 8; vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
   vec3 n = NRM[ni > 5 ? 2 : ni]; vSea = vec3(0.); vSg = vec2(0.);
   int slot = int(aMisc.z + .5); vec3 lp = aPos.xyz; float uvw = aPos.w, rot = aMisc.w;
-  float ao = aCol.a;
+  float ao = aCol.a; vec3 cc = vec3(-1e9);   // a low plant: the middle of its cell (local units), the axis its stem bends about
+  if (aCorner < .5 && uvw < -.5) {   // an ordinary mesh: the vertex says which corner of its cell it is (quadsToVerts)
+    int k = int(-uvw + .5) - 1, ax = ni >> 1; vec3 d = vec3((ni & 1) == 1 ? 0. : 1., k == 1 || k == 2 ? 1. : 0., k > 1 ? 1. : 0.);
+    cc = lp - (ax == 0 ? d : ax == 1 ? d.zxy : d.yzx)*4. + 2.;
+  }
   if (aCorner > .5) {
     // a face kept as one record (QMesh): the corners are made here, drawn as a strip of four.
     // Far tiles (corner 1..4): cell, width (aPos.w), height (aExt), colour, side, material, wind.
@@ -64,10 +68,11 @@ void main(){
     if (ci > 3) { ci -= 4; e = int(aExt + .5); qh = floor(qw / 256.); qw -= qh * 256.; }
     int cn = CORN[((e & 256) != 0 ? 8 : 0) + (neg ? 4 : 0) + ci];
     vec3 d = vec3(neg ? 0. : 1., cn == 1 || cn == 2 ? qw : 0., cn > 1 ? qh : 0.);
+    if (aCorner > 4.5) cc = (lp + .5) * 4.;   // a near face is one cell (a plant's never merges): its record is the cell
     lp = (lp + (ax == 0 ? d : ax == 1 ? d.zxy : d.yzx)) * 4.; uvw = 0.; rot = aMisc.z; slot = 255;
     if (aCorner > 4.5) {
       ao = AOL[(e >> (cn == 0 ? 0 : cn == 1 ? 2 : cn == 2 ? 6 : 4)) & 3];
-      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), rot > 15.5 ? 19. : 5.);
+      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), rot > 15.5 ? 28. : 5.);
     }
   }
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
@@ -78,29 +83,49 @@ void main(){
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
   vWN = normalize(mat3(Mm) * n); vRot = rot;
   vUV = uvw > .5 ? vec2(mod(uvw - 1., 128.), floor((uvw - 1.)/128.))/127. : vec2(-1.);   // screens: where on the picture
-  // wind: leaves (wind byte 2..5) and low plants (16..19) lean with the wind; light and pattern use the original position
-  float sw = rot > 15.5 && rot < 19.5 ? rot - 14. : rot;
-  if (sw > 2.5 && sw < 7.5 && uWind.z > 0.) {
+  // low plants (grass, flowers, crops, reeds: wind byte 16 + the cells above the root, 16..28) bend away from whoever goes through them
+  // and lean with the wind. As in grass of games built on it (Jahrmann & Wimmer 2017, Ghost of Tsushima 2020) the bend is worked out once
+  // per blade, at its root, and the whole blade follows: here a stem is a column of voxel cells, and it tilts about its foot as one rigid
+  // piece, so its cells stay cubes, stay stacked on each other and keep the stem's length (no vertex is pushed on its own: no shear, no
+  // stretching); it pivots on the edge of its foot it leans away from, so the foot never lifts off the ground. The tilt is one vector
+  // (direction × angle), the sum of two pushes:
+  //  - every walker within its radius (uPart) pushes the root away from itself, the nearer the more; the direction is their weighted mean
+  //    and the angle follows the strongest push (two walkers side by side do not tilt it twice as far); right under the feet the direction
+  //    fades out instead of flipping (the feet trample that cell anyway, 79_grass.js). Only stems rooted at the walker's feet level (not a
+  //    strand that hangs from a tree: its root is far over the feet);
+  //  - the wind: the same long wave and ripples as the leaves below, read at the root.
+  bool stem = rot > 15.5 && rot < 28.5 && cc.x > -1e8;
+  if (stem && (uPart[0].w > 0. || uWind.z > 0.)) {
+    float hh = rot - 16.; vec3 C = (Mm * vec4(cc, 1.)).xyz, R = vec3(C.x, w.y - hh, C.z); vec2 T = vec2(0.);
+    if (uPart[0].w > 0.) {
+      vec2 dir = vec2(0.); float ws = 0., ms = 0.;
+      for (int i = 0; i < 8; i++) {
+        vec4 P = uPart[i]; if (P.w <= 0.) break;
+        vec2 d = R.xz - P.xz; float l = length(d);
+        if (l < P.w && abs(R.y - P.y) < 1.5) { float k = 1. - l/P.w, s = k*(2. - k); dir += d/max(l, .7)*s; ws += s; ms = max(ms, s); }
+      }
+      if (ws > 0.) { vec2 a = dir/ws; float al = length(a); if (al > .001) T = a/al*(1.25*ms*min(al, 1.)); }   // up to 72°
+    }
+    if (uWind.z > 0.) {
+      float d = dot(R.xz, uWind.xy), s = dot(R.xz, vec2(-uWind.y, uWind.x));
+      float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + R.y*.06);
+      T += (uWind.xy*(uWind.z*(.5 + .5*g)*.42*clamp((R.y - 40.)/70., .45, 2.)) + vec2(sin(R.y*1.7 + R.z*.9 + uWind.w*5.3), sin(R.x*1.3 - R.y*.8 + uWind.w*4.7))*(.02*uWind.z))/3.;
+    }
+    float th = min(length(T), 1.3);
+    if (th > .0005) {
+      vec2 b = normalize(T); float cs = cos(th), sn = sin(th);
+      R.xz -= b*.5; vec3 r = w.xyz - R; float p = dot(r.xz, b);
+      w.xyz = R + vec3(r.xz + b*(p*cs + r.y*sn - p), 0.).xzy + vec3(0., -p*sn + r.y*cs, 0.);
+    }
+  }
+  // wind: leaves (wind byte 2..5) lean with the wind, and plants whose cell is not known (far tiles: 16..28); light and pattern use the original position
+  float sw = rot > 15.5 && rot < 28.5 ? min(rot - 14., 5.) : rot;
+  if (!stem && sw > 2.5 && sw < 7.5 && uWind.z > 0.) {
     float wf = (sw - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
     float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
     float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
     w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
     w.y -= lean*lean*.35;
-  }
-  // low plants (grass, flowers, reeds: wind byte 16..19, the cells above the root) part around whoever walks through them: a stem bends
-  // away about its root, the more the nearer the walker. The bend is a smooth function of the place alone, so the faces of neighbouring
-  // stems keep meeting: every walker pushes with its own strength and direction, the direction is their weighted mean and the strength
-  // the strongest of them (two walkers side by side do not bend it twice as far), and it fades out over the cell under the legs instead
-  // of flipping from one side to the other. Only vertices about as high above the walker's feet as above their root (not a strand
-  // hanging from a tree), and the stem keeps its length: what goes aside comes down.
-  if (rot > 16.5 && rot < 19.5 && uPart[0].w > 0.) {
-    float hh = rot - 16.; vec2 dir = vec2(0.); float ws = 0., ms = 0.;
-    for (int i = 0; i < 8; i++) {
-      vec4 P = uPart[i]; if (P.w <= 0.) break;
-      vec2 d = w.xz - P.xz; float l = length(d), h = w.y - P.y;
-      if (l < P.w && h > -1.5 && h < hh + 1.5) { float k = 1. - l/P.w, s = k*k*(3. - 2.*k); dir += d/max(l, 1.)*s; ws += s; ms = max(ms, s); }
-    }
-    if (ws > 0.) { vec2 a = dir/ws*ms*hh*.9; float L = min(length(a), hh*.95); w.xz += a; w.y -= hh - sqrt(hh*hh - L*L); }
   }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)
@@ -348,7 +373,9 @@ void main(){
     gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
     c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
   }
-  if (em > .5) c = emit(c, mix(1., LUM[m], uLit));   // a light of its own (19_glow.js): as bright as its material says while it is on
+  // a light of its own (19_glow.js): as bright as its material says while it is on. A colour over white (a brake lamp at 3× its red, a
+  // beacon) says the light is that much brighter: the hue goes on, the excess joins its brightness, so it too goes through emit()
+  if (em > .5) { float pk = max(max(c.r, c.g), max(c.b, 1.)); c = emit(c/pk, mix(1., LUM[m]*pow(pk, ${GLOW.gamma.toFixed(1)}), uLit)); }
   // the weather over this very spot: r — cloud, g — rain, b — thunder
   vec4 wx = vec4(0.);
   if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.)*min(uWxO.w, 1.); }
@@ -373,7 +400,7 @@ void main(){
     // the classic light: no sun as such, faces are simply toned by where they look
     if (uShOn < -.5) lit = uAmb*(1. - .3*wc - .2*wx.b)*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
-    c += (alb*vec3(.3,.95,.8)*lg.b*vAO + emit(vCol, LUM[24])*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
+    c += alb*vec3(.3,.95,.8)*lg.b*vAO*(1. - uDay);   // night: the soft light of glowing plants on everything around them (their own glow below)
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
@@ -394,6 +421,9 @@ void main(){
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
       if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
     }
+    // lit, not shining: a surface gives back at most white (the lamps were tuned against that limit); glowing plants add their own glow,
+    // white at most as well, and only what emit() makes of it over that (the one way over white)
+    vec3 gp = vCol*gw*(1. - uDay); c = min(c + gp, vec3(1.)) + emit(gp, LUM[24]) - gp;
   }
   if (!gl_FrontFacing) {
     if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside

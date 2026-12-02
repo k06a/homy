@@ -10,8 +10,7 @@
 //   4. the people: the row 'circus' of FOLK_DO; a resident picks one show and a seat round the ring (Circus.spot);
 //   5. the moment, near the player (Circus.tick, from Fest.tick): the big top, the wagons, the animals in their pen; during a show the
 //      ringmaster, a clown juggling, horses running round the ring and a march; it all comes and goes only where nobody looks.
-// worlds since GENV.gw CIRCUS_GW: a town keeps the ground of its circus free of wild plants (Settle.keep → Circus.keep); older worlds have no circus
-const CIRCUS_GW = 45;
+// a town keeps the ground of its circus free of wild plants (Settle.keep → Circus.keep)
 const CIRCUS = { reg: 3, room: 36, tent: 31, ring: 9, seat: [14, 25], show: 1.25, R: 420, sound: 40 };
 (() => {
   const A = (id, e, n, o) => FOLK_DO[id] = Object.assign({ id, e, n, who: 'ako', per: 3, h: [9, 19], d: [.3, .5], pri: 3 }, o);
@@ -42,7 +41,7 @@ const Circus = {
   up(P, D, h) { const q = this.here(P, D); return !!q && (q.d === 0 ? h >= 12 : q.d < 5 || q.d === 5 && h < 9); },
   // ---- 3. the ground: { x, z: the middle of the ring, yaw: the way in looks at the middle of the town, room, wag: wagons, pen: animals } ----
   site(P, s0) {
-    if (P.cs !== undefined) return P.cs; const s = P.s || s0; if (!s) return null; P.cs = null; if ((((P.L || 0).opt || 0).gw | 0) < CIRCUS_GW) return null;
+    if (P.cs !== undefined) return P.cs; const s = P.s || s0; if (!s) return null; P.cs = null;
     const S = P.S, m = P.m, W = Math.ceil(S / 2), open = new Uint8Array(W * W);
     const FREE = 1 << 0 | 1 << SM.FIELD | 1 << SM.FIELD2 | 1 << SM.PARK | 1 << 13;   // bare land, fields, lawns, dirt
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const v = m[Math.min(S - 1, 2 * z) * S + Math.min(S - 1, 2 * x)]; if (FREE >> v & 1) open[z * W + x] = 1; }

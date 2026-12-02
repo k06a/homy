@@ -10,8 +10,10 @@ class QuadBuf {
 }
 let _mask = new Int32Array(64 * 64);
 // soft[id] ≠ 0 — leaves and petals: the wind sways them, so neighbouring blocks do not hide their faces behind them (otherwise holes show while swaying).
-// For such blocks we compute a level 0..3: how many soft blocks lie between this one and the solid support below it (3 — hangs in the air, like a crown):
-// a stem sways with its tip instead of sliding along the ground.
+// For such blocks we compute a level: how many soft blocks lie between this one and the solid support below it, 0..3 for leaves (3 — hangs in the
+// air, like a crown), 0..PLANT_LV for a low plant (PLANT_LV — hangs): a stem sways with its tip instead of sliding along the ground, and a plant
+// knows how high above its root each vertex is, so a walker tilts the whole stem about the root (79_grass.js) as one rigid piece.
+const PLANT_LV = PADB;   // = GRASS.up: the tallest low plant (reeds); its vertices carry 16 + level in the wind byte, 16..28
 // lin (the models of items): a face shaded along one side only (where a wall meets the floor: the corners at the floor darker) is merged
 // along that side, where the shading does not change, into a strip; the picture is the same, the strip being one face instead of many
 function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft, lin) {
@@ -54,7 +56,7 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
                   ao4 = a00 | a10 << 2 | a01 << 4 | a11 << 6;
                 }
                 let lv = 0;
-                if (soft && soft[id]) { const yy = a === 1 ? l : u === 1 ? cu : cv; lv = 3; for (let k = 1; k <= 3 && yy - k >= 0; k++) { const bb = data[idx - k * sY]; if (!bb || transp[bb] === 2) break; if (!soft[bb]) { lv = k - 1; break; } } }
+                if (soft && soft[id]) { const yy = a === 1 ? l : u === 1 ? cu : cv, cap = soft[id] === 16 ? PLANT_LV : 3; lv = cap; for (let k = 1; k <= cap && yy - k >= 0; k++) { const bb = data[idx - k * sY]; if (!bb || transp[bb] === 2) break; if (!soft[bb]) { lv = k - 1; break; } } }
                 m = id | ao4 << 16 | 1 << 24 | lv << 25; any = true;
               }
             }
@@ -78,7 +80,7 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
           for (let b = 0; b < h; b++) for (let k = 0; k < w; k++) mask[i + k + (j + b) * nu] = 0;
           p[a] = l; p[u] = lo[u] + i; p[v] = lo[v] + j;
           const id = m & 0xffff;
-          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, (m >>> 16) & 0x7ff);   // ao + "from the mesher" flag + level
+          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, (m >>> 16) & 0x1fff);   // ao + "from the mesher" flag + level
           i += w;
         }
       }
@@ -87,8 +89,9 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
 }
 
 // Quads → vertices (16 bytes: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,wind). fill(id, u8, o) writes bytes o+8..o+10 (colour), o+13 (material), o+14 (slot)
-// and for "soft" blocks o+15 = 2 (leaves) or 16 (a low plant, World.plant); here it turns into 2..5 / 16..19 — the sway weight of the vertex (2 — anchored,
-// 5 — free; a plant also parts around walkers, 79_grass.js). 0 and 1 in this byte are furniture, 8..15 water, 32 and up lava.
+// and for "soft" blocks o+15 = 2 (leaves) or 16 (a low plant, World.plant); here it turns into 2..5 / 16..28 — the sway weight of the vertex (2 — anchored,
+// 5 — free) and for a plant its height above the root in cells (a plant also bends away from walkers, 79_grass.js); the free int16 after the
+// position of a plant vertex holds −1 − its corner (0..3), so the vertex shader knows the cell it belongs to. 0 and 1 in this byte are furniture, 8..15 water, 32 and up lava.
 const AO_LIGHT = [150, 190, 225, 255];
 // far tiles: one record of 16 bytes per face (see QMesh)
 const _qr = new Uint8Array(16);
@@ -126,7 +129,7 @@ function packQuads(src, aoi = _AOI) {   // aoi: the table passed in by the meshe
 function quadsToVerts(q, scale, fill, i16, u8, vbase) {
   const a = q.a, c = [0, 0, 0], ord = [0, 0, 0, 0];
   for (let k = 0; k < q.n; k++) {
-    const o = k * 8, dir = a[o + 3], ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3, w = a[o + 4], h = a[o + 5], id = a[o + 6], aoi = a[o + 7], ao4 = aoi & 255, lv = aoi & 256 ? aoi >> 9 & 3 : 3;
+    const o = k * 8, dir = a[o + 3], ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3, w = a[o + 4], h = a[o + 5], id = a[o + 6], aoi = a[o + 7], ao4 = aoi & 255, lv0 = aoi & 256 ? aoi >> 9 & 15 : -1;
     const a00 = ao4 & 3, a10 = ao4 >> 2 & 3, a01 = ao4 >> 4 & 3, a11 = ao4 >> 6 & 3;
     // corner order: c0(0,0) c1(w,0) c2(w,h) c3(0,h); reversed winding for a negative face
     if (side) { ord[0] = 0; ord[1] = 3; ord[2] = 2; ord[3] = 1; } else { ord[0] = 0; ord[1] = 1; ord[2] = 2; ord[3] = 3; }
@@ -141,7 +144,8 @@ function quadsToVerts(q, scale, fill, i16, u8, vbase) {
       i16[s] = c[0] * scale; i16[s + 1] = c[1] * scale; i16[s + 2] = c[2] * scale; i16[s + 3] = 0;
       u8[b + 15] = 0; fill(id, u8, b);
       u8[b + 11] = AO_LIGHT[cn === 0 ? a00 : cn === 1 ? a10 : cn === 2 ? a11 : a01];
-      u8[b + 12] = dir; const sw = u8[b + 15]; if (sw === 2 || sw === 16) { const e = lv + c[1] - a[o + 1]; u8[b + 15] = sw + (e > 3 ? 3 : e); }
+      u8[b + 12] = dir; const sw = u8[b + 15];
+      if (sw === 2 || sw === 16) { const cap = sw === 16 ? PLANT_LV : 3, e = (lv0 < 0 ? cap : lv0) + c[1] - a[o + 1]; u8[b + 15] = sw + (e > cap ? cap : e); if (sw === 16 && scale === 4) i16[s + 3] = -1 - cn; }   // a plant: which corner of its cell (the shader finds the stem's axis)
     }
   }
 }

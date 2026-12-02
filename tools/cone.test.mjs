@@ -51,7 +51,7 @@ for (const w of WORLDS) {
 }
 // The coarse decisions (where a town, an airport, the line of a road goes) read the land without what the finer levels add to it
 // (Terr.natC): no lava flow of a volcano is traced for them (docs/WORLDGEN.md rule 1). Its flows are traced only when the land around
-// the volcano itself or the heights of a road over its flank are made. Before SITE_GW the first sample near any awake volcano traced them all.
+// the volcano itself or the heights of a road over its flank are made. Before build 431 the first sample near any awake volcano traced them all.
 {
   const W = await game(), T = new W.Terr(777, 120, 140, { site: ['town'], gw: W.GENV.gw, relief: ['volcano', 'canyon'] }), N = W.Roads.init(T);
   let lava = 0, cells = 0, edges = 0; const lp = T.lavaPlan; T.lavaPlan = function (f) { lava++; return lp.call(this, f); };

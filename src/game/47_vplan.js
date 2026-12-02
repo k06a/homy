@@ -1,4 +1,4 @@
-// ---------- venue floor plans (worlds since GENV.gw VPLAN_GW): the back of house, the ways of the people, the critic ----------
+// ---------- venue floor plans: the back of house, the ways of the people, the critic ----------
 // docs/PLANS.md has the norms of real plans this follows. A shop or a café on the ground floor of a street building is two zones with a
 // hard line between them: the sales floor or the dining room at the front, the back of house behind a partition: the stockroom or the
 // kitchen right behind the counter (the staff door is behind the counter), the staff toilet off it, and in a place with seats a toilet
@@ -6,7 +6,6 @@
 // rooms fill the strip beside it, and the sales floor is the full width in front of it (before, the fittings were laid as if it were not
 // there and then cut away: a café under flats lost its counter and its tables). The ways of the people (spot.via) are found on the plan
 // itself (Vplan.route) for every venue, so nobody walks through a shelf. Vplan.grade is the critic of tools/venue.test.mjs.
-const VPLAN_GW = 60;
 // the trades: m — the main back room (stock, kitchen, bake, cold, disp, staff), d — the depth of the back strip in cells (20 cm),
 // k — a kitchen's share of the dining area (a full restaurant a third and more, a café a quarter, a bar less), q — m² of dining per seat
 const VP_TRADE = {
@@ -25,7 +24,6 @@ const VP_COST = { lost: 20, way: 10, thru: 14, aisle: 8, stock: 6, wc: 6, guestw
 const VP_ERR = { lost: 1, way: 1, thru: 1, aisle: 1, stock: 1, wc: 1, guestwc: 1, kitchen: 1 };
 const Vplan = {
   COST: VP_COST, TRADE: VP_TRADE,
-  on(L) { return ((L.opt || 0).gw | 0) >= VPLAN_GW; },
   // the stair hall of the flats above in the frame of the venue: the cells Dwell.clip keeps free (its walls, the stairs and the way to its
   // door) as a local rect { u0, w0, u1, w1 }, or null
   hall(P, sh, inv) {
