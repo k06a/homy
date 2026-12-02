@@ -65,7 +65,9 @@ const Span = {
     this.hold(r, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
     const fx = this.ease(r, H, sb ? i => hard(i) || sb.c[i] : hard);
     { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl); }   // (over water the deck keeps its height)
-    for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
+    // (a deck stands over its water: where the heights held at the ends leave the road under the level, it is no bridge but a way
+    // between banks, see lay)
+    for (let i = 0; i < n; i++) if (wet[i] && (hy[i] > wl[i] + 1 || T.gw < CUT_DRY_GW) || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i]; this.runs(T, r);
     if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
     return r;
@@ -386,6 +388,9 @@ const Span = {
     }
     if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
     h += (hr - h) * w;
+    // a way never stands in water: the inner half of its skirt is a bank at least a cell over the water of its place (a causeway keeps its
+    // shoulders dry, a way that runs under the level of a lake beside it runs between banks; Terr.at drains the way itself)
+    if (w > .5 && d > W && T.gw >= CUT_DRY_GW && h < T.wl + 1) h = T.wl + 1;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= W) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
     return h;

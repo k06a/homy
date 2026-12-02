@@ -101,6 +101,10 @@ export const WORLDS = [
   // GENV gw 81 (the bed of a railway keeps the width of the segment a point is nearest to, 35_span.js SPW_GW: the land beside the ends of
   // a station hall is level again; tools/bed.test.mjs): the world whose border showed it to tools/seam.test.mjs
   { seed: 5, type: 'cottage', site: ['town', 'lake'], biome: 'meadow', gh: 9, gl: 9, gw: 81 },
+  // GENV gw 82 (the water of the world is what the land holds: 31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; a street to the end of every
+  // road at a village, 34_vill.js VIL_IN_GW; tools/water.test.mjs): the cliff world of the remark of 2026-12-02 and a cliff over a sea
+  { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 82 },
+  { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 82 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

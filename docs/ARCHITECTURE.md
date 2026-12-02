@@ -448,6 +448,44 @@ swimmers, and any future moving water (rivers, floods, tides) must consult the s
 voxel of a loaded column; the pier deck gets wet and dries again, the beach gets swash, a calm sea leaves the deck dry, and the JS mirror
 agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen sea under the same rule.
 
+### The water of the world is what the land holds
+
+**Rule.** Every column has its ground and its water level, and the game fills it up to that level; so water is right only where the land
+around holds it. Three things follow, for every generator that sets a level or moves earth:
+
+- **The water level is a field without a jump.** Where two levels meet (the basin under the cliff of the home stands 40 cells under the
+  world), the level goes from one to the other a cell at a time, and the land of that rise stands over it: a rim all round the basin. Only
+  a river crosses it, its bed following the level down, so it leaves as rapids, a step of one cell at a time. A step of more than a cell
+  between two wet neighbours is a wall of water, and a wall of water is a fault of the generator, never something to dress up.
+- **An earthwork makes no water and lets none out.** A way whose cells lie under the water level of their place and under no deck is
+  drained, and the inner half of its skirt is a bank a cell over that water; any other land an earthwork takes down, dry by nature, never
+  goes under the water of its place, so the bank that held a lake still holds it. A deck stands over its water: where the heights held
+  at the ends leave a road under the level, it is no bridge but a way between banks.
+- **A watercourse and a way meet by plan.** The stream of a waterfall ends in its pond before the earthwork of a way, as it does before a
+  lot, a street or a settlement (under a deck it runs on); a river and a sea are crossed on decks.
+
+**Why.** Anton found water with a wall at a road right behind his house, and a lake cut along a straight line 284 m from it. Both were one
+thing: the water level was 60 on the top of the cliff and 20 in the basin under it, and it jumped. At the home a road under the cliff
+reached with its skirt over the edge, took the land of the top under the level of the top, and the cut filled: a wedge of water ending
+in a wall at the asphalt. 1400 cells from the home, where the basin fades back into the world, the jump ran along a straight line: water
+and its bed (a river bed lies 7 cells under its level, whatever the level) stood there as a wall of 40 cells, behind a thin bank that the
+waters of the place cut through. The same scan found roads on low plains a cell under water (1283 columns in that world), decks of
+bridges under their lakes, a crack of a rift filled to the brim where a fading sea moved its floor by a hair, and a brook that ran into
+the skirt of a road and lost its water there. The model is the one of hydrology-based terrain (Génevaux et al. 2013, *Terrain Generation
+Using Procedural Models Based on Hydrology*; Peytavie et al. 2019, *Procedural Riverscapes*): water sits in basins, its surface is
+continuous along a flow, and levels change at rapids and falls; and of road drainage practice (a way is kept out of standing water:
+embankment, cut with drained side slopes, or a structure over the water; TxDOT *Hydraulic Design Manual*, bridge/culvert determination).
+
+**Applies to** `Terr.nat` (any new level: a mountain lake, a canal, a reservoir comes with the land that holds it and a stepped way
+down), `Terr.at` and every earthwork hook (`Span.lay`, the road to town, pads of settlements, airports and ports), the profiles of ways
+(`Span.prof`, `Rail`), and whatever traces running water (`Terr.flow`).
+
+**Test.** `tools/water.test.mjs` scans 4.5 million columns of eight worlds (the world of the remark, cliffs with a sea, a lake and a
+river out to the far ends of their basins, plain worlds) for water an earthwork made (a wet column that nature has dry), hanging water (a
+water column whose neighbour's ground and water both lie more than a cell under its surface), ways under water, and brooks without their
+water; PART=cut and PART=seam hold the two remarks as reproductions on the world version before the rule (592 columns of made water with
+53 hanging over the road; 102 hanging along x = 1460).
+
 ### Connectivity of the land
 
 **Rule.** Every place where people live can be left and reached on foot. Wherever a lot (the home, a lot of the street, later a lot of a
@@ -890,6 +928,16 @@ Design and migration: `docs/WORLDGEN.md`.
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net
     are joined by lanes, shortest first (Kruskal's order); footpaths are traced in as lanes.
+  - *A search of a generator ends by its own form: every pass makes the problem smaller, and with nothing left it answers "none"*
+    (`Rail.make`): the passes that leave a town out of a loop go on only while there is a town to leave out; a line of one town that
+    cannot be served turns to its next side (four at most), then the region has no loop. A loop that waits for "no change" with nothing
+    that must change is a world that never comes up: the one town of a region was left out, the next pass found no town, kept the last
+    line and asked again for ever (seed 20261146, Gordane: the start screen stayed for 25 minutes; fixed in build 487).
+    `tools/ways.test.mjs` (`ends`) counts the passes of every region of four worlds, `tools/rail.mjs test` walks the world it hung on.
+  - *A road that ends at a village has a street up to its very end, whichever plan drew the village* (`Vill.grow`, `VIL_IN_GW`, gw 82):
+    an arm of the main street sent to a road may stop where it meets another street, and a way in traced from the rim may find no first
+    step; after every plan type has drawn its streets, a lane winds from the nearest street to each road end that none reaches (Porto
+    Sole, seed 20261139: a car left the road and crossed 110 cells of open ground to the nearest street).
   - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
     (`Span.fx`, `Span.apply`, `Roads.walk`).
   - *A crossing never moves a track beyond its band, however it is decided* (`Rail.junc`): a road held at its town's level that the

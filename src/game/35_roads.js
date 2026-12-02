@@ -332,6 +332,19 @@ const Roads = {
     }
     return false;
   },
+  // is (x, z) where the earthwork of a way takes the land for its own (the way and the inner half of its skirt, where Span.lay leaves no
+  // pool), with m cells to spare? Not under a deck: there the land stays as it is. The stream of a waterfall asks (Terr.stream)
+  reach(T, x, z, m) {
+    if (!this.ok(T)) return false; const q0 = T.q; T.q = 0; const bk = this.near(T, x, z); T.q = q0; if (!bk) return false;
+    for (let q = 0; q < bk.length; q += 2) {
+      const r = bk[q], i = bk[q + 1], C = RD_CLS[r.cls]; if (C.foot) continue;
+      const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) > (r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : C.w) + 2 + C.sk / 2 + m) continue;
+      if (!r.hy) this.prof(T, T._rn, r); if (r.br && r.br[i] && r.br[i + 1]) continue;
+      return true;
+    }
+    return false;
+  },
   // Terr.at, last thing: level the land h to the nearest roads of the list. Sets T.rd, T.rdl, T.rdt, T.rdb.
   apply(T, x, z, bk, h) { return Span.apply(T, x, z, bk, h); },
   // The cells across a road per cell along it, at the point t (cells) of road r: max(|tx|, |tz|) of its direction, 1 along an axis, 0.71
