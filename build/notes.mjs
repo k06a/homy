@@ -2,7 +2,28 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  449: {
+  451: {
+    ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',
+      '🌈 На HDR-экране (Chrome 129+, Mac с XDR, HDR-мониторы) свет показывается настоящей яркостью выше белого через WebGPU-холст в режиме extended',
+      '✨ На обычном экране яркое растекается мягким пиксельным ореолом (bloom, метод Call of Duty: Advanced Warfare), а всё, что не ярче белого, остаётся ровно как было',
+      '👁️ Глаз привыкает: ночью фонари светят в полную силу, днём их почти не видно'],
+    en: ['💡 Glowing things are now brighter than white: street lamps, head and brake lights, screens, fire, lava, glowing plants, the sun and the moon. Each one\'s brightness is a row of one table and goes through one function in every shader',
+      '🌈 On an HDR screen (Chrome 129+, Macs with XDR, HDR monitors) the light is shown at its real brightness above white through a WebGPU canvas in extended mode',
+      '✨ On an ordinary screen bright light spills into a soft pixel halo (bloom, the Call of Duty: Advanced Warfare method), and everything not brighter than white stays exactly as it was',
+      '👁️ The eye adapts: at night lamps shine at full strength, by day they hardly glow'],
+  },  447: {
+    ru: ["🏙️ Города вдали строятся почти вдвое быстрее: план города после каждого поставленного дома пересчитывал таблицу сумм по всему городу (до 1700² клеток), а поиск дверей заливал весь город, создавая массив на каждую клетку. Теперь пересчитываются только изменённые строки, заливка идёт по очереди без мусора, косые улицы рисуются только у своей линии",
+      "📏 Кольцо дальних плиток 200 м в пустыне Антона: 2,5 → 1,5 с, из них планы городов 2,05 → 1,18 с. Миры те же байт в байт: golden, town и urban не изменились"],
+    en: ["🏙️ Far towns are planned almost twice as fast: after every house it placed, a town plan summed a table over the whole town again (up to 1700² cells), and finding the doors flooded the whole town building an array for every cell. Now only the changed rows are summed, the flood runs over a queue with no garbage, and slanted streets are drawn only near their line",
+      "📏 The 200 m ring of far tiles in Anton's desert: 2.5 → 1.5 s, of which town plans 2.05 → 1.18 s. The worlds are the same byte for byte: golden, town and urban did not change"],
+  },  448: {
+    ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
+      '🧭 Вода ищет путь сама: всегда занимает самое низкое свободное место рядом с собой, сначала заливает ямы и ложбины по дороге, а пруд за дамбой опускается до дна пролома. Когда пруд перестаёт отдавать воду, ручей стекает следом, склон высыхает сверху вниз, а вода остаётся только в ямах',
+      '🚫 Больше нет невидимой стены: раньше вода доходила до края загруженной земли и стояла там плоским листом с отвесной стенкой. Теперь там, где мир ещё не загружен, вода течёт дальше, а край пещеры остаётся стеной'],
+    en: ['🌊 A broken dam runs like real water: the stream goes as a front from the breach down the slope at a physical speed (faster with a higher head), instead of appearing at once as a whole layer',
+      '🧭 The water finds its way: it always takes the lowest free place next to it, fills the pits and hollows on the way first, and the pond behind the dam sinks to the floor of the breach. Once the pond stops giving, the stream runs off after it, the slope dries from the top down, and water stays only in hollows',
+      '🚫 No more invisible wall: before, the water ran up to the edge of the loaded land and stood there as a flat sheet with a sheer wall. Now where the world is not loaded yet the water runs on, and the edge of a cave stays a wall'],
+  },  449: {
     ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',
       '🌈 На HDR-экране (Chrome 129+, Mac с XDR, HDR-мониторы) свет показывается настоящей яркостью выше белого через WebGPU-холст в режиме extended',
       '✨ На обычном экране яркое растекается мягким пиксельным ореолом (bloom, метод Call of Duty: Advanced Warfare), а всё, что не ярче белого, остаётся ровно как было',

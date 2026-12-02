@@ -1,4 +1,4 @@
-// build 449: light brighter than white (19_glow.js, 20_hdr.js): lamps, head lights, glowing plants shine over white; on an ordinary
+// build 451: light brighter than white (19_glow.js, 20_hdr.js): lamps, head lights, glowing plants shine over white; on an ordinary
 // screen the excess spills into a pixel halo, on an HDR screen it is shown as it is. "before" = the same frame with the glow off
 import S372 from './372.mjs';
 import S102 from './102.mjs';
