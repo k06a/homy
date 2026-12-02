@@ -2,11 +2,47 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  403: {
+  407: {
     ru: ['🕹️ Джойстик за рулём теперь направление: куда тянешь, туда и едешь, а чем дальше тянешь, тем быстрее. Машина сама крутит руль и жмёт педали в той же физике, что и все машины. В резком повороте сбавляет, назад на ходу тормозит, а с места сдаёт назад. Сверху (🎮) вверх на стике это вверх по экрану, в 3D направление берётся от камеры в момент, когда взялся за стик. Так же правятся мотоциклы, велосипеды, самокаты, лошади, верблюды, лодки, каяки, скейт и ролики (они разворачиваются на месте). Клавиатура осталась прежней: ↑ ↓ газ и тормоз, ← → руль',
       '📱 Исправлено: в машине при игре сверху на телефоне кнопки 🚪 🔥 📯 📻 висели посреди правого края, а теперь стоят в нижнем углу'],
     en: ['🕹️ The joystick at the wheel is now a direction: you drive where you pull it, and the farther you pull, the faster. The car turns the wheel and works the pedals itself in the same physics as every car. It slows for a sharp turn, pulled back on the move it brakes, and from a standstill it reverses. From above (🎮) up on the stick is up on the screen; in 3D the direction is taken from the camera at the moment you take the stick. Motorbikes, bicycles, scooters, horses, camels, boats, kayaks, the skateboard and roller skates go the same way (they turn round on the spot). The keyboard stays as it was: ↑ ↓ gas and brake, ← → the wheel',
       '📱 Fixed: in a car playing from above on a phone the 🚪 🔥 📯 📻 buttons hung in the middle of the right edge, now they sit in the bottom corner'],
+  },
+  406: {
+    ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
+      '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
+    en: ['🎯 The quality controller no longer spends the picture on a ceiling it cannot move. When the browser itself holds the frames at 30 (Safari in Low Power Mode, Chrome Energy Saver on battery), the game used to take that for overload and lowered the quality step by step though no frames came of it. Now a step down that buys no frames is taken back: after two such steps the quality returns and the browser\'s rate is kept as a ceiling 🔒. Once the ceiling goes (the charger is plugged in) the target is again the one chosen in Hold FPS',
+      '⏱ The frame counter in ☰ → Screen shows the CPU and the GPU time of a frame apart (where the browser has a GPU timer), so it is plain what holds the frame back: the game, the graphics card or the browser'],
+  },
+  405: {
+    ru: ['🚜 На полях работают настоящие рабочие тракторы: пашет трактор с опущенным плугом, луга на сено косит трактор с боковой косилкой, а сеет обычный трактор'],
+    en: ['🚜 Real work tractors on the fields: a tractor with its plough lowered does the ploughing, a tractor with a side mower mows the hay meadows, and an ordinary tractor sows'],
+  },
+  404: {
+    ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
+      '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
+      '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
+      '🚛 Самосвал: стоя, нажми 🪣, и он наберёт землю, песок или снег из-за кузова (остаётся яма), отвези и нажми ⛰️: кузов поднимается, грунт высыпается и ложится кучей с откосом сыпучей земли. Куча из настоящих клеток мира, по ней можно заехать как по трамплину; отменяется одним шагом',
+      '❄️ В снежных краях дороги, улицы и тротуары теперь под слоем свежего снега (в новых мирах), и вблизи, и вдали',
+      '🚜 Снегоуборщик с опущенным отвалом расчищает свою полосу до асфальта и оставляет справа, на обочине, снежный вал. Через несколько часов мира дорогу снова заметает, а вал оседает',
+      '🧪 Новый тест tools/till.test.mjs: борозды, стерня, отрастание по часам, сеть, перезагрузка, самосвал без потери грунта, откос кучи, снег на дорогах и его уборка'],
+    en: ['🚜 A tractor with a plough: lower the plough with the 〰️ button or the T key, and behind the tractor the meadow turns into ridges and grooves of dark earth. A raised plough touches nothing',
+      '✂️ A tractor with a mower cuts tall grass and flowers down to the stubble in a swath as wide as the mower',
+      '🌱 Everything grows back by itself on the world clock: ploughland lies turned for a world day, then levels out and the grass comes back a cell at a time; a mown meadow too. The same for every player, and it survives a reload',
+      '🚛 A dump truck: standing still, press 🪣 and it loads earth, sand or snow from behind its body (a pit is left), drive off and press ⛰️: the body tips, the earth pours out and settles into a heap with the slope of loose earth. The heap is real cells of the world, you can drive up it like a ramp, and one undo step takes it away',
+      '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
+      '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
+      '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  403: {
+    ru: ['🌊 Волны больше не проступают сквозь пирс снизу. Вода видна только там, где над спокойной водой открыто: под настилом пирса волна остаётся под досками, а через камни, песок, лёд и постройки не проходит вовсе',
+      '🌬️ Набег и перехлёст: волна взбегает на фронт пирса, волнолома, камня или берега и переливается через верхний край белой водой, а когда гребень проходит, вода стекает обратно. Перелитая вода лежит одним ровным слоем: стойки перил и камни торчат из неё или чуть заливаются, без столбов воды на них. Об отвесную стенку волна отражается и взбегает выше, на пологом пляже разбивается и набегает тонким заплеском',
+      '🦆 То, что плавает, тоже держится этого правила: утки, лодки и пловцы не всплывают сквозь пирс',
+      '🧪 Новый тест seawash.test в шторм считывает с видеокарты каждый столбик воды и сверяет его с вокселями: ни одного сквозь твёрдое, палуба намокает и обсыхает, на пляже есть заплеск'],
+    en: ['🌊 Waves no longer seep up through a pier from below. Water shows only where the column over the still water is open: under a pier deck the wave stays below the planks, and it never comes through rocks, sand, ice or buildings',
+      '🌬️ Run-up and overtopping: a wave runs up the front of a pier, a seawall, a rock or the shore and spills over the top edge as white water, then drains back as the crest passes. The spilt water lies as one level: rail posts and rocks stick out of it or are just awash, with no pillars of water on them. Against a steep wall it is reflected and climbs higher, on a gentle beach it breaks and runs up as a thin sheet of swash',
+      '🦆 Whatever floats keeps the same rule: ducks, boats and swimmers no longer bob up through a pier',
+      '🧪 A new test, seawash.test, reads every water column back from the GPU in a storm and checks it against the voxels: none through a solid, the deck gets wet and dries, the beach gets swash'],
   },
   402: {
     ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',

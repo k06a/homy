@@ -1,29 +1,21 @@
-// v403: the stick at the wheel is a direction (Drive.input, src/game/73_aim.js): the car goes where the stick is pulled, the keys stay
-// the pedals and the wheel. And from above on a phone the buttons of the seat sit in the bottom corner again (Walk.layoutHud counted the
-// rows the map hides). A phone held upright, a car on the home street (lane z = −13.5, facing +x = right on the map).
-import { game, TOWN } from './lib.mjs';
-// a car on the street with the player at the wheel, standing; from above (🎮) when top
-const CAR = top => `(()=>{ const W = G.Walk, p = W.p; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } G.Town.cars.splice(0);
-  const c = G.Town.build('car', 0, -13.5, Math.PI / 2, { solo: 1, seed: 7 }); G.Town.cars.push(c); c.y = Math.floor(W.w.meta.spawn.y); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
-  Object.assign(p, { x: c.x, y: c.y, z: c.z - 6, vy: 0, yaw: Math.PI / 2, pitch: -.1, ground: true }); window.HC = c; window.HV = 0; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = Math.PI / 2;
-  const B = G.BigMap; if (${top}) { if (!B.on) W.act('bmplay'); else if (!B.play) B.setPlay(true); B.pz = .55; } else { if (B.on) B.close(true); if (!W.tp) W.act('tp'); p.pitch = -.25; } return 1 })()`.replace(/\n/g, ' ');
-// the stick pulled to (jx, jy) of its ring for s seconds of game time, frame by frame; the ring stays drawn where the thumb is, the car is
-// then stopped so the picture shows where it went
-// the stick pulled to (jx, jy) of its ring for s seconds of game time, frame by frame; the ring is drawn where the thumb is (on the ring
-// the map shows from above). For the picture the car is held still, and the next pull lets it roll on at the speed it had
-const PULL = (jx, jy, s) => `(()=>{ const W = G.Walk, jb = document.querySelector('#joyb'); jb.classList.remove('hidden'); jb.style.left = '86px'; jb.style.top = (innerHeight - 153) + 'px';
-  if (window.HV) HC.v = HV; W.stick(${jx}, ${jy}); for (let i = 0; i < ${s} * 30; i++) W.update(1 / 30); window.HV = HC.v; HC.v = 0; const k = [W.joy[0], W.joy[1]]; W.joy[0] = W.joy[1] = 0; W.update(1 / 30); W.joy[0] = k[0]; W.joy[1] = k[1];
-  setTimeout(() => { W.joy[0] = W.joy[1] = 0; }, 0); return 1 })()`.replace(/\n/g, ' ');
-const S = [...game({ ...TOWN, site: ['town'] }, 20261129, true), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
+// v403: where water may show (23_sea.js Sea.cover): waves never rise through solids, they run up the front and spill over the top
+import { game, view } from './lib.mjs';
+const Q = `(()=>{ G.Quality.lock=6; G.Sea.max=5; return 1 })()`;
+// a storm (the swell 2.5 times taller) whose clock can be held at a moment (window.ST) for the picture
+const STORM = `(()=>{ const S=G.Sea; window.AMP=2.5; if(!S._c0){ S._c0=S.clock; S.clock=function(t){ S._c0.call(this, window.ST!=null?window.ST:t); const k=window.AMP; this.wv.forEach((w,i)=>{ w.a*=k; this.K[i*4+3]=w.a; }); this.sum*=k; }; } return 1 })()`;
+// hold the clock at the moment of the next half minute when most water lies on the pier deck (d: seconds after it); old: when most of the old
+// sheet stood over the planks (the waves the old sheet drew through the deck)
+const PICK = (d = 0, old = 0) => `(()=>{ const S=G.Sea,w=G.Walk.w,wk=w.T.walk,t0=G.Render.time,ml=S.Mk.gl; let best=t0,bn=-1;
+  for(let t=t0;t<t0+30;t+=.25){ window.ST=t; S.clock(t); let n=0; for(let z=wk.z0+20;z<=wk.z1;z++) for(let x=wk.x-3;x<=wk.x+3;x++) if(${old} ? Math.round(S.raw(x+.5,z+.5,0))>4 : S.spill(x+.5,z+.5)) n++; if(n>bn){bn=n;best=t;} }
+  window.ST=best+${d}; return bn })()`.replace(/\n/g, ' ');
+const PIER = `G=>{const wk=G.Walk.w.T.walk; return [wk.x+.5, wk.z1-26, 72, 0, -.6]}`;
+const BEACH = `G=>{const T=G.Walk.w.T, wk=T.walk, x=wk.x+34, z=T.coast(x); return [x, z-14, 72, -.5, -.45]}`;
 export default {
-  scenes: [
-    { id: 'top', w: 393, h: 760, dpr: 2, start: [...S, CAR(1), 'wait:15000'], shots: [
-      { name: 'top-buttons', title: 'From above on a phone: 🚪 🔥 📯 📻 sit in the bottom corner again, not in the middle of the right edge', note: 2, steps: ['wait:3000'] },
-      { name: 'top-pull-up', title: 'The stick pulled up: the car turns up the screen and drives there', note: 1, steps: [PULL(0, -1, 2.4), 'wait:9000'] },
-      { name: 'top-pull-back', title: 'Standing, the stick pulled behind the car (left): it backs up along the road, rear first', note: 1, steps: [CAR(1), 'wait:5000', PULL(-1, 0, 1.6), 'wait:9000'] },
-    ] },
-    { id: 'chase', w: 393, h: 760, dpr: 2, start: [...S, CAR(0), 'wait:15000'], shots: [
-      { name: 'chase-pull-left', title: 'Behind the car: the stick pulled left, the car turned left and drives that way (the camera turned with it)', note: 1, steps: [PULL(-1, 0, 1.6), 'wait:9000'] },
-    ] },
+  start: [...game({ site: ['sea'], biome: 'meadow' }, 42), Q, 'wait:15000', STORM],
+  shots: [
+    { name: 'pier-before', note: 1, title: 'Before, at the same moment of the storm: the sheet knew nothing of the pier, the crest ran on under the deck (and where it stood higher than the planks, it came up through them from below)', steps: [...view(PIER, 0, 20000), PICK(0), '(()=>{ G.Sea.wash=0; return 1 })()', 'wait:15000'] },
+    { name: 'pier-overtopped', note: 2, title: 'Now: the same moment, the wave runs up the front of the pier and spills over the deck as foaming water', steps: ['(()=>{ G.Sea.wash=1; return 1 })()', 'wait:15000'] },
+    { name: 'pier-draining', note: 2, title: 'Two seconds later the crest has passed: the water drains off the deck back into the sea', steps: [PICK(2), 'wait:15000'] },
+    { name: 'beach-swash', note: 2, title: 'Up the beach: a breaking wave runs up the sand as a sheet of swash and slides back, the rocks are washed over', steps: [...view(BEACH, 0, 20000), '(()=>{ window.ST=null; return 1 })()', 'wait:15000'] },
   ],
 };
