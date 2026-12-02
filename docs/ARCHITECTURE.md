@@ -68,6 +68,10 @@ The layers of `src/game`, bottom up:
 
 - **Each feature adds `tools/<feature>.test.mjs`.** The runner `tools/test.mjs` discovers it by name; there is nothing to register.
   - Node tests (no browser) are preferred for generators and rules: load the code in a `vm` like `tools/gen/load.mjs` or `tools/city.mjs`.
+  - A node test that loads game files by a list of its own keeps a copy of what those files need, and the copy rots without a word
+    (build 485: `10_vox.js` began to read a constant of `09_core.js`, and four tests that listed the one without the other threw
+    before their first check, on main, unseen). `tools/srclist.test.mjs` reads every such list in `tools/` and fails when a listed
+    file needs at load time a name that no listed file declares and the test does not stand in for.
   - Browser tests use puppeteer on the built `index.html`; import `./chrome.mjs` before puppeteer. Wait for frames or for state, never
     for fixed sleeps (cloud machines draw at ~1 fps).
   - Split a test over ~5 minutes into pieces: `// @parts VAR=a,b,c` in its first lines (one CI job per piece).
