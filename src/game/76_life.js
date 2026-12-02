@@ -105,6 +105,13 @@ function posed(a, inst, ang, t) {
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
     case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
     case 9: return right ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
+    // the street (79_fest.js)
+    case 10: return -1.3 + .22 * Math.sin(TAU * t * 4.2);                                                     // clapping
+    case 11: return -1.05 + .3 * Math.sin(TAU * t / .62 + (right ? 0 : Math.PI));                           // juggling: the hands toss in turn
+    case 12: return -1.6 + .25 * Math.sin(TAU * t * .45 + (right ? 0 : Math.PI));                          // a mime feels an invisible wall
+    case 13: return right ? -1.25 + .32 * Math.sin(TAU * t * .9) : -2.05;                                   // a violin: the bow arm saws, the other holds the neck
+    case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (right ? 1 : -1);                                // an accordion: the bellows open and close
+    case 15: return right ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
   }
   return ang;
 }
@@ -165,10 +172,13 @@ const Life = {
     if (seven) c[6] = R.pick(old ? C.legs : C.top);
     let h = 2166136261; for (const ch of role + sex + (alt ? 1 : 0) + c.join('')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     if (old) c[1] = PPL_GREY[h % 3]; if (!c[6]) c[6] = C.top[(h >>> 8) % C.top.length]; c[8] = C.top[(h >>> 14) % C.top.length];
-    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), it = Ppl.it(k, (h >>> 3) % PPL_N);
-    const o = Town.make(it, c.map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0); o.role = role; o.sex = sex;
-    o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0;
+    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), o = this.wear([k, (h >>> 3) % PPL_N, c], x, z); o.role = role; o.sex = sex;
     return o;
+  },
+  // a person from their looks [kind, shape, colours] (o.lk): the same body on every screen (81_net.js sends the crew of a ridden vehicle)
+  wear(lk, x, z) {
+    const it = Ppl.it(lk[0], lk[1]), o = Town.make(it, lk[2].map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0);
+    o.lk = lk; o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0; return o;
   },
   // ---- a family: follows from the world seed and the number of the lot ----
   makeFam(s) {

@@ -210,7 +210,8 @@ export const CAR = {
   cat: { car: ['car', 0, 0, 0, 0, 1, 0, 0, 0], car_estate: ['car', 2, 2, 1, 2, 0, 1, 1, 0], car_cabrio: ['car', 4, 1, 3, 1, 3, 0, 2, 0], car_sport: ['car', 5, 2, 2, 2, 1, 7, 1, 2], car_suv: ['car', 6, 4, 1, 3, 2, 1, 0, 0],
     car_police: ['car', 0, 2, 1, 2, 2, 11, 0, 3], car_mini: ['car_mini', 0, 1, 3, 2, 0, 0, 2, 1], car_van: ['car_van', 0, 0, 1, 0, 0, 0, 0, 1], car_pickup: ['car_pickup', 0, 3, 0, 3, 2, 0, 2, 0],
     car_works: ['car_pickup', 1, 3, 0, 3, 2, 11, 2, 0],   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
-    car_taxi: ['car', 0, 1, 0, 1, 2, 5, 0, 4] },   // the taxi of src/game/79_taxi.js: a saloon with a lamp on the roof   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
+    car_taxi: ['car', 0, 1, 0, 1, 2, 5, 0, 4],
+    car_icecream: ['car_van', 1, 0, 1, 0, 1, 0, 1, 0] },   // the ice-cream van of src/game/79_icevan.js: a panel van with a cone on the roof   // the taxi of src/game/79_taxi.js: a saloon with a lamp on the roof   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
   // the look number n of a class: every number is a car of its own
   look(c, n) {
     let h = (n * 2654435761 + c.length * 40503 + 977) >>> 0; const r = k => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return (h >>> 8) % k; };
@@ -256,6 +257,27 @@ carItem('car_suv', 'Внедорожник', '🚙', '#4a6a4a', { 6: '#c9a273' }
 carItem('car_police', 'Полицейская машина', '🚓', '#f4f6f8', { 8: '#1f3a8a', 3: '#c9ccd2' });
 carItem('car_works', 'Машина стройбригады', '🚧', '#f2b21b', { 8: '#4a4e58', 3: '#2a2a30', 11: '#ffb000', 12: '#ff8a00' });
 carItem('car_taxi', 'Такси', '🚕', '#f2c230', { 8: '#1b1b1f', 3: '#c9ccd2', 6: '#2a2a30' });
+// the ice-cream van (src/game/79_icevan.js): a pastel panel van with candy stripes along the blind sides, a serving hatch with an awning
+// on the kerb side (−x: traffic keeps to the right) and a giant cone on the roof (two slots after the car's own: the waffle and the
+// pink scoop; the cream scoop shares slot 8, the cream band of the body, so the van keeps to 16 slots with its lamps)
+{
+  const mk = CAR.make(CAR.cat.car_icecream), S = mk.S, [W, H, L] = mk.size, WF = mk.slots.length, SC = WF + 1, cx = W / 2, z0 = Math.round(L * .12), z1 = S.blind - 2, top = S.top;
+  item('car_icecream', { name: 'Фургон с мороженым', en: 'Ice-cream van', cat: 'cars', emoji: '🍦', size: [W, H + 26, L],
+    slots: mk.slots.map((q, i) => i === 0 ? [q[0], '#f7c6d9', q[2]] : i === 8 ? [q[0], '#fff6e8', q[2]] : q).concat([['Рожок', '#d9a35b', 'plain'], ['Мороженое', '#f7a8c8', 'plain']]) }, m => {
+    mk.draw(m);
+    // the candy stripes and a band of cream along both blind sides
+    for (const x of [0, W - 1]) for (let z = z0; z < z1; z++) { m.box(x, S.belt - 6, z, 1, 3, 1, ((z >> 2) & 1) ? SC : 8, 4); m.box(x, S.belt + 6, z, 1, 2, 1, 8, 5); }
+    // the hatch: an opening with a counter and an awning over it on the kerb side
+    const ha = z0 + 6, hb = Math.min(z1 - 4, ha + 30); m.del(0, S.belt - 2, ha, 2, 12, hb - ha); m.box(0, S.belt - 3, ha - 1, 4, 1, hb - ha + 2, 10, 5);
+    for (let z = ha - 2; z < hb + 2; z++) m.fn(0, S.belt + 11, z, 1, 1, 1, () => [((z >> 2) & 1) ? SC : 8, 4]);
+    m.box(1, S.belt + 10, ha - 2, 1, 1, hb - ha + 4, 10, 4);
+    // the giant cone on the roof: the waffle point down, two scoops and a cherry on top
+    const cz = Math.round(L * .4), y0 = top + 1;
+    for (let j = 0; j < 12; j++) { const r = 1.2 + j * .42; for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) if (Math.hypot(a, b) <= r) m.set(Math.round(cx) + a, y0 + j, cz + b, WF, (a + b + j) & 1 ? 3 : 4); }
+    for (const [yc, r, sl] of [[y0 + 15, 5.6, SC], [y0 + 21, 4.6, 8]]) for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) for (let c = -6; c <= 6; c++) if (a * a + b * b + c * c <= r * r) m.set(Math.round(cx) + a, yc + b, cz + c, sl, 3 + ((a + c) & 1));
+    m.box(Math.round(cx), y0 + 25, cz, 1, 1, 1, 5, 4);
+  });
+}
 // the police helicopter (src/game/79_law.js: it comes after ten patrol cars and lets a SWAT team down on ropes). 1 voxel = 5 cm: a light
 // twin-engine machine, a cabin pod with a glass nose, a tail boom with a fin and a tail rotor, skids; the rotors are parts that spin
 item('heli_police', { name: 'Полицейский вертолёт', cat: 'cars', emoji: '🚁', size: [152, 56, 180], slots: [['Корпус', '#f4f6f8', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Полоса', '#1f3a8a', 'metal'], ['Лопасти', '#2a2c30', 'metal'], ['Полозья', '#8a8f96', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Прожектор', '#fff6d0', 'glow'], ['Салон', '#2a2c30', 'fabric']] }, m => {

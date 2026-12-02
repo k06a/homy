@@ -1,7 +1,7 @@
 // One person per place, and nobody sticks out of a vehicle: node tools/seats.test.mjs
 // Measures every vehicle of TOWN_VEH (src/game/74_town.js) against its model (build/items) with the widest person the game can make
 // (PPL.build in build/items/96_town.mjs): 1. the heads and bodies of two places never share a voxel; 2. no voxel of the body of the
-// vehicle is inside a head or a torso (walls, roof, pillars); 3. the bus has more places than seats, and the standing ones are on the floor.
+// vehicle is inside a head or a torso (walls, roof, pillars); 3. the bus has more places than seats, and the standing ones are on the floor (or on the deck of a scooter).
 // No browser is needed: the models are drawn here the way the build draws them.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ const VEH = new Function('CAR', 'BUS', 'PLANE', src.slice(a, b) + '; return TOWN
 const B = PPL.build.reduce((m, q) => ({ hw: Math.max(m.hw, q.hw), hd: Math.max(m.hd, q.hd), head: Math.max(m.head, q.head), body: Math.max(m.body, q.body), leg: Math.max(m.leg, q.leg) }));
 // the boxes of a person at a place: [x0, x1, y0, y1, z0, z1] in model voxels; the torso is 8 wide and 5 deep under a head of hw × hd
 const boxes = (v, st, cx, up) => {
-  const x = cx + st[0], z = st[1], side = up && st[2], y = up ? v.floor + B.leg : v.hip, w = side ? B.hd : B.hw, d = side ? B.hw : B.hd;
+  const x = cx + st[0], z = st[1], side = up && st[2], y = up ? (v.floor != null ? v.floor : v.st) + B.leg : v.hip, w = side ? B.hd : B.hw, d = side ? B.hw : B.hd;
   return [[x - 4, x + 4, y, y + B.body, z - 3, z + 3], [x - w / 2, x + w / 2, y + B.body, y + B.body + B.head, z - d / 2, z + d / 2]];
 };
 const hit = (p, q) => p[0] < q[1] && q[0] < p[1] && p[2] < q[3] && q[2] < p[3] && p[4] < q[5] && q[4] < p[5];
@@ -47,7 +47,8 @@ for (const [id, v, look] of ALL) {
     if (v.floor != null && inside) say(`${id}: ${pl.n}: ${inside} voxels of the cabin inside the head`);
   }
   // 3. standing places: on the floor, under the ceiling
-  for (const st of v.stand || []) { const x = Math.floor(W / 2 + st[0]), z = st[1]; assert(solid(x, v.floor - 1, z) && !solid(x, v.floor, z), id + ': a standing place is not on the floor'); }
+  //    (the deck of a scooter: the second rider stands on it behind the first, on the deck and clear of the wheels)
+  for (const st of v.stand || []) { const x = Math.floor(W / 2 + st[0]), z = st[1], f = v.floor != null ? v.floor : v.st; assert(solid(x, f - 1, z) && !solid(x, f, z), id + ': a standing place is not on the floor'); }
   if (!look) console.log(`${id}: ${v.seats.length} seats${v.stand ? ', ' + v.stand.length + ' standing places' : ''}`);
 }
 assert(VEH.car_bus.stand.length >= 8 && VEH.car_bus.seats.length >= 12, 'the bus is too small');
