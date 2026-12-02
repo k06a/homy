@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  431: {
+  433: {
     ru: ['🌋 Новые места мира открываются примерно на треть быстрее: где встанет город, аэропорт или пройдёт дорога, генератор теперь решает по земле без лавовых потоков вулканов. Раньше первая же проба места для посёлка рядом с вулканом прокладывала все его потоки лавы, даже в мирах без выбранного рельефа. Вызовов рельефа на первый взгляд почти вдвое меньше (165–280 → 105–141 тыс.), сам взгляд 1,1–1,9 → 0,85–1,1 с',
       '🏘️ Города и дороги стоят там же: из 1489 посёлков пяти миров не сдвинулся ни один, из 2445 дорог изменилась одна. Новое правило только для новых миров (версия генератора 57)',
       '🧪 cone.test проверяет, что места городов и линии дорог не трогают лаву, и опустил потолки конуса',
@@ -17,6 +17,18 @@ export const NOTES = {
       '📏 A ruler for the cone of the first column: how much relief, how many settlements and roads the game computes before it shows the first piece of a fresh area (135–185 thousand relief calls and about 400 settlement cells today). From now on every stage of the new generator may only make these numbers smaller',
       '🧪 New tests lv.test (the hash is uniform and avalanches, a toy generator agrees in any order and copy, the audit catches reads past the padding) and cone.test (the cone ratchet)',
       '🧭 Fixed: a resident\'s day (a trip by train) depended on the hour it was first asked about; now it is computed from the day number alone'],
+  },
+  432: {
+    ru: ['🚴 Велосипедисты по-настоящему крутят педали: у людей появились колени, ступни стоят на педалях, шатуны вращаются вместе с колёсами, а каденс растёт со скоростью (около 70 об/мин в городе и до 100 на максимуме). Когда велосипедист тормозит, он перестаёт крутить, и шатуны встают горизонтально. Колёса велосипедов теперь тоже катятся',
+      '🐎 Всадники сидят по аллюру: шагом сидят в седле, на рыси привстают раз за шаг (облегчённая рысь), галопом стоят в стременах и наклоняются вперёд. Ноги стоят в стременах, колени сгибаются сами. У коня и единорога под всадником появляется седло со стременами, ноги на верблюде висят вдоль попоны, на драконе колени согнуты',
+      '🏍️ Одно правило для всех ног: мотоцикл, мопед, квадроцикл и гольф-кар говорят, куда ставить ноги, и ступни встают на подножки и на пол, у пассажира тоже. Сидящие на стульях и скамейках опускают голени к полу, а при ходьбе колено сгибается в маховой фазе шага'],
+    en: ['🚴 Cyclists really pedal now: people have knees, the feet stand on the pedals, the cranks turn with the wheels, and the cadence follows the speed (about 70 rpm in town, up to 100 at the top). When a cyclist brakes they stop pedalling and the cranks come level. Bicycle wheels roll now too',
+      '🐎 Riders sit to the gait: at a walk they sit in the saddle, at a trot they rise once a stride (the rising trot), at a gallop they stand in the stirrups and lean forward. The feet stay in the stirrups and the knees bend by themselves. A horse or a unicorn wears a saddle with stirrups while ridden, on a camel the legs hang along the saddle cloth, on a dragon the knees are bent',
+      '🏍️ One rule for all legs: a motorcycle, a moped, a quad bike and a golf cart say where the feet go, and the feet stand on the pegs and the floor, the passenger\'s too. People on chairs and benches put their shins down to the floor, and walking, the knee bends as the leg swings forward'],
+  },
+  431: {
+    ru: ['🤝 В игре вдвоём яма от динамита гостя теперь заполняется водой у всех: раньше воду считал только хозяин мира, а взрыв гостя он не замечал, и кратер оставался сухим. Теперь по сети идёт только действие игрока (заряд и снятые им блоки), а воду каждое устройство считает само тем же движком, и у всех она одна и та же. Отмена гостя убирает воду и возвращает берег у всех, повтор возвращает обратно'],
+    en: ['🤝 Playing together, a guest\'s dynamite pit now fills with water for everyone: before, only the owner of the world ran the water, and the owner\'s engine missed a guest\'s blast, so the crater stayed dry. Now only the player\'s action goes over the net (the charge and the blocks it took), every device runs the water itself with the same engine, and everyone gets the same water. A guest\'s undo takes the water away and gives the beach back for everyone, redo brings it back'],
   },
   430: {
     ru: ['🛣️ Развязки теперь планируются целиком: все пересечения рядом решаются вместе, для главного перебираются типы (ромб, гантель, клеверный лист, труба) и размеры, а критик считает цену каждого варианта: насыпи, мосты, потерянные съезды, конфликты с дорогами и путями',

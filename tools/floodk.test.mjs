@@ -4,9 +4,11 @@
 // 3. a river (its surface steps down) is endless; 4. a whole chunk of air below the surface is written as one number;
 // 5. a shaft one cell wide down to a cave: the stream in the shaft does not cut the cave off, the cave fills;
 // 6. furniture cells and cells where flying rubble lands stay dry, a pit above the surface stays dry; 7. undo and redo of the record give back the worlds exactly;
-// 8. the end state does not depend on the frame times (determinism); 9. a guest given the owner's 'fw' messages has the same world;
+// 8. the end state does not depend on the frame times (determinism);
 // 10. the speed: a basin of 1M cells fills in under FLOOD.T + 2 s of game time, a frame of work stays in budget;
-// 11. the shades of one sea (ids by depth) are one body poured in its deep shade; a drained lake gets each cell's shade back on undo.
+// 11. the shades of one sea (ids by depth) are one body poured in its deep shade; a drained lake gets each cell's shade back on undo;
+// 12. playing together only the edits travel: a guest's crater and the owner's flood the same on both devices, undo and redo too;
+// 13. a cell opened beside a basin while it fills runs in too (no air bubble under the water).
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -34,7 +36,7 @@ class Land {
   col(cx, cz) { return this.cols.get(ckey(cx, cz)); }
   get(x, y, z) { const c = this.col(x >> 4, z >> 4); if (!c || y < 0 || y >= LSY) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
   put(x, y, z, id) { const c = this.col(x >> 4, z >> 4); this.arr(c, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
-  set(x, y, z, id) { this.put(x, y, z, id); if (!id) Flood.near(this, x, y, z); return true; }
+  set(x, y, z, id) { this.put(x, y, z, id); const D = this.dev; if (!id) (D ? D.F : Flood).near(this, x, y, z); if (D && !D.Net.mute) D.out.push([x, y, z, id, D.F.nk ? D.F.nk() : 0]); return true; }   // dev: a device of a game together (12)
   occAt(x, y, z) { const c = this.col(x >> 4, z >> 4), o = c && c.occ && c.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   furn(x, y, z) { const c = this.col(x >> 4, z >> 4); c.occ = c.occ || []; (c.occ[y >> 4] = c.occ[y >> 4] || new Uint8Array(4096))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 1; }
   modMark() {} modEdit() {}
@@ -111,16 +113,58 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(w.count(W, 40, 50, 0, 44, 40, 50), 0, 'a pit inland stays dry');
   console.log('determinism and dry pits: ok');
 }
-{ // 9. playing together: the guest takes the owner's chunks and ends with the same world
-  const build = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 40, 0, 64, W); return w; };
-  const host = build(), guest = build(); fresh(host); Net.role = 'host';
-  host.box(24, 40, 12, 44, 8, 30, 0); host.box(24, 40, 12, 44, 8, 30, S); const cells = pit(host, 24, 40, 12, 44, 8, 30);
-  dig(host, cells); cells.forEach(([x, y, z]) => guest.put(x, y, z, 0));   // the hole goes by 'b' messages, the water (the stream too) by 'fw'
-  run([1 / 60]); Net.role = ''; Walk.w = guest;
-  for (const [o, b] of Net.sent) { assert.equal(o.t, 'fw'); Flood.take(o, b); }
-  assert(Net.sent.length > 3, 'water sent in messages: ' + Net.sent.length); assert.equal(guest.hash(), host.hash(), 'the guest has the same water');
-  const bytes = Net.sent.reduce((s, [, b]) => s + b.length, 0), n = host.count(W, 24, 40, 0, 44, 8, 30); assert(bytes < n * 14 / 4, `chunks are cheaper than cells: ${bytes} B for ${n} cells`);
-  console.log('net: ok', { messages: Net.sent.length, bytes, cells: n });
+{ // 12. playing together: only the edits travel (a hole is the player's input), every device lets the water run itself with the same
+  // engine and ends with the same world, both ways (a guest's crater on the owner's device, the owner's on the guest's); an undo or a
+  // redo travels as one 'fu' message and each device takes back or brings back the water it ran itself; no water ever goes over the net
+  const device = (role, pid) => {
+    const D = { pid, out: [] }, Wk = { w: null }, hp = {};
+    D.Net = { role, mute: 0, sent: [], live: () => true, cast(o, b) { this.sent.push([o, b]); }, tx(P, o, b) { this.sent.push([o, b]); }, fu(k, u) { D.out.push(['fu', k, u]); } };
+    D.F = new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', read('77_flood.js') + '; return Flood;')(LSY, LNCY, MAT, ckey, D.Net, Wk, Crash, Grass, now, Recs, hp);
+    D.H = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return Hist;')(tr, instDims, instColors, D.Net, D.F); Object.setPrototypeOf(hp, D.H);
+    D.on = w => { w.dev = D; Wk.w = w; D.w = w; D.F.reset(); D.H.list = []; D.H.at = 0; D.H.cells = 0; return D; };
+    D.dig = cells => { const w = D.w, c = { cells: cells.length, do: w => cells.forEach(([x, y, z]) => w.set(x, y, z, 0)), undo: w => cells.forEach(([x, y, z, o]) => w.set(x, y, z, o)) }; D.F.cur = c; try { c.do(w); } finally { D.F.cur = null; } D.H.push(c); return c; };
+    D.run = () => { let t = 0; while (D.F.busy() && t < 60) { D.F.update(1 / 60); t += 1 / 60; } return t; };
+    return D;
+  };
+  // the messages of one device to the other, in order, as 81_net.js sends them ('b': a batch of cells with one key, 'fu') and applies them
+  const deliver = (A, B) => {
+    const q = A.out; A.out = []; let i = 0;
+    while (i < q.length) {
+      const e = q[i];
+      if (e[0] === 'fu') { if (B.F.fu) B.F.fu(A.pid, e[1], e[2]); i++; continue; }
+      const k = e[4], cells = []; while (i < q.length && q[i][0] !== 'fu' && q[i][4] === k) cells.push(q[i++]);
+      const put = () => { B.Net.mute++; try { for (const [x, y, z, id] of cells) B.w.set(x, y, z, id); } finally { B.Net.mute--; } };
+      if (B.F.remote) B.F.remote(A.pid, k, put); else put();   // (before build 431 the cells came under Net.mute and no water ran)
+    }
+  };
+  const lake = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 44, 0, 64, S); w.box(20, 32, 34, 40, 20, 32, W); return w; };
+  const sea = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 40, 0, 64, W); return w; };
+  for (const [name, mkw, box, by] of [['a guest\'s crater by a lake', lake, [32, 44, 26, 40, 20, 34], 'guest'], ['the owner\'s crater by the sea', sea, [24, 40, 12, 44, 8, 30], 'host']]) {
+    const host = device('host', 0).on(mkw()), guest = device('guest', 3).on(mkw()), A = by === 'guest' ? guest : host, B = A === guest ? host : guest;
+    const h0 = A.w.hash(), c = A.dig(pit(A.w, ...box)); deliver(A, B);
+    A.run(); B.run();
+    const n = A.w.count(W, box[0], box[1], box[2], box[3], box[4], box[5]);
+    assert(n > 500, name + ': the pit fills on the device that made it: ' + n);
+    assert.equal(B.w.count(W, box[0], box[1], box[2], box[3], box[4], box[5]), n, name + ': the same water in the pit on the other device');
+    assert.equal(B.w.hash(), A.w.hash(), name + ': the same world on both devices');
+    assert.equal(host.Net.sent.length + guest.Net.sent.length, 0, name + ': no water went over the net');
+    const h1 = A.w.hash(); A.H.undo(A.w); deliver(A, B);
+    assert.equal(A.w.hash(), h0, name + ': undo gives the world back'); assert.equal(B.w.hash(), h0, name + ': the undo on the other device too');
+    A.H.redo(A.w); deliver(A, B);
+    assert.equal(A.w.hash(), h1, name + ': redo'); assert.equal(B.w.hash(), h1, name + ': the redo on the other device too');
+    assert(c.nk > 0, name + ': the command has its number for the net');
+    console.log('together: ok', name, { cells: n });
+  }
+}
+{ // 13. a cell opened beside a basin that is filling (rubble taken away, a second blow of the pickaxe) runs in too: its neighbour
+  // is still air when it opens, the water reaches it later (before: it stayed an air bubble under the sea, tools/floodnet.test.mjs)
+  const w = new Land(0, 64, 0, 64); fresh(w); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 40, 0, 64, W);
+  dig(w, pit(w, 24, 40, 12, 44, 8, 30)); let k = 0; while (Flood.busy() && !(Flood.ps[0].st === 3 && Flood.ps[0].rl < 14) && k++ < 600) Flood.update(1 / 60);
+  assert.equal(Flood.ps[0] && Flood.ps[0].st, 3, 'pouring'); assert.equal(w.get(40, 13, 20), S);
+  dig(w, [[40, 13, 20, S], [41, 13, 20, S]]); run([1 / 60]);   // a pocket in the wall of the pit, low down, while the water is still below it
+  assert.equal(w.get(40, 13, 20), W, 'the cell opened beside the rising water is wet'); assert.equal(w.get(41, 13, 20), W, 'and the one behind it');
+  assert.equal(truth(w, 40, 0, 64, 0, 64), 0, 'no air bubble under the sea');
+  console.log('late openings: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);
