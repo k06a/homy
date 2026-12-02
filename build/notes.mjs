@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  482: {
+  486: {
     ru: ['🚕 Такси теперь обычная машина: та же физика и тот же водитель, что у всех. Оно объезжает, тормозит перед людьми и машинами, может помяться в аварии и ездит по маршруту целиком, без прыжков. Отличие одно: за руль такси сесть нельзя, только на заднее или переднее пассажирское место',
       '🌊 Ни один водитель больше не въезжает в воду и не съезжает с обрыва: автобус, такси, машины жителей смотрят на свой тормозной путь, и если там вода или край, тормозят. Простоял так полторы секунды: выбирается манёвром вперёд-назад к дороге дальше',
       '🔄 Водители точнее манёврируют: при развороте учитывают, как кузов заносит вбок вокруг задней оси, и больше не царапают стены и соседние машины. Из глухого переулка, где не развернуться, выезжают сначала задом, как живой водитель, и только потом разворачиваются; автобус больше не думает над этим полминуты. Такси, застрявшее поперёк в кустах, выбирается тем же манёвром',
@@ -13,7 +13,6 @@ export const NOTES = {
       '🌉 Такси больше не встаёт под мостом с крышей сквозь дорогу: машина, ехавшая по мосту там, где мир ещё не достроен, брала высоту воды и проваливалась под настил. Теперь высоту даёт сам настил своей дороги, а на воде и под водой машина не стоит никогда. Новый тест taxi.deck проверяет мосты вокруг дома',
       '✋ Игра вдвоём: машина, которую махнув остановил друг, теперь встаёт и у хозяина мира, даже если устройство друга подтормаживает. Старая скорость из сети больше не разгоняет её снова. Новый тест hail.test',
       '🪜 Машины едут по дороге из ступенек в один блок (настилы старых мостов, неровная земля): такси, автобус, фургон и легковушки больше не принимают такую лестницу за стену и не ищут объезд. Водитель мерил высоту дороги впереди от середины машины, а не от земли под бампером, и проверял место впереди с кузовом, наклонённым как сейчас, а длинную машину ставил при этом позади неё самой. Новые проверки на полигоне водителей: лестница 1 к 5 и одиночная ступень для пяти типов машин',
-      '🚪 Открывается та дверь, через которую садишься или выходишь: с твоей стороны машины. Такси сажает на заднее сиденье с той стороны, где ты стоишь, а не через всю машину. Новый тест cardoor проверяет все места всех машин с обеих сторон',
       '🛠 Исправлено: помятый фургон мог сломать кадр (вмятина стирала дверь целиком), а такси на физике получало пустую высоту из-за поля, общего с креном кузова'],
     en: ['🚕 The taxi is an ordinary car now: the same physics and the same driver as everyone else. It goes round obstacles, brakes for people and cars, can get dented in a crash and drives its whole route with no jumps. One difference: you cannot take the wheel of a taxi, only a back seat or the front passenger seat',
       '🌊 No driver drives into the water or off a drop any more: buses, taxis and the residents\' cars look along their stopping distance and brake if there is water or an edge there. Held like that for a second and a half, the driver gets out with a manoeuvre, forward and back, to the road further on',
@@ -24,8 +23,37 @@ export const NOTES = {
       '🌉 A taxi no longer waits under a bridge with its roof through the road: a car crossing a bridge where the world was not built yet took the height of the water and sank under the deck. Now the deck of its own road gives the height, and no car ever stands on the water or under it. A new test, taxi.deck, checks the bridges around the home',
       '✋ Playing together: a car a friend waved down now stops at the world owner\'s too, even when the friend\'s device lags. An old speed from the network no longer gets it rolling again. A new test, hail.test',
       '🪜 Vehicles drive a road of one-block steps (the decks of old bridges, rough ground): the taxi, the bus, vans and cars no longer take such a stair for a wall and look for a way round. The driver measured the height of the road ahead from the middle of the car instead of the ground under its bumper, and checked the place ahead with the body tilted as it is now, while putting a long vehicle behind itself. New runs on the drivers\' course: a stair of 1 in 5 and a single step for five kinds of vehicle',
-      '🚪 The door that opens is the one you get in or out through, on your side of the car. A taxi puts you on the back seat on the side where you stand, not across the car. A new test, cardoor, checks every seat of every car from both sides',
       '🛠 Fixed: a dented van could break a frame (the dent wiped a whole door), and a taxi on the physics got an empty height through a field it shared with the body roll'],
+  },
+  485: {
+    ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
+      "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
+      "🔎 Одно понятие, один путь: тест нашёл 67 мест, где одно и то же (посадка в транспорт, высота земли под ногой, «помещается ли тело», падение, сидение, маршрут, строка по сети, урон) сделано отдельно для разных персонажей. Их число теперь может только уменьшаться, посадка уже общая",
+      "🏷️ Код спрашивает, что за транспорт (летает, плавает, на нём едут верхом), а не как он называется: 74 архетипа вместо списков имён",
+      "🧪 Новые тесты: movers.test (реестр и храповик), split.test (вторые пути по понятиям), board.test (дверь своего места, место в такси с твоей стороны)"],
+    en: ["🚪 A taxi opens the door you get in by: you are given the free back seat on your side, and getting in and out goes through the opening of that seat's door rather than through the body. One rule for everybody: residents at their cars, police officers and builders also get in and out by the door of their seat, and it opens",
+      "🧩 Everything that moves is in one register now: each body has one physics and one agent, and the special jobs of taxis, police and repair crews are tasks on top of the shared agent, never a way round the rules. Whatever still takes a way round is listed with the thread that owns it, and a ratchet test keeps it from growing",
+      "🔎 One concept, one way: a test found 67 places where the same thing (getting into a vehicle, the ground under a foot, whether a body fits, falling, sitting, a route, a network row, damage) is done separately for different characters. Their number can only go down now; getting in is already shared",
+      "🏷️ The code asks what a vehicle is (flies, floats, ridden) instead of what it is called: 74 archetypes instead of lists of names",
+      "🧪 New tests: movers.test (the register and the ratchet), split.test (second ways by concept), board.test (the door of your seat, the taxi seat on your side)"],
+  },
+  484: {
+    ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",
+      "⏱️ На iPhone с медленным в 4 раза процессором (эмуляция) земля вокруг после прыжка на 60 км готова за 11 с вместо 40, а вся земля за 53 с (раньше не успевала), памяти занято не больше",
+      "🧠 Поток живёт в классе памяти своей страницы: на телефоне он держит меньше планов городов, а картинка та же байт в байт. Если страница падала от нехватки памяти, потоков становится меньше",
+      "🏘️ Исправлено: города с жилыми посёлками (сборка 481) не строились, план такого города падал с ошибкой, и земля над ним не появлялась. Новый тест находит любое необъявленное имя во всём коде игры"],
+    en: ["📱 Phones got a helper: the world is now built by a thread of its own on a phone too. A thread used to be counted as 400 MB of memory, so a phone got none; measured, it takes 30–45 MB",
+      "⏱️ On an iPhone with a 4× slower processor (emulated) the land around after a 60 km jump is ready in 11 s instead of 40, and the whole land in 53 s (it did not finish before), with no more memory taken",
+      "🧠 The thread lives in its page's memory class: on a phone it keeps fewer town plans, and the picture is the same byte for byte. A page that ran out of memory gets fewer threads",
+      "🏘️ Fixed: towns with estates (build 481) were not built, the plan of such a town threw an error and the land over it never came. A new test finds any undeclared name in the whole code of the game"],
+  },
+  483: {
+    ru: ["🚤 Катер снова спускается с прицепа: кнопка 🚤 в машине пропала, когда лодки стали проверять воду под каждой клеткой корпуса. Теперь место за кормой спрашивают у самого катера, а не у коробки его длины"],
+    en: ["🚤 The motorboat launches from its trailer again: the 🚤 button in the car had gone when hulls began to check the water under every cell of the body. The place astern is now asked of the boat itself, not of a box of its length"],
+  },
+  482: {
+    ru: ["🧨 Взрыв мощности 14 на телефоне берёт разом около 145 МБ памяти вместо 235 и оставляет после себя около 55 МБ вместо 100: списки клеток теперь в плотных массивах, запись для отмены занимает 10 байт на клетку вместо 16, а шаг отмены больше не держит в памяти все клетки шара. Воронка та же, одна отмена по-прежнему возвращает всё"],
+    en: ["🧨 A power-14 blast on a phone takes about 145 MB at once instead of 235 and keeps about 55 MB instead of 100: the cell lists are packed arrays now, the undo record takes 10 bytes a cell instead of 16, and the undo step no longer holds every cell of the ball in memory. The crater is the same, and one undo still brings everything back"],
   },
   481: {
     ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",

@@ -1,7 +1,6 @@
 # Performance pipeline
 
-Anton (2026-12-02): "Добавь в пайплайн регулярное профилирование и поиск узких мест и исправления истинных причин и архитектурные
-изменения для максимальной производительности - даже беспрецедентной".
+Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, fixing root causes and changing the architecture for the highest performance.
 
 ## The pieces
 

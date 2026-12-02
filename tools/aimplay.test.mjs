@@ -1,5 +1,5 @@
 // The stick at the wheel as a direction (Drive.input, src/game/73_aim.js) in the real game, headless: node tools/aimplay.test.mjs
-// Anton (2026-12-02): "куда тянем - туда и едем", the keys stay the pedals and the wheel. On a flat test plate high above the house a car
+// Anton (2026-12-02): the car goes where you pull, the keys stay the pedals and the wheel. On a flat test plate high above the house a car
 // (the player at the wheel, first person) is driven with Walk.joy, the way a finger, a gamepad or a VR stick drives it:
 //   1. pulled right in the 3D view: the car turns right (its yaw falls by 90°) and goes there; the frame of the stick stays put in the
 //      world while it is held (the camera turns with the car, the heading wanted does not);

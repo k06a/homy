@@ -407,8 +407,8 @@ const Pilot = {
   // The top of the column near there with air over it; none (a wall right at the bumper, or no blocks made there): the middle's
   foot(c, x, z, sg) {
     const w = Walk.w, y = Math.round(c.y - Math.tan(c.tilt || 0) * (c.len || 8) / 2 * sg), X = Math.floor(x), Z = Math.floor(z);
-    if (w) for (let Y = y + DRIVE_STEP; Y >= y - DRIVE_STEP - 2; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y;
-    return Math.round(c.y);
+    const t = w ? Town.colTop(X, Z, y, DRIVE_STEP, DRIVE_STEP + 2, w) : null;
+    return t != null ? t : Math.round(c.y);
   },
   clear(c, W, s, rev) {
     const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
@@ -426,7 +426,7 @@ const Pilot = {
       }
       y0 += up;
       // and down a step (a flight of steps, a kerb, the end of a deck): the look goes on from the ground it drops to under the middle
-      if (!up) { const X = Math.floor(q[0]), Z = Math.floor(q[1]); if (!w.solid(X, y0 - 1, Z)) for (let Y = y0 - 1; Y > y0 - 8; Y--) if (w.solid(X, Y - 1, Z)) { y0 = Y; break; } }
+      if (!up) { const X = Math.floor(q[0]), Z = Math.floor(q[1]); if (!w.solid(X, y0 - 1, Z)) { const t = Town.colTop(X, Z, y0, -1, 7, w); if (t != null) y0 = t; } }
     }
     const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0], q[1], q[2]);   // (the body moved on by the look: s is its middle. It was put back by half its length too, behind where it stands for a car longer than the look: a bus at the start of a way waited for the ground behind it)
   },

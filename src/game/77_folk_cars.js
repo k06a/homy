@@ -15,6 +15,7 @@
 // A car that meets the player, somebody on foot or a car ahead waits: the clock of its driver falls behind by a few seconds (ag.lag) and
 // catches up afterwards, so the plan stays a pure function of the time and the delay never has to be stored or sent.
 const FOLK_CARS = ['car', 'car', 'car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_xl', 'car_tri'];
+const FOLK_BRD = 1.5;   // seconds to get in or out of the car: the still seconds at each end of a drive (Urban.at2 holds the car 1.5 s)
 const LOT_YAW = [0, -Math.PI / 2, Math.PI, Math.PI / 2];   // a car in a stall stands nose in
 Object.assign(Folk, {
   cb: new Map(), h0: null,
@@ -168,13 +169,19 @@ Object.assign(Folk, {
       c.y = Boom.sink(c, c.x, c.z, y, dt); Town.place(c, dt);
     }
   },
-  // the driver sits at the wheel (the same seat arithmetic as the crews of the traffic, Town.seat)
+  // the driver sits at the wheel (the same seat arithmetic as the crews of the traffic, Town.seat). In the still seconds at both ends of the
+  // drive (Urban.at2: "the door, the belt, the key") they get in and out by the driver's door: the one way of everybody (Drive.board)
   seatIn(c, st, y, dt) {
     const u = this.cb.get(c.ag.i); c.mob = 0; c.px = c.pz = 0; c.say = st.v.tx; for (const o of [c.bag, c.bike, c.pet]) if (o) o.on = 0;
     if (!u) { c.hide = 1; c.x = st.x; c.z = st.z; return; }
     const S = u.veh.seats && u.veh.seats[0]; c.inst.legs = 1; c.inst.arms = 4; c.gait = 0;
-    const sx = S ? S[0] / 4 : 0, sz = S ? (S[1] - u.it.model.size[2] / 2) / 4 : 0, sy = S ? (u.veh.hip - c.inst.hip + (c.inst.hip < 8 ? 2 : 0)) / 4 : 0, cs = Math.cos(u.yaw), sn = Math.sin(u.yaw);
-    c.x = u.x + cs * sx + sn * sz; c.z = u.z - sn * sx + cs * sz; c.y = u.y + sy; c.yaw = u.yaw;
+    const sx = S ? S[0] / 4 : 0, sz = S ? (S[1] - u.it.model.size[2] / 2) / 4 : 0, sy = S ? (u.veh.hip - c.inst.hip + (c.inst.hip < 8 ? 2 : 0)) / 4 : 0, q = Drive.body(u, sz, sx, sy);
+    c.x = q[0]; c.y = q[1]; c.z = q[2]; c.yaw = u.yaw;
+    const e = st.bt, B = FOLK_BRD, k = !S || e == null ? 1 : e < B ? e / B : st.bd - e < B ? 1 - (st.bd - e) / B : 1;
+    if (k < 1) {
+      const [x, z] = Drive.beside(u, 0, 1.4), out = e >= B, b = Drive.board(u, 0, out ? 'out' : 'in', [x, u.y, z], q);
+      b.T = B; Drive.through(b, k * B, c); const m = b.m; c.inst.legs = (out ? 1 - m : m) > .5 ? 1 : 0; c.inst.arms = c.inst.legs ? 4 : 0;
+    }
   },
   carsOff() { for (const c of this.cb.values()) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } this.cb = new Map(); this.h0 = null; },
   // a tap on a resident's car: whose it is (the card of its driver)
