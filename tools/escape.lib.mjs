@@ -13,7 +13,7 @@
 // parked car: a scrape), hits (people passed closer than a cell), broke (blocks broken), moves, cpu (ms spent planning), why.
 export function lib() {
   const W = G.Walk, w = W.w, sp = w.meta.spawn, P = G.Pilot, D = G.Drive;
-  const OX = Math.floor(sp.x), OZ = Math.floor(sp.z), Y0 = Math.floor(sp.y) + 90, HX = 120, HZ = 200;   // the floor: ±HX × ±HZ cells around (OX, OZ) at Y0 - 1
+  const OX = Math.floor(sp.x), OZ = Math.floor(sp.z), Y0 = Math.floor(sp.y) + 90, HX = 200, HZ = 200;   // the floor: ±HX × ±HZ cells around (OX, OZ) at Y0 - 1 (wide enough for the goal of a bus: deadend_car_bus ends 130 cells out and 30 more for its half length)
   const floor = w.bid(G.MAT.concrete, '#8c9096'), wall = w.bid(G.MAT.concrete, '#d9cdb8'), post = w.bid(G.MAT.wood, '#ff7a1a'), kerb = w.bid(G.MAT.concrete, '#b8b8b0'), crate = w.bid(G.MAT.wood, '#9a6a3a');
   const E = window.ESC = { made: false, cells: [], parked: [] };
   const clr = () => { for (let x = -HX; x <= HX; x++) for (let z = -HZ; z <= HZ; z++) { const X = OX + x, Z = OZ + z; if (w.get(X, Y0 - 1, Z) !== floor) w.set(X, Y0 - 1, Z, floor); for (let Y = Y0; Y < Y0 + 9; Y++) if (w.get(X, Y, Z)) w.set(X, Y, Z, 0); } };

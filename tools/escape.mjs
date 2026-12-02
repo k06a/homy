@@ -36,6 +36,7 @@ async function page(browser) {
   await pg.evaluate(() => G.Game.play()); await pg.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
   await pg.evaluate(() => { G.Walk.update = () => {}; G.Town.update = () => {}; window.requestAnimationFrame = () => 0; return 1; });   // nothing else moves or draws: only the runs step the world
   await pg.evaluate(lib);
+  if (process.env.NOEDGE) await pg.evaluate(() => { G.Pilot.edge = () => false; });   // NOEDGE=1: the drivers without the sense of the edge and the water (a look at what it costs)
   return pg;
 }
 const row = r => `${r.name.padEnd(22)} ${r.algo.padEnd(8)} ${r.out ? 'OUT ' : 'stuck'} t ${String(r.t).padStart(5)} s  touch ${String(r.touch).padStart(2)}  hits ${r.hits}  broke ${String(r.broke).padStart(3)}  plans ${r.plans} moves ${String(r.moves).padStart(2)}  cpu ${String(r.cpu).padStart(5)} ms  ${r.how}${r.off != null ? '  off road ' + r.off + ' s' : ''}${r.why ? '  ' + r.why : ''}  (${r.wall} ms)`;

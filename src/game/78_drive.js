@@ -324,6 +324,7 @@ const Drive = {
       for (const [a, b] of [[hl, -hw], [hl, hw], [-hl, -hw], [-hl, hw], [hl, 0], [-hl, 0]]) {
         const px = ux + us * a + uc * b, pz = uz + uc * a - us * b; if (!Town.loaded(px, pz)) continue;
         const gy = uy - sl * a, X = Math.floor(px), Z = Math.floor(pz); let g = null;
+        if (w.solid(X, Math.floor(gy) + 2, Z)) continue;   // a wall there (or a bank higher than a kerb): the physics' business, not a drop
         for (let Y = Math.floor(gy) + 3; Y > gy - 5; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { g = Y; break; }
         if (g == null) return true;
         const id = w.get(X, g, Z); if (id && w.transp[id] === 2) return true;

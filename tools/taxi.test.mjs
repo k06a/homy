@@ -86,15 +86,16 @@ const pts = await page.evaluate(N => { const p = G.Walk.p, out = []; let s = 424
 // 🚕 in the picker says how long: a time for the wait and the ride, and the game clock on arrival
 { const e = await page.evaluate(() => new Promise(res => { const p = G.Walk.p; G.Taxi.eta(p.x + 1500, p.z, (s, h) => res({ s, h })); setTimeout(() => res(null), 20000); (function k() { G.Navi.work(G.Walk.w); setTimeout(k, 10); })(); }));
   fail('time in the picker', [!e && 'no answer', e && !(e.s > 20 && e.s < 600) && 'seconds ' + (e && e.s), e && !(e.h >= 0 && e.h < 24) && 'hour ' + (e && e.h)].filter(Boolean), e ? `${e.s.toFixed(0)} s, arrives at ${e.h.toFixed(2)} h` : ''); }
-for (const [x, z] of pts) await trip(`mark ${x},${z}`, x, z);
+if (process.env.MARK) { await trip('mark ' + process.env.MARK, ...process.env.MARK.split(',').map(Number)); await browser.close(); process.exit(bad ? 1 : 0); }   // MARK=x,z: that trip alone
+if (!process.env.OUT) for (const [x, z] of pts) await trip(`mark ${x},${z}`, x, z);   // OUT=1: only the steps from "get out on the way" on
 if (process.env.ONE) { await browser.close(); process.exit(bad ? 1 : 0); }
 // a mark in the middle of the town: let out at the kerb nearest to it
-{ const q = await page.evaluate(() => { const N = G.Town.net(); return N ? [Math.round(N.kx), Math.round(N.cz)] : null; }); if (q) await trip('town square', ...q); }
+if (!process.env.OUT) { const q = await page.evaluate(() => { const N = G.Town.net(); return N ? [Math.round(N.kx), Math.round(N.cz)] : null; }); if (q) await trip('town square', ...q); }
 // get out on the way: the taxi pulls up first, then the doors open; it drives off
 { const p0 = await page.evaluate(() => { G.Taxi.drop(); return [G.Walk.p.x, G.Walk.p.z]; });
   await page.evaluate((x, z) => CALL(x, z), p0[0] + 3000, p0[1]); await page.evaluate(() => RUN(() => G.Taxi.st !== 1, 90));
   const b = await page.evaluate(() => BOARD());
-  const r = await page.evaluate(() => { RUN(() => G.Taxi.car && G.Taxi.car.v > 30, 20); const v0 = G.Taxi.car ? G.Taxi.car.v : -1, st0 = G.Taxi.st; G.Walk.act('ride'); const halt = G.Drive.halt; RUN(() => !G.Walk.ride, 20); return { v0, st0, halt, v: G.Taxi.car ? G.Taxi.car.v : 0, st: G.Taxi.st, ...STAND() }; });
+  const r = await page.evaluate(() => { window.RD = { bur: {}, h: {} }; RUN(() => G.Taxi.car && G.Taxi.car.v > 30, 20); const end = window.RD.end3, ex = window.RD.ex3; window.RD = null; if (!G.Taxi.car) console.log('ERR the ride ended: ' + JSON.stringify(end) + ' ' + ex); const v0 = G.Taxi.car ? G.Taxi.car.v : -1, st0 = G.Taxi.st; G.Walk.act('ride'); const halt = G.Drive.halt; RUN(() => !G.Walk.ride, 20); return { v0, st0, halt, v: G.Taxi.car ? G.Taxi.car.v : 0, st: G.Taxi.st, ...STAND() }; });
   fail('get out on the way', [b.st !== 3 && 'no ride', r.v0 < 0 && 'no taxi on the way (st ' + r.st0 + ')', !r.halt && 'did not pull up first', r.ride && 'still inside', r.st !== 5 && 'taxi did not leave (st ' + r.st + ')', r.hit && 'in a solid'].filter(Boolean), `at ${r.v0.toFixed(0)} cells/s`); }
 // ✕ cancels a taxi on its way
 { const r = await page.evaluate(() => { const p = G.Walk.p; CALL(p.x - 2500, p.z + 300); RUN(() => G.Taxi.car && !G.Taxi.car.hid, 20); document.querySelector('#taxb [data-act=taxi-x]') && G.Walk.act('taxi-x'); return { st: G.Taxi.st }; });

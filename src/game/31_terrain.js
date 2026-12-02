@@ -41,9 +41,12 @@ const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of t
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
 const GRADE_GW = 42;
 // since GENV.gw 56 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
-// circle of QUAY_L cells (the bus turns no tighter than Kin.rmin ≈ 41.6, tools/quay.test.mjs checks the margin) and leaves it on a bend of the same
-// radius into the lane back (Terr.rdc.L, .bx, .D). Before, the circle was 28 and the bend 14: a bus could not follow them and drove wide, at the water
-const QUAY_GW = 56, QUAY_L = 46, QUAY_W = 9;
+// circle of QUAY_L cells (the rear axle of the bus turns no tighter than Kin.rmin ≈ 41.6) and leaves it on a bend of the same radius into the lane
+// back (Terr.rdc.L, .bx, .D). The paving reaches QUAY_SW past the circle, where the front corner of the bus swings out (its reach from the rear axle
+// and half its width: √((46 + 7)² + 48²) − 46 ≈ 25), and QUAY_W inside the bend; it stops at the edge of the street by the houses, where the bus
+// still drives straight. tools/quay.test.mjs checks the radius and that no body reaches over the quay. Before, the circle was 28 and the bend 14:
+// a bus could not follow them, drove wide, and its nose hung over the water
+const QUAY_GW = 56, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
@@ -455,7 +458,7 @@ class Terr {
       while (this.idist(i0, fz) < -16 && n++ < 400) i0 -= e;
       // the turning place: a paved circle of R by the street on the far side (since QUAY_GW the top of its loop on the lane next to the houses), its loop L (the circle the bus line drives) and, since QUAY_GW,
       // the bend of the same radius from the loop into the lane back: centre D, and bx — how far from cx (towards town) it meets that lane
-      const q = this.gw >= QUAY_GW, L = q ? QUAY_L : 28, R = L + 8, cx = xm + e * (R + 2), zl = (ROAD.ln[1] - ROAD.ln[-1]) / (2 * L);
+      const q = this.gw >= QUAY_GW, L = q ? QUAY_L : 28, R = L + (q ? QUAY_SW + 2 : 8), cx = xm + e * (R + 2), zl = (ROAD.ln[1] - ROAD.ln[-1]) / (2 * L);
       const bx = q ? 2 * L * Math.sqrt(1 - zl * zl) : 42; let slot = Math.floor((xm + e * 82) / SLOT) + (e > 0 ? 1 : -1);
       this.fer = { e, xi, xm, z: fz - .5, i0, cx, slot };
       rdk = rdk === 'track' ? 'track' : 'through';
@@ -507,7 +510,7 @@ class Terr {
       else s = Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
     }
     const c = this.rdc;
-    if (c) {
+    if (c && (!c.D || z <= ROAD.z1)) {   // (a big turning place of QUAY_GW stops at the edge of the street by the houses)
       const d = c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z);
       if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
       else if (d <= c.R + 7 && !s) s = 2;
@@ -525,11 +528,12 @@ class Terr {
     return s;
   }
   // the bend out of the loop of a ferry turning place (Terr.rdc.D, QUAY_GW) as a distance comparable with the one to the middle of the circle: R at
-  // the paved edge, R − QUAY_W − … inside. The bend is paved QUAY_W either side of its arc (the quarter of a circle L round D, on the side of town above D)
+  // the paved edge, less inside. The bend is the quarter of a circle L round D, on the side of the water above D; it is paved from QUAY_W inside
+  // its arc out to R round D (the swing of the front of a bus on its outer side)
   rdcBend(x, z) {
     const c = this.rdc, D = c.D, dx = (x - D[0]) * c.side, dz = z - D[1];
     if (dx < 0 || dz < 0) return 1e9;
-    return c.R - QUAY_W + Math.abs(Math.hypot(dx, dz) - c.L);
+    const r = Math.hypot(dx, dz); return c.R + Math.max(c.L - QUAY_W - r, r - c.R);
   }
   built(i) {
     if (i === 0) return false;
