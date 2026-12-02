@@ -156,11 +156,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
   points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
   the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
-- **A joint costs no draw call.** A part that hangs from the part before it at a joint (a shin from its thigh, `anim.hy`) is drawn in
-  that part's call: `decodeItem` marks its vertices as bone 2 (8 on the side byte) and the vertex shader moves them by `uModel2`
-  (`partSet`, `src/game/62_items.js`). Knees came with +7–16% draws in the perf scenarios (two parts per leg); with the joined call a
-  person draws as many calls as before. Any new jointed part (an elbow, a tail) joins the same way instead of adding a draw. Test:
-  `tools/legs.test.mjs` (every shin of every item is joined to its thigh, all its vertices and none of the thigh's on the second matrix).
+- **A joint costs no draw call.** The parts of a model are drawn in groups: a run of parts whose quads follow each other (none but the last
+  with glass), up to 8, is one call; the vertices of the k-th part carry bone k (8·k on the side byte) and the vertex shader moves them by
+  `uBone[k − 1]` (bone 0: `uModel`; `partGroups`, `drawGroup`, `src/game/62_items.js`). A hidden part of a group gets a zero matrix; a part
+  with a light of its own (seg, blink, frames) stays alone. Knees came with +7–16% draws in the perf scenarios (two parts per leg); with
+  groups a person, knees and all, is one call, a bicycle with its wheels and cranks another (241 models: 1030 parts in 421 calls). Any new
+  jointed part (an elbow, a tail, a wheel) costs no call. Test: `tools/legs.test.mjs` (every vertex of a group on its part's bone, a group
+  is one range, every person is one call).
 
 ### HUD
 
