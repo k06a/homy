@@ -113,7 +113,7 @@ const Net = {
   gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0, rl: null, viaRl: false, why: '', rlT: 0,
   roster: new Map(),    // everybody who has ever been let into this world: uid → { u, n, me, t, ro, id (the pid while here) }; kept with the world by its owner
   logs: new Map(), logW: null,   // the owner's record of what every guest changed: uid → { list, at, cells } (see log)
-  nonce: new Map(), ro: false, cr: 0, track: -1, sel: '', host: null,
+  nonce: new Map(), ro: false, cr: 0, det: 0, tl: Object.create(null), track: -1, sel: '', host: null,
   back: new Map(), auto: new Map(), vq: new Set(),   // back: the keys that were in the world when the owner's page was reloaded (uid → until when they return without a question)
   brokers() { return store.get('netb', null) || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io/mqtt']; },
   ice() { const i = store.get('netice', null); return i || [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }]; },
@@ -289,7 +289,7 @@ const Net = {
       P.r = ch; ch.onopen = () => { P.open = true; if (this.role === 'guest') { if (!this.inWorld) this.setSt('load'); this.hello(P); } };
       ch.onmessage = e => this.frame(P, new Uint8Array(e.data)); ch.onclose = () => this.drop(P);
       if (ch.readyState === 'open') ch.onopen();
-    } else { P.u = ch; ch.onmessage = e => { P.bi += e.data.byteLength; try { this.poseIn(P, new Float32Array(e.data)); } catch (er) {} }; }
+    } else { P.u = ch; ch.onmessage = e => { P.bi += e.data.byteLength; this.tally('pose', 'i', e.data.byteLength); try { this.poseIn(P, new Float32Array(e.data)); } catch (er) {} }; }
   },
   // the first words of a guest: who it is, with the owner's one-time number signed by the key of this device
   async hello(P) {
@@ -413,7 +413,7 @@ const Net = {
   // a message: 4 bytes of JSON length, the JSON, then raw bytes; cut into frames of 16 KB (the first byte says whether more follow)
   tx(P, o, bin) {
     const j = new TextEncoder().encode(JSON.stringify(o)), b = bin ? new Uint8Array(bin.buffer || bin, bin.byteOffset || 0, bin.byteLength) : null, m = new Uint8Array(4 + j.length + (b ? b.length : 0));
-    new DataView(m.buffer).setUint32(0, j.length); m.set(j, 4); if (b) m.set(b, 4 + j.length);
+    new DataView(m.buffer).setUint32(0, j.length); m.set(j, 4); if (b) m.set(b, 4 + j.length); this.tally(o.t, 'o', m.length);
     for (let at = 0; at === 0 || at < m.length; at += 16000) { const part = m.subarray(at, at + 16000), f = new Uint8Array(part.length + 1); f[0] = at + 16000 < m.length ? 1 : 0; f.set(part, 1); P.out.push(f); }
     this.pump(P);
   },
@@ -427,6 +427,7 @@ const Net = {
     P.bi += f.length; P.fr.push(f.subarray(1)); if (f[0]) return;
     let n = 0; for (const x of P.fr) n += x.length; const m = new Uint8Array(n); n = 0; for (const x of P.fr) { m.set(x, n); n += x.length; } P.fr = [];
     let o, bin; try { const jl = new DataView(m.buffer).getUint32(0); o = JSON.parse(new TextDecoder().decode(m.subarray(4, 4 + jl))); bin = m.slice(4 + jl); } catch (e) { return; }
+    this.tally(o.t, 'i', m.length);
     // the echo that measures the delay answers at once, ahead of everything that waits in the chain
     if (o.t === 'Lq') return this.tx(P, Lock.ans(o)); if (o.t === 'Lr') return Lock.sync(o);   // the world tick (71_lock.js), as quick as the echo
     if (o.t === 'pg') return this.tx(P, { t: 'po', c: o.c }); if (o.t === 'po') { if (typeof o.c === 'number') this.statMs(P, now() - o.c); return; }
@@ -492,7 +493,7 @@ const Net = {
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
-    else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, P.pid);   // agents of the world tick: events, hashes (71_lock.js)
+    else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, P.pid, bin);   // agents of the world tick: events, hashes (71_lock.js)
   },
   kick(pid) { for (const P of this.peers.values()) if (P.pid === pid) { this.ok.delete(P.k); this.no.add(P.k); this.back.delete(P.uid); this.tx(P, { t: 'x', why: 'kick' }); setTimeout(() => this.drop(P), 300); } },
   // ---- a guest's side ----
@@ -522,7 +523,7 @@ const Net = {
     else if (o.t === 'ar') Art.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
-    else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0);
+    else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0, bin);
     else if (o.t === 'x') {
       if (o.why === 'kick') { this.stop(); toast(tr('🚪 Хозяин мира закрыл для вас вход', '🚪 The owner of the world closed the door for you'), 5000); if (Game.state === 'walk') Walk.exit(); }
       else if (o.why === 'upd') { this.drop(P, true); this.hostB = o.b | 0; this.setSt('ver'); toast(tr('🔄 Хозяин мира обновил игру: обновляемся и возвращаемся…', '🔄 The owner of the world updated the game: updating and coming back…'), 6000); this.autoUpd(); }
@@ -582,15 +583,18 @@ const Net = {
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
   blk(x, y, z, id) { this.bq.push(x, y, z, id); },
+  // what travels, by kind of message: bytes and messages out (o) and in (i) since the start of the page (the audit of tools/netfix.test.mjs)
+  tally(t, d, n) { const e = this.tl[t] || (this.tl[t] = { o: 0, i: 0, no: 0, ni: 0 }); e[d] += n; e['n' + d]++; },
   flush() {
-    const q = this.bq; if (!q.length) return; this.bq = []; const [pal, buf] = this.cells(q), c = this.cr; this.cr = 0;
+    const q = this.bq; if (!q.length) return; this.bq = []; const [pal, buf] = this.cells(q, Fix.deb), c = this.cr; this.cr = 0;
     if (this.role === 'host') this.cast({ t: 'b', f: 0, s: 0, p: pal }, buf);
     else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, c ? { t: 'b', s: ++this.sent, p: pal, c: 1 } : { t: 'b', s: ++this.sent, p: pal }, buf); }
   },
-  // [x, y, z, id, ...] → the palette entries and the bytes of a 'b' message
-  cells(q) {
-    const w = Walk.w, n = q.length >> 2, buf = new ArrayBuffer(n * 14), pos = new Int32Array(buf, 0, n * 3), ix = new Uint16Array(buf, n * 12, n), pal = [], at = new Map();
-    for (let i = 0; i < n; i++) { pos[i * 3] = q[i * 4]; pos[i * 3 + 1] = q[i * 4 + 1]; pos[i * 3 + 2] = q[i * 4 + 2]; const id = q[i * 4 + 3]; let k = 0; if (id) { k = at.get(id); if (!k) { pal.push(w.pal[id]); k = pal.length; at.set(id, k); } } ix[i] = k; }
+  // [x, y, z, id, ...] → the palette entries and the bytes of a 'b' message. The top bit of a cell's palette index: debris (a block a crash
+  // put down, Fix.deb): every device then knows the same debris, and the builders' work is worked out on each of them (79_fix.js)
+  cells(q, dq) {
+    const w = Walk.w, n = q.length >> 2, buf = new ArrayBuffer(n * 14), pos = new Int32Array(buf, 0, n * 3), ix = new Uint16Array(buf, n * 12, n), pal = [], at = new Map(), D = dq && dq.size ? dq : null;
+    for (let i = 0; i < n; i++) { pos[i * 3] = q[i * 4]; pos[i * 3 + 1] = q[i * 4 + 1]; pos[i * 3 + 2] = q[i * 4 + 2]; const id = q[i * 4 + 3]; let k = 0; if (id) { k = at.get(id); if (!k) { pal.push(w.pal[id]); k = pal.length; at.set(id, k); } if (D && D.has(Crash.ck(q[i * 4], q[i * 4 + 1], q[i * 4 + 2]))) k |= 0x8000; } ix[i] = k; }
     return [pal, buf];
   },
   // the cells of a refused edit as they really are, back to the one who sent it
@@ -606,7 +610,8 @@ const Net = {
     this.mute++;
     try {
       for (let i = 0; i < n; i++) {
-        const k = ix[i], x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], id = k ? ids[k - 1] || 0 : 0; if (near && Math.hypot(x - near[1], z - near[3]) > 480) continue;
+        const k = ix[i] & 0x7fff, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], id = k ? ids[k - 1] || 0 : 0; if (near && Math.hypot(x - near[1], z - near[3]) > 480) continue;
+        if (ix[i] & 0x8000 && id) Fix.debIn(x, y, z);   // debris of a crash elsewhere: the builders here will know it as debris
         if (rec) { const old = w.get(x, y, z); if (old === id) continue; rec(x, y, z, old, id); }
         w.set(x, y, z, id);
       }
@@ -790,10 +795,10 @@ const Net = {
       if (lk !== this.lk) { if (this.lk) { const me = JSON.parse(lk); if (this.role === 'host') this.cast({ t: 'lk', id: 0, me }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'lk', me }); } } this.lk = lk; }   // the character was edited
       const rd = Radio.mine(); if (rd !== (this.rdS == null ? -1 : this.rdS)) { this.rdS = rd; if (this.role === 'host') this.cast({ t: 'rd', id: 0, s: rd }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'rd', s: rd }); } }   // the radio: only a change travels
       if (rk !== (this.rk || 'null')) { this.rk = rk; const u = JSON.parse(rk); if (this.role === 'host') this.cast({ t: 'v', id: 0, u }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'v', u }); } }
-      if (this.role === 'guest') { const P = this.peers.get('host'); if (P && P.u && P.u.readyState === 'open') try { P.u.send(mine); P.bo += mine.byteLength; } catch (e) {} }
+      if (this.role === 'guest') { const P = this.peers.get('host'); if (P && P.u && P.u.readyState === 'open') try { P.u.send(mine); P.bo += mine.byteLength; this.tally('pose', 'o', mine.byteLength); } catch (e) {} }
       else for (const P of this.peers.values()) if (P.ready && P.u && P.u.readyState === 'open') {
         const all = [mine]; let n = mine.length; for (const pl of this.players.values()) if (pl.id !== P.pid && pl.to) { const b = pl.to.slice(); b[0] = pl.id; all.push(b); n += b.length; }
-        const out = new Float32Array(n); n = 0; for (const b of all) { out.set(b, n); n += b.length; } try { P.u.send(out); P.bo += out.byteLength; } catch (e) {}
+        const out = new Float32Array(n); n = 0; for (const b of all) { out.set(b, n); n += b.length; } try { P.u.send(out); P.bo += out.byteLength; this.tally('pose', 'o', out.byteLength); } catch (e) {}
       }
     }
     if (this.role === 'host' && t - this.clockT > 2000) { this.clockT = t; this.cast({ t: 'c', c: this.clockNow() }); if (t - (this.hereT || 0) > 20000) this.hereNote(); }
@@ -1097,7 +1102,7 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 320)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; const a = [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; if (c.dnS) a.push(Dent.row(c)); return a; },   // (13th: its dents, once it has had any: 78_dent.js)
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.mode === 'fix' || c.fix || c.seed == null; },   // (a works truck is the body of a Lock agent: every device draws its own, 79_fix.js)
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;

@@ -338,7 +338,11 @@ const Crash = {
     return C;
   },
   cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; if (typeof Boom !== 'undefined') Boom.q = Boom.q.filter(p => p.cmd !== cmd); this.dirty = true; },
-  land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); } } },
+  land(p) {
+    if (!p.cmd || !p.cmd.on) return; const w = Walk.w; if (w.get(p.x1, p.y1, p.z1)) return;
+    if (p.cmd.det) { Net.det++; try { w.set(p.x1, p.y1, p.z1, p.id); } finally { Net.det--; } }   // a block every device puts by itself (the builders, 79_fix.js): it does not travel
+    else { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); }
+  },
   // everything still in the air lands at once (before the world is written)
   settle() { this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (!this.list.some(p => p.cmd)) { this.rc.clear(); return; } this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
   update(dt) {
