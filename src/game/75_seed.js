@@ -159,7 +159,11 @@
 //   field only where a tractor can work it, no steeper than 3 in 10 and nowhere under water (31_terrain.js tillable); no rocks, trees or
 //   crowns of trees, animal homes or bushes on a field (onField); the way of a machine stays inside its plot, U-turn and all (FARM_G1):
 //   shorter strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
-const GENV = { gh: 9, gl: 8, gw: 70 };
+// gw 71: estates in the residential quarters of towns and cities (37_estate.js EST_GW): townhouse communities (a drive in front, garages
+//   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
+//   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
+//   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
+const GENV = { gh: 9, gl: 8, gw: 71 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

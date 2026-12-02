@@ -508,6 +508,18 @@ Design and migration: `docs/WORLDGEN.md`.
   (Boeing 2019), the share of bent streets, T / X junctions and dead ends, roundness of the levelled ground, and no two towns alike in
   those measures. Tests: `tools/weave.test.mjs` (the generator before `WEAVE_GW` fails it: discs, straight lines, 44 of 46 twins; the
   traditions keep their character; determinism; streets on land and in one network; the cost of a record), `tools/cone.test.mjs`.
+- **Plots come from the plans people really build, at their real sizes.** Anton (2026-12-02) asked how townhouse communities and
+  dacha partnerships with fenced plots are really built, and for a wide variety of such settlements.
+  Most housing outside old cores is not a street of single houses but an estate laid out at once by a developer or a cooperative:
+  a gate from a street, lanes inside, plots of one size in rows, the same few house types, the shared things at the gate. Every kind
+  (townhouses with a front drive, rear-loaded townhouses, terraces with parking courts, a suburb of detached houses, a cottage village,
+  a dacha partnership, allotments, a kampong) is one comb plan (`Estate.lay`) with the numbers of its brochures and norms in metres
+  (`EST_TY`, sources in `docs/ESTATES.md`), turned into cells by the world's scale (land ×5, buildings ×6). A generator never shrinks a
+  norm to fit: where the land of a town is too small for an estate, the estate is a settlement of its own (a village of plan type
+  `est`, `Estate.whole`), as most of them are in the real world; inside a town only an estate that fits beside a street is laid out
+  (`Estate.parcels`), and the side lanes that crossed its land end at its fence, never a main street, and the network stays one piece.
+  Every house is one family's, every door is reachable from the gate through gaps in the fences, a dead-end lane is at most 150 m, a
+  fence piece at most 30 cells. Test: `tools/estate.test.mjs` (the generator before `EST_GW` fails it: no estate anywhere).
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.

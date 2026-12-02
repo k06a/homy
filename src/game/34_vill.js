@@ -75,13 +75,22 @@ const Vill = {
     const NA = 32, RC = [], WD = [];
     for (let k = 0; k < NA; k++) { const a = k / NA * TAU, ca = Math.cos(a), sa = Math.sin(a); let d = 12, w = 0; for (; d < R - 20; d += 12) { const f = fit(X + ca * d, Z + sa * d); if (f > 40 && !w) w = d; if (f > VIL_TOL + 2) break; } RC.push(d); if (!w) for (let e = d; e < R - 10; e += 12) if (wet(X + ca * e, Z + sa * e)) { w = e; break; } WD.push(w); }
     let wk = -1; for (let k = 0; k < NA; k++) if (WD[k] && WD[k] < R * .75 && (wk < 0 || WD[k] < WD[wk])) wk = k;
+    const a0Of = () => { let bv = -1, a = 0; for (let k = 0; k < NA; k++) if (RC[k] > bv) { bv = RC[k]; a = k / NA * TAU; } return a; };   // the way the land stays level the farthest
     // the plan type
     const W = (VIL_TW[s.cu] || VIL_TW[s.style] || VIL_TW.euro).slice();
     if (wk < 0 || lk) W[1] = 0; else W[1] *= 2.5;
     if (lk) W[3] = W[5] = 0;   // the avenue of the road from home runs into the core: no green and no highway grid there
+    // gw 71: a village may be one estate (37_estate.js, Estate.whole): a dacha partnership, a cottage village, … (EST_VW: the share of them)
+    W.push(typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW && !lk ? W.reduce((a, b) => a + b, 0) * (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) : 0);
     let ty = 0; { let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
     if (this.force && VIL_TY.indexOf(this.force) >= 0 && (this.force !== 'river' || wk >= 0)) ty = VIL_TY.indexOf(this.force);
-    const TY = VIL_TY[ty];
+    if (typeof Estate !== 'undefined' && Estate.force && W[8] > 0) ty = 8;
+    let EW = null;
+    if (ty === 8) {   // the estate is laid out round the middle, its gate towards a road that comes in (else the way the land stays level)
+      const e0 = E.length ? E[0] : null; EW = Estate.whole({ s, R, X, Z, fit, TOL: VIL_TOL, a: e0 ? e0.a : a0Of(), SW: Street.set(0, T.gw | 0) });
+      if (!EW) { W[8] = 0; ty = 0; let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
+    }
+    const TY = ty === 8 ? 'est' : VIL_TY[ty];
     // the axis: through two roads that come in from opposite sides, along the bank, or the way the land stays level the farthest
     let a0 = 0, thr = null;
     if (lk) a0 = -Math.PI / 2;
@@ -145,7 +154,13 @@ const Vill = {
 
     // the plan types: streets, then the slots along them (growth: dense near the core, thinning out, gaps, farms far out)
     const G = { };   // slot parameters per street index
-    if (TY === 'strasse' || TY === 'river' || TY === 'anger' || TY === 'scatter' || TY === 'fork') {
+    if (TY === 'est') {   // one street: from the gate out to the road that comes in (or a lane out to the edge); no houses along it
+      const ax = EW.dir === 3 ? 1 : EW.dir === 1 ? -1 : 0, az = EW.dir === 0 ? 1 : EW.dir === 2 ? -1 : 0, e = E.length ? E[0] : null, a = Math.atan2(-az, -ax);
+      if (e) e.used = 1;
+      add(e ? trace(EW.sx, EW.sz, a, R * 1.6, { road: 1, to: [e.x, e.z], pull: 5, free: 40 }) : line(EW.sx, EW.sz, a, R), 1, { est: 1 });
+      sq = { x: EW.sx, z: EW.sz, r: 0 };
+    }
+    else if (TY === 'strasse' || TY === 'river' || TY === 'anger' || TY === 'scatter' || TY === 'fork') {
       let arms;
       if (TY === 'river') { const bank = a => [adf(a, a0) < 1 ? -1 : 1, 46]; arms = [a0, a0 + Math.PI].map(a => add(trace(cx, cz, a, R, { bank: bank(a), stiff: 3 }), 0)); }   // bank: the water side of the heading and how far the water is kept
       else if (TY === 'fork') { const sp = rnd.range(.35, .6); arms = mainArms(lk ? [a0 + sp, a0 - sp] : [a0 + Math.PI, a0 + sp, a0 - sp], 0); }
@@ -224,8 +239,8 @@ const Vill = {
     }
     // the roads that come in and are no arm: each winds its way in to the nearest street (then turned round: it starts where it joins)
     for (const e of E) if (!e.used) {
-      const o = { road: 1, to: [cx, cz], pull: 3, free: 12 }, p = trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
-      if (q) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
+      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
+      if (q && !EW) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
     }
 
     // ---- slots: where a house may stand, in the order the village grew (the core first) ----
@@ -249,6 +264,10 @@ const Vill = {
       const u = { x, z, lx: P[0] + nx * (y.q.w + 30), lz: P[1] + nz * (y.q.w + 30), bx: P[0] + nx * (y.q.w + 1), bz: P[1] + nz * (y.q.w + 1), ux: P[2], uz: P[3], nx, nz, o, far: y.far, tz: Math.hypot(x - cx, z - cz) < R * .33 && !y.far ? 1 : 2, fd: y.fd, fw: Math.round(y.step * .5), st: y.q.i };
       sl.push(u);
     }
+    // gw 71: estates (37_estate.js) beside the streets: the side lanes that crossed one end at its fence, the slots on it are given up
+    const est = EW ? [EW] : typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW ? Estate.parcels({ s, R, X, Z, kind: 0, fit, TOL: VIL_TOL, dC: (x, z) => Math.hypot(x - X, z - Z), st, sq: sq || { x: X, z: Z, r: 0 }, SW: Street.set(0, T.gw | 0),
+      ww: q => q.w + 2, firm: q => q.ave || q.green || q.lv === 0 || q.lv === 4, reindex: () => { OG.clear(); st.forEach((q, i) => { q.i = i; reg(q.p, i); }); } }) : [];
+    for (const e of est) for (let i = sl.length - 1; i >= 0; i--) { const u = sl[i]; if (u.x > e.x0 - 40 && u.x < e.x1 + 40 && u.z > e.z0 - 40 && u.z < e.z1 + 40) sl.splice(i, 1); }
     // fields behind the slots: a strip the width of the plot, from behind the house to fd further back (not over another slot's house)
     for (const u of sl) if (u.fd > 12) {
       const a = u.o + 30, b = a + u.fd, mx = u.x - u.nx * u.o + u.nx * (a + b) / 2, mz = u.z - u.nz * u.o + u.nz * (a + b) / 2;
@@ -268,13 +287,14 @@ const Vill = {
     for (const u of sl) { cap(DL, u.x - u.ux * 16, u.z - u.uz * 16, u.x + u.ux * 16, u.z + u.uz * 16, 62); if (u.far) cap(DL, u.bx, u.bz, u.x, u.z, 8); }
     for (const u of fl) cap(DL, u.x + u.nx * 30, u.z + u.nz * 30, u.x + u.nx * (30 + u.fd), u.z + u.nz * (30 + u.fd), u.fw + 2);
     if (sq) cap(DL, sq.x, sq.z, sq.x, sq.z, sq.r + 8);
+    const EM = est.length ? Estate.land(est, { DL, gx0, gz0, GN, G: VIL_G, capsule: cap }) : null;   // (the land of an estate is graded)
     if (gr) cap(DL, gr.x - gr.ux * gr.L / 2, gr.z - gr.uz * gr.L / 2, gr.x + gr.ux * gr.L / 2, gr.z + gr.uz * gr.L / 2, gr.W / 2 + this.wid(0) * 2 + 8);
     const D = new Float32Array(GN * GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
-      const k = j * GN + i, x = gx0 + i * VIL_G, z = gz0 + j * VIL_G, f = fit(x, z), lnd = Math.max(DL[k], (f - VIL_TOL) * 6);
+      const k = j * GN + i, x = gx0 + i * VIL_G, z = gz0 + j * VIL_G, f = fit(x, z), lnd = EM && EM[k] ? DL[k] : Math.max(DL[k], (f - VIL_TOL) * 6);
       D[k] = Math.max(Math.min(DR[k], lnd), Math.hypot(x - X, z - Z) - (R - 12));
     }
-    return { ty: TY, cx, cz, st, sl, sq, gr, a0, lk, G: { x0: gx0, z0: gz0, n: GN, D } };
+    return { ty: TY, cx, cz, st, sl, sq, gr, a0, lk, est, G: { x0: gx0, z0: gz0, n: GN, D } };
   },
   inGreen(g, x, z, m) { const a = (x - g.x) * g.ux + (z - g.z) * g.uz, b = -(x - g.x) * g.uz + (z - g.z) * g.ux, t = a / (g.L / 2 + m); return Math.abs(t) < 1 && Math.abs(b) <= (g.W / 2 + m) * Math.sqrt(1 - t * t); },
   // the point at arclength t of a polyline: [x, z, ux, uz]

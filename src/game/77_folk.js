@@ -148,7 +148,7 @@ const Folk = {
       if (!b.hm && T && T.civ || !vs.length) continue;
       let y0 = 1e9; for (const v of b.vols) if (ok(v)) y0 = Math.min(y0, v.y0); if (y0 === 1e9) y0 = Math.min(...vs.map(v => v.y0));
       let n = 0, top = 0, A0 = 0; for (const v of vs) { const f = Math.max(1, Math.round(v.h / v.fh)) - (sh && v.y0 === y0 ? 1 : 0); top = Math.max(top, Math.round((v.y0 + v.h - y0) / v.fh)); if (v.y0 === y0) A0 = Math.max(A0, (v.x1 - v.x0 + 1) * (v.z1 - v.z0 + 1)); for (let k = 0; k < f; k++) n += Math.max(1, Math.round((v.x1 - v.x0 + 1) * (v.z1 - v.z0 + 1) / FLAT_A)); }
-      if (!sh && !above.length && top <= 3 && A0 <= 1100) n = 1;   // one family's house
+      if (!sh && !above.length && (top <= 3 && A0 <= 1100 || b.hm && b.hm.one)) n = 1;   // one family's house (an estate's townhouse or house is one family's whatever its size: 37_estate.js)
       if (n > 0) out.push({ x: b.hm ? b.hm.x : sh.x + .5, z: b.hm ? b.hm.z : sh.z + .5, b, n, hm: b.hm || null });
     }
     return P.dws = out;

@@ -321,6 +321,8 @@ const Weave = {
     { const par = st.map((_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
       for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const j = near(q.p[k], q.p[k + 1], 14, q.i); if (j) par[f(q.i)] = f(j[2]); }
       const root = f(AR.length ? AR[0].i : 0), keep = st.filter(q => f(q.i) === root); if (keep.length < st.length) { st.length = 0; keep.forEach((q, i) => { q.i = i; st.push(q); }); OG.clear(); for (const q of st) reg(q); } }
+    // gw 71: estates (37_estate.js) take a rectangle beside a street each; the side lanes that crossed it now end at its fence
+    const est = typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW ? Estate.parcels({ s, R, X, Z, kind, fit, TOL, dC, st, sq, SW, reindex: () => { st.forEach((q, i) => { q.i = i; }); OG.clear(); for (const q of st) reg(q); } }) : [];
     // ---- the distance field: streets (never clipped by the land), the blocks along them clipped by the land (as in 34_vill.js) ----
     const GN = Math.ceil(2 * (R + ST_SK) / WV_G) + 2, gx0 = X - R - ST_SK - WV_G, gz0 = Z - R - ST_SK - WV_G, DR = new Float32Array(GN * GN).fill(1e9), DL = new Float32Array(GN * GN).fill(1e9), M = VIL_SK + WV_G;
     const capsule = (D, ax, az, bx, bz, r) => {
@@ -334,14 +336,15 @@ const Weave = {
       for (let k = 0; k < n - 2; k += 8) { const e = Math.min(n - 2, k + 8); capsule(DL, p[k], p[k + 1], p[e], p[e + 1], q.w + (q.lv === 2 ? 84 : 100) * (kind === 2 ? 1 : .85)); }
     }
     capsule(DL, sq.x, sq.z, sq.x, sq.z, sq.r + 30);
+    const EM = est.length ? Estate.land(est, { DL, gx0, gz0, GN, G: WV_G, capsule }) : null;   // gw 71: the land of the estates is levelled with the blocks (graded)
     const D = new Float32Array(GN * GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
-      const k = j * GN + i, x = gx0 + i * WV_G, z = gz0 + j * WV_G, f = fit(x, z), lnd = Math.max(DL[k], (f - TOL) * 6);
+      const k = j * GN + i, x = gx0 + i * WV_G, z = gz0 + j * WV_G, f = fit(x, z), lnd = EM && EM[k] ? DL[k] : Math.max(DL[k], (f - TOL) * 6);
       D[k] = Math.max(Math.min(DR[k], lnd), dC(x, z) - (R - 12));
     }
     // which ends of a street meet another one (1 the start, 2 the end): a lane joined at both ends may be one-way
     for (const q of st) { q.ends = 0; for (const e of [0, 1]) { const k = e ? q.p.length - 2 : 0, j = near(q.p[k], q.p[k + 1], (q.w || 20) + 8, q.i); if (j) q.ends |= 1 << e; } }
-    return { tr: TR, site: { hill: Math.round(site.hill * 100) / 100, shore: site.shore ? 1 : 0 }, cx: X, cz: Z, a0, Rc, sq, lk, st: st.map(q => ({ p: q.p, lv: q.lv, i: q.i, w: q.w, art: q.art ? 1 : 0, ring: q.ring ? 1 : 0, sqr: q.sqr ? 1 : 0, ave: q.ave ? 1 : 0, core: q.core ? 1 : 0, ends: q.ends })), G: { x0: gx0, z0: gz0, n: GN, D } };
+    return { tr: TR, site: { hill: Math.round(site.hill * 100) / 100, shore: site.shore ? 1 : 0 }, cx: X, cz: Z, a0, Rc, sq, lk, st: st.map(q => ({ p: q.p, lv: q.lv, i: q.i, w: q.w, art: q.art ? 1 : 0, ring: q.ring ? 1 : 0, sqr: q.sqr ? 1 : 0, ave: q.ave ? 1 : 0, core: q.core ? 1 : 0, ends: q.ends })), est, G: { x0: gx0, z0: gz0, n: GN, D } };
   },
   inSq(q, x, z, m) { const u = (x - q.x) * dcos(q.a) + (z - q.z) * dsin(q.a), v = -(x - q.x) * dsin(q.a) + (z - q.z) * dcos(q.a); if (q.t === 'rect') return Math.abs(u) <= q.w / 2 + m && Math.abs(v) <= q.d / 2 + m; const t = u / (q.w / 2 + m); return Math.abs(t) < 1 && Math.abs(v) <= (q.d / 2 + m) * Math.sqrt(1 - t * t); },
 
