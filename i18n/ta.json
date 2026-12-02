@@ -330,7 +330,7 @@
 "Night": "இரவு",
 "Realistic light": "யதார்த்தமான ஒளி",
 "Little planet": "சிறிய கோள்",
-"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்",
+"Voices of the residents": "குடியிருப்பாளர்களின் குரல்கள்",
 "🪽 Flying: 🔼 🔽": "🪽 பறத்தல்: 🔼 🔽",
 "🚶 Walking": "🚶 நடை",
 "🎥 Third person will turn on after leaving VR": "🎥 மூன்றாம் நபர் பார்வை VR-ஐ விட்டு வெளியேறியதும் இயங்கும்",
@@ -2654,5 +2654,6 @@
 "Knitting": "பின்னல்",
 "Walking stick": "கைத்தடி",
 "Chess board": "சதுரங்கப் பலகை",
-"Litter bag": "குப்பைப் பை"
+"Litter bag": "குப்பைப் பை",
+"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்"
 }

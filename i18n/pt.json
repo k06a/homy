@@ -330,7 +330,7 @@
 "Night": "Noite",
 "Realistic light": "Luz realista",
 "Little planet": "Pequeno planeta",
-"Ray-traced horizon": "Horizonte por traçado de raios",
+"Voices of the residents": "Vozes dos moradores",
 "🪽 Flying: 🔼 🔽": "🪽 Voo: 🔼 🔽",
 "🚶 Walking": "🚶 A pé",
 "🎥 Third person will turn on after leaving VR": "🎥 A terceira pessoa será ativada ao sair do VR",
@@ -2654,5 +2654,6 @@
 "Knitting": "Tricô",
 "Walking stick": "Bengala",
 "Chess board": "Tabuleiro de xadrez",
-"Litter bag": "Saco de lixo"
+"Litter bag": "Saco de lixo",
+"Ray-traced horizon": "Horizonte por traçado de raios"
 }

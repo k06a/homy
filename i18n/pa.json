@@ -330,7 +330,7 @@
 "Night": "ਰਾਤ",
 "Realistic light": "ਯਥਾਰਥਵਾਦੀ ਰੋਸ਼ਨੀ",
 "Little planet": "ਨਿੱਕਾ ਗ੍ਰਹਿ",
-"Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ",
+"Voices of the residents": "ਵਸਨੀਕਾਂ ਦੀਆਂ ਆਵਾਜ਼ਾਂ",
 "🪽 Flying: 🔼 🔽": "🪽 ਉਡਾਣ: 🔼 🔽",
 "🚶 Walking": "🚶 ਪੈਦਲ",
 "🎥 Third person will turn on after leaving VR": "🎥 ਤੀਜੇ ਪੁਰਖ ਵਾਲਾ ਦ੍ਰਿਸ਼ VR ਤੋਂ ਨਿਕਲਣ ਮਗਰੋਂ ਚਾਲੂ ਹੋਵੇਗਾ",
@@ -2654,5 +2654,6 @@
 "Knitting": "ਬੁਣਾਈ",
 "Walking stick": "ਸੋਟੀ",
 "Chess board": "ਸ਼ਤਰੰਜ ਦਾ ਫੱਟਾ",
-"Litter bag": "ਕੂੜੇ ਦਾ ਥੈਲਾ"
+"Litter bag": "ਕੂੜੇ ਦਾ ਥੈਲਾ",
+"Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ"
 }

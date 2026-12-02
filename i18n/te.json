@@ -330,7 +330,7 @@
 "Night": "రాత్రి",
 "Realistic light": "వాస్తవిక కాంతి",
 "Little planet": "చిన్న గ్రహం",
-"Ray-traced horizon": "కిరణంతో గీసిన దిగంతం",
+"Voices of the residents": "నివాసుల స్వరాలు",
 "🪽 Flying: 🔼 🔽": "🪽 ఎగరడం: 🔼 🔽",
 "🚶 Walking": "🚶 నడక",
 "🎥 Third person will turn on after leaving VR": "🎥 VR నుండి బయటకు వచ్చాక థర్డ్ పర్సన్ ఆన్ అవుతుంది",
@@ -2654,5 +2654,6 @@
 "Knitting": "అల్లిక",
 "Walking stick": "చేతికర్ర",
 "Chess board": "చదరంగం బల్ల",
-"Litter bag": "చెత్త సంచి"
+"Litter bag": "చెత్త సంచి",
+"Ray-traced horizon": "కిరణంతో గీసిన దిగంతం"
 }

@@ -330,7 +330,7 @@
 "Night": "Ноч",
 "Realistic light": "Рэалістычнае святло",
 "Little planet": "Маленькая планета",
-"Ray-traced horizon": "Далягляд промнем",
+"Voices of the residents": "Галасы жыхароў",
 "🪽 Flying: 🔼 🔽": "🪽 Палёт: 🔼 🔽",
 "🚶 Walking": "🚶 Пешшу",
 "🎥 Third person will turn on after leaving VR": "🎥 Від ад трэцяй асобы ўключыцца пасля выхаду з VR",
@@ -2654,5 +2654,6 @@
 "Knitting": "Вязанне",
 "Walking stick": "Кій",
 "Chess board": "Шахматная дошка",
-"Litter bag": "Мяшок для смецця"
+"Litter bag": "Мяшок для смецця",
+"Ray-traced horizon": "Далягляд промнем"
 }

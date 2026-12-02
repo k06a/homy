@@ -330,7 +330,7 @@
 "Night": "밤",
 "Realistic light": "사실적인 조명",
 "Little planet": "작은 행성",
-"Ray-traced horizon": "광선 추적 지평선",
+"Voices of the residents": "주민들의 목소리",
 "🪽 Flying: 🔼 🔽": "🪽 비행: 🔼 🔽",
 "🚶 Walking": "🚶 걷기",
 "🎥 Third person will turn on after leaving VR": "🎥 3인칭은 VR을 나간 뒤에 켜집니다",
@@ -2654,5 +2654,6 @@
 "Knitting": "뜨개질",
 "Walking stick": "지팡이",
 "Chess board": "체스판",
-"Litter bag": "쓰레기봉투"
+"Litter bag": "쓰레기봉투",
+"Ray-traced horizon": "광선 추적 지평선"
 }

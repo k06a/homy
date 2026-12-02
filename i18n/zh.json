@@ -330,7 +330,7 @@
 "Night": "夜晚",
 "Realistic light": "真实光照",
 "Little planet": "小小星球",
-"Ray-traced horizon": "光线追踪地平线",
+"Voices of the residents": "居民的声音",
 "🪽 Flying: 🔼 🔽": "🪽 飞行：🔼 🔽",
 "🚶 Walking": "🚶 步行",
 "🎥 Third person will turn on after leaving VR": "🎥 退出 VR 后将开启第三人称",
@@ -2654,5 +2654,6 @@
 "Knitting": "毛线活",
 "Walking stick": "拐杖",
 "Chess board": "棋盘",
-"Litter bag": "垃圾袋"
+"Litter bag": "垃圾袋",
+"Ray-traced horizon": "光线追踪地平线"
 }

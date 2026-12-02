@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  356: {
+    ru: ['🗣️ Жители заговорили: каждая реплика над головой звучит мультяшным «чиби»-голосом на выдуманном языке, похожем по звучанию на язык интерфейса. Японский идёт ровными слогами, китайский, вьетнамский и тайский поют тонами, русский и английский ударяют и проглатывают безударное, турецкий держит гармонию гласных, у каждого из 27 языков свой набор звуков, слогов и мелодии',
+      '🧒 Голос следует телу: малыши пищат, женщины выше мужчин, старики мягче и с дрожью; настроение меняет высоту, темп и громкость: испуганный тараторит выше, усталый тянет ниже, злой громче',
+      '❓ Мелодия читается из текста: на вопросе голос поднимается, в конце фразы опускается, на запятой пауза, на восклицании подскок',
+      '🎧 Голос звучит с места говорящего, через стены и с эхом комнаты; одновременно говорят только трое ближайших',
+      '🔀 Одинаковые реплики одного человека звучат одинаково на всех устройствах: слоги берутся из человека и фразы, не из случая. Всё синтезируется на лету, без записанных звуков',
+      '🎚️ Отдельный переключатель 🗣️ рядом с 🎵 и 🔊 в ☰ → Экран и звук: голоса можно выключить, не трогая остальные звуки'],
+    en: ['🗣️ The residents speak: every line over a head is heard in a cartoon "chibi" voice, in a made-up language that sounds like the language of the interface. Japanese runs in even syllables, Chinese, Vietnamese and Thai sing their tones, Russian and English stress and swallow the rest, Turkish keeps its vowel harmony; each of the 27 languages has its own sounds, syllables and melody',
+      '🧒 The voice follows the body: little ones squeak, women are higher than men, the old are softer and a little shaky; the mood moves pitch, tempo and loudness: the scared chatter high, the tired drawl low, the angry are loud',
+      '❓ The melody comes from the text: a question rises at the end, a statement falls, a comma is a breath, an exclamation jumps',
+      '🎧 The voice comes from the speaker\'s place, through walls and with the room\'s echo; only the three nearest speak at once',
+      '🔀 The same person saying the same line sounds the same on every device: the syllables come from the person and the line, not from chance. Everything is synthesized on the fly, no recorded sounds',
+      '🎚️ A switch of its own, 🗣️, next to 🎵 and 🔊 in ☰ → Screen and sound: voices go off without touching the other sounds'],
+  },
   354: {
     ru: ['🛣️ Дорога от дома к городу стала вдвое шире: две полосы примерно по 4 м, 8 м между краевыми линиями вместо 4,8 м',
       '🏙️ Главный проспект, в который она переходит, тоже: в деревне 8 м, в городе 8 м проезжей части плюс парковочные полосы вдоль обоих тротуаров. Автобус, такси и машины жителей едут по середине своей полосы',

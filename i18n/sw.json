@@ -330,7 +330,7 @@
 "Night": "Usiku",
 "Realistic light": "Mwanga halisi",
 "Little planet": "Sayari ndogo",
-"Ray-traced horizon": "Upeo kwa miale",
+"Voices of the residents": "Sauti za wakazi",
 "🪽 Flying: 🔼 🔽": "🪽 Kuruka: 🔼 🔽",
 "🚶 Walking": "🚶 Kutembea",
 "🎥 Third person will turn on after leaving VR": "🎥 Mwonekano wa nafsi ya tatu utawashwa baada ya kutoka VR",
@@ -2654,5 +2654,6 @@
 "Knitting": "Ufumaji",
 "Walking stick": "Fimbo",
 "Chess board": "Ubao wa chesi",
-"Litter bag": "Mfuko wa taka"
+"Litter bag": "Mfuko wa taka",
+"Ray-traced horizon": "Upeo kwa miale"
 }
