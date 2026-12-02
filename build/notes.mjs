@@ -2,11 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  405: {
+  406: {
     ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
       '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
     en: ['🎯 The quality controller no longer spends the picture on a ceiling it cannot move. When the browser itself holds the frames at 30 (Safari in Low Power Mode, Chrome Energy Saver on battery), the game used to take that for overload and lowered the quality step by step though no frames came of it. Now a step down that buys no frames is taken back: after two such steps the quality returns and the browser\'s rate is kept as a ceiling 🔒. Once the ceiling goes (the charger is plugged in) the target is again the one chosen in Hold FPS',
       '⏱ The frame counter in ☰ → Screen shows the CPU and the GPU time of a frame apart (where the browser has a GPU timer), so it is plain what holds the frame back: the game, the graphics card or the browser'],
+  },
+  405: {
+    ru: ['🚜 На полях работают настоящие рабочие тракторы: пашет трактор с опущенным плугом, луга на сено косит трактор с боковой косилкой, а сеет обычный трактор'],
+    en: ['🚜 Real work tractors on the fields: a tractor with its plough lowered does the ploughing, a tractor with a side mower mows the hay meadows, and an ordinary tractor sows'],
   },
   404: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
