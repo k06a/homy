@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  482: {
+  485: {
     ru: ['📏 Всё в мире теперь в настоящую величину рядом с человеком 1,75 м. Каждый из 1171 предмета каталога сверен с реальным размером: 1122 в норме, 49 намеренно другие (миниатюры, сказочные). Исправлены 58: 🎸 гитара 1 м, виолончель 1,25 м, арфа 1,8 м, кото, ситар, барабаны и ещё 15 инструментов были в полтора-два раза меньше; 🐘 слон 3,2 м в холке, бегемот, бизон, верблюд, лебедь, орёл, тюлень; 🚌 двухэтажный автобус 4,4 м, джипни, 🚁 полицейский вертолёт 12 м, гондола, каноэ, лодки; 🛖 хижины (рондавель, фале, бахай-кубо, шатёр бедуинов) теперь размером с дом; флагшток 6 м, майское дерево 7 м, тумба для афиш. Модели не перерисованы: генератор моделей сам переносит рисунок на настоящую сетку вместе с сиденьями, хватами и движущимися частями',
       '⚽ На спортплощадках всё, что стоит, теперь настоящего размера (FIFA для мини-футбола, FIBA, ITF, FIVB): ворота 3 × 2 м на полях и на стадионе, штрафная в пропорции к полю, баскетбольное кольцо на 3 м со щитом 1,8 × 1 м, теннисная сетка 1 м, пляжный волейбол на площадке 16 × 8 м под сеткой 2,4 м. Сами поля и корты пока прежние: настоящее поле 28 × 18 м или теннисный корт 37 × 19 м не помещается ни в один квартал нынешних городов, это следующий шаг для генератора города',
       '🎬 Залы: в кино, театре и на стадионе ряды через 1 м и кресла по 0,6 м, скамьи в храме через 1 м, 🏊 бассейн 25 м с дорожками 2,5 м, 🎳 боулинг вмещает дорожки 18,3 м с разбегом. Новые площадки и залы появляются в новых мирах, старые миры не меняются; в старых домах предметы исправленного размера могут стоять чуть иначе',
@@ -14,6 +14,24 @@ export const NOTES = {
       '🎬 Halls: rows 1 m apart and seats 0.6 m wide in the cinema, the theatre and the stands, pews 1 m apart, 🏊 a 25 m pool with 2.5 m lanes, 🎳 the bowling alley holds 18.3 m lanes with the approach. The new grounds and halls come in new worlds and old worlds keep theirs; in old houses an item of corrected size may stand a little differently',
       '🚁 The doors, cabin and ropes of the police helicopter come from the size of its model, so the SWAT team slides down from the real doors of the bigger helicopter',
       '🧪 A new scale test checks 98 sizes of people, houses, vehicles, streets, grounds and halls, and every catalog item; a new item without a line of its real size fails. The table is docs/SCALE.md'],
+  },
+  484: {
+    ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",
+      "⏱️ На iPhone с медленным в 4 раза процессором (эмуляция) земля вокруг после прыжка на 60 км готова за 11 с вместо 40, а вся земля за 53 с (раньше не успевала), памяти занято не больше",
+      "🧠 Поток живёт в классе памяти своей страницы: на телефоне он держит меньше планов городов, а картинка та же байт в байт. Если страница падала от нехватки памяти, потоков становится меньше",
+      "🏘️ Исправлено: города с жилыми посёлками (сборка 481) не строились, план такого города падал с ошибкой, и земля над ним не появлялась. Новый тест находит любое необъявленное имя во всём коде игры"],
+    en: ["📱 Phones got a helper: the world is now built by a thread of its own on a phone too. A thread used to be counted as 400 MB of memory, so a phone got none; measured, it takes 30–45 MB",
+      "⏱️ On an iPhone with a 4× slower processor (emulated) the land around after a 60 km jump is ready in 11 s instead of 40, and the whole land in 53 s (it did not finish before), with no more memory taken",
+      "🧠 The thread lives in its page's memory class: on a phone it keeps fewer town plans, and the picture is the same byte for byte. A page that ran out of memory gets fewer threads",
+      "🏘️ Fixed: towns with estates (build 481) were not built, the plan of such a town threw an error and the land over it never came. A new test finds any undeclared name in the whole code of the game"],
+  },
+  483: {
+    ru: ["🚤 Катер снова спускается с прицепа: кнопка 🚤 в машине пропала, когда лодки стали проверять воду под каждой клеткой корпуса. Теперь место за кормой спрашивают у самого катера, а не у коробки его длины"],
+    en: ["🚤 The motorboat launches from its trailer again: the 🚤 button in the car had gone when hulls began to check the water under every cell of the body. The place astern is now asked of the boat itself, not of a box of its length"],
+  },
+  482: {
+    ru: ["🧨 Взрыв мощности 14 на телефоне берёт разом около 145 МБ памяти вместо 235 и оставляет после себя около 55 МБ вместо 100: списки клеток теперь в плотных массивах, запись для отмены занимает 10 байт на клетку вместо 16, а шаг отмены больше не держит в памяти все клетки шара. Воронка та же, одна отмена по-прежнему возвращает всё"],
+    en: ["🧨 A power-14 blast on a phone takes about 145 MB at once instead of 235 and keeps about 55 MB instead of 100: the cell lists are packed arrays now, the undo record takes 10 bytes a cell instead of 16, and the undo step no longer holds every cell of the ball in memory. The crater is the same, and one undo still brings everything back"],
   },
   481: {
     ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",

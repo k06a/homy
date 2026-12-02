@@ -84,7 +84,7 @@ export const WORLDS = [
   // build 469: GENV gw 72 (estates: villages that are one estate, small estates inside towns, 37_estate.js)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 72 },
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 72 },
-  // build 482: GENV gw 74 (real sizes: 79_bldg.js REAL_GW, SPR, BLDG_RL; real goals, hoops, nets, seat rows, pools and bowling lots; tools/scale.test.mjs)
+  // build 485: GENV gw 74 (real sizes: 79_bldg.js REAL_GW, SPR, BLDG_RL; real goals, hoops, nets, seat rows, pools and bowling lots; tools/scale.test.mjs)
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 74 },
   { seed: 6767, type: 'any', site: ['town', 'lake'], biome: 'meadow', gh: 9, gl: 9, gw: 74 },
 ];

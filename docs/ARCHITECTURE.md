@@ -118,6 +118,10 @@ combines with main and as which build.
 When the queue puts a PR out, its comment says why:
 - *conflicts with main in …*: merge main into the branch, settle those files (generator versions and golden hashes are the usual
   ones: two PRs that both bump `GENV.gw`), queue again;
+- *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
+  other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
+  Every combine runs `tools/undef.test.mjs`, `tools/genv.test.mjs` and `tools/dupkeys.test.mjs` (seconds), before any test run and
+  also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
   merge with `node tools/merge.mjs <pr> --direct --wait` once "tests ok" is green on the head.
@@ -708,6 +712,14 @@ Design and migration: `docs/WORLDGEN.md`.
   steep step fails), `tools/navi.test.mjs` (outside the towns that grew: no route off the net, no car on a walker's way; inside a grown
   town, where a road is not always met by a street yet, the routes that cross the bare plan are counted by the one ratchet left,
   `TOWNS`, until the towns' own rule closes it).
+- **A thread is counted at what it measurably holds, and lives in its page's memory class.** How many workers a device gets follows
+  the cores and the memory a worker really costs (its heap, buffers and thread after the `cold` scenario, measured in Chromium), never a
+  guess: counted as 400 MB, a worker never reached a phone, which then made every column, far tile and town plan on its main thread. A
+  worker takes its page's budget with the land, so the caches of a small device are small there too and its tiles stay the same bytes;
+  a page that died for memory starts with a smaller budget and so with fewer workers. Before an optimisation is built, its gain is
+  measured: a generator-only worker script would have saved ~8 MB of a worker's 29–40 MB. Tests: `tools/wcount.test.mjs` (the table of
+  devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
+  times with an iPhone's profile).
 
 ## Robustness
 
@@ -718,6 +730,12 @@ Design and migration: `docs/WORLDGEN.md`.
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
   heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **Every name the code uses is declared, checked over the whole source and not where it happens to run.** Two PRs that are each
+  right can land as a game that is wrong: the version floor dropped the constant `STR` (always true since), the estates, written before,
+  still read it in a new place; git merged them cleanly, the bundle built, and every town with an estate threw while it was planned
+  (build 481: its far tiles and columns never came). A name that is missing fails only when its line runs, so the test reads the whole
+  game as the build puts it together and fails on any free name that is not a global of the browser or the language. Test:
+  `tools/undef.test.mjs` (it found `STR`; the merge queue runs it on the combined state).
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
@@ -746,11 +764,19 @@ Design and migration: `docs/WORLDGEN.md`.
   red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
   a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
 - **A feature is never cut down to fit a device: its cost is made smaller instead.** Build 452 capped dynamite on phones at power 10
-  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02): "Не ограничивай динамит, сейчас
-  нормально уже работал на айфоне", and the cap was taken back. What an action costs is measured and held by a ratchet that may only
+  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02) asked not to limit
+  the dynamite, since it already worked fine on his iPhone, and the cap was taken back. What an action costs is measured and held by a ratchet that may only
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
-  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once stays under
-  `tools/boommem.json`; `UPDATE=1` lowers the ceiling after a saving).
+  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once and what it keeps
+  after a collection stay under `tools/boommem.json`; `UPDATE=1` lowers the ceilings after a saving).
+- **Work lists of millions of cells are typed arrays, and nothing kept for later closes over them.** A blast of the top power (Anton's
+  iPhone killed again after ×12 ➕, build 461) took 215-286 MB at once and kept ~100 MB: its cell lists were JS arrays (8 bytes a number
+  plus the doubling slack), the undo record kept 16 bytes a change and the slack the gravity left, and the undo steps of the things it
+  blew away were closures made inside `Boom.blast`: V8 keeps one context per function for all its closures, so each step held the cell
+  list of the whole ball for as long as it stayed in the history. Big lists are typed (`Int32Array`, `Recs` at 10 bytes a change with
+  16-bit offsets, packed after each batch); a closure that outlives its call (an undo step, a timer, a handler) is made by a small
+  helper of its own (`Boom.opInst`, `Boom.opCar`), never inside a function that holds big data. Tests: `tools/boommem.test.mjs` (what
+  stays after a collection), `tools/recs.test.mjs`.
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
