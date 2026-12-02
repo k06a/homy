@@ -278,6 +278,8 @@ const Sfx = {
   splash(k, at) { if (k > 0) this.from(at, 12 + 10 * Math.min(k, 1.6), () => this.splat(Math.min(k, 1.6))); },
   splat(k) { this.noise(.16 + .3 * k, .07 + .16 * k, 2400 - 700 * k); this.noise(.1 + .12 * k, .1 + .2 * k, 500); if (k > .4) this.tone(130, 55, .16 + .1 * k, 'sine', .07 * k); },
   // the timer of a charge (the last second sounds higher) and its blast, from where the charge is; v: the size of the blast
+  // lake ice (79_ice.js): a crack runs through the sheet, a sharp tick and the falling "pew" of the ice ringing; k 0…1
+  ice(k, at) { this.from(at, 24 + 16 * k, () => { this.noise(.035, .2 + .2 * k, 4200); this.tone(1700 + 1100 * Math.random(), 220 + 120 * Math.random(), .22 + .25 * k, 'sine', .05 + .08 * k); }); },
   beep(last, at) { this.from(at, 16, () => this.tone(last ? 2400 : 1850, last ? 2400 : 1850, .045, 'square', .07)); },
   boom(v, at) { this.from(at, 70, () => { this.noise(1.3, .55 * v, 170); this.noise(.35, .5 * v, 900); this.tone(95, 26, .9, 'sine', .4 * v); this.tone(160, 40, .35, 'triangle', .25 * v); }); },
   play(k, at) { this.from(at, SFX_REF[k] || 10, () => this.kind(k)); },

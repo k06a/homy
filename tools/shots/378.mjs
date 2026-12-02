@@ -1,69 +1,40 @@
-// v378: pens with a shepherd and a herding dog (79_pen.js), wild herds (72_herd.js) and fish schools (72_aqua.js), all on the flock rules
-// of 72_flock.js. A sheepfold through a day: the flock on its pasture at noon, the dog bringing it in at dusk, the gate shut behind the last
-// one; the other pens; feeding over the fence; a wild herd grazing and bolting from the player; antelope and zebras on the savanna; schools.
-import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, site: [], biome: 'meadow', trees: 1, flowers: 1, garden: 1, fence: 1, furnish: 1, town: 0, life: ['pet', 'wild', 'people'] };
-// the helpers every scene uses: the eye at (x, y, z) looking at (tx, ty, tz); the clock at hour h of world day D; n world steps
-const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; W.eyeY = y; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z)); return 1; };
-  window.hourAt = (D, h) => { const L = G.Life; L.T = D * 24 + h; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; return 1; };
-  window.run = (n, f) => { for (let i = 0; i < n; i++) { W.update(1 / 30); if (f) f(); } return 1; };
-  window.hold = n => { const p = W.p, x = p.x, y = p.y, z = p.z, yw = p.yaw, pt = p.pitch; return run(n, () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = yw; p.pitch = pt; }); };
-  window.near = (a, s) => a.sort((u, v) => Math.hypot((u.x0 + u.x1) / 2 - s.x, (u.z0 + u.z1) / 2 - s.z) - Math.hypot((v.x0 + v.x1) / 2 - s.x, (v.z0 + v.z1) / 2 - s.z));
-  G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); return 1; })()`.replace(/\n/g, ' ');
-// the nearest pen of a kind (a fold with its pasture), the eye above, between the pen and its pasture, looking across both
-const pen = (kind, D, h) => `(()=>{ const W = G.Walk, w = W.w, s = w.meta.spawn; hourAt(${D}, ${h});
-  const a = near(w.T.pens(s.x - 2500, s.z - 2500, s.x + 2500, s.z + 2500, []).filter(q => q.kind === '${kind}' && (q.kind !== 'fold' || q.px != null)), s); if (!a.length) return 'no ${kind}';
-  const q = window.PQ = a[0], cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, mx = q.px != null ? (cx + q.px) / 2 : cx, mz = q.pz != null ? (cz + q.pz) / 2 : cz, L = q.px != null ? 95 : 55;
-  const ax = q.nz, az = -q.nx; eyeAt(mx + ax * L - q.nx * 10, q.y + L * .75, mz + az * L - q.nz * 10, mx, q.y, mz); return '${kind} ' + q.sp + ' x' + q.n + ' at ' + [cx, cz].map(Math.round); })()`.replace(/\n/g, ' ');
-// the pen comes to life once its land is built: a few seconds of the world with the eye held
-const wake = `(()=>{ hold(45); const st = [...G.Pen.live.values()].find(t => t.q.key === PQ.key); window.ST = st; return st ? st.m.length + ' animals, keeper ' + !!st.man + ', dog ' + !!st.dog + ', ' + st.ph : 'not awake'; })()`;
-// the world runs until the flock is in and the gate is shut (or 4 minutes), the eye held
-const penned = `(()=>{ const st = ST; if (!st) return 'no pen'; let t = 0; for (; t < 240; t++) { hold(30); if (st.m.every(c => G.Flock.inPen(st.P, c.sx, c.sz)) && !st.gw && !st.ga) break; } return 'penned after ' + t + ' s'; })()`;
-// the eye behind the dog at work, looking past it at the flock
-const dogCam = `(()=>{ const st = ST, d = st && st.dog; if (!d) return 'no dog'; const m = G.Flock.mid(st.m, {}), dx = m.x - d.x, dz = m.z - d.z, l = Math.hypot(dx, dz) || 1;
-  eyeAt(d.x - dx / l * 16 + dz / l * 8, d.y + 14, d.z - dz / l * 16 - dx / l * 8, (d.x + m.x) / 2, d.y + 2, (d.z + m.z) / 2); return 'dog ' + d.mode + ', ' + Math.round(l) + ' cells from the flock'; })()`.replace(/\n/g, ' ');
-// the player on foot at the fence of the pen (the side away from the gate), facing in; the green button offers food
-const atFence = `(()=>{ const st = ST, P = st.P, W = G.Walk, p = W.p, o = G.Pen.at(P, P.hw + 3, -P.hd * .3); p.fly = false; p.x = o.x; p.z = o.z; p.y = st.q.y + 1; p.vy = 0; W.eyeY = null; p.yaw = Math.atan2(P.cx - o.x, P.cz - o.z); p.pitch = -.18; run(20); return G.Pen.lab; })()`;
-const feed = `(()=>{ const W = G.Walk, p = W.p; G.Pen.feed(); const x = p.x, z = p.z; run(450, () => { p.x = x; p.z = z; }); return G.Pen.lab; })()`;
-// a wild herd of a species: the nearest cell that has one, the eye off its grounds; the herd wakes around them
-const herd = (sp, D, h) => `(()=>{ const W = G.Walk, s = W.w.meta.spawn, Hd = G.Herd, o = [0, 0]; hourAt(${D}, ${h}); Hd.on = () => true; let b = null, bd = 1e9;
-  for (let gz = -8; gz <= 8; gz++) for (let gx = -8; gx <= 8; gx++) { const g = Hd.cell(Math.floor(s.x / 512) + gx, Math.floor(s.z / 512) + gz); if (!g || g.sp !== '${sp}') continue; Hd.at(g, G.Life.T, o); const d = Math.hypot(o[0] - s.x, o[1] - s.z); if (d < bd) { bd = d; b = g; } }
-  if (!b) return 'no ${sp} herd'; Hd.at(b, G.Life.T, o); window.HB = b; const y = W.w.T.at(o[0], o[1]); eyeAt(o[0] - 70, y + 40, o[1] - 70, o[0], y, o[1]); return '${sp} herd of ' + b.n + ' at ' + o.map(Math.round); })()`.replace(/\n/g, ' ');
-const herdWake = `(()=>{ hold(60); const g = G.Herd.live.get(HB.id); if (!g) return 'not awake'; const m = G.Flock.mid(g.mem, {}), c = g.mem[0], y = c.y; eyeAt(m.x - 34, y + 18, m.z - 30, m.x, y + 2, m.z); hold(20); return g.mem.length + ' ' + g.sp + ', alarm ' + g.al.toFixed(2); })()`;
-// the player walks in on foot from the side of the eye: the herd bolts together; the eye follows from behind and above
-const bolt = `(()=>{ const g = G.Herd.live.get(HB.id); if (!g) return 'no herd'; const W = G.Walk, p = W.p, m0 = G.Flock.mid(g.mem, {}); p.fly = false; p.x = m0.x - 26; p.z = m0.z - 22; p.y = g.mem[0].y + 2; W.eyeY = null;
-  run(45); const m = G.Flock.mid(g.mem, {}), dx = m.x - p.x, dz = m.z - p.z, l = Math.hypot(dx, dz) || 1; let mx = 0; for (const c of g.mem) mx = Math.max(mx, Math.hypot(c.vx, c.vz));
-  eyeAt(m.x - dx / l * 40, g.mem[0].y + 26, m.z - dz / l * 40, m.x + dx / l * 10, g.mem[0].y, m.z + dz / l * 10); hold(1); return 'alarm ' + g.al.toFixed(2) + ', fastest ' + mx.toFixed(1) + ' cells/s, ' + Math.round(l) + ' cells away'; })()`.replace(/\n/g, ' ');
-// a fish school (Aqua): the nearest group of the species, the camera above the water over its middle (the surface is 66% opaque: close)
-const school = (id, h) => `(()=>{ const W = G.Walk, p = W.p, A = G.Aqua; A.calm = 1; hourAt(44, ${h}); p.fly = true; let b = null, bd = 1e9;
-  for (let gz = Math.floor((p.z - 600) / 48); gz <= (p.z + 600) / 48; gz++) for (let gx = Math.floor((p.x - 600) / 48); gx <= (p.x + 600) / 48; gx++) { const l = A.cell(0, gx, gz); if (l) for (const g of l) if (g.it.id === '${id}') { const d = Math.hypot(g.cx - p.x, g.cz - p.z); if (d < bd) { bd = d; b = g; } } }
-  if (!b) return 'no ${id}'; window.SB = b; const wl = W.w.T.wl; eyeAt(b.cx, wl + 30, b.cz - 1, b.cx, wl, b.cz); return '${id} x' + b.n; })()`.replace(/\n/g, ' ');
-const schoolCam = (up, back) => `(()=>{ const W = G.Walk, A = G.Aqua, b = SB; A.hold = 0; let i = 0; for (; i < 600; i++) { const c = b.mem; W.update(1 / 30); if (c.length > 4 && i > 60 && !c[0].in) break; } const c = b.mem; if (!c.length) return 'asleep';
-  let x = 0, z = 0; for (const f of c) { x += f.x / c.length; z += f.z / c.length; } const y = Math.max(...c.map(f => f.y)); A.hold = 1; eyeAt(x - Math.sin(c[0].yaw) * ${back}, W.w.T.wl + ${up}, z - Math.cos(c[0].yaw) * ${back}, x, y, z); return c.length + ' fish'; })()`.replace(/\n/g, ' ');
-const SAV = { ...P, biome: 'savanna' }, LAKE = { ...P, site: ['lake'] }, SEA = { ...P, site: ['sea'], biome: 'tropic' };
-export default {
-  scenes: [
-    { id: 'fold', start: [...game(P, 20261129), HELP, 'wait:3000'], shots: [
-      { name: 'fold-pasture', note: 1, title: 'A sheepfold on the meadow: a rail fence with a gate, a shelter with hay, a trough; the flock grazes on its pasture with the shepherd and the dog', steps: [pen('fold', 50, 12), LOAD, wake, LOAD, 'wait:20000'] },
-      { name: 'fold-dog-at-work', note: 2, title: 'At dusk the dog runs wide round the flock, picks up the stragglers and drives them to the open gate', steps: [`(()=>{ hourAt(50, 18.6); hold(240); return ST.dog.mode + ', ' + ST.m.filter(c => G.Flock.inPen(ST.P, c.sx, c.sz)).length + ' in'; })()`, dogCam, LOAD, 'wait:20000'] },
-      { name: 'fold-penned', note: 2, title: 'Everybody is home: the shepherd shuts the gate behind the last sheep', steps: [penned, pen('fold', 50, 19.2), LOAD, 'wait:20000'] },
-      { name: 'fold-feed', note: 3, title: 'Feeding over the fence: the sheep hurry over for a treat', steps: [atFence, feed, 'wait:20000'] },
-      { name: 'cattle-paddock', note: 1, title: 'A cattle paddock with its keeper', steps: [pen('paddock', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
-      { name: 'horse-corral', note: 1, title: 'A horse corral', steps: [pen('corral', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
-      { name: 'pigsty', note: 1, title: 'A pigsty with a muddy floor', steps: [pen('sty', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
-      { name: 'herd-grazing', note: 4, title: 'A wild herd grazes together on its grounds', steps: [herd('horse', 52, 10), LOAD, herdWake, LOAD, 'wait:20000'] },
-      { name: 'herd-bolting', note: 4, title: 'The player comes close and the whole herd bolts as one', steps: [bolt, LOAD, 'wait:20000'] },
-      { name: 'deer-herd', note: 4, title: 'Deer in the meadow', steps: [herd('deer', 52, 9), LOAD, herdWake, LOAD, 'wait:20000'] },
-    ] },
-    { id: 'savanna', start: [...game(SAV, 20261129), HELP, 'wait:3000'], shots: [
-      { name: 'antelope-herd', note: 4, title: 'Antelope on the savanna', steps: [herd('antelope', 52, 10), LOAD, herdWake, LOAD, 'wait:20000'] },
-      { name: 'zebra-herd', note: 4, title: 'Zebras on the savanna', steps: [herd('zebra', 52, 10), LOAD, herdWake, LOAD, 'wait:20000'] },
-    ] },
-    { id: 'lake', start: [...game(LAKE, 42), HELP, 'wait:3000'], shots: [
-      { name: 'roach-school', note: 5, title: 'A school of roach in the lake, drawn out along its way', steps: [school('roach', 12), LOAD, schoolCam(9, 3), 'wait:20000'] },
-    ] },
-    { id: 'sea', start: [...game(SEA, 42), HELP, 'wait:3000'], shots: [
-      { name: 'sardine-school', note: 5, title: 'Sardines in the warm sea', steps: [school('sardine', 12), LOAD, schoolCam(12, 4), 'wait:20000'] },
-    ] },
+// build 378: lake ice gives way under heavy vehicles (79_ice.js). A snowy world by a lake (seed 20261129): a sedan on the ice with the
+// hint of how much it holds, a monster truck cracking it, the plate dropping, the truck sinking nose first, the driver thrown out to
+// swim, and the hole frozen over with young dark ice later.
+import { game, view } from './lib.mjs';
+// deep(): a spot of lake ice at least 7 cells over deep water, with ice all around; car(kind): the player at the wheel there.
+// go(n): n steps of the walk with nothing pressed (the page's own frames are stopped while FRZ is set, so a picture keeps its moment).
+const LIB = `window.deep = () => { const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
+  for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
+    let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;
+    if (d < 7) continue; let ok = true; for (let dz = -20; dz <= 20 && ok; dz += 2) for (let dx = -20; dx <= 20 && ok; dx += 2) ok = w.get(x + dx, y, z + dz) === G.Ice.B.ice && !w.get(x + dx, y + 1, z + dz);
+    if (ok && d > bd) { bd = d; best = [x + .5, y, z + .5, d]; } }
+  window.ICEAT = best; return JSON.stringify(best); };
+window.U = G.Walk._u || (G.Walk._u = G.Walk.update); G.Walk.update = function (dt) { if (!window.FRZ) return U.call(G.Walk, dt); };
+window.go = n => { const W = G.Walk; W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); return [HC.y.toFixed(1), HC.ice ? HC.ice.D.toFixed(2) : '-', !!W.ride].join(' '); };
+window.car = (kind, x, z, yaw) => { const W = G.Walk, p = W.p; window.FRZ = 0; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); }
+  if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); }
+  const c = G.Town.build(kind, x, z, yaw, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = ICEAT[1] + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return G.Vcls.get(c).cls; };
+window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; }; 1`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
+const FRZ = `(()=>{ window.FRZ = 1; return 1 })()`;
+// the frozen sea: the nearest ice of the sea to the spawn, seen from above the shore
+const ICESEA = `G => { const w = G.Walk.w, s = w.meta.spawn; for (let r = 8; r < 400; r += 4) for (let a = 0; a < 64; a++) { const x = Math.round(s.x + Math.cos(a / 64 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 64 * 6.283) * r); let y = 120; for (; y > 1 && !w.get(x, y, z); y--); if (w.get(x, y, z) === G.Ice.B.ice && w.T.at(x + 30, z + 30) < w.T.wl) return [x - 14, z - 14, y + 26, .785, -.62]; } return [s.x, s.z, 90, 0, -.5]; }`;
+export default { scenes: [{ id: 'lake',
+  start: [...game({ site: ['lake'], biome: 'snow' }, 20261129, true), LIB, Q, 'deep()', 'wait:8000'],
+  shots: [
+    { name: 'ice-hint', note: 1, title: 'A sedan drives out onto a frozen lake early in the winter: the ice is about 24 cm and holds about 5 t, the car (1.45 t) is safe', steps: ['car("car", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.42)', 'go(12)', FRZ, 'wait:12000'] },
+    { name: 'ice-cracks', note: 3, title: 'A five-tonne monster truck at the same spot: radial cracks run out from under it, then the ring crack, the ice rings and creaks', steps: ['car("car_monster", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.48)', `(()=>{ for (let i = 0; i < 2000 && (!HC.ice || HC.ice.D < .9); i++) go(1); G.Ice.hold = 1; return go(0) })()`, FRZ, 'wait:12000'] },
+    { name: 'ice-break', note: 3, title: 'The plate inside the ring drops: a splash, shards of ice, floes of cracked ice around open water', steps: [`(()=>{ G.Ice.hold = 0; for (let i = 0; i < 2000 && HC.ice; i++) go(1); return go(5) })()`, FRZ, 'wait:12000'] },
+    { name: 'ice-sinking', note: 3, title: 'The truck goes down nose first (the engine is the heavy end) and bubbles come up', steps: ['go(45)', FRZ, 'wait:12000'] },
+    { name: 'ice-swim', note: 4, title: 'When the water reaches the seats the driver is thrown out to swim; nobody can get into a sunken vehicle (no "Drive" button)', steps: [`(()=>{ for (let i = 0; i < 2000 && G.Walk.ride; i++) go(1); const W = G.Walk; W.keys.Space = true; for (let i = 0; i < 90; i++) U.call(W, 1 / 60); W.keys.Space = false; return go(10) })()`, 'cam(2.2, -.55)', 'go(2)', FRZ, 'wait:12000'] },
+    { name: 'ice-refrozen', note: 5, title: 'Five game hours of frost later the hole is closed by young dark ice, thin and weak at first; the truck stays on the bottom', steps: [`(()=>{ window.FRZ = 0; const L = G.Life; for (let h = 0; h < 5; h += .25) { L.T += .25; G.Ice.t = 0; G.Ice.tick(1, G.Walk.p); } return G.Ice.holes.size })()`, `look(ICEAT[0] - 26, ICEAT[1] + 34, ICEAT[2] - 26, .785, -.85)`, 'go(2)', FRZ, 'wait:15000'] },
   ],
-};
+}, { id: 'sea',
+  start: [...game({ site: ['sea'], biome: 'snow' }, 42, true), Q, 'wait:8000'],
+  shots: [
+    { name: 'ice-sea', note: 6, title: 'A frozen sea in a snowy world: flat ice to the horizon, no waves and no foam on it (before, the sheet of sea waves was drawn over the ice)', steps: [...view(ICESEA, 0, 20000)] },
+  ],
+}] };
