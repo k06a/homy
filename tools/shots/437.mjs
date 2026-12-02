@@ -1,24 +1,14 @@
-// v437: Ctrl crouches on foot (and stops at an edge), Shift or W twice runs; the help card names the keys
-import { game, TOWN } from './lib.mjs';
-// stage(): a platform high in the air with a wall that has a 6-cell opening (a standing body takes 9). key(code, down): a real key event
-// through the game's listeners. walk(n): n frames with the keys as they are held. side(a, pt): the third-person camera turned around the player.
-const LIB = `window.stage = () => { const W = G.Walk, w = W.w, p = W.p, s = w.meta.spawn, X = Math.floor(s.x), Z = Math.floor(s.z), Y = Math.floor(s.y) + 60; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; W.duck = false; p.duck = 0;
-  const id = w.get(X, Math.floor(s.y) - 1, Z) || 1; window.SX = X;
-  for (let x = -6; x < 40; x++) for (let z = -8; z <= 8; z++) { w.set(X + x, Y - 1, Z + z, id); for (let y = 0; y < 14; y++) w.set(X + x, Y + y, Z + z, x >= 14 && x < 17 && (y >= 6 || Math.abs(z) > 2) ? id : 0); }
-  Object.assign(p, { x: X + 6.5, y: Y, z: Z + .5, vy: 0, yaw: Math.PI / 2, pitch: -.12, ground: true }); W.eyeY = p.y + 8; return 1; };
-window.key = (code, down) => { dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, shiftKey: /Shift/.test(code) && down, ctrlKey: /Control/.test(code) && down, bubbles: true })); return 1; };
-window.walk = n => { const W = G.Walk; for (let i = 0; i < n; i++) W.update(1 / 60); return 1; };
-window.side = (a, pt) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = Math.PI / 2 + a; p.pitch = pt == null ? -.2 : pt; return 1; }; 1`.replace(/\n/g, ' ');
-const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
-const start = [...game(TOWN, 20261129), LIB, Q, 'wait:20000', 'stage()', 'wait:3000'];
+// Build 437: the outbuildings at the back of a deep lot stand for a guest too (Land.lotCol: the whole home lot is made on the page)
+import { game, view, LOAD } from './lib.mjs';
+// a big lot with four outbuildings, as in tools/lotw.test.mjs
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, area: 2, extras: ['furnish'], lot: 6, water: [], outs: ['shed', 'bath', 'green', 'gazebo'], yard: [], trees: 1, fence: 1, roof: 'any', style: 'any', site: ['forest'], biome: 'meadow', town: 1, nb: 'none' };
+// the world as a guest gets it: the owner's save through Save.pack → Save.unpack → Walk.enter (the calls of Net.welcome)
+const GUEST = `(()=>{ const S=G.Save, W=G.Walk, d=S.dec(S.enc(S.pack(W.w))); W.exit(); G.UIStart.hide(); S.id=null; W.enter(S.unpack(d), { player: d.lot.meta.spawn, insts: d.insts, fauna: d.fauna, ent: d.ent }); return 1 })()`;
+// the camera dz cells behind the middle of the outbuildings kind k (or all), h cells over the ground, looking at them
+const at = (k, dz, h, dx = 0) => `G => { const w=G.Walk.w, o=(w.lot.meta.outs||[]).filter(o=>!'${k}'||o.k==='${k}'); let x=0,z=0; for(const q of o){ x+=(q.x0+q.x1)/2; z+=(q.z0+q.z1)/2; } x/=o.length; z/=o.length; const y=w.lot.meta.spawn.y, cx=x+${dx}, cz=z+${dz}; return [cx, cz, y+${h}, Math.atan2(x-cx, z-cz), -Math.atan2(${h}-6, Math.hypot(x-cx, z-cz))] }`;
 export default {
-  scenes: [
-    { id: 'desk', w: 1280, h: 800, dpr: 1, start, shots: [
-      { name: 'ctrl-crouch-under', title: 'Ctrl held: crouched, the body passes under the low opening of the wall', note: 1, steps: ['G.Walk.toggleMode("del"); 1', "key('ControlLeft', true); key('KeyW', true); walk(95); key('KeyW', false); walk(20)", 'side(2.2, -.15)', 'wait:6000'] },
-      { name: 'ctrl-crouch-edge', title: 'Ctrl held at the edge of the platform: the step stops, no fall', note: 1, steps: ["key('ControlLeft', true); G.Walk.p.yaw = Math.PI / 2; key('KeyW', true); walk(900); key('KeyW', false); walk(20)", 'side(2.4, -.35)', 'wait:6000'] },
-    ] },
-    { id: 'help', w: 1280, h: 800, dpr: 1, start, shots: [
-      { name: 'keys-help', title: 'The help card: Ctrl / C crouch, run with Shift or W twice', note: 1, steps: ['(()=>{ try { G.Mouse.desk = true } catch (e) {} G.Walk.act("menu"); G.Walk.act("m-help"); return 1 })()', 'wait:4000'] },
-    ] },
+  start: [...game(P, 20261202), GUEST, 'until:G.Game.state==="walk" && !!G.Walk.w && G.Walk.w.inf', 'wait:8000'],
+  shots: [
+    { name: 'garden', note: 1, title: 'A guest in the back garden of a deep lot: the shed, the bath house, the greenhouse and the gazebo stand with their walls and roofs', steps: [...view(at('', 70, 60), 0, 20000, true)] },
   ],
 };

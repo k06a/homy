@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  439: {
+    ru: ['🧯 Брандспойт пожарной машины: подойди к пожарке пешком и нажми 🧯 (E), рукав в руках. Держи Shift (на телефоне 💦), и вода льётся из рук туда, куда смотришь, по дуге струи, и тушит горящие деревья. Рукав лежит на земле от машины до рук и выпадает, если отойти дальше 10 метров или сесть в машину; пока он в руках, Shift льёт воду, а не приседает'],
+    en: ['🧯 The fire engine’s hose: walk up to a fire engine and press 🧯 (E) to take the hose. Hold Shift (💦 on a phone) and water pours from your hands where you look, along the arc of the jet, and puts out burning trees. The hose lies on the ground from the engine to your hands and slips out if you walk further than 10 metres or get into a vehicle; while you hold it Shift pours water instead of crouching'],
+  },
+  438: {
+    ru: ['🚁 Если игрока поймал спецназ, патрульную машину больше не ждут: вертолёт поднимает его на тросе на борт, камера летит вместе с ним',
+      '🏢 Вертолёт летит через город к полицейскому участку и садится на ближайшем свободном месте у входа, где винту хватает простора, дальше камера. В игре вдвоём другой игрок видит этот полёт',
+      '🔒 Камера в участке в 4 раза больше по площади (в самых маленьких участках в 3,4 раза): вся задняя часть участка за решёткой, решётка целая, дверь из прутьев в стальной раме. Старые миры не меняются'],
+    en: ['🚁 Caught by the SWAT team, the player no longer waits for a patrol car: the helicopter pulls them up on the rope, the camera flies along',
+      '🏢 The helicopter flies over the town to the police station and sets down on the nearest open ground by its door with room for the rotor, then the cell. Playing together, the other player sees the flight',
+      '🔒 The holding cell of a police station is four times the floor it was (3.4 times in the smallest stations): the whole back of the station behind bars that are whole, a barred door in a steel frame. Old worlds stay as they were'],
+  },
   437: {
-    ru: ['⌨️ Клавиши поменялись местами: Ctrl приседает (C тоже), Shift бежит (и двойное W). В полёте Shift по-прежнему опускает, в машине присяда и бега нет. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку'],
-    en: ['⌨️ The keys swapped: Ctrl crouches (C too), Shift runs (and W tapped twice). Flying, Shift still goes down; in a vehicle there is no crouch and no run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the tab'],
+    ru: ['🏡 Флигели в глубине сада снова на месте у всех: сарай, баня, теплица, беседка и стеклянный дом в дальней части большого участка (дальше 35 м от улицы) иногда строились без стен, и их мебель стояла прямо на траве. Так бывало у гостя и у любого устройства, где землю помогают строить фоновые потоки: им не передаются блоки участка, а граница участка для них считалась по ширине одного соседского участка, а не по глубине твоего сада. Теперь весь участок целиком строится там, где есть его блоки, а фоновый поток сам отказывается от колонки участка',
+      '🧪 Новый тест lotw.test: глубокий участок с четырьмя флигелями у хозяина и у гостя, собранного из сохранения хозяина, совпадает блок в блок, а мебель флигелей стоит под их крышами'],
+    en: ['🏡 The outbuildings at the back of the garden are there again for everybody: the shed, the bath house, the greenhouse, the gazebo and the glass house at the far end of a big lot (past 35 m from the street) were sometimes built without walls, and their furniture stood on the grass. It happened to a guest and on any device where background threads help build the land: they are not given the blocks of the lot, and the edge of the lot was taken for them as the width of one neighbour\'s lot, not the depth of your garden. Now the whole lot is built where its blocks are, and a background thread itself refuses a column of the lot',
+      '🧪 A new test, lotw.test: a deep lot with four outbuildings is the same block for block for the owner and for a guest built from the owner\'s save, and the furniture of the outbuildings stands under their roofs'],
   },
   436: {
     ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',

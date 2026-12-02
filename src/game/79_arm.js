@@ -13,6 +13,11 @@
 // The fire engine: the ladder carries a water monitor at its top; 💦 (held) shoots a jet from it towards the crosshair, aimed over the arc
 // it flies (79_jet.js, the same water bits as the hand-held cannon, longer reach); it puts out burning trees and cars where it lands. The
 // crew of an engine that was called to a fire raises the ladder towards the burning tree (or car) and sprays it while they work.
+// The hose: on foot by a fire engine (one of the street or one's own, parked), E / the green button 🧯 takes the nozzle off the engine;
+// then Shift held (on a touch screen the green 💦) pours water from the hands towards the crosshair, aimed over its arc like the monitor
+// (Shift is the hose's while it is in the hands, not the crouch: Walk.shiftOwn). The hose lies on the ground from the engine to the hands
+// and lets go when the player walks further than it reaches, gets into a vehicle or takes a tool; E by the engine puts it back.
+const HOSE = { take: 14, len: 50 };   // cells from the outlet of the engine: where the nozzle is taken, how far the hose reaches
 const ARM = {
   // P: the pivot of the turret; F: the foot (pin) of the boom; n sections Ls long, each heel behind the foot when in and 2 further out than
   // the one under it; step: how far each one slides out at most; ph1: the steepest elevation; clear: the elevation the boom needs before
@@ -43,7 +48,7 @@ const ArmM = {   // 4×4 matrices, column major as everywhere in the game
 };
 const Arm = {
   keep: [], gen: new Map(), V: [0, 0, 0], V2: [0, 0, 0],
-  reset() { for (const c of this.keep) if (c.arm && c.arm.load && c.arm.load.mesh) c.arm.load.mesh.free(); this.keep.length = 0; this.tip = 0; },
+  reset() { for (const c of this.keep) if (c.arm && c.arm.load && c.arm.load.mesh) c.arm.load.mesh.free(); this.keep.length = 0; this.tip = 0; this.hose = null; },
   // the vehicle whose arm the player works: at its wheel, a vehicle with an arm
   mine() { const u = Walk.ride, c = u && u.car; return c && Walk.seat === 0 && u === c && ARM[c.id] && c.net == null ? c : null; },
   on() { const c = this.mine(); return !!(c && c.arm && c.arm.on); },
@@ -75,6 +80,8 @@ const Arm = {
   },
   // the green button while the arm is out: the water held, the hook taken or let go
   focus() {
+    if (this.hose) return { e: '💦', hold: 'spray', l: tr('💦 Брандспойт', '💦 Fire hose') };
+    if (!Walk.ride && !Walk.p.fly && !Drive.btn() && this.engine(Walk.p)) return { e: '🧯', a: 'hose', l: tr('🧯 Взять брандспойт', '🧯 Take the hose') };   // (looking at a vehicle: getting in comes first)
     const c = this.mine(); if (!c || !c.arm || !c.arm.on) return null; const A = c.arm;
     if (A.S.tool === 'water') return { e: '💦', hold: 'spray', l: tr('💦 Вода', '💦 Water') };
     return A.load ? { e: '⬇️', a: 'drop', l: tr('⬇️ Поставить', '⬇️ Set it down') } : { e: '🪝', a: 'hook', l: tr('🪝 Зацепить', '🪝 Hook on') };
@@ -82,7 +89,8 @@ const Arm = {
   btn() { const c = this.mine(); if (!c) return ''; const on = c.arm && c.arm.on; return `<button class="btn big low${on ? ' on' : ''}" data-act="arm" data-k="X">${ARM[c.id].tool === 'hook' ? '🏗️' : '🪜'}</button>`; },
   // ---- every frame ----
   tick(dt, p) {
-    Jet.src = null; Jet.ext.length = 0; if (!Walk.w || !Walk.w.inf) return;
+    Jet.src = Jet.hsrc = null; Jet.ext.length = 0; if (!Walk.w || !Walk.w.inf) return;
+    this.hoseTick(p);
     const me = this.mine(), e = Walk.cam.eye;
     if (me) this.init(me);
     this.keep.length = 0;
@@ -97,7 +105,7 @@ const Arm = {
       Town.mat(c); this.move(c, A, S, dt);
       const near = Math.hypot(c.x - e[0], c.z - e[2]) < ARM.far; this.pose(c, A, S, near);
       if (S.tool === 'hook') this.hang(c, A, S, dt);
-      else if (A.on && (c === me ? Walk.keys.spray : A.spray) && near) this.spray(c, A, S, c === me);
+      else if (A.on && (c === me ? this.wants() : A.spray) && near) this.spray(c, A, S, c === me);
     }
   },
   rest(c) { if (c.inst && c.inst.arm) { c.inst.arm = null; if (c.instA) c.instA.arm = c.instB.arm = null; } },
@@ -342,7 +350,49 @@ const Arm = {
       gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); L.mesh.draw(0, L.nq);
     }
   },
+  // ---- the hose ----
+  wants() { const k = Walk.keys; return !!(k.spray || k.ShiftLeft || k.ShiftRight); },   // 💦 held, or Shift
+  // the outlet of a fire engine on its side (a vehicle of the street, or one's own parked as a piece of furniture)
+  outlet(e, o = [0, 0, 0]) {
+    if (e.units) { const q = Drive.world(e, -e.len * .1, e.wid * .5); o[0] = q[0]; o[1] = e.y + 2; o[2] = q[1]; }
+    else { const d = e.d; o[0] = e.x + d[0] / 2; o[1] = e.y + 2; o[2] = e.z + d[2] / 2; }
+    return o;
+  },
+  gone(e) { return e.units ? Town.cars.indexOf(e) < 0 || Walk.ride && Walk.ride.car === e : Walk.w.insts.indexOf(e) < 0; },
+  // the nearest fire engine whose outlet is within reach of the nozzle
+  engine(p) {
+    let b = null, bd = HOSE.take; const o = this.V2;
+    for (const c of Town.cars) if (c.id === 'car_fire' && c.units) { const d = Math.hypot(this.outlet(c, o)[0] - p.x, o[2] - p.z); if (d < bd) { bd = d; b = c; } }
+    for (const i of Walk.w.insts) if (i && i.it.id === 'car_fire' && Math.abs(i.x - p.x) < 40 && Math.abs(i.z - p.z) < 40) { const d = Math.hypot(this.outlet(i, o)[0] - p.x, o[2] - p.z); if (d < bd) { bd = d; b = i; } }
+    return b;
+  },
+  // E / 🧯: the nozzle off the nearest engine, or back onto it
+  take() {
+    const p = Walk.p; if (this.hose) { this.hose = null; Sfx.play('ui', p); Walk.refreshActs(); return; }
+    const e = this.engine(p); if (!e) return; this.hose = { c: e, o: [0, 0, 0] }; Sfx.play('ui', p); Walk.refreshActs();
+    toast(tr('🧯 Брандспойт в руках: держи Shift (или 💦), чтобы лить воду туда, куда смотришь', '🧯 The hose is in your hands: hold Shift (or 💦) to pour water where you look'), 3600);
+  },
+  hoseTick(p) {
+    const W = Walk, H = this.hose; if (!H) return;
+    if (W.ride || p.fly || Build.mode !== 'look' || this.gone(H.c)) { this.hose = null; W.refreshActs(); return; }
+    this.outlet(H.c, H.o); const want = this.wants();
+    if (Math.hypot(H.o[0] - p.x, H.o[2] - p.z) > HOSE.len) { this.hose = null; W.refreshActs(); Sfx.play('err'); toast(tr('🚒 Рукав не достаёт дальше: брандспойт выпал из рук', '🚒 The hose reaches no further: the nozzle slipped out of your hands'), 2600); return; }
+    if (!want) return;
+    // from the hands towards what the crosshair is on, over the arc of the jet
+    const cam = W.cam, at = this.at, d = at ? [0, -1, 0] : cam.ray(0, 0), e = at ? [at[0], at[1] + 60, at[2]] : cam.eye, h = W.w.raycast(e[0], e[1], e[2], d[0], d[1], d[2], 160, 0), t = h ? h.t : 90;
+    const o = Jet.from(), T = [e[0] + d[0] * t, e[1] + d[1] * t, e[2] + d[2] * t], dx = T[0] - o[0], dz = T[2] - o[2], D = Math.hypot(dx, dz) || .01, a = this.loft(D, T[1] - o[1], JET.hose);
+    Jet.hsrc = { o, d: [dx / D * Math.cos(a), Math.sin(a), dz / D * Math.cos(a)] }; Jet.press('hose');
+  },
   lines(line) {
+    const H = this.hose;
+    if (H) {   // the hose: off the outlet down to the ground, along it to the feet and up to the hands (a red canvas hose)
+      const p = Walk.p, o = H.o, f = Jet.from(), n = 8; let px = o[0], py = o[1], pz = o[2];
+      for (let i = 0; i <= n; i++) {
+        const k = i / n, x = o[0] + (p.x - o[0]) * k, z = o[2] + (p.z - o[2]) * k, g = Town.ground(x, z, Math.max(o[1], p.y) + 4), y = (g == null ? p.y : g) + .15;
+        line(px, py, pz, x, y, z, 1); px = x; py = y; pz = z;
+      }
+      line(px, py, pz, f[0], f[1], f[2], 1);
+    }
     for (const c of this.keep) {
       const A = c.arm, L = A && A.load; if (!L || !A.hw) continue; const S = A.S, hb = A.hw[1] - S.hook / 4;
       if (L.car) { const v = L.car, y = v.y + v.ht; for (const [a, b] of [[.35, .4], [.35, -.4], [-.35, .4], [-.35, -.4]]) { const q = Drive.world(v, v.len * a, v.wid * b); line(A.hw[0], hb, A.hw[2], q[0], y, q[1]); } }
@@ -350,3 +400,4 @@ const Arm = {
     }
   },
 };
+Walk.shiftOwn = () => !!Arm.hose;   // the hose in the hands: Shift is the water, not the crouch (Walk.keyMap)

@@ -187,6 +187,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
+  2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
+  shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
+  blocks of the home lot, edited chunks, furniture rows); never from a device's own settings (the start screen's `P`, memory, quality,
+  the number of cores). Work handed to a worker thread is work the worker has every input for: a worker's land knows the seed and the
+  options but not the lot blocks, so a column over any part of the home lot (`Land.lotCol`, the whole lot, which is deeper than a slot
+  of the street) is made on the page, and a worker asked for one refuses it (`bad: 'lot'`). Tests: `tools/lotw.test.mjs` (every block
+  of a deep lot with outbuildings, as the owner and as a guest built from the owner's save, with the workers on; the furniture of the
+  outbuildings stands under their roofs) and `tools/genw.test.mjs` (a worker's column equals the page's, block for block).
 - **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
   "let players get into one car too". Its physics, its seats
   and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
