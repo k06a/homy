@@ -100,9 +100,11 @@
 //   cutting crosses level, a pontoon deck meets the higher of its two bank ramps; crests and dips rounded to a vertical curve (Span.vc)
 // gw 47: dirt tracks and footpaths 1.5 times wider (Anton): a track 6 m instead of 4 with the ruts under the wheels of the grown cars, a footpath
 //   2.4 m instead of 1.6, the plank and rope footbridges 3.3 m instead of 2.2, the 'track' home street 4.4 m instead of 2.8 (31_terrain.js TRK_GW)
-// gw 48: the roads, streets and pavements of a snowy land lie under a cell of fresh snow, near and from afar; a snowplough clears it and
+// gw 48: towns have an underground (35_under.js): collectors and service tunnels under the streets, chambers and utility rooms where they meet,
+//   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
+// gw 49: the roads, streets and pavements of a snowy land lie under a cell of fresh snow, near and from afar; a snowplough clears it and
 //   leaves banks on the verge, and the snow comes back with the world clock (31_terrain.js SNOWRD_GW, 32_land.js, 79_till.js)
-const GENV = { gh: 9, gl: 7, gw: 48 };
+const GENV = { gh: 9, gl: 7, gw: 49 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

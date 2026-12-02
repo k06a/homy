@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  391: {
+  392: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
       '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
@@ -17,6 +17,26 @@ export const NOTES = {
       '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
       '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
       '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  391: {
+    ru: ['🕳️ Под городами появилась подземная часть: люки на проезжей части, коллекторы под главными улицами, служебные тоннели под остальными. Сеть идёт по графу улиц, всё строится из сида, как и сам город',
+      '🪜 Встань на крышку люка: зелёная кнопка «В люк» (E, в VR двойной щипок) спускает по скобам вниз, внизу «Наверх» поднимает обратно',
+      '🧱 Коллектор: кирпичный свод, канал посередине, дорожки и лампы. Служебный тоннель: трубы по одной стене, кабели по другой, жёлоб в полу. Где тоннели сходятся, камеры, а часть из них насосные, электрощитовые, камеры задвижек и склады',
+      '🏚️ У городских домов теперь есть подвалы: лестница дома уходит вниз, там лампы, полки, ящики и котёл. Из многих подвалов есть ход в тоннель под улицей',
+      '🗺️ Под землёй в игре сверху город над головой срезается, и видно план тоннелей и подвалов',
+      '🚨 Полиция спускается за тобой, только если видела, как ты залез: она идёт в тот же люк или в ту же дверь и дальше по тоннелям. Если никто не видел, полицейские обыскивают улицу, где тебя потеряли, а новых машин не шлют',
+      '🤫 Пока ты скрываешься, раз в минуту один из погони бросает поиски, пока не уйдут все. Арест под землёй выводит наверх через ближайший люк',
+      '🧪 Новые тесты: каждый люк открыт и стоит на дне тоннеля, тоннели одного района связаны, в каждый подвал можно спуститься с улицы, ходы доходят до тоннелей, наверх ничего не открыто; полиция видит или не видит спуск',
+      '🆕 Это работает в новых мирах: уже созданные миры остаются как были'],
+    en: ['🕳️ Towns now have an underground: manholes in the carriageway, collectors under the main streets, service tunnels under the rest. The net follows the street graph and is built from the seed, like the town itself',
+      '🪜 Step on a manhole cover: the green "Down the manhole" button (E, a double pinch in VR) takes you down the rungs, and "Climb out" at the bottom takes you back up',
+      '🧱 A collector: a brick vault, a channel in the middle, walkways and lamps. A service tunnel: water pipes along one wall, cables along the other, a gutter in the floor. Where tunnels meet there are chambers, and some are pump rooms, switch rooms, valve chambers and store rooms',
+      '🏚️ Town houses now have basements: the stairs of the house go on down, to lamps, shelves, crates and a boiler. From many basements a passage leads to the tunnel under the street',
+      '🗺️ Under the ground, playing from above cuts away the town over your head and shows the plan of the tunnels and basements',
+      '🚨 The police only come down after you if they saw you go in: they take the same manhole or the same door and follow the tunnels. If nobody saw it, the officers search the street where they lost you, and no more cars are sent',
+      '🤫 While you hide, one of the hunt gives up every minute, until all are gone. An arrest under the ground brings you up through the nearest manhole',
+      '🧪 New tests: every manhole is open and stands on a tunnel floor, the tunnels of a district are joined, every basement can be reached from the street, the passages reach the tunnels, nothing opens to the sky; the police see the descent or not',
+      '🆕 This works in new worlds: worlds made before stay as they were'],
   },
   390: {
     ru: ['🌾 Проселочные дороги в 1,5 раза шире: 6 м вместо 4, колеи под колёсами нынешних машин, трава между ними',

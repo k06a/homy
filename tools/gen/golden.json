@@ -765,7 +765,7 @@
   "land in the town": "80d5a5c3",
   "roads": "5a14709c"
  },
- "{\"seed\":60606,\"type\":\"any\",\"site\":[\"town\",\"cliff\"],\"biome\":\"snow\",\"gh\":9,\"gl\":7,\"gw\":48}": {
+ "{\"seed\":60606,\"type\":\"any\",\"site\":[\"town\",\"cliff\"],\"biome\":\"snow\",\"gh\":9,\"gl\":7,\"gw\":49}": {
   "house": "86aec0f5",
   "furniture": "60878adb",
   "terrain": "753d4797",
@@ -774,7 +774,7 @@
   "far tile level 2": "6301721e",
   "far tile level 5": "d8981dc6",
   "town rustic": "dd50ebc1",
-  "land in the town": "3d8822c9",
+  "land in the town": "c803ee5c",
   "roads": "b267b721"
  }
 }

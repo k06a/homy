@@ -34,7 +34,7 @@ const TRK_GW = 47;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
-const SNOWRD_GW = 48;   // gw 48: the roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js)
+const SNOWRD_GW = 49;   // gw 49: the roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js)
 const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
