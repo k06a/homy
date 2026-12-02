@@ -29,7 +29,7 @@ const HOME_GW = 32;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
-const BRG_GW = 35;   // gw 35: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
+const BRG_GW = 37;   // gw 37: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;

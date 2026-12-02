@@ -157,6 +157,8 @@ const Mind = {
     this.said.set(m.k, t); const q = this.now(c);
     const b = this.bubs.find(b => b.c === c) || (this.bubs.length >= MIND.bubs ? this.bubs.shift() : null) || {}; if (this.bubs.indexOf(b) < 0) this.bubs.push(b);
     b.c = c; b.raw = txt; b.s = MIND_MOOD[q.mood][0] + ' ' + sexed(c.sex, txt); b.t = 4.2;
+    // and it is heard: a chibi babble in the sound of the language on the screen, from the person's place (17_babble.js)
+    if (typeof Babble !== 'undefined') Babble.say(c, sexed(c.sex, txt), { k: m.k, sex: c.sex, age: m.age, role: m.role, mood: q.mood }, txt);
   },
   // ---- what the players cause: events stamped with the world clock, sent to the other devices ----
   // k: 'h' a horn, 'r' a vehicle rushing at people, 'b' somebody stands in a walker's way; x, z, yaw — where and which way; v — the speed

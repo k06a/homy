@@ -504,6 +504,7 @@ const Walk = {
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
+      case 'm-vox': Babble.toggle(); this.said('🗣️ ', tr('Голоса жителей', 'Voices of the residents'), Babble.on); this.menu(1); break;
       case 'm-ver': News.diag(); break;
       case 'm-log': News.log(); break;   // 🧾 next to the version: the log of this visit and of the last crash
       case 'board': Plane.board(); break;   // the check-in desk of an airport (77_plane.js)
@@ -618,7 +619,7 @@ const Walk = {
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) : '') +
       (T === 'd' ?
-      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button>${I18N.select()}</div>` +
+      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button>${I18N.select()}</div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
       `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
       // the version and the state of updates; a tap opens the card that says why no update is offered (99_main.js News.diag)
@@ -1003,6 +1004,9 @@ const Walk = {
     me.inst.legs = dk > .5 ? 3 : 0;
     const jump = sp > 1500 || Math.abs(vy) > 1500;   // carried somewhere else in one frame: not a movement
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
+    // playing from above the controls are those of the body (tank-like, BigMap.steer): the body is what the player steers, so it faces
+    // the player's own turn. ← → turn it where it stands, ↓ walks it backwards facing ahead (Anton: "стрелки вбок должны поворачивать игрока")
+    else if (BigMap.top()) me.yaw = _turn(me.yaw, p.yaw, dt * 11);
     else if (sp > 1.5 && !jump) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     // running: wider swings (a gait over 1.25 is the run, so the other players' screens can tell it, see Walk.cad), quicker steps and the
     // body leaning into the run
