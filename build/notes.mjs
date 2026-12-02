@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  429: {
+  430: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
       '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 56); старые миры не меняются',
@@ -11,6 +11,12 @@ export const NOTES = {
       '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
       '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 56); old worlds stay as they are',
       '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
+  429: {
+    ru: ['🏜️ Песочный стиль домов (дубайская вилла) теперь сохраняется в коде мира: раньше по коду он открывался случайным стилем',
+      '🧪 Тесты main: ice, genw, top и seed снова зелёные; каждую ночь идёт полный прогон main, который ничто не отменяет'],
+    en: ['🏜️ The sand style of houses (the Dubai villa) is now kept in the world code: before, a code opened it with a random style',
+      '🧪 Tests of main: ice, genw, top and seed are green again; every night a whole run of main that nothing cancels'],
   },
   428: {
     ru: ['🚨 Полиция приезжает только за стену чужого дома, пробитую машиной или взрывом, за подожжённое дерево и за машину, взорванную на глазах у прохожего',
