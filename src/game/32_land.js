@@ -972,7 +972,7 @@ class Land {
     if (Core.rec) Core.rec.push(P.slice());
     if (Core.on) {
       let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }   // any failure: back to JS for good, the copy in P is still there
-      if (Core.verify) { const j = this.meshJs(P, ax, ay, az), eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) Core.bad++; }
+      if (Core.verify) { const j = this.meshJs(P, ax, ay, az), eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) Core.miss('mesh', [col.cx, cy, col.cz, m && m.no, j && j.no, m && m.nt, j && j.nt]); }
       if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }   // kept and drawn as one record per face (QMesh)
       return;
     }

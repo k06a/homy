@@ -57,7 +57,7 @@ const BoomCore = {
   rest(w, x, ys, z, roll, h) {
     Core.views(); const b = this.box, r = Core.x.boom_rest(x, ys, z, roll, h, LSY, b.gone, b.rsv, b.out);
     const a = r > 0 ? Array.from(new Int32Array(Core.buf, b.out, 3)) : r === 0 ? null : Crash.rest(w, x, ys, z, roll, h);
-    if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.bad++; }
+    if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.miss('rest', [x, ys, z, roll, h, a, j]); }
     return a;
   },
   // the box holds the ball of this charge (and the land is the one staged)
@@ -159,7 +159,7 @@ const Boom = {
     if (!own) return;
     a.cmd = cmd; for (const i of I) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); }
     const core = BoomCore.has(w, d.x, d.y, d.z, E), cells = core ? BoomCore.ball(d, R, sd) : this.scan(w, d, R, E, sd);
-    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); if (j.length !== cells.length || j.some((v, k) => v !== cells[k])) Core.bad++; }
+    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); if (j.length !== cells.length || j.some((v, k) => v !== cells[k])) Core.miss('ball', [d.x, d.y, d.z, R, j.length, cells.length, j.findIndex((v, k) => v !== cells[k])]); }
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
     for (let k = 0; k < I.length; k++) {
       const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
@@ -302,7 +302,7 @@ const Boom = {
       if (kc && j >= g0 + gN && j !== js) { let m; [got, gN, m] = BoomCore.fling(cells, j, cx, cy, cz, R, sd); g0 = j; if (gN < m) js = j + gN; }
       if (kc && j < g0 + gN) {   // the core aimed it
         const o = (j - g0) * 4; to = got[o] ? [got[o + 1], got[o + 2], got[o + 3]] : null;
-        if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.bad++; }
+        if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.miss('fling', [X, Y, Z, id, t, to]); }
       } else to = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, core);   // the JS twin (no core, or a landing out of the box)
       if (!to) continue;   // into the water: gone
       const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.rc.add(Crash.ck(to[0], to[1], to[2])); if (core) BoomCore.mark(to[0], to[1], to[2]);

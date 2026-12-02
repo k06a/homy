@@ -4,7 +4,9 @@
 // and the fallback (no WebAssembly, a failure while loading). On by default; localStorage hsh.core = 0 (or G.Core.on = false)
 // turns it off, G.Core.verify = true runs both and compares.
 const Core = {
-  x: null, mod: null, buf: null, on: false, verify: false, bad: 0, n: 0, land: null, palN: 0, rec: null,
+  x: null, mod: null, buf: null, on: false, verify: false, bad: 0, why: {}, ex: [], n: 0, land: null, palN: 0, rec: null,
+  // verify found a kernel that gave something else than its JS twin: counted by kernel, the first few cases kept for a test to print
+  miss(k, ex) { this.bad++; this.why[k] = (this.why[k] || 0) + 1; if (this.ex.length < 4) this.ex.push([k, ex]); },
   init() {
     if (typeof CORE_B64 !== 'string' || !CORE_B64 || typeof WebAssembly === 'undefined') return;
     try {

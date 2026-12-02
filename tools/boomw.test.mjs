@@ -26,7 +26,7 @@ const run = async core => {
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
   await ev(`(async () => { const W = G.Walk, w = W.w, p = W.p; window.requestAnimationFrame = () => 0; if (!p.fly) W.act('fly'); Object.assign(p, { x: 60, y: 140, z: -60, vy: 0, pitch: -.6 });
     const t = performance.now(); while (performance.now() - t < 90000) { w.update(p.x, p.y, p.z, 12, w.fx, w.fz); if (w._idle) break; await new Promise(r => setTimeout(r, 4)); } return 1 })()`);
-  return ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, B = G.Boom, BC = G.BoomCore; BC.use = ${core}; G.Core.verify = ${core}; G.Core.bad = 0; G.Crash.sync = true;   // gravity solved in the frame (a worker answers whenever it answers: the two pages would differ by that)
+  return ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, B = G.Boom, BC = G.BoomCore; BC.use = ${core}; G.Core.verify = ${core}; G.Core.bad = 0; G.Core.why = {}; G.Core.ex = []; G.Crash.sync = true;   // gravity solved in the frame (a worker answers whenever it answers: the two pages would differ by that)
     const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
@@ -37,12 +37,12 @@ const run = async core => {
     B.add(8, gy(8, 8) + 1, 8, 8, 3, true); await settle();   // a strong one by the house and its furniture
     for (const [x, z, k] of [[-30, 20, 2], [-24, 20, 3], [110, -20, 5]]) B.add(x, gy(x, z), z, k, 3, true);   // a pair close together, one alone
     await settle();
-    return { st, bad: G.Core.bad, n, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
+    return { st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
 };
 try {
   const a = await run(true); console.log('kernels:', JSON.stringify(a));
   assert(a.n.ball >= 100 && a.n.fling >= 100 && a.n.snap >= 1, 'the kernels ran');
-  assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives');
+  assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives: ' + JSON.stringify(a.why) + ' ' + JSON.stringify(a.ex));
   const b = await run(false); console.log('JS only:', JSON.stringify(b));
   assert.equal(b.n.ball + b.n.rest + b.n.snap + b.n.fling, 0, 'no kernels without them');
   // two page loads are not the same world to the block (traffic, people and the clock differ between them, two JS-only pages differ by

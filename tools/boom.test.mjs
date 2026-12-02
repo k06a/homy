@@ -93,15 +93,16 @@ try {
       const g = G.Town.ground(x + .5, z + .5, y), o = {}, a = G.Boom.sink(o, x + .5, z + .5, y, -1);
       let b = y; for (let i = 0; i < 120; i++) b = G.Boom.sink(o, x + 4.5, z + .5, y, 1 / 60);   // walking on, out of the pit
       const c = { y, ht: 1 }, f = G.Fauna.foot(c, x + .5, z + .5);
+      const col = w.cols.get(G.ckey(x >> 4, z >> 4)), why = [G.Town.loaded(x + .5, z + .5), !!col && col.ready, col && col.todo, !!col && !!col.z, w.modC.has(G.ckey(x >> 4, z >> 4))];
       for (const [X, Y, Z, id] of keep) w.set(X, Y, Z, id);
-      return [y, g, a, b, f, c.pit]; })()`);
+      return [y, g, a, b, f, c.pit, why]; })()`);
     assert(r[1] === r[0] - 8 && r[2] === r[1], 'the bottom of the pit is found: ' + r); assert.equal(r[3], r[0], 'and the way out climbs back: ' + r);
     assert(r[4] === r[1] && r[5] > 1, 'an animal goes down too and may scramble up ledges: ' + r);
     const t0 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t; window.CC = C1; window.CY = CC.y;
       G.Boom.add((b[0] + b[3]) >> 1, t.y - 10, (b[2] + b[5]) >> 1, 4, .2, true); G.Boom.add(8, Math.round(CC.y) - 11, 22, 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
     for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
-    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY] })()`);
+    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Town.ground(CC.x, CC.z, CC.y), G.Town.ground(CC.x, CC.z, CY)] })()`);
     assert(t1[0] < t0 && t1[1], 'the table came down into the crater: ' + t0 + ' -> ' + t1);
     assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + t1);
     await ev('G.Build.undoLast(); G.Build.undoLast(); run(.2); 1');
