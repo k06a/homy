@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  401: {
+    ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
+    en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
+  },
   400: {
     ru: ['🏠 Дома планируются почти вдвое быстрее: критик планировок больше не оценивает варианты, которые уже не могут победить (их штраф и так хуже лучшего). Побеждают те же планы, а улица соседей строится на 31% быстрее'],
     en: ['🏠 House plans are made almost twice as fast: the plan critic no longer grades tries that can no longer win (their own penalty is already worse than the best). The same plans win, and the neighbours\' street builds 31% faster'],

@@ -201,4 +201,7 @@ railways 5 % / 86 %, bridge profiles 3 % / 54 %; town voxel plans 3 % / 0 %. A p
 Merged (build 400): **a critic never grades a try that cannot win.** The critic's costs are ≥ 0, so a try whose penalty alone is no
 better than the best cost so far is skipped (`genPlan`, villas). The same plans (`gen.test critic`: 300 houses compared against a copy that
 grades every try; 1500 checked while measuring); grades 67 k → 12 k, house planning **1.84×** faster, the street's lots **31 %** faster.
-Left: the tries themselves (`tryPlan`, 59 % of a lot now) have no bound, their penalty can fall as a try is built.
+Then (build 401): **a try is given up once its penalty can no longer win** (`tryPlan(…, cut)`: past the ground floor the penalty only
+grows, so a try at or over the best is dropped before its other storeys, doors and windows). Same plans (the `critic` test now compares
+with a copy that builds and grades every try); 1500 plans 5.6 s → 4.4 s (1.29×), street lots 7–15 % (noisy).
+Left: neighbour lots ask `genPlan` up to 10 times when a house is too big for its lot (`Land.slot`), each with up to 8 area rounds of 40 tries.
