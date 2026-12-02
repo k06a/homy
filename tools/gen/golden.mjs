@@ -105,6 +105,9 @@ export const WORLDS = [
   // build 386: GENV gw 44 (house insides planned with the plan critic: the L round the stairs, kitchen-diners, cottage rooms: 49_dwell.js DW3_GW)
   { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
   { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
+  // build 389: GENV gw 46 (no road steeper than a car climbs, crests and dips rounded to a vertical curve: 35_span.js CLIMB_GW, Span.vc)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 9, gl: 7, gw: 46 },
+  { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 46 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

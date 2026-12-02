@@ -2,6 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  389: {
+    ru: ['🚙 У машин появилась подвеска: над каждым колесом пружина и амортизатор. При разгоне нос чуть поднимается, при торможении клюёт, на вилянии и в поворотах кузов заметно кренится наружу, на кочках покачивается. Это одна физика для всех: игрока, такси, полиции и водителей потока',
+      '🦘 Прыжки: на скорости через гребень горки машина взлетает и приземляется на пружины. Ступенька в 1-2 куба на скорости подбрасывает машину, а не ломается. Чем больше колесо, тем большую ступеньку оно сглаживает',
+      '🧗 С уступа можно съехать на любой скорости, даже ползком: передние колёса скатываются, нос клюёт, и машина падает на пружины. Край больше не держит, как невидимая стенка. Водители-боты сами тормозят перед обрывом',
+      '⛰️ На склоне кузов ложится вдоль земли, а крутой боковой склон опрокидывает машину даже без поворота',
+      '👀 Вид из водительского кресла, пассажиры и твоё тело в машине качаются вместе с кузовом',
+      '🛣️ Горки на дорогах сглажены: раньше дорога шла точно по вершине холма, подъём и сразу такой же спуск, получался горб. Теперь профиль скругляется (радиус не меньше 80 м), вершину холма срезает, ямы засыпает. Переломов профиля круче такой кривой стало в 7 раз меньше',
+      '🪨 Причина тарана на горной дороге: у двух соседних развязок были высоты, между которыми машине не подняться, и генератор оставлял обрыв до 40 кубов на 16 клеток. Теперь в выемке дорога пересекает рельсы в одном уровне, понтонный мост спускается к воде по уклону, а любая дорога не круче 1 к 4,5. В 8 проверенных мирах таких обрывов было 45, стало 0. Дороги меняются в новых мирах'],
+    en: ['🚙 Cars have a suspension now: a spring and a damper over every wheel. Speeding up lifts the nose a little, braking dips it, weaving and turning the body visibly leans out, and it sways over bumps. One physics for everyone: the player, the taxi, the police and the traffic',
+      '🦘 Jumps: over a crest at speed a car takes off and lands on its springs. A step of 1-2 cubes at speed kicks the car up instead of being smashed. A bigger wheel smooths a bigger step',
+      '🧗 You can drive off a ledge at any speed, even at a crawl: the front wheels roll off, the nose drops and the car comes down on its springs. An edge no longer holds you back like an invisible wall. Bot drivers brake for a drop themselves',
+      '⛰️ On a slope the body lies along the ground, and a steep side slope tips a car over even without turning',
+      '👀 The view from the driver\'s seat, the passengers and your own body in the car sway with the body',
+      '🛣️ Humps on the roads are smoothed: a road used to follow the very top of a hill, up and straight down, a hump. Now its profile is rounded (a radius of at least 80 m): a hilltop is cut, a hollow filled. Kinks sharper than that curve are 7 times rarer',
+      '🪨 Why the car rammed the mountain road: two junctions next to each other had heights no car could climb between, and the generator left a cliff of up to 40 cubes in 16 cells. Now in a cutting the road crosses the track level, a pontoon bridge comes down to the water at its slope, and no road is steeper than 1 in 4.5. In 8 worlds checked there were 45 such cliffs, now 0. Roads change in new worlds'] },
   388: {
     ru: ['🪝 Эвакуатор: в каталоге машин и на улицах (там он часто везёт чью-то машину). Сзади стрела с лебёдкой и подъёмник колёс. Подъедь задом к любой машине и нажми 🪝 (или T): трос цепляется, лебёдка подтягивает её к подъёмнику, он поднимает её за колёса, и ты везёшь её за собой',
       '🧲 Буксир живёт в той же физике, что и все машины: её масса прибавляется к эвакуатору, он медленнее разгоняется, в поворотах машина на подъёмнике заносится внутрь и выпрямляется, машина задом наперёд поднимается за задние колёса',
