@@ -47,7 +47,7 @@ const Drive = {
         if (c.kind === 'coaster') { if (!Coaster.open(c) || Math.abs(pa) > u.len / 2 + 2 || Math.abs(pb) > hw + 4) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } const d = Math.max(0, Math.abs(pb) - hw) * .5 + fd * .1; if (fj >= 0 && d < bd) { bd = d; best = { u, n: fj }; } continue; }   // a roller coaster (79_coaster.js): only while it waits at the station, any free seat
         if (c.kind === 'train') { if (!u.coach || !Train.open(c) || bd <= 1 || Math.abs(pa) > u.len / 2 + 1 || Math.abs(pb) > hw + 5) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj >= 0) { bd = 1; best = { u, n: fj }; } continue; }
         // a plane: the ones of the timetable are boarded at the check-in desk (77_plane.js); one's own from beside its front door, into the captain's seat
-        if (u.id === 'plane') { if (c.mode === 'air' || c.air) continue; const d = Math.hypot(pa - (PLANE.door[0] + PLANE.door[1] - PLANE.D) / 8, pb + hw) * .6; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
+        if (c.kind === 'plane') { if (u.id !== 'plane' || c.mode === 'air' || c.air) continue; const d = Math.hypot(pa - (PLANE.door[0] + PLANE.door[1] - PLANE.D) / 8, pb + hw) * .6; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
         // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
         if (u.id === 'car_bus' && bd > 1 && pa < u.len / 2 - 7 && pa > -u.len / 2 - 1 && Math.abs(pb) < hw + 5) { let fj = -1, fd = 1e9; for (let j = 1; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj > 0) { bd = 1; best = { u, n: fj }; } }
         // a dragon is mounted from anywhere beside its body
@@ -113,7 +113,7 @@ const Drive = {
   // (up: to standing place n instead)
   move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
-  seatP(u, seat) { if (u.id === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4); q[1] -= EYE; return q; },
+  seatP(u, seat) { if (u.kind === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4); q[1] -= EYE; return q; },
   // a point of the body of a vehicle (a: cells ahead of its middle, b: to the right, h: up from where the wheels touch) in the world, as the
   // body stands on its springs: pitched by u.tilt and, on wheels, rolled by u.bank about the line under its middle (Town.draw turns the model
   // the same way). A camel's roll is its own (Drive.stride, hold)
@@ -140,7 +140,7 @@ const Drive = {
   // seated: the eyes in the seat, and the view turns with the vehicle
   hold(u, p) {
     const [a, b] = this.seatAB(u, Walk.seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4);   // the eyes ride with the body on its springs
-    p.x = q[0]; p.z = q[2]; p.y = q[1] - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
+    p.x = q[0]; p.z = q[2]; p.y = q[1] - EYE; if (u.kind === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
     if (u.veh.sway && u.bank) { const r = Math.sin(u.bank) * 18 / 4; p.x -= Math.cos(u.yaw) * r; p.z += Math.sin(u.yaw) * r; }   // on a camel the head swings with the roll about the saddle (Drive.stride)
     p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
   },

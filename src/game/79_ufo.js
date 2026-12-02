@@ -18,7 +18,9 @@
 //   G — cell size; P — chance of a visit per cell and night; ALT — the height of a hover over whatever is under it; V — cruising speed;
 //   R — how far from a stop a victim is looked for; BR, BK — the radius of the beam at the hatch and how much it widens per cell down;
 //   IN, OUT — seconds of the descent from the sky and of the climb back; NS — seconds of a game hour at night (360 s / 10 h)
-const UFO = { G: 1400, P: .25, ALT: 40, V: 30, R: 72, BR: 4, BK: .14, IN: 14, OUT: 12, NS: 36, MAX: 3 };
+//   NEAR — cells from the player within which a saucer flies by its physics (further out it sits on its round)
+const UFO = { G: 1400, P: .25, ALT: 40, V: 30, R: 72, BR: 4, BK: .14, IN: 14, OUT: 12, NS: 36, MAX: 3, NEAR: 900 };
+const UFO_BODY = Hover.make({ aH: 80, aV: 160, kd: .5, vV: 300 });   // the saucer's thrust and drag: 160 cells/s at most sideways
 
 const Ufo = {
   w: null, cache: new Map(), live: new Map(), calls: [], walk: [], all: 0, hold: 0, me: null, meT: 0, scanT: 0, evT: 0, gid: 0, _o: {}, _q: {}, bm: new Float32Array(4), bmC: new Float32Array(4),
@@ -86,7 +88,7 @@ const Ufo = {
   // ---- who is around the player ----
   wake(v, force) {
     const it = Lib.get('ufo'); if (!it || this.live.size >= UFO.MAX && !force) return;
-    const s = { v, inst: makeInst(it, 0, 0, 0, 0, null), x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, lag: 0, ab: null, done: {}, bm: 0, gy: 0, hy: 0, hT: 0, at: 0, new: 1, ht: 4, rad: 5 };
+    const s = { v, inst: makeInst(it, 0, 0, 0, 0, null), x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, lag: 0, ab: null, done: {}, bm: 0, gy: 0, hy: 0, hT: 0, at: 0, new: 1, ht: 4, rad: 5 };
     this.live.set(v.id, s);
   },
   sleep(s) { this.abort(s); this.live.delete(s.v.id); },
@@ -127,9 +129,12 @@ const Ufo = {
     if (s.ab) { s.lag += dt; bm = this.abStep(s, dt, p); }
     else {
       // along the round, no faster than it can fly (back from a ride it catches up with its round)
-      const ty = (q.k === 'in' || q.k === 'out' ? this.hov(q.x, q.z) : s.hy) + q.up;
-      if (s.new) { s.x = q.x; s.z = q.z; s.y = ty; s.new = 0; s.hy = this.hov(q.x, q.z); }
-      this.fly(s, q.x, ty, q.z, q.k === 'in' || q.k === 'out' ? 140 : UFO.V * 2.2, dt);
+      // the round is its plan: near the player the pilot flies it through the physics, far away it sits on it
+      const ty = (q.k === 'in' || q.k === 'out' ? this.hov(q.x, q.z) : s.hy) + q.up, q2 = this.at(s.v, Math.min(t + .2, s.v.L - .01), this._q2 || (this._q2 = {})), r = this._r || (this._r = {});
+      r.vx = (q2.x - q.x) / .2; r.vz = (q2.z - q.z) / .2; r.vy = (q2.up - q.up) / .2;
+      if (s.new) { s.new = 0; s.hy = this.hov(q.x, q.z); Hover.keep(s, UFO_BODY, q.x, ty, q.z, r); }
+      else if (Math.hypot(s.x - p.x, s.z - p.z) > UFO.NEAR) Hover.keep(s, UFO_BODY, q.x, ty, q.z, r);
+      else this.fly(s, q.x, ty, q.z, q.k === 'in' || q.k === 'out' ? 140 : UFO.V * 2.2, dt, r);
       if (q.k === 'hover' && q.u > 3 && q.left > 2) bm = 1;   // scanning the ground
       if (q.k === 'hover' && !s.done[q.i] && q.u > 4 && q.left > 16) { s.done[q.i] = 1; if (Math.hypot(s.x - p.x, s.z - p.z) < 700 && Sim.live(s.x, s.z, UFO.R + 30)) this.hunt(s, q.i); }
       if (bm && !s.ab && this.meT <= 0 && this.inBeam(s, p)) this.take(s, { k: 'me' });   // the player walked into the light
@@ -143,11 +148,10 @@ const Ufo = {
       for (let i = 0; i < n; i++) { const y = lerp(s.gy, s.y, Math.random()), r = (UFO.BR + (s.y - y) * UFO.BK) * Math.sqrt(Math.random()) * .9, a = Math.random() * TAU; Crash.dust(s.x + Math.cos(a) * r - .25, y, s.z + Math.sin(a) * r - .25, id, 0, up ? 9 : -9, 0, .7 + Math.random() * .5, .45, 0); }
     }
   },
-  // towards a point at a speed limit; the disc leans into its way and wobbles a little in a hover
-  fly(s, x, y, z, V, dt) {
-    const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz), lim = V * dt + .02, k = d > lim ? lim / d : 1, ox = s.x, oz = s.z;
-    s.x += dx * k; s.z += dz * k; s.y += (y - s.y) * Math.min(1, dt * 1.6);
-    const vx = (s.x - ox) / Math.max(dt, 1e-3), vz = (s.z - oz) / Math.max(dt, 1e-3), e = Math.min(1, dt * 3); s.vx += (vx - s.vx) * e; s.vz += (vz - s.vz) * e;
+  // towards a point at a speed limit: the pilot of the saucer works its thrust (Hover.seek, 78_hover.js: the one physics of a hovering
+  // body), the plan's own velocity r fed forward; the disc turns into its way
+  fly(s, x, y, z, V, dt, r) {
+    const d = Hover.seek(s, UFO_BODY, x, y, z, V, dt, r || null);
     if (Math.hypot(s.vx, s.vz) > 3) s.yaw = _turn(s.yaw, Math.atan2(s.vx, s.vz), dt * .8);
     return d;
   },
@@ -337,7 +341,7 @@ const Ufo = {
     for (const s of this.live.values()) {
       if (s.new || Math.hypot(s.x - e[0], s.z - e[2]) > cam.far || !cam.boxVisible(s.x - 22, s.y - 2, s.z - 22, s.x + 22, s.y + 18, s.z + 22)) continue;
       const I = s.inst, M = I.M, sz = I.it.model.size, hx = sz[0] / 2, hz = sz[2] / 2;
-      const ax = clamp(s.vz * .01, -.24, .24) + .025 * Math.sin(s.at * 1.3), az = clamp(-s.vx * .01, -.24, .24) + .025 * Math.cos(s.at * 1.1);
+      const tl = Hover.tilt(s), ax = clamp(tl[0], -.3, .3) + .025 * Math.sin(s.at * 1.3), az = clamp(tl[1], -.3, .3) + .025 * Math.cos(s.at * 1.1);   // leaning into its thrust
       const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), ca = Math.cos(ax), sa = Math.sin(ax), cb = Math.cos(az), sb = Math.sin(az);
       const R = (x, y, z, o) => { const y1 = y * ca - z * sa, z1 = y * sa + z * ca; M[o] = x * cb - y1 * sb; M[o + 1] = x * sb + y1 * cb; M[o + 2] = z1; };   // tilt: around x, then around z
       R(cy, 0, -sy, 0); R(0, 1, 0, 4); R(sy, 0, cy, 8); M[3] = M[7] = M[11] = 0; M[15] = 1;

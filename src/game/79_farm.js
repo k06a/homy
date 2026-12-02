@@ -17,7 +17,7 @@
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM_GW = 41, FARM_HL_GW = 64;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
+const FARM_GW = 41, FARM_HL_GW = 67;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
 const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 15.5, pre: .03, post: .03, catch: .4 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
 // the way of the machine over a plot (Farm.g): its middle goes up the first strip from z0 + A, S1 cells, round a U-turn of 15.5 and down the

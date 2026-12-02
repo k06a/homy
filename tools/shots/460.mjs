@@ -1,4 +1,4 @@
-// v449: the machines of the farming year are vehicles with a resident at the wheel (79_farm.js): the combine harvesting with its farmer in
+// v460: the machines of the farming year are vehicles with a resident at the wheel (79_farm.js): the combine harvesting with its farmer in
 // the cab, its U-turn inside its own plot, the ploughing tractor with its driver, the player at the wheel of the combine with the farmer
 // waiting beside it
 import { game, LOAD } from './lib.mjs';

@@ -142,11 +142,17 @@
 // gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
 //   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
 // gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
-// gw 64: the machines of the farming year are vehicles with a driver that never drive through anything (79_farm.js FARM_HL_GW): a plot is a
+// gw 64: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
+// gw 65: a stair down the cliff behind the lots (35_stair.js STAIR_GW): beside the lookout deck of a house on a cliff and in every street slot
+//   along the cliff rim, down to the ground or a landing stage on the water (the connectivity rule of docs/ARCHITECTURE.md)
+// gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
+//   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
+//   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
+// gw 67: the machines of the farming year are vehicles with a driver that never drive through anything (79_farm.js FARM_HL_GW): a plot is a
 //   field only where a tractor can work it, no steeper than 3 in 10 and nowhere under water (31_terrain.js tillable); no rocks, trees or
 //   crowns of trees, animal homes or bushes on a field (onField); the way of a machine stays inside its plot, U-turn and all (FARM_G1):
 //   shorter strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
-const GENV = { gh: 9, gl: 8, gw: 64 };
+const GENV = { gh: 9, gl: 8, gw: 67 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
