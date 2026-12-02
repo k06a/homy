@@ -70,6 +70,7 @@ const FOLK_DO = {};
   A('play', '⚽', tr('играет на улице', 'is playing outside'), { at: 'park', who: 'k', per: 1.3, h: [13.8, 18], d: [.7, 1.4], pri: 4 });
   // hobbies
   A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
+  A('jogN', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', per: 2, h: [21.3, 22.4], d: [.03, .06], run: 1.9, of: 'jog', late: 1, pri: 4 });   // the same runners after dark, with a head torch (79_lamps.js); late: the day ends later
   A('read', '📖', tr('читает на лавочке', 'is reading on a bench'), { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
   A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'sqseat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
   A('park', '🌳', tr('гуляет', 'is out for a walk'), { at: 'park', per: 2, d: [.4, .9], hob: 1 });
@@ -102,6 +103,10 @@ const FOLK_DO = {};
   A('watch', '👀', tr('смотрит, как играют дети', 'is watching the children play'), { at: 'sqrest', who: 'o', per: 3, h: [11, 18], d: [.3, .6], hob: 1, v: 'w2' });
   A('drill', '📋', tr('проверяет, всё ли в порядке на улице', 'is checking that all is in order on the street'), { at: 'walk', who: 'ao', per: 4, d: [.15, .3], hob: 1, v: 'w1' });
   A('race', '🏁', tr('бегает наперегонки с друзьями', 'is racing friends'), { at: 'park', who: 'k', per: 2.5, h: [13, 19], d: [.2, .4], hob: 1, v: 'i2', lr: 2.8 });
+  // the things of the world in the hands of townsfolk (79_art.js): binoculars for the birds in the morning, a telescope at night, a beach spade
+  A('birds', '🐦', tr('смотрит на птиц в бинокль', 'is watching birds through binoculars'), { at: 'park', who: 'ao', per: 4, h: [7, 11], d: [.2, .4], hob: 1, v: 'i2', st: 1 });
+  A('stars', '🔭', tr('смотрит на звёзды в телескоп', 'is looking at the stars through a telescope'), { at: 'park', who: 'ao', per: 5, h: [21, 23.6], d: [.3, .6], hob: 1, v: 'i3', st: 1 });
+  A('dig', '⛏️', tr('копает клад в песочнице', 'is digging for treasure in the sandpit'), { at: 'park', who: 'k', per: 2.5, h: [10, 18.5], d: [.2, .4], hob: 1, v: 'i1', st: 1 });
 })();
 
 const Folk = {
@@ -291,7 +296,7 @@ const Folk = {
     let n = 0;
     for (const id in FOLK_DO) {
       const r = FOLK_DO[id]; n++;
-      if ((r.hob && !ag.hob.includes(id)) || (r.dog && !hh.dog) || !r.who.includes(ag.role) || (tot && id !== 'play')) continue;
+      if ((r.hob || r.of) && !ag.hob.includes(r.of || id) || (r.dog && !hh.dog) || !r.who.includes(ag.role) || (tot && id !== 'play')) continue;
       const R = this.R((r.hh ? hh : ag).seed, 100 + n, D); let p = r.per ? 1 / r.per : 1; if (we && r.we) p *= r.we;
       if (!r.hh) { if (r.t) p *= .5 + ag[r.t]; if (r.old && ag.role === 'o') p *= r.old; if (r.kid && kid) p *= r.kid; }
       if (R() >= p) continue;
@@ -303,7 +308,7 @@ const Folk = {
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
     let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - tt(home, w.p) - .05));   // an early shift gets one out of bed earlier
-    const B = [{ t: up, p: home }, { s: kid ? 19.6 : ag.role === 'o' ? 19.4 : 20.6, p: home }]; let extra = 2 + (ag.go * 4 | 0);
+    const B = [{ t: up, p: home }, { s: W.some(w => w.id && (FOLK_DO[w.id] || 0).late) ? 22.9 : kid ? 19.6 : ag.role === 'o' ? 19.4 : 20.6, p: home }]; let extra = 2 + (ag.go * 4 | 0);   // (a run after dark: home later)
     W.forEach((w, i) => w.o = i); W.sort((a, b) => (b.fx | 0) - (a.fx | 0) || (b.pri || 0) - (a.pri || 0) || a.o - b.o);
     for (const w of W) {
       if (!w.fx && w.pri < 5 && extra <= 0) continue;

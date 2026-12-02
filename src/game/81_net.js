@@ -485,7 +485,8 @@ const Net = {
     else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
-    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
+    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }
+    else if (o.t === 'ar') { const e = !P.ro && Art.netIn(o.e); if (e) this.cast({ t: 'ar', e }, null, P); }   // a thing taken, put down, a chest changed, a treasure dug (79_art.js)   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
@@ -519,6 +520,7 @@ const Net = {
     else if (o.t === 'gt') Grass.netIn(+o.T, o.c);
     else if (o.t === 'dy') this.boomIn(o);
     else if (o.t === 'md') Mind.netIn(o.e);
+    else if (o.t === 'ar') Art.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0);
@@ -646,7 +648,7 @@ const Net = {
   // Seated (64 in my own vehicle, 256 in the vehicle of player a[5], see paxTick) a[6] is the unit × 64 + the seat: the others put the body there.
   pose() {
     const p = Walk.p, me = Walk.me, v = Walk.ride, pax = !!(v && v.car && v.car.net != null), U = v && v.car && !pax ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
-    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64); }
+    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64) | (pax ? 0 : (v.car.lt || 0) << 9); }   // << 9: the lamps of my vehicle (79_lamps.js)
     else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
@@ -805,7 +807,7 @@ const Net = {
         else { u.x += (x - u.x) * kv; u.y += (y - u.y) * kv; u.z += (z - u.z) * kv; u.yaw += this.ang(yaw - u.yaw) * kv; u.bank += (q[o + 4] - u.bank) * kv; }
         if (V) sp = Math.max(sp, Math.hypot(V[j], V[j + 2]));
       }
-      U[0].spd = e > 0 ? sp : 0;
+      U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 63 : 0;   // its lamps as the driver's device has them (79_lamps.js)
       { const c = U[0]; Kin.wheels(c, dt); c.inst.wa = c.wa || 0; c.inst.steer = Kin.geo(c).st ? Kin.hands(c) : 0; }   // the front wheels, the bars and the wheel in the hands turn as the vehicle goes (73_kin.js)
       if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
     }
@@ -1186,6 +1188,7 @@ const Net = {
   },
   // a charge of dynamite somebody put (79_boom.js): its place, power and the time left; here it only ticks and shows, the blocks come from its owner
   // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
+  art(e) { if (!this.live()) return; const o = { t: 'ar', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },

@@ -38,7 +38,7 @@ const Hitch = {
     b.hk = { k, ho, hb: g.hb, ta: g.ta, rv: !!rv, dy: at && k === 'lift' ? HITCH.lift : 0, dyT: k === 'lift' ? HITCH.lift : 0 };
     b.off = ho - g.hb; b.car = a; b.v = 0; b.mode = 'hitch'; b.ka = null; a.units.push(b); a.vc = null; this.ends(a);
     if (a.veh.tw) a.inst.cab = 0;
-    Kin.tow(a, 0); Save.touch(); return true;
+    Kin.tow(a, 0); if (!at) Save.touch(); return true;
   },
   // and off again: it stands where it is (a car of the street is parked there, one of the player's own becomes furniture where it can)
   part(a, b) {
@@ -81,8 +81,10 @@ const Hitch = {
       const X = Math.floor(px), Z = Math.floor(pz); for (let k = 1; k < top; k++) if (w.solid(X, g + k, Z) && !CRASH_DUST[w.pm[w.get(X, g + k, Z)]]) return null;
       if (i === na) gf = Math.max(gf == null ? -1e9 : gf, g); if (i === -na) gr = Math.max(gr == null ? -1e9 : gr, g);
     }
-    return [(gf + gr) / 2, Math.atan2(gr - gf, hl * 2)];
+    return [(gf + gr) / 2, Math.atan2(gr - gf, hl * 2), gf, gr];
   },
+  // b stands level with the truck: the ground under both its ends within a step of the ground under the truck
+  level(a, b) { const q = this.fits(b, b.x, b.z, b.yaw); return !!q && Math.abs(q[2] - a.y) < 1.2 && Math.abs(q[3] - a.y) < 1.2; },
   // every frame: the winches reel in and the cables drag what hangs on them
   tick(dt) {
     for (const r of this.ropes.slice()) {
@@ -105,10 +107,11 @@ const Hitch = {
         if (d > r.len + .05) { const k = (d - r.len) / d; a.x -= dx * k; a.z -= dz * k; if ((a.v || 0) * ((-dx) * Math.sin(a.yaw) + (-dz) * Math.cos(a.yaw)) < 0) a.v *= Math.max(0, 1 - dt * 12); Town.place(a, 0); }
         Town.place(b, dt);
       }
-      if (r.reel && d < 1.2 && Math.abs(b.y - a.y) < 1.2) {   // at the cradle, up out of the ditch: up it goes
+      const lv = r.reel && d < 1.2 && this.level(a, b);
+      if (lv) {   // at the cradle, both axles up out of the ditch: up it goes
         this.unrope(b, true); this.join(a, b, 'lift', r.end < 0);
         if (Walk.ride && Walk.ride.car === a) { Sfx.play('ok'); toast(tr('🪝 Машина на подъёмнике. Можно ехать', '🪝 The car is on the wheel-lift. Off you go'), 2400); Walk.refreshActs(); }
-      } else if (r.reel && d < 1.2 && !r.hint) {   // up to the truck but still down in a ditch or a pond: the truck has to pull it out onto the level
+      } else if (r.reel && d < 1.2 && !lv && !r.hint) {   // up to the truck but still down in a ditch or a pond: the truck has to pull it out onto the level
         r.hint = 1; if (Walk.ride && Walk.ride.car === a) toast(tr('🪝 Трос выбран. Отъезжайте вперёд потихоньку, чтобы вытянуть машину', '🪝 The cable is in. Drive forward slowly to pull the car out'), 3200);
       }
     }

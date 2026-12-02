@@ -54,7 +54,8 @@ const PAGE = () => {
     lift() {
       sky(); clear(); const a = truck(X + .5, Z - 60.5, 0), b = car('car', X + .5, Y, Z - 100, 0, 4242), m0 = G.Vcls.get(a).m;
       const r = winch(a); const u = lifted(a); if (!u) return { r, fail: 'not lifted', bz: b.z - Z, by: b.y - Y, ropes: H.ropes.length, mode: b.mode };
-      run(120); const dy = u.hk.dy, tilt = u.tilt, m1 = G.Vcls.get(a).m;
+      run(120);
+      const dy = u.hk.dy, tilt = u.tilt, m1 = G.Vcls.get(a).m;
       // a cradle point and the lifted axle of the car: together
       const C = H.cradle(a), g = G.Kin.geo(u), ax = [u.x + Math.sin(u.yaw) * g.af, u.z + Math.cos(u.yaw) * g.af], gap0 = Math.hypot(C[0] - ax[0], C[1] - ax[1]);
       const z0 = a.z; run(150, 0, -1); const v = a.v, run1 = a.z - z0;
@@ -73,8 +74,8 @@ const PAGE = () => {
       run(200, 0, -1); return { ...r, rv: u.hk.rv, facing: +Math.cos(u.yaw).toFixed(2), behind: +(a.z - u.z).toFixed(1), tilt: +u.tilt.toFixed(3) };
     },
     ditch() {
-      sky(); clear(); fill(X - 6, Y - 3, Z - 40, X + 6, Y - 1, Z - 22, 0);   // a ditch 3 deep behind the truck
-      const b = car('car', X + .5, Y - 3, Z - 31, 0, 4444); run(30); const y0 = b.y - Y;
+      sky(); clear(); fill(X - 6, Y - 3, Z - 47, X + 6, Y - 1, Z - 22, 0);   // a ditch 3 deep behind the truck, longer than the car
+      const b = car('car', X + .5, Y - 3, Z - 34.5, 0, 4444); run(30); const y0 = b.y - Y;
       const a = truck(X + .5, Z + .5, 0), r = winch(a, 900), p = pull(a), u = lifted(a);
       return { ...r, ...p, y0, out: !!u, by: u ? +(u.hk.y - Y).toFixed(2) : +(b.y - Y).toFixed(2), bz: +(b.z - Z).toFixed(1) };
     },
@@ -90,6 +91,13 @@ const PAGE = () => {
       const b = car('car', X + .5, Y, Z - 46, 0, 4646), a = truck(X + .5, Z + .5, 0); H.ofT = 0; H.ui(1); const o = H.offer(); H.act(); run(240);
       const stuck = !lifted(a), z0 = a.z; run(240, 0, -1); const moved = a.z - z0, len = H.ropes[0] && H.ropes[0].len, C = H.cradle(a), Hk = H.hook(b, 1);
       return { offer: o && o.k, stuck, moved: +moved.toFixed(2), taut: +(Math.hypot(C[0] - Hk[0], C[1] - Hk[1]) - (len || 0)).toFixed(2), bz: +(b.z - Z).toFixed(1), hm: a.hm };
+    },
+    street() {   // tow trucks of the street traffic: about half carry a car on the lift, which rides along with them
+      sky(); clear(); let n = 0, up = 0, ok = 0;
+      for (let sd = 1; sd <= 40; sd++) { const c = T.build('car_tow', X + .5, Z + .5, 0, { seed: sd * 7919 }); n++; const u = c.units.find(q => q.hk); if (!u) continue; up++;
+        T.cars.push(c); c.y = Y; c.mode = 'park'; T.place(c, 0); run(2); const g = G.Kin.geo(u), C = H.cradle(c), ax = u.hk.rv ? g.ar : g.af, P = [u.x + Math.sin(u.yaw) * ax, u.z + Math.cos(u.yaw) * ax];
+        if (Math.hypot(P[0] - C[0], P[1] - C[1]) < .6 && u.y > Y - .5 && T.cars.indexOf(u) < 0) ok++; T.cars.length = 0; }
+      return { n, up, ok };
     },
     heavy() {
       sky(); clear(); const a = truck(X + .5, Z + .5, 0), b = car('car_bus', X + .5, Y, Z - 48, 0, 4747); H.ofT = 0; H.ui(1); const o = H.offer(); const n = H.ropes.length; H.act(); run(60);
@@ -123,6 +131,7 @@ if (want('back')) { const r = await page.evaluate(() => T.back()); console.log('
 if (want('ditch')) { const r = await page.evaluate(() => T.ditch()); console.log('ditch', JSON.stringify(r)); ok(r.y0 < -2.5 && r.out && Math.abs(r.by) < .8, 'a car in a ditch 3 deep: winched up to the truck, pulled out onto the level by driving on, lifted (' + r.frames + ' + ' + r.pulled + ' frames, ' + r.drove + ' cells)'); }
 if (want('water')) { const r = await page.evaluate(() => T.water()); console.log('water', JSON.stringify(r)); ok(r.wet && r.out, 'a car on the bottom of a pond comes out along the bottom and up the bank (' + r.frames + ' + ' + r.pulled + ' frames, ' + r.drove + ' cells)'); }
 if (want('wall')) { const r = await page.evaluate(() => T.wall()); console.log('wall', JSON.stringify(r)); ok(r.offer === 'hook' && r.stuck && r.moved < 1.5 && r.taut < .3, 'a car behind a high wall stays; the taut cable holds the truck (moved ' + r.moved + ')'); }
+if (want('street')) { const r = await page.evaluate(() => T.street()); console.log('street', JSON.stringify(r)); ok(r.up > r.n * .3 && r.up < r.n * .8 && r.ok === r.up, 'tow trucks of the street: ' + r.up + ' of ' + r.n + ' carry a car on the lift, its axle on the cradle'); }
 if (want('heavy')) { const r = await page.evaluate(() => T.heavy()); console.log('heavy', JSON.stringify(r)); ok(r.offer === 'hook' && !r.roped && !r.lifted, 'a bus is too heavy for the wheel-lift'); }
 if (want('net')) { const r = await page.evaluate(() => T.net()); console.log('net', JSON.stringify(r)); ok(r.units === 2 && r.poseUnits === 2 && r.tilt && r.row === 1 && r.seed, 'the car on the hitch is a unit of the truck in the pose, with its tilt; its own row says a player has it'); }
 if (want('save')) {
