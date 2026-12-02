@@ -92,6 +92,8 @@ const LavaW = {
   x: null, tried: false, one: undefined,
   // the instance of this thread (its memory is about 23 MB, so there is only one); null: no WebAssembly here
   get() { if (this.one === undefined) this.one = this.make(); return this.one; },
+  // let the instance go with its memory (the next flow makes a new one): kept only while some flow uses it
+  free() { if (this.one) this.one = undefined; },
   make() {
     if (!this.tried) {
       this.tried = true;
@@ -190,7 +192,11 @@ class LavaSim {
 const Lava = {
   w: null, sim: null, wk: null, pic: null, hold: false,   // hold: keep the picture as it is (pictures and tests)
   v: null, want: 0, job: 0, jt: 0, ready: false, tick: 0, q: [], qs: new Set(),
-  reset() { this.sim = null; this.pic = null; this.v = null; this.ready = false; this.job = 0; this.q.length = 0; this.qs.clear(); },
+  reset() {
+    const had = !!this.v; this.sim = null; this.pic = null; this.v = null; this.ready = false; this.job = 0; this.q.length = 0; this.qs.clear();
+    if (!this.wk) LavaW.free();   // the 23 MB of the flow kernel are not kept for a volcano that is gone (a worker is told to let its own go)
+    if (had) LodPool.lavaFree();
+  },
   // the step an eruption is at now: the whole of it (the stone it left) between eruptions
   target(v) { const a = Volc.age(v), end = VOLC.dur + VOLC.cool; return Math.floor(Math.min(a, end) * LAVA.sph); },
   // is the flow of this volcano drawn from the simulation (then its traced beds are plain stone)
@@ -202,6 +208,7 @@ const Lava = {
     this.want = this.target(v);
     if (this.hold) ;
     else if (LodPool.ok && w.pid) {   // in a worker: one question at a time, about twice a second (a lost answer is given up after 20 s)
+      if (this.sim) { this.sim = null; LavaW.free(); }   // a flow begun here before the land had its worker: the worker has its own
       if (this.job && now() - this.jt > 20000) this.job = 0;
       if (!this.job && (this.tick -= dt) <= 0) { this.tick = .45; this.jt = now(); this.job = LodPool.lava({ id: w.pid, x: v.x, z: v.z, sd: v.sd, k: this.want }); }
     } else {
