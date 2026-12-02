@@ -80,7 +80,7 @@ const VR = {
   // a headset: the player's size (1 — an adult, .5 — a child, 2 — a giant): eye height and the distance between the eyes grow together
   scale: clamp(+store.get('vrs', 1) || 1, .5, 2), hands: { left: null, right: null }, s0: 1, floor: false, hy: 0, yCal: null, yoff: 0,
   gest: null, ref: null, q: 0,   // gesture recognizers; how fine the pixels are now (an index into QPX, set by Quality)
-  boxes: [], ctl: { left: null, right: null }, fl: null, hp: null, jp: { left: null, right: null }, selSeen: false, M4a: new Float32Array(16), M4b: { vp: new Float32Array(16) },
+  boxes: [], lp: { left: null, right: null }, ctl: { left: null, right: null }, fl: null, hp: null, jp: { left: null, right: null }, selSeen: false, M4a: new Float32Array(16), M4b: { vp: new Float32Array(16) },
 
   init() {
     if (window.DeviceOrientationEvent && navigator.maxTouchPoints > 0) this.kind = 'gyro';
@@ -314,10 +314,10 @@ const VR = {
   ctxEmo() {
     if (typeof Drive === 'undefined') return '';
     if (Walk.ride) return '🚪';
-    const n = Drive.near; if (!n) return Sit.emo();   // no vehicle: a seat within reach, or standing up from one
+    const n = Drive.near; if (!n) return Leash.emo() || Sit.emo();   // no vehicle: a pet to take on the leash (or to let go), a seat within reach, or standing up from one
     return TOWN_EMO[n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id] || '🚗';
   },
-  ctx() { if (Game.state !== 'walk') return; if (this.ctxEmo()) Walk.act('ride'); else Walk.jumpQ = true; },
+  ctx() { if (Game.state !== 'walk') return; const e = this.ctxEmo(); if (e && e === Leash.emo()) Leash.toggle(); else if (e) Walk.act('ride'); else Walk.jumpQ = true; },
   // a sign floating in front of the player for a moment (nothing of the page's own interface is visible inside a headset)
   flash(e, n) { this.fl = { e, n: n || 0, t: now() }; },
   // --- bare hands in a headset (Vision Pro, Quest without controllers): a pinch is a "select" that lasts while the fingers stay together ---
@@ -389,6 +389,7 @@ const VR = {
         const gp = src.gripSpace && xf.getPose(src.gripSpace, this.space), rp = xf.getPose(src.targetRaySpace, this.space);
         const ax = (m, o) => [m[o], m[o + 1], m[o + 2]];
         if (gp) { const m = gp.transform.matrix, x = ax(m, 0), y = ax(m, 4), z = ax(m, 8), c = ax(m, 12);
+          this.lp[hd] = [...W(c), now()];   // the hand in the world: a leash is held there (79_leash.js)
           B.push({ c: [c[0] - z[0] * .01, c[1] - z[1] * .01, c[2] - z[2] * .01], x, y, z, s: [.075, .034, .11], sh: .95 });
           B.push({ c: [c[0] + z[0] * .075, c[1] + z[1] * .075, c[2] + z[2] * .075], x, y, z, s: [.068, .05, .07], sh: 1, cuff: 1 }); }
         if (rp) { const m = rp.transform.matrix, x = ax(m, 0), y = ax(m, 4), z = ax(m, 8), c = ax(m, 12), d = [-z[0], -z[1], -z[2]];
@@ -427,6 +428,7 @@ const VR = {
         const mid = [(i[0] + q[0]) / 2, (i[1] + q[1]) / 2, (i[2] + q[2]) / 2], ox = (mid[0] - b[0]) * x[0] + (mid[1] - b[1]) * x[1] + (mid[2] - b[2]) * x[2];
         B.push({ c: [(a[0] + b[0]) / 2 + x[0] * ox, (a[1] + b[1]) / 2 + x[1] * ox, (a[2] + b[2]) / 2 + x[2] * ox], x, y, z, s: [w, .028, l + .01], sh: .93 });
         B.push({ c: [a[0] - z[0] * .045, a[1] - z[1] * .045, a[2] - z[2] * .045], x, y, z, s: [w * .82, .05, .09], sh: 1, cuff: 1 });
+        this.lp[hd] = [...W([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]), now()];   // the middle of the palm: a leash is held there
       }
       // a pinch read from the joints, for headsets that send no "select" for bare hands
       const tt = get('thumb-tip'), it = get('index-finger-tip');
