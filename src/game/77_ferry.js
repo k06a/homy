@@ -112,31 +112,25 @@ const BOAT_ROW = [11, 1.3, .95, 4], BOAT_STILL = [0, 0];   // the oars: pull, dr
 const Boat = {
   w: null, c: null, pos: null, pend: 0,
   reset(w) { this.w = w; this.c = null; this.pos = null; this.pend = 0; },
-  home() { const T = this.w.T, k = T.walk, b = T.berth(); return b ? [b.x, b.z, b.yaw] : k && !T.cliff ? [k.x - 9.5, k.z1 - 10, 0] : null; },   // in the berth of the boathouse
+  home() { const b = this.w.T.moor(); return b ? [b.x, b.z, b.yaw] : null; },   // in the berth of the boathouse, or moored beside the boardwalk (Terr.moor)
   // the water level at a point where a hull can float (0 — land or shallows, a rock, a pile or not loaded yet)
   wet(x, z) {
     const w = this.w; if (!Fauna.loaded(x, z)) return 0; const h = w.T.at(x, z), wl = w.T.wl, X = Math.floor(x), Z = Math.floor(z);
     return h < wl - 1 && !w.solid(X, wl - 1, Z) && !w.solid(X, wl, Z) && !w.solid(X, wl + 1, Z) ? wl : 0;   // reeds and water lilies do not stop a boat
   },
   cur(x, z) { return this.w.T.current(x, z, this._cur || (this._cur = [0, 0])); },   // the current of a river here (31_terrgeo.js)
-  // may the hull lie at (x, z) heading yaw: water under the bow, the stern, the middle and both sides, and no other vessel in the way
-  free(c, x, z, yaw) {
-    const s = Math.sin(yaw), k = Math.cos(yaw), wl = this.wet(x, z), hw = c.veh && c.veh.hw ? c.veh.hw * .8 : 2.6; if (!wl) return 0;
-    for (const [a, b] of [[c.len * .46, 0], [-c.len * .46, 0], [c.len * .2, hw], [c.len * .2, -hw], [-c.len * .3, hw], [-c.len * .3, -hw]]) {
-      const px = x + s * a + k * b, pz = z + k * a - s * b; if (this.wet(px, pz) !== wl) return 0;
-      for (const v of Town.cars) if (v !== c) for (const u of v.units) if (Town.hitU(u, px, wl - .45, pz)) return 0;
-    }
-    return wl;
-  },
+  // may the hull lie at (x, z) heading yaw: open water under every column of the hull, no rock, pile or bank in it, no other vessel and
+  // nobody in the way (Occ.free: the one test of every body, 71_occ.js). The water level, or 0
+  free(c, x, z, yaw) { return Occ.free(c, x, z, yaw) ? this.w.T.wl : 0; },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     if (this.c && Town.cars.indexOf(this.c) < 0) this.c = null;
     if (this.c) { const c = this.c; this.pos = [c.x, c.z, c.yaw]; return; }
-    const P = this.pos || this.home(); if (!P || Math.hypot(p.x - P[0], p.z - P[1]) > 220) return;
-    const wl = this.wet(P[0], P[1]); if (!wl) return;
+    const P = this.pos || this.home(); if (!P || Math.hypot(p.x - P[0], p.z - P[1]) > 220 || !Fauna.loaded(P[0], P[1]) || (this.waitT = (this.waitT || 0) - dt) > 0) return;
     const u = Town.unit('rowboat', null, P[0], P[1], P[2]); if (!u) return;
-    Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 9, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: wl - .45, seed: 2, empty: false });
-    Town.cars.push(u); this.c = u;
+    Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 9, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: this.w.T.wl - .45, seed: 2, empty: false });
+    if (!Occ.add(u, 'fit')) { this.waitT = 5; return; }   // afloat and in nothing, or the nearest place that is (else not now: the water may be still loading)
+    this.c = u;
     if (this.pend) { this.pend = 0; Drive.enter({ u, n: 0 }); }   // the player was at the oars in the last session
   },
   // one step (from Drive.step): rowing while the player sits at the oars, otherwise the boat drifts to a stop

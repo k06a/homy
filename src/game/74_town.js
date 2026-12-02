@@ -163,7 +163,7 @@ const Town = {
     const c = this.build(kind, x, z, yaw, { R, seed }); if (!c) return;
     c.edge = edge; c.mode = 'lane'; c.dir = dir;
     if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park'; }
-    this.place(c, 1); this.cars.push(c); return c;
+    this.place(c, 1); return Occ.add(c, sv ? 'fit' : 'skip');   // never into a rock, a wall or another car (71_occ.js): a car of the stream waits for its next turn, one of the last session takes the nearest free place
   },
   // a vehicle of the last session: one from the traffic (from its seed), on its route if it had one, or the player's own one that was being driven; the player goes back to their seat
   // keep: it is on a hitch or something is on its hitch (78_hitch.js): one of the player's own stays a vehicle. Returns it
@@ -444,7 +444,7 @@ const Town = {
   still(seed, x, z, y, yaw, kerb) {   // kerb: parked at a kerb, nose with the traffic
     if (this.cars.some(k => k.seed === seed)) return null;
     const R = RNG(seed), c = this.build(carPick(R), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
-    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); this.cars.push(c); return c;
+    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); return Occ.add(c, 'skip');   // a place that is taken (a block, another car, somebody standing there) stays empty
   },
   lots(p) {
     const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
@@ -601,7 +601,7 @@ const Town = {
     const c = this.build(kind, x, z, 0, opt); if (!c) return null;
     c.edge = false; c.mode = 'route'; c.dir = 1; c.route = { path: P, s, stops, i: 0, wait: 0, at: 0 }; c.v = Math.min(this.lim(c, P.vl || TOWN_VL), P.vm[s | 0]) * .9;
     const y = this.hAt(x, z, P); for (const u of c.units) u.y = y;
-    this.placeRoute(c, 0); this.cars.push(c); return c;
+    this.placeRoute(c, 0); return Occ.add(c, opt.seed ? 'fit' : 'skip');
   },
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {

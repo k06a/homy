@@ -215,7 +215,11 @@ const Drive = {
     Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0]; this.sit = 0; c.nos = false; Walk.refreshActs();
     if (c.own && !wet && c.units.length < 2) this.park(c);   // (with something on its hitch it stays a vehicle: 78_hitch.js)
     if (at) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }
-    else { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true; }   // off a dragon in the air: the player flies on
+    else {
+      const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5;
+      if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true;   // off a dragon in the air: the player flies on
+      else { const q = Occ.stand(x, u.y + 1, z, 12, p); if (q) { p.x = q[0]; p.y = q[1]; p.z = q[2]; } }   // onto the nearest free floor beside the door: never into a wall, another car or the vehicle itself (71_occ.js); none near (a boat in the middle of a lake): into the water beside it
+    }
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; c.bank = 0; Walk.syncButtons(); }
     if (c.fa) {   // somebody else's dragon: back to its own life right here; a settled one now lives around this place
       const f = c.fa, i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1);
@@ -238,7 +242,7 @@ const Drive = {
   own(id, slots, x, y, z, yaw, vo) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
-    Town.cars.push(u); return u;
+    return Occ.add(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
   },
   // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
   mount(b) {
@@ -320,18 +324,7 @@ const Drive = {
   // is the body of the vehicle at a pose in the blocks: anything solid more than a cell above the step its wheels may climb (a rounding of
   // the height and the tilt is not a reason), along its outline and down its middle
   // soft: leaves, glass and cloth do not count (a crown over the roof of a bus is no reason to lift it out)
-  buried(c, x, z, yaw, soft) {
-    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
-    for (const u of c.units) {
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // the same body as worldFree
-      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
-        if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a);
-        for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return true;
-      }
-    }
-    return false;
-  },
+  buried(c, x, z, yaw, soft) { return !!Occ.solid(c, x, z, yaw, { soft, slack: DRIVE_STEP + 1 }); },   // (one test for every body: 71_occ.js)
   // out of the blocks: straight up to the first height where the body is free (onto the hill it got into), at most to the top of the world
   unstick(c) {
     const y0 = c.y; c.tilt = 0;

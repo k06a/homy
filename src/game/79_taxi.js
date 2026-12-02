@@ -94,7 +94,7 @@ const Taxi = {
       if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
       if (o) { const a = Navi.at(L.l, Math.min(o.ps, L.l.L)); if (Math.hypot(a.x - c.x, a.z - c.z) > 12) return this.road(k, x, z); L.s = Math.min(o.ps, L.l.L); L.V = o.V || L.V; c.v = o.v || 0; c.lo = o.off || 0; }   // (a way that came out otherwise: a new one from here)
       this.share(c, L);
-      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Law.ground(a.x, a.z); c.v = L.V; if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
+      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Law.ground(a.x, a.z); c.v = L.V; Occ.add(c, 'must'); }
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
     }, L.ban);   // (a ride that took another way before a reload: the same places kept away from)
   },
@@ -355,7 +355,7 @@ const Taxi = {
       const P = Lock.pt(l, sd); c = Town.build('car_taxi', P.x, P.z, Math.atan2(P.dx, P.dz), { R: RNG(s.seed), seed: s.seed, solo: true, col: '#f2c230' }); if (!c) return;
       Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, lk: a.id }); c.y = Law.ground(P.x, P.z); Town.place(c, 0); a.v = c;
     }
-    if (Town.cars.indexOf(c) < 0) Town.cars.push(c);
+    Occ.add(c, 'must');   // never into a wall or another car (71_occ.js)
     c.ll = l; c.ls = sd; c.lv = s.v; c.lo = s.o || 0;
   },
   unview(a) { const c = a.v; if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } a.v = null; },
@@ -374,7 +374,7 @@ const Taxi = {
     this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
-    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(r.cx, r.cz, r.cy != null ? r.cy + .5 : null); Town.place(c, 0); Town.cars.push(c); this.car = c;   // (the height it had: on a bridge deck, not under it; saves of builds before 356 have none)
+    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(r.cx, r.cz, r.cy != null ? r.cy + .5 : null); Town.place(c, 0); Occ.add(c, 'must'); this.car = c;   // (the height it had: on a bridge deck, not under it; saves of builds before 356 have none)
     const o = r.ox != null ? r : null;
     if (r.s === 3) {
       const u = c.units[0], n = r.seat >= 2 && r.seat < u.veh.seats.length ? r.seat : this.seat(u, p), yaw = p.yaw, pitch = p.pitch;

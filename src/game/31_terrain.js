@@ -36,6 +36,7 @@ const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of t
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
 const GRADE_GW = 42;
+const MOOR_GW = 46, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -230,6 +231,30 @@ class Terr {
     const hp = this.hutPlan(); if (!hp || hp.cliff) return this._ber = null;
     const c = this.hutW(hp.hx + 19, hp.hz + 7), a = this.hutW(hp.hx + 14, hp.hz - 3), b = this.hutW(hp.hx + 24, hp.hz + 18);
     return this._ber = { x: c[0] + .5, z: c[1] + .5, yaw: hp.rot ? Math.PI / 2 : 0, box: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] };
+  }
+  // open water a hull floats on at (x, z): deeper than a cell under the water level of the world, not frozen (ice in the cold biome), not a
+  // pond of its own level and not the inside of a sand bar
+  open(x, z) { return this.at(x, z) < this.wl - 1 && !frozen(this.b, this.pool) && !this.pool; }
+  // where the rowing boat of the home lies (Boat.home): the covered berth of the boathouse, or (no boathouse) beside the end of the boardwalk.
+  // Since MOOR_GW the second is chosen, not assumed: the nearest place in a fixed order of tries where open water lies under the whole
+  // hull and a cell round it (MOOR: its length and width) and the hull stays clear of the boardwalk; null: none (a frozen river, a pond too
+  // small): no boat. { x, z, yaw, box } — Land.gen keeps the box clear (no reeds, rocks or ice); the runtime checks again (Occ.fit).
+  moor() {
+    if (this._moor !== undefined) return this._moor;
+    const b = this.berth(), k = this.walk; if (b) return this._moor = b;
+    if (!k || this.cliff) return this._moor = null;
+    if (this.gw < MOOR_GW) return this._moor = { x: k.x - 9.5, z: k.z1 - 10, yaw: 0, box: [k.x - 15, k.z1 - 22, k.x - 7, k.z1 + 6] };
+    const hl = MOOR[0] / 2 + 1, hw = MOOR[1] / 2 + 1;
+    const ok = (x, z) => {
+      if (x + hw > k.x - 7 && x - hw < k.x + 7 && z - hl < k.z1 + 1) return false;   // not over the boardwalk
+      for (let a = -hl; a <= hl + 1e-6; a += hl / Math.ceil(hl)) for (let c = -hw; c <= hw + 1e-6; c += hw / Math.ceil(hw)) if (!this.open(x + c, z + a)) return false;
+      return true;
+    };
+    for (let r = 0; r <= 40; r++) for (const sd of [-1, 1]) for (const dz of r ? [r, -r] : [0]) {   // nearest first: off the boardwalk on the left, then the right; out over the water, then back
+      const x = k.x + sd * (7.5 + hw + (r >> 1)), z = k.z1 - 10 + dz; if (!ok(x, z)) continue;
+      return this._moor = { x, z, yaw: 0, box: [Math.floor(x - hw), Math.floor(z - hl), Math.ceil(x + hw), Math.ceil(z + hl)] };
+    }
+    return this._moor = null;
   }
   // Hierarchical generation: the same function of the seed serves every scale. q is the sampling step of the caller (0 — full detail);
   // an octave whose wavelength is shorter than two steps cannot be represented at that scale, so coarse levels skip it

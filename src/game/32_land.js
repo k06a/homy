@@ -728,6 +728,7 @@ class Land {
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp);
+    if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
@@ -930,7 +931,7 @@ class Land {
     }
     wild = false;
     // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
-    const bq = T.berth(), bb = bq ? bq.box : wk && !T.cliff ? [wk.x - 15, wk.z1 - 22, wk.x - 7, wk.z1 + 6] : null;
+    const bq = T.moor(), bb = bq && bq.box;
     if (bb && X1 >= bb[0] && X0 <= bb[2] && Z1 >= bb[1] && Z0 <= bb[3])
       for (let z = Math.max(Z0, bb[1]); z <= Math.min(Z1, bb[3]); z++) for (let x = Math.max(X0, bb[0]); x <= Math.min(X1, bb[2]); x++) {
         const q = (z - Z0 + 1) * 18 + x - X0 + 1, wl = _wl[q]; if (_hs[q] < wl - 1) for (let y = wl - 1; y <= wl + 2; y++) put(x, y, z, y < wl ? this.wid(_se[q], wl - _hs[q]) : 0);

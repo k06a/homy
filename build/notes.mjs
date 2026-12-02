@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  389: {
+    ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
+      '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
+      '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
+      '🚗 Машины потока, припаркованные, такси, полиция, ремонтники и твоя машина после перезагрузки появляются только на свободном месте: если место занято, машина встаёт на ближайшее свободное или не появляется сейчас. Выходя из машины, ты встаёшь на свободный пол у двери',
+      '🧪 Новые тесты: стоянки лодок во многих мирах проверяются по настоящим моделям и блокам, а живые миры гоняются без экрана и падают на любом пересечении тел. Это в новых мирах'],
+    en: ['🪨 Nothing appears inside anything any more: a boat does not show up on a rock or in the ice, a car does not appear in a wall or in another car, nobody steps out of a car into a fence. One rule of the physics for every body: cars, boats, people, animals and you',
+      '🚣 The home’s boat, where there is no boathouse, is now moored beside the boardwalk where open water lies under its whole hull, and the generator keeps that place clear: no boulders, no reeds, no ice. No such water (a frozen river): no boat',
+      '🛶 Kayak rentals are no longer put on frozen rivers: in the cold lands the kayaks used to lie in the ice',
+      '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
+      '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
   388: {
     ru: ['🪝 Эвакуатор: в каталоге машин и на улицах (там он часто везёт чью-то машину). Сзади стрела с лебёдкой и подъёмник колёс. Подъедь задом к любой машине и нажми 🪝 (или T): трос цепляется, лебёдка подтягивает её к подъёмнику, он поднимает её за колёса, и ты везёшь её за собой',
       '🧲 Буксир живёт в той же физике, что и все машины: её масса прибавляется к эвакуатору, он медленнее разгоняется, в поворотах машина на подъёмнике заносится внутрь и выпрямляется, машина задом наперёд поднимается за задние колёса',

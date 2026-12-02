@@ -27,7 +27,7 @@ Object.assign(Terr.prototype, {
     const G = RENT_G, s = this.s, H = k => hash2(gx, gz, s + 700 + k);
     if (H(0) > .45) return null;
     const dry = (x, z, lo, hi) => { const h = this.at(x, z) - this.wl + WL0; return this.wl > 0 && h >= lo && h <= hi && this.flat <= 0 && !this.pool && !this.rd && !this.sea && this.lf <= 1 && !this.deck(x, z, 10); };
-    const wet = (x, z) => this.at(x, z) < this.wl - 1.2 && !this.sea && !this.pool && !this.flat;
+    const wet = (x, z) => this.at(x, z) < this.wl - 1.2 && !this.sea && !this.pool && !this.flat && !(this.gw >= MOOR_GW && frozen(this.b, this.pool));   // (since MOOR_GW: not a frozen river, kayaks do not lie in the ice)
     const home = (x, z) => x > -120 && x < this.lx + 120 && z > ROAD.side0 - 80 && z < this.lz + 120;
     for (const [cx, cz, wx, wz] of this.rentCands(gx, gz, H)) {
       if (cx < gx * G || cx >= (gx + 1) * G || cz < gz * G || cz >= (gz + 1) * G) continue;   // each place belongs to one cell

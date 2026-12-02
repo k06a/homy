@@ -1,5 +1,5 @@
 // The world generator under test: node tools/gen.test.mjs [part ...]      (no build and no browser: the game runs in a Node vm, as in a worker)
-// @parts GEN=determinism,workers,house,town,land,roads,stats,golden
+// @parts GEN=determinism,workers,house,town,land,roads,stats,golden,moor
 // The parts (each in tools/gen/<part>.mjs; GEN=<part> or the arguments pick some, nothing picks all):
 //   determinism — one seed, one world: again in a fresh copy of the game, asked in another order, after another world was made
 //   workers     — a far tile built by the worker protocol equals the one of the main thread; the Rust mesher equals the JS one byte for byte
@@ -8,12 +8,13 @@
 //   land        — the land around homes, towns and the wild: no hanging blocks, no water over air, the player stands at the spawn
 //   roads       — the road network joins every settlement
 //   stats       — what many seeds make: biomes, places, house types, water, towns — every share in a sane band
+//   moor        — boats the generators moor (the home's rowing boat, rental kayaks) float on open water with no block in their hull
 //   golden      — hashes of every layer of a few fixed worlds, one set per generator version (GENV): a change is a change for the players
 // Knobs: SEEDS=n (how many seeds a part walks), FULL=1 (four times as many), UPDATE=1 (golden: write the new hashes).
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { game, Report } from './gen/lib.mjs';
-const ALL = ['determinism', 'workers', 'house', 'town', 'land', 'roads', 'stats', 'golden'];
+const ALL = ['determinism', 'workers', 'house', 'town', 'land', 'roads', 'stats', 'golden', 'moor'];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.GEN ? process.env.GEN.split(',') : ALL;
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gen');
 let ok = true;

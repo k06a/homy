@@ -105,6 +105,9 @@ export const WORLDS = [
   // build 386: GENV gw 44 (house insides planned with the plan critic: the L round the stairs, kitchen-diners, cottage rooms: 49_dwell.js DW3_GW)
   { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
   { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
+  // build 389: GENV gw 46 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
+  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 46 },
+  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 7, gw: 46 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
