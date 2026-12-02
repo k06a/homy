@@ -100,6 +100,11 @@ need a second 13-minute run: when an earlier head of the PR passed every test an
 (`index.html`, `version.json`, `build/notes.mjs`, `tools/shots/`), are the same now, the workflow counts that run and only re-checks the
 bundle (about 2 minutes). Open the PR as soon as the work is ready for tests, so the run starts early.
 
+Runners are shared and scarce, so no run tests code that nobody waits for: a new push to a PR cancels the run of its old head
+(concurrency); a run whose head is no longer its PR's head, or whose PR was closed, cancels itself in its first step (`stale`: GitHub
+makes no run at all for the head of a PR in conflict with main, so nothing else would end the old one); `cancel-stale.yml` cancels the
+runs of a PR that is merged or closed.
+
 The hard lock is a ruleset on `main` (Settings → Rules → Rulesets) that requires the status check "tests ok"; without it the gate is
 `tools/merge.mjs` and this rule.
 
