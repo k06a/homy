@@ -15,16 +15,21 @@ const OUT = `(()=>{ const T = G.Town, W = G.Walk, w = W.w, p = W.p, D = G.Drive,
   Object.assign(p, { x: c.x, y: g, z: c.z - 5 }); D.enter({ u: c, n: 0, now: 1 }); D.exit(1); c.mode = 'park'; c.v = 0; for (let i = 0; i < 30; i++) W.update(1 / 60);
   if (!W.tp) W.act('tp'); p.yaw = Math.atan2(c.x - p.x, c.z - p.z) + .5; p.pitch = -.3; return [p.x - c.x, p.z - c.z].map(v => v.toFixed(1)).join(',') })()`;
 // a road through a forest seen from along it, from afar and from up close: no trunk, bush or fallen tree on it at any distance (Terr.clear).
-// The spot: the road point within 1200 cells of home with the most wild trees within 30 cells; the camera looks along the road
-const SPOT = `(()=>{ const T = G.Walk.w.T, p = G.Walk.p; let best = null, bn = 0;
-  for (let r = 160; r <= 1200; r += 20) for (let k = 0, n = Math.ceil(r / 6); k < n; k++) { const a = k * 2 * Math.PI / n, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
-    if (!G.Roads.on(T, x, z, 0)) continue;
-    const m = T.smalls(x - 30, z - 30, x + 30, z + 30, []).length; if (m > bn) { bn = m; best = [x, z]; } }
-  G._spot = best; return best ? 1 : 0 })()`;
-const ROAD = (d, h, secs = 4) => `(()=>{ const W = G.Walk, w = W.w, T = w.T, p = W.p, [tx, tz] = G._spot; p.fly = true; W.night = false;
-  let a = 0, best = -1; for (let k = 0; k < 72; k++) { const b = k * Math.PI / 36; let n = 0; for (let r = 4; r <= 40; r += 4) if (G.Roads.on(T, tx + Math.sin(b) * r, tz + Math.cos(b) * r, 0)) n++; if (n > best) { best = n; a = b; } }   // the way the road runs from the spot
-  const ty = T.at(tx, tz), x = tx + Math.sin(a) * ${d}, z = tz + Math.cos(a) * ${d}, y = Math.max(ty, T.at(Math.floor(x), Math.floor(z))) + ${h};
-  const put = () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(y - ty - 3, ${d}); };
+// The spot: a point of a small road (class 1 or 2) 600..4000 cells from home, well away from every town and village, with the most wild
+// trees within 25 cells; the camera looks along the road
+const SPOT = `(()=>{ const T = G.Walk.w.T, p = G.Walk.p, R = G.Roads; let best = null, bn = 0; G.Fp.on = false;
+  const towns = G.Settle.over(T, p.x - 5000, p.z - 5000, p.x + 5000, p.z + 5000, []);
+  for (let r = 600; r <= 4000; r += 40) for (let k = 0, n = Math.ceil(r / 10); k < n; k++) { const a = k * 2 * Math.PI / n, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
+    const bk = R.near(T, x, z); if (!bk) continue; let cls = 9;
+    for (let q = 0; q < bk.length; q += 2) { const s = bk[q], i = bk[q + 1], ax = s.px[i], az = s.pz[i], dx = s.px[i + 1] - ax, dz = s.pz[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (s.cls < 5 && Math.hypot(x - ax - dx * t, z - az - dz * t) <= 3) cls = Math.min(cls, s.cls); }
+    if (cls > 2 || towns.some(t => Math.hypot(t.x - x, t.z - z) < (t.R || 100) + 250)) continue;
+    const m = T.smalls(x - 25, z - 25, x + 25, z + 25, []).length; if (m > bn) { bn = m; best = [x, z]; } }
+  G._spot = best; return best ? best.join(',') + ' ' + bn : 0 })()`;
+// the camera d cells back along the road from the spot, h cells over the road, looking at the spot; the own body hidden (Fp off)
+const ROAD = (d, h, secs = 4) => `(()=>{ const W = G.Walk, w = W.w, T = w.T, p = W.p, [tx, tz] = G._spot; p.fly = true; W.night = false; G.Fp.on = false; if (W.tp) W.act('tp');
+  let a = 0, best = -1; for (let k = 0; k < 72; k++) { const b = k * Math.PI / 36; let n = 0; for (let r = 4; r <= 60; r += 4) if (G.Roads.on(T, tx + Math.sin(b) * r, tz + Math.cos(b) * r, 0)) n++; if (n > best) { best = n; a = b; } }   // the way the road runs from the spot
+  const ty = T.at(tx, tz), x = tx + Math.sin(a) * ${d}, z = tz + Math.cos(a) * ${d}, y = ty + ${h};
+  const put = () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(${h} - 3, ${d}); };
   put(); for (let t = performance.now(); !w._idle && performance.now() - t < 20000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); for (let i = 0; i < 60 * ${secs}; i++) { W.update(1 / 60); put(); } return 1 })()`;
 const HOME = { type: 'cottage', floors: 2, size: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1 };
 const main = {
@@ -44,10 +49,10 @@ const lake = {
 };
 const road = {
   id: 'road',
-  start: [...game({ ...HOME, site: ['forest'], biome: 'snow' }, 4196451376), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000', SPOT],
+  start: [...game({ ...HOME, site: ['forest'], biome: 'snow' }, 99), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000', SPOT],
   shots: [
-    { name: 'forest-road-far', note: 5, title: 'A road through a snowy forest seen from high up along it: the far land shows the road clear (before, trees stood in the middle of a road in the far land and were cut away only up close)', steps: [ROAD(90, 70), 'wait:15000', LOAD, 'wait:15000'] },
-    { name: 'forest-road-near', note: 5, title: 'The same road from up close: the trees stand beside the road, nothing grows on it', steps: [ROAD(34, 26), 'wait:15000', LOAD, 'wait:10000'] },
+    { name: 'forest-road-far', note: 5, title: 'A road through a snowy forest from 24 m up, looking along it into the far land: the road is clear (before, trees stood in the middle of a road in the far land and were cut away only up close)', steps: [ROAD(140, 120), 'wait:15000', LOAD, 'wait:15000'] },
+    { name: 'forest-road-near', note: 5, title: 'The same road from 4 m up, the land in full detail: the trees stand beside the road, nothing grows on it', steps: [ROAD(45, 22), 'wait:15000', LOAD, 'wait:10000'] },
   ],
 };
 export default { scenes: [main, lake, road] };
