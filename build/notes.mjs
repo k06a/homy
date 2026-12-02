@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  412: {
+    ru: ['🛩️ Гидросамолёт на поплавках: 17 метров, высокое крыло, два двигателя с трёхлопастными винтами, высокий киль, два поплавка на стойках и трап от поплавка к двери. 14 мест 1+1, кабина с двумя штурвалами, свои огни',
+      '⚓ Гидропорты у островов и портовых городов: на глубокой воде у берега водная полоса с буями по концам, рулёжная линия, четыре причала-пальца, набережная на сваях с фонарями и ветроуказателем и касса с табло. Длинный пирс соединяет её с берегом, место выбирается в стороне от гавани кораблей',
+      '🗺️ Сеть гидросамолётов: гидропорты связаны рейсами с соседними по сторонам света, с островов на материк и между островами, туда, куда не ведут дороги. Два самолёта на линии, общее расписание для всех игроков',
+      '🌊 Взлёт и посадка на воду: самолёт отталкивают от причала, он рулит к концу полосы, разбегается по воде и садится на полосу другого гидропорта. На воде качается на волнах вместе с поплавками',
+      '🎫 Билеты в кассе на набережной: то же табло с пересадками, что в аэропорту, только причалы вместо выходов. Пассажира ведут по пирсу, он шагает на поплавок, поднимается по трапу и садится у окна'],
+    en: ['🛩️ A seaplane on floats: 17 m long, a high wing, two engines with three-bladed propellers, a tall fin, two floats on struts and a ladder from the float to the door. 14 seats 1 + 1, a cockpit with two yokes, lights of its own',
+      '⚓ Seaplane docks at islands and port towns: on deep water off the shore, a water lane with buoys at its ends, a taxi line, four finger piers, a boardwalk on piles with lamps and a windsock, and a ticket kiosk with a board. A long pier joins it to the shore, and it keeps away from the harbour of the ships',
+      '🗺️ A seaplane network: every dock is linked to its neighbours in the four directions, from the islands to the mainland and between the islands, where no road leads. Two planes on every route, one timetable for all players',
+      '🌊 Take-off and landing on the water: the plane is pushed off the pier, taxis to the end of the lane, runs along the water and lands on the lane of the other dock. On the water it rides the waves on its floats',
+      '🎫 Tickets at the kiosk on the boardwalk: the same board with transfers as at the airport, with piers instead of gates. You are led along the pier, step onto the float, climb the ladder and take a window seat'],
+  },
   411: {
     ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
       '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',

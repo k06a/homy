@@ -17,7 +17,7 @@ const AIRWAY_SH = {
   prop: { L: 500, a: 30, b: 30, span: 536, wz: 40, wc: 84, sw: .06, wy: 24, fin: 92, fc: 84, st: 92, sc: 40, sty: 92, ex: 96, er: 15, el: 120, ey: 18, ez: 70, pr: 38 },
 };
 const Airway = {
-  s: null, sh: new Map(), on: [], trail: Motes(4, 4000), M: new Float32Array(16), sndT: 0, o: [0, 0, 0], tc: [240, 240, 245], pk: [0, 0, 0, 0], eye: [0, 0, 0], held: null,   // held: a moment of the world clock kept still (pictures, tests)
+  s: null, sh: new Map(), on: [], trail: Motes(4, 800), old: Motes(4, 4000), mid: Motes(4, 1500), tiers: null, M: new Float32Array(16), sndT: 0, o: [0, 0, 0], tc: [240, 240, 245], pk: [0, 0, 0, 0], eye: [0, 0, 0], held: null,   // held: a moment of the world clock kept still (pictures, tests)
   T() { return Plane.T(); },
   // the airways of a world (their families: the direction and the offset of line 0)
   lines(T) {
@@ -53,11 +53,21 @@ const Airway = {
   },
   // one frame (from Walk, with the motes): the planes, their contrails, now and then the far roar of one
   frame(p, dt) {
-    const Tr = this.trail; Tr.begin(p.x, p.y, p.z); this.on.length = 0; const E = this.eye; E[0] = p.x; E[1] = p.y + EYE; E[2] = p.z;
-    const T = this.T(); if (!T || !Town.ready()) return;
+    this.on.length = 0; const E = this.eye; E[0] = p.x; E[1] = p.y + EYE; E[2] = p.z;
+    // The trails in tiers by age: the old part (older than 2 s) changes slowly, its puffs grow and drift by a fraction of a pixel in half a
+    // second, so it is built and uploaded only that often; the middle part every few frames; only the head near the planes every frame.
+    // A tier is built again when its time is up, the eye has moved or the clock jumped, and then every younger tier with it. Tier i holds
+    // the puffs at lo < sg <= hi along the line: hi, the place that was `age` seconds behind the plane when the tier was built, stays put.
+    const Q = this.tiers || (this.tiers = [{ M: this.old, age: SKY.A[1], per: .5 }, { M: this.mid, age: .6, per: .12 }, { M: this.trail, age: 0, per: 0 }]);
+    const T = this.T(); if (!T || !Town.ready()) { for (const q of Q) { q.M.begin(p.x, p.y, p.z); q.tb = null; } return; }
     const t = this.held != null ? this.held : Wx.clock(), pl = this.find(T, p, t), am = Wx.ambient(), dc = Sky.dc, C = this.tc;
     for (let i = 0; i < 3; i++) C[i] = Math.min(255, 255 * (am[i] * .6 + dc[i] * .75));   // ice in the sunlight: white by day, pink at sunset, grey under the moon (it shines by itself: no dark undersides)
-    for (const c of pl) if (c.L.ty === 'jet') this.contrail(c, p);
+    let re = false;
+    for (const q of Q) { re = re || q.tb == null || t < q.tb || t - q.tb >= q.per || Math.hypot(p.x - q.ex, p.z - q.ez) > 100; q.re = re; if (re) { q.M.begin(p.x, p.y, p.z); q.tb = t; q.ex = p.x; q.ez = p.z; } }
+    for (const c of pl) if (c.L.ty === 'jet') {
+      let lo = -Infinity;
+      for (let i = 0; i < Q.length; i++) { const q = Q[i], hi = i < Q.length - 1 ? c.s - c.L.v * (t - q.tb + q.age) : Infinity; if (q.re) this.contrail(c, p, q.M, lo, hi); lo = hi; }
+    }
     if ((this.sndT -= dt) <= 0) {
       this.sndT = 2; let b = null, bd = 2600;
       for (const c of pl) { const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z); if (d < bd) { bd = d; b = c; } }
@@ -66,14 +76,15 @@ const Airway = {
   },
   // the contrail of plane c: puffs at multiples of D[b] along the line for the ages in [A[b], A[b+1]), so a puff stays where it was left;
   // every other one fades out as the trail gets older and its puffs bigger
-  contrail(c, e) {
-    const L = c.L, K = AIRWAY_SH.jet, Tr = this.trail, A = SKY.A, D = SKY.D, v = L.v, nx = -L.dz, nz = L.dx, F = L.F;
+  // (into the set Tr, only the puffs at lo < sg <= hi along the line)
+  contrail(c, e, Tr = this.trail, lo = -Infinity, hi = Infinity) {
+    const L = c.L, K = AIRWAY_SH.jet, A = SKY.A, D = SKY.D, v = L.v, nx = -L.dz, nz = L.dx, F = L.F;
     const hum = Wx.humid(c.x, c.z), life = 3 + (SKY.life - 3) * hum ** 1.5;
     const wx = Wind.u[0] * (4 + 10 * Wind.u[2]), wz = Wind.u[1] * (4 + 10 * Wind.u[2]);   // the wind up there: cells a second
     const ox = -F.dz * L.o, oz = F.dx * L.o, ey = K.ey / 4, ex = K.ex / 4;
     for (let b = 0; b < D.length; b++) {
       const a0 = A[b], a1 = Math.min(A[b + 1], life * 1.3); if (a0 >= a1) break;
-      const d = D[b], k0 = Math.ceil((c.s - a1 * v) / d), k1 = Math.floor((c.s - a0 * v) / d);
+      const d = D[b], k0 = Math.max(Math.ceil((c.s - a1 * v) / d), Math.floor(lo / d) + 1), k1 = Math.min(Math.floor((c.s - a0 * v) / d), Math.floor(hi / d));
       for (let k = k0; k <= k1; k++) {
         const sg = k * d, a = (c.s - sg) / v, hh = hash2(L.id, Math.round(sg / D[0]), 5531), lf = life * (.7 + .6 * hh); if (a > lf) continue;
         let sz = (3 + 7 * Math.sqrt(a)) * Math.min(1, (lf - a) / (.3 * life)), st = d;
@@ -111,7 +122,7 @@ const Airway = {
   },
   // with the other moving things of a view
   draw(cam) {
-    if (cam.sh) return; const P = this.pk; P[0] = cam.bx || 0; P[1] = cam.bz || 0; P[2] = cam.bk || 0; P[3] = cam.bw || 0; this.trail.draw(cam);
+    if (cam.sh) return; const P = this.pk; P[0] = cam.bx || 0; P[1] = cam.bz || 0; P[2] = cam.bk || 0; P[3] = cam.bw || 0; this.trail.draw(cam); this.mid.draw(cam); this.old.draw(cam);
     const M = this.M, e = cam.eye, far = (cam.far || 3000) * .98;
     for (const c of this.on) {
       if (Math.hypot(c.x - e[0], c.y - e[1], c.z - e[2]) > far || cam.boxVisible && !cam.boxVisible(c.x - 80, c.y - 20, c.z - 80, c.x + 80, c.y + 40, c.z + 80) || this.hid(e, c.x, c.y, c.z)) continue;
