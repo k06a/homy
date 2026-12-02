@@ -385,8 +385,8 @@ Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are 
 
 ### Everything is at its real size against the person
 
-- **Every model and every generated ground is measured against the person, and a test holds it.** Anton (2026-12-02): "Все масштабы
-  теперь соблюдены относительно размеров людей? Перебери все конструкции". The yardstick is the person of 1.75 m (1 cell = 20 cm,
+- **Every model and every generated ground is measured against the person, and a test holds it.** Anton (2026-12-02) asked
+  whether every construction is to scale with the people, and to go through all of them. The yardstick is the person of 1.75 m (1 cell = 20 cm,
   1 voxel = 5 cm); heights are real, widths a person or a car passes through are real × 1.15. A model drawn in a coarse grid keeps its
   drawing and states its real size (`meta.real`: metres of its largest side, or `[w, h, d]` with `null` for "as drawn"); the model
   generator (`59_dsl.js`, `dslK`) maps every primitive onto the real grid, and its seats, grips, treads and animated parts move with it,

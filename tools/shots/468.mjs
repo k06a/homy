@@ -1,4 +1,4 @@
-// build 468: everything at its real size against the 1.75 m person (Anton: "Все масштабы теперь соблюдены относительно размеров людей?"):
+// build 468: everything at its real size against the 1.75 m person (Anton asked to check every construction against people):
 // catalog models at their real size by meta.real (instruments, animals, huts, the double-decker, the police helicopter), and real sports
 // grounds and venues (GENV gw 67: futsal pitches and goals, FIBA hoops at 3 m, ITF and FIVB courts and nets, 25 m pools, bowling lanes, seat rows)
 import { game, TOWN } from './lib.mjs';

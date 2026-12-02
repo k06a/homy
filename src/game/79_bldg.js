@@ -36,7 +36,7 @@ const BLDG_TOP = [
 
 // worlds whose railway stations have a hall by the line (RL_HGW of 35_track.js; kept here so the town plan does not need the railway code)
 const BLDG_HALL_GW = 54;
-// Worlds since REAL_GW (Anton, 2026-12-02: "Все масштабы теперь соблюдены относительно размеров людей?"): the sports grounds and the halls
+// Worlds since REAL_GW (Anton asked on 2026-12-02 to check every construction against the size of people): the sports grounds and the halls
 // people sit in at the sizes of real ones, against the person 1.75 m tall (build/scale.mjs, docs/SCALE.md). In cells of 20 cm:
 //   goal — a futsal goal (FIFA Futsal Laws, law 1): 3 × 2 m clear; pitch — the smallest futsal pitch for national games, 25 × 16 m;
 //   basket — a FIBA court 28 × 15 m, rim 3.05 m up, board 1.8 × 1.05 m from 2.9 m; tennis — an ITF doubles court 23.77 × 10.97 m, net
