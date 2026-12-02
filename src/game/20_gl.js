@@ -817,6 +817,7 @@ const Render = {
   },
   sky(cam) {
     if (this.uw) { const c = this.uw; gl.clearColor(c[2], c[3], c[4], 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under water there is no sky: the water itself is the background (the view is scissored)
+    if (this.ug) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under a town: the dark
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
