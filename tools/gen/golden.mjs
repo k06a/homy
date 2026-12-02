@@ -80,9 +80,11 @@ export const WORLDS = [
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', gh: 8, gl: 6, gw: 34 },
   // build 356: GENV gh 9, gw 36 (the Dubai villa: 40_house.js gulf, 41_villa.js GU; the neighbours by GULF_GW)
   { seed: 20261202, type: 'gulf', site: ['town'], biome: 'desert', gh: 9, gl: 6, gw: 36 },
-  // build 363: GENV gw 37 (the island bridge deck over the whole width of the street, a level street exactly at LG: 31_terrain.js BRG_GW)
-  { seed: 5, type: 'any', site: ['island'], biome: 'meadow', gh: 9, gl: 6, gw: 37 },
-  { seed: 123, type: 'any', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 37 },
+  // build 363: GENV gw 37 (a door behind a porch stays at the front, a village house faces the street of its slot: 34_settle.js PRC_GW)
+  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 9, gl: 6, gw: 37 },
+  // build 364: GENV gw 38 (the island bridge deck over the whole width of the street, a level street exactly at LG: 31_terrain.js BRG_GW)
+  { seed: 5, type: 'any', site: ['island'], biome: 'meadow', gh: 9, gl: 6, gw: 38 },
+  { seed: 123, type: 'any', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 38 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);

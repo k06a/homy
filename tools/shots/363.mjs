@@ -1,36 +1,19 @@
-// v363: the end of the home street's bridge over the river (seed 123) and a van crawling through reeds.
-//  - bridge-old / bridge-new: the same seed and options built by the generators of before build 352 (gw 31: the deck 36 cells from the
-//    river, the street lowered 44: a strip of bank with reeds across the asphalt) and of now (gw 35), seen from above;
-//  - reeds: dense reeds and cattails 8-11 cells tall (the patch is planted on level open ground near the start of a meadow world); a van
-//    at a crawl goes through them, they lie down under it, nothing breaks.
-import { READY, game } from './lib.mjs';
-import G from './grass.mjs';
-const LIB = G.start.find(s => s.startsWith('window.groundY'));
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-const Q = '(()=>{ G.Quality.lock = 5; G.Fp.on = false; G.Law.harm = () => false; G.Walk.night = false; return 1 })()';
-const P = { type: 'cottage', floors: 1, site: ['river'], biome: 'meadow', town: 0, fence: 1, trees: 1, pets: 0, life: [] };
-const start = gv => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(123); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:8000', HIDE, LIB, Q];
-// the near end of the deck (Terr.brg), the camera over the bank beside it looking along the street at the joint
-const END = `(()=>{ const T=G.Walk.w.T; let a=null; for(let x=-600;x<900;x++) if(T.brg(x)){ a=x; break; } window.E=a; return a })()`;
-const SHOT = ['look(E - 14, 64 + 22, -52, .62, -.62)', 'wait:20000'];
-const REEDS = `(()=>{ const L=G.Walk.w, M=G.MAT, B0=L.B, s0=L.meta.spawn, gr=(x,z)=>{ for(let y=300;y>0;y--){ const id=L.get(x,y,z); if(id&&!L.soft[id]&&L.transp[id]!==2&&[M.grass,M.dirt,M.sand,M.stone].includes(L.pm[id])) return y; } return -1; };
-  let B=null; for(let r=80;r<400&&!B;r+=6) for(let a=0;a<12&&!B;a++){ const x=Math.floor(s0.x+Math.cos(a/12*6.283)*r), z=Math.floor(s0.z+Math.sin(a/12*6.283)*r), g=gr(x,z); if(g<0) continue; let ok=true;
-    for(let k=-32;k<=44&&ok;k++) for(let d=-8;d<=8&&ok;d++){ const gg=gr(x+d,z+k); if(gg!==g) ok=false; for(let y=gg+1;y<gg+14&&ok;y++){ const id=L.get(x+d,y,z+k); if(id&&!L.plant[id]||L.occAt(x+d,y,z+k)) ok=false; } } if(ok) B={x,z,g}; }
-  for(let z=B.z-1;z<B.z+30;z++) for(let x=B.x-14;x<=B.x+14;x++) for(let y=B.g+1;y<B.g+14;y++) L.put(x,y,z,0);
-  for(let z=B.z;z<B.z+30;z++) for(let x=B.x-13;x<=B.x+13;x++){ if((x+2*z)%3===0) continue; const hh=8+((x*7+z*13)&3); for(let j=0;j<hh;j++) L.put(x,B.g+1+j,z,B0.reed); if((x+z)&1) L.put(x,B.g+1+hh,z,B0.cat); }
-  for(let cz=(B.z-2)>>4;cz<=(B.z+32)>>4;cz++) for(let cx=(B.x-16)>>4;cx<=(B.x+16)>>4;cx++) for(let q=(B.g-2)>>4;q<=(B.g+15)>>4;q++) L.dirty.add(G.ckey(cx,cz)*32+q);
-  window.S=[B.x,B.z]; window.SY=B.g+1; return JSON.stringify(B); })()`;
-export default {
-  scenes: [
-    { id: 'bridge-old', w: 1280, h: 720, dpr: 1, start: [...start({ gh: 7, gl: 6, gw: 31 }), END], shots: [
-      { name: 'bridge-old', title: 'Before (worlds made before build 352): between the end of the bridge deck and the asphalt a strip of river bank with reeds a car could not pass', steps: SHOT },
-    ] },
-    { id: 'bridge-new', w: 1280, h: 720, dpr: 1, start: [...start({ gh: 9, gl: 6, gw: 37 }), END], shots: [
-      { name: 'bridge-new', title: 'Now: the deck reaches as far as the street dips towards the river, the asphalt runs on without a seam', steps: SHOT },
-    ] },
-    { id: 'reeds', start: [...game({ type: 'cottage', floors: 1, site: [], town: 0, biome: 'meadow', fence: 0, trees: 0, pets: 0 }, 7), LIB, Q, REEDS, 'wait:3000'], shots: [
-      { name: 'reeds-in', title: 'A van crawled through reeds and cattails taller than itself: no wall, they lay down under it and it drove on', steps: ['car(S[0] + .5, S[1] - 16)', 'go(420, -.3)', 'go(60, 0)', 'look(S[0] - 12, SY + 14, S[1] - 6, .9, -.5)', 'wait:20000'] },
-      { name: 'reeds-after', title: 'Its way from above: two ruts and a pressed strip through the reeds, nothing broken', steps: ['go(400, -.6)', 'go(60, 0)', 'look(S[0] + .5, SY + 40, S[1] - 6, 0, -1.1)', 'wait:20000'] },
-    ] },
-  ],
-};
+// v363: the front door of a village house looks onto the street (worlds since GENV.gw 37): a porch no longer pushes the door round to the back
+// (A.doors took its open piers for a wall), and a house turns its front to the street of its slot (src/game/34_settle.js PRC_GW, tools/front.test.mjs)
+import { game, TOWN, LOAD } from './lib.mjs';
+// TW(): the nearest village, its plan in G.__P. PORCH(i): the camera in the street before the i-th house with a porch (nearest the middle
+// first), at eye height, looking at its door. FRONT(i): the same for the i-th house of any kind. RUNW(n): n frames with the camera held
+const LIB = `window.TW = () => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind === 0 && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + (s.vg ? s.vg.ty : '?') + ' ' + s.cu + ' R ' + s.R; };
+window.HOUSES = pr => { const s = G.__s, V = s.vg, cx = V ? V.cx : s.x, cz = V ? V.cz : s.z; return G.__P.bld.map(b => ({ v: b.vols.find(w => !w.lo && w.y0 <= 3 && w.door >= 0 && !(w.F && w.F.pr)), p: b.vols.find(w => w.F && w.F.pr && !w.y0) })).filter(h => h.v && (!pr || h.p)).sort((a, b) => Math.hypot((a.v.x0 + a.v.x1) / 2 - cx, (a.v.z0 + a.v.z1) / 2 - cz) - Math.hypot((b.v.x0 + b.v.x1) / 2 - cx, (b.v.z0 + b.v.z1) / 2 - cz)); };
+window.AT = (h, d) => { const v = h.v, p = G.Walk.p, FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0], k = v.door, mx = k === 1 ? v.x1 : k === 3 ? v.x0 : (v.x0 + v.x1) / 2, mz = k === 0 ? v.z0 : k === 2 ? v.z1 : (v.z0 + v.z1) / 2; p.fly = true; p.x = mx + FX[k] * d + FZ[k] * d * .35; p.z = mz + FZ[k] * d - FX[k] * d * .35; p.y = G.__s.y + 12; p.yaw = Math.atan2(mx - p.x, mz - p.z); p.pitch = -.12; G.__cam = [p.x, p.y, p.z]; return k; };
+window.PORCH = i => { const h = HOUSES(1); return h.length ? AT(h[Math.min(i, h.length - 1)], 62) + ' of ' + h.length : 'none'; };
+window.FRONT = i => { const h = HOUSES(0); return AT(h[Math.min(i, h.length - 1)], 70) + ' of ' + h.length; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW() })()`;
+const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day, 'wait:3000'], shots });
+const at = (name, title, f) => ({ name, title, steps: [f, LOAD, 'RUNW(30)', 'wait:15000'] });
+export default { scenes: [
+  scene('village', 20261158, [at('porch-front-1', 'A village house with a porch: the door is under the porch, facing the street', 'PORCH(0)'),
+    at('porch-front-2', 'Another porch house of the same village: its door looks onto the street too', 'PORCH(1)')]),
+] };
