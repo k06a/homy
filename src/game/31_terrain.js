@@ -40,6 +40,11 @@ const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of t
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
 const GRADE_GW = 42;
+// worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
+// so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
+// of a forest road, seen from afar)
+const CLEAR_GW = 69;
+const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
@@ -251,6 +256,30 @@ class Terr {
     const c = this.hutW(hp.hx + 19, hp.hz + 7), a = this.hutW(hp.hx + 14, hp.hz - 3), b = this.hutW(hp.hx + 24, hp.hz + 18);
     return this._ber = { x: c[0] + .5, z: c[1] + .5, yaw: hp.rot ? Math.PI / 2 : 0, box: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] };
   }
+  // open water a hull floats on at (x, z): deeper than a cell under the water level of the world, not frozen (ice in the cold biome), not a
+  // pond of its own level and not the inside of a sand bar
+  open(x, z) { return this.at(x, z) < this.wl - 1 && !frozen(this.b, this.pool) && !this.pool; }
+  // where the rowing boat of the home lies (Boat.home): the covered berth of the boathouse, or (no boathouse) beside the end of the boardwalk.
+  // Since MOOR_GW the second is chosen, not assumed: the nearest place in a fixed order of tries where open water lies under the whole
+  // hull and a cell round it (MOOR: its length and width) and the hull stays clear of the boardwalk; null: none (a frozen river, a pond too
+  // small): no boat. { x, z, yaw, box } — Land.gen keeps the box clear (no reeds, rocks or ice); the runtime checks again (Occ.fit).
+  moor() {
+    if (this._moor !== undefined) return this._moor;
+    const b = this.berth(), k = this.walk; if (b) return this._moor = b;
+    if (!k || this.cliff) return this._moor = null;
+    if (this.gw < MOOR_GW) return this._moor = { x: k.x - 9.5, z: k.z1 - 10, yaw: 0, box: [k.x - 15, k.z1 - 22, k.x - 7, k.z1 + 6] };
+    const hl = MOOR[0] / 2 + 1, hw = MOOR[1] / 2 + 1;
+    const ok = (x, z) => {
+      if (x + hw > k.x - 7 && x - hw < k.x + 7 && z - hl < k.z1 + 1) return false;   // not over the boardwalk
+      for (let a = -hl; a <= hl + 1e-6; a += hl / Math.ceil(hl)) for (let c = -hw; c <= hw + 1e-6; c += hw / Math.ceil(hw)) if (!this.open(x + c, z + a)) return false;
+      return true;
+    };
+    for (let r = 0; r <= 40; r++) for (const sd of [-1, 1]) for (const dz of r ? [r, -r] : [0]) {   // nearest first: off the boardwalk on the left, then the right; out over the water, then back
+      const x = k.x + sd * (7.5 + hw + (r >> 1)), z = k.z1 - 10 + dz; if (!ok(x, z)) continue;
+      return this._moor = { x, z, yaw: 0, box: [Math.floor(x - hw), Math.floor(z - hl), Math.ceil(x + hw), Math.ceil(z + hl)] };
+    }
+    return this._moor = null;
+  }
   // Hierarchical generation: the same function of the seed serves every scale. q is the sampling step of the caller (0 — full detail);
   // an octave whose wavelength is shorter than two steps cannot be represented at that scale, so coarse levels skip it
   // (cheaper and no aliasing), and finer levels add it back. With q = 0 nothing changes.
@@ -305,6 +334,8 @@ class Terr {
   idist(x, z) { return dRect(x, z, 12, -28, this.lx - 12, this.lz - 12) - 57 - (vnoise(x / 60, z / 60, this.s + 85) - .5) * 26; }
   // is the street a bridge at x (over the water around the island)
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
+  // is (x, z) clear of every road and footpath by pad cells (always, in worlds before CLEAR_GW): where a wild thing may stand
+  clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true); }
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // since HOME_GW the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
   brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false;
@@ -695,7 +726,7 @@ class Terr {
   giant1(gx, gz) {
     const G = 56, s = this.s, r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
     const h = this.at(x, z), b = this.b;
-    if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16)) return null;
+    if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
@@ -887,7 +918,7 @@ class Terr {
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
     const pn = this.gw >= PEN_GW && this.penNear(x, z, 14);   // no tree in a pen or on the pasture of a fold (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
-    if (!(pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3))) {
+    if (!(pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       const dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       if (r <= dens) {
@@ -925,7 +956,7 @@ class Terr {
       const q0 = this.q, w0 = WL; this.q = 0;
       const pn = this.gw >= PEN_GW && this.penNear(x, z, 6);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
-      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f))) {
+      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) > .2 ? 1 : .4 : sstep(.3, .5, f), th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
         if (r < (wood > .3 ? .2 * wood + th * .46 : .045)) {
           const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' };
@@ -934,6 +965,7 @@ class Terr {
             o.kind = 'log'; o.len = 5 + U(6) * 8 + th * 5; o.rad = 1 + U(7) * (1 + th); o.R = Math.ceil(o.len + o.rad * 3 + 3);
             o.y0 = Math.floor(this.at(x - Math.cos(o.a) * o.len, z - Math.sin(o.a) * o.len)); o.y1 = Math.floor(this.at(x + Math.cos(o.a) * o.len, z + Math.sin(o.a) * o.len));
             if (Math.abs(o.y0 - o.y1) > o.len || Math.min(o.y0, o.y1) < WL + 1) o.kind = 'fern';   // too steep for a trunk to lie, or it would lie in the water
+            else if (!this.clear(x - Math.cos(o.a) * o.len, z - Math.sin(o.a) * o.len, o.rad + 2) || !this.clear(x + Math.cos(o.a) * o.len, z + Math.sin(o.a) * o.len, o.rad + 2) || !this.clear(x, z, o.rad + 2)) o.kind = 'fern';   // nor across a road or a path
           }
           else if (v < .12 + th * .08) { o.kind = 'stump'; o.R = 4; }
           else if (v < .26 + th * .1) { const L = BS.t, n = L.length; o.kind = 'sap'; o.sp = L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n]; o.H = Math.round(Math.max(6, Math.min(18, SP[o.sp].H[0] * (.35 + U(6) * .5)))); o.R = Math.ceil(Sp.reach(o.sp, o.H)); o.lot = 1; }

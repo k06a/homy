@@ -151,7 +151,11 @@
 // gw 67: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
 //   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
 //   wild herds roam (72_herd.js)
-// gw 68: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
+// gw 68: a rental by the water has a concrete slipway beside its jetty, for a boat on its trailer (35_rent.js SLIP_GW, 79_slip.js)
+// gw 69: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
+//   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
+//   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
+// gw 70: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
 //   between the bisectors of its ends, so the height along the road runs on without a jump where the nearest point of the line would jump; and two roads of a settlement
 //   that leave it side by side share one profile while under SPB_M cells of verge part their asphalts (no step where a track leaves a road);
 //   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it

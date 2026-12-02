@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  464: {
+  466: {
     ru: ['🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно',
       '🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика',
       '❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним',
@@ -11,6 +11,28 @@ export const NOTES = {
       '🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them',
       '❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it',
       '〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged'] },
+  465: {
+    ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
+      '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
+      '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
+      '🚗 Машины потока, припаркованные, такси, полиция, ремонтники и твоя машина после перезагрузки появляются только на свободном месте: если место занято, машина встаёт на ближайшее свободное или не появляется сейчас. Выходя из машины, ты встаёшь на свободный пол у двери',
+      '🌲 Деревья, кусты и упавшие стволы больше не растут на дорогах и тропинках в новых мирах. Раньше вблизи ствол на дороге срезался, а издалека дерево стояло посреди асфальта: теперь генератор просто не сажает их туда, и дорога чистая на любом расстоянии',
+      '💥 Обломки после аварии или взрыва больше не падают внутрь машины или человека: если обломок падает на них, он рассыпается в пыль. Автобус, врезавшийся в стену, теперь ломает её сильнее легковушки, как и положено при ½mv², и не забирается на собственные обломки. А нос машины, нырнувший при торможении, больше не проламывает дорогу под колёсами', '🧪 Новые тесты: стоянки лодок во многих мирах проверяются по настоящим моделям и блокам, а живые миры гоняются без экрана и падают на любом пересечении тел. Это в новых мирах'],
+    en: ['🪨 Nothing appears inside anything any more: a boat does not show up on a rock or in the ice, a car does not appear in a wall or in another car, nobody steps out of a car into a fence. One rule of the physics for every body: cars, boats, people, animals and you',
+      '🚣 The home’s boat, where there is no boathouse, is now moored beside the boardwalk where open water lies under its whole hull, and the generator keeps that place clear: no boulders, no reeds, no ice. No such water (a frozen river): no boat',
+      '🛶 Kayak rentals are no longer put on frozen rivers: in the cold lands the kayaks used to lie in the ice',
+      '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
+      '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
+      '💥 The rubble of a crash or a blast no longer lands inside a vehicle or a person: on them it crumbles to dust. A bus that rams a wall now breaks more of it than a car, as ½mv² says, instead of climbing onto its own rubble, and a nose diving under the braking no longer digs away the road under the wheels', '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
+  464: {
+    ru: ['🚤 Прицеп с катером на шаровом сцепном: сдайте его задним ходом к воде, и кнопка 🚤 спускает катер. Катер плавает и идёт под подвесным мотором, а подведённый носом к корме пустого прицепа кнопкой ⚓ поднимается лебёдкой обратно. Без катера прицеп легче, катер на воде сохраняется и ждёт там, где его оставили. Изредка большие машины горожан тоже везут катер',
+      '🛥️ У проката каяков (в новых мирах) теперь есть бетонный слип рядом с причалом: гладкий пандус из скошенных блоков, как у дорог на подъёме, уходит под воду, по нему прицеп съезжает прямо в озеро или реку',
+      '🧪 Новый тест slip.test (пандус, спуск, катер на воде, подъём на прицеп, сохранение); rent.test проверяет, где лежат слипы'],
+    en: ['🚤 A boat trailer on the ball hitch: back it down to the water and 🚤 launches the boat. The boat floats and runs under its outboard motor; brought bow first to the stern of the empty trailer, ⚓ winches it up again. Without the boat the trailer is lighter; a boat left on the water is saved and waits where you left it. Now and then a big car of the townsfolk tows a boat too',
+      '🛥️ A kayak rental (in new worlds) now has a concrete slipway beside its jetty: a smooth ramp of sloped blocks, like a road that climbs, running down under the water, so a trailer backs straight into the lake or the river',
+      '🧪 A new test, slip.test (the ramp, launching, the boat on the water, winching it up, saving); rent.test checks where the slipways lie'],
+  },
   463: {
     ru: ['🐑 На лугах появились загоны: овчарни и загоны для коз с пастбищем, коровьи загоны, конные загоны и свинарники. Скот по местности: козы в пустыне и на холмах, овцы в снегах, свиньи и коровы в тропиках и на болотах. Забор из жердей, ворота, навес с сеном в углу и кормушка, у каждого загона свой хозяин. Зритель, парящий высоко над землёй, животных не пугает',
       '🐕 Пастух и пастушья собака работают по-настоящему: утром пастух открывает ворота и стадо выходит на пастбище, вечером собака обегает отару по дуге, подбирает отбившихся (сначала самых дальних) и гонит всех к воротам, обходя загон по углам. Овцы только убегают от собаки и держатся вместе, никакой телепортации. Пастух закрывает ворота за последней',
