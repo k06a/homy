@@ -33,14 +33,14 @@ const Occ = {
   // middle, up to 8 cells (what Drive.buried always looked at); fine (spawns, restores, the scan): every column of the model at four
   // points, to its full height. soft: leaves, glass and cloth do not count either (a car does not get lifted out of a crown).
   // Returns [X, Y, Z] of the first solid cell inside, or null.
-  // The land it reads is the loaded land: a column that is not there yet holds nothing for a body (traffic at the edge of the loaded land
-  // rides its rails), so this test never makes one. Only the vehicle the player drives is the player's own body and may (Land.col).
+  // Inside a frame the land it reads is the loaded land (Land.look): a column that is not there yet holds nothing for a body. Only the
+  // vehicle the player drives is the player's own body and makes the land it stands on.
   solid(c, x, z, yaw, o) {
     const w = Walk.w; if (!w) return null;
-    if (c.mode !== 'you') return this.inside(w, c, x, z, yaw, o, 0);
-    const sg = w.sg; w.sg = 1; try { return this.inside(w, c, x, z, yaw, o, 1); } finally { w.sg = sg; }
+    if (c.mode !== 'you') return this.inside(w, c, x, z, yaw, o);
+    const sg = w.sg; w.sg = 1; try { return this.inside(w, c, x, z, yaw, o); } finally { w.sg = sg; }
   },
-  inside(w, c, x, z, yaw, o, own) {
+  inside(w, c, x, z, yaw, o) {
     const fine = o && o.fine, soft = o && o.soft, sk = o && o.slack != null ? o.slack : this.slack(c);
     for (const u of c.units) {
       const [ux, uz, uy, us, uc, sl] = Drive.upose(c, u, x, z, yaw), [hl, hw, sh, T] = Drive.shape(c, u), rb = Drive.rollK(c, u);
@@ -53,7 +53,7 @@ const Occ = {
           const h = u.hc[k * cw + i]; if (!h) continue;
           for (let q = 0; q < 4; q++) {
             const a = k + (q & 1 ? .75 : .25) - L / 2, b = i + (q & 2 ? .75 : .25) - W / 2; if (tg * a > t0) continue;
-            const X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = uy - sl * a + rb * b; if (!own && !w.has(X, Z)) continue;
+            const X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = uy - sl * a + rb * b;
             for (let Y = Math.floor(by) + sk; Y < by + h - .05; Y++) if (w.solid(X, Y, Z) && !this.soft(w, X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
           }
         }
@@ -62,7 +62,7 @@ const Occ = {
       const na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // (Drive.shape: the body without its tool)
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b); if (!own && !w.has(X, Z)) continue;
+        const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
         for (let Y = by + sk; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
       }
     }

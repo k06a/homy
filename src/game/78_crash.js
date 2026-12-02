@@ -165,7 +165,7 @@ const Crash = {
     if (core) { const [g, top] = BoomCore.snap(r); if (Core.verify) { const j = this.snap(r); if (j.ny !== top + 2 || j.g.some((v, k) => v !== g[k])) Core.miss('snap', [x0, y0, z0, nx, nz, j.ny, top + 2, j.g.findIndex((v, k) => v !== g[k])]); } return { w, g, x0, y0, z0, nx, ny: top + 2, nz, hit: [], t: 0, T: 0 }; }
     const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
     for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) {
-      const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
+      const col = w.own(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
       for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= y1 >> 4; cy++) {
         const ch = col.ch[cy], oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, y1);
         for (let Y = Y0; Y <= Y1; Y++) for (let Z = Z0; Z <= Z1; Z++) for (let X = X0; X <= X1; X++) {

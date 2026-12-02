@@ -244,13 +244,13 @@ let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
 // frozen picture). The systems inside are guarded one by one (Guard.arm), so what reaches here is the frame's own skeleton (drawing);
 // Guard times the frame (a freeze names the system that took the time) and beats the watchdog
 function frame() {
-  const t0 = Guard.begin();
+  const t0 = Guard.begin(); Land.fr = 1;   // inside a frame a read never makes land (32_land.js, block access)
   try { frameBody(); }
   catch (e) {
     Guard.fail('frame', e);
     if (VR.session && VR.mode === 'xr') throw e;   // (in a headset nobody reads it: VR.raf leaves the session to show it)
   } finally {
-    VR.raf(frame);   // inside an XR session the frames come from the headset
+    Land.fr = 0; VR.raf(frame);   // inside an XR session the frames come from the headset
     if (Guard.grabQ) Guard.grab(); Guard.end(t0);
   }
 }

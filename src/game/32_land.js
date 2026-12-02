@@ -368,7 +368,7 @@ class Land {
     for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
-    this.cols = new Map(); this.rgen = 0; this.sg = 0; this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
+    this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
@@ -382,22 +382,36 @@ class Land {
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, fh: m.fh, furn: 1, box: m.box || null, trees: m.trees || null, flora: m.flora && m.flora.length ? m.flora.map(t => Object.assign({}, t, { y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) })) : null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
   }
   // ---- block access ----
-  // A column that is not loaded yet is made on the spot, on this thread, by whoever reads a block of it: right for the land itself (own:
-  // the stream of columns, the mesher) and a frame of 3 to 30 ms taken from the player when anything else does it. So nothing else may:
-  // a system of the world reads a loaded column or nothing (has, hasBox, peek, firm below; a ray ends where the loaded land ends).
-  // A write is not a read: a block or a thing put where the land is not loaded has to be kept, so put, set and occPut make the column (own).
-  // rgen counts the columns made by such a read and Land.spy hears of each one (tools/readgen.test.mjs holds the count at none;
-  // the scenarios of 98_perf.js report it as 'read gens')
+  // A read never makes land. A column that is not loaded yet used to be made on the spot, on this thread, by whoever read a block of
+  // it: 3 to 30 ms of a frame taken from the player by a lamp looking for a roof, a driver feeling for a wall, a walker asking for the
+  // floor ahead. Who reads changes from run to run, so the rule is the land's own and holds by construction:
+  //   · inside a frame of the game (Land.fr, set by frame() of 99_main.js) a read (get, solid, occAt, raycast) of a column that is not
+  //     loaded finds nothing: air, no thing, the end of the ray. Every system sees a loaded column or nothing, and none can make one;
+  //   · the land itself makes columns: its stream, mesher and light (update, remesh, lightTick are own scopes), every write (put, set,
+  //     occPut: what is put there has to be kept) and whoever asks for the column itself (col, own);
+  //   · the player's own body may: its physics on foot (Walk.hitTest) and at the wheel (Drive.update) open an own scope (w.sg);
+  //   · outside a frame (the game being set up, a tool, a generator test, the console) a read makes the column, as ever.
+  // A system that has to know that it sees nothing asks: has, hasBox (would a read here see the land), peek, firm. One that keeps what it
+  // reads (a walking grid, a plan) must ask, or it keeps a picture of nothing (Life.buildGrid).
+  // rmiss counts the columns looked at and not there, and Land.spy hears of each (98_perf.js names the readers: where a system looks
+  // past the loaded land); fgen counts the columns made inside a frame outside every own scope (somebody calling col directly): the
+  // scenarios report it as 'read gens' and tools/readgen.test.mjs holds it at none.
   own(cx, cz) { this.sg++; try { return this.col(cx, cz); } finally { this.sg--; } }
-  // is the column of a cell loaded; are all the columns of a box of cells
-  has(x, z) { const l = this.lastCol, cx = x >> 4, cz = z >> 4; return !!l && l.cx === cx && l.cz === cz || this.cols.has(ckey(cx, cz)); }
-  hasBox(x0, z0, x1, z1) { for (let cz = z0 >> 4; cz <= z1 >> 4; cz++) for (let cx = x0 >> 4; cx <= x1 >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) return false; return true; }
-  // the block of a cell and is it solid, as get and solid, where the land is loaded; air where it is not (never makes a column)
+  // the column for a read: the loaded one, or null inside a frame where it is not loaded (see above)
+  look(cx, cz) {
+    if (Land.fr && !this.sg) { const k = ckey(cx, cz); if (!this.cols.has(k)) { if (k !== this.mk) { this.mk = k; this.rmiss++; if (Land.spy) Land.spy(this, cx, cz); } return null; } }
+    return this.col(cx, cz);
+  }
+  // would a read of this cell see the land (loaded, or made by the read); of every cell of a box
+  has(x, z) { if (!Land.fr || this.sg) return true; const l = this.lastCol, cx = x >> 4, cz = z >> 4; return !!l && l.cx === cx && l.cz === cz || this.cols.has(ckey(cx, cz)); }
+  hasBox(x0, z0, x1, z1) { if (!Land.fr || this.sg) return true; for (let cz = z0 >> 4; cz <= z1 >> 4; cz++) for (let cx = x0 >> 4; cx <= x1 >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) return false; return true; }
+  // the block of a cell and is it solid where the land is seen, air where it is not (the same as get and solid inside a frame; by their names
+  // they say that the caller knows it)
   peek(x, y, z) { return this.has(x, z) ? this.get(x, y, z) : 0; }
   firm(x, y, z) { return this.has(x, z) && this.solid(x, y, z); }
   col(cx, cz) {
     const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
-    const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { if (!this.sg) { this.rgen++; if (Land.spy) Land.spy(this, cx, cz); } c = this.gen(cx, cz); this.cols.set(k, c); if (this.occs.size) { const o = this.occs.get(k); if (o) { c.occ = o; this.occs.delete(k); } } if (Grass.byCol.size) Grass.got(this, c); }
+    const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { if (Land.fr && !this.sg) this.fgen++; c = this.gen(cx, cz); this.cols.set(k, c); if (this.occs.size) { const o = this.occs.get(k); if (o) { c.occ = o; this.occs.delete(k); } } if (Grass.byCol.size) Grass.got(this, c); }
     else if (c.z) this.thaw(c);
     c.t = this.tick; return this.lastCol = c;
   }
@@ -430,7 +444,7 @@ class Land {
     if (ch && Grass.byCol.size) Grass.got(this, c);
     return ch > 0;
   }
-  get(x, y, z) { if (y < 0 || y >= LSY) return 0; const c = this.col(x >> 4, z >> 4).ch[y >> 4]; return typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
+  get(x, y, z) { if (y < 0 || y >= LSY) return 0; const cx = x >> 4, cz = z >> 4, l = this.lastCol, col = l && l.cx === cx && l.cz === cz ? l : this.look(cx, cz); if (!col) return 0; const c = col.ch[y >> 4]; return typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
   arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.own(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
   set(x, y, z, id) {
@@ -502,7 +516,7 @@ class Land {
       }
     }
   }
-  occAt(x, y, z) { if (y < 0 || y >= LSY) return 0; const col = this.col(x >> 4, z >> 4), o = col.occ && col.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
+  occAt(x, y, z) { if (y < 0 || y >= LSY) return 0; const col = this.look(x >> 4, z >> 4); if (!col) return 0; const o = col.occ && col.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   occPut(x, y, z, v) { if (y < 0 || y >= LSY) return; const col = this.own(x >> 4, z >> 4); if (!col.occ) col.occ = new Array(LNCY).fill(null); const cy = y >> 4; (col.occ[cy] || (col.occ[cy] = new Uint16Array(4096)))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = v; }
   solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] < 2) return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z)); return this.occAt(x, y, z) !== 0; }
   // veh: 1 while vehicles move (Town.update, Town.ahead, Crash.scan): no plant and no small mushroom is an obstacle to them, a car lays
@@ -539,7 +553,7 @@ class Land {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
-    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.has(inst.x + i, inst.z + k) && this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.cols.has(ckey((inst.x + i) >> 4, (inst.z + k) >> 4)) && this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
     if (inst.tmp) Dwell.took(this, inst);   // town furniture taken away by the player stays away (49_dwell.js)
   }
@@ -556,7 +570,7 @@ class Land {
     let lx = NaN, lz = NaN;   // (the column the ray is in: one that is not loaded ends it — a look never makes land, see col)
     for (let i = 0; i < 2000 && t <= maxT; i++) {
       if (y >= 0 && y < LSY) {
-        if (x >> 4 !== lx || z >> 4 !== lz) { lx = x >> 4; lz = z >> 4; if (!this.cols.has(ckey(lx, lz))) return null; }
+        if (x >> 4 !== lx || z >> 4 !== lz) { lx = x >> 4; lz = z >> 4; if (Land.fr && !this.sg && !this.cols.has(ckey(lx, lz))) return null; }
         const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
         const o = this.occAt(x, y, z); if (o && o !== skipInst) return { x, y, z, nx, ny, nz, t, id: 0, inst: o };
       }
@@ -2048,3 +2062,7 @@ class Land {
   }
 }
 Land.prototype.bid = World.prototype.bid;
+// the land's own work of a frame (its stream, mesher and light) may make the columns it needs: an own scope (see block access)
+for (const k of ['update', 'remesh', 'lightTick']) { const f = Land.prototype[k]; Land.prototype[k] = function () { this.sg++; try { return f.apply(this, arguments); } finally { this.sg--; } }; }
+Land.fr = 0;     // 1 inside a frame of the game (frame(), 99_main.js)
+Land.spy = null; // (L, cx, cz): a column looked at inside a frame and not there (98_perf.js)

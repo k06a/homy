@@ -22,8 +22,9 @@ export const METRICS = {
   'all done s': [r => r.ready ? r.ready.all : null, .2, 1, false],
   'worker ms': [r => r.work ? r.work.genMs + r.work.lodMs : null, .2, 200, false],
   'sync gens': [r => r.gens, .3, 3, true],
-  // columns made on the main thread because a system read a block of land that was not loaded (Land.rgen, Perf.read): there should be
-  // none at all, so one more is a regression whatever the noise (a build before 468 does not report them: no comparison then)
+  // columns made inside a frame outside the own scopes of the land and the player's body (Land.fgen, 32_land.js block access): a read
+  // cannot make one, so this is a system calling col directly; there should be none, one more is a regression whatever the noise
+  // (a build that does not report them: no comparison then)
   'read gens': [r => r.reads, 0, 1, true],
   'upload MB/s': [r => r.upMB, .25, .5, false],
   'draws': [r => r.draws, .03, 5, true],

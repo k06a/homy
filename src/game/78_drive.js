@@ -374,7 +374,7 @@ const Drive = {
       if (i && i < na && i !== na >> 1 && j > -nb && j < nb) continue;
       const pa = a0 + (a1 - a0) * i / na, a = sg * pa, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), gy = uy - sl * a + rb * b, y0 = Math.floor(gy), d = pa - T[3], ym = Math.floor(gy + 1 + kx * d);
       // the top of the soil under it, as high as it may be lifted there (it may also hang over a ditch)
-      let h = y0 - 6; if (!w.sg && !w.has(X, Z)) continue;   // (land that is not loaded holds nothing for a tool: Occ.solid)
+      let h = y0 - 6;
       for (let Y = ym + 1; Y >= y0 - 6; Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) return -1; if (w.solid(X, Y, Z)) { h = Y + 1; break; } }
       if (h > ym + 1) return -1;
       const y1 = Math.max(h, y0); for (let Y = y1; Y < y1 + 5; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return -1;
@@ -543,9 +543,7 @@ const Drive = {
       const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr), look = c.v * c.v / (2 * Vcls.get(c).brk) + 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       if (sg && !c.ghost && !c.um && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0;   // (a manoeuvre keeps its own room: Pilot.manIn)
     }
-    // the vehicle the player drives is the player's own body: its physics may make the land it runs onto (Land.col); nobody else's does
-    const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', lw = Walk.w, own0 = lw.sg; let rate; if (you) lw.sg = 1;
-    try { rate = this.phys(c, thr, st, dt); } finally { lw.sg = own0; }
+    const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', rate = this.phys(c, thr, st, dt);
     // what the people inside think of it
     if (you) {
       const lat = Math.abs(rate * c.v), dv = Math.abs(c.v - v0) / Math.max(dt, .001);
@@ -563,7 +561,13 @@ const Drive = {
   // wheels and the turn about the rear axle (Kin.drive), the body against the blocks (glide: it slides along a wall or breaks through it by
   // ½·m·v², Crash.hit), against vehicles, people and animals (shove: they are pushed aside), and the wheels on the ground (both axles; off
   // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
+  // The vehicle the player is in (at the wheel, or carried: a taxi, a bus) is the player's own body: its physics makes the land it runs
+  // onto, as the player's feet do (Land.look, 32_land.js); every other vehicle finds a loaded column or nothing
   phys(c, thr, st, dt) {
+    const w = Walk.w; if (!w || !(c.mode === 'you' || Walk.ride && Walk.ride.car === c)) return this.physIn(c, thr, st, dt);
+    const sg = w.sg; w.sg = 1; try { return this.physIn(c, thr, st, dt); } finally { w.sg = sg; }
+  },
+  physIn(c, thr, st, dt) {
     const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05, sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
     // under water above the hubs the wheels grip nothing: the pedals and the wheel do nothing, the water holds it back
     if (sub) { thr = 0; st = 0; c.v *= Math.exp(-2.5 * dt); c.nq = 0; }

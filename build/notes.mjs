@@ -4,14 +4,16 @@
 // gives it the number it really gets and writes this file.
 export const NOTES = {
   486: {
-    ru: ['⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, машина, искавшая лужу, сетка шагов жителя, взгляд игрока и трава перед колёсами могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра. Теперь колонки делает только сама земля (в рабочих потоках) и тело игрока, а остальные системы читают загруженное или ничего',
-      '✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь везде ноль',
-      '🔎 Счётчик с именами виновников: ?perf показывает READ GENS и кто читал, сценарии пишут это в отчёт, а проверка скорости каждого PR не пропускает новое чтение, которое строит землю',
-      '🧪 Новый тест readgen.test: старт, покой, езда и полёт не строят ни одной колонки чтением'],
-    en: ['⚡ The game no longer stalls for a frame when something looks past the edge of the loaded land. Before, a lamp looking for a roof above it, a car looking for a puddle, a resident\'s walking grid, the player\'s look ray and the grass ahead of the wheels could read a block of a column that was not loaded yet, and the column was made on the spot, on the main thread: 3 to 30 ms taken from the frame. Now only the land itself (in worker threads) and the player\'s body make columns, and every other system reads what is loaded or nothing',
-      '✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now none anywhere',
-      '🔎 A counter that names the culprits: ?perf shows READ GENS and who read, the scenarios put it in the report, and the speed check of every PR stops a new read that makes land',
-      '🧪 New test readgen.test: the start, idle, driving and flying make no column by a read'],
+    ru: ['⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, водитель, щупавший стену впереди, пешеход, спрашивавший про пол перед собой, могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра',
+      '🧱 Теперь это свойство самой земли, а не список исправленных мест: внутри кадра чтение незагруженной колонки у любой системы даёт «ничего» и ничего не строит. Колонки делает только сама земля (поток, сетка, свет, любая запись) и тело игрока, пешком и в машине',
+      '✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь это невозможно по построению',
+      '🔎 ?perf показывает, кто смотрит за край загруженной земли (blind reads), а проверка скорости каждого PR не пропускает колонку, построенную в кадре в обход правила',
+      '🧪 Новый тест readgen.test проверяет само правило внутри кадра и вне его, затем старт, покой, езду, полёт, тоннель и такси'],
+    en: ['⚡ The game no longer stalls for a frame when something looks past the edge of the loaded land. Before, a lamp looking for a roof above it, a driver feeling for a wall ahead, a walker asking for the floor in front could read a block of a column that was not loaded yet, and the column was made on the spot, on the main thread: 3 to 30 ms taken from the frame',
+      '🧱 Now it is a property of the land itself, not a list of fixed places: inside a frame a read of a column that is not loaded finds nothing and makes nothing, whoever reads. Only the land itself (its stream, mesh, light, every write) and the player\'s own body, on foot and in a vehicle, make columns',
+      '✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now that cannot happen by construction',
+      '🔎 ?perf shows who looks past the loaded land (blind reads), and the speed check of every PR stops a column made inside a frame around the rule',
+      '🧪 New test readgen.test checks the rule itself inside a frame and outside one, then the start, idle, driving, flying, the tunnel and a taxi ride'],
   },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
