@@ -234,4 +234,8 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   hand. A frame over `GUARD.freeze` ms (and 4× the usual frame) is a freeze named by its deepest slow system (`Walk.update › Town.update ›
   Lamps.tick 1200 ms`); a watchdog worker notes a main thread that stops beating in IndexedDB, so a hang that never ended is named at the
   next start. Test: `tools/guard.test.mjs` page parts 6 to 9.
+- **A note left for the next visit is read before anything of this visit can write the same key.** The watchdog of a new visit starts
+  only after `Guard.stale()` has read the last visit's note, and arms on its first beat (a drawn frame), so a slow start (a phone
+  building the world before its first frame) is neither a hang nor able to overwrite or take back the note of the visit that really
+  hung. Test: `tools/guard.test.mjs` page part 9 (the reopened page stands 5.5 s before its first frame).
 

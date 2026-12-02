@@ -25,7 +25,7 @@ export async function page(pass) {
   });
   await browser.defaultBrowserContext().overridePermissions(URL0, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
   const until = async (p, js, what, ms = 90000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { if (await p.evaluate(js).catch(() => false)) return; await sleep(250); } assert.fail('timeout: ' + what); };
-  const open = async () => { const p = await browser.newPage(); await p.setViewport({ width: 900, height: 640, deviceScaleFactor: 1 }); p.on('pageerror', () => {}); await p.goto(URL0); await until(p, 'window.G && G.Guard && document.querySelector("#ver")', 'the game started'); return p; };
+  const open = async (pre) => { const p = await browser.newPage(); await p.setViewport({ width: 900, height: 640, deviceScaleFactor: 1 }); p.on('pageerror', () => {}); if (pre) await p.evaluateOnNewDocument(pre); await p.goto(URL0); await until(p, 'window.G && G.Guard && document.querySelector("#ver")', 'the game started'); return p; };
   const shot = async (p, name) => { if (SHOTS) { await sleep(600); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   const card = p => p.evaluate(() => { const n = document.querySelector('#news'); return n && !n.classList.contains('hidden') ? { mode: G.News.mode, head: n.querySelector('.nh').textContent, text: n.textContent } : null; });
   const frames = p => p.evaluate(() => window.__fr || 0);
@@ -91,11 +91,12 @@ export async function page(pass) {
     await until(pg, `G.Guard.frz.some(f => /Lamps\\.tick \\d+ ms/.test(f.what) && f.ms > 1100)`, 'a 1.2 s system names itself in the freezes', 60000);
     const fz = await pg.evaluate(() => G.Guard.frz.map(f => f.what));
     assert.ok(fz.some(w => /Walk\.update › .*Lamps\.tick \d+ ms/.test(w)), 'the freeze names the path to the slow system: ' + fz.join(' | '));
+    await pg.evaluate(() => { window.__fault = 0; });
+    const hangT = await pg.evaluate(() => Date.now());
     await pg.evaluate(() => { const s = document.createElement('script'); s.textContent = "setTimeout(function hang() { const t = Date.now(); while (Date.now() - t < 6500); }, 50);"; document.body.appendChild(s); });
     await sleep(7000);
     await until(pg, `G.Guard.frz.some(f => /watchdog/.test(f.what) && f.ms > 4000)`, 'the watchdog saw the main thread stand', 20000);
-    const idb = await pg.evaluate(() => new Promise(res => { const q = indexedDB.open('hsh-guard', 1); q.onsuccess = () => { const g = q.result.transaction('k').objectStore('k').get('stall'); g.onsuccess = () => res(g.result || null); }; q.onerror = () => res('err'); }));
-    assert.equal(idb, null, 'the page came back: the watchdog took its note back');
+    await until(pg, `new Promise(res => { const q = indexedDB.open('hsh-guard', 1); q.onsuccess = () => { const g = q.result.transaction('k').objectStore('k').get('stall'); g.onsuccess = () => res(!g.result || g.result.since > ${hangT} + 6000); }; q.onerror = () => res(false); })`, 'the page came back: the watchdog took its note of the hang back (from its own thread; a slow headless frame may leave a newer one)', 20000);
     const rep2 = await pg.evaluate(() => G.Guard.report());
     assert.match(rep2, /--- freezes: \d+ ---[\s\S]*Lamps\.tick[\s\S]*watchdog/, 'the report lists both freezes');
     pass('a slow system and a hung main thread are both caught and named');
@@ -105,8 +106,11 @@ export async function page(pass) {
     await sleep(2500);
     const cdp = await pg.createCDPSession(); cdp.send('Page.crash').catch(() => {}); await sleep(1500); await pg.close().catch(() => {});
     await sleep(9000);   // (the "alive" mark of the crashed tab is stale)
-    pg = await open();
-    await until(pg, `G.News.mode === 'log' && !document.querySelector('#news').classList.contains('hidden') && G.Log.crash && G.Log.crash.why === 'freeze'`, 'the crash card says the last visit froze', 30000);
+    // a slow start (a phone building the world): the main thread stands 5.5 s before the first frame. The new visit's own watchdog must
+    // not take that for a hang and write over (or take back) the note of the last visit before the start has read it
+    pg = await open(() => addEventListener('DOMContentLoaded', () => { const t = Date.now(); while (Date.now() - t < 5500); }));
+    const st9 = () => pg.evaluate(() => JSON.stringify({ fresh: G.Log.fresh, why: G.Log.crash && G.Log.crash.why, gone: G.Mem.gone, prev: G.Guard.prev, mode: G.News.mode, hidden: document.querySelector('#news').classList.contains('hidden') })).catch(e => e.message);
+    await until(pg, `G.News.mode === 'log' && !document.querySelector('#news').classList.contains('hidden') && G.Log.crash && G.Log.crash.why === 'freeze'`, 'the crash card says the last visit froze', 30000).catch(async e => { e.message += ' · ' + await st9(); throw e; });
     c = await card(pg);
     assert.ok(/froze/.test(c.text) && /walk @1,2,3/.test(c.text), 'the card says where it froze: ' + c.text.slice(0, 400));
     await shot(pg, 'froze-card');

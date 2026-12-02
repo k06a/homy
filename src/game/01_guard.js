@@ -137,10 +137,11 @@ const Guard = {
   // never ended (the page was killed or reloaded in it)
   dog() {
     if (IN_WORKER || this.wd || typeof Worker === 'undefined') return;
-    const src = `let t=Date.now(),hid=false,c='',st=0;
+    // armed by the first beat (t = 0 until then): a slow start before the first frame is no hang
+    const src = `let t=0,hid=false,c='',st=0;
 const db=f=>{try{const q=indexedDB.open('hsh-guard',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{try{f(q.result.transaction('k','readwrite').objectStore('k'))}catch(e){}}}catch(e){}};
 onmessage=e=>{const m=e.data,n=Date.now();if(m.h!=null)hid=m.h;if(m.c!=null)c=m.c;if(st){postMessage({stall:n-t,c});st=0;db(s=>s.delete('stall'))}t=n};
-setInterval(()=>{const n=Date.now();if(!hid&&!st&&n-t>${GUARD.stall}){st=1;db(s=>s.put({at:n,since:t,c},'stall'))}},1000);`;
+setInterval(()=>{const n=Date.now();if(t&&!hid&&!st&&n-t>${GUARD.stall}){st=1;db(s=>s.put({at:n,since:t,c},'stall'))}},1000);`;
     try {
       const w = this.wd = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       w.onmessage = e => { const m = e.data; if (m && m.stall) this.froze(m.stall, 'the main thread stood (watchdog), last: ' + m.c); };   // (besides the frame's own record: this one also went to IndexedDB while it stood)
@@ -151,11 +152,14 @@ setInterval(()=>{const n=Date.now();if(!hid&&!st&&n-t>${GUARD.stall}){st=1;db(s=
   },
   beat() { if (this.wd) try { this.wd.postMessage({ c: this.where() }); } catch (e) {} },
   // the note of a hang that never ended: read once at start, the crash card then says the last visit froze (and where)
+  // (the watchdog of this visit starts only once the note is read: it writes to the same key)
   stale() {
+    let go = () => { go = () => {}; this.dog(); };
     try {
-      const q = indexedDB.open('hsh-guard', 1); q.onupgradeneeded = () => q.result.createObjectStore('k');
-      q.onsuccess = () => { try { const s = q.result.transaction('k', 'readwrite').objectStore('k'), g = s.get('stall'); g.onsuccess = () => { const v = g.result; if (v && v.at) { this.prev = v; s.delete('stall'); const C = Log.crash; if (C && Log.fresh && v.at >= (C.t0 || 0)) { C.why = 'freeze'; C.frz = v; store.set('logc', C); } } }; } catch (e) {} };
-    } catch (e) {}
+      const q = indexedDB.open('hsh-guard', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onerror = q.onblocked = () => go();
+      q.onsuccess = () => { try { const s = q.result.transaction('k', 'readwrite').objectStore('k'), g = s.get('stall'); g.onerror = () => go(); g.onsuccess = () => { const v = g.result; if (v && v.at) { this.prev = v; s.delete('stall'); const C = Log.crash; if (C && Log.fresh && v.at >= (C.t0 || 0)) { C.why = 'freeze'; C.frz = v; store.set('logc', C); } } go(); }; } catch (e) { go(); } };
+    } catch (e) { go(); }
+    setTimeout(() => go(), 10000);   // a storage that never answers still gets a watchdog
   },
   // the picture of the moment: taken right after a frame was drawn (the drawing buffer is only whole until the frame is shown)
   grab() {
@@ -170,7 +174,7 @@ setInterval(()=>{const n=Date.now();if(!hid&&!st&&n-t>${GUARD.stall}){st=1;db(s=
     addEventListener('error', e => { if (e.message === 'Script error.' && !e.error) return; this.fail('page', e.error || new Error((e.message || 'error') + (e.lineno ? ' @' + e.lineno + ':' + e.colno : ''))); });
     addEventListener('unhandledrejection', e => this.fail('promise', e.reason instanceof Error ? e.reason : new Error(Log.str(e.reason))));
     setInterval(() => this.glCheck(), 2000);
-    this.dog(); this.stale();
+    this.stale();   // then the watchdog
   },
   // ---- the report: what Anton pastes back ----
   report() {

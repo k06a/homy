@@ -78,3 +78,16 @@ I('circus_wagon', 'Цирковой фургон', 'Circus wagon', 'town', '🚃
   m.box(14, 8, 3, 12, 24, 1, 2, 4); m.box(16, 4, 0, 8, 4, 3, 2, 3);   // the door at the back and its step
   m.box(18, 4, 80, 4, 4, 4, 3, 3);   // the hitch in front (+z: the way a towed unit faces, 74_town.js)
 });
+// a post box on the street (79_post.js): a round pillar on a dark foot with a domed cap, the slot for the letters and the plate with the
+// collection times under it on its front. The game paints the body in the post colour of the town's culture (slot 0)
+I('post_box', 'Почтовый ящик на улице', 'Post box', 'town', '📮', [10, 30, 10], [K.Co('#d8312c'), K.D('#1b1b1f'), K.Pa('#f4f1ea')], m => {
+  m.fn(0, 0, 0, 10, 30, 10, (i, j, k) => {
+    const d = Math.hypot(i - 4.5, k - 4.5), r = j < 2 ? 4.9 : j < 26 ? 4.4 : j < 28 ? 4.9 : 4.9 - (j - 27) * 1.4;
+    if (d > r) return null;
+    if (j < 2) return [1, 3];                                       // the foot
+    if (j >= 26 && j < 28) return [0, 2];                           // the rim of the cap
+    if (k >= 8 && Math.abs(i - 4.5) < 2.6 && j === 21) return [1, 5];   // the slot
+    if (k >= 8 && Math.abs(i - 4.5) < 2 && j >= 14 && j <= 17) return [2, 3];   // the plate with the times
+    return [0, j > 26 ? 4 : 3];
+  });
+});

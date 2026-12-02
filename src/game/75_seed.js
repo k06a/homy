@@ -111,7 +111,11 @@
 // gl 8: the strands of a lot's trees hang from a leaf, as below
 // gw 51: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
 //   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
-const GENV = { gh: 9, gl: 8, gw: 51 };
+// gw 52: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
+//   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
+// gw 53: a roller coaster round the inside of the fence of a funfair (79_bldg.js fair, 79_coaster.js COAST_GW); the Ferris wheel stays
+//   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
+const GENV = { gh: 9, gl: 8, gw: 53 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
