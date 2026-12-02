@@ -299,7 +299,9 @@ function villaPlan(P, seed, kind, type) {
   if (!tight && pt.bar && (R() * (pt.bar + 6) < pt.bar || (P.area && P.area < 110 && P.floors === 1))) order.unshift('bar'); else order.push('bar');
   if (!tight) for (const k of VIL_PARTIS) if (!order.includes(k)) order.push(k);   // the last resort: any parti the rooms fit
   const gen = (am, nx) => {
-    for (const parti of order) { let b = null; for (let i = 0, n = 0; i < 14 && n < 4; i++) { const p = villaTry(P, seed + i * 7919, type, am, nx, parti); if (p) { n++; if (!b || p.pen < b.pen) b = p; } } if (b) return b; }
+    // gh 8: the tries of a parti are graded by the critic of 42_plan.js too, and a few more of them are made
+    const g8 = (P.gh | 0) >= 8, cost = p => g8 ? p._c ??= p.pen + Grade.plan(p).cost / 8 : p.pen;
+    for (const parti of order) { let b = null; for (let i = 0, n = 0; i < (g8 ? 20 : 14) && n < (g8 ? 6 : 4); i++) { const p = villaTry(P, seed + i * 7919, type, am, nx, parti); if (p) { n++; if (!b || cost(p) < cost(b)) b = p; } } if (b) { delete b._c; return b; } }
     return null;
   };
   let best = null, am = [.84, 1, 1.2][P.size == null ? 1 : P.size], nx = P.extra || 0, err = 1e9;
@@ -371,7 +373,9 @@ function villaBody(c) {
         if (C(f + 1, x, z)) continue;
         if (top(x, z)) {
           const terr = (f < F - 1 || deckOn) && C(f, x, z); hp(x, ry, z, terr ? wood : conc); if (bio === 1) hp(x, ry + 1, z, snowId);
-          if (terr && !(top(x - 1, z) && top(x + 1, z) && top(x, z - 1) && top(x, z + 1)) && !C(f + 1, x - 1, z) && !C(f + 1, x + 1, z) && !C(f + 1, x, z - 1) && !C(f + 1, x, z + 1)) hf(x, ry + 1, z, x, ry + 4, z, glass);
+          // gh 8: a rail wherever the terrace has an open edge, also in a corner by the wall of the storey above (one stepped past it onto the eaves)
+          const edge = (P.gh | 0) >= 8 ? [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !top(x + dx, z + dz) && !C(f + 1, x + dx, z + dz)) : !(top(x - 1, z) && top(x + 1, z) && top(x, z - 1) && top(x, z + 1)) && !C(f + 1, x - 1, z) && !C(f + 1, x + 1, z) && !C(f + 1, x, z - 1) && !C(f + 1, x, z + 1);
+          if (terr && edge) hf(x, ry + 1, z, x, ry + 4, z, glass);
         } else { let near = false; for (let dz = -ov; dz <= ov && !near; dz++) for (let dx = -ov; dx <= ov; dx++) if (!(Bb && Bb.round && dx * dx + dz * dz > ov * ov + ov) && top(x + dx, z + dz)) { near = true; break; } if (near) hp(x, ry, z, trim); }
       }
     } else {
