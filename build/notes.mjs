@@ -2,13 +2,33 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  391: {
+  392: {
     ru: ['⚡ Машины, люди и предметы каталога собираются быстрее: их модели теперь строит ядро на Rust (WebAssembly) вместо JS. Новая машина, впервые выезжающая на улицу, стоила главному потоку ~14 мс, теперь ~9 мс (−35%): меньше подёргиваний, когда город наполняется. Сам мешер моделей в 2,6 раза быстрее в Chrome и в 1,6 раза в движке Safari',
       '🧪 Картинка та же до вершины: новый тест model.test сравнивает грани всех 1121 предметов каталога, 300 видов машин и 96 жителей с прежним JS-мешером, а JS остаётся запасным путём',
       '📏 Замерили и то, что переносить не стали: физика машин по вокселям стоит 0,2–1 мс на кадр (один запрос ~20 нс), и в WebAssembly она выигрыша не даёт; упаковка граней ближних чанков на Rust дала бы лишь 7–10%'],
     en: ['⚡ Cars, people and catalog items are put together faster: their models are now built by the Rust core (WebAssembly) instead of JS. A new car driving into the street for the first time cost the main thread ~14 ms, now ~9 ms (−35%): fewer hitches while a town fills up. The model mesher itself is 2.6× faster in Chrome and 1.6× in Safari\'s engine',
       '🧪 The picture is the same down to the vertex: a new test, model.test, compares the faces of all 1121 catalog items, 300 car looks and 96 townsfolk with the JS mesher of before, and JS stays as the fallback',
       '📏 Measured too, and left as it is: the voxel physics of the cars costs 0.2–1 ms a frame (~20 ns a query) and gains nothing in WebAssembly; packing near-chunk faces in Rust would give only 7–10%'],
+  },
+  391: {
+    ru: ['🕳️ Под городами появилась подземная часть: люки на проезжей части, коллекторы под главными улицами, служебные тоннели под остальными. Сеть идёт по графу улиц, всё строится из сида, как и сам город',
+      '🪜 Встань на крышку люка: зелёная кнопка «В люк» (E, в VR двойной щипок) спускает по скобам вниз, внизу «Наверх» поднимает обратно',
+      '🧱 Коллектор: кирпичный свод, канал посередине, дорожки и лампы. Служебный тоннель: трубы по одной стене, кабели по другой, жёлоб в полу. Где тоннели сходятся, камеры, а часть из них насосные, электрощитовые, камеры задвижек и склады',
+      '🏚️ У городских домов теперь есть подвалы: лестница дома уходит вниз, там лампы, полки, ящики и котёл. Из многих подвалов есть ход в тоннель под улицей',
+      '🗺️ Под землёй в игре сверху город над головой срезается, и видно план тоннелей и подвалов',
+      '🚨 Полиция спускается за тобой, только если видела, как ты залез: она идёт в тот же люк или в ту же дверь и дальше по тоннелям. Если никто не видел, полицейские обыскивают улицу, где тебя потеряли, а новых машин не шлют',
+      '🤫 Пока ты скрываешься, раз в минуту один из погони бросает поиски, пока не уйдут все. Арест под землёй выводит наверх через ближайший люк',
+      '🧪 Новые тесты: каждый люк открыт и стоит на дне тоннеля, тоннели одного района связаны, в каждый подвал можно спуститься с улицы, ходы доходят до тоннелей, наверх ничего не открыто; полиция видит или не видит спуск',
+      '🆕 Это работает в новых мирах: уже созданные миры остаются как были'],
+    en: ['🕳️ Towns now have an underground: manholes in the carriageway, collectors under the main streets, service tunnels under the rest. The net follows the street graph and is built from the seed, like the town itself',
+      '🪜 Step on a manhole cover: the green "Down the manhole" button (E, a double pinch in VR) takes you down the rungs, and "Climb out" at the bottom takes you back up',
+      '🧱 A collector: a brick vault, a channel in the middle, walkways and lamps. A service tunnel: water pipes along one wall, cables along the other, a gutter in the floor. Where tunnels meet there are chambers, and some are pump rooms, switch rooms, valve chambers and store rooms',
+      '🏚️ Town houses now have basements: the stairs of the house go on down, to lamps, shelves, crates and a boiler. From many basements a passage leads to the tunnel under the street',
+      '🗺️ Under the ground, playing from above cuts away the town over your head and shows the plan of the tunnels and basements',
+      '🚨 The police only come down after you if they saw you go in: they take the same manhole or the same door and follow the tunnels. If nobody saw it, the officers search the street where they lost you, and no more cars are sent',
+      '🤫 While you hide, one of the hunt gives up every minute, until all are gone. An arrest under the ground brings you up through the nearest manhole',
+      '🧪 New tests: every manhole is open and stands on a tunnel floor, the tunnels of a district are joined, every basement can be reached from the street, the passages reach the tunnels, nothing opens to the sky; the police see the descent or not',
+      '🆕 This works in new worlds: worlds made before stay as they were'],
   },
   390: {
     ru: ['🌾 Проселочные дороги в 1,5 раза шире: 6 м вместо 4, колеи под колёсами нынешних машин, трава между ними',
