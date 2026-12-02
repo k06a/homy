@@ -286,6 +286,7 @@ class Land {
   regen(cx, cz) {
     const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0; c.fT = Farm.T;
     for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
+    if (ch) c.sv = (c.sv | 0) + 1;   // the sea reads its blocks again (Sea.mask)
     if (ch && Grass.byCol.size) Grass.got(this, c);
     return ch > 0;
   }
@@ -296,7 +297,7 @@ class Land {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
-    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
@@ -313,7 +314,7 @@ class Land {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.col(x >> 4, z >> 4)), cy = y >> 4;
       if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
-      const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
+      const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
       if (this._icf && this._icf[o]) Ice.on(this, x, y, z, o, 0);
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
@@ -961,6 +962,7 @@ class Land {
     // a loading column is meshed in the worker (09_core.js), the column is ready when the answers are in; so are edits when there are many
     // waiting (a blast, a hundred of them): those keep their old faces drawn until the answer comes, a frame or two later
     const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
+    col.sv = (col.sv | 0) + 1;   // its blocks changed (set, clear and regen count too): the sea reads them again (Sea.mask: where water may show)
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.z) this.thaw(col);
