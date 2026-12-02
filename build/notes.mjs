@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  383: {
+    ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
+      '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',
+      '📅 Это первая ежедневная десятка: теперь каждый день мир пополняется десятью новыми вещами'],
+    en: ['🗺️ Ten new things to come across on a walk (in new worlds): 🍄 fairy rings of mushrooms, 🐜 anthills in the forest, 🪨 cairns on mountain passes, 🗿 stone circles with lintels and an altar stone, 🪣 old wells with a windlass and a bucket, 🏚️ ruined cottages with the gable end and the chimney still standing, 🔥 old campfires with logs around them, ♨️ hot springs in the snow and the mountains, ⚓ shipwrecks on sea beaches, ⛩️ torii gates with a stone path and lanterns in the sakura lands',
+      '🧭 Each stands where it belongs: in a level clearing, away from roads, towns and fields, and the hint at the bottom of the screen names it when you are near',
+      '📅 The first daily ten: from now on the world grows by ten new things every day'],
+  },
   382: {
     ru: ['🌼 Луга на сено живут по календарю: после покоса скошенная трава сохнет в валках, потом сено скатывают в большие круглые рулоны (часть обмотана белой плёнкой) или мечут в высокие стога на шесте, которые стоят, пока трава не отрастёт',
       '🌾 На сжатых полях солому скатывают в рулоны, когда поле убрано целиком, и увозят перед пахотой',
