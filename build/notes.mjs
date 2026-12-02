@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  428: {
+    ru: ['🚨 Полиция приезжает только за стену чужого дома, пробитую машиной или взрывом, за подожжённое дерево и за машину, взорванную на глазах у прохожего',
+      '🚧 Сбитые столбы, деревья, остановки и кирка у соседей не наказываются: это общее, ремонтники всё починят',
+      '🚓 Патрульные машины водят по той же физике, что и игрок: педали, руль, передние колёса. Твёрдые, толкают машины бампером, застряв, сдают назад и ищут объезд',
+      '🔒 После перезагрузки машина с задержанным появляется на ближайшей дороге, а не во дворе'],
+    en: ['🚨 The police come only for a house wall broken by a car or a blast, a tree set on fire, or a car blown up in front of a passer-by',
+      '🚧 Lamp posts, trees and bus stops knocked down, or a pickaxe at the neighbours\', are not punished: public things get repaired by the builders',
+      '🚓 Patrol cars drive by the same physics as the player: pedals, wheel, front wheels. They are solid, push cars with the bumper, and when stuck back up and find a way round',
+      '🔒 After a reload the car with the arrested player comes back on the nearest road, not in a yard'],
+  },
   427: {
     ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
       '🚇 Планировщик города быстрее: подземные ходы ищутся по сетке, а карта занятых клеток обновляется только там, где что-то поставили. Первый кусок земли у нового города 2,5 с → 1,1 с, города те же клетка в клетку',

@@ -87,12 +87,29 @@ const Law = {
     const k = col.key; let g = this.gc.get(k); if (!g) { if (this.gc.size > 5) this.gc.delete(this.gc.keys().next().value); g = w.gen(x >> 4, z >> 4); this.gc.set(k, g); }
     const c = g.ch[y >> 4]; return (typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]) === id;
   },
-  // Blocks the player is about to remove (a flat list, st numbers per block: x, y, z, the block): somebody else's property among them?
-  // It is somebody's when it was built by the world (a house of a neighbour on the street, anything built in a town), stands above the
-  // natural ground and is not the land itself. At most 48 blocks are looked at: one is enough.
+  // is (x, z) inside a house somebody lives or works in (with a cell around its walls): a neighbour's house on the home street (with its
+  // wings and garage) or a building of a settlement (Settle plan.bld, a volume and its eaves). Trees, poles, fences, benches are not houses.
+  house(x, z) {
+    const w = Walk.w, T = w.T;
+    if (!T.noRoad && z >= 0 && z < SLOT) {
+      const i = Math.floor(x / SLOT); if (i !== 0 && T.built(i)) {
+        const s = w.slot(i), b = s.box; if (s.shop) return x >= b.x0 - 1 && x <= b.x1 + 1 && z >= b.z0 - 1 && z <= b.z1 + 1;
+        const P = s.plan; return x >= s.x0 + 19 && x <= s.x0 + s.hx + P.W + 2 + (P.wr || 0) + (P.garage ? 18 : 0) && z >= 31 && z <= 34 + P.D + (P.wb || 0);
+      }
+    }
+    const S = Settle.at(T, x, z); if (!S || Math.hypot(x - S.x, z - S.z) >= S.R) return false;
+    const P = Settle.plan(w, S), g = P && P.grid && P.grid.get((Math.max(0, Math.floor(z) - P.bz) >> 5) * 1024 + (Math.max(0, Math.floor(x) - P.bx) >> 5)); if (!g) return false;
+    for (const b of g.b) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) for (const v of b.vols) { const o = (v.o || 0) + 1; if (x >= v.x0 - o && x <= v.x1 + o && z >= v.z0 - o && z <= v.z1 + o) return true; }
+    return false;
+  },
+  // Blocks the player is about to remove (a flat list, st numbers per block: x, y, z, the block): a wall of somebody else's house among them?
+  // Anton: the police come only for a house wall broken by the player's vehicle (how 'crash') or by a blast ('boom'), or for a tree set on
+  // fire (arson), or a car destroyed (car). A pickaxe, a tree, a pole or a bus stop knocked down is nobody's business: the builders put
+  // public things back (79_fix.js). A block counts when it was built by the world, stands above the natural ground, is not the land itself
+  // and stands in a house (house). At most 48 blocks are looked at: one is enough.
   // D: the charge of a blast (its seen: who saw it being set)
   harm(a, st, how, x0, z0, D) {
-    const w = Walk.w; if (!w || !w.inf || !w.T || this.st || Net.ro) return false;
+    const w = Walk.w; if (how !== 'crash' && how !== 'boom' || !w || !w.inf || !w.T || this.st || Net.ro) return false;
     const T = w.T, n = a.length / st, step = Math.max(1, Math.floor(n / 48)) * st;
     // whatever starts on the player's own lot is theirs to break: a blast, a crash or a wide pickaxe there may reach over the fence (x0, z0: where
     // it started; the middle of the blocks when not given)
@@ -101,15 +118,18 @@ const Law = {
     for (let i = 0; i < a.length; i += step) {
       const x = a[i], y = a[i + 1], z = a[i + 2], id = a[i + 3]; if (!id || this.own(x, z) || LAW_NAT.includes(w.pm[id]) || w.transp[id] === 2) continue;
       if (y < Math.floor(T.at(x, z))) continue;
-      const s = Settle.at(T, x, z), town = s && Math.hypot(x - s.x, z - s.z) < s.R, street = !T.noRoad && z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0;
-      if (!town && !street) continue;
-      if (!this.born(x, y, z, id)) continue;
-      if (how === 'boom') { const who = this.blamed(D, x0, z0); if (!who) return false; const ev = Evt.emit({ k: 'vandal', x, y, z, r: 1, law: 1, src: D || {} }); ev.law = 1; this.alarm = { ev, t: 2.5, who }; return true; }
-      this.offend('vandal', x, y, z, how === 'pick' ? 60 : 120);
+      if (!this.house(x, z) || !this.born(x, y, z, id)) continue;
+      if (how === 'boom') return this.seen(D, x0, z0, x, y, z);
+      this.offend('vandal', x, y, z, 120);
       return true;
     }
     return false;
   },
+  // a blast of the player's charge D at (x0, z0) broke something at (x, y, z): somebody who saw it phones (blamed), in a moment (alarm)
+  seen(D, x0, z0, x, y, z) { const who = this.blamed(D, x0, z0); if (!who) return false; const ev = Evt.emit({ k: 'vandal', x, y, z, r: 1, law: 1, src: D || {} }); ev.law = 1; this.alarm = { ev, t: 2.5, who }; return true; },
+  // Anton: a car destroyed (79_boom.js hurt: blown up by the player's charge D, or burnt out after it caught fire from one) is a crime when
+  // somebody saw it, as a blast at a house is. The player's own vehicles are theirs to blow up; public things (stops, lamps) are only repaired
+  wreck(c, D, x0, z0) { const w = Walk.w; if (!w || !w.inf || !w.T || this.st || Net.ro || c.own || this.alarm) return false; return this.seen(D, x0, z0, c.x, c.y, c.z); },
   // a blast is the player's doing only for somebody who saw them set the charge (D.seen) or saw them alone near the place where it went off
   // (nobody else within LAW.by of it); returns that witness (whoever phones), null when nobody can tell who did it
   blamed(D, x, z) {
@@ -191,7 +211,7 @@ const Law = {
     const bt = id === 'boat_police', sl = c.inst.slots.map(s => s.slice());
     if (bt) { c.inst.slots[6][0] = '#3a0a0a'; instColors(c.inst); sl[5][0] = '#101a3a'; } else { sl[11][0] = '#101a3a'; sl[12][0] = '#ff2a2a'; }
     c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl);
-    Object.assign(c, { mode: 'cop', ghost: true, v: 0, edge: false, dir: 1, empty: false, boat: bt ? 1 : 0 });
+    Object.assign(c, { mode: 'cop', ghost: !!bt, v: 0, edge: false, dir: 1, empty: false, boat: bt ? 1 : 0 });
     for (let k = 0; k < 2; k++) { const o = Town.sit(c, k, 'a', 1, k ? 0 : 4, null, R); if (!o) continue; o.inst.slots[2][0] = LAW_UNI[0]; o.inst.slots[3][0] = LAW_UNI[1]; instColors(o.inst); o.cop = c; o.blk = 0; o.ph = R() * 9; }
     return c;
   },
@@ -222,7 +242,8 @@ const Law = {
       if (c.hid) { c.hid = 0; const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = this.ground(a.x, a.z); if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
     });
   },
-  // a car on its way along its line, driven like a real car: it speeds up at LAW.acc and brakes at LAW.brk, is never faster than it can take
+  // a car on its way along its line, driven like every car (Pilot: the pedals and the wheel of the one physics, its class's engine and
+  // brakes; a boat speeds up at LAW.acc and brakes at LAW.brk). It never wants to go faster than it can take
   // the bends ahead (sideways grip LAW.grip), than it can stop before the end of its way or before whatever stands in it (Law.ahead: a wall,
   // a car, a person; the police never drive through them). With the player on board the whole way is driven, no black moment; where the
   // land ahead is not loaded yet it slows down. Blocked for a while: a way round (Law.detour)
@@ -243,18 +264,45 @@ const Law = {
         else if (car) c.blkT = (c.blkT || 0) + dt; else c.blkT = 0;
       } else c.blkT = 0;
     }
-    v = dt ? clamp(V, v - LAW.brk * 2 * dt, v + LAW.acc * dt) : V; if (V <= 0 && v < 1) v = 0;
+    c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA;   // the beacons: blue, red, blue…
+    const siren = mv => { if (mv && L.k !== 'leave' && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 500) { c.sirT = 1.3; Sfx.play('siren', c); } };
+    // a patrol car is driven like every vehicle (73_pilot.js): near the player the driver works the pedals and the wheel and the one physics of
+    // the game moves it (Drive.phys: its class, the front wheels, the blocks, pushing the cars and people it touches); further away the same
+    // pedals give its speed and it goes along the way kinematically (front axle on the way, the rear one trailing)
+    const car = !c.boat && L.yaw == null && Kin.geo(c).st, W = car && Pilot.navi(l);
+    if (car && c.plw !== l) { c.plw = l; if (c.phy) L.s = c.ps = clamp(Pilot.proj(W, c.x, c.z, Math.min(L.s, l.L), 20, 60), 0, l.L); }   // a new way under a driven car (a detour, a stop): from the point nearest to it
+    if (c.bk > 0 && !(c.phy && car)) c.bk = 0;
+    const ns = car ? Pilot.drive(c, W, L.s, c.bk > 0 ? -6 : V, dt, PILOT_GO) : null;
+    if (ns != null && c.bk > 0) { c.bk -= dt; L.s = clamp(ns, 0, l.L); c.pgS = null; siren(1); return; }   // backing out of a corner it ran into
+    if (ns != null) {
+      L.s = clamp(ns, 0, l.L); c.dist += Math.abs(c.v) * dt; const rest = l.L - L.s, mv = !(rest < 1.2 && Math.abs(c.v) < .5);
+      // it wants to go but gets nowhere (a wall, a corner the way cuts, a car it cannot push away): a way round after a while; none, and
+      // the end is near: it is there
+      if (V > 2) {
+        if (c.pgS == null || Math.abs(L.s - c.pgS) >= 1.5) { c.pgS = L.s; c.stT = 0; }
+        else if ((c.stT += dt) > 3) {
+          // as a driver does: a way round, back up a little and try again at another angle, a new way from here, back up again…
+          c.pgS = null; const n = c.stN = (c.stN || 0) + 1, e = l.pts[l.pts.length - 1];
+          if (rest < 80 && n > 1) this.stopHere(c, L);
+          else if (n % 4 === 1) { if (!this.detour(c, L)) c.bk = 1.6; }
+          else if (n % 4 === 3) this.road(c, L.k, e[0], e[1], L.V, 0, 0, 1);
+          else c.bk = 1.6;
+        }
+      } else { c.pgS = null; if (Math.abs(c.v) > 5) c.stN = 0; }
+      siren(mv); if (!mv && !L.done) { L.s = l.L; L.done = 1; this.arrived(c, L.k); }
+      return;
+    }
+    if (car) { if (dt) Pilot.speed(c, V, dt, PILOT_GO); else c.v = V; v = Math.max(0, c.v); if (V <= 0 && v < 1) v = c.v = 0; }
+    else { v = dt ? clamp(V, v - LAW.brk * 2 * dt, v + LAW.acc * dt) : V; if (V <= 0 && v < 1) v = 0; }
     L.s = Math.min(l.L, L.s + v * dt);
     const a = Navi.at(l, L.s), x = a.x, z = a.z, mv = L.s < l.L - .01 && l.L > 0;
-    const kin = !c.boat && L.yaw == null && Kin.geo(c).st;   // a patrol car: its front axle on the way, the rear one trailing (73_kin.js)
     c.v = mv ? v : 0; c.dist += c.v * dt;
-    if (kin) Kin.follow(c, l, L.s, mv ? dt : 0); else { if (mv && v > .2 || !dt) c.yaw = L.yaw != null ? L.yaw : dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw; c.x = x; c.z = z; }
+    if (car) Kin.follow(c, l, L.s, mv ? dt : 0); else { if (mv && v > .2 || !dt) c.yaw = L.yaw != null ? L.yaw : dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw; c.x = x; c.z = z; }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
     if (c.boat) { c.y += (this.float(x, z) - c.y) * e; c.tilt = (c.tilt || 0) + ((mv ? -.06 : 0) - (c.tilt || 0)) * e; }   // a boat rides the water, the bow up while it goes
     else { const gf = this.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = this.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e; }
-    c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA;   // the beacons: blue, red, blue…
-    if (mv && L.k !== 'leave' && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(x - p.x, z - p.z) < 500) { c.sirT = 1.3; Sfx.play('siren', c); }
-    Town.place(c, dt); if (!c.boat && c.v > .5 && dt) Drive.shove(c, dt, c.v);   // what it touches moves out of the way (cars, people), as for the player's car
+    siren(mv);
+    Town.place(c, dt);
     if (!mv && !L.done) { L.done = 1; this.arrived(c, L.k); }
   },
   // the fastest speed at s that still takes every bend of the next stopping distance: a bend of radius R is taken at √(grip · R) at most,
@@ -269,10 +317,11 @@ const Law = {
     return V;
   },
   // how far along its line the car can go before its body would be in a wall (more than a step above the road) or on top of another vehicle
+  // (a car driven through the physics feels the walls itself: it slides along them, Drive.phys; then only the vehicles and people count)
   // or a person (Drive.buried, Drive.free); 1e9: free as far as it can see (its stopping distance and a little more). Only where the land is
   // loaded; whatever the car is already in at its pose does not count (like Drive.free: nothing gets stuck for good)
   ahead(c, l, s, v) {
-    const D = Math.min(l.L - s, v * v / (2 * LAW.brk) + c.len / 2 + 6), y0 = c.y, t0 = c.tilt, wall = !(Town.loaded(c.x, c.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)); c.tilt = 0;   // (already in something: that does not count, it drives out)
+    const D = Math.min(l.L - s, v * v / (2 * LAW.brk) + c.len / 2 + 6), y0 = c.y, t0 = c.tilt, wall = !c.phy && !(Town.loaded(c.x, c.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)); c.tilt = 0;   // (already in something: that does not count, it drives out)
     const p = Walk.p, me = !Walk.ride && Math.abs(p.y - y0) < 8; let out = 1e9;
     for (let k = 2; k <= D; k = k < 8 ? k + 3 : k * 1.5) {
       const a = Navi.at(l, s + k); if (!Town.loaded(a.x, a.z)) break;
@@ -293,7 +342,7 @@ const Law = {
   },
   // the way ends where the car stands (something stands at its very end): with the front axle where it is (Kin.follow puts it at s + af)
   stopHere(c, L) {
-    const k = c.kt, g = !c.boat && Kin.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), ex = k && g && g.st ? k.fx - fx * g.af : c.x, ez = k && g && g.st ? k.fz - fz * g.af : c.z;
+    const k = !c.phy && c.kt, g = !c.boat && Kin.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), ex = k && g && g.st ? k.fx - fx * g.af : c.x, ez = k && g && g.st ? k.fz - fz * g.af : c.z;
     L.l = Navi.line([[ex - fx * .1, ez - fz * .1], [ex, ez]]); L.s = L.l.L;
   },
   arrived(c, k) {
@@ -357,7 +406,10 @@ const Law = {
     if (this.pursue(dt, p, m)) return;
     if (!Under.blind()) for (const c of this.cars) if (!c.hid && !(c.lg && c.lg.k === 'leave')) near = Math.min(near, Math.hypot(p.x - c.x, p.z - c.z) * LAW.see / LAW.see2);   // a car, a boat or a helicopter sees further (never under the ground)
     if (!Under.blind()) for (const h of this.H ? [this.H, ...this.air] : this.air) if (h.k !== 'leave') near = Math.min(near, Math.hypot(p.x - h.x, p.z - h.z) * LAW.see / LAW.see2);
-    this.lost = near < LAW.see ? 0 : this.lost + dt;
+    // hiding starts only once the hunt has got there (an officer out, a car at the end of its way to the call or after the player, a
+    // helicopter over them): a car still on its way has not looked for anybody yet, so it is not given up on the way (law.test cases 3, 5)
+    const there = this.cops.some(o => !o.back) || this.cars.some(c => !c.hid && c.lg && (c.lg.k === 'chase' || c.lg.k === 'come') && c.lg.done) || [this.H, ...this.air].some(h => h && (h.k === 'orbit' || h.k === 'rope'));
+    this.lost = near < LAW.see || !there ? 0 : this.lost + dt;
     if (stuck && (this.megaT -= dt) <= 0) { this.megaT = 14; toast(tr('📢 «Спускайтесь! Вы окружены!»', '📢 “Come down! You are surrounded!”'), 2400); }
     // every minute a wave from the station, one car more than the last (up to LAW.wave), while fewer than LAW.max are out; after the tenth car the helicopter too
     // what comes is what gets to the player: helicopters to a player in the air, boats to one on the water, cars to the rest
@@ -652,11 +704,14 @@ const Law = {
     const S = this.sta = r.sx != null ? this.station(r.sx, r.sz) : this.station(p.x, p.z);
     if (r.s === 4 && S && !Town.loaded(S.x, S.z)) return false;
     this.pend = null; this.cuff = true;
-    const at = r.s === 4 && S ? [S.x, S.z, Math.atan2(S.dx, S.dz)] : [p.x, p.z, Walk.ride && Walk.ride.car ? Walk.ride.car.yaw : p.yaw];
+    let at = r.s === 4 && S ? [S.x, S.z, Math.atan2(S.dx, S.dz)] : [p.x, p.z, Walk.ride && Walk.ride.car ? Walk.ride.car.yaw : p.yaw];
+    // a ride comes back on the road nearest to the player (a car is solid: one put in a yard may not find the way out of it)
+    if (r.s !== 4) { const B = Roads.snap(Walk.w.T, p.x, p.z, 60); if (B && B.r && B.r.n > 1 && Town.loaded(B.x, B.z)) { const R = B.r, i = clamp(Math.floor(B.i), 0, R.n - 2); at = [B.x, B.z, Math.atan2(R.px[i + 1] - R.px[i], R.pz[i + 1] - R.pz[i])]; } }
     if (Walk.ride) { this.let = 1; Drive.exit(true); this.let = 0; }
     const c = this.make('car_police', at[0], at[1], at[2]);
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; this.ui(); return true; }
-    c.y = this.ground(at[0], at[1]); Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c;
+    c.y = this.ground(at[0], at[1]); if (r.s !== 4 && (at[0] !== p.x || at[1] !== p.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)) { c.x = p.x; c.z = p.z; c.y = this.ground(p.x, p.z); }
+    Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c;
     if (r.s === 4) { this.st = 3; this.jail(r.t); return true; }
     Drive.enter({ u: c.units[0], n: 2, now: 1 });
     if (r.s === 5 || !S) { this.st = 5; this.road(c, 'home', ...this.gate(), LAW.ride); }
@@ -716,7 +771,7 @@ const Law = {
   },
   // a copy to draw: a car or a boat of the police (in Town.cars, mode 'cop', moved by Law.netStep), a helicopter, an officer
   mkRem(k, x, y, z, yaw) {
-    if (k < 2) { const c = this.make(k ? 'boat_police' : 'car_police', x, z, yaw); if (!c) return null; c.y = y; c.nrem = 1; Town.place(c, 0); Town.cars.push(c); return c; }
+    if (k < 2) { const c = this.make(k ? 'boat_police' : 'car_police', x, z, yaw); if (!c) return null; c.y = y; c.nrem = 1; c.ghost = true; Town.place(c, 0); Town.cars.push(c); return c; }
     if (k === 2) { const h = this.copter('net'); if (!h) return null; Object.assign(h, { x, y, z, yaw }); this.rh.push(h); return h; }
     const R = this.R, o = Life.person(R, 'a', R.chance(.7) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) return null;
     const U = k === 4 ? LAW_SWAT : LAW_UNI; o.inst.slots[2][0] = U[0]; o.inst.slots[3][0] = U[1]; instColors(o.inst); Object.assign(o, { x, y, z, yaw, gait: 0, ph: R() * 9 }); this.rp.push(o); return o;
