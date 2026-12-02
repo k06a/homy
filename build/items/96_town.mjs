@@ -105,6 +105,24 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44,
   wheelPair(m, g.Z(14), 13, 12.9, [[0, 0], [36, 43]], 8, 1, 2); wheelPair(m, g.Z(46), 7, 6.9, [[3, 3], [36, 40]], 5, 1, 2, 1);
 
 });
+// a combine harvester (79_farm.js drives it over the fields at harvest): the header with its turning reel in front (+z), the cab over the
+// feeder, the grain tank on top, big drive wheels in front and small steering ones at the back. 6.2 × 3.8 × 8 m
+item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts', emoji: '🌾', size: [124, 76, 160], slots: [['Кузов', '#c8402e', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Стекло', '#9fc6d8', 'glass'], ['Лопасти', '#e8c040', 'metal'], ['Рама', '#2a2a30', 'metal'], ['Фары', '#fff2c0', 'glow']] }, m => {
+  m.box(32, 16, 18, 60, 40, 92, 0); m.box(34, 56, 28, 56, 12, 54, 0); m.box(36, 68, 30, 52, 2, 50, 3);   // the body, the grain tank and its lid
+  m.box(46, 16, 96, 32, 26, 26, 0); m.box(44, 42, 98, 36, 26, 24, 4); m.box(42, 68, 96, 40, 4, 30, 3);   // the cab over the feeder
+  m.box(49, 42, 99, 26, 18, 1, 6); m.box(60, 42, 99, 2, 26, 1, 6);   // the seat back and the post of the cab
+  m.box(50, 12, 110, 24, 16, 22, 0);   // the feeder house
+  m.box(0, 4, 128, 124, 18, 3, 0); m.box(0, 4, 131, 124, 3, 27, 0); m.box(0, 4, 128, 3, 16, 32, 0); m.box(121, 4, 128, 3, 16, 32, 0);   // the header
+  m.box(3, 4, 157, 118, 1, 3, 6); for (let x = 4; x < 120; x += 4) m.box(x, 4, 159, 2, 1, 1, 6);   // the cutter bar and its teeth
+  m.part({ t: 'spin', axis: 'x', p: [62, 24, 146], speed: -3 }, () => {   // the reel
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, y = Math.round(24 + Math.sin(a) * 11), z = Math.round(146 + Math.cos(a) * 11); m.box(5, y, z, 114, 2, 2, 5); }
+    for (const x of [5, 60, 117]) m.box(x, 13, 145, 2, 23, 2, 6); for (const x of [5, 60, 117]) m.box(x, 23, 135, 2, 2, 23, 6);
+  });
+  m.box(26, 58, 36, 4, 4, 70, 6); m.box(26, 52, 36, 4, 6, 4, 6);   // the unloading auger, folded along the side
+  m.box(84, 56, 24, 3, 14, 3, 6); m.box(38, 12, 12, 48, 10, 6, 6);   // the exhaust, the straw chopper at the back
+  m.box(50, 66, 126, 5, 2, 1, 7); m.box(69, 66, 126, 5, 2, 1, 7); m.box(36, 50, 17, 4, 3, 1, 7); m.box(84, 50, 17, 4, 3, 1, 7);
+  wheelPair(m, 96, 28, 27.9, [[20, 20], [94, 103]], 10, 1, 2); wheelPair(m, 30, 17, 16.9, [[24, 24], [92, 99]], 8, 1, 2);
+});
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
 item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(3, 9, 0, 26, 2, 56, 0); m.box(5, 7, 4, 2, 2, 48, 0, 2); m.box(25, 7, 4, 2, 2, 48, 0, 2);

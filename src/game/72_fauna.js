@@ -18,7 +18,9 @@ const LIFE = ['pet', 'wild', 'people', 'alien', 'magic'];
 const LIFE_UI = { pet: ['🐕', tr('Питомцы', 'Pets')], wild: ['🦌', tr('Дикие', 'Wildlife')], people: ['🧑', tr('Люди', 'People')], alien: ['👽', tr('Инопланетяне', 'Aliens')], magic: ['🐉', tr('Волшебные', 'Magical')] };
 // is a category on in the world options? Worlds made before the categories only knew "pets" (0 — none, 1 — pets, 2 — pets and wildlife)
 const lifeOn = (opt, k) => Array.isArray(opt && opt.life) ? opt.life.includes(k) : k === 'people' ? true : k === 'pet' ? !opt || opt.pets == null || opt.pets > 0 : k === 'wild' ? !opt || opt.pets == null || opt.pets > 1 : false;
-const lifeOf = it => { const a = it.meta.animal; return a.kind || (a.wild ? 'wild' : 'pet'); };
+const lifeOf = it => { const a = it.meta.animal; return !a ? 'machine' : a.kind || (a.wild ? 'wild' : 'pet'); };
+// a member that is not an animal (a combine or a tractor a module drives, 79_farm.js): stands still unless its module moves it
+const FAUNA_STILL = { move: 'walk', speed: 0 };
 // homes an animal can disappear into, and how far in front of the home its "door" is
 const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
 const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6 };
@@ -31,7 +33,7 @@ const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
   // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
   reset(w, saved) {
-    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w); Legend.reset(w); Ufo.reset(w); Night.reset(w); Nest.reset(w);
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w); Legend.reset(w); Ufo.reset(w); Night.reset(w); Nest.reset(w); Farm.reset(w); Farm.T = Life.T; Bloom.reset(w); Quake.reset(w);
     this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
   },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
@@ -44,7 +46,7 @@ const Fauna = {
   },
   // ---- creation ----
   make(it, x, y, z, yaw, slots, own) {
-    const a = it.meta.animal, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
+    const a = it.meta.animal || FAUNA_STILL, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
     const c = { it, inst, x, y, z, yaw: yaw || 0, own: own ? 1 : 0, hx: x, hy: y, hz: z, mv: a.move, sp: a.speed, wait: Math.random() * 2, go: false, tx: x, ty: y, tz: z, gait: 0, hop: 0, run: 1,
       rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, alt: 0, stuck: 0, deep: a.move === 'swim' && (it.id === 'fish' || !!a.aq && (a.aq.y === 'mid' || a.aq.y === 'bed')) };
     // what the way finder has to know about this body (see Nav): the same steps as foot(), its height, half of its width, how far its nose is
@@ -315,6 +317,8 @@ const Fauna = {
     Legend.update(dt, p, ready && w.inf && this.on('magic'));
     Night.update(dt, p, ready && w.inf && this.on('wild'));   // fireflies, bats, owls (72_night.js)
     Nest.update(dt, p, ready && w.inf && this.on('wild'));    // nests, eggs, chicks (72_nest.js)
+    Bloom.update(dt, p, ready && w.inf && this.on('wild'));    // bees between the hives and the bloom, butterflies over the fields (79_bloom.js)
+    Farm.update(dt, p, ready && w.inf);    // the farming year: fields made again as they change, the combine and the tractors (79_farm.js)
     if (!wild && this.homes.size) this.homes.clear();
     const e = Sim.eye(p);   // where the animals are made and dropped: the player, or the middle of the big map (Sim.E)
     this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = Sim.E ? .4 : 1; this.settle(e); }

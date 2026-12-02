@@ -880,7 +880,7 @@ const Walk = {
     }
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
-    Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt); Grass.tick(dt, w);
+    Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt); Grass.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -949,6 +949,7 @@ const Walk = {
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
     // running, the head dips with every footfall (two a stride of the body, see cad); never in a headset, and the camera behind the body keeps still
     if (this.runK && !VR.two && this.me && p.ground) { const ph = TAU * (Anim.t + (this.me.ph || 0)) / .55; cam.eye[1] -= .35 * this.runK * clamp(1 - this.tpD / 3, 0, 1) * (.5 + .5 * Math.cos(2 * ph)); }   // lowest when a leg stands under the body
+    if (Quake.amp > .01) { cam.eye[0] += Quake.ox; cam.eye[1] += Quake.oy; cam.eye[2] += Quake.oz; }   // an earthquake shakes the eye (79_quake.js)
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;   // a flat world ends in the fog of war; on the little planet the horizon hides the edge

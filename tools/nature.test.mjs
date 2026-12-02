@@ -1,6 +1,6 @@
 // The life of nature (fireflies, bats, owls, the rainbow, nests, pollination, fields, wind, earthquakes) without a browser:
 // node tools/nature.test.mjs [part ...]      (the game runs in a Node vm as in a worker, see tools/gen/load.mjs; no build needed)
-// @parts NAT=night,bow,nest
+// @parts NAT=night,bow,nest,farm,bloom,quake
 // Every system is a generator: who is where and what happens is a function of the seed and of the clock. The parts check that
 //   night — the same cells give the same fireflies, bats and owls in a fresh copy of the game, asked in another order; fireflies live
 //           only in warm biomes and never over open water; bats keep to their hunting ground and come out only at dusk; owls sit only
@@ -8,10 +8,20 @@
 //   nest   — nests are where the generator says (songbirds on real trees, ducks in the grass at still water), the same in every copy;
 //            through the year of a nest the eggs are laid one by one, hatch one by one at the hours planned and never come back, a parent
 //            sits only on eggs, the chicks leave and the nest stands empty
+//   farm   — the farming year: a field cell goes through its stages in order every cycle (ripe → stubble → ploughed → sown → green →
+//            ripening, a meadow ripe → mown → grown again), the same in every copy; the machine of the block is over a cell at the very
+//            moment it changes; the generated column shows it: golden ears when ripe, none on stubble (bales and straw instead), bare
+//            ploughed soil; and the page gets the same column from a worker for the same clock
+//   bloom  — pollination: a field plot near wild hives is pollinated better than one far from any, the same in every copy; a ripe
+//            sunflower field with poor pollination shows more empty heads; a bee leaves the hole of its hive, reaches its target at a
+//            bee's pace and comes back
+//   quake  — earthquakes: the same regions shake at the same hours in every copy, about as often as planned; the strength falls with
+//            the distance; the fault is one unbroken line; the cells it breaks are the soil of the crack and what stands on it, never
+//            on the player's own lot, never under water
 //   bow    — a rainbow may stand only while the sun is out over the eye and lower than 42°, never at night, under a deck, in a snowfall
 import { game } from './gen/load.mjs';
 import { land, house, seeds, Report } from './gen/lib.mjs';
-const ALL = ['night', 'bow', 'nest'];
+const ALL = ['night', 'bow', 'nest', 'farm', 'bloom', 'quake'];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.NAT ? process.env.NAT.split(',') : ALL;
 // a land with the night module pointed at it (the modules only read w.T and the seed)
 const world = (W, spec) => { const h = land(W, spec), w = { T: h.L.T, seed: spec.seed, inf: true }; return { ...h, w }; };
@@ -31,9 +41,9 @@ const PARTS = {
       const ba = big.map(([x, z]) => JSON.stringify(NA.batCell(x, z))), bb = big.slice().reverse().map(([x, z]) => JSON.stringify(NB.batCell(x, z))).reverse();
       R.ok(oa.every((v, k) => v === ob[k]), `seed ${seed}: owl rounds differ between two copies`); R.ok(ba.every((v, k) => v === bb[k]), `seed ${seed}: bat colonies differ between two copies`);
       // fireflies: never over open water, only in warm biomes
-      const T = a.L.T; let flies = 0, wet = 0, cold = 0;
-      for (const [gx, gz] of cells) { const c = NA.flyCell(gx, gz); if (!c) continue; flies += c.n; const o = NA.probe(c.x, c.z); if (o.h < o.wl) wet++; if (!NA.warm(o.b)) cold++; }
-      R.ok(!wet && !cold, `seed ${seed}: ${wet} firefly patches over water, ${cold} in a cold or dry biome`);
+      const T = a.L.T; let flies = 0, wet = 0, cold = 0, road = 0;
+      for (const [gx, gz] of cells) { const c = NA.flyCell(gx, gz); if (!c) continue; flies += c.n; const o = NA.probe(c.x, c.z); if (o.h < o.wl) wet++; if (!NA.warm(o.b)) cold++; if (o.rd || o.flat > .5) road++; }
+      R.ok(!wet && !cold && !road, `seed ${seed}: ${wet} firefly patches over water, ${cold} in a cold or dry biome, ${road} on a road, a street or a lot`);
       // owls: each tree of a round is a real tree of the generator, tall, and the owl is on its top whenever it is not in the air
       let owls = 0, fast = 0, off = 0;
       for (const [gx, gz] of big) {
@@ -102,6 +112,90 @@ const PARTS = {
       if (c) { const T0 = 24 * 100 + 7.3, s1 = JSON.stringify(NA.state(c, NA.age(c, T0))); NA.state(c, NA.age(c, T0 + 30)); R.ok(s1 === JSON.stringify(NB.state(NB.cell(Math.floor(c.x / A.NEST.G), Math.floor(c.z / A.NEST.G)), NB.age(c, T0))), 'the brood at an hour depends on the copy'); }
     }
     R.log(`${songs} songbird nests, ${ducks} duck nests`); R.ok(songs > 30 && ducks > 0, `too few nests: ${songs} in trees, ${ducks} at the water`);
+  },
+  async farm(R) {
+    const A = await game(), B = await game(), F = A.Farm, FA = A.FARM; let found = 0, plots = 0;
+    for (const [i, seed] of seeds(3, 41).entries()) {
+      const spec = { seed, site: [], biome: ['meadow', 'autumn', 'meadow'][i], trees: 1 }, a = world(A, spec), b = world(B, spec), L = a.L, T = L.T, s = T.s;
+      F.reset(a.w); B.Farm.reset(b.w);
+      R.ok(T.gw >= 35, `seed ${seed}: the world is of gw ${T.gw}, not one with the farming year`);
+      // field cells: a walk over the land
+      const cells = []; for (let z = -3000; z <= 3000 && cells.length < 60; z += 53) for (let x = -3000; x <= 3000 && cells.length < 60; x += 59) {
+        const q = T.q; T.q = 0; const h = T.at(x, z), k = !T.flat && h >= T.wl + 2 && !T.rk && !T.sand && !T.pool ? T.crop(x, z, T.b, T.m, T.f) : 0; T.q = q; if (k) cells.push([x, z, k]); }
+      found += cells.length; if (!cells.length) continue;
+      // the order of the stages through two cycles, an hour at a time; the same answer in the other copy
+      let bad = 0, diff = 0;
+      for (const [x, z, k] of cells) {
+        const seq = []; for (let t = 24 * 50; t < 24 * (50 + 2 * FA.L); t += 1) { const o = F.at(x, z, s, t); if (seq[seq.length - 1] !== o.st) seq.push(o.st); if (B.Farm.at(x, z, s, t).st !== o.st) diff++; }
+        // (the ripe crop of a new cycle may stand for less than the hour between looks: ripening → stubble directly)
+        const next = k === 4 || k === 6 ? { 0: [1], 1: [4], 4: [0, 1] } : { 0: [1], 1: [2], 2: [3], 3: [4], 4: [5], 5: [0, 1] };
+        if (seq.some((v, j) => j && !next[seq[j - 1]].includes(v)) || seq.length < (k === 4 || k === 6 ? 4 : 10)) bad++;
+      }
+      R.ok(!bad, `seed ${seed}: ${bad} field cells go through their stages out of order`); R.ok(!diff, `seed ${seed}: ${diff} hours a cell differs between two copies`);
+      // the machine passes a cell when it changes: find the minute of the harvest at a cell and look for the machine there
+      let miss = 0, n = 0;
+      for (const [x, z, k] of cells.slice(0, 20)) {
+        const op = k === 4 || k === 6 ? 3 : 0, o = F.plot(x, z, {}); if (F.field(o.gx, o.gz) !== k) continue;   // the plot's middle is a field of the same kind
+        let t = 24 * 50; const st = tt => F.at(x, z, s, tt).st; for (let was = st(t); t < 24 * (50 + FA.L); t += .01) { const v = st(t); if (v === 1 && was !== 1) break; was = v; }   // the minute it is cut
+        const m = F.machine(o.gx, o.gz, op, t); n++; if (!m || Math.abs(m.z - z) > 4 || Math.abs(m.x - x) > 17) { miss++; R.log(`  no machine: cell ${x},${z} kind ${k} at ${(t / 24).toFixed(3)} d, machine ${m ? [m.x, m.z].map(Math.round) : 'none'}`); }
+      }
+      plots += n; R.ok(!miss, `seed ${seed}: ${miss} of ${n} cells changed with no machine over them`);
+      // the generated column at three moments of the year of one cereal cell
+      const c = cells.find(([x, z, k]) => k === 1 || k === 5); if (!c) continue; const [x, z] = c, cx = x >> 4, cz = z >> 4, P = F.pal(L), FF = L.ffx();
+      const when = st => { for (let t = 24 * 50; t < 24 * (50 + FA.L); t += .5) { const o = F.at(x, z, s, t); if (o.st === st && (st !== 5 || o.g > .9)) return t; } return null; };
+      const count = (t, ids) => { F.T = t; const col = L.gen(cx, cz); let n = 0; for (const ch of col.ch) if (typeof ch !== 'number') for (let i = 0; i < 4096; i++) if (ids.has(ch[i])) n++; return n; };
+      const ears = new Set([FF.ear, FF.rear]), stub = new Set([P.bale, P.straw, P.stub]), crop = new Set([FF.ear, FF.rear, FF.wheat, FF.rye, P.young, P.young2]);
+      const tr = when(5), ts = when(1), tp = when(2);
+      if (tr != null) R.ok(count(tr, ears) > 20, `seed ${seed}: a ripe field has no ears`);
+      if (ts != null) { R.ok(count(ts, ears) === 0 || F.at(x, z, s, ts).st !== 1, `seed ${seed}: ears stand on the stubble`); R.ok(count(ts, stub) > 20, `seed ${seed}: the stubble has no straw and no bales`); }
+      if (tp != null) R.ok(count(tp, crop) < 10, `seed ${seed}: plants stand on a ploughed field`);
+    }
+    R.log(`${found} field cells, ${plots} harvests watched`); R.ok(found > 40 && plots > 10, `too few fields: ${found} cells, ${plots} harvests`);
+  },
+  async bloom(R) {
+    const A = await game(), B = await game(), Bl = A.Bloom, F = A.Farm; let near = [], far = [], bees = 0;
+    for (const seed of seeds(3, 43)) {
+      const spec = { seed, site: [], biome: 'meadow', trees: 1 }, a = world(A, spec), b = world(B, spec), T = a.L.T, s = T.s;
+      for (const M of [A, B]) { M.Night.reset(M === A ? a.w : b.w); M.Farm.reset(M === A ? a.w : b.w); M.Bloom.reset(M === A ? a.w : b.w); }
+      // pollination of plots against their distance to the nearest hive; the other copy asked in another order agrees
+      let diff = 0;
+      for (let gz = -12; gz <= 12; gz += 2) for (let gx = -20; gx <= 20; gx += 2) {
+        const y = Bl.yield(T, gx, gz), x = gx * 64 + 33 - (gz & 1) * 32, z = gz * 112 + 57, hs = Bl.hives(T, x, z, 400);
+        B.Bloom.yield(b.L.T, -gx, -gz); if (B.Bloom.yield(b.L.T, gx, gz) !== y) diff++;
+        const d = hs.length ? Math.min(...hs.map(l => Math.hypot(l.x - x, l.z - z))) : 1e9; (d < 90 ? near : d > A.BLOOM.R ? far : []).push(y);
+      }
+      R.ok(!diff, `seed ${seed}: ${diff} plots pollinated differently in two copies`);
+      // a bee of a hive: at the hole at the start of a round, never faster than 25 cells/s
+      const l = Bl.hives(T, 0, 0, 1500)[0]; if (!l) continue; bees++;
+      let fast = 0, prev = null; const P = A.BLOOM.P;
+      for (let t = 1000 * P; t < 1003 * P; t += .1) { const o = Bl.beeAt(l, 0, t, 24 * 60 + 12); if (prev && Math.hypot(o[0] - prev[0], o[2] - prev[2]) > 25 * .1 + 1e-6) fast++; prev = o; }
+      const h0 = Bl.beeAt(l, 0, 1000 * P + 1e-6, 24 * 60 + 12);
+      R.ok(Math.hypot(h0[0] - l.x, h0[2] - l.z) < 3 && Math.abs(h0[1] - (l.y + 4.5)) < 1, `seed ${seed}: a bee starts its round away from its hive`); R.ok(!fast, `seed ${seed}: a bee flew faster than 25 cells/s ${fast} times`);
+    }
+    const avg = v => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+    R.log(`pollination near hives ${avg(near).toFixed(2)} (${near.length} plots), far from any ${avg(far).toFixed(2)} (${far.length})`);
+    R.ok(near.length > 5 && far.length > 5 && avg(near) > avg(far) + .3, 'plots near hives are not pollinated better than plots far from any');
+    R.ok(far.every(y => Math.abs(y - A.BLOOM.wild) < 1e-9), 'a plot far from every hive got more than the wild pollinators give');
+    R.ok(bees >= 2, `bees checked in only ${bees} worlds`);
+  },
+  async quake(R) {
+    const A = await game(), B = await game(), Q = A.Quake, QA = A.QUAKE;
+    const spec = { seed: 20261202, site: ['town'], biome: 'meadow', trees: 1 }, a = world(A, spec), b = world(B, spec); Q.reset(a.L); B.Quake.reset(b.L);
+    let n = 0, diff = 0, tot = 0;
+    for (let rz = -6; rz <= 6; rz++) for (let rx = -6; rx <= 6; rx++) for (let k = 0; k < 40; k++) {
+      const q = Q.of(rx, rz, 1000 + k); tot++; B.Quake.of(-rx, rz, k); if (JSON.stringify(q) !== JSON.stringify(B.Quake.of(rx, rz, 1000 + k))) diff++; if (!q) continue; n++;
+      const L = Q.line(q); if (L.some((p, j) => j && Math.max(Math.abs(p[0] - L[j - 1][0]), Math.abs(p[1] - L[j - 1][1])) > 2)) R.fail(`the fault of ${q.id} is broken`);
+      if (!(Q.felt(q, q.x, q.z) >= Q.felt(q, q.x + 300, q.z) && Q.felt(q, q.x + 300, q.z) >= Q.felt(q, q.x + 3000, q.z))) R.fail(`the strength of ${q.id} grows with the distance`);
+    }
+    R.ok(!diff, `${diff} quakes differ between two copies`); R.log(`${n} quakes in ${tot} region-slots (${(n / tot * 100).toFixed(1)}%)`);
+    R.ok(n / tot > QA.p * .6 && n / tot < QA.p * 1.4, `quakes come ${(n / tot).toFixed(3)} of the slots, not about ${QA.p}`);
+    // the cells of a strong quake that runs across the home lot and the street
+    const L = a.L, T = L.T, q = { id: 'test', x: Math.floor(T.lx / 2), z: Math.floor(T.lz / 2), M: 5.4, a: .4, L: 260, sd: 4321 };
+    for (const [x, z] of Q.line(q)) { const c = L.col(x >> 4, z >> 4); c.ready = true; }
+    const c = Q.cells(q, L), own = (x, z) => x >= -4 && x < T.lx + 4 && z >= -4 && z < T.lz + 4; let onLot = 0, wet = 0;
+    for (const arr of [c.soil, c.solid]) for (let i = 0; i < arr.length; i += 4) { if (own(arr[i], arr[i + 2])) onLot++; if (L.transp[arr[i + 3]] === 2) wet++; }
+    R.log(`a magnitude ${q.M} fault breaks ${c.soil.length / 4} cells of soil and ${c.solid.length / 4} of what stands on it`);
+    R.ok(c.soil.length / 4 > 100, 'the crack opened almost no soil'); R.ok(!onLot, `${onLot} cells broken on the player's own lot`); R.ok(!wet, `${wet} cells of water broken`);
   },
   async bow(R) {
     const A = await game(), X = A.Wx, S = A.Sky, p = { x: 0, y: 70, z: 0 }, w = { seed: 3, inf: true, T: { hb: 0, b: 0, biome() {}, at: () => 64 } };

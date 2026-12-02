@@ -58,8 +58,8 @@ const LodPool = {
   gen(L, cx, cz) {
     let b = null; for (const w of this.ws) if (w.gb < GENW.per && (!b || w.gb < b.gb)) b = w;
     if (!b) return false;
-    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, g: k, cx, cz }); L.gpend.set(k, j); b.busy++; b.gb++;
-    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz });
+    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, g: k, cx, cz, T: Farm.T }); L.gpend.set(k, j); b.busy++; b.gb++;
+    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T });   // T: the world clock the fields are drawn for (79_farm.js)
     return true;
   },
   // hand a tile to the least busy worker; false when all of them have enough in hand (a few tiles each: a slow frame must not leave a worker idle)
@@ -105,7 +105,7 @@ const LodPool = {
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : L.gsick || '';
-      if (!why) { try { col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
+      if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
       if (!col) return { j: m.j, gen: 1, bad: why, at, add };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
@@ -278,7 +278,7 @@ class Land {
   // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
   // Columns the player has edited are left as they are
   regen(cx, cz) {
-    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0;
+    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0; c.fT = Farm.T;
     for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
     if (ch && Grass.byCol.size) Grass.got(this, c);
     return ch > 0;
@@ -500,7 +500,7 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = this.ffx().g[c]; }   // a field
+    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod && this.T.gw >= 35 ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (since gw 35 at its stage of the farming year, 79_farm.js)
     this._u = u; return s;
   }
   // The ground of a far cube in the colour most of its area has: fields are smaller than the coarse cubes (from 32 m on;
@@ -614,7 +614,7 @@ class Land {
   // ---- column generation ----
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
-    const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false };
+    const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false, fT: Farm.T };
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
@@ -840,7 +840,7 @@ class Land {
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
-    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null;
+    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = T.gw >= 35 ? Farm.pal(this).set : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
     const BIO = B.bio, sdg = this.seed + 777;
@@ -860,6 +860,7 @@ class Land {
         }
         continue;
       }
+      if (FM && FM.has(s)) { Farm.plant(this, x, z, h, r, put); continue; }   // a field by the farming year (79_farm.js)
       if (gw2) {
         const ck = FF.k.get(s);
         if (ck) {   // a field: the crop stands in rows, tramlines run through the corn
@@ -1489,7 +1490,7 @@ class Land {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
       if (GENW.tap) return GENW.tap(k, ch, m);   // tests: the column as it would join
       const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))))) return;   // the player has gone far away
-      col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick };
+      col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick, fT: J.T };   // fT: the clock its fields were drawn for (79_farm.js)
       const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
       this.cols.set(k, col); this.genMs += m.ms; this.genN++; if (Grass.byCol.size) Grass.got(this, col);   // tyre tracks in it (79_grass.js)
     }

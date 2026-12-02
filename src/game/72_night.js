@@ -20,13 +20,13 @@ const Night = {
   // a warm place for insects: the biome (0 meadow, 3 tropic, 4 autumn, 5 sakura, 6 savanna, 7 swamp, 8 mushroom); snow and desert have none
   warm(b) { return [1, 0, 0, 1.2, .55, 1, .5, 1.3, .8][b] || 0; },
   // the land of a cell at full detail (cached values must not depend on the level of detail being drawn)
-  probe(x, z) { const T = this.w.T, q = T.q, wl0 = WL; T.q = 0; const h = T.at(x, z), o = { h, b: T.b, f: T.f, m: T.m, wl: T.wl, rk: T.rk, flat: T.flat, pool: T.pool }; T.q = q; WL = wl0; return o; },
+  probe(x, z) { const T = this.w.T, q = T.q, wl0 = WL; T.q = 0; const h = T.at(x, z), o = { h, b: T.b, f: T.f, m: T.m, wl: T.wl, rk: T.rk, flat: T.flat, pool: T.pool, rd: T.rd }; T.q = q; WL = wl0; return o; },
   home(x, z) { const T = this.w.T; return x > -10 && z > -10 && x < T.lx + 10 && z < T.lz + 10; },   // the player's own lot
   // ---- fireflies ----
   flyCell(gx, gz) {
     const key = ckey(gx, gz); let c = this.fc.get(key); if (c !== undefined) return c;
     const G = NIGHT.fG, s = this.w.T.s + 5100, x = (gx + .5) * G, z = (gz + .5) * G, o = this.probe(x, z); c = null;
-    if (!(o.h < o.wl || o.m > .3 || o.rk || o.pool || this.home(x, z))) {
+    if (!(o.h < o.wl || o.m > .3 || o.rk || o.pool || o.rd || o.flat > .5 || this.home(x, z))) {   // over grass: not over water, rock, a road, a street or a lot
       const k = this.warm(o.b) * (.15 + sstep(.45, .78, vnoise(x / 70, z / 70, s)) + (o.h < o.wl + 4 ? .7 : 0) + (o.f > .15 && o.f < .6 ? .35 : 0) - (o.flat > 0 ? .3 : 0));
       const n = Math.min(4, Math.floor(hash2(gx, gz, s + 1) * k * 3.4));
       if (n > 0) c = { x, z, h: o.h, n, y: null, hs: Math.floor(hash2(gx, gz, s + 2) * 1e6) };
