@@ -12,7 +12,7 @@
 //     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
 // The sea is read through one field, Terr.seaE (x, z): below 0 is the sea, more negative is deeper. The continents and islands
 // (31_terrgeo.js) define it; older worlds have the continent field of GEO_GW, given here when nobody else has.
-const PORT_GW = 46, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
+const PORT_GW = 48, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
 if (!Terr.prototype.seaE) Terr.prototype.seaE = function (x, z) { return fbm(x / GEO_C, z / GEO_C, this.s + 150, 3) - this.gthr; };
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]

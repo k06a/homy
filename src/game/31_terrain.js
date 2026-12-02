@@ -29,6 +29,8 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
 // ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
 const HOME_GW = 32;
+// since GENV.gw 47 (TRK_GW) dirt tracks and footpaths are 1.5 times wider: the home street of the 'track' kind here, the roads in Roads.use
+const TRK_GW = 47;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
@@ -469,7 +471,7 @@ class Terr {
     let s = 0;
     const F = this.fer;
     if (z >= ROAD.side0 && z <= ROAD.side1 && (x >= this.rdx0 && x <= this.rdx1 || F && (x - F.i0) * F.e >= 0 && (x - F.xi) * F.e <= 0)) {
-      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5; s = d >= -6 && d <= 7 && (d >= 3 && d <= 5 || d >= -4 && d <= -2 || hash2(x, z, 5) < .3) ? 5 : 0; }   // two ruts with grass between
+      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5, k = this.gw >= TRK_GW; s = (k ? d >= -10 && d <= 11 && (d >= 4 && d <= 6 || d >= -5 && d <= -3) : d >= -6 && d <= 7 && (d >= 3 && d <= 5 || d >= -4 && d <= -2)) || (k ? d >= -10 && d <= 11 : d >= -6 && d <= 7) && hash2(x, z, 5) < .3 ? 5 : 0; }   // two ruts with grass between
       else if (this.hw) s = z === ROAD.z0 || z === ROAD.z1 || Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // a highway: shoulders instead of sidewalks, solid edge lines, no crossings
       else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
       else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
@@ -509,7 +511,7 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, ROAD.side0 - 4, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
-    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - 9.5, this.rdx1, ROAD.c + 9.5)));   // a track is narrow: the trees stand right at it
+    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - (this.gw >= TRK_GW ? 14 : 9.5), this.rdx1, ROAD.c + (this.gw >= TRK_GW ? 14 : 9.5))));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
     const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
     const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));

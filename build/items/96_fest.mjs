@@ -48,23 +48,26 @@ I('prop_floss', 'Сахарная вата', 'Candy floss', 'town', '🍭', [5, 
 // ---------- the travelling circus (src/game/79_circus.js) ----------
 // the big top: a round tent of red and white stripes on a king pole, a scalloped valance at the eaves, a portal with an awning at the front (+z),
 // flags on the top. 18 m across, 12 m high: a big model (built in tiles, see 59_dsl.js); only the surfaces are drawn
-I('circus_tent', 'Шапито', 'Big top', 'town', '🎪', [360, 240, 384], [K.F('#e43b44'), K.U('#f4f1ea'), K.Go('#c9a64a'), K.A('#3a5fa8'), K.W('#6a4a30'), K.D('#fee761')], m => {
-  const C = 180, RW = 166, WH = 64, TOP = 214, TAU = Math.PI * 2, N = 24, st = a => (Math.floor(((a % TAU) + TAU) % TAU / (TAU / N)) & 1);
-  const door = a => { const d = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))); return d < .16; };   // the front: +z
+I('circus_tent', 'Шапито', 'Big top', 'town', '🎪', [272, 184, 300], [K.F('#e43b44'), K.U('#f4f1ea'), K.Go('#c9a64a'), K.A('#3a5fa8'), K.W('#6a4a30'), K.D('#fee761'), K.Sn('#d9b38a')], m => {
+  // a small travelling big top, some 12 m across (79_circus.js CIRCUS.tent): the middle of the ring is the middle of the model
+  const C = 136, RW = 124, WH = 50, TOP = 160, TAU = Math.PI * 2, N = 24, st = a => (Math.floor(((a % TAU) + TAU) % TAU / (TAU / N)) & 1);
+  const door = a => { const d = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))); return d < .2; };   // the front: +z
+  // the floor: sawdust, and the ring with its red curb
+  for (let z = -RW; z <= RW; z++) for (let x = -RW; x <= RW; x++) { const r = Math.hypot(x, z); if (r < RW - 1) m.set(C + x, 0, C + z, r < 38 ? 6 : 4, 4); if (r >= 38 && r < 42) for (let y = 1; y < 5; y++) m.set(C + x, y, C + z, 0, 3); }
   // the wall: a ring two voxels thick
-  for (let i = 0, n = Math.ceil(TAU * RW * 1.3); i < n; i++) { const a = i / n * TAU, s = st(a); for (const r of [RW, RW - 1]) { const x = Math.round(C + Math.cos(a) * r), z = Math.round(C + Math.sin(a) * r); for (let y = 0; y < WH; y++) if (!door(a) || y > 52) m.set(x, y, z, s, 3 + (y > WH - 4 ? 1 : 0)); } }
+  for (let i = 0, n = Math.ceil(TAU * RW * 1.3); i < n; i++) { const a = i / n * TAU, s = st(a); for (const r of [RW, RW - 1]) { const x = Math.round(C + Math.cos(a) * r), z = Math.round(C + Math.sin(a) * r); for (let y = 0; y < WH; y++) if (!door(a) || y > 40) m.set(x, y, z, s, 3 + (y > WH - 4 ? 1 : 0)); } }
   // the roof: a sagging cone from the eaves to the top of the pole, the stripes run up it
-  const yAt = r => WH + (TOP - WH) * Math.pow((RW + 8 - r) / (RW + 8 - 6), 1.25);
-  for (let r = 6; r <= RW + 8; r++) { const y0 = Math.round(yAt(r)), y1 = Math.round(yAt(r - 1)), n = Math.ceil(TAU * r * 1.3); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(C + Math.cos(a) * r), z = Math.round(C + Math.sin(a) * r), s = st(a); for (let y = y0; y <= Math.max(y0, y1); y++) m.set(x, y, z, s, r > RW ? 3 : 4 + (i & 1 ? 0 : 1) % 2); } }
+  const yAt = r => WH + (TOP - WH) * Math.pow((RW + 6 - r) / (RW + 6 - 5), 1.25);
+  for (let r = 5; r <= RW + 6; r++) { const y0 = Math.round(yAt(r)), y1 = Math.round(yAt(r - 1)), n = Math.ceil(TAU * r * 1.3); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(C + Math.cos(a) * r), z = Math.round(C + Math.sin(a) * r), s = st(a); for (let y = y0; y <= Math.max(y0, y1); y++) m.set(x, y, z, s, r > RW ? 3 : 4); } }
   // the valance: scallops of the other colour round the eaves
-  for (let i = 0, n = Math.ceil(TAU * (RW + 9) * 1.3); i < n; i++) { const a = i / n * TAU, x = Math.round(C + Math.cos(a) * (RW + 9)), z = Math.round(C + Math.sin(a) * (RW + 9)), u = (a / TAU * 96) % 1, d = Math.round(6 * Math.sin(u * Math.PI)); for (let y = WH - 2 - d; y < WH + 1; y++) m.set(x, y, z, 5, 4); }
+  for (let i = 0, n = Math.ceil(TAU * (RW + 7) * 1.3); i < n; i++) { const a = i / n * TAU, x = Math.round(C + Math.cos(a) * (RW + 7)), z = Math.round(C + Math.sin(a) * (RW + 7)), u = (a / TAU * 72) % 1, d = Math.round(5 * Math.sin(u * Math.PI)); for (let y = WH - 2 - d; y < WH + 1; y++) m.set(x, y, z, 5, 4); }
   // the king pole and the flags
-  m.box(C - 3, TOP - 6, C - 3, 6, 26, 6, 4, 3); for (let y = 0; y < 14; y++) for (let x = 0; x < 18 - y; x++) m.set(C + 3 + x, TOP + 6 + y, C, y < 7 ? 0 : 3, 4);
-  for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8, r = 96, x = Math.round(C + Math.cos(a) * r), z = Math.round(C + Math.sin(a) * r), y = Math.round(yAt(r)); m.box(x - 1, y, z - 1, 2, 22, 2, 4, 3); for (let j = 0; j < 7; j++) for (let i = 0; i < 10 - j; i++) m.set(x + 1 + i, y + 21 - j, z, k & 1 ? 5 : 3, 4); }
+  m.box(C - 2, 0, C - 2, 4, TOP + 18, 4, 4, 3); for (let y = 0; y < 12; y++) for (let x = 0; x < 16 - y; x++) m.set(C + 2 + x, TOP + 6 + y, C, y < 6 ? 0 : 3, 4);
+  for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8, r = 72, x = Math.round(C + Math.cos(a) * r), z = Math.round(C + Math.sin(a) * r), y = Math.round(yAt(r)); m.box(x - 1, y, z - 1, 2, 18, 2, 4, 3); for (let j = 0; j < 6; j++) for (let i = 0; i < 8 - j; i++) m.set(x + 1 + i, y + 17 - j, z, k & 1 ? 5 : 3, 4); }
   // the portal: two posts, a gilded arch board and an awning of stripes over the way in
-  const fz = C + RW; m.box(C - 30, 0, fz - 2, 4, 70, 4, 2, 4); m.box(C + 26, 0, fz - 2, 4, 70, 4, 2, 4); m.box(C - 34, 70, fz - 2, 68, 14, 4, 2, 5); m.box(C - 30, 73, fz + 2, 60, 8, 1, 3, 4);
-  for (let z = 0; z < 30; z++) for (let x = -30; x < 30; x++) m.set(C + x, 64 - Math.round(z * .5), fz + 2 + z, st(x / 60 * Math.PI * 2 * 3 + 50) , 4);
-  for (const x of [C - 30, C + 29]) m.box(x, 0, fz + 30, 2, 50, 2, 4, 3);
+  const fz = C + RW; m.box(C - 24, 0, fz - 2, 4, 56, 4, 2, 4); m.box(C + 20, 0, fz - 2, 4, 56, 4, 2, 4); m.box(C - 28, 56, fz - 2, 56, 12, 4, 2, 5); m.box(C - 24, 59, fz + 2, 48, 6, 1, 3, 4);
+  for (let z = 0; z < 26; z++) for (let x = -24; x < 24; x++) m.set(C + x, 50 - Math.round(z * .5), fz + 2 + z, st(x / 48 * Math.PI * 2 * 3 + 50), 4);
+  for (const x of [C - 24, C + 23]) m.box(x, 0, fz + 26, 2, 38, 2, 4, 3);
 });
 // a circus wagon: a living van on wheels in the colours of the show (the caravan of the circus)
 I('circus_wagon', 'Цирковой фургон', 'Circus wagon', 'town', '🚃', [40, 48, 84], [K.Co('#e43b44'), K.D('#fee761'), K.W('#6a4a30'), K.Wh('#2a2a30'), K.G('#bfe3f5')], m => {

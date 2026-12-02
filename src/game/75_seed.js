@@ -94,9 +94,15 @@
 //   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
 //   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
 //   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
-// gw 46: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
+// gw 45: a town keeps the ground of the travelling circus (its widest free ground) clear of wild plants, and the circus tours the towns
+//   of the region week by week (79_circus.js CIRCUS_GW)
+// gw 46: no road steeper than a car climbs (35_span.js CLIMB_GW): a held point a road cannot reach at SP_CLIMB is let go, a rail crossing in a
+//   cutting crosses level, a pontoon deck meets the higher of its two bank ramps; crests and dips rounded to a vertical curve (Span.vc)
+// gw 47: dirt tracks and footpaths 1.5 times wider (Anton): a track 6 m instead of 4 with the ruts under the wheels of the grown cars, a footpath
+//   2.4 m instead of 1.6, the plank and rope footbridges 3.3 m instead of 2.2, the 'track' home street 4.4 m instead of 2.8 (31_terrain.js TRK_GW)
+// gw 48: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
 //   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
-const GENV = { gh: 9, gl: 7, gw: 46 };
+const GENV = { gh: 9, gl: 7, gw: 48 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
