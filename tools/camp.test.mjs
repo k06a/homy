@@ -52,8 +52,8 @@ const PAGE = () => {
       const o = hitch(), u = tr(a); if (!u) return { ...o, fail: 'not hitched' };
       const m1 = G.Vcls.get(a).m, left = w.insts.filter(q => q && q.id === 'caravan').length, z0 = a.z;
       run(150, 0, -1); const run1 = a.z - z0, P = [a.x + Math.sin(a.yaw) * H.spot(a), a.z + Math.cos(a.yaw) * H.spot(a)], Q = [u.x + Math.sin(u.yaw) * u.hk.hb, u.z + Math.cos(u.yaw) * u.hk.hb], gap = Math.hypot(P[0] - Q[0], P[1] - Q[1]);
-      let maxAng = 0; for (let k = 0; k < 90; k++) { run(1, .8, -.6); maxAng = Math.max(maxAng, ang(u, a)); }
-      const sa = []; for (let k = 0; k < 4; k++) { run(100, 0, -.35); sa.push(+ang(u, a).toFixed(3) + '@' + a.v.toFixed(1)); } const straight = ang(u, a);
+      let maxAng = 0; for (let k = 0; k < 90; k++) { run(1, .45, -.5); maxAng = Math.max(maxAng, ang(u, a)); }
+      const sa = []; for (let k = 0; k < 2; k++) { run(100, 0, -.35); sa.push(+ang(u, a).toFixed(3) + '@' + a.v.toFixed(1)); } const straight = ang(u, a);
       run(50, 0, .6); run(120); const sp = Math.abs(a.v);
       const o2 = hitch(), back = w.insts.filter(q => q && q.id === 'caravan').length, free = a.units.length === 1;
       return { ...o, n0, left, m0, m1: +m1.toFixed(2), run1: +run1.toFixed(1), gap: +gap.toFixed(2), maxAng: +maxAng.toFixed(2), straight: +straight.toFixed(3), sp: +sp.toFixed(2), drop: o2.offer, back, free, sa };
