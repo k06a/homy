@@ -1624,6 +1624,7 @@ class Land {
       gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
     }
     if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
+    if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); return; }   // under a town (35_under.js): the exact voxels only; a far level is a surface, seen through the end of a tunnel
     // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
     // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
     const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
@@ -1696,7 +1697,7 @@ class Land {
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
   drawTransp(cam) {
-    const uw = Render.lo && Render.lo.uw; if (!uw && this.layer !== 2) Sea.draw(cam, this);
+    const uw = Render.lo && Render.lo.uw; if (!uw && !Render.ug && this.layer !== 2) Sea.draw(cam, this);
     if (uw) gl.disable(gl.CULL_FACE);   // from under water the still surface is seen from below (its back faces, see FS_MAIN); the sheet of waves above it is left out
     this.drawPass(cam, 1); if (uw && Render.lo.clipY == null) gl.enable(gl.CULL_FACE);
   }   // the waves first: they write depth, so the still water under them is not drawn twice
