@@ -159,7 +159,11 @@
 //   field only where a tractor can work it, no steeper than 3 in 10 and nowhere under water (31_terrain.js tillable); no rocks, trees or
 //   crowns of trees, animal homes or bushes on a field (onField); the way of a machine stays inside its plot, U-turn and all (FARM_G1):
 //   shorter strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
-const GENV = { gh: 9, gl: 8, gw: 70 };
+// gw 71: the railway network (35_track_net.js, LN_GW): regions with two or more towns get a line from town to town instead of a loop (a
+//   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
+//   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
+//   lines go round every town and village on the shortest way (visibility graph of discs)
+const GENV = { gh: 9, gl: 8, gw: 71 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
