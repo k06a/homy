@@ -565,8 +565,8 @@ const Walk = {
       case 'duck': this.duck = !this.duck; break;
       case 'radio': Radio.next(1); break;
       case 'till': Till.toggle(); break;   // the tool of a work vehicle: the plough, the mower, the blade down or up, the body tipped (79_till.js)
-      case 'hitch': Hitch.act(); break;
-      case 'slip': Slip.act(); break;   // launch the boat off its trailer, take it up again (79_slip.js)   // take in tow, set down, hitch up a trailer (78_hitch.js)
+      case 'hitch': Hitch.act(); break;   // take in tow, set down, hitch up a trailer (78_hitch.js)
+      case 'slip': Slip.act(); break;   // launch the boat off its trailer, take it up again (79_slip.js)
       case 'mm': $('#menu', this.hud).classList.add('hidden'); BigMap.toggle(); break;
       case 'bmplay': $('#menu', this.hud).classList.add('hidden'); if (!BigMap.on) { BigMap.open(); if (!BigMap.play) BigMap.setPlay(true); } else BigMap.setPlay(!BigMap.play); break;   // P: play from above on the map (or back to looking at it)
       case 'mm-': case 'mm+': Minimap.zoom(a === 'mm+' ? 1 : -1); break;
