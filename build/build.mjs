@@ -17,6 +17,8 @@ const { NOTES } = await import('./notes.mjs');
 const notes = Object.keys(NOTES).map(Number).filter(n => !buildN || n <= buildN).sort((a, b) => b - a).slice(0, 6).map(n => [n, NOTES[n].ru, NOTES[n].en]);
 if (buildN && !NOTES[buildN]) console.warn(`⚠️ no release notes for version ${buildN}: add an entry to build/notes.mjs`);
 const t0 = Date.now();
+// BUILD_T: the build time to stamp (CI rebuilds with the committed one to check that index.html matches its sources)
+const stamp = +(process.env.BUILD_T || t0);
 
 // ---------- catalog items ----------
 // The items are checked here (drawn by the same code the game has), but the bundle carries their descriptions, not the voxels.
@@ -56,7 +58,7 @@ const coreFile = path.join(ROOT, 'wasm/homy_core.wasm'), coreB64 = fs.existsSync
 const flowFile = path.join(ROOT, 'wasm/homy_flow.wasm'), flowB64 = fs.existsSync(flowFile) && process.env.CORE !== '0' ? fs.readFileSync(flowFile).toString('base64') : '';
 const fallFile = path.join(ROOT, 'wasm/homy_fall.wasm'), fallB64 = fs.existsSync(fallFile) && process.env.CORE !== '0' ? fs.readFileSync(fallFile).toString('base64') : '';
 const lightFile = path.join(ROOT, 'wasm/homy_light.wasm'), lightB64 = fs.existsSync(lightFile) && process.env.CORE !== '0' ? fs.readFileSync(lightFile).toString('base64') : '';
-const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\nconst FLOW_B64=${JSON.stringify(flowB64)};\nconst FALL_B64=${JSON.stringify(fallB64)};\nconst LIGHT_B64=${JSON.stringify(lightB64)};\n`;
+const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: stamp })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\nconst FLOW_B64=${JSON.stringify(flowB64)};\nconst FALL_B64=${JSON.stringify(fallB64)};\nconst LIGHT_B64=${JSON.stringify(lightB64)};\n`;
 let body = '';
 for (const f of files) {
   body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
@@ -103,7 +105,7 @@ fs.writeFileSync(path.join(ROOT, 'index.html'), html);
 // h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match; hc: SHA-256 of the
 // game's own code (the text of every <script> without attributes, each followed by a newline: core() in sw.js), which still matches
 // when an antivirus or a proxy put a script of its own into the page on the way; len: the size of index.html in bytes
-fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), hc: crypto.createHash('sha256').update([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: Buffer.byteLength(html), items: resources.length, notes }));
+fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: stamp, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), hc: crypto.createHash('sha256').update([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: Buffer.byteLength(html), items: resources.length, notes }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';
