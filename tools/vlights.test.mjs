@@ -13,14 +13,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, L = G.Lamps, out = {}; G.Fp.on = false;
   car('car', -60, -13.5, Math.PI / 2, 901); night(23); const lt = () => HC.lt | 0;
   go(40, -.6); out.drive = lt();
-  let br = 0; W.joy = [0, .7]; for (let i = 0; i < 20; i++) { W.update(1 / 60); if (HC.v > .3) br |= lt(); } W.joy = [0, 0]; out.brake = br;
+  let br = 0; G.Drive.tank = 1, W.joy = [0, .7]; for (let i = 0; i < 20; i++) { W.update(1 / 60); if (HC.v > .3) br |= lt(); } G.Drive.tank = 1, W.joy = [0, 0]; out.brake = br;
   go(90, 0); out.stand = lt(); out.v0 = +HC.v.toFixed(2);
   G.Beam.frame({ eye: [HC.x, HC.y + 30, HC.z], boxVisible: () => true }); G.Beam.end(); const B = G.Beam, fx = Math.sin(HC.yaw), fz = Math.cos(HC.yaw); let head = 0;
   for (let i = 0; i < B.n; i++) { const dx = B.L[i * 4] - HC.x, dz = B.L[i * 4 + 2] - HC.z; if (dx * fx + dz * fz > HC.len / 2 - .5 && B.D[i * 4 + 3] > -1.5 && B.D[i * 4] * fx + B.D[i * 4 + 2] * fz > .9) head = B.S[i * 4 + 3] === 1 && Math.hypot(B.S[i * 4], B.S[i * 4 + 2]) > 2 ? 2 : 1;
     if (dx * fx + dz * fz < -HC.len / 2 + .5 && B.S[i * 4 + 3] === 6 && B.C[i * 4] > 1 && B.C[i * 4 + 1] < .3) out.tail = 1; }
   out.beam = head; out.lights = B.n;
-  let rv = 0; W.joy = [0, .6]; for (let i = 0; i < 40; i++) { W.update(1 / 60); rv |= lt(); } W.joy = [0, 0]; out.reverse = rv; go(90, 0);
-  let sg = 0; W.joy = [.9, -.35]; for (let i = 0; i < 40; i++) { W.update(1 / 60); sg |= lt(); } W.joy = [0, 0]; out.right = sg; go(90, 0);
+  let rv = 0; G.Drive.tank = 1, W.joy = [0, .6]; for (let i = 0; i < 40; i++) { W.update(1 / 60); rv |= lt(); } G.Drive.tank = 1, W.joy = [0, 0]; out.reverse = rv; go(90, 0);
+  let sg = 0; G.Drive.tank = 1, W.joy = [.9, -.35]; for (let i = 0; i < 40; i++) { W.update(1 / 60); sg |= lt(); } G.Drive.tank = 1, W.joy = [0, 0]; out.right = sg; go(90, 0);
   L.on = () => true; HC.sgS = 8; HC.sgH = 5; W.update(1 / 60); G.Lamps.paint(HC); const P = G.Lamps.lp(HC.it), C = HC.inst.cols;
   out.amber = [P.h[0], P.h[1], P.t[0], P.t[1]].map(i => C[i * 3 + 2] < .2 && C[i * 3 + 1] > .5 ? 1 : 0); delete L.on; HC.sgH = 0;
   out.pose = G.Net.pose()[7] >> 9 & 127; out.lt = lt();

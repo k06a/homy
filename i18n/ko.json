@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ 지도",
 "🎮 Playing from above": "🎮 위에서 플레이",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 위에서 플레이: ↑ 바라보는 쪽으로 전진, ↓ 후진, ← → 회전 (WASD도 같음), 걸을 때도 운전할 때도. 마우스로 지도를 끌거나 휠로 멀리 보면 🗺️ 가 열립니다",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 위에서 플레이: 아래 고리 옆의 손가락이 조이스틱입니다. 걸을 때는 끄는 쪽으로 달리고, 운전할 때는 위가 가속, 아래가 후진, 옆이 핸들. 지도를 끌면 🗺️ 가 열립니다",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 위에서 플레이: 아래 고리 옆의 손가락이 조이스틱입니다. 끄는 쪽으로 달리거나 운전합니다. 지도를 끌면 🗺️ 이 열립니다",
 "📍 Point removed": "📍 지점을 지웠어요",
 "Home": "집",
 "Destination": "목적지",
@@ -944,12 +944,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 이제 드래곤은 네 것이고, 놀러 올 거야! 앞으로 밀면 네가 보는 곳으로 날아가. 🔼 🔽 로도 높이를 바꿀 수 있어",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 앞으로 밀면 드래곤이 네가 보는 곳으로 날아가. 조이스틱을 옆으로 밀면 방향을 틀고, 🔼 🔽 로 높이를 바꿔",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ 조이스틱 앞으로: 최대 추력, 뒤로: 추력 줄이고 브레이크, 옆으로: 방향. 충분히 빠르면 🔼가 기수를 들고, 하늘에서는 비행기가 바라보는 쪽으로 날아요",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 조이스틱을 앞으로 밀면 노를 젓고 옆으로 밀면 방향을 바꿉니다. 강물이 카약을 저절로 하류로 실어 갑니다: 물살을 거슬러 젓기는 더 힘듭니다",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 조이스틱 앞은 밀기, 뒤는 브레이크, 옆은 회전. ⤴️ 는 알리: 난간이나 턱 위로 뛰어오르면 보드가 그 위를 그라인드합니다",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 조이스틱 앞은 달리기, 뒤는 브레이크, 옆은 회전. ⤴️ 점프: 난간 위에서 스케이트가 그라인드합니다",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 노를 저을 방향으로 조이스틱을 당기세요. 강물이 카약을 저절로 하류로 데려갑니다: 물살을 거슬러 젓기는 더 힘듭니다",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 갈 방향으로 조이스틱을 당기세요. 달리는 중에 뒤로 당기면 브레이크입니다. ⤴️ 는 올리: 난간이나 턱에 뛰어오르면 보드가 그 위를 미끄러집니다",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 탈 방향으로 조이스틱을 당기세요. 달리는 중에 뒤로 당기면 브레이크입니다. ⤴️ 점프: 난간 위에서 롤러스케이트가 미끄러집니다",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 낙타가 무릎을 꿇어 태워 준다. 조이스틱으로 조종, ⤴️ 로 낮은 담을 넘는다. 천천히 속도를 내고 흔들흔들 측대보로 걷는다",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 조이스틱으로 방향, ⤴️로 점프. 말은 턱을 넘어가고 길이 없는 곳도 지나갑니다",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ 조이스틱: 앞뒤로 가속과 제동, 좌우로 방향 전환",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ 운전할 방향으로 조이스틱을 당기세요: 멀리 당길수록 빠릅니다. 달리는 중에 뒤로 당기면 브레이크, 멈춰 있으면 후진합니다",
 " Riding as a passenger": " 승객으로 타고 가는 중",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 이 자리는 사람이 있고 옮겨 앉을 곳도 없습니다",
 " The rider stepped back on the deck and rides along until you get off": " 타던 사람이 발판 뒤로 물러서서 네가 내릴 때까지 함께 탄다",
@@ -3018,6 +3018,5 @@
 "Giant's shovel": "거인의 삽",
 "Spoon": "숟가락",
 "Old coin": "오래된 동전",
-"Gold nugget": "금덩이",
-"Ray-traced horizon": "광선 추적 지평선"
+"Gold nugget": "금덩이"
 }

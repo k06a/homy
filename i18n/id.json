@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ Peta",
 "🎮 Playing from above": "🎮 Main dari atas",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 Main dari atas: ↑ maju ke arah hadapmu, ↓ mundur, ← → berbelok (WASD sama), saat berjalan maupun menyetir. Seret peta atau jauhkan dengan roda mouse untuk membuka 🗺️",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 Main dari atas: jari di dekat lingkaran bawah adalah joystick. Saat berjalan kamu berlari ke arah seretanmu; saat menyetir atas gas, bawah mundur, samping setir. Seret peta untuk membuka 🗺️",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 Bermain dari atas: jari di dekat lingkaran bawah adalah joystick. Kamu berlari atau mengemudi ke arah yang kamu tarik. Geser peta untuk membuka 🗺️",
 "📍 Point removed": "📍 Titik dihapus",
 "Home": "Rumah",
 "Destination": "Tujuan",
@@ -944,12 +944,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 Naga ini sekarang milikmu dan akan datang berkunjung! Dorong ke depan dan ia terbang ke arah pandanganmu. 🔼 🔽 juga mengubah ketinggian",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 Dorong ke depan dan naga terbang ke arah pandanganmu. Joystick ke samping membelokkannya, 🔼 🔽 mengubah ketinggian",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ Joystick maju: daya penuh, mundur: kurangi daya dan rem, ke samping: belok. Cukup cepat, 🔼 mengangkat hidung, dan di langit pesawat terbang ke arah yang kamu lihat",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Dorong joystick ke depan untuk mendayung, ke samping untuk berbelok. Sungai membawa kayak ke hilir dengan sendirinya: mendayung melawan arus lebih berat",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Joystick ke depan untuk mendorong, ke belakang untuk mengerem, ke samping untuk berbelok. ⤴️ adalah ollie: lompat ke pegangan atau tepian dan papan meluncur di atasnya",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 Joystick ke depan untuk meluncur, ke belakang untuk mengerem, ke samping untuk berbelok. ⤴️ melompat: di pegangan sepatu roda meluncur",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Tarik joystick ke arah mendayung. Sungai membawa kayak ke hilir dengan sendirinya: melawan arus mendayung lebih berat",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Tarik joystick ke arah meluncur; ditarik ke belakang saat melaju, ia mengerem. ⤴️ adalah ollie: lompat ke pegangan atau tepian dan papan meluncur di atasnya",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 Tarik joystick ke arah meluncur; ditarik ke belakang saat melaju, ia mengerem. ⤴️ melompat: di pegangan sepatu roda meluncur",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 Unta berlutut agar kamu bisa naik. Joystick untuk mengarahkan, ⤴️ melompati tembok rendah. Ia lambat melaju dan berjalan sambil bergoyang",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 Joystick mengarahkan, ⤴️ melompat. Kuda melangkahi undakan dan melewati tempat tanpa jalan",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Joystick: maju dan mundur untuk gas dan rem, ke samping untuk membelok",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ Tarik joystick ke arah mengemudi: makin jauh, makin cepat. Ditarik ke belakang saat melaju ia mengerem, dari diam ia mundur",
 " Riding as a passenger": " Menumpang sebagai penumpang",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Kursi ini sudah terisi dan tidak ada tempat untuk bergeser",
 " The rider stepped back on the deck and rides along until you get off": " Pengendaranya mundur di papan pijakan dan ikut sampai kamu turun",
@@ -3018,6 +3018,5 @@
 "Giant's shovel": "Sekop raksasa",
 "Spoon": "Sendok",
 "Old coin": "Koin kuno",
-"Gold nugget": "Bongkahan emas",
-"Ray-traced horizon": "Cakrawala dengan sinar"
+"Gold nugget": "Bongkahan emas"
 }
