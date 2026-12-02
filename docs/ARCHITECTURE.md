@@ -240,6 +240,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `emit()`. The player has one knob for all of it, ✨ Glow (`Glow.k`, 0 = nothing over white, no bloom, no HDR; up to ×2), and one
   switch, 🌈 HDR (`Hdr.user`), which on a screen without HDR only says so (Anton asked for an HDR setting, 2026-12-02): settings of light
   scale the one scale, never a kind of light. Test: `tools/glow.test.mjs` (`PART=set`: Glow 0 leaves no pixel over white).
+- **What the player switched on stays on, and a switch shows what the screen shows.** The game never takes a setting back for speed:
+  there is no governor that switches a feature off. A feature that costs too much on a device gets a cheaper way of doing the same
+  thing, chosen by what each way costs there, never by the device's name (the hand-over to the HDR canvas is `copy` or `read`,
+  `Hdr.judge` keeps the cheaper), and what it still costs is paid like any other cost, by the frame rate controller with the distance
+  of the view. Only what cannot be done is off (the screen, a refusal of the browser, a picture lost as the feature came on), and
+  then one function says whether the setting is in effect right now (`Hdr.lit`); the switch draws that, never the stored wish, every
+  way of being off has a name (`Hdr.why`), and when it happens while playing the open menu follows and the reason is said in the
+  browser's own words (`Hdr.onoff`). A failure is put down to the feature only when it is its doing (`Hdr.blame`: a picture lost on
+  a page in the background is the phone's own business). (On an iPhone HDR came on and went off half a second later while the switch
+  stayed pressed, 2026-12-02: WebKit passes the canvas through the CPU for the copy, a 4 ms guard cut it, and the switch drew the
+  wish; a feature that switches itself off was not wanted at all.) Test: `tools/glow.test.mjs` (`PART=slow`).
 
 ### Controls
 

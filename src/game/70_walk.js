@@ -397,6 +397,10 @@ const Walk = {
     </div>`);
     $('#ui').appendChild(h);
     h.classList.toggle('desk', !!Mouse.desk);   // a computer: the buttons wear the letters of their keys (data-k)
+    // HDR that cannot be shown after all says why at once, and the switch of an open menu follows it (20_hdr.js: the switch shows what the screen shows)
+    Hdr.onoff = () => { this.hdrSay(Hdr.why()); const m = $('#menu', h); if (m && !m.classList.contains('hidden')) this.menu(1); };
+    // the picture was lost with HDR on (the page came back without it): said once, the switch is off and a press tries again
+    if (Hdr.user && Hdr.why() === 'lost' && store.get('hdrLostSaid', 0) !== BUILD.n) { store.set('hdrLostSaid', BUILD.n); setTimeout(() => this.hdrSay('lost'), 4000); }
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
     // the layout runs in the next frame, never inside the observer's callback: a size it changes there is observed again at once and the
     // browser reports a ResizeObserver loop (Anton's iPhone, build 461; tools/resize.test.mjs)
@@ -523,9 +527,10 @@ const Walk = {
       case 'h-back': HistPanel.close(); break;
       case 'taxi-x': Taxi.cancel(); break;
       case 'night': { if (!Net.admin()) { Net.owner(); break; } const n = !this.night; this.setNight(n); if (Net.role) Net.clockT = 0; toast(n ? '🌙 ' + tr('Ночь', 'Night') : '🌞 ' + tr('День', 'Day'), 1200); break; }   // the clock is the owner's: guests get the jump with it
-      case 'm-hdr':   // 🌈 light over white on an HDR screen (20_hdr.js); a screen without HDR only says so
-        if (!Hdr.can()) { toast('🌈 HDR: ' + tr('этот экран не показывает ярче белого', 'this screen shows nothing brighter than white')); break; }
-        Hdr.set(!Hdr.user); this.said('🌈 ', 'HDR', Hdr.user); this.menu(1); break;
+      case 'm-hdr': {   // 🌈 light over white on an HDR screen (20_hdr.js). The switch shows what the screen shows (Hdr.lit), so a press asks
+        // for the other; when HDR cannot come on, the reason is said instead of "on" (hdrSay) and the switch stays off
+        const on = !Hdr.lit(); Hdr.set(on); const y = on && Hdr.why();
+        if (y) this.hdrSay(y); else this.said('🌈 ', 'HDR', on); this.menu(1); break; }
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': if (!Wx.setMode(+b.dataset.m || 0)) Net.owner(); this.menu(1); break;   // the weather: as the world goes, or the one chosen here (by the owner of a shared world)
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
@@ -595,6 +600,13 @@ const Walk = {
   },
   // an icon-only switch of the menu was tapped: say its name and the new state
   said(e, n, on) { toast(e + n + ': ' + (on ? tr('вкл', 'on') : tr('выкл', 'off'))); },
+  // why HDR is not shown (Hdr.why), in words; what the browser or the clock said goes after them as it is
+  hdrSay(y) {
+    const t = y === 'screen' ? tr('этот экран не показывает ярче белого', 'this screen shows nothing brighter than white')
+      : y === 'glow' ? tr('свечение выключено, ярче белого нечему быть', 'Glow is off, so nothing is brighter than white')
+      : tr('этот браузер не смог вывести HDR', 'this browser could not show HDR');
+    toast('🌈 HDR: ' + t + (Hdr.err && y === 'fail' ? ' (' + Hdr.err + ')' : y === 'lost' ? ' (context lost)' : y === 'gpu' ? ' (no WebGPU)' : y === 'url' ? ' (?hdr=0)' : ''), 5000);
+  },
   rngLabel(k) {
     switch (k) {
       case 'fps': return Quality.min + '';
@@ -701,7 +713,7 @@ const Walk = {
       (T === 'd' ?
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
-      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}${ic('🌈', 'HDR', 'm-hdr', Hdr.user && Hdr.can())}</div>` +
+      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}${ic('🌈', 'HDR', 'm-hdr', Hdr.lit())}</div>` +
       // ✨ how bright what shines with its own light is (19_glow.js Glow.k): bloom on an ordinary screen, light over white on an HDR one
       sl('✨', tr('Свечение', 'Glow'), 'glow', 0, GLOW.ks.length - 1, 1, Math.max(0, GLOW.ks.indexOf(Glow.k))) +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
