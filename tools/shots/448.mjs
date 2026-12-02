@@ -1,27 +1,32 @@
-// v448: a stair down the cliff behind the lot (35_stair.js, GENV.gw 64): beside the lookout deck of a house on a cliff, and one in every
-// street slot along the rim. Three worlds: a sakura cliff over a lake by a mountain (timber, red lacquer), a desert cliff over a valley
-// (masonry), a rocky island (timber down to a landing stage on the water).
-// sv(i, d, up, du): the camera d cells out from the i-th stair (the home's first), up cells over its middle, du along the face;
-// top1(i): over the top landing, looking down the stair
-import { game, TOWN, view } from './lib.mjs';
-const LIB = `window.stairs = () => G.Walk.w.T.stairs(-700, -700, 900, 900, []).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
-window.sv = (i, d, up, du = 0) => { const s = stairs()[i], cx = s.x + s.e * (17 + du), cz = s.z + 5, cy = (s.y0 + s.yb) / 2, x = cx + s.e * du * .3, z = cz + d, y = Math.max(cy + up, G.Walk.w.T.at(x, z) + 6); return [x, z, y, Math.atan2(cx - x, cz - z), Math.atan2(cy - y, d)]; };
-window.top1 = i => { const s = stairs()[i], x = s.x + s.e * 2, z = s.zt - 2, y = s.y0 + 14, tx = s.x + s.e * 18, tz = s.z + 8, ty = s.yb; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))]; };
-window.dayLight = () => { G.Wx.take(1); G.Walk.dayT = 600; G.Fp.on = false; G.Quality.lock = 7; return 1; }; 1`.replace(/\n/g, ' ');
-const P = (site, biome) => ({ ...TOWN, site, biome, town: site.includes('town') ? 2 : 0, outs: [] });
+// Build 448: a broken dam runs like water (77_flood.js: invasion lowest first, outlets instead of walls, a front at the speed of a
+// stream). On the land above the beach of the seed 3 sea world a reservoir of stone is built and filled (as the world would hold a
+// pond behind a dam), then a slot is broken in its wall on the sea side: the water runs down the slope as a front into the sea and the
+// pond sinks below the floor of the breach, and when it stops giving the slope runs dry. No sheet with a straight wall at the edge of the loaded land.
+import { game } from './lib.mjs';
+const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
+// beach(): a land cell by the sea and the way to the water [x, y, z, dx, dz]; dam(back): a pond 16 x 20 behind stone walls 8 high on
+// the ground `back` cells inland; breach(): a slot 4 wide through the wall on the sea side; flow(s): s game seconds; eye(...): the camera
+const LIB = `window.ytop = (x, z) => { const w = G.Walk.w; for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id && w.pm[id] !== G.MAT.water) return [y, id]; } return [0, 0]; };
+window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, top = (x, z) => { for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; }, px = Math.floor(p.x), pz = Math.floor(p.z);
+  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = top(x, z); if (!t[1] || water(t[1])) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = top(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
+window.dam = back => { const W = G.Walk, w = W.w, [bx, by, bz, dx, dz] = B, L = 20, H = 16, cx = bx - dx * back, cz = bz - dz * back; let g = 0; const cells = [];
+  for (let a = -1; a <= L; a++) for (let s = -H / 2 - 1; s <= H / 2; s++) { const x = cx - dx * a + dz * s, z = cz - dz * a - dx * s; g = Math.max(g, ytop(x, z)[0]); cells.push([x, z, a < 0 || a === L || s < -H / 2 || s === H / 2]); }
+  const wall = w.B.stone, lake = w.B.lake[3]; window.TOP = g + 8; window.D = [cx, cz, dx, dz, g];
+  G.Flood.mute++; G.Net.mute++; try { for (const [x, z, edge] of cells) for (let y = ytop(x, z)[0] + 1; y <= g + 9; y++) w.set(x, y, z, edge ? wall : y <= g + 8 ? lake : 0); } finally { G.Flood.mute--; G.Net.mute--; } return cells.length; };
+window.breach = () => { const w = G.Walk.w, [cx, cz, dx, dz, g] = D; let n = 0; for (let s = -2; s < 2; s++) { const x = cx + dx + dz * s, z = cz + dz - dx * s; for (let y = g + 9; y > g + 3 && w.get(x, y, z) === w.B.stone; y--) { w.set(x, y, z, 0); n++; } } return n; };
+window.flow = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.busy() ? 'pouring' : 'still'; };
+window.eye = (along, up, side) => { const W = G.Walk, p = W.p, [cx, cz, dx, dz, g] = D, tx = cx + dx * 14, tz = cz + dz * 14, ex = tx - dx * along + dz * side, ez = tz - dz * along - dx * side; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
+  Object.assign(p, { x: ex, y: g + up, z: ez, vy: 0, yaw: Math.atan2(tx - ex, tz - ez), pitch: -Math.atan2(up + 4, Math.hypot(tx - ex, tz - ez)) }); return 1; }; 1`.replace(/\n/g, ' ');
+const Q = '(()=>{ G.Quality.lock = 7; G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; return 1 })()';
 export default {
   scenes: [
-    { id: 'sakura', start: [...game(P(['cliff', 'lake', 'mount'], 'sakura'), 20261202), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-sakura', note: 1, title: 'A house on a sakura cliff over a lake: a stair now runs down the face beside the lookout deck, flights in turns with landings, red lacquered rails', steps: view('G => sv(0, 78, 10)', 0, 20000, true) },
-      { name: 'stair-sakura-top', note: 1, title: 'From the top landing at the edge of the garden: the first flight goes down along the face', steps: view('G => top1(0)', 0, 15000, true) },
-      { name: 'stair-sakura-foot', note: 1, title: 'From the shore at its foot: the way back up to the house', steps: view('G => sv(0, 34, -10)', 0, 15000, true) },
-    ] },
-    { id: 'desert', start: [...game(P(['cliff', 'town'], 'desert'), 20261203), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-desert', note: 2, title: 'A desert cliff over a valley: masonry stairs with parapets and piers, cut into the rock where the face stands out', steps: view('G => sv(0, 70, 8)', 0, 20000, true) },
-      { name: 'stair-desert-street', note: 2, title: 'Along a street on the cliff every slot has its own way down, so no lot is more than half a slot from one', steps: view('G => sv(1, 150, 40)', 0, 20000, true) },
-    ] },
-    { id: 'island', start: [...game(P(['cliff', 'island'], 'meadow'), 20261204), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-island', note: 3, title: 'A rocky island: the stair ends on a landing stage on the water, so a swimmer or a boat can come up to the house', steps: view('G => sv(0, 72, 6)', 0, 20000, true) },
-    ] },
+    { id: 'dam', start: [...game(SEA, 3), LIB, Q, 'wait:8000', '(()=>String(beach()))()'],
+      shots: [
+        { name: 'dam-full', note: 1, title: '🌊 A pond behind a stone dam on the slope above the beach', steps: ['dam(30)', 'flow(.2)', 'eye(-6, 20, 30)', 'wait:25000'] },
+        { name: 'dam-front', note: 1, title: 'A slot is broken at the top of the dam: a third of a second later the stream runs down the slope as a front, not as a whole layer at once', steps: ['breach()', 'flow(.35)', 'wait:25000'] },
+        { name: 'dam-run', note: 2, title: 'A second later: the water has found the lowest way down to the sea, the pond sinks layer by layer', steps: ['flow(1)', 'wait:25000'] },
+        { name: 'dam-end', note: 3, title: 'The end: the pond stands just below the floor of the breach, the stream has run out into the sea and the slope is dry again; no film, no straight wall', steps: ['flow(15)', 'wait:25000'] },
+      ] },
   ],
 };

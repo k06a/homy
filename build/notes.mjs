@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  448: {
+  449: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
       '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 64); старые миры не меняются',
@@ -11,6 +11,14 @@ export const NOTES = {
       '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
       '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 64); old worlds stay as they are',
       '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
+  448: {
+    ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
+      '🧭 Вода ищет путь сама: всегда занимает самое низкое свободное место рядом с собой, сначала заливает ямы и ложбины по дороге, а пруд за дамбой опускается до дна пролома. Когда пруд перестаёт отдавать воду, ручей стекает следом, склон высыхает сверху вниз, а вода остаётся только в ямах',
+      '🚫 Больше нет невидимой стены: раньше вода доходила до края загруженной земли и стояла там плоским листом с отвесной стенкой. Теперь там, где мир ещё не загружен, вода течёт дальше, а край пещеры остаётся стеной'],
+    en: ['🌊 A broken dam runs like real water: the stream goes as a front from the breach down the slope at a physical speed (faster with a higher head), instead of appearing at once as a whole layer',
+      '🧭 The water finds its way: it always takes the lowest free place next to it, fills the pits and hollows on the way first, and the pond behind the dam sinks to the floor of the breach. Once the pond stops giving, the stream runs off after it, the slope dries from the top down, and water stays only in hollows',
+      '🚫 No more invisible wall: before, the water ran up to the edge of the loaded land and stood there as a flat sheet with a sheer wall. Now where the world is not loaded yet the water runs on, and the edge of a cave stays a wall'],
   },
   447: {
     ru: ["🏙️ Города вдали строятся почти вдвое быстрее: план города после каждого поставленного дома пересчитывал таблицу сумм по всему городу (до 1700² клеток), а поиск дверей заливал весь город, создавая массив на каждую клетку. Теперь пересчитываются только изменённые строки, заливка идёт по очереди без мусора, косые улицы рисуются только у своей линии",

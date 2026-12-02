@@ -136,7 +136,7 @@ export const WORLDS = [
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
   // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
-  // build 448: GENV gw 64 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
+  // build 449: GENV gw 64 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
   { seed: 4242, type: 'japan', site: ['lake', 'cliff'], biome: 'sakura', gh: 9, gl: 8, gw: 64 },
   { seed: 20261204, type: 'any', site: ['cliff', 'island'], biome: 'meadow', gh: 9, gl: 8, gw: 64 },
 ];
