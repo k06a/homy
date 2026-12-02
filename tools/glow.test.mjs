@@ -1,5 +1,5 @@
 // Light brighter than white (19_glow.js, 20_hdr.js):  node tools/glow.test.mjs
-// @parts PART=sdr,hdr
+// @parts PART=sdr,hdr,set
 // A night street with the player's car, head lights on:
 //   · the mirrors of the GLSL: emit() leaves L = 1 alone and makes a lamp L^(1/2.2) in the picture at night, less by day; the SDR tone
 //     curve leaves every value up to white exactly as it is; the 8-bit codes of the HDR picture bring every 1/48 step back exactly;
@@ -8,7 +8,10 @@
 //     the same bit for bit, so the look of everything that does not shine is untouched; the brightest lamp ends white-ish, not clipped;
 //   · the cost: frames drawn by turns with and without it (gl.finish), printed as ms per frame;
 //   · hdr (WebGPU in software, Hdr.dry: into a texture, not a canvas): the HDR way is on and draws every frame; its pixels, read back from WebGPU, are the values of
-//     the post pass (over white where the lamps are, the same as the ordinary picture wherever it is not over white).
+//     the post pass (over white where the lamps are, the same as the ordinary picture wherever it is not over white);
+//   · set (☰ → Screen and sound, the HDR setting Anton asked for on 2026-12-02): the ✨ Glow slider is one knob for every light (0: nothing
+//     over white, no bloom, no HDR; 2: brighter than 1), saved; the 🌈 HDR switch turns the HDR way off and on and is saved; on a screen
+//     without HDR it only says so and changes nothing.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +56,26 @@ const HDR2 = `(()=>{ const out = {}, H = G.Hdr, E = G.GLOW.E, [w, h] = HW; out.g
     if (Math.max(p[0], p[1], p[2]) < 1) { n++; for (let c = 0; c < 3; c++) if (Math.abs(p[c] - HO[i * 4 + c] / 255) > 3e-3) sdr++; } }
   out.max = +mx.toFixed(2); out.bad = bad; out.sdr = sdr; out.n = n; return JSON.stringify(out); })()`.replace(/\n/g, ' ');
 
+const SETP = `(()=>{ const out = {}, Gl = G.Glow, GL = G.GLOW, H = G.Hdr, W = G.Walk, R = G.Render, rt = R.rt, w = rt.w, h = rt.h, hud = document.querySelector('#menu');
+  H.dry = true; W.mtab = 'd'; W.menu(1);
+  const sl = () => document.querySelector('#menu [data-rng=glow]'), sw = () => document.querySelector('#menu [data-act=m-hdr]');
+  out.rows = !!sl() && !!sw();
+  const mx = () => { frm(true); const c = rdF(rt.fbo, w, h); let m = 0; for (let i = 0; i < w * h; i++) m = Math.max(m, c[i * 4], c[i * 4 + 1], c[i * 4 + 2]); return +m.toFixed(3); };
+  /* the picture against the one drawn with the glow off; on, off, on again until both "on" agree (the world may stream in between) */
+  const df = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; };
+  const bl = () => { let d = -1; for (let t = 0; t < 8; t++) { frm(true); const a = rd8(rt.fbo2, w, h); frm(false); const b = rd8(rt.fbo2, w, h); frm(true); if (df(a, rd8(rt.fbo2, w, h))) continue; d = df(a, b); break; } return d; };
+  const set = k => { const e = sl(); e.value = GL.ks.indexOf(k); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+  out.k0 = Gl.k; out.m1 = mx();
+  set(0); out.kz = Gl.k; out.sz = localStorage.getItem('hsh.glow'); out.mz = mx(); out.dz = bl(); out.wz = (H.want = 2, H.wanted()); H.want = 0;
+  set(2); out.k2 = Gl.k; out.m2 = mx(); out.lamp2 = +Gl.scale(6, 0).toFixed(3); out.lbl = document.querySelector('#menu [data-rv=glow]').textContent;
+  set(1);
+  /* the 🌈 switch on this screen (headless: no HDR): it says so and changes nothing */
+  out.can = H.can(); const u0 = H.user; sw().click(); out.noScreen = H.user === u0 && !H.wanted();
+  /* a screen that shows HDR (forced like ?hdr=1 but through the player's switch: want 0 with can() true) */
+  H.can = () => true; H.want = 0; out.w1 = H.wanted(); W.menu(1); sw().click(); out.offU = H.user; out.offS = localStorage.getItem('hsh.hdr'); out.offW = H.wanted(); out.offOn = sw().classList.contains('on');
+  sw().click(); out.onU = H.user; out.onW = H.wanted(); out.onOn = document.querySelector('#menu [data-act=m-hdr]').classList.contains('on');
+  return JSON.stringify(out); })()`.replace(/\n/g, ' ');
+
 const run = (steps, env) => {
   const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...steps], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...env } });
   const err = out.split('\n').filter(l => /\[pageerror\]/.test(l)); if (err.length) console.log(err.join('\n'));
@@ -86,6 +109,16 @@ if (!PART || PART === 'hdr') {
   ok(B.bad === 0, 'the WebGPU canvas holds exactly the values of the post pass: ' + B.bad + ' off');
   ok(B.max > 1.4, 'lamps are over white on the HDR canvas: ' + B.max);
   ok(B.sdr === 0 && B.n > 1000, 'wherever the HDR picture is below white it is the ordinary picture: ' + B.sdr + ' of ' + B.n + ' differ');
+}
+if (!PART || PART === 'set') {
+  const [R] = run([...SCENE, SETP]); console.log(R);
+  ok(R.rows, '☰ → Screen and sound has the ✨ Glow slider and the 🌈 HDR switch');
+  ok(R.k0 === 1 && R.m1 > 1.5, 'Glow ×1 by default, lamps over white: ' + R.m1);
+  ok(R.kz === 0 && R.sz === '0' && R.mz <= 1.001 && R.dz === 0 && !R.wz, 'Glow off: nothing over white (' + R.mz + '), the picture is the one without glow (' + R.dz + ' differ), no HDR even when forced, and it is saved');
+  ok(R.k2 === 2 && R.m2 > R.m1 && Math.abs(R.lamp2 - Math.pow(11, 1 / 2.2)) < 1e-3 && R.lbl === '×2', 'Glow ×2: the excess over white doubles (a 6× lamp is 11^(1/2.2)), lamps brighter than at ×1: ' + R.m2 + ' > ' + R.m1);
+  ok(!R.can && R.noScreen, 'on a screen without HDR the 🌈 switch only says so');
+  ok(R.w1 && R.offU === 0 && R.offS === '0' && !R.offW && !R.offOn, '🌈 off on an HDR screen: the HDR way is off, the switch shows it, saved');
+  ok(R.onU === 1 && R.onW && R.onOn, '🌈 on again: the HDR way is wanted again');
 }
 if (bad) { console.log(bad + ' failed'); process.exit(1); }
 console.log('all ok');

@@ -2,8 +2,6 @@
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
-const GEO_GW = 29;   // worlds since this GENV.gw have seas and rivers far from home (31_terrgeo.js), towns by them and road tunnels (35_tunnel.js)
-const MACRO_GW = 49;   // worlds since this GENV.gw have continents, oceans, climate belts, islands of many kinds, estuaries and tributaries (31_terrgeo.js)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.
@@ -26,52 +24,41 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const frozen = (b, pool) => b === 1 && !pool;
 const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 // the road in front of the lot: along the x axis, endless. The home lot: x ∈ [0, lx), z ∈ [0, lz); the facade faces −z.
-// Since GENV.gw 32 (HOME_GW) the carriageway has two lanes of about 4 m (a car is 2.1 m wide), before that 2.7 m: ROAD.use(gw) sets the widths
-// of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
-// ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
-const HOME_GW = 32;
-// since GENV.gw 47 (TRK_GW) dirt tracks and footpaths are 1.5 times wider: the home street of the 'track' kind here, the roads in Roads.use
-const TRK_GW = 47;
-// since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
-// the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
-const LINK_GW = 33;
-const SNOWRD_GW = 50;   // gw 50: the roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js)
-const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
-// since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
-// 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
-const GRADE_GW = 42;
+// The carriageway has two lanes of about 4 m (a car is 2.1 m wide). c — the centre line, ln — the lane centres by driving direction (+x next
+// to the houses), ed — the edges kept by cyclists, fw — the walking line on the far sidewalk.
+// The dirt tracks and footpaths are 6 m and 2.4 m wide (the home street of the 'track' kind here, the roads in RD_CLS of 35_roads.js).
+// The road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too: the link 40 cells
+// between its edge lines, the avenue lane centres 10 cells off the middle. The link climbs evenly to a town that stands high or near: the flats
+// at its two ends are 3 steps and the grade grows to what the height asks, instead of a wall where the slope ran out.
+// The roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js). The island bridge deck spans the whole width of the
+// street, a level street lies exactly at LG.
 // worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
 // of a forest road, seen from afar)
 const CLEAR_GW = 69;
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
-// since GENV.gw 71 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
+// since GENV.gw 75 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
 // circle of QUAY_L cells (the rear axle of the bus turns no tighter than Kin.rmin ≈ 41.6) and leaves it on a bend of the same radius into the lane
 // back (Terr.rdc.L, .bx, .D). The paving reaches QUAY_SW past the circle, where the front corner of the bus swings out (its reach from the rear axle
 // and half its width: √((46 + 7)² + 48²) − 46 ≈ 25), and QUAY_W inside the bend; it stops at the edge of the street by the houses, where the bus
 // still drives straight. tools/quay.test.mjs checks the radius and that no body reaches over the quay. Before, the circle was 28 and the bend 14:
 // a bus could not follow them, drove wide, and its nose hung over the water
-const QUAY_GW = 71, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
+const QUAY_GW = 75, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
 //   a unicorn's glade (a ring of flowers) in a wood or a meadow: a cell of 0.64 km² in four
 //   three fairies over a fairy ring (one of the odds of the land, 33_odds.js; older worlds: a spot in the wood): a cell of 0.16 km² in four
 // G — the grid, p — the chance of a cell, odd — lives at a thing of this kind of the odds (Odds), n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
-// The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
-// worlds since SITE_GW: the decisions of the coarse levels (where a town, an airport, the line of a road or a footpath goes) read the land
+// The decisions of the coarse levels (where a town, an airport, the line of a road or a footpath goes) read the land
 // through Terr.natC, without what the finer levels add to it (docs/WORLDGEN.md rule 1)
-const SITE_GW = 57;
-const RARE_GW = 55, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
+const RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
 const RARE_LAIR = [
   { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
   { G: 4000, p: .25, sp: 'unicorn', kind: 'glade', n: 1, r: 9, st: 3, ok: T => T.m <= .3 && (T.b === 0 || T.b === 3 || T.b === 4 || T.b === 5) },   // meadows and woods: temperate, tropical, autumn, sakura
   { G: 2000, p: .25, sp: 'fairy', kind: 'ring', odd: 'fairy', n: 3, r: 7, st: 3, ok: T => T.m <= .3 && (T.f > .45 || T.b === 3 || T.b === 4 || T.b === 5 || T.b === 8) },
 ];
-const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
-  use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
-    this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
-    this.ln[1] = v ? (z1 + c) / 2 : -13.5; this.ln[-1] = v ? (z0 + c) / 2 : -27.5; this.ed[1] = z1 + .1; this.ed[-1] = z0 + .9; } };
+const ROAD = { z0: -48, z1: -7, side0: -54, side1: -1, c: -27.5, ln: { 1: -17.25, '-1': -37.75 }, ed: { 1: -6.9, '-1': -47.1 }, fw: -53.5 };
 const SLOT = 176;   // step of the lots along the street
 // zebra crossings: one at every border between street slots (x ≡ 0 mod SLOT), 10 cells wide
 const crossAt = x => { const m = ((x % SLOT) + SLOT) % SLOT; return m < 5 || m >= SLOT - 5; };
@@ -113,7 +100,7 @@ const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
 class Terr {
   constructor(seed, lx, lz, opt) {
-    opt = opt || {}; ROAD.use(opt.gw | 0);
+    opt = opt || {};
     this.s = seed | 0; this.lx = lx; this.lz = lz;
     // site — the water beyond the garden ('river' | 'lake' | 'sea' | ''), street / cliff / wood — the other location features
     const ss = siteSet(opt.site, seed); this.site = ss.wat; this.street = ss.town; this.cliff = ss.cliff; this.wood = ss.forest;
@@ -194,7 +181,7 @@ class Terr {
       this.rm = { x: x + 14 * e, z: this.river(x), e };
     }
     if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
-    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0]; if (typeof Roads !== 'undefined') Roads.use(this); if (this.geoInit) this.geoInit();
+    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0]; if (this.geoInit) this.geoInit();
     // result of the last at() call
     this.rd = 0; this.rdl = 0; this.rdt = 0; this.rdb = 0; this.rdr = null; this.se0 = 0; this.se1 = 0; this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
@@ -307,7 +294,7 @@ class Terr {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
     const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
     for (let i = 0; i < 5; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
-    const M = this.gw >= MACRO_GW && this.macro, j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j + (M ? this.climB(x, z) * sstep(GEO_H0, GEO_H1, Math.hypot(x - this.lx / 2, z - this.lz / 2)) : 0), w = o[1] - j, v = o[2] + j, u = o[3] - j;   // MACRO_GW: the climate belt of the region (31_terrgeo.js)
+    const M = this.macro, j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j + (M ? this.climB(x, z) * sstep(GEO_H0, GEO_H1, Math.hypot(x - this.lx / 2, z - this.lz / 2)) : 0), w = o[1] - j, v = o[2] + j, u = o[3] - j;   // the climate belt of the region (31_terrgeo.js)
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
     let bi;
     if (hd < 900) bi = this.hb;                        // around the house: the chosen nature
@@ -345,12 +332,11 @@ class Terr {
   // is (x, z) clear of every road and footpath by pad cells (always, in worlds before CLEAR_GW): where a wild thing may stand
   clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true); }
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
-  // since HOME_GW the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
-  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false;
-    // since BRG_GW over the whole width of the street, not only its middle: the island's shore is curved, and wherever flatAt leaves the
+  // the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
+  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2)); if (!this.isl || this.fer) return false;
+    // over the whole width of the street, not only its middle: the island's shore is curved, and wherever flatAt leaves the
     // street unlevel there must be deck, or a strip of bank with reeds is left between the deck and the asphalt (the deck covers only cells
     // that are not level, Land.gen)
-    if (this.gw < BRG_GW) { const d = this.idist(x, ROAD.c); return d > -8 && d < this.iw + 72; }
     const a = this.idist(x, ROAD.side0 - 1), b = this.idist(x, ROAD.c), c = this.idist(x, ROAD.side1 + 1); return Math.max(a, b, c) > -8 && Math.min(a, b, c) < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) {
@@ -415,9 +401,9 @@ class Terr {
         const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim;
       }
     }
-    if (this.gw >= GEO_GW && this.geo) { h = this.geo(x, z, h, m); m = this.gm; }   // seas and rivers far from home (31_terrgeo.js)
+    if (this.geo) { h = this.geo(x, z, h, m); m = this.gm; }   // seas and rivers far from home (31_terrgeo.js)
     { const h1 = this.form(x, z, h, m, wl); if (h1 !== h || this.fm !== m) { h = h1; if (this.fm > m) { m = this.fm; f *= 1 - sstep(.3, .7, m); } if (this.fk) this.crk = 1; if (this.lf > 1) f = 0; } }   // landforms (31_terrforms.js)
-    if (this.gw >= MACRO_GW && this.geo && (this.igf >= 0 || this.ick)) { if (this.ilf && !this.lf) this.lf = this.ilf; if (this.ick) this.crk = 1; if (this.igf >= 0) f = this.igf * (1 - sstep(.3, .7, m)); }   // an island of the open sea (31_terrgeo.js)
+    if (this.geo && (this.igf >= 0 || this.ick)) { if (this.ilf && !this.lf) this.lf = this.ilf; if (this.ick) this.crk = 1; if (this.igf >= 0) f = this.igf * (1 - sstep(.3, .7, m)); }   // an island of the open sea (31_terrgeo.js)
     const hd = this.dry ? h : -1;
     this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
@@ -466,12 +452,11 @@ class Terr {
     }
     return h;
   }
-  // The land as the decisions of the coarse levels see it (where a town, an airport, the line of a road or a footpath goes; worlds since
-  // SITE_GW, docs/WORLDGEN.md rule 1): nat without what a finer level adds. The lava flows of an awake volcano are traced from its crater
-  // (Terr.lavaPlan: a flow is hundreds of samples of the land) and only shape its own flanks, which no town or road line takes; before
-  // SITE_GW the first sample of a town site near any volcano traced all its flows, a third of the time of the first look at a new area.
+  // The land as the decisions of the coarse levels see it (where a town, an airport, the line of a road or a footpath goes;
+  // docs/WORLDGEN.md rule 1): nat without what a finer level adds. The lava flows of an awake volcano are traced from its crater
+  // (Terr.lavaPlan: a flow is hundreds of samples of the land) and only shape its own flanks, which no town or road line takes.
   // Heights (a road's profile, the columns) still read nat: the bed of a flow is there.
-  natC(x, z) { if (this.gw < SITE_GW) return this.nat(x, z); const n = this._nf; this._nf = 1; const h = this.nat(x, z); this._nf = n; return h; }
+  natC(x, z) { const n = this._nf; this._nf = 1; const h = this.nat(x, z); this._nf = n; return h; }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
   // the rest of the world depends on the seed alone
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }
@@ -520,13 +505,11 @@ class Terr {
       this.rz0 = this.rdc.z - Rr - 8;
     }
     if (rdk === 'grid') this.rz1 = this.gz + 51;
-    // Worlds with the road network (GENV.gw 5): the street is a finite piece, and each open end runs on as a road to the nearest settlement
+    // The street is a finite piece, and each open end runs on as a road to the nearest settlement
     // on its side (Roads.spurs). se0 / se1: the end at rdx0 / rdx1 is such an open end.
-    if (this.gw >= 5) {
-      const far = 1400, lo = Math.round(Math.min(hx - far, k ? k.x - 220 : 1e9)), hi = Math.round(Math.max(hx + far, k ? k.x + 220 : -1e9));
-      if (this.rdx0 < -1e8) { this.rdx0 = lo; this.rdi0 = Math.max(this.rdi0, Math.ceil(lo / SLOT)); this.se0 = 1; }
-      if (this.rdx1 > 1e8) { this.rdx1 = hi; this.rdi1 = Math.min(this.rdi1, Math.floor(hi / SLOT) - 1); this.se1 = 1; }
-    }
+    const far = 1400, lo = Math.round(Math.min(hx - far, k ? k.x - 220 : 1e9)), hi = Math.round(Math.max(hx + far, k ? k.x + 220 : -1e9));
+    if (this.rdx0 < -1e8) { this.rdx0 = lo; this.rdi0 = Math.max(this.rdi0, Math.ceil(lo / SLOT)); this.se0 = 1; }
+    if (this.rdx1 > 1e8) { this.rdx1 = hi; this.rdi1 = Math.min(this.rdi1, Math.floor(hi / SLOT) - 1); this.se1 = 1; }
   }
   // is the street a dirt track at x (the 'track' kind, around home only: far away it is the usual asphalt)
   trk(x) { return this.rdk === 'track' && Math.abs(x - this.lx / 2) < 1500; }
@@ -536,7 +519,7 @@ class Terr {
   // or a road of the world (35_roads.js) crossing the sidewalk at (x, z)
   joins(x, z) {
     if (this.link === undefined) this.mkLink(); const k = this.link; if (k && Math.abs(x - k.x) <= k.w + 4) return true;
-    return this.gw >= 5 && typeof Roads !== 'undefined' && !!Roads.on && Roads.on(this, x + .5, z + .5, 4);
+    return typeof Roads !== 'undefined' && !!Roads.on && Roads.on(this, x + .5, z + .5, 4);
   }
   // the street surface at a cell: 0 — none (the usual ground), 1 asphalt, 2 sidewalk, 3 curb, 4 marking, 5 bare earth of the track
   road(x, z) {
@@ -544,7 +527,7 @@ class Terr {
     let s = 0;
     const F = this.fer;
     if (z >= ROAD.side0 && z <= ROAD.side1 && (x >= this.rdx0 && x <= this.rdx1 || F && (x - F.i0) * F.e >= 0 && (x - F.xi) * F.e <= 0)) {
-      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5, k = this.gw >= TRK_GW; s = (k ? d >= -10 && d <= 11 && (d >= 4 && d <= 6 || d >= -5 && d <= -3) : d >= -6 && d <= 7 && (d >= 3 && d <= 5 || d >= -4 && d <= -2)) || (k ? d >= -10 && d <= 11 : d >= -6 && d <= 7) && hash2(x, z, 5) < .3 ? 5 : 0; }   // two ruts with grass between
+      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5; s = d >= -10 && d <= 11 && (d >= 4 && d <= 6 || d >= -5 && d <= -3) || d >= -10 && d <= 11 && hash2(x, z, 5) < .3 ? 5 : 0; }   // two ruts with grass between
       else if (this.hw) s = z === ROAD.z0 || z === ROAD.z1 || Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // a highway: shoulders instead of sidewalks, solid edge lines, no crossings
       else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
       else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
@@ -592,7 +575,7 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, ROAD.side0 - 4, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
-    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - (this.gw >= TRK_GW ? 14 : 9.5), this.rdx1, ROAD.c + (this.gw >= TRK_GW ? 14 : 9.5))));   // a track is narrow: the trees stand right at it
+    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - 14, this.rdx1, ROAD.c + 14)));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
     const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
     const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, (c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z)) - c.R - 8));
@@ -664,7 +647,7 @@ class Terr {
     for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
       const s = Settle.cell(this, gx, gz).s; if (!s) continue;
       const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d >= 3600) continue;   // a town or a city rather than a village
-      let e = d; if (this.gw >= GRADE_GW) { const g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - 4); if (g > 1) e *= g * g; }   // and one the road climbs to gently
+      const g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - 4), e = g > 1 ? d * g * g : d;   // and one the road climbs to gently
       if (e < bd) { bd = e; best = s; }
     }
     if (best) {
@@ -672,7 +655,7 @@ class Terr {
       // fa, fb — the flat steps at the street and at the town end, u — the steepest grade (cells up per 8 cells). With 6 + 14 flat steps and
       // 1 per 8 a high or near town did not fit: the two ends pulled apart and the land between them kept a wall (half the worlds)
       let fa = 6, fb = 14, u = 1; const dy = Math.abs(s.y - LG);
-      if (this.gw >= GRADE_GW && n - fa - fb + 2 < dy + 2) { fa = fb = 3; u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
+      if (n - fa - fb + 2 < dy + 2) { fa = fb = 3; u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
       const pin = i => i < fa ? LG : i > n - fb ? s.y : null;
       for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
       // at most u cells up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
@@ -683,20 +666,20 @@ class Terr {
       const ka = fa > 3 ? 3 : 1, kb = fb > 10 ? 10 : 1;   // the ends kept level after the smoothing (only the very ends when the flats are short: no kink)
       for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < ka || i > n - kb)) pr[i] = p; }
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
-      this.link = { s, x, z0, z1, n, pr, w: this.gw >= LINK_GW ? 20 : 12, sg, hs };
+      this.link = { s, x, z0, z1, n, pr, w: 20, sg, hs };
     }
     this.q = q;
   }
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
-    const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;   // the road network (35_roads.js); looked up first as well
-    const ap = this.gw >= 8 && this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
-    const pt = this.gw >= PORT_GW && this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
+    const rn = Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;   // the road network (35_roads.js); looked up first as well
+    const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
+    const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
-    if (fl > 0) { h = fl > .999 && this.gw >= BRG_GW ? LG : h + (LG - h) * fl;   // since BRG_GW level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
+    if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
       if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
     else if (this.q <= 400 && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
@@ -732,13 +715,13 @@ class Terr {
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
-    const G = 56, R = 110, memo = this.gw >= 3;
+    const G = 56, R = 110;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       let g;
-      if (memo) {   // worlds since GENV.gw 3 remember the giant of a cell (the trees under its crown ask for it again and again)
+      {   // the giant of a cell is remembered (the trees under its crown ask for it again and again)
         const key = (gx + 32768) * 65536 + (gz + 32768); g = this.gc.get(key);
         if (g === undefined) { const q0 = this.q, w0 = WL; this.q = 0; g = this.giant1(gx, gz); this.q = q0; WL = w0; if (this.gc.size > 20000) this.gc.clear(); this.gc.set(key, g); }
-      } else g = this.giant1(gx, gz);
+      }
       if (g && !(g.x + g.H * .5 < x0 || g.x - g.H * .5 > x1 || g.z + g.H * .5 < z0 || g.z - g.H * .5 > z1)) out.push(g);
     }
     return out;
@@ -827,7 +810,7 @@ class Terr {
   rare(j, gx, gz, key) {
     const q = RARE_LAIR[j], G = q.G, s = this.s, H = k => hash2(gx, gz, s + 900 + j * 37 + k);
     if (H(0) > q.p) return null;
-    const odds = typeof Odds !== 'undefined' && this.gw >= ODDS_GW;   // worlds with the odds and ends of the land (33_odds.js)
+    const odds = typeof Odds !== 'undefined';   // worlds with the odds and ends of the land (33_odds.js)
     for (let t = 0; t < 6; t++) {
       let x = Math.floor((gx + .1 + H(1 + t * 2) * .8) * G), z = Math.floor((gz + .1 + H(2 + t * 2) * .8) * G), ring = null;
       if (q.odd && odds) {   // fairies live over a fairy ring of the odds near the spot (the ring is drawn there)
@@ -873,8 +856,8 @@ class Terr {
     let e;
     if (shore) e = b === 1 ? null : sea ? pick([['rocknest', 'seagull', 2, 3], ['crabs', 'crab', 3, 3], ['sandnest', 'turtle', 1, 2]]) : pick([['reednest', 'duck', 3, 4], ['reednest', 'swan', 2, 2], ['reeds', 'frog', 2, 3], ['sandnest', 'turtle', 1, 1]]);
     else if (m > .3) e = pick([['eyrie', 'eagle', 1, 3], ['cave', 'wolf', 2, 2], ['cave', 'bear', 1, 2], ['bed', 'goat', 2, 2], ['bed', 'sheep', 3, 1]]);
-    else if (b === 2 || b === 6) {   // the dry lands: no homes before GENV.gw 30; since then camels live there, by an oasis in the desert and on a bed of dry grass in the savanna
-      if (this.gw < 30 || r > (b === 2 ? .55 : .3)) return null;
+    else if (b === 2 || b === 6) {   // the dry lands: camels live there, by an oasis in the desert and on a bed of dry grass in the savanna
+      if (r > (b === 2 ? .55 : .3)) return null;
       if (b === 2) { let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const q = this.at(x + Math.cos(i * .785) * 8, z + Math.sin(i * .785) * 8); lo = Math.min(lo, q); hi = Math.max(hi, q); } this.at(x, z); if (hi - lo > 5) return null; }   // an oasis wants a hollow, not the crest of a dune
       e = b === 2 ? ['oasis', 'camel', 3, 1] : ['bed', 'camel', 2, 1];
     }
@@ -930,7 +913,7 @@ class Terr {
     else kind = pick(['bush', 'patch', 'patch', 'boulder']);
     return { x, z, y, kind, b, d: Math.floor(H(4) * 4), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, r: H(5) };
   }
-  // The tree of a cell of the 30×30 grid in worlds made since GENV.gw 3 (memoised), or null. The rules, in order:
+  // The tree of a cell of the 30×30 grid (memoised), or null. The rules, in order:
   //   where — as before: dry level ground off the roads; how dense — the biome, thinned and thickened by a noise (glades and
   //     dense woods), and every cell is taken in a thicket (th: a slow noise over wooded land);
   //   who — the species that rules the stand (a slow noise walks through the list of the biome), others mix in; willows at the
@@ -967,7 +950,7 @@ class Terr {
     }
     this.q = q0; WL = w0; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
   }
-  // The undergrowth of worlds made since GENV.gw 3: a 10×10 grid, at most one thing per cell (memoised). In a wood: ferns, bushes,
+  // The undergrowth: a 10×10 grid, at most one thing per cell (memoised). In a wood: ferns, bushes,
   // young trees of the stand, stumps and fallen trunks, all of it denser in a thicket; in open land a few bushes and tussocks.
   unders(x0, z0, x1, z1, out) {
     for (let gz = Math.floor((z0 - 24) / 10); gz <= Math.floor((z1 + 24) / 10); gz++) for (let gx = Math.floor((x0 - 24) / 10); gx <= Math.floor((x1 + 24) / 10); gx++) {
@@ -1004,7 +987,7 @@ class Terr {
     }
     if (this.uc.size > 60000) this.uc.clear(); this.uc.set(key, p); return p;
   }
-  // Crops (worlds since GENV.gw 3): farmland comes in districts on open level land of the mild biomes, cut into plots laid like
+  // Crops: farmland comes in districts on open level land of the mild biomes, cut into plots laid like
   // bricks with a balk between them. 0 — no field, 1 wheat, 2 green rye, 3 sunflowers, 4 lavender, 5 a ploughed field, 6 a hay meadow
   crop(x, z, b, m, f) {
     if ((b !== 0 && b !== 4 && b !== 5) || f > .2 || m > .08) return 0;
@@ -1027,19 +1010,9 @@ class Terr {
   }
   // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach
   smalls(x0, z0, x1, z1, out) {
-    if (this.gw >= 3) {   // species with sizes of their own: a tree knows how far it reaches (t.R)
-      for (let gz = Math.floor((z0 - 64) / 30); gz <= Math.floor((z1 + 64) / 30); gz++) for (let gx = Math.floor((x0 - 64) / 30); gx <= Math.floor((x1 + 64) / 30); gx++) {
-        const t = this.small(gx, gz); if (t && t.x + t.R >= x0 && t.x - t.R <= x1 && t.z + t.R >= z0 && t.z - t.R <= z1) out.push(t);
-      }
-      return out;
-    }
-    const G = 30, R = 17, s = this.s;
-    for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
-      const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
-      const h = this.at(x, z), b = this.b, beach = this.sand && (b === 0 || b === 2 || b === 3 || b === 6);
-      if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3)) continue;
-      if (this.sand ? !beach || r > .16 : r > Math.max(b ? TREE_DENS[b] : .1 + this.f * .35, this.ed * .6)) continue;
-      out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, b, palm: beach || (b === 2 && h < WL + 5) ? 1 : 0 });
+    // species with sizes of their own: a tree knows how far it reaches (t.R)
+    for (let gz = Math.floor((z0 - 64) / 30); gz <= Math.floor((z1 + 64) / 30); gz++) for (let gx = Math.floor((x0 - 64) / 30); gx <= Math.floor((x1 + 64) / 30); gx++) {
+      const t = this.small(gx, gz); if (t && t.x + t.R >= x0 && t.x - t.R <= x1 && t.z + t.R >= z0 && t.z - t.R <= z1) out.push(t);
     }
     return out;
   }

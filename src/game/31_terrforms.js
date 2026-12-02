@@ -74,7 +74,7 @@ Object.assign(Terr.prototype, {
     const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180 || this.q >= 1024) return h;   // q >= 1024: the map of continents (73_minimap_big.js), where a landform is less than a texel
     // the endless street and the road to town keep their own level: the landforms stop short of them
     let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
-    if (this.gw >= MACRO_GW) { if (this.igf >= 0) return h; mk *= sstep(-.012, .002, this.gco); }   // MACRO_GW: nothing out in the open sea, and the islands have their own shapes (31_terrgeo.js)
+    if (this.igf >= 0) return h; mk *= sstep(-.012, .002, this.gco);   // nothing out in the open sea, and the islands have their own shapes (31_terrgeo.js)
     if (k && z < k.z0 + 260 && z > k.z1 - 260) mk *= sstep(90, 300, Math.abs(x - k.x));
     if (mk <= 0) return h;
     const far = sstep(1000, 1600, dh), H = this.hp;

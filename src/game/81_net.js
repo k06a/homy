@@ -1174,7 +1174,11 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 320)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; const a = [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; if (c.dnS) a.push(Dent.row(c)); return a; },   // (13th: its dents, once it has had any: 78_dent.js)
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.mode === 'fix' || c.fix || c.seed == null; },   // (a works truck is the body of a Lock agent: every device draws its own, 79_fix.js)
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' && !this.rdHot(c) || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.mode === 'fix' || c.fix || c.seed == null; },   // (a works truck is the body of a Lock agent: every device draws its own, 79_fix.js)
+  // a car of the stream of a road (Town.rdTraffic) is the same on every device and travels only while a player rides it or has just done
+  // something to it (Anton's rule, 2026-12-02: while a player acts on an inhabitant, it follows that player's input, which goes over the net;
+  // after they part it carries on deterministically with nothing to sync); then every device drives its own copy on (rows with rt −1, −2 − k: Town.rtOf)
+  rdHot(c) { return c.rj != null && (!!(Walk.ride && Walk.ride.car === c) || !!c.mineH || c.mineT > now()); },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;
@@ -1203,10 +1207,11 @@ const Net = {
       ok.push(a);
       const seed = a[0] >>> 0, fl = a[11] | 0, mode = TOWN_MODES[a[7]] || 'lane'; let c = null; for (const k of Town.cars) if (k.seed === seed && !k.own) { c = k; break; }
       if (c && Walk.ride && Walk.ride.car === c) continue;   // I ride in it myself
-      if (fl & 1) { if (c) { const i = Town.cars.indexOf(c); Town.cars.splice(i, 1); for (const sp of Town._net ? Town._net.a.spots : []) if (sp.car === c) sp.car = null; } continue; }
+      if (fl & 1) { if (c) { const i = Town.cars.indexOf(c); Town.cars.splice(i, 1); for (const sp of Town._net ? Town._net.a.spots : []) if (sp.car === c) sp.car = null; } else if (a[9] < 0) Town.rdHold(seed, a[2], a[4], a[9]); continue; }   // (a car of the stream: not made here while that player rides it)
+      if (c && a[9] < 0 && !Town.rdSame(c, a[9])) continue;   // here it has not come into the town yet, or there not yet: each drives on its own until they agree
       if (!c) {
         if (Math.hypot(a[2] - p.x, a[4] - p.z) > (a[8] ? 440 : 330)) continue;   // too far to keep here
-        try { Town.revive({ seed, kind: a[1], x: a[2], y: a[3], z: a[4], yaw: a[5], v: a[6], mode: a[7], rs: a[8] ? Math.round(a[8]) : 0, rt: a[9], you: 0, own: 0 }, p); } catch (e) { console.error(e); }
+        try { if (a[9] < 0) Town.rdRevive(seed, a); else Town.revive({ seed, kind: a[1], x: a[2], y: a[3], z: a[4], yaw: a[5], v: a[6], mode: a[7], rs: a[8] ? Math.round(a[8]) : 0, rt: a[9], you: 0, own: 0 }, p); } catch (e) { console.error(e); }
         for (const k of Town.cars) if (k.seed === seed && !k.own) { c = k; break; }
         if (!c) continue; this.trFix(c, a, mode, true, fl);
       } else if (c.mineH || c.mineT > t) continue;   // I am doing something to it myself

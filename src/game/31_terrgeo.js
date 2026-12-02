@@ -1,6 +1,5 @@
-// ---------- the geography of the world far from home: seas with their coasts, rivers in their valleys (worlds since GENV.gw GEO_GW) ----------
-// Before this the world beyond the home's own scene had hills, lakes in the hollows and mountains, but no sea and no river. Two noise fields
-// add them, so every scale of the world (the exact voxels, the far cubes, the maps) gets them for free, like the landforms of 31_terrforms.js:
+// ---------- the geography of the world far from home: seas with their coasts, rivers in their valleys ----------
+// Two noise fields add the seas and the rivers to the hills, lakes and mountains of the world beyond the home's own scene, so every scale of the world (the exact voxels, the far cubes, the maps) gets them for free, like the landforms of 31_terrforms.js:
 //  · the sea: a slow "continent" field c; where it falls under the threshold of the world (gthr, 7 to 18 % of the land) the land goes down
 //    to a beach and on under the water; mountains stand in it as rocky headlands and islands;
 //  · the rivers: the line where a second field crosses its middle value. Such lines wind for kilometres, join the lakes and end at the sea; the
@@ -11,7 +10,7 @@
 // threshold (< 0 is the sea), grd — the distance to the nearest river axis in cells (1e9: no river near), grw — that river's half width.
 const RIV_V = 4.2;   // the current in the middle of a river, cells a second (about 0.8 m/s)
 const GEO_C = 15000, GEO_R = 3800, GEO_GR = .493 / GEO_R, GEO_MID = .49, GEO_H0 = 1900, GEO_H1 = 2700;
-// ---- the level above (worlds since GENV.gw MACRO_GW): continents and oceans, climate belts, islands of many kinds ----
+// ---- the level above: continents and oceans, climate belts, islands of many kinds ----
 // The world gets one more level on top of its hierarchy, so the coarse scales (the big map out to 200 km) show real shapes instead of noise:
 //  · continents: a slow field (GEO_M, warped by another, GEO_MW) under the world's threshold is the ocean, 5 to 40 km across; the old field
 //    of GEO_C breaks the coasts into bays, headlands and coastal islands (GEO_DK) and leaves a few inland seas (GEO_IN). The world's origin
@@ -24,19 +23,18 @@ const GEO_C = 15000, GEO_R = 3800, GEO_GR = .493 / GEO_R, GEO_MID = .49, GEO_H0 
 const GEO_M = 110000, GEO_MW = 230000, GEO_K = 330000, GEO_MG = 640, GEO_DK = .9, GEO_IN = .012, GEO_R2 = 2300, GEO_GR2 = .45 / GEO_R2, GEO_TB = .16;
 const ISL_G = 8000;
 Object.assign(Terr.prototype, {
-  geoInit() { this.gthr = .27 + hash2(this.s, 1, 1999) * .08; this.gco = 1; this.grd = 1e9; this.grw = 0; this.gtd = 1e9; this.ib = -1; this.isl0 = null; if (this.gw >= MACRO_GW) this.macroInit(); },
-  // the sea field: < 0 under the sea (more negative: further out, deeper), > 0 on land. Worlds since MACRO_GW: the continents and the oceans,
-  // their coasts broken into bays and headlands by the old field, a few inland seas; old worlds: the old field alone
+  geoInit() { this.gthr = .27 + hash2(this.s, 1, 1999) * .08; this.gco = 1; this.grd = 1e9; this.grw = 0; this.gtd = 1e9; this.ib = -1; this.isl0 = null; this.macroInit(); },
+  // the sea field: < 0 under the sea (more negative: further out, deeper), > 0 on land: the continents and the oceans,
+  // their coasts broken into bays and headlands by the field of GEO_C, a few inland seas
   geoE(x, z) {
     const fc = fbm(x / GEO_C, z / GEO_C, this.s + 150, 3, this.oc(GEO_C, 3, 2.03));
-    if (this.gw < MACRO_GW) return fc - this.gthr;
     let e = this.macro(x, z) + (fc - .5) * GEO_DK;
     if (e > -.05 && e < .05) e += (fbm(x / 1100, z / 1100, this.s + 155, 3, this.oc(1100, 3, 2.03)) - .5) * .07 * sstep(.05, .02, Math.abs(e));   // coves, points and skerries along the coast
     return Math.min(e, fc - this.gthr + GEO_IN);
   },
   // the same with the islands (31_terrgeo.js below): what ships, ports and seaplanes ask (seaE < 0: open water)
   seaE(x, z) {
-    let e = this.geoE(x, z); if (this.gw < MACRO_GW) return e;
+    let e = this.geoE(x, z);
     const I = this.isleAt(x, z); if (I) { const d = this.isleD(I, x, z); if (d < 1) e = Math.max(e, (1 - d) * .05 + .001); }
     return e;
   },
@@ -47,11 +45,11 @@ Object.assign(Terr.prototype, {
     const dh = Math.hypot(x - this.lx / 2, z - this.lz / 2); if (dh < GEO_H0) return h;
     const mk = sstep(GEO_H0, GEO_H1, dh), s = this.s, hill = sstep(.25, .7, m);
     // ---- the sea ----
-    const NEW = this.gw >= MACRO_GW, e = this.geoE(x, z); this.gco = e;
+    const e = this.geoE(x, z); this.gco = e;
     let g = h;
-    if (e < .03) {   // the coast: the land comes down to a beach (≈ 1000 cells of shore), then the bed goes down to about 9 m (the open ocean of MACRO_GW to 11 m;
+    if (e < .03) {   // the coast: the land comes down to a beach (≈ 1000 cells of shore), then the bed goes down to about 11 m;
       // its mountains go under too, only those near a coast stay as headlands and rocks: the islands of the open sea are the islands below)
-      const t = e > 0 ? WL0 + 1.6 + e * 200 : WL0 + .6 - Math.min(NEW ? 54 : 44, -e * 2200), w = (e > 0 ? sstep(.03, .004, e) : 1) * (1 - hill * .85 * (NEW ? sstep(-.03, -.006, e) : 1));
+      const t = e > 0 ? WL0 + 1.6 + e * 200 : WL0 + .6 - Math.min(54, -e * 2200), w = (e > 0 ? sstep(.03, .004, e) : 1) * (1 - hill * .85 * sstep(-.03, -.006, e));
       if (t < g) g += (t - g) * w;
       if (e < 0 && g < WL0) this.gs = 1;
       if (e > -.002 && e < .005 && g > WL0 - 4 && g < WL0 + 5 && hill < .5) this.gsd = 1;
@@ -65,7 +63,7 @@ Object.assign(Terr.prototype, {
           const nx = fbm((x + 12) / GEO_R, z / GEO_R, s + 160, 4, this.oc(GEO_R, 4, 2.03)) - GEO_MID, nz = fbm(x / GEO_R, (z + 12) / GEO_R, s + 160, 4, this.oc(GEO_R, 4, 2.03)) - GEO_MID;
           gr = lerp(Math.max(Math.hypot(nx - n0, nz - n0) / 12, GEO_GR * .3), GEO_GR, sstep(.012, .022, a));
         }
-        const d = a / gr, wr = (15 + 20 * vnoise(x / 3000, z / 3000, s + 163)) * (NEW ? 1 + 1.6 * sstep(.022, -.002, e) : 1); this.grd = d; this.grw = wr;   // MACRO_GW: the mouth opens into an estuary
+        const d = a / gr, wr = (15 + 20 * vnoise(x / 3000, z / 3000, s + 163)) * (1 + 1.6 * sstep(.022, -.002, e)); this.grd = d; this.grw = wr;   // the mouth opens into an estuary
         // the valley: its floor a little over the water, its sides rise gently on the plains and steeply in the mountains
         let v = WL0 + 3.5 + Math.max(0, d - wr - 10) * (.09 + .55 * m);
         if (d < wr) { const k = d / wr; v = Math.min(v, WL0 - .5 - 7 * (1 - k * k)); }
@@ -73,9 +71,9 @@ Object.assign(Terr.prototype, {
         if (v < g) { g = v; this.gm = m * sstep(wr + 30, wr + 300, d); }
         if (d < wr + 5 && g > WL0 - 9 && g < WL0 + 3) this.gsd = 1;
       }
-      // MACRO_GW: a tributary. The line of a third field, kept only on one side of the river (gts) and only within GEO_TB of it: it rises
+      // a tributary. The line of a third field, kept only on one side of the river (gts) and only within GEO_TB of it: it rises
       // at a spring, grows as it goes and runs into the river, so the land gets confluences (and a town likes to stand at one)
-      const sd = NEW ? n0 * this.gts : -1;
+      const sd = n0 * this.gts;
       if (sd > 0 && sd < GEO_TB) {
         const S2 = GEO_R2, sd2 = s + 166, o2 = this.oc(S2, 3, 2.03), f2 = (u, v) => fbm(u / S2, v / S2, sd2, 3, o2) - .5, n1 = f2(x, z), a1 = Math.abs(n1);
         if (a1 < .05) {
@@ -92,7 +90,7 @@ Object.assign(Terr.prototype, {
         }
       }
     }
-    if (NEW) { const I = this.isleAt(x, z); if (I) g = this.isleH(I, x, z, g, e); }   // the islands of the open sea
+    const I = this.isleAt(x, z); if (I) g = this.isleH(I, x, z, g, e);   // the islands of the open sea
     if (mk < 1) { g = h + (g - h) * mk; this.gm = m + (this.gm - m) * mk; if (mk < .5) { this.gs = 0; this.gsd = 0; } }
     return g;
   },
@@ -104,7 +102,7 @@ Object.assign(Terr.prototype, {
   // the spot that stands D cells from the nearest river axis (k 0) or the coast (k 1), on the side of (x, z): [x, z], or null when that
   // water is further than reach (for the settlements: a town by the river, a port on the sea)
   geoPull(x, z, k, D, reach) {
-    const S = k ? GEO_C : GEO_R, sd = this.s + (k ? 150 : 160), o = k ? 3 : 4, f = k && this.gw >= MACRO_GW ? (u, v) => this.geoE(u, v) : (u, v) => fbm(u / S, v / S, sd, o) - (k ? this.gthr : GEO_MID);
+    const f = k ? (u, v) => this.geoE(u, v) : (u, v) => fbm(u / GEO_R, v / GEO_R, this.s + 160, 4) - GEO_MID;
     const x0 = x, z0 = z; let sg = 0;
     for (let it = 0; it < 4; it++) {   // a few Newton steps along the slope of the field
       const n0 = f(x, z), gx = (f(x + 16, z) - n0) / 16, gz = (f(x, z + 16) - n0) / 16, g = Math.hypot(gx, gz); if (g < 1e-9) return null;
@@ -125,7 +123,7 @@ Object.assign(Terr.prototype, {
       else { d = z - T.river(x); tx = 1; tz = (T.river(x + 4) - T.river(x - 4)) / 8; sg = T.rm ? T.rm.e || 1 : hash2(T.s, 62, 977) < .5 ? 1 : -1; }
       const k = 1 - (d / 21) * (d / 21); if (k > 0) { const v = RIV_V * Math.sqrt(k) * sg / Math.hypot(tx, tz); o[0] = tx * v; o[1] = tz * v; return o; }
     }
-    if (T.gw >= GEO_GW && T.geo) {
+    if (T.geo) {
       T.at(x, z); if (!(T.grd < T.grw + 2)) return o;
       const S = GEO_R, sd = T.s + 160, f = (u, v) => fbm(u / S, v / S, sd, 4) - GEO_MID, n0 = f(x, z), gx = f(x + 8, z) - n0, gz = f(x, z + 8) - n0, g = Math.hypot(gx, gz);
       if (g < 1e-12) return o;
@@ -216,13 +214,13 @@ Object.assign(Terr.prototype, {
   },
   // the islands whose reach meets a rectangle (for the settlements, ports, ferries and seaplanes)
   isles(x0, z0, x1, z1) {
-    const out = []; if (this.gw < MACRO_GW) return out;
+    const out = [];
     for (let iz = Math.floor((z0 - 4000) / ISL_G); iz <= Math.floor((z1 + 4000) / ISL_G); iz++) for (let ix = Math.floor((x0 - 4000) / ISL_G); ix <= Math.floor((x1 + 4000) / ISL_G); ix++) {
       const I = this.isleCell(ix, iz); if (I && I.x + I.R >= x0 && I.x - I.R <= x1 && I.z + I.R >= z0 && I.z - I.R <= z1) out.push(I);
     }
     return out;
   },
-  isle(x, z) { if (this.gw < MACRO_GW) return null; const I = this.isleAt(x, z); return I && this.isleD(I, x, z) < 1 ? I : null; },
+  isle(x, z) { const I = this.isleAt(x, z); return I && this.isleD(I, x, z) < 1 ? I : null; },
   // how far into the island (x, z) is: < 1 on it, 1 at the shore (the shore is ragged), > 1 out in the water
   isleD(I, x, z) {
     if (I.sub) { let b = 9; for (const q of I.sub) { const d = Math.hypot(x - q[0], z - q[1]) / q[2]; if (d < b) b = d; } return b + (vnoise(x / 60, z / 60, I.sd + 1) - .5) * .3; }

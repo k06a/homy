@@ -55,7 +55,7 @@ const Glare = {
   },
   // rt.col (the picture before the post pass, linear filtering for this draw only) → what is over white at half size → its mip levels
   run(rt, k) {
-    this.k = k; if (!Glow.ok || k <= 0) return;
+    this.k = Glow.k > 0 ? k : 0; if (!Glow.ok || this.k <= 0) return;   // ✨ Glow off: nothing is over white, nothing to bloom
     this.size(rt.w, rt.h);
     const P = this.P || (this.P = compile(VS_FS, FS_BDOWN));
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
@@ -84,14 +84,25 @@ struct U { k: vec4f };   // x: E, y: levels
 }`;
 const Hdr = {
   state: 'off', want: 0, dry: false, sink: null, mq: null, dev: null, ctx: null, cv: null, tex: null, tw: 0, th: 0, pipe: null, bind: null, ubuf: null, shown: false, frames: 0, ms: 0, ema: 0, last: 0, grab: 0, got: null, err: '',
-  // ?hdr=1 always, ?hdr=0 never, else the screen says whether it shows more than white
+  user: 1,   // the player's HDR switch (store 'hdr', 🌈 in ☰ → Screen and sound): on by default, it only ever matters on an HDR screen
+  // ?hdr=1 always, ?hdr=0 never, else the player's switch and the screen, which says whether it shows more than white
   init() {
     if (IN_WORKER || this.mq) return;
-    const m = /[?&]hdr=(\d)/.exec(location.search); this.want = m ? (+m[1] ? 2 : -1) : 0;
+    const m = /[?&]hdr=(\d)/.exec(location.search); this.want = m ? (+m[1] ? 2 : -1) : 0; this.user = store.get('hdr', 1) ? 1 : 0;
     canvas.addEventListener('webglcontextlost', () => { if (this.state === 'on' || this.state === 'init') store.set('hdrLost', BUILD.n); });
     this.mq = matchMedia('(dynamic-range: high)'); const ch = () => this.check(); if (this.mq.addEventListener) this.mq.addEventListener('change', ch); this.check();
   },
-  wanted() { Glow.init(); return Glow.ok && (this.want > 0 || this.want === 0 && this.mq && this.mq.matches && store.get('hdrLost', 0) !== BUILD.n); },
+  wanted() { Glow.init(); return Glow.ok && Glow.k > 0 && (this.want > 0 || this.want === 0 && this.user && this.can() && store.get('hdrLost', 0) !== BUILD.n); },
+  // the screen can show light over white (and the browser has WebGPU to send it there)
+  can() { return this.want > 0 || !!(this.mq && this.mq.matches && typeof navigator !== 'undefined' && navigator.gpu); },
+  // the 🌈 switch: the player's choice outweighs the guards of earlier tries (a lost context, a slow copy, a failure), so they try again
+  set(on) {
+    this.init(); this.user = on ? 1 : 0; store.set('hdr', this.user);
+    if (on) { store.set('hdrLost', 0); if (this.state === 'slow' || this.state === 'fail') { this.state = this.dev ? 'on' : 'off'; this.frames = 0; this.ema = 0; this.err = ''; } this.check(); }
+    else this.hide();
+  },
+  // why the switch is on but nothing is shown in HDR (for the toast), '' when it is shown or off
+  why() { return !this.user || this.state === 'on' ? '' : !this.can() ? 'screen' : this.state === 'slow' || this.state === 'fail' ? 'fail' : ''; },
   check() { if (this.wanted() && this.state === 'off' && navigator.gpu) this.start().catch(e => { this.err = String(e && e.message || e); this.state = 'fail'; console.warn('HDR off:', this.err); }); },
   async start() {
     this.state = 'init';

@@ -78,7 +78,7 @@ const Minimap = {
       else if (sv) id = sv;
       else if (T.lk) id = B.asph;   // the road to town
       else if (T.rd && 2 * RD_CLS[T.rd].w >= sc * .75) { id = T.rd === 1 || T.rd === 5 ? B.dirt : B.asph; if (T.rdb > y) y = Math.floor(T.rdb); }   // the road network
-      else if (h < wl && !(sc >= 1024 && !T.sea && !T.pool && T.gw >= MACRO_GW)) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; if (T.sea && sc >= 64 && id === B.water) sd = Math.min(3, Math.floor((wl - h) / 12)) + 1; }   // far out the sea shows its depth: the shelf light, the open ocean dark
+      else if (h < wl && !(sc >= 1024 && !T.sea && !T.pool)) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; if (T.sea && sc >= 64 && id === B.water) sd = Math.min(3, Math.floor((wl - h) / 12)) + 1; }   // far out the sea shows its depth: the shelf light, the open ocean dark
       else if (h < wl) id = w.surf(x, z, wl + 1, 0, T.b, T.m, T.f, T.rk, 0, 1, 0, false);   // the map of continents: a lake is less than a texel there, the land around it is what shows
       else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
       c = sd ? MM_SEA[sd - 1] : w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
