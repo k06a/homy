@@ -276,7 +276,7 @@ const Span = {
     // and their ramps; laying only the nearest two left the third one's embankment or cutting out)
     const P = _apN; let m = 0, dk = null;
     for (let q = 0; q < bk.length; q += 2) {
-      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
+      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - (r.ws && r.ws[i] ? Rail.wAt(r, i, x, z) : r.w);   // (a station hall: the widened bed is laid over the skirts of the roads beside it)
       let o = null; for (let k = 0; k < m; k++) if (P[k].r === r) { o = P[k]; break; }
       if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = 1e9; } if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; }
       // (more than half a step beyond an end of its segment a point is on the deck only where the deck goes on past that end: no ring of rails
@@ -301,7 +301,7 @@ const Span = {
     return h;
   },
   lay(T, x, z, r, i, t, d, h) {
-    const C = RD_CLS[r.cls], W = r.wd ? r.wd[i] : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
+    const C = RD_CLS[r.cls], W = r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
     const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
     if (r.tn && r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5) {   // a tunnel: the mountain stays as it is, the bore is carved by Land.gen (35_tunnel.js)
       if (d <= C.w + TN_M) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }

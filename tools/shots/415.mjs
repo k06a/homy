@@ -1,43 +1,38 @@
-// v415: what calls the police now (Anton): a house wall broken by the player's car or a blast, a tree set on fire, a car destroyed in front of
-// a witness. A lamp post, a tree or a bus stop knocked down is public property: the builders repair it, nobody is punished. And patrol cars are
-// driven by the one physics of every vehicle (Pilot, Drive.phys): solid, pedals and wheel, pushing what they touch
-import { game, TOWN, LOAD } from './lib.mjs';
-import C from './139.mjs';
-const CAR = C.start.find(s => s.startsWith('window.car'));   // car(), go(), ram(), cam(), look() of the crash pictures
-const LIB = `window.TK = (s, cond) => { const W = G.Walk; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return G.Law.st; };
-window.shoot = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p, L = G.Law; L.hold = 1; W.joy = [0, 0]; W.keys = {};
-  if (!window.P0) window.P0 = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
-  const x = tx + Math.sin(ang) * d, z = tz + Math.cos(ang) * d, y = ty + up; p.fly = true; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - y, d) }); return 1; };
-window.back = () => { const W = G.Walk, p = W.p; if (window.P0) { p.fly = false; Object.assign(p, P0, { vy: 0 }); window.P0 = null; } G.Law.hold = 0; return 1; };
-window.off = () => { const W = G.Walk, L = G.Law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } return 1; }; 1`.replace(/\n/g, ' ');
-const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
+// v415: fairs and holidays on the world calendar (79_fair.js): four holidays a year for everybody and a town day of its own; on a fair
+// day market stalls stand round the square with goods of the season, garlands (bunting, lanterns of the region) hang between them and
+// the residents come by their own plans (FOLK_DO rows 'fair', 'fw'); on the town day and the summer and winter feasts fireworks at night.
+import { LOAD } from './lib.mjs';
+import base from './365.mjs';
+// of the towns around, the nearest with room for a fair; then the next holiday of it (with fireworks if fw)
+const NEAR = `window.NEARS=()=>{ const w=G.Walk.w,L=[]; for(let gz=-5;gz<=5;gz++)for(let gx=-5;gx<=5;gx++){const s=G.Settle.cell(w.T,gx,gz).s; if(s&&s.kind>=1) L.push(s);} return L.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); };
+ window.TAKE=b=>{ const w=G.Walk.w; window.S0=b; window.PL=()=>{ const P=G.Settle.plan(w,b); if(!P.folk) G.Folk.pop(P,b); return P; }; window.FS=G.Fest.site(PL()); const p=G.Walk.p; p.x=b.x; p.z=b.z; p.y=b.y+60; };`.replace(/\n/g, ' ');
+// of the towns around, the nearest with room for a fair (each town is populated only when it is its turn: a plan with its residents is heavy)
+const PICK = `(()=>{ ${NEAR} for(const s of NEARS()){ const P=G.Settle.plan(G.Walk.w,s); if(!P.folk) G.Folk.pop(P,s); const fs=G.Fest.site(P); if(fs&&fs.fair.length>=3){ TAKE(s); return s.name+' stalls '+FS.fair.length; } } return 'none' })()`;
+const HOLI = (fw, h) => `(()=>{ for(let k=0;k<60;k++){ const D=G.Folk.dayN(), q=G.Fair.day(S0,D); if(q&&(!${fw}||q.fw)){ setH(${h}); return q.e+' D'+D; } DAY(1); } return 'no holiday' })()`;
+// let the world run with the camera up (the stalls come only where nobody looks), then frame the square
+const RUN = n => `(()=>{ const p=G.Walk.p,c=G.Walk.cam,bv=c.boxVisible; c.boxVisible=()=>false; STEP(${n},()=>{UP(); p.vy=0;}); c.boxVisible=bv; return 'stalls '+(G.Fair.o?G.Fair.o.u.length:0)+' deco '+(G.Fair.dc?G.Fair.dc.length:0) })()`;
+const SQUARE = (d, h, da) => `(()=>{ const f=FS; const A=CLR(f.cx,S0.y,f.cz,${d},${h},${da}); STEP(150,()=>LOOK(f.cx,S0.y,f.cz,A[1],A[2],A[0])); let n=0; for(const c of G.Folk.act.values()) if(c.aid==='fair'&&!c.away) n++; return 'at the fair '+n })()`;
+const STALL = (d, h) => `(()=>{ const k=FS.fair[0]; const A=CLR(k.x,S0.y,k.z,${d},${h},k.yaw+.6); STEP(90,()=>LOOK(k.x,S0.y,k.z,A[1],A[2],A[0])); return 'stall' })()`;
+const SKY = (d, h, up) => `(()=>{ const f=FS,p=G.Walk.p,a=Math.atan2(S0.x-f.cx,S0.z-f.cz)+.4; STEP(150,()=>{ p.fly=true; p.x=f.cx+Math.sin(a)*${d}; p.z=f.cz+Math.cos(a)*${d}; p.y=S0.y+${h}; p.vy=0; p.yaw=a+Math.PI; p.pitch=${up}; }); let n=0; for(const c of G.Folk.act.values()) if(c.aid==='fw'&&!c.away) n++; return 'watching '+n+' shells '+G.Fair.pend.length })()`;
+// the post (79_post.js): the nearest town with post boxes and a way for the post van
+const PICKP = `(()=>{ for(const s of NEARS()){ const P=G.Settle.plan(G.Walk.w,s); if(!P.folk) G.Folk.pop(P,s); const fs=G.Fest.site(P); if(fs&&fs.pb&&fs.pb.length>=2&&G.Post.plan(P)){ TAKE(s); return s.name+' boxes '+FS.pb.length; } } return 'none' })()`;
+// a working day; the first visit of the day whose place is a post box (who: 'letter' — a resident, 'mail' — the postman)
+const VISIT = who => `(()=>{ const P=PL(); for(let k=0;k<14;k++){ const D=G.Folk.dayN(); if(((D%7)+7)%7<5){ let b=null; for(const ag of P.folk){ const isM=ag.job&&ag.job.k==='mail'; if((${JSON.stringify(who)}==='mail')!==isM) continue; for(const v of G.Folk.day(P,ag,D).V) if(v.p&&v.p.pbox&&(isM||v.id==='letter')&&v.s>9&&v.s<18&&(!b||v.s<b.s)) b=v; } if(b){ window.VB=b.p.pbox; setH(b.s+.012); return 'at '+b.s.toFixed(2)+' D'+D; } } DAY(1); } return 'none' })()`;
+const BOX = (d, h, da) => `(()=>{ const b=VB; const A=CLR(b.x,S0.y,b.z,${d},${h},b.yaw+${da}); STEP(30,()=>LOOK(b.x,S0.y,b.z,A[1],A[2],A[0])); let n=0; for(const c of G.Folk.act.values()) if(!c.away&&Math.hypot(c.x-b.x,c.z-b.z)<4) n++; return 'by the box '+n })()`;
+const VAN = `(()=>{ const P=PL(), p=G.Walk.p; p.fly=true; p.x=S0.x; p.z=S0.z; p.y=S0.y+60;   /* the van comes where nobody is near */ for(let k=0;k<7;k++){ const D=G.Folk.dayN(), v=G.Post.van(P,D); if(v&&((D%7)+7)%7<5){ setH(v.ta+.06); return 'van at '+v.ta.toFixed(2)+' D'+D; } DAY(1); } return 'no van' })()`;
+const VANLOOK = (d, h) => `(()=>{ const c=G.Post.car; if(!c) return 'no van'; const A=CLR(c.x,S0.y,c.z,${d},${h},c.yaw+2.2); STEP(30,()=>LOOK(c.x,S0.y,c.z,A[1],A[2],A[0])); return 'van v '+c.v.toFixed(1)+' to the office '+Math.round(Math.hypot(c.x-G.Post.office(PL()).x,c.z-G.Post.office(PL()).z)) })()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, CAR, '(()=>{ G.Quality.lock = 7; return 1 })()', day, 'wait:4000'],
-  shots: [
-    { name: 'pilot-push', title: 'A patrol car is driven by the same physics as the player\'s car: it brakes for a car in its way, then pushes it aside with its bumper', steps: [
-      // a parked car on the home street and a patrol car coming along it
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = L.ground(gx, gz);
-        const k = G.Drive.own('car', null, gx + 40, y, gz, Math.PI / 2, 0); G.Town.place(k, 0); window.PK = k; window.PK0 = [k.x, k.z];
-        const c = L.make('car_police', gx - 40, gz, Math.PI / 2); c.y = y; G.Town.place(c, 0); G.Town.cars.push(c); L.cars.push(c); window.PC = c;
-        c.lg = { k: 'leave', l: G.Navi.line([[gx - 40, gz], [gx + 160, gz]]), s: 0, V: 40 }; c.gen = 1; return 1 })()`,
-      'TK(12, () => Math.hypot(PK.x - PK0[0], PK.z - PK0[1]) > 3)',
-      '(()=>{ const c = PC, k = PK; return shoot((c.x + k.x) / 2, c.y + 2, (c.z + k.z) / 2, 38, Math.atan2(k.x - c.x, k.z - c.z) + 1.9, 18) })()', LOAD, 'wait:12000'] },
-    { name: 'pole-no-police', title: 'A lamp post knocked down by the car is public property: the repair crew will put it back, nobody calls the police', steps: [
-      'back()', 'off()', '(()=>{ const TC = G.Town.cars; for (const o of [window.PK, window.PC]) { const i = TC.indexOf(o); if (i >= 0) TC.splice(i, 1); } G.Law.reset(G.Walk.w); return car("car", 32.5, -18.5, Math.PI) })()', 'ram(40, 30)', 'TK(8)', 'look(40, 90, -20, Math.PI - .3, -.75)', 'wait:8000', '(()=>{ return G.Law.st + (G.Law.alarm ? 10 : 0) })()'] },
-    { name: 'crash-police', title: 'The car through the wall of the neighbours\' house: that is a crime, the neighbours phone and the police are on their way', steps: [
-      '(()=>{ const b = G.Walk.w.slot(-1).box; window.NX = Math.round((b.x0 + b.x1) / 2) + .5; G.Law.reset(G.Walk.w); return car("car", NX, 22.5, 0) })()', 'ram(45, 14)', '(()=>{ HC.v = 0; return 1 })()', 'TK(12, () => G.Law.st)',
-      '(()=>{ return look(NX + 12, G.Walk.w.meta.spawn.y + 5, 14, -.55, -.1) })()', 'wait:8000'] },
-    { name: 'car-blast-police', title: 'A parked car blown up in front of a passer-by: destroying a car is a crime, they phone the police', steps: [
-      // the same place as the law test: a stranger's car on the home street, the charge next to it, a passer-by watching the player set it
-      `(()=>{ const W = G.Walk, w = W.w, L = G.Law, p = W.p; back(); off(); L.reset(w); G.Evt.reset(); if (W.tp) W.act('tp'); p.fly = false;
-        const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z), TC = G.Town.cars;
-        for (const o of TC.filter(o => !o.own && Math.hypot(o.x - x, o.z - z) < 80)) TC.splice(TC.indexOf(o), 1);
-        const c = G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (TC.indexOf(c) < 0) TC.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0); window.BCC = c;
-        const wit = [{ x: x + 20, z, name: 'Witness' }]; window.F0 = L.folks; L.folks = (a, b, r) => wit.filter(q => Math.hypot(q.x - a, q.z - b) < r);
-        Object.assign(p, { x: x + 14, z, y: L.ground(x + 14, z) + 1, vy: 0, yaw: -Math.PI / 2, pitch: -.1 }); TK(.5);
-        const bx = Math.floor(x) + 3, bz = Math.floor(z); let by = Math.ceil(L.ground(bx, bz)) + 2; while (!w.get(bx, by - 1, bz) && by > 0) by--; by--;
-        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: bz, nx: 0, ny: 1, nz: 0, id: w.get(bx, by, bz) }); wit.length = 0; window.BC = [x, y, z]; return [bx, by, bz] })()`.replace(/\n/g, ' '),
-      'TK(30, () => G.Law.st)', '(()=>{ G.Law.folks = F0; return shoot(BC[0], BC[1] + 2, BC[2], 26, -.9, 30) })()', LOAD, 'wait:9000',
-      '(()=>{ return [G.Law.st, +(BCC.dmg || 0).toFixed(2), G.Law.cars.length] })()'] },
+  scenes: [
+    { id: 'fair', start: base.start, shots: [
+      { name: 'fair', title: 'A fair day: market stalls round the square with goods of the season, bunting between them, the townsfolk come to the fair', steps: [PICK, 'wait:6000', LOAD, LOAD, HOLI(0, 12.5), RUN(60), 'wait:4000', SQUARE(60, 34, .7), LOAD, 'wait:5000'] },
+      { name: 'fair-stall', title: 'A stall up close: the vendor behind the counter, the customers in front of it', steps: [STALL(22, 12), 'wait:4000'] },
+      { name: 'fireworks', title: 'The town day ends with fireworks over the square: rings, balls and willows of sparks, the crowd looks up and cheers', steps: [HOLI(1, 22.08), RUN(40), 'wait:3000', SKY(95, 10, .62), 'wait:2500'] },
+    ] },
+    // (a fresh browser: a session that has populated a few towns runs short of memory)
+    { id: 'post', start: [...base.start, `(()=>{ ${NEAR} return 1 })()`], shots: [
+      { name: 'post-box', title: 'A post box in the colour of the town\'s post: a resident posts a letter', steps: [PICKP, 'wait:6000', LOAD, LOAD, VISIT('letter'), RUN(30), 'wait:3000', BOX(20, 11, 1.1), 'wait:3000'] },
+      { name: 'postman', title: 'After the round of doors the postman empties the post boxes and takes the letters to the post office', steps: [VISIT('mail'), RUN(30), 'wait:3000', BOX(16, 9, .9), 'wait:3000'] },
+      { name: 'post-van', title: 'Every working morning the post van brings the parcels to the kerb by the post office', steps: [VAN, RUN(200), 'wait:3000', VANLOOK(30, 14), LOAD, 'wait:4000'] },
+    ] },
   ],
 };
