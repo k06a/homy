@@ -25,7 +25,10 @@ const Drive = {
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
   steed(u) { return (u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel') && u.car.units.length === 1; },   // a horse, a unicorn or a camel under a rider, not in front of a wagon
-  solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat'; },
+  // a vehicle on wheels under water: the water stands at the height of its seats. Nobody stays inside (Drive.tick throws the player
+  // out to swim) and nobody gets in (find). A horse or a camel swims, a boat floats, a dragon or a plane flies: they never sink
+  sunk(u) { const c = u.car; if (c.kind === 'boat' || c.kind === 'ferry' || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || u.id === 'rowboat' || u.id === 'kayak' || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
+  solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat' || u.id === 'kayak'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -37,7 +40,7 @@ const Drive = {
         if (n >= 0 && d < 3) return { u, n }; continue;   // the car the player called comes first, whatever passes by
       }
       for (const u of c.units) {
-        const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
+        const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse') || this.sunk(u)) continue;   // the horse of a wagon is not for riding; nobody gets into a vehicle under water
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
         // a train (79_train.js): a carriage, only while it stands at a platform, from anywhere along it into the nearest free seat; never the cab
         if (c.kind === 'train') { if (!u.coach || !Train.open(c) || bd <= 1 || Math.abs(pa) > u.len / 2 + 1 || Math.abs(pb) > hw + 5) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj >= 0) { bd = 1; best = { u, n: fj }; } continue; }
@@ -57,7 +60,7 @@ const Drive = {
     if (Net.role) for (const pl of Net.players.values()) {
       const U = pl.vn ? pl.vu : null; if (!U) continue;
       for (const u of U) {
-        const S = u.veh.seats; if (!S || this.solo(u) || Math.abs(p.y - u.y) > 7 || Math.abs(u.x - p.x) > 60 || Math.abs(u.z - p.z) > 60 || u.id === 'plane' && u.car.spd > 1) continue;
+        const S = u.veh.seats; if (!S || this.solo(u) || this.sunk(u) || Math.abs(p.y - u.y) > 7 || Math.abs(u.x - p.x) > 60 || Math.abs(u.z - p.z) > 60 || u.id === 'plane' && u.car.spd > 1) continue;
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
         for (let n = 1; n < S.length; n++) {
           if (!Net.seatFree(pl, u.ui, n)) continue; const [a, b] = this.seatAB(u, n);
@@ -80,7 +83,7 @@ const Drive = {
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
       if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse' || i.id === 'unicorn' || i.id === 'camel') continue;
-      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
+      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6 || this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) continue;   // (a car left on the bottom of a lake is not driven again)
       const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
     }
     return best;
@@ -93,7 +96,7 @@ const Drive = {
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
     if (n.pl) return `<button class="btn go" data-act="ride">${e + tr(' Сесть пассажиром', ' Ride as a passenger')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -153,6 +156,7 @@ const Drive = {
     if (n.pl) toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем вместе с игроком {0}', ' Riding along with {0}', Net.label(n.pl, 1)), 2600);
     else if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
     else if (c.kind === 'plane' && seat === 0 && c.mode !== 'air') { c.mode = 'you'; c.empty = false; toast(tr('✈️ Джойстик вперёд — полная тяга, назад — сбросить тягу и тормозить, в стороны — руль. На скорости 🔼 поднимает нос, а в небе самолёт летит туда, куда ты смотришь', '✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look'), 6000); }
+    else if (seat === 0 && u === c && u.id === 'kayak') { c.mode = 'you'; toast(tr('🛶 Джойстик вперёд — грести, в стороны — поворачивать. Река сама несёт каяк по течению: против течения грести тяжелее', '🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder'), 4200); }
     else if (seat === 0 && u === c && c.kind === 'camel') { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐪 Верблюд опустился на колени, чтобы ты сел. Джойстик правит, ⤴️ прыжок через низкую стенку. Разгоняется не спеша и идёт иноходью, покачиваясь', '🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway'), 4200); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
@@ -203,10 +207,16 @@ const Drive = {
     if (done && !force) { this.tr = { k: 'out', u, seat, t: 0, T: u.veh.sway ? CAMEL_T : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: done, dy: 0, dp: 0, s: 0 }; Sfx.play('door', Walk.p); return; }
     this.leave(u, seat, done || null);
   },
-  leave(u, seat, at) {
+  // the water came up to the seats: the player is out at once, above the roof, and swims up (the vehicle goes on sinking to the bottom)
+  drown(u) {
+    this.halt = 0; this.in = [0, 0]; Sfx.play('door', Walk.p);
+    toast(tr('🌊 Машина уходит под воду: выбирайся! Прыжок — всплыть', '🌊 The vehicle is going under: get out! Jump to swim up'), 4200);
+    this.leave(u, Walk.seat, null, 1); Walk.p.vy = 6;
+  },
+  leave(u, seat, at, wet) {
     const c = u.car, p = Walk.p, [a, b] = this.seatAB(u, seat);
     Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0]; this.sit = 0; c.nos = false; Walk.refreshActs();
-    if (c.own) this.park(c);
+    if (c.own && !wet) this.park(c);
     if (at) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }
     else { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true; }   // off a dragon in the air: the player flies on
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; c.bank = 0; Walk.syncButtons(); }
@@ -272,6 +282,9 @@ const Drive = {
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
         const e = g == null ? 0 : g - c.y + slope * (u.off + a); if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
+        // the ground found far below is a drop only if nothing stands between it and the body (Town.ground looks down from a little over
+        // the wheels: the face of a step a cell too high for them reads as a pit under it)
+        if (-e > tol) { const yb = Math.floor(c.y - slope * (u.off + a)) + DRIVE_STEP; for (let Y = g; Y <= yb; Y++) if (w.solid(X, Y, Z)) return false; }
         for (let k = 2; k < top; k += 2) if (w.solid(X, g + k, Z)) return false;
       }
     }
@@ -371,20 +384,23 @@ const Drive = {
     c.v *= 1 - Math.min(1, dt * 6);
   },
   // everything the vehicle touches moves out of its way, sideways from its path and a little along with it. Traffic that was pushed off
-  // its lane or route drives back by itself (pilot); people and animals jump aside and say what they think of it.
+  // its lane or route drives back by itself (pilot); people and animals jump aside and say what they think of it. Between two vehicles the
+  // masses of their classes (Vcls) share the push: a 5 t monster truck moves a car aside almost twice as far and hardly slows down, a
+  // car against a bus barely moves it and stops itself instead
   shove(c, dt, v0, ai) {
-    const sp = Math.abs(c.v), s = Math.sin(c.yaw), cs = Math.cos(c.yaw), lat = Math.max(6, sp * .8) * dt, fwd = c.v * dt * .7, done = new Set();
+    const sp = Math.abs(c.v), s = Math.sin(c.yaw), cs = Math.cos(c.yaw), lat0 = Math.max(6, sp * .8) * dt, fwd0 = c.v * dt * .7, done = new Set(), mc = Vcls.get(c).m;
     for (const u of c.units) {
       for (const k of Town.cars) if (k !== c && !done.has(k) && k.mode !== 'call' && k.kind !== 'dragon') for (const o of k.units) {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
+        const mk = Vcls.get(k).m, sh = Math.min(1.8, Math.max(.1, 2 * mc / (mc + mk))), lat = lat0 * sh, fwd = fwd0 * sh;   // equal masses: as before
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost && k.mode !== 'taxi' || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (a taxi is never pushed into a wall: 79_taxi.js)
         if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && !ai && this.cool <= 0) { this.cool = 2.5; Horn.toot(k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
-        k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
+        k.v *= 1 - Math.min(1, dt * 4); c.v *= 1 - Math.min(1, dt * 2 * mk / (mc + mk)); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
         if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - u.x) > u.len || Math.abs(q.z - u.z) > u.len || !this.inside(u, u.x, u.z, u.yaw, q.x, q.z, 1.2)) continue;
-        const side = (q.x - u.x) * cs - (q.z - u.z) * s >= 0 ? 1 : -1; q.x += cs * side * lat * 1.4 + s * fwd; q.z += -s * side * lat * 1.4 + cs * fwd;
+        const side = (q.x - u.x) * cs - (q.z - u.z) * s >= 0 ? 1 : -1; q.x += cs * side * lat0 * 1.4 + s * fwd0; q.z += -s * side * lat0 * 1.4 + cs * fwd0;
         if (Math.abs(v0) > 6 && !ai) this.startle(q);
       }
     }
@@ -423,7 +439,9 @@ const Drive = {
   // ½·m·v², Crash.hit), against vehicles, people and animals (shove: they are pushed aside), and the wheels on the ground (both axles; off
   // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
   phys(c, thr, st, dt) {
-    const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05;
+    const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05, sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
+    // under water above the hubs the wheels grip nothing: the pedals and the wheel do nothing, the water holds it back
+    if (sub) { thr = 0; st = 0; c.v *= Math.exp(-2.5 * dt); c.nq = 0; }
     // lying on its side the wheels touch nothing: it slides to a stop on the body, the pedals and the wheel do nothing (tip);
     // in the air the wheels push on nothing: no pull, no brakes, no turning (the front wheels still turn in the hands)
     if (c.tpd) { thr = 0; st = 0; c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 26 * dt); } else if (!air) this.pedal(c, K, thr, dt); else c.v -= c.v * Math.min(1, dt * .05);
@@ -434,6 +452,7 @@ const Drive = {
     if (you || Math.abs(c.v) > 1) this.shove(c, dt, v0, !you);
     c.dist += c.v * dt;
     this.ride(c, rate, v0, dt);
+    Ice.load(c, dt);   // the ice of a lake under the wheels takes the weight of the class, or gives way (79_ice.js)
     return rate;
   },
   // ---- the body on its wheels (78_susp.js): the springs follow the ground under the four wheels, the pedals and the turns tilt the body,
@@ -453,7 +472,11 @@ const Drive = {
     if (!Susp.sample(c, S, G)) {
       // nothing under any wheel: it falls with gravity, slowly in water, and lands on the first solid thing under it
       c.sg = null; c.air = (c.air || 0) + dt; if (c.ghost) return;
-      c.vy = Math.max(-90, (c.vy || 0) - SUSP.g * dt); if (this.wet(c.x, c.y + .5, c.z)) c.vy = Math.max(c.vy, -4);
+      c.vy = Math.max(-90, (c.vy || 0) - SUSP.g * dt);
+      if (this.wet(c.x, c.y + .5, c.z)) {   // in water it sinks slowly, nose first (the engine is the heavy end), and the air comes out of it in bubbles
+        c.vy = Math.max(c.vy, -2.5); c.tilt = (c.tilt || 0) + (.32 - (c.tilt || 0)) * Math.min(1, dt * 1.2); c.tw = 0;
+        if (Math.random() < dt * 10) { const top = this.horseSurf(c.x, c.z, c.y); if (top != null) Splash.bubbles(c.x, c.y + 2, c.z, top, 2, 1.5); }
+      }
       const y1 = c.y + c.vy * dt, hl = c.len * .35; let g = null;
       for (let k = -1; k <= 1; k++) { const q = this.bed(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
       if (g != null && g >= y1) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; c.air = 0; } else c.y = y1;
@@ -474,6 +497,7 @@ const Drive = {
   // Nitro (K.nos, the fast classes): while 🔥 is held with the throttle down, more pull and a higher top, and flames from the exhaust; the charge
   // (c.nq, 0..1) burns down in K.nos[2] seconds and comes back in K.nos[3]. Let go, the car rolls back down to its own top on the drag
   pedal(c, K, thr, dt) {
+    c.ped = thr;   // (the brake lights and the reversing lamps, 79_lamps.js)
     const N = K.nos, k = Walk.keys, on = !!(N && c.mode === 'you' && Walk.ride && Walk.ride.car === c && Walk.seat === 0 && (k.nitro || k.Space) && thr > .05 && c.v > 1 && c.nq > .02);
     if (N) { c.nq = c.nq == null ? 1 : clamp(c.nq + (on ? -dt / N[2] : dt / N[3]), 0, 1); if (on && !c.nos) Sfx.play('swish', c); c.nos = on; this.nosBar(c); }
     const top = K.top * (on ? N[1] : 1), f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2, acc = K.acc * (on ? 1 + N[0] : 1);
@@ -609,7 +633,7 @@ const Drive = {
     else if (c.gnd) { const a = gf == null ? c.y - 4 : Math.min(gf, c.y), b = gr == null ? c.y - 4 : Math.min(gr, c.y); vo = clamp((a + b) / 2 - c.y, -2, 0); tilt = Math.atan2(b - a, hl * 2); }
     c.hv += (vo - c.hv) * Math.min(1, dt * 9); c.tilt = (c.tilt || 0) + (clamp(tilt, -.6, .6) - (c.tilt || 0)) * Math.min(1, dt * 7);
     c.jy = c.hv; c.hq = !c.gnd || you ? 1 : 0; if (!c.hq) { c.jy = 0; c.hv = 0; }
-    Town.place(c, dt);
+    Town.place(c, dt); if (c.gnd) Ice.load(c, dt);
     if (Math.abs(rate) > .3 && Math.abs(c.v) <= .5) c.gait += (.7 - c.gait) * Math.min(1, dt * 12);   // turning on the spot: the legs step
   },
   // everybody inside throws their hands up and says something; horses and dogs join in
@@ -765,6 +789,7 @@ const Drive = {
     for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
     for (let i = this.slid.length - 1; i >= 0; i--) { const o = this.slid[i]; if ((o.sl[3] -= dt * 2.2) <= 0) { o.sl = null; this.slid.splice(i, 1); } }
     if (this.halt && Walk.ride && !this.tr) this.exit();
+    if (Walk.ride && !this.tr && Walk.ride.car.net == null && this.sunk(Walk.ride)) this.drown(Walk.ride);
     const u = Walk.ride, T = this.tr;
     if (u && u.car.net == null && Town.cars.indexOf(u.car) < 0) { Walk.ride = null; this.tr = null; this.sit = 0; this.label = ''; return; }
     if (T) {

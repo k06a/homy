@@ -85,6 +85,8 @@ const Build = {
   tap(hit) {
     const w = Walk.w;
     Fp.act();   // the hand reaches out or swings its tool (79_fp.js)
+    if (hit && hit.art && this.mode === 'look') return Art.tap(hit.art);   // a thing lying about: take it, open a chest (79_art.js)
+    if (this.mode === 'art') return Art.use(hit);   // the thing in the hand does what it does
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
     if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains, blinds, lamps and light switches also answer a tap
@@ -225,7 +227,7 @@ const Walk = {
     Lock.reset();   // the world tick starts at 0 (71_lock.js)
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ice.reset(w); Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
     // the HUD outlives a game: panels open at the last exit (☰ menu, big map) must not greet the next one
     this.buildHud(); this.shut(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
@@ -281,6 +283,7 @@ const Walk = {
   focus() {
     const B = Build;
     if (B.mode === 'place') { const g = B.ghost; return { e: '✅', a: 'ok', pet: [['rot', '🔄', ''], ['r45', '↗️', g && g.h ? 'on' : ''], ...(g && g.pin ? [['unpin', '🎯', '']] : []), ['esc', '❌', 'red']] }; }
+    { const af = Art.focus(); if (af) return af; }   // looking through something, a thing in the hand or under the crosshair (79_art.js)
     if (B.mode !== 'look') return B.area && B.reg ? { e: '✅', a: B.reg.b ? 'r-ok' : '' } : { e: TOOLS[B.mode] ? TOOLS[B.mode][0] : { add: '🧱', del: '⛏️', paint: '🎨' }[B.mode], hold: 'act' };
     const lab = Drive.btn() || Plane.btn() || Jam.btn(B.sel) || Leash.btn() || Sit.btn(); let m = null;
     if (lab) { const q = /data-act="([^"]+)">([\s\S]*?)<\/button>/.exec(lab); m = { a: q[1], l: q[2], e: loc(q[2]).split(' ')[0] }; }
@@ -375,7 +378,7 @@ const Walk = {
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn off" data-act="undo" data-long="hist" data-k="Z">↩️</button><button class="btn off" data-act="redo">↪️</button>
         <button class="btn" data-mode="look" data-k="1">👆</button><button class="btn" data-mode="del" data-k="3">⛏️</button><button class="btn" data-mode="paint" data-k="4">🎨</button>
-        <button class="btn" data-mode="add" data-k="2">🧱<i class="sw"></i></button><button class="btn" data-slot="1" data-k="5"></button><button class="btn" data-act="cat" data-k="B">🛋️</button></div></div>
+        <button class="btn" data-mode="add" data-k="2">🧱<i class="sw"></i></button><button class="btn" data-slot="1" data-k="5"></button><button class="btn" data-act="cat" data-k="B">🛋️</button><button class="btn" data-act="art-bag" data-k="I">🎒</button></div></div>
       <div id="acts"></div><div id="pet" class="hidden"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
@@ -417,7 +420,7 @@ const Walk = {
         }
       } else if (p.joy) this.stick((p.x - p.x0) / 56, (p.y - p.y0) / 56);
       else {
-        const k = .0042 * this.sens * (this.fov / 84);
+        const k = .0042 * this.sens * (this.fov / 84) / Art.zoom;   // through a spyglass the view turns slower, as much as it is magnified
         this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
       }
     });
@@ -469,7 +472,7 @@ const Walk = {
         return;
       }
       if (this.ride && (e.code === 'KeyH' || e.code === 'KeyR')) { if (e.code === 'KeyR' && !e.repeat) Radio.next(e.shiftKey ? -1 : 1); return; }   // in a vehicle: H is the horn (held, see Horn.frame), R the radio
-      const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
+      const m = { KeyB: 'cat', KeyI: 'art-bag', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
@@ -519,7 +522,7 @@ const Walk = {
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
       case 'clean': { $('#menu', this.hud).classList.add('hidden'); const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
-      case 'esc': if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
+      case 'esc': if (Art.view) Art.unlook(); else if (ArtUI.isOpen()) ArtUI.close(); else if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'pow-': case 'pow+': Boom.setPow(Boom.pow + (a === 'pow+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
@@ -548,7 +551,7 @@ const Walk = {
       case 'm-seed': Save.copy(Save.code(this.w) || String(this.w.seed >>> 0)); break;
       case 'm-help': this.helpOn = !this.helpOn; this.menu(1); break;
       case 'm-tab': this.mtab = b.dataset.t; this.helpOn = false; store.set('mtab', this.mtab); this.menu(1); break;
-      default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); } else if (a.startsWith('jam')) Jam.act(a); else if (a.startsWith('net')) Net.act(a, b);
+      default: if (a.startsWith('art-')) Art.act(a, b); else if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); } else if (a.startsWith('jam')) Jam.act(a); else if (a.startsWith('net')) Net.act(a, b);
     }
   },
   // an icon-only switch of the menu was tapped: say its name and the new state
@@ -641,7 +644,8 @@ const Walk = {
     if (typeof HistPanel !== 'undefined') HistPanel.close();
     B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
     $$('#tools [data-mode]', this.hud).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    $('#cross', this.hud).className = m === 'look' ? '' : 'on';
+    $('#cross', this.hud).className = m === 'look' ? '' : 'on'; { const bb = $('#tools [data-act="art-bag"]', this.hud); if (bb) bb.classList.toggle('on', m === 'art'); }
+    if (m !== 'art' && Art.view && !Art.view.u) Art.unlook();
     this.refreshSub(); this.refreshActs();
   },
   refreshSub() {
@@ -654,7 +658,7 @@ const Walk = {
     } else if (m === 'del') s.innerHTML = `<button class="btn sm" data-act="dig-">➖</button><b class="digv">⛏️ ${B.dig}×${B.dig}×${B.dig}</b><button class="btn sm" data-act="dig+">➕</button><button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     else if (m === 'boom') s.innerHTML = `<button class="btn sm" data-act="pow-">➖</button><b class="digv">🧨 ${Boom.pow} · ⌀${BOOM.R(Boom.pow) * 2}</b><button class="btn sm" data-act="pow+">➕</button>`;
     else s.innerHTML = '';
-    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)'), boom: tr('🧨 Тап: поставить динамит. Через 10 секунд взрыв', '🧨 Tap to set the dynamite. It goes off in 10 seconds') }[m] || (TOOLS[m] ? TOOLS[m][0] + ' ' + TOOLS[m][1] : '');
+    $('#hint', this.hud).textContent = { look: '', art: Art.hint(), add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)'), boom: tr('🧨 Тап: поставить динамит. Через 10 секунд взрыв', '🧨 Tap to set the dynamite. It goes off in 10 seconds') }[m] || (TOOLS[m] ? TOOLS[m][0] + ' ' + TOOLS[m][1] : '');
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
   // The right hand column, bottom up: crouch and wings, jump, the green button with its caption; above them the rows of what is selected.
@@ -700,8 +704,8 @@ const Walk = {
   },
   // in a vehicle crouching means nothing: the horn (held, at the wheel) and the radio take its place
   // at the wheel of a vehicle that cannot jump (not a horse or a camel) the jump button and Space are the horn (Horn.frame in 78_radio.js)
-  hornJump() { const u = this.ride, c = u && u.car; return !!(c && this.seat === 0 && c.net == null && u.kind !== 'dragon' && !(Drive.steed(u) && !c.veh.off)); },
-  carBtns(hj) { const u = this.ride, c = u.car; return (!hj && this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
+  hornJump() { const u = this.ride, c = u && u.car; return !!(c && this.seat === 0 && c.net == null && u.kind !== 'dragon' && c.kind !== 'boat' && !(Drive.steed(u) && !c.veh.off)); },   // no horn on a rowing boat or a kayak
+  carBtns(hj) { const u = this.ride, c = u.car; return (!hj && this.seat === 0 && c.net == null && c.kind !== 'boat' ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
@@ -859,6 +863,7 @@ const Walk = {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     if (!led) for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
+    if (p.ground && !p.fly && !this.ride && !Sit.on && w.inf) Ice.foot(p, dt); else Ice.me = null;   // a person on the ice of a lake (79_ice.js)
     // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
     if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5 + 1.5 * this.runK) { this.stepD = 0; Sfx.play(this.runK > .5 ? 'run' : 'step', [p.x, p.y, p.z]); } }   // running: longer strides, harder footfalls
@@ -882,7 +887,8 @@ const Walk = {
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
-    Fauna.update(dt, p); Leash.tick(dt, p); Town.update(dt, p); Fest.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt); Grass.tick(dt, w);
+    Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
+    Fauna.update(dt, p); Leash.tick(dt, p); Town.update(dt, p); Fest.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -892,6 +898,7 @@ const Walk = {
     const c = this.cam, w = this.w, d = c.ray(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2);
     const reach = REACH + this.tpD;   // the third person camera hangs behind the player: the hand reaches just as far
     let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], reach, 0);
+    if (Build.mode === 'look') { const a = Art.pickRay(c.eye, d, hit ? hit.t : reach); if (a) hit = a; }   // the things lying about (79_art.js)
     if (Build.mode === 'look') { // rugs and doors have no collision: test them by their bounds
       let best = hit ? hit.t : reach;
       for (const inst of w.insts) if (inst && inst.it.meta.walk) {
@@ -922,14 +929,14 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Mote.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    Town.drawLines(cam); Ufo.beam(cam); Flare.draw(cam); w.layer = 0;   // the lamps as points of light (57_flare.js)
+    Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0;   // head torches (79_lamps.js), the lamps as points of light (57_flare.js)
   },
   // whatever casts a shadow, as seen from the light: i = 0..2 — the still world (the land and, for the two nearer maps, the furniture),
   // 3 — everything that moves (door leaves, animals, people, cars, the player's own body)
@@ -948,7 +955,9 @@ const Walk = {
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const pt = this.tpOn() ? this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch : clamp(p.pitch + Sit.lean(p.yaw) + Drive.lean(p.yaw), -1.5, 1.5), cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
-    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
+    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY + Art.lift; cam.eye[2] = p.z;
+    cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
+    if (Art.zoom > 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov / 2) / Art.zoom);   // a spyglass, binoculars, a telescope: a narrower view (79_art.js)
     // running, the head dips with every footfall (two a stride of the body, see cad); never in a headset, and the camera behind the body keeps still
     if (this.runK && !VR.two && this.me && p.ground) { const ph = TAU * (Anim.t + (this.me.ph || 0)) / .55; cam.eye[1] -= .35 * this.runK * clamp(1 - this.tpD / 3, 0, 1) * (.5 + .5 * Math.cos(2 * ph)); }   // lowest when a leg stands under the body
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
@@ -983,8 +992,10 @@ const Walk = {
     ro.uw = Render.uw = this.under(cam.eye); if (ro.uw) Render.fogD = Math.min(Render.fogD || 1e9, 150);   // under water: its own light, no sky, the surface seen from below
     Wx.live = Wx.on ? fk >= 0 ? BigMap.flyWx() : 1 : 0;   // the weather belongs to the views of the walk only (not to the screens with a neighbour's view or the catalog)
     Navi.tick(w, p); BigMap.tick(w, p);   // before the picture: the big map covers the view of the walk and may draw its own real picture instead
+    if (Quake.amp > .01) { cam.eye[0] += Quake.ox; cam.eye[1] += Quake.oy; cam.eye[2] += Quake.oz; }   // an earthquake shakes the eye (79_quake.js)
+    Beam.frame(cam);   // the moving lights of this frame (57_beam.js): headlights, beacons, torches
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else if (BigMap.on && fk < 0) BigMap.draw3d(w, p, this.vis); else { Render.sky(cam); if (fk > .5) BigMap.under(cam); this.eye(cam, t, hit); }
-    Render.uw = null; Wx.live = 0;
+    Render.uw = null; Wx.live = 0; Beam.end();
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
     Minimap.tick(w, p);
   },

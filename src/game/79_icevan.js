@@ -40,29 +40,41 @@ const IceVan = {
     const H = P.homes.slice(); for (let n = 0; n < 8 && H.length; n++) { let b = null, bd = -1; for (const h of H) { let d = 1e9; for (const w of want) d = Math.min(d, Math.hypot(w[0] - h.x, w[1] - h.z)); d += hash2(h.x, h.z, s.seed & 0xffff) * 20; if (d > bd) { bd = d; b = h; } } if (bd < ICEVAN.gap) break; want.push([b.x, b.z, '🏡']); }
     const G = [];
     for (const w of want) { if (G.length >= [0, 5, 7][s.kind]) break; const g = this.gate(net, w[0], w[1], 70); if (g && G.every(q => Math.hypot(q.x - g.x, q.z - g.z) > ICEVAN.gap)) { g.nm = w[2]; G.push(g); } }
-    if (G.length < 2) return null;
+    if (G.length < 2) return this.no = 'stops ' + G.length, null;
     // round the town: the stops in the order of their angle around the middle
     G.sort((a, b) => Math.atan2(a.z - s.z, a.x - s.x) - Math.atan2(b.z - s.z, b.x - s.x));
     const pts = [], at = [];
     for (let i = 0; i < G.length; i++) {
-      const w = Urban.way(P, G[i], G[(i + 1) % G.length]); if (!w) return null;
+      const w = Urban.way(P, G[i], G[(i + 1) % G.length]); if (!w) return this.no = 'way ' + i, null;
       at.push(pts.length); for (const q of i ? w.slice(1) : w) pts.push(q);
     }
-    const r = Urban.lane(pts, null, null); if (!r) return null;
+    const r = Urban.lane(pts, null, null); if (!r) return this.no = 'lane', null;
     // the points of the lane where it passes the stops (the lane keeps the order of the middle line); the kerb on the right-hand side
     // the lane a point per cell (the lane is its corners and the curves of its bends)
     const p = [], Ld = []; { const q = r.p; let acc = 0; p.push(q[0], q[1]); Ld.push(0); for (let j = 2; j < q.length; j += 2) { const dx = q[j] - q[j - 2], dz = q[j + 1] - q[j - 1], l = Math.hypot(dx, dz), k = Math.max(1, Math.round(l)); for (let i = 1; i <= k; i++) { p.push(q[j - 2] + dx * i / k, q[j - 1] + dz * i / k); Ld.push(acc + l * i / k); } acc += l; } }
     const m = p.length >> 1, S = [], m0 = P.m, SS = P.S, mk = (x, z) => { const i = Math.floor(x - P.ox), j = Math.floor(z - P.oz); return i < 0 || j < 0 || i >= SS || j >= SS ? -1 : m0[j * SS + i]; };
-    let j0 = 0;
+    let j0 = 0, np = 0;
     for (const g of G) {
-      let b = -1, bd = 22; for (let j = j0; j < m; j++) { const d = Math.hypot(p[2 * j] - g.x, p[2 * j + 1] - g.z); if (d < bd) { bd = d; b = j; } else if (b >= 0 && d > 22) break; }   // the first pass of the lane by the stop
-      if (b < 0) continue; j0 = b + 1;
+      // the first pass of the lane by the stop: the lane keeps to its own side of the street, as far from the middle line as the street is
+      // wide (a kerb lane of a wide avenue), so the pass is measured from the nearest the lane comes, not from a fixed distance
+      let dm = 1e9; for (let j = j0; j < m; j++) dm = Math.min(dm, Math.hypot(p[2 * j] - g.x, p[2 * j + 1] - g.z)); if (dm > 60) continue;
+      let b = -1, bd = dm + 8; for (let j = j0; j < m; j++) { const d = Math.hypot(p[2 * j] - g.x, p[2 * j + 1] - g.z); if (d < bd) { bd = d; b = j; } else if (b >= 0 && d > dm + 8) break; }
+      if (b < 0) continue; j0 = b + 1; np++;
       const a = Math.max(0, b - 2), c = Math.min(m - 1, b + 2), dx = p[2 * c] - p[2 * a], dz = p[2 * c + 1] - p[2 * a + 1], l = Math.hypot(dx, dz) || 1, sd = Math.sign((p[2 * b] - g.x) * -dz + (p[2 * b + 1] - g.z) * dx) || 1, rx = -dz / l * sd, rz = dx / l * sd;   // the kerb: on the side the lane keeps to
+      // the kerb: the first ground past the asphalt on that side. A sidewalk, a square, a path or a lawn: the kids wait on it. A street
+      // with no sidewalk (yards and car parks right by the road, as in many small towns): they wait at the edge of the road itself
       let kx = 0, kz = 0, ok = false;
-      for (let o = 3; o <= 26 && !ok; o += 1) { kx = p[2 * b] + rx * o; kz = p[2 * b + 1] + rz * o; const v = mk(kx, kz); ok = v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.PARK; }
-      if (ok) S.push({ i: b, L: Ld[b], x: kx + rx * 1.5, z: kz + rz * 1.5, yaw: Math.atan2(dx, dz), rx, rz, nm: g.nm });
+      for (let o = 3; o <= 60; o++) {
+        const v = mk(p[2 * b] + rx * o, p[2 * b + 1] + rz * o); if (v === SM.ROAD || v === SM.LINE) continue;
+        const on = v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.PARK, edge = v === SM.YARD || v === SM.LOT || v === SM.FIELD || v === SM.FIELD2 || v === 0 || v === 13;
+        if (edge) { let sl = false; for (let u = 1; u <= 3; u++) { const w = mk(p[2 * b] + rx * (o + u), p[2 * b + 1] + rz * (o + u)); if (w === SM.ROAD || w === SM.LINE) sl = true; } if (sl) continue; }   // a sliver between two roads
+        if (on) { kx = p[2 * b] + rx * (o + .5); kz = p[2 * b + 1] + rz * (o + .5); ok = mk(kx, kz) === v; }
+        else if (edge) for (let k = o - 2.5; k > 2 && !ok; k -= .5) { kx = p[2 * b] + rx * k; kz = p[2 * b + 1] + rz * k; ok = mk(kx, kz) === SM.ROAD; }   // on the asphalt, a step from its edge
+        break;
+      }
+      if (ok) S.push({ i: b, L: Ld[b], x: kx, z: kz, yaw: Math.atan2(dx, dz), rx, rz, nm: g.nm });
     }
-    if (S.length < 2) return null;
+    if (S.length < 2) return this.no = 'kerbs ' + S.length + '/' + np + '/' + G.length, null;
     // one more stretch of the first part of the round after its end: a vehicle on a closed path wraps round a little before the end (Town.stepRoute)
     const len = Ld[m - 1], q = p.slice(); for (let j = 1; j < m && Ld[j] < 60; j++) q.push(p[2 * j], p[2 * j + 1]);
     return P.iv = { p: q, n: m, len, S, Ld };

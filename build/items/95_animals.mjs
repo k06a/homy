@@ -184,6 +184,21 @@ item('eagle', { name: 'Орёл', cat: 'birds', emoji: '🦅', size: [32, 5, 14]
     for (const z of [4, 6, 8]) m.box(Math.min(sx(12), sx(13)), 3, z, 2, 1, 1, 0, 2);   // "fingers" of the flight feathers
   });
 });
+// a night bird (72_night.js places it): perched, the wings are folded down along its sides; in the air (inst.act 1) they come up level and beat slowly
+item('owl', { name: 'Сова', en: 'Owl', cat: 'birds', emoji: '🦉', size: [9, 14, 9], animal: A('fly', 6, 1, []), slots: [['Перья', '#7a5a3a', 'plain'], ['Грудка', '#e8d8b8', 'plain'], ['Клюв и лапы', '#c8a050', 'plain'], ['Глаза', '#f0b020', 'plain'], ['Крылья', '#5a4028', 'plain']] }, m => {
+  m.set(3, 0, 5, 2); m.set(5, 0, 5, 2); m.set(3, 0, 6, 2); m.set(5, 0, 6, 2);                         // talons
+  m.box(2, 1, 2, 5, 7, 5, 0); m.box(3, 2, 6, 3, 5, 1, 1); for (const y of [3, 5]) { m.set(3, y, 6, 0); m.set(5, y + 1, 6, 0); }   // the body, a pale streaked breast
+  m.box(3, 1, 0, 3, 3, 2, 4);                                                                        // the tail
+  m.box(1, 8, 2, 7, 5, 6, 0); m.box(2, 8, 7, 5, 4, 1, 1);                                            // the round head and its facial disc
+  m.box(2, 10, 8, 2, 2, 1, 3); m.box(5, 10, 8, 2, 2, 1, 3); m.set(3, 10, 8, 4); m.set(5, 10, 8, 4); m.set(4, 9, 8, 2); m.set(4, 8, 8, 2);   // eyes, beak
+  m.set(1, 13, 3, 0); m.set(7, 13, 3, 0);                                                            // ear tufts
+  for (const [x, s] of [[1, -1], [7, 1]]) m.part({ t: 'act', axis: 'z', p: [x + .5, 7.5, 4.5], lift: s * 1.45, amp: s * .55, period: .7 }, () => { m.box(x, 2, 2, 1, 6, 5, 4); m.box(x, 4, 2, 1, 3, 4, 0, 3); });
+});
+// bats come out at dusk (72_night.js): a dark body, membranes on thin fingers, big ears
+item('bat', { name: 'Летучая мышь', en: 'Bat', cat: 'birds', emoji: '🦇', size: [13, 3, 5], animal: A('fly', 8, 1, []), slots: [['Шерсть', '#3a2c28', 'plain'], ['Крылья', '#5a4440', 'plain'], ['Глаза', '#e8d870', 'plain']] }, m => {
+  m.box(5, 0, 1, 3, 2, 3, 0); m.box(5, 1, 4, 3, 1, 1, 0); m.set(5, 2, 4, 0); m.set(7, 2, 4, 0); m.set(5, 1, 4, 2); m.set(7, 1, 4, 2);
+  wings(m, 5, 8, 1.5, 2.5, 1.1, .14, sx => { for (let i = 0; i < 5; i++) m.box(sx(i), 1, i < 2 ? 0 : 1, 1, 1, i < 2 ? 4 : 5 - i, 1, i === 1 || i === 3 ? 3 : 0); });
+});
 item('seagull', { name: 'Чайка', cat: 'birds', emoji: '🕊️', size: [21, 4, 12], animal: A('fly', 14, 1, ['sea', 'lake']), slots: [['Перья', '#f4f4f0', 'plain'], ['Крылья', '#a8b0b8', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(9, 0, 3, 3, 3, 5, 0); m.box(9, 2, 3, 3, 1, 5, 1); m.box(9, 1, 0, 3, 1, 3, 0, 5);
   m.box(9, 1, 8, 3, 3, 2, 0); m.box(10, 2, 10, 1, 1, 2, 2); m.set(9, 2, 9, 3); m.set(11, 2, 9, 3);

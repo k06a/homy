@@ -40,9 +40,10 @@ const Susp = {
   },
   // the smoothed ground under one wheel at (x, z): the heights of the columns along the heading over the footprint, weighted to its
   // middle; null if nothing under the wheel (a void, water, or the wheel inside a wall)
+  // (a step higher than a wheel climbs, DRIVE_STEP, is not smoothed into a ramp: it stays a wall that the body runs into, worldFree)
   wheel(x, z, fx, fz, y, fp) {
-    let s = 0, n = 0;
-    for (let k = -fp; k <= fp; k++) { const g = Town.ground(x + fx * k, z + fz * k, y), q = fp + 1 - Math.abs(k); if (g != null && g < y + 3.5) { s += g * q; n += q; } }
+    let s = 0, n = 0; const g0 = Town.ground(x, z, y), lim = DRIVE_STEP + .5;
+    for (let k = -fp; k <= fp; k++) { const g = k ? Town.ground(x + fx * k, z + fz * k, y) : g0, q = fp + 1 - Math.abs(k); if (g != null && g < y + 3.5 && (g0 == null || Math.abs(g - g0) <= lim)) { s += g * q; n += q; } }
     return n ? s / n : null;
   },
   // the ground under the four wheels of c (Gs: an array of 4, null where none)
@@ -58,7 +59,7 @@ const Susp = {
   // one frame: G (the ground under the wheels now) and the motion of the car (ax: how fast it speeds up along its heading, al: sideways
   // towards the inside of the turn). Moves c.y, c.vy, c.tilt, c.tw, c.bank, c.bw; returns the hardest blow of a spring this frame (cells/s)
   step(c, S, G, ax, al, dt) {
-    const P = SUSP, nr = S.lean || c.tp > 0, g = P.g, K = P.w * P.w / 4, C = 2 * P.z * P.w / 4, n = P.n, h = dt / n, G0 = c.sg || (c.sg = G.slice()), A = S.A, B = S.B;
+    const P = SUSP, nr = S.lean || c.tp > 0, vg = Math.abs(c.v || 0) + 4, g = P.g, K = P.w * P.w / 4, C = 2 * P.z * P.w / 4, n = P.n, h = dt / n, G0 = c.sg || (c.sg = G.slice()), A = S.A, B = S.B;
     // a jump of the ground (a vehicle put somewhere else, a world loaded under it): no speed is taken from it
     for (let i = 0; i < 4; i++) if (G[i] != null && (G0[i] == null || Math.abs(G[i] - G0[i]) > 6)) G0[i] = G[i];
     let y = c.y, vy = c.vy || 0, p = c.tilt || 0, pw = c.tw || 0, r = nr ? 0 : c.bank || 0, rw = nr ? 0 : c.bw || 0, hit = 0, touch = 0;
@@ -67,7 +68,7 @@ const Susp = {
       const tp = Math.tan(p), tr = Math.tan(r), cp = 1 + tp * tp, cr = 1 + tr * tr;
       for (let i = 0; i < 4; i++) {
         if (G[i] == null) continue;
-        const gi = G0[i] + (G[i] - G0[i]) * f, dg = (G[i] - G0[i]) / dt, a = A[i], b = B[i];
+        const gi = G0[i] + (G[i] - G0[i]) * f, dg = clamp((G[i] - G0[i]) / dt, -vg, vg), a = A[i], b = B[i];   // (the ground under a rolling wheel rises at most as fast as the wheel rolls on: a step is climbed, not a catapult)
         const hi = y - a * tp + b * tr, dh = vy - a * cp * pw + b * cr * rw, x = gi - hi, dv = dg - dh;
         const Fs = g * S.W[i] + K * x; if (Fs <= 0) continue;   // the spring is out to its full length: the wheel hangs in the air
         let F = Fs + C * dv;
@@ -85,7 +86,7 @@ const Susp = {
         if (x <= 0) continue;
         const ka = a * a / S.Ip, kb = nr ? 0 : b * b / S.Ir * P.rk, kk = 1 + ka + kb;
         y += x / kk; p -= x * a / S.Ip / kk; if (!nr) r += x * b * P.rk / S.Ir / kk;
-        const dv = (G[i] - G0[i]) / dt - (vy - a * pw + b * rw); if (dv > 0) { vy += dv / kk; pw -= dv * a / S.Ip / kk; if (!nr) rw += dv * b * P.rk / S.Ir / kk; hit = Math.max(hit, dv); }
+        const dv = clamp((G[i] - G0[i]) / dt, -vg, vg) - (vy - a * pw + b * rw); if (dv > 0) { vy += dv / kk; pw -= dv * a / S.Ip / kk; if (!nr) rw += dv * b * P.rk / S.Ir / kk; hit = Math.max(hit, dv); }
       }
     }
     for (let i = 0; i < 4; i++) G0[i] = G[i];

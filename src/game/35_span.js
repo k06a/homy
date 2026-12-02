@@ -16,9 +16,9 @@ const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COV
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [];
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
-const GRADE_GW = 40;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)
-const SP_CLIMB = .22;   // the steepest any road climbs (since GRADE_GW): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
-const SP_VR = 400;   // cells: the least radius of the vertical curve at a crest or a dip of a road (80 m), since GRADE_GW (Span.vc)
+const CLIMB_GW = 43;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)
+const SP_CLIMB = .22;   // the steepest any road climbs (since CLIMB_GW): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
+const SP_VR = 400;   // cells: the least radius of the vertical curve at a crest or a dip of a road (80 m), since CLIMB_GW (Span.vc)
 const SP_EASE = .1;   // the steepest a road may climb between two held heights that its class slope cannot join (a car climbs 1 in 4)
 const SP_BRH = 9, SP_GORGE = 8, SP_WIN = [0, 8, 14, 24, 28, 5, 4], SP_M = 5;   // bridge height, the least gorge depth, half closing window per class (points), structure margin beside the deck
 const Span = {
@@ -30,7 +30,7 @@ const Span = {
     for (let i = 1; i < n; i += 2) { const j = i + 1 < n ? i + 1 : i - 1; g[i] = (g[i - 1] + g[j]) / 2; gn[i] = (gn[i - 1] + gn[j]) / 2; wl[i] = Math.max(wl[i - 1], wl[j]); wet[i] = wet[i - 1] & wet[j]; }
     r.gn = gn; r.wl = wl;
     const H = Xing.holds(T, N, r);
-    if (r.ring) { hy.fill(r.ring.y); this.hold(r, H, s); this.ease(r, H, null, T.gw >= GRADE_GW); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H); this.runs(T, r); return r; }
+    if (r.ring) { hy.fill(r.ring.y); this.hold(r, H, s); this.ease(r, H, null, T.gw >= CLIMB_GW); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H); this.runs(T, r); return r; }
     // held heights: inside the skirts of the two settlements, at the home street, where the road to town crosses (as before)
     for (const [st, e] of [[r.a, 0], [r.b, 1]]) {
       if (!st) { for (let i = 0; i < 5 && i < n; i++) pin[e ? n - 1 - i : i] = LG; continue; }
@@ -55,8 +55,8 @@ const Span = {
     for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
     const sb = this.sib(T, N, r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
     this.hold(r, H, s); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
-    const fx = this.ease(r, H, sb ? i => hard(i) || sb.c[i] : hard, T.gw >= GRADE_GW);
-    if (T.gw >= GRADE_GW) { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl); }   // (over water the deck keeps its height)
+    const fx = this.ease(r, H, sb ? i => hard(i) || sb.c[i] : hard, T.gw >= CLIMB_GW);
+    if (T.gw >= CLIMB_GW) { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl); }   // (over water the deck keeps its height)
     for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i]; this.runs(T, r);
     if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
@@ -115,7 +115,7 @@ const Span = {
   // two held heights too close for the slope of the class (a junction by the skirt of a town, two junctions a few points apart) left a cliff
   // in the profile: the points between the cores of the holds (the deck over the lower road, the road under it, the crossing) and the
   // streets of the settlements now climb from one to the other at no more than a car can (SP_EASE: 1 in 10), never a step
-  // Since GRADE_GW (g) the climb is never steeper than a car takes (SP_CLIMB, 1 in 4.5), whatever is held: the held points are taken in
+  // Since CLIMB_GW (g) the climb is never steeper than a car takes (SP_CLIMB, 1 in 4.5), whatever is held: the held points are taken in
   // the order of what they hold (the streets of the settlements and a road alongside, then the junctions of roads, then the crossings of
   // railways), and a held point the ones before it leave no way to reach at that climb is let go and ramped like the rest. Before, two
   // holds a few points apart at heights a car cannot climb between (a crossing over a railway by the roundabout of a ring, a junction by
@@ -153,7 +153,7 @@ const Span = {
     if (cl) hy[P] = hy[0];
     return fx;
   },
-  // the crests and the dips of a road are rounded (since GRADE_GW): laid over the land within its slope the road rose to each hilltop and
+  // the crests and the dips of a road are rounded (since CLIMB_GW): laid over the land within its slope the road rose to each hilltop and
   // fell off it at once, a hump the length of a car that kicks it into the air at the speed of the road (the voxels made it a stair).
   // Now its profile bends no sharper than a vertical curve of radius R = max(SP_VR, 4·v²/g), v the speed of the class: at that speed a
   // car keeps its wheels on the road over a crest (the lift is a quarter of its weight). The bend between two steps of the profile is
@@ -178,7 +178,7 @@ const Span = {
       }
       if (worst < .02) break;
     }
-    // and never a step steeper than a car climbs (GRADE_GW): within the reach of the held points, then between neighbours
+    // and never a step steeper than a car climbs (CLIMB_GW): within the reach of the held points, then between neighbours
     const SM = SP_CLIMB * RD_STEP, up = new Float32Array(n).fill(1e9), lo = new Float32Array(n).fill(-1e9);
     for (let i = 0; i < n; i++) { if (!fr(i)) { up[i] = lo[i] = hy[i]; } if (i) { up[i] = Math.min(up[i], up[i - 1] + SM); lo[i] = Math.max(lo[i], lo[i - 1] - SM); } }
     for (let i = n - 2; i >= 0; i--) { up[i] = Math.min(up[i], up[i + 1] + SM); lo[i] = Math.max(lo[i], lo[i + 1] - SM); }
@@ -222,9 +222,9 @@ const Span = {
     else if (ty === BRT.PONT) {   // the deck comes down to float on the water: the banks are low, the road leans down onto it within its slope limit
       const s = RD_CLS[r.cls].sl * RD_STEP, ya = hy[Math.max(0, i0 - 1)], yb = hy[Math.min(n - 1, i1 + 1)];
       let wv = 0; for (let i = i0; i <= i1; i++) wv = Math.max(wv, wl[i]);   // one water level for the whole pontoon (a dry point inside, a rift, has none)
-      // (since GRADE_GW: no lower than either bank lets it come down at its slope; before, the lower of the two ramps was taken, and next to
+      // (since CLIMB_GW: no lower than either bank lets it come down at its slope; before, the lower of the two ramps was taken, and next to
       // the higher bank the deck dropped to the water at once)
-      for (let i = i0; i <= i1; i++) hy[i] = T.gw >= GRADE_GW ? Math.min(hy[i], Math.max(wv + 2, ya - s * (i - i0 + 1), yb - s * (i1 - i + 1))) : Math.max(wv + 2, Math.min(hy[i], ya - s * (i - i0 + 1), yb - s * (i1 - i + 1)));
+      for (let i = i0; i <= i1; i++) hy[i] = T.gw >= CLIMB_GW ? Math.min(hy[i], Math.max(wv + 2, ya - s * (i - i0 + 1), yb - s * (i1 - i + 1))) : Math.max(wv + 2, Math.min(hy[i], ya - s * (i - i0 + 1), yb - s * (i1 - i + 1)));
       sp.y0 = 1e9; for (let i = i0; i <= i1; i++) sp.y0 = Math.min(sp.y0, hy[i]);
     }
     return sp;

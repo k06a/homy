@@ -254,6 +254,7 @@ const Sfx = {
     else if (id === 'whale') this.tone(190, 90, 1.1, 'sine', .09);
     else if (id === 'seal' || id === 'otter') { this.tone(420, 260, .14, 'square', .06); this.noise(.1, .1, 900); }
     else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin|heron|cormorant|flamingo/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); this.tone(2500, 1900, .07, 'triangle', .06, .08); }
+    else if (id === 'owl') { this.tone(400, 370, .32, 'sine', .07); this.tone(380, 340, .55, 'sine', .06, .55); }   // a tawny owl: hoo… hoo-oo
     else if (id === 'ufo' || id === 'alien') { this.tone(500, 1400, .18, 'sine', .07); this.tone(1400, 700, .22, 'sine', .07, .16); }
     else if (id === 'dragon') { this.tone(140, 70, .6, 'sawtooth', .08); this.noise(.5, .1, 400); }
     else if (id === 'fairy') { this.tone(1800, 2600, .1, 'sine', .06); this.tone(2600, 3200, .14, 'sine', .05, .09); }
@@ -277,6 +278,8 @@ const Sfx = {
   splash(k, at) { if (k > 0) this.from(at, 12 + 10 * Math.min(k, 1.6), () => this.splat(Math.min(k, 1.6))); },
   splat(k) { this.noise(.16 + .3 * k, .07 + .16 * k, 2400 - 700 * k); this.noise(.1 + .12 * k, .1 + .2 * k, 500); if (k > .4) this.tone(130, 55, .16 + .1 * k, 'sine', .07 * k); },
   // the timer of a charge (the last second sounds higher) and its blast, from where the charge is; v: the size of the blast
+  // lake ice (79_ice.js): a crack runs through the sheet, a sharp tick and the falling "pew" of the ice ringing; k 0…1
+  ice(k, at) { this.from(at, 24 + 16 * k, () => { this.noise(.035, .2 + .2 * k, 4200); this.tone(1700 + 1100 * Math.random(), 220 + 120 * Math.random(), .22 + .25 * k, 'sine', .05 + .08 * k); }); },
   beep(last, at) { this.from(at, 16, () => this.tone(last ? 2400 : 1850, last ? 2400 : 1850, .045, 'square', .07)); },
   boom(v, at) { this.from(at, 70, () => { this.noise(1.3, .55 * v, 170); this.noise(.35, .5 * v, 900); this.tone(95, 26, .9, 'sine', .4 * v); this.tone(160, 40, .35, 'triangle', .25 * v); }); },
   play(k, at) { this.from(at, SFX_REF[k] || 10, () => this.kind(k)); },
