@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  382: {
+  384: {
     ru: ['🛹 Скейтборд и 🛼 ролики: в новом мире они лежат на участке у дома (и есть в каталоге). Встань на скейт, джойстик вперёд отталкивает, назад тормозит, в стороны поворачивает: на скорости плавный вираж с наклоном, на месте разворот',
       '⤴️ Олли: прыжок с доской примерно на полметра. Допрыгни до перил, бордюра или края скамейки вдоль хода, и скейт поедет по нему грайндом с искрами, пока перила не кончатся',
       '⛰️ Своя физика катания: отпустил джойстик, и доска катится дальше, понемногу теряя скорость; с горки разгоняется сама, в горку замедляется, ступеньки и бордюры проезжает',
@@ -11,6 +11,26 @@ export const NOTES = {
       '⤴️ Ollie: a jump with the board of about half a metre. Land on a rail, a curb or the edge of a bench along the way and the board grinds along it with sparks until the rail ends',
       '⛰️ Physics of their own: let go of the joystick and the board rolls on, slowly losing speed; down a hill it speeds up by itself, up one it slows, it rolls down steps and curbs',
       '🛼 On roller skates you face ahead and sway from foot to foot with every push; they grind on rails too'] },
+  383: {
+    ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
+      '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',
+      '📅 Это первая ежедневная десятка: теперь каждый день мир пополняется десятью новыми вещами'],
+    en: ['🗺️ Ten new things to come across on a walk (in new worlds): 🍄 fairy rings of mushrooms, 🐜 anthills in the forest, 🪨 cairns on mountain passes, 🗿 stone circles with lintels and an altar stone, 🪣 old wells with a windlass and a bucket, 🏚️ ruined cottages with the gable end and the chimney still standing, 🔥 old campfires with logs around them, ♨️ hot springs in the snow and the mountains, ⚓ shipwrecks on sea beaches, ⛩️ torii gates with a stone path and lanterns in the sakura lands',
+      '🧭 Each stands where it belongs: in a level clearing, away from roads, towns and fields, and the hint at the bottom of the screen names it when you are near',
+      '📅 The first daily ten: from now on the world grows by ten new things every day'],
+  },
+  382: {
+    ru: ['🌼 Луга на сено живут по календарю: после покоса скошенная трава сохнет в валках, потом сено скатывают в большие круглые рулоны (часть обмотана белой плёнкой) или мечут в высокие стога на шесте, которые стоят, пока трава не отрастёт',
+      '🌾 На сжатых полях солому скатывают в рулоны, когда поле убрано целиком, и увозят перед пахотой',
+      '🧱 Рулон или стог появляется только целиком: никогда не врезается в дорогу, площадку, дерево посреди поля, цветник или край воды',
+      '💬 Подойдите к лугу, и подсказка скажет, что на нём сейчас: косят, сохнет в валках, скатано в рулоны, сметано в стога или трава отрастает',
+      '🌊 Поле, которое оказалось под озером, больше не считается полем: техника не ездит по дну'],
+    en: ['🌼 Hay meadows live by the calendar: after the mowing the cut grass dries in windrows, then the hay is rolled into big round bales (some wrapped in white film) or built into tall haystacks on a pole that stand until the grass grows back',
+      '🌾 On harvested fields the straw is rolled into bales once the whole field is cut, and they are taken away before the ploughing',
+      '🧱 A bale or a stack is only ever whole: it never cuts into a road, a pad, a tree in the middle of a field, a flower patch or the edge of the water',
+      '💬 Walk up to a meadow and a hint says what is going on there: the mowing, the hay drying in windrows, rolled into bales, built into stacks, or the grass growing back',
+      '🌊 A field that turned out to be under a lake is no longer a field: the machines do not drive on the bottom'],
+  },
   381: {
     ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
       '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],

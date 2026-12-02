@@ -40,7 +40,8 @@ const Quake = {
     const T = w.T, soil = [], solid = [], seen = new Set(), dd = 2 + Math.floor(q.M - 3.5), ww = q.M > 5 ? 1 : 0, wl0 = WL, tq = T.q; T.q = 0;
     for (const [px, pz] of this.line(q)) for (let e = -ww; e <= ww; e++) {
       const x = px + (Math.abs(Math.sin(q.a)) > .7 ? e : 0), z = pz + (Math.abs(Math.sin(q.a)) > .7 ? 0 : e), k = x + ',' + z; if (seen.has(k)) continue; seen.add(k);
-      if (x >= -4 && x < T.lx + 4 && z >= -4 && z < T.lz + 4) continue;   // never the player's own lot (Law.own) const col = w.cols.get(ckey(x >> 4, z >> 4)); if (!col || !col.ready) continue;
+      if (x >= -4 && x < T.lx + 4 && z >= -4 && z < T.lz + 4) continue;   // never the player's own lot (Law.own)
+      const col = w.cols.get(ckey(x >> 4, z >> 4)); if (!col || !col.ready) continue;
       const g = Math.floor(T.at(x, z)); if (g < WL) continue;   // under water nothing shows
       for (let y = g - dd; y < g; y++) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) soil.push(x, y, z, id); }
       for (let y = g; y < g + 8; y++) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) solid.push(x, y, z, id); }
