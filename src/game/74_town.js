@@ -116,7 +116,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Volc.reset(w); Ferry.reset(w); Train.reset(w); Plane.reset(w); Crash.reset(); Jet.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset();
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Volc.reset(w); Ferry.reset(w); Train.reset(w); Plane.reset(w); Crash.reset(); Jet.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Art.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   // a catalog item by its id; 'car~17' — look 17 of the cars put together from parts (the way another player's vehicle is named, see Net.rideNow)
@@ -926,7 +926,7 @@ const Town = {
       const sg = c.v < 0 ? -1 : 1, fx = Math.sin(u.yaw) * sg, fz = Math.cos(u.yaw) * sg, need = (u.x - p.x) * fx + (u.z - p.z) * fz + u.len / 2 + PW + .02;
       if (need > 0 && need < 3) Walk.shift(fx * need, fz * need);
     }
-    Drive.tick(dt, p); this.meet(p);
+    Drive.tick(dt, p); this.meet(p); Lamps.tick(dt);   // head lights, brake lights, turn signals (79_lamps.js)
     this.carT -= dt;
     if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(e); }
     this.rdT += dt; if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
@@ -958,6 +958,7 @@ const Town = {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);
       if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
       const old = this.mat(c);
+      if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
       c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
@@ -976,7 +977,8 @@ const Town = {
     if (!pass && Net.role) for (const c of Net.bodies()) { if (c.inst.hip) Grip.hold(c.inst, c.gu, c.gn, t0, c.gu ? 1 : 0, c); one(c); aboard(c.car || c, c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
-    if (Law.H) one(Law.H); for (const h of Law.air) one(h);   // the police helicopters (79_law.js): their glass in the second pass
+    if (Law.H) one(Law.H); for (const h of Law.air) one(h);
+    for (const c of Art.units.values()) if (!Art.view || Art.view.u !== c) one(c);   // the things lying about (79_art.js; not the telescope one looks through): lenses and jars in the second pass   // the police helicopters (79_law.js): their glass in the second pass
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       aboard(v, c);
