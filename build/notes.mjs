@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  452: {
+  453: {
     ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',
       '🌈 На HDR-экране (Chrome 129+, Mac с XDR, HDR-мониторы) свет показывается настоящей яркостью выше белого через WebGPU-холст в режиме extended',
       '✨ На обычном экране яркое растекается мягким пиксельным ореолом (bloom, метод Call of Duty: Advanced Warfare), а всё, что не ярче белого, остаётся ровно как было',
@@ -56,6 +56,27 @@ export const NOTES = {
       '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
       '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
   },  451: {
+    ru: ['🛩️ Гидросамолёт на поплавках: 17 метров, высокое крыло, два двигателя с трёхлопастными винтами, высокий киль, два поплавка на стойках и трап от поплавка к двери. 14 мест 1+1, кабина с двумя штурвалами, свои огни',
+      '⚓ Гидропорты у островов и портовых городов: на глубокой воде у берега водная полоса с буями по концам, рулёжная линия, четыре причала-пальца, набережная на сваях с фонарями и ветроуказателем и касса с табло. Длинный пирс соединяет её с берегом, место выбирается в стороне от гавани кораблей',
+      '🗺️ Сеть гидросамолётов: гидропорты связаны рейсами с соседними по сторонам света, с островов на материк и между островами, туда, куда не ведут дороги. Два самолёта на линии, общее расписание для всех игроков',
+      '🌊 Взлёт и посадка на воду: самолёт отталкивают от причала, он рулит к концу полосы, разбегается по воде и садится на полосу другого гидропорта. На воде качается на волнах вместе с поплавками',
+      '🎫 Билеты в кассе на набережной: то же табло с пересадками, что в аэропорту, только причалы вместо выходов. Пассажира ведут по пирсу, он шагает на поплавок, поднимается по трапу и садится у окна'],
+    en: ['🛩️ A seaplane on floats: 17 m long, a high wing, two engines with three-bladed propellers, a tall fin, two floats on struts and a ladder from the float to the door. 14 seats 1 + 1, a cockpit with two yokes, lights of its own',
+      '⚓ Seaplane docks at islands and port towns: on deep water off the shore, a water lane with buoys at its ends, a taxi line, four finger piers, a boardwalk on piles with lamps and a windsock, and a ticket kiosk with a board. A long pier joins it to the shore, and it keeps away from the harbour of the ships',
+      '🗺️ A seaplane network: every dock is linked to its neighbours in the four directions, from the islands to the mainland and between the islands, where no road leads. Two planes on every route, one timetable for all players',
+      '🌊 Take-off and landing on the water: the plane is pushed off the pier, taxis to the end of the lane, runs along the water and lands on the lane of the other dock. On the water it rides the waves on its floats',
+      '🎫 Tickets at the kiosk on the boardwalk: the same board with transfers as at the airport, with piers instead of gates. You are led along the pier, step onto the float, climb the ladder and take a window seat'],
+  },  452: {
+    ru: ["🏍️ Машины и мотоциклы с трасс больше не исчезают в конце дороги: доехав до города, водитель сворачивает на его улицы, паркуется на свободном месте для приезжих, и люди идут к ближайшей двери. Если вы ехали с ним, после выхода он остаётся на месте",
+      "👀 Правило для всех: в поле зрения никто не пропадает. Машина трассы, которую видно, без города или места ждёт у края, а исчезнуть может только та, которую никто не видит",
+      "🅿️ Место, куда едет приезжий, держится за ним: «случайные» машины стоянки туда больше не ставятся, и машина встаёт ровно на своё место",
+      "🛣️ Полосы движения в городах объезжают всё, что стоит на улице и площади: киоски, фонари, скамейки, остановки, стволы деревьев. Раньше полоса могла пройти сквозь угол киоска, и машина вставала перед ним навсегда"],
+    en: ["🏍️ Cars and motorcycles of the roads between towns no longer vanish at the end of the road: in town the driver turns into its streets, parks in a stall left to visitors, and the people walk to the nearest door. If you rode along, it stays where it is after you get off",
+      "👀 A rule for everyone: nobody disappears in sight. A road vehicle that can be seen waits at the edge when no town or stall takes it, and only one that nobody sees may leave",
+      "🅿️ The stall a visitor drives to is held for them: no parked filler car is put there any more, and the car stops right on its stall",
+      "🛣️ The lanes of towns go round whatever stands on a street or a square: kiosks, lamps, benches, bus stops, tree trunks. A lane could run through the corner of a kiosk before, and a car stood in front of it for good"],
+  },
+  451: {
     ru: ['🛩️ Гидросамолёт на поплавках: 17 метров, высокое крыло, два двигателя с трёхлопастными винтами, высокий киль, два поплавка на стойках и трап от поплавка к двери. 14 мест 1+1, кабина с двумя штурвалами, свои огни',
       '⚓ Гидропорты у островов и портовых городов: на глубокой воде у берега водная полоса с буями по концам, рулёжная линия, четыре причала-пальца, набережная на сваях с фонарями и ветроуказателем и касса с табло. Длинный пирс соединяет её с берегом, место выбирается в стороне от гавани кораблей',
       '🗺️ Сеть гидросамолётов: гидропорты связаны рейсами с соседними по сторонам света, с островов на материк и между островами, туда, куда не ведут дороги. Два самолёта на линии, общее расписание для всех игроков',
