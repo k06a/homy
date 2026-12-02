@@ -40,7 +40,7 @@ M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M[
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
-const X = load([], {}, 'X.Street = Street; X.STR = { STR_GW, CAR_GW }; X.LAMP = typeof LAMP_H === "undefined" ? null : LAMP_H; X.STOP = typeof STOP_R === "undefined" ? null : STOP_R; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }');
+const X = load([], {}, 'X.Street = Street; X.STR = { STR_GW, CAR_GW }; X.LAMP = typeof LAMP_H === "undefined" ? null : LAMP_H; X.STOP = typeof STOP_R === "undefined" ? null : STOP_R; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh');
 {
   const ps = [1, 2].flatMap(k => X.Street.set(k, GENV.gw) || []), lane = p => Cl(p.lw);   // towns and cities; villages (kind 0) apart
   const main = ps.filter(p => p.c <= 1 && !p.ow), side = ps.filter(p => p.c >= 2 || p.ow), vil = [].concat(X.Street.set(0, GENV.gw));
@@ -73,7 +73,7 @@ M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
   const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
   M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
-M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => st.fh)));
+M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh, GENV.gw))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
 // ---- furniture and animals ----
 const IT = { 'item.door': ['door', 1], 'item.bed_single': ['bed_single', 2], 'item.bed_double': ['bed_double', 0], 'item.chair': ['chair', 1], 'item.desk': ['desk', 1], 'item.fridge': ['fridge', 1],

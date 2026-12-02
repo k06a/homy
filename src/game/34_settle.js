@@ -200,7 +200,7 @@ const Settle = {
     const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st0 = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
     // NEW: the grammar of 36_arch.js (worlds made since GENV.gw 1); older worlds keep their towns. A town draws one variant of its style and may change any trait of the style with it
     // Since GENV.gw 9 the character is the town's regional culture with its own genes (36_cult.js)
-    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = !NEW ? null : ((L.opt || 0).gw | 0) >= 9 && s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
+    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = !NEW ? null : ((L.opt || 0).gw | 0) >= 9 && s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = NEW ? tallSt(Object.assign({}, st0, GA.st, { A: GA }), (L.opt || 0).gw | 0) : st0;
     const URB = NEW && ((L.opt || 0).gw | 0) >= 4 && kind > 0;   // a planned town: districts, offices, car parks of the residents (37_urban.js)
     const PLZ_ON = NEW && ((L.opt || 0).gw | 0) >= 14;   // squares and parks put together from independent parts (38_plaza.js)
     const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
@@ -584,7 +584,7 @@ const Settle = {
     const kind = s.kind, ox = P.ox, oz = P.oz, snow = s.b === 1, LIM = LSY - 12 - s.y;
     const LGW = ((P.L && P.L.opt) || 0).gw | 0;   // the generator version of this world (lamp heights: SCL_GW)
     const box = (x0, y0, z0, x1, y1, z1, id, lod) => { const b = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id, lod ? 1 : 0]; P.boxes.push(b); return b; };
-    const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, dh: 11, gt: null, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
+    const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], gs: st.gs || 8, rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, dh: 11, gt: null, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
     const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + 1; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
     const roofId = () => snow && rnd() < .8 ? I.park : I.roofs.length ? rnd.pick(I.roofs) : 0;
     // front side helpers: a point u cells along the front and v cells out of it
@@ -867,7 +867,7 @@ const Settle = {
       return v.wl;
     }
     if (v.gl && u >= 2 && u < len - 2) {
-      let wp = v.wp, ww = v.ww, ws = v.ws, wh = v.wh; if (v.gf && !f) { wp += 3; ww = wp - 2; ws = 2; wh = 8; }
+      let wp = v.wp, ww = v.ww, ws = v.ws, wh = v.wh; if (v.gf && !f) { wp += 3; ww = wp - 2; ws = 2; wh = v.gs || 8; }
       const n = Math.max(1, Math.floor((len - 4 + wp - ww) / wp)), m0 = 2 + ((len - 4 - (n * wp - (wp - ww))) >> 1), p = u - m0;
       if (p >= 0 && p < n * wp) {
         const pu = p % wp, door = dd <= v.dw + 2;
@@ -1039,6 +1039,12 @@ const STR_GW = 17, VIL_GW = 19, CAR_GW = 21;
 // 2 to 5 m, the kerb kept free 36 cells each way of a bus stop (a bus is 59 cells long), car parks with stalls 14 wide (37_garage.js)
 const SCL_GW = 25;
 const VLN_GW = 28;   // gw 28: every lane of a village street at least 14 cells (2.8 m for a 2.1 m car, build/scale.mjs street.lane.village)
+// TALL_GW: town storeys to the scale of the 1.75 m person (build/scale.mjs): 18 cells floor to floor (3.6 m; 19 in the styles of 15) instead of
+// 13 to 15 (2.6 to 3.0 m), so that a shop on the ground floor is 3.4 m clear and a flat 3.4 m too; sills, windows, shop windows (gs) and
+// awnings grow with the storey
+const TALL_GW = 31;
+const townFh = (fh, gw) => gw >= TALL_GW ? Math.max(18, fh + 4) : fh;
+const tallSt = (st, gw) => { const fh = townFh(st.fh, gw); if (fh === st.fh) return st; const k = fh / st.fh, w = st.win; return Object.assign({}, st, { fh, gs: 10, win: [w[0], w[1], Math.round(w[2] * k), Math.round(w[3] * k)] }); };   // gs — the shop windows of a ground floor, 2.0 m high before
 const LAMP_TOP = { modern: 1, iron: 4, wood: 2, rustic: 2 };   // the top of a lamp over the height h of its post
 const lampH = (fu, kind, gw) => { const n = gw >= SCL_GW; return fu === 'modern' ? (n ? [26, 26, 40][kind] : kind === 2 ? 24 : 18) : fu === 'wood' ? (n ? [17, 21, 23][kind] : 11) : fu === 'rustic' ? (n ? [16, 21, 21][kind] : 7) : (n ? [18, 22, 28][kind] : kind === 2 ? 16 : 13); };
 const LAMP_H = gw => { const t = k => Math.min(...Object.keys(LAMP_TOP).map(f => lampH(f, k, gw) + LAMP_TOP[f])); return { village: t(0), town: t(1), city: lampH('modern', 2, gw) + 1 }; };   // the lowest lamp top of a village and a town, the lamp of a city avenue (tools/scale.test.mjs)
