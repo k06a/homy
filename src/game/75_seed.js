@@ -120,7 +120,29 @@
 // gw 55: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
 //   glade in a ring of flowers; fairies live over some of the fairy rings of gw 43 (33_odds.js); dragons, unicorns and fairies live only
 //   there, a rare find (in all worlds)
-const GENV = { gh: 9, gl: 8, gw: 55 };
+// gw 56: interchanges planned by nodes (35_span.js Xplan, XP_GW): the crossings close together are one node, its main crossing tries every
+//   kind in several sizes and a critic prices each layout (earthworks, bridges, lost movements, clashes with roads and tracks); a road into
+//   a city comes in along a radius and meets its ring on a roundabout (35_roads.js radial); two roads that leave a settlement the same way
+//   are one road up to a fork (35_roads.js fork); a railway close by decides which road goes over
+// gw 57: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
+//   lava flows of the volcanoes (31_terrain.js SITE_GW, Terr.natC): the flows are traced only where the land by a volcano is made, and the
+//   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
+// gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
+//   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
+// gw 59: the holding cell of a police station has four times the floor of the old one and its bars are whole: a barred door in a
+//   steel frame (47_venue.js JAIL_GW)
+// gw 60: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
+//   with doorways (a stockroom, a kitchen behind the counter, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room),
+//   round the stair hall of the flats above; the café counter along a side wall from the kitchen door, tables on a grid by the m² of a seat;
+//   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
+//   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
+//   goes round its stairs too
+// gw 61: a railway loop stays within its region's towns ±R ± 600 m (35_track.js RL_REACH_GW, Rail.towns) or is not built; so a look asks only
+//   the loops and airports of regions whose box meets it. None of 1036 loops measured leaves it: the railways stand where they stood
+// gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
+//   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
+// gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
+const GENV = { gh: 9, gl: 8, gw: 63 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
@@ -133,7 +155,7 @@ const Seed = {
     // the house
     // a house type or a tradition (the seed picks a house of it): both live in one list
     ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian', 'patio', 'pavilion', 'gulf']],
-    ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved']],
+    ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved', 'sand']],
     ['roof', 'e', 5, ['any', 'flat', 'gable', 'hip', 'mansard', 'gambrel', 'saddle']],
     ['floors', 'n', 3, 1, 3],
     ['area', 'n', 4, 0, 7],

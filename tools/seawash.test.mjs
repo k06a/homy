@@ -32,12 +32,12 @@ try {
   await page.evaluate(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, { site: ['sea'], biome: 'meadow' }); G.UIStart.setSeed(42); G.Game.play(); 1`);
   await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
   await until('!G.Walk.w.T.wS || G.Sea.cur >= 16384', 'the depth field of the sea');
-  const pier = await page.evaluate(() => {
+  const pier = await page.evaluate(async () => {
     const S = G.Sea; window.AMP = 2.5;   // a storm: the swell 2.5 times taller
     if (!S._c0) { S._c0 = S.clock; S.clock = function (t) { S._c0.call(this, t); const k = window.AMP; this.wv.forEach((w, i) => { w.a *= k; this.K[i * 4 + 3] = w.a; }); this.sum *= k; }; }
     const W = G.Walk, w = W.w, p = W.p, wk = w.T.walk; if (!wk) return null;
     Object.assign(p, { fly: true, x: wk.x + .5, y: 72, z: wk.z1 - 20, vy: 0, yaw: 0, pitch: -.6 });
-    const t = performance.now(); w.fogR = G.Quality.view(); for (; !w._idle && performance.now() - t < 30000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz);
+    const t = performance.now(); w.fogR = G.Quality.view(); for (; !w._idle && performance.now() - t < 30000;) { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); }   // yields: the workers' columns
     return wk;
   });
   ok(!!pier, 'a pier from the back gate: ' + JSON.stringify(pier));

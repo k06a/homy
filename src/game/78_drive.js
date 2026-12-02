@@ -27,7 +27,7 @@ const Drive = {
   steed(u) { return (u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel') && u.car.units.length === 1; },   // a horse, a unicorn or a camel under a rider, not in front of a wagon
   // a vehicle on wheels under water: the water stands at the height of its seats. Nobody stays inside (Drive.tick throws the player
   // out to swim) and nobody gets in (find). A horse or a camel swims, a boat floats, a dragon or a plane flies: they never sink
-  sunk(u) { const c = u.car; if (c.kind === 'boat' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || c.kind === 'coaster' || u.id === 'rowboat' || u.id === 'kayak' || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
+  sunk(u) { const c = u.car; if (c.kind === 'boat' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || c.kind === 'coaster' || c.kind === 'lift' || u.id === 'rowboat' || u.id === 'kayak' || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
   solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat' || u.id === 'kayak' || !!(u.veh && u.veh.glide); },
   // ---- which seat is within reach ----
   find(p) {
@@ -43,10 +43,11 @@ const Drive = {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse') || this.sunk(u)) continue;   // the horse of a wagon is not for riding; nobody gets into a vehicle under water
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
         // a train (79_train.js): a carriage, only while it stands at a platform, from anywhere along it into the nearest free seat; never the cab
+        if (c.kind === 'lift') { if (!Lift.open(u)) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[1] - pb); if (d < fd) { fd = d; fj = j; } } const d = Math.hypot(pa, pb) * .3; if (fj >= 0 && d < bd) { bd = d; best = { u, n: fj }; } continue; }   // a chairlift (77_lift.js): a chair coming round the bull wheel at the bottom, the seat on the side one stands
         if (c.kind === 'coaster') { if (!Coaster.open(c) || Math.abs(pa) > u.len / 2 + 2 || Math.abs(pb) > hw + 4) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } const d = Math.max(0, Math.abs(pb) - hw) * .5 + fd * .1; if (fj >= 0 && d < bd) { bd = d; best = { u, n: fj }; } continue; }   // a roller coaster (79_coaster.js): only while it waits at the station, any free seat
         if (c.kind === 'train') { if (!u.coach || !Train.open(c) || bd <= 1 || Math.abs(pa) > u.len / 2 + 1 || Math.abs(pb) > hw + 5) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj >= 0) { bd = 1; best = { u, n: fj }; } continue; }
         // a plane: the ones of the timetable are boarded at the check-in desk (77_plane.js); one's own from beside its front door, into the captain's seat
-        if (u.id === 'plane') { if (c.mode === 'air' || c.air) continue; const d = Math.hypot(pa - (PLANE.door[0] + PLANE.door[1] - PLANE.D) / 8, pb + hw) * .6; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
+        if (c.kind === 'plane') { if (u.id !== 'plane' || c.mode === 'air' || c.air) continue; const d = Math.hypot(pa - (PLANE.door[0] + PLANE.door[1] - PLANE.D) / 8, pb + hw) * .6; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
         // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
         if (u.id === 'car_bus' && bd > 1 && pa < u.len / 2 - 7 && pa > -u.len / 2 - 1 && Math.abs(pb) < hw + 5) { let fj = -1, fd = 1e9; for (let j = 1; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj > 0) { bd = 1; best = { u, n: fj }; } }
         // a dragon is mounted from anywhere beside its body
@@ -112,7 +113,7 @@ const Drive = {
   // (up: to standing place n instead)
   move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
-  seatP(u, seat) { if (u.id === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4); q[1] -= EYE; return q; },
+  seatP(u, seat) { if (u.kind === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4); q[1] -= EYE; return q; },
   // a point of the body of a vehicle (a: cells ahead of its middle, b: to the right, h: up from where the wheels touch) in the world, as the
   // body stands on its springs: pitched by u.tilt and, on wheels, rolled by u.bank about the line under its middle (Town.draw turns the model
   // the same way). A camel's roll is its own (Drive.stride, hold)
@@ -139,7 +140,7 @@ const Drive = {
   // seated: the eyes in the seat, and the view turns with the vehicle
   hold(u, p) {
     const [a, b] = this.seatAB(u, Walk.seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4);   // the eyes ride with the body on its springs
-    p.x = q[0]; p.z = q[2]; p.y = q[1] - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
+    p.x = q[0]; p.z = q[2]; p.y = q[1] - EYE; if (u.kind === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
     if (u.veh.sway && u.bank) { const r = Math.sin(u.bank) * 18 / 4; p.x -= Math.cos(u.yaw) * r; p.z += Math.sin(u.yaw) * r; }   // on a camel the head swings with the roll about the saddle (Drive.stride)
     p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
   },
@@ -173,9 +174,10 @@ const Drive = {
     if (n.pl) toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем вместе с игроком {0}', ' Riding along with {0}', Net.label(n.pl, 1)), 2600);
     else if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
     else if (c.kind === 'plane' && seat === 0 && c.mode !== 'air') { c.mode = 'you'; c.empty = false; toast(tr('✈️ Джойстик вперёд — полная тяга, назад — сбросить тягу и тормозить, в стороны — руль. На скорости 🔼 поднимает нос, а в небе самолёт летит туда, куда ты смотришь', '✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look'), 6000); }
+    else if (c.kind === 'lift') toast(tr('🚠 Кресло подхватило тебя, рама опустилась. Наверху оно само высадит на площадку', '🚠 The chair scooped you up and the bar came down. At the top it sets you down on the platform by itself'), 3600);
     else if (c.kind === 'coaster') toast(tr('🎢 Рама опустилась, держись крепче! Поезд сам поедет на подъём', '🎢 The lap bar is down, hold on tight! The train sets off up the lift by itself'), 3600);
     else if (seat === 0 && u === c && u.id === 'kayak') { c.mode = 'you'; toast(tr('🛶 Тяни джойстик, куда грести. Река сама несёт каяк по течению: против течения грести тяжелее', '🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder'), 4200); }
-    else if (seat === 0 && u === c && c.veh.glide) { c.mode = 'you'; c.air = false; c.gr = null; c.vy = 0; c.gy = null; toast(c.id === 'skateboard' ? tr('🛹 Тяни джойстик, куда ехать, на ходу назад — тормоз. ⤴️ олли: прыгни на перила или край бордюра, и скейт поедет по нему', '🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it') : tr('🛼 Тяни джойстик, куда катиться, на ходу назад — тормоз. ⤴️ прыжок: на перилах ролики скользят', '🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind'), 4200); }
+    else if (seat === 0 && u === c && c.veh.glide) { c.mode = 'you'; c.air = false; c.gr = null; c.vy = 0; c.gy = null; toast(c.id === 'ski_pair' ? tr('🎿 На снегу лыжи скользят сами, склон разгоняет. Тяни джойстик, куда ехать: резкая дуга гасит скорость, на ходу назад — плуг. ⤴️ прыжок', '🎿 On snow the skis glide by themselves and the slope speeds you up. Pull the joystick where to go: a sharp turn sheds speed, pulled back while moving it is the snowplough. ⤴️ jumps') : c.id === 'snowboard' ? tr('🏂 На снегу доска скользит сама, склон разгоняет. Тяни джойстик, куда ехать: дуга на канте, резкая гасит скорость, на ходу назад — тормоз. ⤴️ прыжок', '🏂 On snow the board glides by itself and the slope speeds you up. Pull the joystick where to go: carve on the edge, a sharp turn sheds speed, pulled back while moving it brakes. ⤴️ jumps') : c.id === 'skateboard' ? tr('🛹 Тяни джойстик, куда ехать, на ходу назад — тормоз. ⤴️ олли: прыгни на перила или край бордюра, и скейт поедет по нему', '🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it') : tr('🛼 Тяни джойстик, куда катиться, на ходу назад — тормоз. ⤴️ прыжок: на перилах ролики скользят', '🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind'), 4200); }
     else if (seat === 0 && u === c && c.kind === 'camel') { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐪 Верблюд опустился на колени, чтобы ты сел. Джойстик правит, ⤴️ прыжок через низкую стенку. Разгоняется не спеша и идёт иноходью, покачиваясь', '🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway'), 4200); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Тяни джойстик, куда ехать: чем дальше, тем быстрее. Назад на ходу — тормоз, с места — задний ход', '🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses'), 3200); }
@@ -211,6 +213,7 @@ const Drive = {
     if (this.tr) { if (!force) return; this.end(); if (!Walk.ride) return; }
     if (!force && c.kind === 'plane' && Plane.exit()) return;   // a plane of the timetable: only at the gate
     if (c.kind === 'plane' && c.air) { this.halt = 0; this.in = [0, 0]; return this.leave(u, seat, null); }   // out of one's own plane in the air: the player flies on
+    if (!force && c.kind === 'lift' && !Lift.open(Walk.ride)) { Sfx.play('err'); return toast(tr('🚠 Сиди! Кресло само высадит тебя на верхней станции', '🚠 Stay seated! The chair sets you down at the top station by itself'), 2400); }
     if (!force && c.kind === 'coaster' && !Coaster.open(c)) { Sfx.play('err'); return toast(tr('🎢 Держись! Выйти можно на станции, когда поднимется рама', '🎢 Hold on! You can get off at the station once the lap bar goes up'), 2400); }
     if (!force && c.kind === 'train' && !Train.open(c)) { Sfx.play('err'); return toast(tr('🚃 Двери откроются на станции', '🚃 The doors open at the next station'), 2200); }
     if (!force && (c.mode === 'you' || c.mode === 'taxi') && c.kind !== 'dragon' && Math.abs(c.v) > 1.5) { this.halt = 1; return; }   // still rolling: it brakes first, then the door opens (see step and tick; a taxi pulls up, 79_taxi.js)
@@ -596,7 +599,8 @@ const Drive = {
     if (c.veh.lean) c.bank = (c.bank || 0) + (clamp(Math.atan(rate * c.v / 62), -.6, .6) - (c.bank || 0)) * Math.min(1, dt * 5);
   },
   // ---- the camel: its pace, its sway and its kneeling ----
-  // A camel paces: the two legs of one side step together (the model, build/items/95_animals.mjs), so the body rolls towards the side it
+  // Every animal ridden runs its legs on this clock (veh.per: the seconds of its stride at a walk; a horse, a unicorn, a camel), and its
+  // rider sits to the same clock (Legs.seat). A camel paces: the two legs of one side step together (the model, build/items/95_animals.mjs), so the body rolls towards the side it
   // stands on, once each way per stride, and bobs twice; the rider rolls and bobs with it (the view in hold, the body in Town.draw). Its legs,
   // the nod of its neck and the roll run on one clock of its own (u.sc) that goes faster with the speed, and the steps grow longer (gait > 1),
   // so at a run the feet do not skid. Returns the bob (cells, to add to jy).
@@ -604,7 +608,8 @@ const Drive = {
     const a = Math.abs(v), mv = a > .5;
     u.gait += ((mv ? Math.min(2, 1 + a / 30) : 0) - u.gait) * Math.min(1, dt * 6);
     u.sc = (u.sc == null ? Anim.t : u.sc) + dt * (mv ? clamp(.8 + a / 12, 1, 3) : 1);
-    const ph = TAU * (u.sc + u.ph) / 1.2, g = Math.min(1, u.gait), sb = Math.sin(ph);
+    const ph = TAU * (u.sc + u.ph) / (u.veh.per || 1.2), g = Math.min(1, u.gait), sb = Math.sin(ph);
+    if (!u.veh.sway) return -.15 * g * (1 - sb * sb);   // a horse trots on diagonal pairs: no roll, the back rises and falls twice a stride
     u.bank = (.085 - .03 * Math.min(1, a / 33)) * g * sb;   // the roll: wide at a walk, a little tighter at a run
     return -.3 * g * (1 - sb * sb);   // down as the legs pass under the body, up at the end of each step
   },
@@ -613,6 +618,7 @@ const Drive = {
   paced(u, dt) {
     const v = dt > 0 && u.px != null ? Math.hypot(u.x - u.px, u.z - u.pz) / dt : 0; u.px = u.x; u.pz = u.z; u.dv = (u.dv || 0) + (Math.min(v, 60) - (u.dv || 0)) * Math.min(1, dt * 5);
     this.stride(u, u.dv, dt);
+    if (!u.veh.sway) return;
     const g = Town.ground(u.x, u.z, u.y + CAMEL_KNEEL + 1); u.inst.act = g == null || u.dv > 2 ? 0 : clamp((g - u.y - 2) / (CAMEL_KNEEL - 2), 0, 1);   // (up to 2 under: its legs on lower ground, see horse)
   },
   // kneeling, kn 0…1: the legs fold under the body and it sinks to the ground; going down the front goes first, getting up the hind legs
@@ -757,7 +763,7 @@ const Drive = {
   bed(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 72 && Y > 0; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
   wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   floor(x, z, y) {
-    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) if (w.get(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return y - 70; }
+    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) { const id = w.get(X, Y - 1, Z); if (id && !w.solid(X, Y, Z)) return w.shp && w.shp[id] ? Y - 1 + Shape.h(w.shp[id], x - X, z - Z) : Y; } return y - 70; }   // the sloped top of a road ramp (10_shape.js)
     return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
   },
   // an open spot near the player, level with them: [x, y, z]

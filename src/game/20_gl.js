@@ -32,7 +32,7 @@ layout(location=1) in vec4 aCol;
 layout(location=2) in vec4 aMisc;
 layout(location=3) in float aExt;      // a face of a far tile (QMesh): its height; its width is aPos.w
 layout(location=4) in float aCorner;   // and which corner of it this is, 1..4 (0 — an ordinary mesh with four vertices per face)
-uniform mat4 uVP, uModel;
+uniform mat4 uVP, uModel, uBone[7];   // uBone: the matrices of the other parts of a group drawn in one call (bone k = side byte / 8, 62_items.js partGroups)
 uniform vec4 uWind;
 uniform vec2 uWindP;
 uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
@@ -51,7 +51,7 @@ const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),ve
 const int CORN[16] = int[16](1,2,0,3, 3,2,0,1, 2,3,1,0, 2,1,3,0);   // the corner of a strip vertex: + and − faces, then the same cut along the other diagonal
 const float AOL[4] = float[4](150./255., 190./255., 225./255., 1.);
 void main(){
-  int ni = int(aMisc.x + .5); vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
+  int ni = int(aMisc.x + .5), bn = aCorner < .5 ? ni >> 3 : 0; ni -= bn * 8; vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
   vec3 n = NRM[ni > 5 ? 2 : ni]; vSea = vec3(0.); vSg = vec2(0.);
   int slot = int(aMisc.z + .5); vec3 lp = aPos.xyz; float uvw = aPos.w, rot = aMisc.w;
   float ao = aCol.a;
@@ -73,10 +73,10 @@ void main(){
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vColF = vCol; vAO = ao;
-  vec4 w = uModel * vec4(lp, 1.0);
+  mat4 Mm = bn > 0 ? uBone[bn - 1] : uModel; vec4 w = Mm * vec4(lp, 1.0);
   // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
-  vWN = normalize(mat3(uModel) * n); vRot = rot;
+  vWN = normalize(mat3(Mm) * n); vRot = rot;
   vUV = uvw > .5 ? vec2(mod(uvw - 1., 128.), floor((uvw - 1.)/128.))/127. : vec2(-1.);   // screens: where on the picture
   // wind: leaves (wind byte 2..5) and low plants (16..19) lean with the wind; light and pattern use the original position
   float sw = rot > 15.5 && rot < 19.5 ? rot - 14. : rot;
@@ -642,6 +642,8 @@ class Mesh {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, QuadIdx.buf); gl.bindVertexArray(null);
   }
   upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; } }
+  // bytes from off on, within what upload gave the buffer
+  sub(off, buf) { gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf); }
   draw(q0, n) { if (n > 0) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
   free() { if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0; }
 }

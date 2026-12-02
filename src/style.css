@@ -95,6 +95,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #news .nf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 #news .nlog{flex:1 1 auto;min-height:120px;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.35);padding:8px;border-radius:6px;user-select:text;-webkit-user-select:text}
 body.clean #news{display:none!important}
+#news .ng{font-size:14px;line-height:1.35}
+#gerr{position:absolute;left:50%;top:calc(50px + var(--sat));transform:translateX(-50%);z-index:55;padding:4px 10px;font-size:13px;background:#ffd23f;color:#1a1a1a;border-color:#1a1a1a}   /* light on dark and dark on light: seen on any picture */
+body.clean #gerr,body.vr #gerr{display:none!important}
 .toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;width:max-content;max-width:min(92vw,560px);text-align:center;white-space:normal}
 
 /* house picker */
@@ -427,6 +430,23 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 #who .wb button{flex:1;padding:6px 4px}
 #who .wb button.on{background:var(--acc,#feae34);color:#181425}
 body.vr #who,body.clean #who{display:none!important}
+/* the departures board of an airport (77_plane.js): amber on black like the real ones, a row per destination, tap to buy a ticket */
+#fly{position:absolute;right:calc(8px + var(--sar,0px));top:calc(64px + var(--sat));width:min(340px,80vw);max-height:min(64vh,480px);overflow:auto;padding:8px 10px;background:rgba(8,8,10,.94);border:3px solid #ffb43a;color:#ffd27a;font-size:12.5px;line-height:1.35;z-index:55;-webkit-overflow-scrolling:touch}
+#fly .yh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#fff2c0}
+#fly .yh button.xb{padding:0}
+#fly .yc{font-variant-numeric:tabular-nums;opacity:.9}
+#fly .yr{padding:5px 6px;margin-top:4px;border:1px solid rgba(255,180,58,.35);cursor:pointer;color:#ffd27a}
+#fly .yr b{color:#fff6dc}
+#fly .yr:hover,#fly .yr.mine{background:rgba(255,180,58,.22);border-color:#ffb43a}
+#fly .yt,#fly .yn{font-variant-numeric:tabular-nums;color:#fff6dc}
+#fly .yn{opacity:.8}
+#fly .ys{opacity:.8;font-size:11.5px;margin-top:2px}
+#fly .yb{color:#7dff9a}
+#fly .yk{margin-top:5px;padding:4px 6px;background:#ffb43a;color:#181425;font-weight:bold}
+#fly i{font-style:normal;opacity:.85}
+body.vr #fly,body.clean #fly{display:none!important}
+html.rtl #fly{direction:rtl}
+@media (orientation:portrait){#fly{right:auto;left:calc(8px + var(--sal,0px));top:calc(176px + var(--sat));max-height:min(46vh,480px)}}
 /* a portrait screen: the card goes under the minimap */
 @media (orientation:portrait){#who{right:auto;left:calc(8px + var(--sal,0px));top:calc(176px + var(--sat));max-height:min(46vh,440px)}}
 /* a narrow portrait screen: the camera and VR buttons go under the row */

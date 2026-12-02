@@ -1,4 +1,4 @@
-// v429: the builders' work is worked out on every device and costs the network nothing. A blast at a neighbour's house, the crew at work
+// v451: the builders' work is worked out on every device and costs the network nothing. A blast at a neighbour's house, the crew at work
 // (the same blocks on every screen), and the traffic of that repair by kind of message before and after (tools/netfix.test.mjs).
 // The builders mend only what was built (Fix.mends): a blast on a road's verge, the road comes back and the field's crater stays (tools/fixnat.test.mjs)
 import { game, TOWN } from './lib.mjs';

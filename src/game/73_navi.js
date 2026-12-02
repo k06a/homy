@@ -85,7 +85,10 @@ const Navi = {
     const L = [], A = J.A, B = J.B; let cur = [], open = null;
     const flush = () => { if (cur.length) L.push({ pts: cur }); cur = []; };
     const ln = r => { const C = RD_CLS[r.cls]; return !C ? NAVI_LANE : C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5; };   // the kerb lane, as Town.rdPath drives it
-    const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), l = ln(r); let seg = []; for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); if (r.isl) seg = this.isle(r.isl, seg, l); for (const q of seg) put(q); };
+    // (a road that leaves a greater one at a fork, 35_roads.js fork: its end in the settlement is the greater road from the fork on)
+    const fork = (r, i, out) => { const e = i < .5 ? 0 : i > r.n - 1.5 ? 1 : -1, f = e >= 0 && r.fk && r.fk[e]; if (!f) return null; const G = f.r, g = f.st ? G.n - 1 : 0, l = ln(G), seg = []; for (let k = f.k; k !== g; k += g > f.k ? 1 : -1) seg.push([G.px[k], G.pz[k], l]); seg.push([G.px[g], G.pz[g], l]); return out ? seg : seg.reverse(); };
+    const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), l = ln(r); let seg = []; for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); if (r.isl) seg = this.isle(r.isl, seg, l);
+      const pre = fork(r, i0, 0), post = fork(r, i1, 1); if (pre) seg = pre.concat(seg); if (post) seg = seg.concat(post); for (const q of seg) put(q); };
     const put = q => { if (open) { open.b = q; L.push(open); open = null; } cur.push(q); };
     const town = (id, a) => { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; if (s) { flush(); open = { s, a, b: null }; } };
     if (A.s) town(A.id, J.a); else { put(J.a); put([A.x, A.z]); }

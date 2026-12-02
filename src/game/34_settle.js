@@ -179,17 +179,17 @@ const Settle = {
   },
   // what the spot (x, z) offers to a settlement of radius R: { t: river | coast | lake | mount | plain, sc: how good, y: its level } or null
   look(T, x, z, R, kind) {
-    const v0 = T.nat(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
+    const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
     const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.gw >= MACRO_GW ? T.geoDist(x, z) - 25 : 1e9, mt = m0 > .2;   // MACRO_GW: the bank of a river a little further away too (a mouth)
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
     for (let i = 1; i < 21; i++) {   // the disc: 8 points half way out, 12 at the edge (a few wet ones are filled: a quay, a harbour)
-      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.natC(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
       if (T.m > .2) steep++;
       if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; continue; }
       if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
     }
     for (let i = 0; i < 10; i++) {   // the shore around: what lies just outside the town
-      const a = i * TAU / 10 + .26, v = T.nat(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
+      const a = i * TAU / 10 + .26, v = T.natC(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
       if (v < WL - .5) { if (T.sea || T.gco < 0) ws++; else wl++; } else ring += v;
     }
     let t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain', I = null;
@@ -268,14 +268,17 @@ const Settle = {
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
-      const dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz || 1, len = Math.sqrt(ll);
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz || 1, len = Math.sqrt(ll), el = (e + 1) * len, sl = Math.abs(dz) > .5;
+      for (let z = z0; z <= z1; z++) {
+        // a slanted piece: only the cells of the row within e (+1) of its line can be within w + sw of the piece (the bounding box is twice that)
+        let xa = x0, xb = x1; if (sl) { const u = ax + (z - az) * dx / dz, h = el / Math.abs(dz); xa = Math.max(x0, Math.floor(u - h)); xb = Math.min(x1, Math.ceil(u + h)); }
+        for (let x = xa; x <= xb; x++) {
         const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
         if (d > w + sw || !onRd(x, z)) continue;
         const q = z * S + x, v = m[q];
         if (d <= w) { if (v === LINE) m[q] = sf; else if (v !== ROAD && v !== PATH) m[q] = dash && d < .8 && (t * len) % 14 < 7 ? LINE : sf; if (own) { const o = own[q]; own[q] = !o || o === cur ? cur : 65535; } }
         else if (v === 0 || v === PARK) m[q] = WALK;
-      }
+      } }
     };
     const road = (ax, az, bx, bz, w, sw, sf, pf) => {
       const len = Math.hypot(bx - ax, bz - az); if (len < .5) return;
@@ -417,24 +420,32 @@ const Settle = {
     } }
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
-    const W1 = S + 1, sat = new Int32Array(W1 * W1), satS = new Int32Array(W1 * W1);   // sat: everything taken; satS: what a lot may face (streets, parks)
-    // resat(1) after a lot is marked: only the part of the table at and after the first changed row and column is summed again (the changes
-    // since the last sum are found against a copy of m, four cells at a time); the same table as summing all of it, a fraction of the work
-    // (a city places a hundred lots and civic buildings: whole sums of up to 1700² cells took 0.4 s of its first column)
+    // What is taken, as the last resat() left it: rp holds the running count of taken cells along each row (rp[z * W1 + x]: cells 0..x-1 of
+    // row z), a rectangle is the sum of its rows. resat(1) after a lot is marked finds the changed cells against a copy of m (four at a
+    // time) and sums again only the changed rows from their first changed cell: a lot touches a few dozen rows. (Before build 445 it summed a
+    // 2D table again from the first changed row and column to the far corner: up to 1700² cells a lot, 0.6 s of the ring of far tiles.)
+    // satS: what a lot may face (streets, parks), a summed-area table of m as the last full resat() left it.
+    const W1 = S + 1, rp = new Int32Array(S * W1), satS = new Int32Array(W1 * W1);
     const sh = new Uint8Array(S * S), m32 = m.byteOffset % 4 ? null : new Uint32Array(m.buffer, m.byteOffset, (S * S) >> 2), sh32 = new Uint32Array(sh.buffer, 0, (S * S) >> 2);
+    const rpRow = (z, xs) => { let n = rp[z * W1 + xs]; for (let x = xs, q = z * S + xs, o = z * W1 + xs + 1; x < S; x++, q++, o++) { if (m[q]) n++; rp[o] = n; } };
     const resat = own => {
-      let zs = 0, xs = 0;
       if (own && m32 && resat.done) {
         let lo = S * S, hi = -1; for (let i = 0; i < m32.length; i++) if (m32[i] !== sh32[i]) { if (lo > i * 4) lo = i * 4; hi = i * 4 + 3; }
         for (let i = m32.length * 4; i < S * S; i++) if (m[i] !== sh[i]) { if (lo > i) lo = i; hi = i; }
-        if (hi < 0) return;
-        zs = Math.floor(lo / S); xs = S; for (let i = lo; i <= hi && i < S * S; i++) if (m[i] !== sh[i]) { const x = i % S; if (x < xs) xs = x; if (!xs) break; }
+        if (hi < 0) return; if (hi >= S * S) hi = S * S - 1;
+        for (let z = Math.floor(lo / S), z1 = Math.floor(hi / S); z <= z1; z++) { const b = z * S; let xs = -1; for (let x = 0; x < S; x++) if (m[b + x] !== sh[b + x]) { xs = x; break; } if (xs >= 0) rpRow(z, xs); }
+        sh.set(m.subarray(lo, hi + 1), lo); return;
       }
-      for (let z = zs; z < S; z++) { let row = sat[(z + 1) * W1 + xs] - sat[z * W1 + xs]; for (let x = xs; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } }
-      sh.set(m); resat.done = 1; if (!own) satS.set(sat);
+      for (let z = 0; z < S; z++) rpRow(z, 0);
+      sh.set(m); resat.done = 1;
+      if (!own) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1];
     };
     resat();
-    const cnt = (x0, z0, x1, z1, t) => { t = t || sat; if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 >= S) x1 = S - 1; if (z1 >= S) z1 = S - 1; if (x1 < x0 || z1 < z0) return 0; return t[(z1 + 1) * W1 + x1 + 1] - t[z0 * W1 + x1 + 1] - t[(z1 + 1) * W1 + x0] + t[z0 * W1 + x0]; };
+    const cnt = (x0, z0, x1, z1, t) => {
+      if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 >= S) x1 = S - 1; if (z1 >= S) z1 = S - 1; if (x1 < x0 || z1 < z0) return 0;
+      if (t) return t[(z1 + 1) * W1 + x1 + 1] - t[z0 * W1 + x1 + 1] - t[(z1 + 1) * W1 + x0] + t[z0 * W1 + x0];
+      let n = 0; for (let z = z0; z <= z1; z++) n += rp[z * W1 + x1 + 1] - rp[z * W1 + x0]; return n;
+    };
     const free = (x0, z0, x1, z1) => {   // inside the town and no other lot in the way (edges are checked fully, the inside sparsely)
       if (x0 < 0 || z0 < 0 || x1 >= S || z1 >= S || !disc(x0, z0, Rb) || !disc(x1, z0, Rb) || !disc(x0, z1, Rb) || !disc(x1, z1, Rb)) return false;
       for (let x = x0; x <= x1; x++) if (m[z0 * S + x] >= YARD || m[z1 * S + x] >= YARD) return false;
@@ -716,7 +727,7 @@ const Settle = {
         }
         // asian houses of several floors get an eave on every floor
         if (s.style === 'asian' && F > 1 && !dense) { v.h = fh; v.cap = 3; for (let f = 1; f < F; f++) vols.push(vol(r.x0 + 2 * f, r.z0 + 2 * f, r.x1 - 2 * f, r.z1 - 2 * f, y0 + f * fh, fh, { wl, rt: 'hip', rid, o: v.o, lift: 1, cap: f === F - 1 ? 999 : 3 })); }
-        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk); else { const d = front(v, dir, flen(v, dir) >> 1, y0 + 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); }
+        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk); else { const d = front(v, dir, flen(v, dir) >> 1, y0 + 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         const top = y0 + v.h, len = flen(v, dir), mid = len >> 1;
         if (y0) { stilts(r, y0); stairs(v, dir, y0); }
         if (shop && st.awn && !y0) { const a = front(v, dir, 2, 1), b = front(v, dir, len - 3, 3); box(a[0], 12, a[1], b[0], 12, b[1], rnd.pick(I.awn)); }
@@ -732,7 +743,7 @@ const Settle = {
           x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; const n = vols.length > 1 ? Math.min(left, rnd.int(2, 6)) : Math.max(1, left - (rnd() < .5 ? rnd.int(2, 6) : 0));
           vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 })); y += n * fh; left -= n; ins = rnd.int(3, 6);
         }
-        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); }
+        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         if (rnd() < .7) box(cx, y, cz, cx, Math.min(LIM + 8, y + rnd.int(12, 34)), cz, I.dark); else box(cx - 4, y, cz - 3, cx + 4, y + 4, cz + 3, I.dark);
         box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
       },
@@ -741,14 +752,17 @@ const Settle = {
       // doorway belong to another building (lots that touch at a corner, a hall put over the end of a row), the door moves to the
       // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
       doors() {
-        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = [];
+        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S);
         const opn = ((P.L.opt || 0).gw | 0) >= PRC_GW;   // gw 37: a porch, an arcade or a veranda is a row of piers: people walk through it to the door
         bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(opn && v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         // where a person gets to from the streets: around the ground floors of the buildings, the water, and fences, hedges and walls
         const wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
         const pass = q => !occ[q] && !wall[q] && m[q] !== SM.WATER;
-        for (let q = 0; q < S * S; q++) { const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q.push(q); } }
-        for (let h = 0; h < Q.length; h++) { const q = Q[h], x = q % S; for (const n of [x > 0 ? q - 1 : -1, x < S - 1 ? q + 1 : -1, q - S, q + S]) if (n >= 0 && n < S * S && !reach[n] && pass(n)) { reach[n] = 1; Q.push(n); } }
+        // a flood from the streets over a queue of cell numbers (a city is up to 1400² cells: no array per step)
+        const SS = S * S, WA = SM.WATER; let qn = 0;
+        for (let q = 0; q < SS; q++) { const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q[qn++] = q; } }
+        const go = n => { if (!reach[n] && !occ[n] && !wall[n] && m[n] !== WA) { reach[n] = 1; Q[qn++] = n; } };
+        for (let h = 0; h < qn; h++) { const q = Q[h], x = q % S; if (x > 0) go(q - 1); if (x < S - 1) go(q + 1); if (q >= S) go(q - S); if (q + S < SS) go(q + S); }
         const at = (v, d, u, k) => { const q = front(v, d, u, k), lx = q[0] - ox, lz = q[1] - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : lz * S + lx; };
         const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1; };
         bs.forEach((b, i) => { for (const v of b.vols) {
@@ -1000,6 +1014,7 @@ const Settle = {
       if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + clr;
     } }
     if (typeof Circus !== 'undefined') Circus.keep(P, s, X0, Z0, kp);   // the ground of the travelling circus (79_circus.js)
+    if (typeof Sport !== 'undefined') Sport.keep(P, s, X0, Z0, kp);   // the meadows where games are played (79_sport.js)
   },
   draw(L, X0, Z0, put) {
     const T = L.T, X1 = X0 + 15, Z1 = Z0 + 15, s = this.at(T, X0, Z0);
