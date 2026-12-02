@@ -13,6 +13,7 @@ export const NOTES = {
       '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
       '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
       '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
+  },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
     en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
