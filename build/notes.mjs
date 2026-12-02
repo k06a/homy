@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  388: {
+    ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
+      '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
+      '🚶 Пешком тоже ровно: ноги стоят на самом склоне, камера больше не дёргается на каждой ступеньке. Прохожие, животные, скейты и такси ходят и ездят по тому же склону',
+      '🌉 Настилы мостов и съезды развязок на подъёме тоже скошенные',
+      '🆕 В новых мирах. Ровные улицы и площади городов остаются как были',
+      '🧪 Новые тесты shape.test (формы и их грани) и ramp.test (пешеход и машина на рампе против старой лестницы, дорога к городу без ступенек)'],
+    en: ['🛣️ Roads that climb are no longer staircases: the top cube of a road is now a sloped wedge or a half cube whose corners follow the height of the road in 5 cm steps. A climb looks like one even slope of small facets, still made of voxels',
+      '🚗 Wheels roll up the slope instead of bumping from step to step: on the test climb the vertical jolts are 4 times smaller, and the car tilts evenly with the road',
+      '🚶 On foot it is smooth too: the feet stand on the slope itself and the camera no longer jerks at every step. Passers-by, animals, skateboards and taxis walk and drive on the same slope',
+      '🌉 Bridge decks and interchange ramps that climb are sloped as well',
+      '🆕 In new worlds. Level streets and town squares stay as they were',
+      '🧪 New tests: shape.test (the shapes and their faces) and ramp.test (a walker and a car on a ramp against the old staircase, the road to town with no steps)'],
+  },
   387: {
     ru: ['🎪 Бродячий цирк: шапито ездит по городам своего края, неделя в каждом. В среду приезжает, к полудню шатёр стоит, вечером премьера, дальше представления днём и вечером, в выходные три. В понедельник утром его снимают, во вторник цирк в дороге',
       '🐘 За шатром стоят цирковые фургоны и загон со слоном, зебрами, ламой и верблюдом. На манеже шпрехшталмейстер, клоун-жонглёр и лошади по кругу, играет марш',
