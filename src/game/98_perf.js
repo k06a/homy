@@ -199,7 +199,7 @@ const PERF_SCEN = {
       return { L0, note: `to ${best[1].name || 'a town'} ${Math.round(best[0])} cells away` };
     },
     done(s) { Law.harm = s.L0; if (Walk.ride) { Drive.exit(true); Drive.end(); } Taxi.cancel(); } },
-  // A fresh part of the world (Anton, 2026-12-02: "долго жду и ничего нет", a guest over a canyon): the camera jumps 12 km away, 24 m over
+  // A fresh part of the world (Anton, 2026-12-02: a long wait with nothing on screen, a guest over a canyon): the camera jumps 12 km away, 24 m over
   // the land, looking down, and stands. Measured: seconds until the tile under it has exact voxels (near), until the 3×3 around has them
   // (view) and until the land has nothing left to make (all), and the time the workers spent on columns and far tiles. Nothing here asks the
   // terrain on the main thread (Perf.ground would plan the region here): the height comes from the first column that arrives.

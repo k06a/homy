@@ -170,7 +170,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(truth(w, 40, 0, 64, 0, 64), 0, 'no air bubble under the sea');
   console.log('late openings: ok');
 }
-{ // 14. a dam broken on a hillside (Anton, build 445: "it fills fast, but every time up to some boundary that is not there"; a flat
+{ // 14. a dam broken on a hillside (Anton, build 445: the water filled fast, but each time up to a boundary that was not there; a flat
   // sheet stood over the valley with a straight wall at the edge of the land loaded). An endless river behind a dam at 40, the valley
   // below falls away to the edge of the land loaded, with a hollow on the way: the water runs down the slope, fills the hollow to its
   // rim and runs on off the edge; it never stands against land not loaded, never above the ground of the slope but for the stream
@@ -210,7 +210,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   Flood.mute++; c.wet.undo(w); c.undo(w); Flood.mute--; assert.equal(w.hash(), h0, 'undo gives the pond, the dam and the dry slope back exactly');
   console.log('pond: ok', { front_x: far0, game_s: +t.toFixed(1) });
 }
-{ // 16. the sea has nowhere lower to run off to (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?"; a crater by
+{ // 16. the sea has nowhere lower to run off to (Anton, build 451: he asked whether the sea not flowing in was the edge of the territory; a crater by
   // the sea stayed half dry with the sea standing as a wall). A sea (shades 12..15) with a swell by the shore (a cell higher there, so
   // the rest of the sea is lower than the water beside the crater) and a crater by the shore that reaches the edge of the land loaded: it fills up to the sea's level, every cell of it
   for (const edge of [false, true]) {

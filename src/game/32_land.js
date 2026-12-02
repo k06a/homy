@@ -164,7 +164,7 @@ const LodPool = {
 // ---------- the settlements of a world, made once for all the threads ----------
 // Every thread that makes land plans the region around it first: the roads of a settlement cell need the towns of the cells around
 // (Roads.cell → Settle.cell over some 24 × 24 cells, 7.7 km a side), and each town looks for its place (Settle.look: tens of points of the
-// terrain). Measured (Anton, 2026-12-02, a guest over a canyon: "долго жду и ничего нет"): the first column of a fresh region waited 2 s,
+// terrain). Measured (Anton, 2026-12-02, a guest over a canyon: a long wait with nothing on screen): the first column of a fresh region waited 2 s,
 // 60% of it in Settle.site of 567 cells, and every worker did the same 2 s again. A cell is a pure function of the seed and its place, so
 // it is made once and copied:
 //  · every cell a thread makes (Settle.cell → T._stOut) rides to the page on that thread's next answer; the page keeps it in its own land

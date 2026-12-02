@@ -1,5 +1,5 @@
 // The stick at the wheel as a direction (src/game/73_aim.js) without a browser: node tools/aim.test.mjs
-// Anton (2026-12-02): "куда тянем - туда и едем" for the joystick in a vehicle, the keys stay the pedals and the wheel.
+// Anton (2026-12-02): in a vehicle the joystick sends the car where you pull, the keys stay the pedals and the wheel.
 // Aim.pedals turns the heading wanted and the push of the stick into the pedals and the wheel; here they drive the game's own pieces of
 // physics in a Node vm: the pedals of the class (Drive.pedal) and the kinematic bicycle (Kin.drive) for vehicles on wheels, the turn of a
 // horse where it stands and the oars of a boat (the formulas of Drive.horse and Boat.step). Checks, for a sedan, a bus, a bicycle, a

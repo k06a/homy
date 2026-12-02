@@ -17,8 +17,7 @@
 const FOLK_R = 230;       // bodies appear within this many cells of the player
 const FOLK_CAR_R = [300, 335];   // the cars of the residents: made within this many cells, kept until beyond the second (and their drivers with them: Folk.far)
 const FOLK_SP = 6.4 * HOUR_S;   // walking speed, cells per game hour (6.4 cells a second by day)
-// Every storey people can live on holds flats, and every flat a household (Anton, 2026-12-02: "В каждом доме должен кто-то жить и он
-// должен быть где-то по своему плану жизни"). Until build 443 a building was one household whatever its height, the storeys of a tower
+// Every storey people can live on holds flats, and every flat a household (Anton, 2026-12-02: someone lives in every house and is somewhere by their own plan of life). Until build 443 a building was one household whatever its height, the storeys of a tower
 // over its podium and the flats over a shop had nobody, and a city had some 60 households and 15 to 20 cars (tools/folk.audit.mjs).
 // Residents are never stored, so this holds in every world at once (the generator versions of GENV are for what is built).
 const FLAT_A = 1500;           // floor cells (60 m²) a flat takes: a storey holds as many flats as fit, at least one

@@ -26,7 +26,7 @@ const LAW = {
   // dynamite: a person sees the player up to `eye` cells away; the player is "near the blast" within `by` cells of it
   eye: 90, by: 35,
   // hiding: nobody of the police has seen the player for `hide` seconds (out of sight, or under the ground where nobody saw them go, 35_under.js):
-  // no more cars come, and every `forget` seconds one of the hunt gives up (Anton: "the police forget you one officer a minute")
+  // no more cars come, and every `forget` seconds one of the hunt gives up (Anton: the police forget you one officer a minute)
   hide: 5, forget: 60,
 };
 // materials that are the land itself, never somebody's property

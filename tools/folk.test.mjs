@@ -1,6 +1,6 @@
 // Every home has its residents, and the traffic of a town is their cars (since build 443, src/game/77_folk.js, 77_folk_cars.js, 37_urban.js).
 //   node tools/folk.test.mjs          — the checks (CI)
-// Anton, 2026-12-02: "Почему ощущение что в городах нет водителей? В каждом доме должен кто-то жить и он должен быть где-то по своему плану жизни".
+// Anton, 2026-12-02: towns feel as if they had no drivers; someone should live in every house and be somewhere by their own plan of life.
 // Checked without a browser over towns and cities of several styles:
 //   · every storey people can live on holds flats and every flat a household: no building with a way in to flats stands empty,
 //     a tall building holds at least a household a storey, the flats over a shop are lived in, the census is the same twice;

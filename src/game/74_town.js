@@ -47,7 +47,7 @@ TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] }
 TOWN_VEH.plane = { hip: PLANE.hip, floor: PLANE.floor, hw: PLANE.a / 4 + .5, seats: [[9, PLANE.pilots], [-9, PLANE.pilots]] };   // the captain on the left (the model's +x)
 for (const z of PLANE.rows) for (const k of [0, 3, 1, 2]) TOWN_VEH.plane.seats.push([PLANE.cols[k], z + 6]);
 const TOWN_EMO = { tractor_plow: '🚜', tractor_mower: '🚜', truck_dump: '🚛', truck_plow: '🚜', circus: '🎪', post: '📮', car_tow: '🪝', caravan: '🚐', camper: '🛏️', trailer_boat: '🚤', motorboat: '🚤', car_monster: '🛻', car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_crane: '🏗️', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
-// Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
+// Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: buses 20 times rarer than cars). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
 const BUS_EVERY = 20, BUS_SEE = 220;
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
@@ -782,8 +782,7 @@ const Town = {
   // is a vehicle of the road before anybody's eyes? (the player rides it, or it is near enough to be seen)
   seen(c, p) { return !!(Walk.ride && Walk.ride.car === c) || Math.hypot(c.x - p.x, c.z - p.z) < Sim.r(320); },
   // A vehicle of a road between towns comes to the town at its end (the road ends at the edge of the town). Anton, 2026-12-02: a
-  // motorcyclist who had given him a ride vanished with his motorcycle there the moment he got off ("каждый обитатель может куда угодно
-  // отправиться и детерминистично действовать"). In a planned town (37_urban.js) it drives on along the streets to a stall left to
+  // motorcyclist who had given him a ride vanished with his motorcycle there the moment he got off (any inhabitant can go anywhere and act deterministically). In a planned town (37_urban.js) it drives on along the streets to a stall left to
   // strangers (q.vis, 77_folk_cars.js), parks, and its people walk to the nearest door (afoot). The way: the rest of the road, then the
   // lane of the town from the street the road meets (Urban.gate) to the stall, as for the cars of the residents (Urban.way, Urban.lane).
   // False — no planned town there, no free stall or no way (it pulls up at the end of the road and waits).

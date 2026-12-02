@@ -1,8 +1,8 @@
 // ---------- water runs into what is opened next to it ----------
 // The water of the world is blocks (the sea, lakes, rivers, waterfalls). When a cell next to water becomes empty (dynamite, the pickaxe, a
 // crash, a collapse, a broken dam), the water runs in. Not cell by cell at the speed of a frame, but the way water finds its way
-// (build 406, Anton: "a hierarchical engine"; build 448, Anton: "it fills up to a boundary that isn't there, and not in order; not
-// instantly, the water must go as a front, like a stream"):
+// (build 406, Anton: he asked for a hierarchical engine; build 448, Anton: the water filled up to a boundary that was not there, and out of order; it should go
+// as a front, like a stream, not instantly):
 //   1. the source: its surface is walked in 2D (one layer, then columns down). A surface that runs off to land not loaded, that is not
 //      flat (a river) or wider than FLOOD.lake is endless (the sea); else it is a lake with a known area per layer;
 //   2. the way (invasion, lowest first): from the opening the water always takes the lowest empty cell next to what it holds (a queue

@@ -1,8 +1,7 @@
 // What the strongest charge costs in memory on a phone, held by a ratchet: node tools/boommem.test.mjs   (UPDATE=1 lowers the ceiling)
 // Anton, build 448 on an iPhone: the page was killed ten seconds after nine taps on ➕ (power 14). Measured here as a phone (its user
 // agent, no deviceMemory: Mem.budget 260 MB) a power-14 blast (reach 100 cells) took ~215 MB at once (the JS heap of its cell lists, the
-// undo record, the columns of the crater). Build 452 capped phones at power 10; Anton: "Не ограничивай динамит, сейчас нормально уже
-// работал на айфоне" (build 459 on), so the cap went and the cost is what may only go down (docs/ARCHITECTURE.md):
+// undo record, the columns of the crater). Build 452 capped phones at power 10; Anton: no limit on dynamite, it already worked well on an iPhone (build 459 on), so the cap went and the cost is what may only go down (docs/ARCHITECTURE.md):
 // 1. as a phone, ➕ reaches every power (BOOM.top);
 // 2. the blast of the top power takes at once (JS heap not yet collected + array buffers + WebAssembly memory, against the world
 //    before it) at most the ceiling in tools/boommem.json; UPDATE=1 writes a lower ceiling after a saving, never a higher one.

@@ -1,5 +1,5 @@
 // ---------- Guard: no error of one system stops the game, no freeze goes unnoticed ----------
-// Anton (2026-12-02): "лови все исключения и показывай окно с ошибкой, чтобы я мог зарепортить". The game is ~70 systems ticked from one
+// Anton (2026-12-02): catch every exception and show an error window that can be reported. The game is ~70 systems ticked from one
 // frame; before Guard one throw anywhere ended the frame loop (a frozen picture) and a hidden error could feed itself (build 392). So:
 // - isolation: every per-frame entry point of a system (`tick`, `update`, `frame` of the modules on window.G, see `arm`) runs through
 //   `run`: its error is caught, counted and written to the log, the caller and the rest of the frame go on. A system that fails on

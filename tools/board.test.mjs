@@ -1,5 +1,5 @@
 // The one way into and out of a vehicle (docs/ARCHITECTURE.md "One concept, one way"): node tools/board.test.mjs
-// Anton (2026-12-02): "Открывай у такси ту дверь через которую игрок залазит". No browser: src/game/78_drive.js and 79_taxi.js are run on
+// Anton (2026-12-02): the taxi should open the door the player gets in by. No browser: src/game/78_drive.js and 79_taxi.js are run on
 // a car of four seats and four doors. Fails when:
 //  1. the opening of a seat's door (Drive.doorP) is not on the side of that seat, or the door that opens (Drive.door) is another side's;
 //  2. on the way in from beside the seat the body passes through the car before it reaches the opening, the door of the seat is not open

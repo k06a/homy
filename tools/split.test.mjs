@@ -1,5 +1,5 @@
 // One concept, one way (docs/ARCHITECTURE.md "One concept, one way"): node tools/split.test.mjs   (--list prints the inventory)
-// Anton (2026-12-02): "Открывай у такси ту дверь через которую игрок залазит. Почему не так? Много еще таких неконсистентностей в игре???"
+// Anton (2026-12-02): the taxi should open the door the player gets in by, and he asked whether there are many more such inconsistencies in the game
 // The same concept (getting into a vehicle, the height of the ground under a foot, whether a body fits somewhere, falling, sitting, a route,
 // a network row, damage) must have one code path that every actor goes through: the player, a resident, a taxi, the police, a repair crew.
 // An actor adds agency (what it wants and when), never a second way of doing the thing itself.

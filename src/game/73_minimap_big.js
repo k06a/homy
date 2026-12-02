@@ -120,7 +120,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // cut: at once, with no flight (another world, the walk is left)
   close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
   // ---- the flight out of the body to the map and back ----
-  // Anton: "вылет из тела для показа карты и обратно ... с плавным ускорением и замедлением по кривой как у Apple". The view of the walk
+  // Anton: the view flies out of the body to show the map and back, easing in and out along a curve as Apple does. The view of the walk
   // turns to look down, glides over the middle of the map and rises until its picture is the map's own: k = 0 is the eyes, 1 the map.
   // From there the straight-down picture without perspective (draw3d) takes over. Reversing in the middle starts from where it is.
   flt: null, flk: -1, flHold: null, flR: 0,
@@ -187,8 +187,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; this.el.classList.add('jy'); if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
     W.stick((x - this.jy.x0) / 56, (y - this.jy.y0) / 56);   // past the edge of the ring: running, as with the walking joystick
   },
-  // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: "up is
-  // forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
+  // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: up is
+  // forward where it faces, on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
   // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick is of the screen, on foot (below) and at the wheel (Drive.input, 73_aim.js: the vehicle goes where it is pulled).
   // The map never turns and stays north up. A dragon or a plane flies the same way: the rider's gaze stays along its own way (they
   // follow the gaze, see Drive.fly, Plane.fly), so the input alone steers and pulls it.
@@ -200,7 +200,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       return [mx, mz];
     }
     if (Sit.on) return [mx, mz];
-    // on foot the joystick (a finger, a gamepad stick) is of the screen (Anton: "куда тащишь, туда и бежит"): the body turns to where
+    // on foot the joystick (a finger, a gamepad stick) is of the screen (Anton: the body runs where you drag): the body turns to where
     // it is pushed and runs there, north up; the keys stay those of the body
     if (Math.hypot(W.joy[0], W.joy[1]) > .05) {
       if (Math.hypot(mx, mz) < .05) return [0, 0];

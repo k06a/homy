@@ -114,7 +114,7 @@ try {
         return out; })()`);
       assert.equal(res.length, langs.length * 6);
       // (the help text is the one thing that may scroll, inside its own body: Exit and the tabs stay put)
-      // every control has one home (Anton 2026-12-02: "поставь там где-то система и там про версию и краши"): the game itself (version,
+      // every control has one home (Anton 2026-12-02: a System tab with the version and the crashes): the game itself (version,
       // what is new, crashes and the log, language) lives on ⚙️ System, nothing hides the interface from ☰, and no control is on two tabs
       for (const l of langs) {
         const T = Object.fromEntries(res.filter(r => r.l === l).map(r => [r.tab, r.acts]));

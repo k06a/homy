@@ -1,5 +1,5 @@
 // ---------- dents in the vehicles: the body gives where the blow lands, as deep as its energy goes ----------
-// Anton: "вмятины на машинах с разных сторон при ударах". Every blow a vehicle takes (a wall, a post, another vehicle, lying down on its
+// Anton: dents on cars on whichever side takes the blow. Every blow a vehicle takes (a wall, a post, another vehicle, lying down on its
 // side after a roll, a blast) is one call of blow(): the point of the contact, the inward normal there, the energy along that normal. The
 // energy becomes a depth the way a crumple zone takes it: ½·k·x² = E, so x = √(2E/k), and a narrow contact (a post, a corner of another car)
 // is softer than a whole bumper against a wall (k grows with the share of the face that takes the blow). The dent is kept in the voxels of

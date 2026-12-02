@@ -45,7 +45,7 @@ const Fix = {
   wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
   // the ground of a road, of the home street or of a lot (the player's own one too): a tree lying on it is in the way
   paved(T, x, z) { if (this.own(x, z) || !T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return true; T.at(x, z); return T.rd > 0; },
-  // ---- what the builders mend (Anton, 2026-12-02: "only the shared infrastructure, roads, poles, stops, houses, not pits on a beach"): what
+  // ---- what the builders mend (Anton, 2026-12-02: only the shared infrastructure, roads, poles, stops, houses, not pits on a beach): what
   // people built (a block that is not nature's, Land.nat) and the ground that holds it up: under a road, a street or a lot, or under a built
   // block of the generated column (a house, a pole, a stop). The ground anywhere else is nature's: a pit dug on a beach or in a meadow stays.
   // The one place that says it: the work list (prep), the tests and whoever asks what counts as damage to the shared world ----

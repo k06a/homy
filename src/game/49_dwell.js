@@ -17,8 +17,7 @@ const DW_ROOMS = {
   tall: ['kl', 'bb', 'bed', 'office', 'bed', 'play'],   // a narrow house of one room a storey: kitchen with the living room below, bedrooms with a bath above
   flat: ['living', 'kitchen', 'bed', 'bath', 'bed', 'living', 'kitchen', 'bed', 'bath'],
 };
-// DW2_GW: the inside to the scale of the person (Anton, 2026-12-02, a village house: "на лестницу вверх можно выпасть не с той стороны, стена
-// получилась напротив двери, спальня слишком маленькая"): the open side of the second flight and its landing get a closed string with a
+// DW2_GW: the inside to the scale of the person (Anton, 2026-12-02, a village house: one could fall off the wrong side of the stairs up, a wall stood opposite the door, the bedroom was too small): the open side of the second flight and its landing get a closed string with a
 // railing, the edge of the stairwell on the top storey a railing too; no partition and no stairs within DW_FREE cells straight in
 // through the front door; rooms wide enough for what they are for (DW_FIT: a bed with a way round it), a room too small for its bed is
 // planned for a single bed or becomes a study (tools/dwell.test.mjs)
@@ -29,7 +28,7 @@ const DW_FIT = { bed: [16, 17], bed1: [10, 14], bb: [16, 27], bb1: [10, 24] };  
 const dwFits = (r, m) => { const a = r[2] - r[0] + 1, c = r[3] - r[1] + 1; return Math.min(a, c) >= m[0] && Math.max(a, c) >= m[1]; };
 const dwFit = (t, r) => t === 'bed' ? (dwFits(r, DW_FIT.bed) ? 'bed' : dwFits(r, DW_FIT.bed1) ? 'bed1' : 'office')
   : t === 'bb' ? (dwFits(r, DW_FIT.bb) ? 'bb' : dwFits(r, DW_FIT.bb1) ? 'bb1' : dwFits(r, DW_FIT.bed) ? 'bed' : dwFits(r, DW_FIT.bed1) ? 'bed1' : 'bath') : t;
-// DW3_GW: the inside graded by the plan critic (42_plan.js Grade.dwell; Anton, 2026-12-02: "Сделай планировщик зданий реально умным").
+// DW3_GW: the inside graded by the plan critic (42_plan.js Grade.dwell; Anton, 2026-12-02: make the building planner really smart).
 // The critic found the root of most of what was wrong in small houses: the room with the stairs ended at the stairs' front, the floor
 // beside them was lost, and the program of a storey did not ask what fits. Now the room with the stairs is the L round them (q.L), a
 // house whose day room cannot hold a kitchen and a living room gets a kitchen-diner (and its living room upstairs where there is a

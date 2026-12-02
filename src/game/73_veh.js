@@ -1,5 +1,5 @@
 // ---------- what a vehicle is: archetypes instead of lists of names in every system, and the register of everything that moves ----------
-// Anton (2026-12-02): "Не делай неконсистентностей - просил же генерализовать все". A system asks what a thing IS (it floats, it flies, one
+// Anton (2026-12-02): no inconsistencies, everything generalised as asked before. A system asks what a thing IS (it floats, it flies, one
 // person rides it, it keeps living far from the player), never which name it has: a new vehicle gets its traits here once and every
 // system treats it right. Two tables:
 //  - VEH: every vehicle by item id and by kind of the street (Town.build kinds), its body and its traits (Veh.has / Veh.body);

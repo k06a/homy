@@ -1,6 +1,5 @@
 // Nobody of the road traffic vanishes before the eyes (74_town.js: Town.roadIn, seen), in headless Chrome:   node tools/roadin.test.mjs
-// Anton, 2026-12-02, as a guest: "Мотоциклист вез меня куда-то, потом остановился и когда я сел - он пропал… каждый обитатель может
-// куда угодно отправиться и детерминистично действовать". The vehicles of the roads between towns (rdn) are made where a lane comes into
+// Anton, 2026-12-02, as a guest: a motorcyclist drove him somewhere, stopped, and vanished when he got on; any inhabitant can go anywhere and act deterministically. The vehicles of the roads between towns (rdn) are made where a lane comes into
 // sight and used to be dropped at the end of their road, at the edge of the town it leads to: the one he rode stood still there while
 // he sat in it and was gone with its rider the moment he got off.
 //   1. a ride to the end of a road into a planned town: the vehicle never leaves the world, drives on along the streets to a stall left to

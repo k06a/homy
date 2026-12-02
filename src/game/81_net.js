@@ -584,7 +584,7 @@ const Net = {
     if (c.wx != null) Wx.take(c.wx); if (c.cr) Fauna.sync(c.cr);
   },
   // What belongs to the whole world (the clock: its time and pace, the weather, the creatures that live in it) is changed by its owner (admin) only; a guest sees the
-  // owner's and the controls are locked (Anton, 2026-12-02: "the weather is the same for every player and only the admin changes it")
+  // owner's and the controls are locked (Anton, 2026-12-02: the weather is the same for every player and only the admin changes it)
   admin() { return this.role !== 'guest'; },
   owner() { const t = now(); if (t - (this.ownT || 0) > 2500) { this.ownT = t; toast(tr('🔒 Это меняет только хозяин мира', '🔒 Only the owner of the world changes this'), 2500); } return true; },
   // ---- edits ----
