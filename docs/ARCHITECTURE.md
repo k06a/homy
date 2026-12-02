@@ -268,6 +268,31 @@ version for the characters of the world.
 Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
 townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
 
+### A timetable is a plan for an agent, never a script for a body
+
+Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own
+task. The same holds for whatever keeps a timetable on the water and in the air: the timetable says where the mover should be at time
+t (a pure function of the seed and the clock), and an agent steers the mover's one physics to it.
+
+- **Every hull moves by `Hull.phys`** (`src/game/77_hull.js`: surge with linear and quadratic drag, sway, first-order Nomoto yaw, after
+  Fossen's 3-DOF surface vessel model), the rowing boat, the kayak, the island ferry and every ship of the sea lines alike. The player
+  gives its controls with the joystick (`Boat.step`); **the helm** (`Helm.follow`) gives them for a ferry or a ship: the plan's velocity
+  and acceleration fed forward through the inverted hull model, the error in the body frame fed back, the sideways error turned into a
+  heading by line-of-sight guidance (Breivik and Fossen). A hull is blocked only by a vessel of at least a quarter of its mass and
+  shoves a lighter one aside (`Hull.shove`).
+- **Every saucer moves by `Hover.phys`** (`src/game/78_hover.js`: a point mass with a limited thrust against linear rotor drag; the disc
+  tilts towards its thrust, as a multirotor's attitude follows its acceleration), flown by its pilot (`Hover.seek`).
+- **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
+  so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
+- **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
+  deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
+  and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
+  by letting the hull pass through.
+
+Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
+a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
+`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length).
+
 ### Lives are pure functions of the seed and the clock
 
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a
