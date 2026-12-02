@@ -33,7 +33,7 @@ const WEAVE_GW = 66;
 // as a block of two rows of lots (WV_DSK: the spacing of a pattern ×, so an edge between junctions is 40-70 m as in old cores, Boeing 2019),
 // two streets alongside no closer than most of a block, the lanes of an old core narrow and without sidewalks (Street.set), the square
 // to the size of the town
-const WVS_GW = 70;
+const WVS_GW = 71;
 const WV_DSK = { burg: 1.15, castrum: 1.4, medina: 1, indies: 1.6, star: 1.5, strip: 1.2, wedges: 1.5, ensanche: 1.6, loops: 1.3, ribbon: 1.3 };
 const WV_FRONT = 46;   // the farthest the middle of a lot may lie from a street (cells): a house and its front yard
 const WV_NFK = .6;
