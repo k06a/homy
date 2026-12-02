@@ -96,7 +96,7 @@ const Beam = {
   end() { this.live = false; },
   // the uniforms of a program that shares the main fragment shader (Render.uni)
   bind(u) {
-    if (!u.uVL) return; const n = this.live ? this.n : 0, T = this.gt, on = this.tiled && this.live && T;
+    if (!u.uVL) return; const n = this.live ? this.n : 0, T = this.gt, on = this.tiled && this.live && T && T.k > 0;   // no lights: no lookup of the tiles at all
     if (u.uCl) {
       if (on && T.up) this.tex();
       gl.uniform1i(u.uClG, 7); gl.uniform1i(u.uClI, 8); gl.uniform1i(u.uClL, 4);
