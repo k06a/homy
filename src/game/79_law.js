@@ -163,7 +163,10 @@ const Law = {
   // ---- the cars ----
   // the floor under (x, z) at about the height y: a roof, a bridge or the land; never below the land (a car that arrives from the unbuilt far
   // world may be under a slope, and a search from there would find nothing and sink it)
-  ground(x, z, y) { const w = Walk.w, h = Math.ceil(Math.max(w.T.at(x, z), WL)); if (!Town.loaded(x, z)) return h; const s = Math.max(y != null ? y : h, h - 1), f = Drive.floor(x, z, s); return f > s - 60 ? f : h; },
+  // the ground a car or a person stands on at x, z: looked for from y down (where they are now); without y (one put there: a taxi that comes
+  // into view, one brought back after a reload) from the highest way there is: a bridge deck of the road network (T.rdb) or of the home
+  // street (T.deck: its deck is at LG, 32_land.js) over the land, not the river bed under it
+  ground(x, z, y) { const w = Walk.w, T = w.T, h0 = Math.ceil(Math.max(T.at(x, z), WL)), h = y != null ? h0 : Math.max(h0, Math.ceil(T.rdb || 0), T.deck(x, z, 0) ? LG : 0); if (!Town.loaded(x, z)) return h; const s = Math.max(y != null ? y : h, h - 1), f = Drive.floor(x, z, s); return f > s - 60 ? f : h; },
   // a patrol car with two officers: from the station along the roads (Navi.way, the shortest way, as the navigator finds it) to a spot near
   // the player on the side of the road, or to the road itself when the player is far from it. Until the way is found the car is nowhere (c.hid)
   send() {

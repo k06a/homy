@@ -14,6 +14,8 @@
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
 const TAXI = { core: .7, rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
+// the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells) since GENV gw 32/33, so up to a whole lane over
+const TAXI_OFF = [-4, 4, -7, 7, -10, 10, -14, 14, -20, 20];
 const Taxi = {
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0, lid: null, lst: -1,
   busy() { return this.st > 0; },
@@ -152,7 +154,7 @@ const Taxi = {
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
     // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
     if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
-      for (const o of [-4, 4, -7, 7, -10, 10]) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
+      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
       c.wt = 0; A({ off: c.lo || 0 });
     } else if (blk !== 'wall') c.wt = 0;
     if (R) {
@@ -240,10 +242,13 @@ const Taxi = {
   },
   buried0(c) { const q = c.lq; return this.core(c, q[0], q[1], q[2], q[5], q[6]); },
   // a side shift that keeps the car on the carriageway: where the way runs along a road of the network, the whole width of the car at offset o
-  // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); in town streets
-  // and off the roads there is no such limit (the walls decide)
+  // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); on the home street
+  // the same with its asphalt and markings (never onto the curb or the sidewalk with its lamps and posts: T.road 1 and 4, 5 a track);
+  // in town streets and off the roads there is no such limit (the walls decide)
   paved(c, l, s, o, be) {
-    const T = Walk.w.T, hw = (c.wid || 6) / 2 * .9, on = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; WL = w0; if (!k) return -1; const C = RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0; };
+    const T = Walk.w.T, hw = (c.wid || 6) / 2 * .9, on = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; WL = w0;
+      if (!k) { const r = T.road(Math.floor(x), Math.floor(z)); return r ? (r === 1 || r === 4 || r === 5 ? 1 : 0) : -1; }
+      const C = RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0; };
     for (let e = 0; e <= be + c.len + 16; e += 6) {
       const a = Navi.at(l, s + c.len / 2 + e), nx = Math.cos(a.yaw), nz = -Math.sin(a.yaw);
       if (on(a.x, a.z) !== 1) continue;
@@ -366,7 +371,7 @@ const Taxi = {
     this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
-    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(r.cx, r.cz); Town.place(c, 0); Town.cars.push(c); this.car = c;
+    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(r.cx, r.cz, r.cy != null ? r.cy + .5 : null); Town.place(c, 0); Town.cars.push(c); this.car = c;   // (the height it had: on a bridge deck, not under it; saves of builds before 356 have none)
     const o = r.ox != null ? r : null;
     if (r.s === 3) {
       const u = c.units[0], n = r.seat >= 2 && r.seat < u.veh.seats.length ? r.seat : this.seat(u, p), yaw = p.yaw, pitch = p.pitch;
@@ -415,11 +420,11 @@ Lock.reg('taxi', {
   view: (a, f) => Taxi.view(a, f),
   gone: a => Taxi.unview(a),
 });
-Ent.reg('taxi', { v: 1, own: 1, q: { cx: 8, cz: 8, yaw: 40, t: 4, ox: 8, oz: 8, ps: 8, V: 4, v: 4, off: 8, qx: 8, qz: 8 },
+Ent.reg('taxi', { v: 1, own: 1, q: { cx: 8, cz: 8, cy: 8, yaw: 40, t: 4, ox: 8, oz: 8, ps: 8, V: 4, v: 4, off: 8, qx: 8, qz: 8 },
   save() {
     const T = Taxi; if (T.pend) return [T.pend]; const c = T.car; if (!c || T.st < 1 || T.st > 3) return [];
     const r = { s: T.st, x: Math.round(T.x), z: Math.round(T.z), n: T.n, seed: c.seed >>> 0, t: T.st === 2 ? T.t : 0 };
-    if (!c.hid) Object.assign(r, { cx: c.x, cz: c.z, yaw: _ang(c.yaw), seat: T.st === 3 && Walk.ride === T.unit() ? Walk.seat : 0 });
+    if (!c.hid) Object.assign(r, { cx: c.x, cz: c.z, cy: c.y, yaw: _ang(c.yaw), seat: T.st === 3 && Walk.ride === T.unit() ? Walk.seat : 0 });
     const L = c.lg; if (!c.hid && L && L.l && L.o && (T.st === 1 || T.st === 3)) Object.assign(r, { ox: L.o[0], oz: L.o[1], ps: L.s, V: L.V, v: Math.max(0, c.v || 0), off: c.lo || 0 }); if (L && L.ban && r.ox != null) r.bn = L.ban.map(q => q.map(Math.round).join(',')).join(';');
     if (T.q) { r.qx = T.q[0]; r.qz = T.q[1]; }
     return [r];
