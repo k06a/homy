@@ -1,26 +1,31 @@
-// v486: what Anton's reports of builds 484 and 485 showed. A vehicle with beacons wears its dents in both of its looks (the second look was
-// drawn from a freed model: an error in the shadows and WebGL errors); a pose that is not a number stops at a gate that names who brought
-// it (the ears of the sound threw in every frame); another police car takes the arrested player when theirs is destroyed; a crash that was
-// copied or shared no longer heads every report
-import { game, TOWN } from './lib.mjs';
-import { DLIB } from '../dent.lib.mjs';
-// the shot helpers hide #news (tools/shots/lib.mjs game()): that one short style goes, the cards of the log and of an error are the picture here
-const SHOW = `(()=>{ for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#ver,#upd,#news')) s.remove(); G.Guard.ui = true; return 1 })()`;
-const LIB = `window.cop = () => { const T = G.Town, c = G.Law.make('car_police', .5, 30, Math.PI / 2); c.y = Y0; c.mode = 'park'; c.v = 0; T.place(c, 0); T.cars.push(c); window.K = c;
-  G.Dent.blow(c, [c.x - 2, c.y + 2.6, c.z - 3], [0, 0, 1], 1.2e5, 4, 2, null); G.Dent.q.delete(c); G.Dent.bake(c, false); return 1; };
-window.side = () => aim(K.x + 9, Y0 + 9, K.z - 11, K.x, Y0 + 2.5, K.z);
-window.run = s => { const W = G.Walk; for (let i = 0; i < s * 30; i++) W.update(1 / 30); return 1; };
-window.jail = () => { const W = G.Walk, L = G.Law, K = G.Ent.kinds.law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } if (W.p.fly) W.act('fly'); L.reset(W.w); K.load([{ s: 3 }], 1, W.w); return 1; };
-window.oldCrash = () => { const r = G.Log.rec(); G.Log.crash = { ...r, n: r.n - 5, t0: Date.now() - 18e5, at: Date.now() - 17e5, why: 'freeze', frz: { c: 'walk' }, lines: [[5400, 'err', '[Walk.update] ReferenceError: an error of an older build'], [38200, 'err', '[frame] ReferenceError: an error of an older build', 5]] }; G.Log.told = false; return 1; }; 1`.replace(/\n/g, ' ');
+// v486: no steps on roads in new worlds (gw 77): the height of a wide road runs on across its bends (Span.along), a track that leaves a
+// road at a fork follows the road's profile where it lies on it (Span.sib), the snow on a ramp is a shaped block (Land.gen SHSNOW_GW), and
+// the markings are lines of pixels (Roads.surf with Roads.px). Seed 20261139: the link road climbs to town along x = -643; seed 20261129:
+// a bend of a 3+3 road at (3009, 1642), and the bridges that rise most, one of asphalt and one of planks, whose decks are ramps (Span.ramp); seed 4242: a track leaves a 1+1 road at (5951, 1640) heading to (5975, 1700).
+import { game, TOWN, LOAD } from './lib.mjs';
+// the camera at (x, z) dy cells over the land, looking at (tx, tz) tdy cells over the land, in the morning
+const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const y=T.at(${x},${z})+${dy}, ty=T.at(${tx},${tz})+${tdy}; Object.assign(p,{x:${x},y,z:${z},vy:0,yaw:Math.atan2(${tx}-(${x}),${tz}-(${z})),pitch:Math.atan2(ty-y,Math.hypot(${tx}-(${x}),${tz}-(${z})))}); return 1 })()`;
+// the camera over the deck of the bridge that rises most among the roads of classes c0..c1 within 4000 cells of the home (1: a track, its
+// deck is planks; 2 and up: asphalt), at the part frac of its length: back cells behind that point along the road, up cells over the
+// deck, side cells to its right, looking ahead along the road
+const DECK = (c0, c1, frac, back, up, side) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T,{Roads,Xing}=G; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly');
+  T._rn||Roads.init(T); let r=null,sp=null,best=0; for(const R of Roads.list(T,-4000,-4000,4000,4000,1)) if(!R.rail&&R.cls>=${c0}&&R.cls<=${c1}) for(const S of R.sp||[]){ const d=Math.abs(Xing.hy(R,S.i1)-Xing.hy(R,S.i0)); if(S.i1-S.i0>=4&&d>best){ best=d; r=R; sp=S; } }
+  if(!r) return 1; const up=Xing.hy(r,sp.i1)>Xing.hy(r,sp.i0)?1:-1, f=sp.i0+(sp.i1-sp.i0)*(up>0?${frac}:1-${frac}), f0=Math.max(0,Math.min(r.n-1.01,f-up*${back}/16));
+  const [x,z]=Xing.pt(r,f0),[tx,tz]=Xing.tan(r,f0),[ax,az]=Xing.pt(r,f),cx=x-tz*${side},cz=z+tx*${side},y=Xing.hy(r,f0)+${up},ty2=Xing.hy(r,f)+1;
+  Object.assign(p,{x:cx,y,z:cz,vy:0,yaw:Math.atan2(ax-cx,az-cz),pitch:Math.atan2(ty2-y,Math.hypot(ax-cx,az-cz))}); return 1 })()`;
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
 export default {
   scenes: [
-    { id: 'main', start: [...game({ ...TOWN, site: ['town'] }, 20261129), DLIB, LIB, SHOW, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'], shots: [
-      { name: 'dent-police-look-a', note: 1, title: 'A police car with a dent in its side, the first look of its beacons (blue and red lit)', steps: ['strip()', 'cop()', '(()=>{ K.inst = K.instA; return side() })()', 'wait:8000'] },
-      { name: 'dent-police-look-b', note: 1, title: 'The same car in the second look of its beacons (red only): the same dent. This look used to keep the model from before, freed by then', steps: ['(()=>{ K.inst = K.instB; return side() })()', 'wait:8000'] },
-      { name: 'log-old-crash', note: 4, title: 'The log with the crash of an older build that nobody took yet', steps: ['(()=>{ G.Town.cars.length = 0; oldCrash(); G.News.log(); return 1 })()', 'wait:3000'] },
-      { name: 'log-after-copy', note: 4, title: 'After Copy the same log tells this visit only', steps: ['(()=>{ G.Log.sent(); G.News.log(); return 1 })()', 'wait:3000'] },
-      { name: 'police-nan-report', note: 2, title: 'The height of the police car carrying the player was made not a number: the car is back at its last pose, the report names it, the game goes on', steps: ['(()=>{ G.News.close(); return jail() })()', 'until:!G.Law.pend', 'run(3)', '(()=>{ G.Guard.errs.clear(); G.Law.car.y = NaN; return run(1) })()', 'wait:4000', '(()=>{ G.News.err(); return 1 })()', 'wait:3000'] },
-      { name: 'police-another-car', note: 3, title: 'The police car was destroyed on the way to the station: the arrested player rides on in another one', steps: ['(()=>{ G.News.close(); G.Guard.errs.clear(); const c = G.Law.car; window.C0 = c; G.Boom.hurt(c, 1, null, [], c.x + 4, c.z); return run(.5) })()', 'until:!G.Law.pend && !!G.Law.car && G.Law.car !== C0 && !!G.Walk.ride', 'run(2)', '(()=>{ const W = G.Walk; if (!W.tp) W.act("tp"); return run(1) })()', 'wait:9000'] },
+    { id: 'bend', start: game(TOWN, 20261129), shots: [
+      { name: 'deck-stayed', title: 'The deck of a bridge climbs as a smooth slope, its lines are rows of pixels', steps: [DECK(2, 6, .5, 40, 4, 3), ...SETTLE] },
+      { name: 'deck-truss', title: 'The plank deck of a track bridge rises without steps too', steps: [DECK(1, 1, .5, 30, 3, 2), ...SETTLE] },
+      { name: 'bend-lines', title: 'On a bend the lines are even rows of pixels: one cell wide, the median of one width', steps: [AIM(3046, 1606, 30, 2992, 1668, 0), ...SETTLE] },
+    ] },
+    { id: 'fork', start: game(TOWN, 4242), shots: [
+      { name: 'fork', title: 'A track leaves the road at a fork on the level of the road: no step between their asphalts', steps: [AIM(5928, 1606, 18, 5975, 1700, 0), ...SETTLE] },
+    ] },
+    { id: 'snow', start: game(TOWN, 20261139), shots: [
+      { name: 'snow-ramp', title: 'In winter too the road to town is a smooth slope: the snow lies on the ramp', steps: [AIM(-647, -140, 9, -647, -260, 4), ...SETTLE] },
     ] },
   ],
 };

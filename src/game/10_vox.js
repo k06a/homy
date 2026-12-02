@@ -13,7 +13,7 @@ let _mask = new Int32Array(64 * 64);
 // For such blocks we compute a level: how many soft blocks lie between this one and the solid support below it, 0..3 for leaves (3 — hangs in the
 // air, like a crown), 0..PLANT_LV for a low plant (PLANT_LV — hangs): a stem sways with its tip instead of sliding along the ground, and a plant
 // knows how high above its root each vertex is, so a walker tilts the whole stem about the root (79_grass.js) as one rigid piece.
-const PLANT_LV = PADB;   // = GRASS.up: the tallest low plant (reeds); its vertices carry 16 + level in the wind byte, 16..28
+const PLANT_LV = 12;   // = PADB (09_core.js; the mesher is also read without the core by the offline tools) = GRASS.up: the tallest low plant (reeds); its vertices carry 16 + level in the wind byte, 16..28
 // lin (the models of items): a face shaded along one side only (where a wall meets the floor: the corners at the floor darker) is merged
 // along that side, where the shading does not change, into a strip; the picture is the same, the strip being one face instead of many
 function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft, lin) {

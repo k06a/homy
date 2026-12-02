@@ -144,6 +144,7 @@ const UIStart = {
     if (this.home && !l.some(e => e.id === this.sel)) return this.mode(true);
     this.root.classList.toggle('home', this.home); $('.nrow', this.root).classList.toggle('on', !this.home);
     $('.wlist', this.root).innerHTML = (l.length ? `<div class="oh">${tr('💾 Мои миры', '💾 My worlds')} · ${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</div>` : '') + Worlds.html(this.sel);
+    if (l.some(e => e.sz == null)) Save.weigh().then(any => any && this.refresh());   // worlds of older builds get their sizes
     if (document.activeElement !== si) si.value = this.code();
     if (this.home) { const e = l.find(e => e.id === this.sel); $('.pvname', this.root).innerHTML = `<b>${esc(e.name)}</b> · ${Worlds.date(e.t)}`; }
   },

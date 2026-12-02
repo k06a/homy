@@ -1,13 +1,16 @@
 # Performance in the pipeline (tools/perf.mjs, src/game/98_perf.js, docs/PERF.md).
 # · Every pull request that changes the game: the build of the PR and the build of main run the scripted scenarios by turns on the same
 #   runner (machines differ by tens of percent, so only an A/B on one machine means anything); a table goes into one PR comment that is
-#   updated, and the check fails when the PR is slower than main beyond the noise of the turns (the perf ratchet).
+#   updated, and the check fails when the PR is slower than main beyond the noise of the turns (the perf ratchet). Two turns of each
+#   build are a first look: a scenario that looks slower gets more turns alone, and eight turns that stand apart make the verdict
+#   (tools/perf.lib.mjs says why: two turns alone called the same build slower in two runs of three). Every turn's report is kept as
+#   an artifact of the run (perf-turns): the noise of the runners can be measured from them.
 # · Every night (and by hand): main alone, all the scenarios, three turns; the folded numbers are added to history.json on the perf-data
 #   branch, which the dashboard (perf/index.html on Pages) draws, and the daily perf loop reads to pick the next bottleneck.
 name: perf
 on:
   pull_request:
-    paths: ['src/**', 'wasm/**', 'index.html']
+    paths: ['src/**', 'wasm/**', 'build/**', 'i18n/**', 'index.html']
   schedule:
     - cron: '23 1 * * *'
   workflow_dispatch:
@@ -31,8 +34,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # the merge commit of the PR: its first parent is main as it is now
-      - run: git show HEAD^1:index.html > /tmp/base.html && cp index.html /tmp/head.html
+      # The merge commit of the PR: its first parent is main as it is now. Both builds are made here from their sources: a PR need not
+      # carry a bundle (the merge queue makes it), and a committed index.html that is main's own compared main with itself
+      # (tools/perfgate.test.mjs: a slow build must fail this job)
+      - run: |
+          n=$(node -p "require('./version.json').n")
+          git worktree add -q /tmp/base HEAD^1 && ln -s "$PWD/node_modules" /tmp/base/node_modules
+          (cd /tmp/base && BUILD_N=$n node build/build.mjs) && cp /tmp/base/index.html /tmp/base.html
+          BUILD_N=$n node build/build.mjs && cp index.html /tmp/head.html
+          cmp -s /tmp/base.html /tmp/head.html && echo "::notice::the two builds are the same file: this PR does not change the game" || true
       - id: perf
         run: c=0; node tools/perf.mjs /tmp/base.html /tmp/head.html || c=$?; echo "code=$c" >> "$GITHUB_OUTPUT"   # bash -e would stop at exit 3 before the comment
         env:
@@ -46,6 +56,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OUT: tmp/perf
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-turns
+          path: |
+            tmp/perf/runs.json
+            tmp/perf/result.json
+          if-no-files-found: ignore
+          retention-days: 14
       - if: steps.perf.outputs.code == '3'
         run: echo "::error::The PR is slower than main (see the perf comment)" && exit 1
   nightly:

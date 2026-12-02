@@ -18,7 +18,7 @@ window.ramp = () => { const W = G.Walk, w = W.w, s = w.meta.spawn; G.Town.carT =
   window.RB = [r.x - r.dz * r.sl, r.z + r.dx * r.sl, r.dx, r.dz]; if (!W.p.fly) W.act('fly'); Object.assign(W.p, { x: RB[0] - r.dx * 30 + .5, z: RB[1] - r.dz * 30 + .5, y: w.T.at(RB[0] - r.dx * 30, RB[1] - r.dz * 30) + 20, vy: 0 }); return [r.x, r.z, r.sl]; };
 window.place = back => { const W = G.Walk, w = W.w, T = G.Town, D = G.Drive, [x0, z0, dx, dz] = RB, yaw = Math.atan2(-dx, -dz), p = W.p; if (p.fly) W.act('fly');
   const top = (x, z) => { let y = Math.ceil(w.T.at(x, z)) + 30; for (; y > 1 && !w.get(x, y, z); y--); return y; };
-  const at = k => { const x = x0 - dx * k + .5, z = z0 - dz * k + .5; return [x, T.ground(x, z, top(Math.floor(x), Math.floor(z)) + 3), z]; };
+  const at = k => { const x = x0 - dx * k + .5, z = z0 - dz * k + .5; return [x, G.Ground.at(x, z, top(Math.floor(x), Math.floor(z)) + 3), z]; };
   const ti = G.Lib.byId.trailer_boat, TL = ti.model.size[2] / 4, cl = G.Lib.byId.car_xl.model.size[2] / 4, C = at(back + TL + 1 + cl / 2);
   const a = D.own('car_xl', null, C[0], C[1], C[2], yaw, 0); a.y = C[1]; T.place(a, 0); Object.assign(p, { x: C[0] + 4, y: C[1], z: C[2], vy: 0, yaw, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
   const n = ((Math.round(-yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, Q = at(back + TL / 2 + .3), d = G.dbg.makeInst(ti, 0, 0, 0, r, null, 0, h).d;

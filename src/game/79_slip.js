@@ -82,7 +82,7 @@ const Slip = {
     if (!Walk.ride && Math.hypot(p.x - P[0], p.z - P[1]) < P[3]) {   // the player who drove it up steps ashore beside the trailer: the first dry place from its middle towards the drawbar
       const s = Math.sin(P[2]), c = Math.cos(P[2]), it = Lib.byId.trailer_boat, sw = (it ? it.model.size[0] / 8 : 5.5) + 2;   // clear of its side
       out: for (const k of [0, .25, .5, .7]) for (const sd of [1, -1]) {
-        const x = P[0] + s * P[3] * k + c * sw * sd, z = P[1] + c * P[3] * k - s * sw * sd, y = Town.ground(x, z, (t.y || 0) + 3);
+        const x = P[0] + s * P[3] * k + c * sw * sd, z = P[1] + c * P[3] * k - s * sw * sd, y = Ground.at(x, z, (t.y || 0) + 3);
         if (y != null && !Boat.wet(x, z) && !Walk.hitTest(x, y, z)) { p.x = x; p.y = y; p.z = z; p.vy = 0; break out; }
       }
     }

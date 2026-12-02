@@ -23,12 +23,12 @@ const TRAIN_LOOK = [['#c8281e', '#2f6f4f'], ['#1f4e8c', '#d9dce2'], ['#e2b84a', 
 const TRAIN_BODY = { a: 8, b: 10, mu: .002, air: .00003 };
 const TRAIN_DOOR = 23, TRAIN_WALK = 4.5;   // the door of a half coach (cells from its middle towards its outer end), the pace on foot (cells a second)
 const Train = {
-  w: null, L: [], scanT: 0, walk: [], gates: new Map(), xs: [], crowd: new Map(), bellT: 0, clackT: 0,
-  reset(w) { this.w = w; this.L = []; this.scanT = 0; this.walk = []; this.gates = new Map(); this.xs = []; this.crowd = new Map(); },
+  w: null, L: [], scanT: 0, walk: [], gates: new Map(), xs: [], sgs: new Map(), ss: [], crowd: new Map(), bellT: 0, clackT: 0,
+  reset(w) { this.w = w; this.L = []; this.scanT = 0; this.walk = []; this.gates = new Map(); this.xs = []; this.sgs = new Map(); this.ss = []; this.crowd = new Map(); },
   ok() { const w = this.w; return w && w.inf && Rail.ok(w.T) && Town.ready(); },
   // a point of loop r at t cells along it, l across (+ is the side of Rail station sides): [x, z, hy]
   pt(r, t, l) {
-    const L = (r.n - 1) * RD_STEP; t = (t % L + L) % L; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], n = Math.hypot(dx, dz) || 1;
+    const L = (r.n - 1) * RD_STEP; t = r.ln ? clamp(t, 0, L - .001) : (t % L + L) % L; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], n = Math.hypot(dx, dz) || 1;
     return [r.px[i] + dx * k - dz / n * (l || 0), r.pz[i] + dz * k + dx / n * (l || 0), r.hy[i] + (r.hy[i + 1] - r.hy[i]) * k];
   },
   // ---- the trains near the player ----
@@ -37,12 +37,12 @@ const Train = {
     if ((this.scanT -= dt) <= 0) { this.scanT = 1.5; const D = Sim.r(1400); this.L = Rail.list(T, p.x - D, p.z - D, p.x + D, p.z + D, 1); }
     // which trains are close enough to be there: any of the head, the middle and the tail within reach
     const D = Sim.r(620), want = new Set();
-    for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const q = Rail.at(r, j, S); if (!q) continue; for (const d of [0, RL_LEN / 2, RL_LEN]) { const a = this.pt(r, q.s - d); if (Math.hypot(a[0] - p.x, a[1] - p.z) < D) { want.add(r.key + ':' + j); break; } } } }
+    for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const q = Rail.at(r, j, S); if (!q) continue; const sp = r.ln ? Rail.span(q) : null; for (const s of sp ? [sp[0], (sp[0] + sp[1]) / 2, sp[1]] : [q.s, q.s - RL_LEN / 2, q.s - RL_LEN]) { const a = this.pt(r, s); if (Math.hypot(a[0] - p.x, a[1] - p.z) < D) { want.add(r.key + ':' + j); break; } } } }
     const have = new Set();
     for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.kind !== 'train') continue; if (want.has(c.tk) || Walk.ride && Walk.ride.car === c) have.add(c.tk); else Town.cars.splice(i, 1); }
     for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const k = r.key + ':' + j; if (want.has(k) && !have.has(k)) this.make(r, j, S); } }
     for (const [k, cr] of this.crowd) if (!Town.cars.some(c => c.tk && k.endsWith(':' + c.tk))) { this.crowd.delete(k); for (const w of cr) w.wait = 1; }
-    this.gate(dt, p, S); this.wait(p, S);
+    this.gate(dt, p, S); this.sig(p, S); this.wait(p, S);
     for (let i = this.walk.length - 1; i >= 0; i--) if (this.stroll(this.walk[i], dt)) this.walk.splice(i, 1);
   },
   // a train with its crew: the driver in the cab, the passengers in the seats; who they are follows from the loop, the train and its round
@@ -74,6 +74,7 @@ const Train = {
   // sets throttle and brake (RailPhys.follow), the body moves by the forces of the rails like the roller coaster; doors open only once
   // it stands at the mark. Far from the player there is no train, only the plan: a train that comes near starts exactly on it.
   drive(c, dt, S) {
+    if (c.tr.r.ln) return this.driveL(c, dt, S);   // a line: shuttles, the loco runs round its train at the termini
     const tr = c.tr, r = tr.r, q = Rail.at(r, tr.j, S); if (!q) return null; const L = Rail.tt(r).L;
     const far = c.s != null && Math.abs((((q.s - c.s) % L) + 1.5 * L) % L - L / 2) > 30;   // the clock was moved (the time of day set by hand)
     if (c.s == null || dt > .5 || far) { c.s = q.s; c.v = q.v; c.th = 0; c.br = q.v ? 0 : 1; c.err = 0; return q; }   // a train made now, or after a hitch of the clock
@@ -86,11 +87,65 @@ const Train = {
     c.ds = ((st.s - c.s) % L + L) % L; c.s = (st.s % L + L) % L; c.v = st.v; c.th = u.th; c.br = u.br; c.err = (((q.s - c.s) % L) + 1.5 * L) % L - L / 2;
     return q;
   },
+  // ---- the trains of a line (35_track_net.js): the plan moves the whole train or its loco alone, either way ----
+  // The driver of a line's train: the same rail body and the same follow as on a loop, in the frame of the way the plan goes now (the
+  // body runs forwards in it; between two moves it stands, so the frame turns round only at a standstill). The plan's s is the loco's end
+  // towards s = L whether it hauls the train or runs round it alone: the body is the train, or the loco when it is uncoupled.
+  driveL(c, dt, S) {
+    const tr = c.tr, r = tr.r, q = Rail.at(r, tr.j, S); if (!q) return null;
+    if (c.s == null || dt > .5 || Math.abs(q.s - c.s) > 30) { c.s = q.s; c.v = q.v; c.th = 0; c.br = q.v ? 0 : 1; c.err = 0; c.ds = 0; return q; }
+    if (!(dt > 0)) return q;
+    const n = RailPhys.steps(dt, c.v), h = dt / n; let u = null, s = c.s, v = c.v;
+    for (let i = 0; i < n; i++) {
+      const p = n > 1 ? Rail.at(r, tr.j, S - dt + (i + 1) * h) : q, d = p.d || 1, st = { s: d * s, v: d * v }, one = p.mv === 'L' || !p.cp;
+      u = RailPhys.follow(TRAIN_BODY, st, d * p.s - st.s - (st.v + d * p.v) / 2 * h, d * p.v, d * p.a, h, d * this.gradeL(r, s, one ? RL_U : RL_LEN, p), null, 1.2);
+      s = d * st.s; v = d * st.v;
+    }
+    c.ds = Math.abs(s - c.s); c.s = s; c.v = v; c.th = u.th; c.br = u.br; c.err = q.s - c.s;
+    return q;
+  },
+  // the rise along a line under a body of length len whose end towards s = L is at s (over the way it goes: + when it climbs going +s)
+  gradeL(r, s, len, q) { const lo = len === RL_U ? s - RL_U : q.le > 0 ? s - RL_LEN : s - RL_U, hi = lo + len; return (this.pt(r, hi)[2] - this.pt(r, lo)[2]) / len; },
+  // every unit of a line's train on its route through the points: the loco where the driver has it, the coaches behind it, or standing
+  // where it left them (the plan's cm) while it runs round
+  placeL(c, q) {
+    const r = c.tr.r, cm = q.cp ? (q.le > 0 ? c.s - RL_U - RL_GAP - LN_LC : c.s + RL_GAP) : q.cm;
+    c.units.forEach((u, k) => {
+      const lo = k < 2, sc = lo ? c.s - RL_U / 2 : cm + RL_U / 2 + ((k >> 1) - 1) * (RL_U + RL_GAP), R = lo ? q.R : q.RC;
+      const s0 = sc - RL_U * .36, s1 = sc + RL_U * .36, a = this.pt(r, s0, Rail.lane(r, R, s0)), b = this.pt(r, s1, Rail.lane(r, R, s1)), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
+      const f = u.flip ? -1 : 1, h = RL_U / 4 / d;
+      u.x = (a[0] + b[0]) / 2 + (b[0] - a[0]) * h * f; u.z = (a[1] + b[1]) / 2 + (b[1] - a[1]) * h * f; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (u.flip ? Math.PI : 0); u.tilt = Math.atan2(a[2] - b[2], d) * f; u.jy = 0;
+      u.y = (a[2] + b[2]) / 2 + (b[2] - a[2]) * h * f + 1 - .5 * clamp(Math.abs(sl) * 20, 0, 1);
+      u.roll = f * (lo || q.cp ? c.dist : c.dist0 || 0) / (u.veh.wr / 4); u.inst.steer = 0; u.inst.wa = 0;
+    });
+    if (q.cp) c.dist0 = c.dist;
+    // riding in a coach while the loco runs round: say what happens
+    if (q.mv === 'L' && c.tr.rr !== q.g && Walk.ride && Walk.ride.car === c && Walk.ride !== c.units[0] && Walk.ride !== c.units[1]) { c.tr.rr = q.g; if (q.R.y.includes('Q')) toast(tr('🚂 Локомотив обгоняет состав по соседнему пути, чтобы прицепиться с другого конца', '🚂 The loco runs round the train on the other track to couple at the far end'), 3200); }
+  },
+  // the side of the platform of station st for train c (the way it came in; a double line has a platform for each track)
+  side(c, st) { return c.tr.r.ln ? Rail.pside(c.tr.r, st, c.tr.d || 1) : st.side; },
+  // the next stop of train j of r after clock S: { k, dt (s until it is there), to (the stop after it) }
+  next(r, j, S, q) {
+    if (r.ln) {
+      const tt = Rail.tt(r), t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P; let b = null;
+      for (const g of Rail.stops(r)) { const w = ((g.ta - t) % tt.P + tt.P) % tt.P; if (!b || w < b.dt) b = { k: g.k, dt: w, to: g.to }; }
+      return b;
+    }
+    const tt = Rail.tt(r), g = tt.seg.find(g => { const d = ((q.s - g.s0) % tt.L + tt.L) % tt.L; return d <= g.D; }); if (!g) return null;
+    const nk = (g.k + 1) % r.st.length, dd = ((r.st[nk].i * RD_STEP - q.s) % tt.L + tt.L) % tt.L;
+    return { k: nk, dt: dd / RL_V, to: (nk + 1) % r.st.length };
+  },
+  // the next departure of train j of line r from station k at or after clock S: [clock, the stop it goes to], or null
+  depL(r, k, j, S) {
+    const tt = Rail.tt(r), t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P; let b = null;
+    for (const g of Rail.stops(r)) if (g.k === k) { const w = ((g.td - t) % tt.P + tt.P) % tt.P; if (!b || w < b[0]) b = [w, g.to]; }
+    return b && [S + b[0], b[1]];
+  },
   // ---- one step of a train (from Town.update): the driver moves it, every unit a chord of the loop ----
   step(c, dt, p) {
     const tr = c.tr, r = tr.r, q = this.drive(c, dt, Wx.clock()); if (!q) return;
     const L = Rail.tt(r).L; c.dist += c.ds || 0; c.ds = 0;
-    c.units.forEach((u, k) => {   // a vehicle is a rigid chord between its bogies; its front half ahead of the middle, its back half turned round behind
+    if (r.ln) this.placeL(c, q); else c.units.forEach((u, k) => {   // a vehicle is a rigid chord between its bogies; its front half ahead of the middle, its back half turned round behind
       const sc = c.s - RL_U / 2 - (k >> 1) * (RL_U + RL_GAP), a = this.pt(r, sc - RL_U * .36), b = this.pt(r, sc + RL_U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
       const f = u.flip ? -1 : 1, h = RL_U / 4 / d;
       u.x = (a[0] + b[0]) / 2 + (b[0] - a[0]) * h * f; u.z = (a[1] + b[1]) / 2 + (b[1] - a[1]) * h * f; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (u.flip ? Math.PI : 0); u.tilt = Math.atan2(a[2] - b[2], d) * f; u.jy = 0;
@@ -99,8 +154,9 @@ const Train = {
     });
     c.y = c.units[0].y;
     // at a station: the doors open once the train stands at its mark, people get out and in
-    const k = q.k >= 0 && Math.abs(c.v) < .3 && Math.abs(c.err || 0) < 2 ? q.k : -1;
+    const k = q.k >= 0 && (r.ln && !q.cp || Math.abs(c.v) < .3 && Math.abs(c.err || 0) < 2) ? q.k : -1;   // (while its loco runs round, the coaches stand at the platform)
     if (k !== tr.k) {
+      if (k >= 0) tr.d = q.d;   // the way it came in: which platform of a double line
       if (k >= 0 && tr.k !== -2) this.arrive(c, r.st[k], q);
       if (k < 0 && tr.k >= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 260) Sfx.play('horn', c);
       tr.k = k;
@@ -109,7 +165,7 @@ const Train = {
     if (k < 0) tr.in = null;
     // the horn before a level crossing; the wheels over the rail joints
     if (c.v > 5 && Math.hypot(c.x - p.x, c.z - p.z) < 700) for (const j of r.xs) {
-      const sj = (j.A.rail ? j.iA : j.iB) * RD_STEP, d = ((sj - c.s) % L + L) % L; if (d > c.v * 7 || tr.xk.has(j.key)) { if (d > c.v * 7 && d < L - RL_LEN) tr.xk.delete(j.key); continue; }
+      const sj = (j.A.rail ? j.iA : j.iB) * RD_STEP, d = r.ln ? (c.v >= 0 ? sj - c.s : c.s - RL_LEN - sj) : ((sj - c.s) % L + L) % L; if (d > c.v * 7 || tr.xk.has(j.key)) { if (d > c.v * 7 && d < L - RL_LEN) tr.xk.delete(j.key); continue; }
       tr.xk.add(j.key); Sfx.play('horn', c);
     }
     if (c.v > 5 && (Walk.ride && Walk.ride.car === c || Math.hypot(c.x - p.x, c.z - p.z) < 90) && (this.clackT -= dt) <= 0) { this.clackT = 90 / c.v; Sfx.play('clack', Walk.ride && Walk.ride.car === c ? Walk.ride : c); }
@@ -134,10 +190,10 @@ const Train = {
   // the door of unit u on the platform side: [x, z] outside it
   door(u, side, out) { return Drive.world(u, TRAIN_DOOR, -this.sd(u, side) * (u.veh.hw - .9 + (out || 0))); },
   // the platform level of a station (the walkers' feet)
-  floor(x, z, q, far) { const g = Town.loaded(x, z) ? Town.ground(x, z, q.y + RL_PH + 2) : null; return g != null && (far ? g > q.y - 4 : Math.abs(g - q.y - RL_PH) < 3) ? g : far ? q.y : q.y + RL_PH; },   // far: off the platform (the hall, its steps, the way to town)
+  floor(x, z, q, far) { const g = Town.loaded(x, z) ? Ground.at(x, z, q.y + RL_PH + 2) : null; return g != null && (far ? g > q.y - 4 : Math.abs(g - q.y - RL_PH) < 3) ? g : far ? q.y : q.y + RL_PH; },   // far: off the platform (the hall, its steps, the way to town)
   // the way from [x, z] on the platform of station st through its hall: in at the middle door, across, out of the town door down the steps (and on to the gate)
   via(c, st, x, z, R, gate) {
-    const r = c.tr.r, ss = st.i * RD_STEP + (st.hu || 0), sd = st.side, p = (u, a) => this.pt(r, ss + (R() - .5) * u, sd * a).slice(0, 2);
+    const r = c.tr.r, ss = st.i * RD_STEP + (st.hu || 0), sd = st.side, o = st.off || 0, p = (u, a) => this.pt(r, ss + (R() - .5) * u, sd * (a + o)).slice(0, 2);
     const P = [[x, z], p(3, RL_PW[1] - 2.5), p(4, RL_HA + RL_HD / 2), p(3, RL_HB + 6)]; if (gate) P.push([gate.x + (R() - .5) * 2, gate.z + (R() - .5) * 2]); return P;
   },
   // ---- the people of a station ----
@@ -151,10 +207,10 @@ const Train = {
       for (const o of u.crew) if (o.fk && (o.fk.ret ? o.fk.k === k : o.fk.to === k)) out.push(o), n++;   // the townsfolk: home again, or there
       for (; n > 0 && out.length; n--) {
         const f = out.findIndex(o => o.fk), o = out.splice(f >= 0 ? f : Math.floor(R() * out.length), 1)[0]; Town.vacate(u, o); u.crew.splice(u.crew.indexOf(o), 1); if (!near) continue;
-        const [dx, dz] = this.door(u, st.side), [px, pz] = this.door(u, st.side, 3);
+        const [dx, dz] = this.door(u, this.side(c, st)), [px, pz] = this.door(u, this.side(c, st), 3);
         o.inst.legs = 0; o.inst.arms = 0; o.gait = 0;
         if (st.hall) { this.walk.push({ o, q: st, pts: [[dx, dz], ...this.via(c, st, px, pz, R, o.fk && o.fk.ret ? gate : null)], t: -(R() * 4 + 1), gone: 1, fi: 3 }); continue; }   // into the hall and out to the town
-        const end = this.pt(c.tr.r, st.i * RD_STEP + (R.chance(.5) ? 1 : -1) * (150 + R() * 40), st.side * (RL_PW[0] + 3 + R() * 7));
+        const end = this.pt(c.tr.r, st.i * RD_STEP + (R.chance(.5) ? 1 : -1) * (150 + R() * 40), this.side(c, st) * ((st.off || 0) + RL_PW[0] + 3 + R() * 7));
         this.walk.push({ o, q: st, pts: [[dx, dz], [px, pz], [end[0], end[1]]], t: -(R() * 4 + 1), gone: 1 });
       }
     }
@@ -166,7 +222,7 @@ const Train = {
   board(c, st) {
     const cr = this.crowd.get(st.s.name + ':' + c.tk); if (!cr) return; this.crowd.delete(st.s.name + ':' + c.tk);
     for (const w of cr) {
-      let best = null, bd = 1e9; for (const u of c.units) if (u.coach) { const [x, z] = this.door(u, st.side, 1.5), d = Math.hypot(x - w.o.x, z - w.o.z); if (d < bd) { bd = d; best = { u, x, z }; } }
+      let best = null, bd = 1e9; for (const u of c.units) if (u.coach) { const [x, z] = this.door(u, this.side(c, st), 1.5), d = Math.hypot(x - w.o.x, z - w.o.z); if (d < bd) { bd = d; best = { u, x, z }; } }
       if (!best) continue; w.pts = [[w.o.x, w.o.z], [best.x, best.z]]; w.t = 0; w.u = best.u; w.gone = 0; w.wait = 0;
     }
   },
@@ -175,9 +231,10 @@ const Train = {
     for (const c of Town.cars) {
       if (c.kind !== 'train') continue; const tr = c.tr, r = tr.r, tt = Rail.tt(r), q = Rail.at(r, tr.j, S); if (!q || q.k >= 0) continue;
       // the next stop of this train and how soon it is there
-      const g = tt.seg.find(g => { const d = ((q.s - g.s0) % tt.L + tt.L) % tt.L; return d <= g.D; }); if (!g) continue;
-      const nk = (g.k + 1) % r.st.length, st = r.st[nk], key = st.s.name + ':' + c.tk; if (this.crowd.has(key)) continue;
-      const ss = st.i * RD_STEP, dd = ((ss - q.s) % tt.L + tt.L) % tt.L; if (dd > RL_V * 45) continue;
+      const nx = this.next(r, tr.j, S, q); if (!nx) continue;
+      const nk = nx.k, st = r.st[nk], key = st.s.name + ':' + c.tk; if (this.crowd.has(key)) continue;
+      const ss = st.i * RD_STEP; if (nx.dt > 45) continue;
+      const sd = r.ln ? Rail.pside(r, st, q.d) : st.side, so = st.off || 0;
       const mid = this.pt(r, ss); if (Math.hypot(mid[0] - p.x, mid[1] - p.z) > 280) continue;
       const R = RNG((c.seed ^ Math.imul(nk + 7, 7919)) >>> 0), list = [], y = this.floor(mid[0], mid[1], st);
       // the residents of the town who leave on this train, and those who come back on it (they get seats now, away from the player)
@@ -188,9 +245,9 @@ const Train = {
         void ok;
       }
       for (let n = out.length + Math.max(0, R.int(2, 12) - out.length); n > 0; n--) {
-        const a = (R() - .5) * (RL_LEN - 40), l = st.side * (RL_PW[0] + 2.5 + R() * 5), [x, z] = this.pt(r, ss + a, l), b = this.pt(r, ss + a, 0), ag = out[n - 1];
+        const a = (R() - .5) * ((st.term ? LN_LC : RL_LEN) - 40), l = sd * (so + RL_PW[0] + 2.5 + R() * 5), [x, z] = this.pt(r, ss + a, l), b = this.pt(r, ss + a, sd * so), ag = out[n - 1];
         const o = ag ? Folk.body(ag, x, z, D) : Life.person(R, R.chance(.62) ? 'a' : R.chance(.5) ? 'o' : 'k', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), x, z); if (!o) continue;
-        if (ag) o.fk = { ag, to: (nk + 1) % r.st.length };
+        if (ag) o.fk = { ag, to: nx.to };
         o.x = x; o.z = z; o.y = this.floor(x, z, st) || y; o.yaw = Math.atan2(b[0] - x, b[1] - z) + (R() - .5) * .8; o.gait = 0; o.inst.legs = 0; o.inst.arms = 0;
         const w = { o, q: st, pts: null, t: 0, gone: 0, wait: 1 }; list.push(w); this.walk.push(w);
       }
@@ -230,7 +287,7 @@ const Train = {
     for (const k of this.gates.keys()) if (!seen.has(k)) this.gates.delete(k);
     if (ring && (this.bellT -= dt) <= 0) { this.bellT = .55; Sfx.play('xbell', ring.g[0]); }
   },
-  gy(x, z, j) { if (!Town.loaded(x, z)) return null; const g = Town.ground(x, z, j.yA + 4); return g == null ? null : g; },
+  gy(x, z, j) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, j.yA + 4); return g == null ? null : g; },
   mkGate(r, j) {
     const it = Town.it('rail_gate'); if (!it) return null;
     const rA = !!j.A.rail, O = rA ? j.B : j.A, tO = rA ? j.tb : j.ta, tR = rA ? j.ta : j.tb, sn = Math.max(.42, j.sn), w = RD_CLS[O.cls].w, a = (RL_W + 3) / sn, g = [];
@@ -241,8 +298,26 @@ const Train = {
     }
     return { j, x: j.x, z: j.z, tR, s: (rA ? j.iA : j.iB) * RD_STEP, g, on: false, k: 0 };
   },
+  // the block signals near the player (Rail.sigs, Rail.aspect): a post beside the track the trains of its way run on, its lights towards them
+  sig(p, S) {
+    this.ss.length = 0; const it = Town.it('rail_signal'), R = Sim.r(420), seen = new Set(); if (!it) return;
+    for (const r of this.L) Rail.sigs(r).forEach((g, k) => {
+      const key = r.key + ':' + k; let o = this.sgs.get(key);
+      if (!o) {
+        const a = this.pt(r, g.s, g.l); if (Math.abs(a[0] - p.x) > R || Math.abs(a[1] - p.z) > R) return;
+        const i = Math.round(g.s / RD_STEP); if (r.br && (r.br[i] || r.rtun[i])) return;   // (on a bridge or in a tunnel: the signal works, no post is drawn)
+        const b = this.pt(r, g.s + g.d * 4, g.l), tx = (b[0] - a[0]) / 4, tz = (b[1] - a[1]) / 4, yaw = Math.atan2(tz, -tx);   // (+x of the model towards the trains coming)
+        o = { x: a[0], z: a[1], y0: a[2], y: null, cur: null, st: ['#ff3a2a', '#ffc21a', '#3aff6a'].map((c, q) => { const sl = defSlots(it); sl[2 + q][0] = c; const u = Town.make(it, sl, a[0], 0, a[1], yaw); u.rad = 8; return u; }) };
+        this.sgs.set(key, o);
+      }
+      if (Math.abs(o.x - p.x) > R || Math.abs(o.z - p.z) > R) return; seen.add(key);
+      if (o.y == null && Town.loaded(o.x, o.z)) o.y = Town.ground(o.x, o.z, o.y0 + 4);
+      o.cur = o.y == null ? null : o.st[Rail.aspect(r, g, S)]; this.ss.push(o);
+    });
+    for (const k of this.sgs.keys()) if (!seen.has(k)) this.sgs.delete(k);
+  },
   // drawn with the street (Town.draw)
-  each(one) { for (const w of this.walk) one(w.o); for (const G of this.xs) for (const g of G.g) if (g.cur) { g.cur.y = g.y; one(g.cur); } },
+  each(one) { for (const w of this.walk) one(w.o); for (const G of this.xs) for (const g of G.g) if (g.cur) { g.cur.y = g.y; one(g.cur); } for (const o of this.ss) if (o.cur) { o.cur.y = o.y; one(o.cur); } },
   // ---- the cars of the roads at a closed crossing ----
   // How far a car on path P with its front at s may go: up to the gate, once the lights flash and it can still stop (or the arms move)
   stop(c, P, front) {
@@ -283,9 +358,10 @@ const Train = {
     return P.rl = st;
   },
   // the clock of the first departure of train j from station k of loop r at or after clock S
-  depJ(r, k, j, S) { const tt = Rail.tt(r), g = tt.seg.find(g => g.k === k); if (!g) return null; const base = g.t0 - tt.ph - j * tt.P / tt.m; return base + Math.ceil((S - base) / tt.P - 1e-9) * tt.P; },
+  depJ(r, k, j, S) { if (r.ln) { const o = this.depL(r, k, j, S); return o && o[0]; } const tt = Rail.tt(r), g = tt.seg.find(g => g.k === k); if (!g) return null; const base = g.t0 - tt.ph - j * tt.P / tt.m; return base + Math.ceil((S - base) / tt.P - 1e-9) * tt.P; },
   // the clock of the first departure from station k of loop r at or after clock S: [S, train]
   dep(r, k, S) {
+    if (r.ln) { let b = null; for (let j = 0; j < Rail.tt(r).m; j++) { const o = this.depL(r, k, j, S); if (o && (!b || o[0] < b[0])) b = [o[0], j, o[1]]; } return b; }
     const tt = Rail.tt(r), g = tt.seg.find(g => g.k === k); if (!g) return null; let b = null;
     for (let j = 0; j < tt.m; j++) { const base = g.t0 - tt.ph - j * tt.P / tt.m, t = base + Math.ceil((S - base) / tt.P - 1e-9) * tt.P; if (!b || t < b[0]) b = [t, j]; }
     return b;
@@ -300,8 +376,8 @@ const Train = {
     let b = null, h1 = 0;   // the train home: the first after a random hour of the afternoon, or an earlier one if that is too late for the person's day
     for (let t = R.range(15.2, lim - 1.6), i = 0; i < 3 && !b; i++, t -= 1.8) { const c = this.dep(r, k, this.clk(D, t) + RL_DW); if (!c || c[0] <= o[0]) break; h1 = this.hr(D, c[0] - RL_DW + st.back); if (h1 <= lim) b = c; }
     if (!b || h1 - h0 < 3) return null;
-    const to = r.st[(k + 1) % ns];
-    return { fx: 1, p: st.gate, s: h0, d: h1 - h0, e: '🚆', tx: '🚆 ' + sexed(ag.sex, tr('уехал{g:|а} на поезде в {0}', 'has gone by train to {0}', to.name)), rl: { j0: o[1], S0: o[0], j1: b[1], S1: b[0], k, to: (k + 1) % ns } };
+    const to = r.st[o[2] != null ? o[2] : (k + 1) % ns];
+    return { fx: 1, p: st.gate, s: h0, d: h1 - h0, e: '🚆', tx: '🚆 ' + sexed(ag.sex, tr('уехал{g:|а} на поезде в {0}', 'has gone by train to {0}', to.name)), rl: { j0: o[1], S0: o[0], j1: b[1], S1: b[0], k, to: o[2] != null ? o[2] : (k + 1) % ns } };
   },
   // the residents of the town near the player who leave on (out) or come back on (back) train c at its next stop k, whose departure is S
   riders(c, k, S, back) {
@@ -313,8 +389,8 @@ const Train = {
   tap(c) {
     const k = c.car || c, r = k.tr && k.tr.r; if (!r) return; Sfx.play('horn', k);
     const q = Rail.at(r, k.tr.j, Wx.clock()), tt = Rail.tt(r); let nm = '';
-    if (q && q.k >= 0) nm = r.st[q.k].name; else if (q) { const g = tt.seg.find(g => { const d = ((q.s - g.s0) % tt.L + tt.L) % tt.L; return d <= g.D; }); if (g) nm = r.st[(g.k + 1) % r.st.length].name; }
-    toast('🚆 ' + (q && q.k >= 0 ? tr('Поезд стоит на станции «{0}», двери открыты: заходите!', 'The train stands at {0}, the doors are open: get in!', nm) : tr('Поезд идёт по кольцу {0}. Следующая станция: «{1}»', 'The train runs round the loop {0}. Next station: {1}', r.st.map(s => s.name).join(' → '), nm)), 4200);
+    if (q && q.k >= 0) nm = r.st[q.k].name; else if (q) { const nx = this.next(r, k.tr.j, Wx.clock(), q); if (nx) nm = r.st[nx.k].name; } void tt;
+    toast('🚆 ' + (q && q.k >= 0 ? tr('Поезд стоит на станции «{0}», двери открыты: заходите!', 'The train stands at {0}, the doors are open: get in!', nm) : r.ln ? tr('Поезд идёт по линии {0}. Следующая станция: «{1}»', 'The train runs on the line {0}. Next station: {1}', r.st.map(s => s.name).join(' ↔ '), nm) : tr('Поезд идёт по кольцу {0}. Следующая станция: «{1}»', 'The train runs round the loop {0}. Next station: {1}', r.st.map(s => s.name).join(' → '), nm)), 4200);
   },
 };
 // The light inside the carriages: after dark (or in a tunnel) the row of ceiling lamps of every half coach lights its saloon, the faces of
