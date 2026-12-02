@@ -248,7 +248,7 @@ const Occ = {
   keep(c, q, dt) {
     if (c.ofT > 0) c.ofT -= dt || 0;
     if (!q || c.hid || !this.guarded(c) || c.x === q[0] && c.z === q[1] && c.yaw === q[2] || !Number.isFinite(c.x + c.z + c.yaw)) return;
-    if (!Town.loaded(c.x, c.z) || !Town.loaded(q[0], q[1]) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) return;
+    if (!this.ready(c) || !Town.loaded(q[0], q[1]) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) return;   // (only where all its blocks are loaded: never a land made on the spot for this question)
     const b = this.at, y = c.y, t = c.tilt; c.y = q[3]; c.tilt = q[4]; const was = this.solid(c, q[0], q[1], q[2], { soft: 1 }); c.y = y; c.tilt = t;
     if (was) { if (!(c.ofT > 0)) { c.ofT = 2; if (this.fit(c, { R: 8, turn: 0 })) c.v = 0; } return; }   // inside before this step too: out to the nearest free pose (deterministic rings; tried again every 2 s)
     c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.y = q[3]; c.tilt = q[4]; c.kt = q[5]; c.v = 0; c.hit = 1; c.bw = b; this.held++;

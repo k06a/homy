@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🌉 Ни одна машина больше не въезжает в блоки: такси на ферменном мосту не залезает боком в зелёные балки. Одна общая проверка после каждого кадра для всего транспорта, которым управляет программа (поток машин, автобусы, такси, полиция, ремонтники, фермеры): если кузов в новой позе оказался в блоках, машина остаётся где была и видит перед собой стену',
+      '👻 Машины-«призраки» (такси, полиция, заблудившиеся машины потока) больше не проходят сквозь стены, а такси проверяет весь кузов, а не его середину',
+      '🧪 Новый тест truss.test: такси объезжает препятствие на ферменном мосту и не заезжает в балки, любая машина, сдвинутая в балки, возвращается назад'],
+    en: ['🌉 No vehicle drives into blocks any more: a taxi on a steel truss bridge no longer pushes its side into the green girders. One shared check after every frame for all traffic driven by a program (the stream of cars, buses, taxis, police, repair crews, farmers): a body that would be in blocks at its new pose stays where it was and sees a wall ahead',
+      '👻 "Ghost" cars (taxis, police, lost cars of the traffic) no longer pass through walls, and the taxi checks its whole body, not just its middle',
+      '🧪 New test truss.test: a taxi going round something on a truss bridge stays out of the girders, and any vehicle pushed into them is put back'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
