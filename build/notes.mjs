@@ -2,6 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  341: {
+    ru: ['🛣️ Дорога между двумя близкими развязками на разной высоте больше не обрывается уступом в несколько блоков: она плавно поднимается, не круче 1 к 10',
+      '🌉 Там, где мост опускается к земле, дорога поднимается точно до настила: на въезде больше нет ступеньки в два блока, и за концом пролёта не появляется лишняя плита',
+      '🚗 Тест проезда (машина размером с автобус едет по каждому мосту, развязке и съезду): почти на пятую часть меньше мест с огрехами (800 → 654)'],
+    en: ['🛣️ A road between two close junctions at different heights no longer breaks off in a ledge of several blocks: it climbs smoothly, no steeper than 1 in 10',
+      '🌉 Where a bridge comes down to the land, the road rises exactly to the deck: no two-block step at the entry, and no extra slab past the end of a span',
+      '🚗 The drive test (a bus-sized car drives every bridge, junction and ramp): almost a fifth fewer places with faults (800 → 654)'] },
   340: {
     ru: ['🚕 Такси больше не замирает навсегда, задев что-то углом кузова (фонарь, бордюр, стену): оно отъезжает прямо назад и едет дальше. Стоящая машина больше не сползает в сторону'],
     en: ['🚕 A taxi no longer stands still for good after touching something with a corner of its body (a lamp, a kerb, a wall): it backs straight away and drives on. A standing car no longer slides sideways'] },
