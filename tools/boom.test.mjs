@@ -37,6 +37,7 @@ try {
     window.diff = (a, b) => { const o = []; for (const [k, v] of a) if (b.get(k) !== v) o.push(k + ' ' + v + '>' + b.get(k) + ' ' + JSON.stringify(w.pal[v])); for (const [k, v] of b) if (!a.has(k)) o.push(k + ' new ' + v + ' ' + JSON.stringify(w.pal[v])); return o.slice(0, 20); };
     window.wall = (x, z) => { const y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; };
     G.Law.harm = () => false;   // the police (79_law.js) would take the player away from the blasts this test watches
+    G.Grass.on = 0; G.Grass.heal();   // the neighbours' steps print the lawn for a minute (79_grass.js): marks on top of the world, not changes of it; this test counts blocks
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 40, y: 120, z: -40, vy: 0 }); return 1; })()`);
   // 1. every power, at the wall of the neighbours' house and on the lawn by the fence
   const WZ = await ev('wall(78, 23)');

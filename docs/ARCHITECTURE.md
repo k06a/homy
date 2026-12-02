@@ -356,6 +356,11 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   colour baked into the column). Only a chunk the player edits keeps what it has (`Grass.lift` puts the generator's plants back first).
   Test: `tools/trample.test.mjs` PART=canon (feet, a tyre, a body, a plough and a mower on one strip; after their whole life no
   record is left and every column equals a fresh generation of it), PART=feet (a trail grows back one cell a minute).
+- **A mark lies on top of the world, it is not a change of it.** The steps of the last minute are in the columns, so the land differs
+  from the generator for that minute, and between two devices for the moment the cells are on their way. Whoever compares the land
+  (with the generator, with another player's, before and after an undo) sets the marks aside first: `Grass.heal()` runs every record
+  out at once, as the world clock would. A test that counts blocks does so before it counts (boom, lotw, net).
+  Test: `tools/trample.test.mjs` PART=canon (marks of every kind, `heal`, then every column equals a fresh generation).
 - **One contact path for everything that touches the ground.** Wheels (`Grass.roll`) and feet (`Grass.feet`) go through the same
   `mark → show → regrowth`; the list of who walks (`Grass.each`: the player, townsfolk, workers, police, pets, wild animals) is one
   list for the picture (bending) and for the trails. A walker tramples when it is heavy enough (`GRASS.heavy`, its height), not by
@@ -630,7 +635,10 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (`W.post` / `W.pump` of tools/gen/load.mjs: every job answered, settlements first, columns by urgency, far tiles last).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
-  cause and merges only an objective win (docs/PERF.md).
+  cause and merges only an objective win (docs/PERF.md). A system that looks at the land round an agent it did not load the land
+  for (a car far ahead of the player: the mushrooms before its bumper, the roof over it) asks first whether the column is there
+  (`Land.cols`, `Town.loaded`) and takes "nothing" for an answer: `Land.get` makes a missing column on the spot, 10 ms in the frame.
+  Test: `tools/trample.test.mjs` PART=edge (a vehicle on the last loaded column: its tracks, its look ahead and its lamps make none).
 
 ## World generator
 

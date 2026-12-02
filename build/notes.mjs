@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ["⏱️ Меньше рывков на месте: машина у края загруженной земли больше не заставляет строить колонку мира прямо в кадре (трава перед бампером, фары под крышей)",
+      "🧪 Следы шагов и колёс лежат поверх мира: тесты, которые сверяют землю с генератором и между игроками, сначала снимают их (Grass.heal), а trample.test проверяет край загруженной земли"],
+    en: ["⏱️ Fewer hitches while standing still: a car at the border of the loaded land no longer makes a column of the world right in the frame (the grass before its bumper, the lamps under a roof)",
+      "🧪 Footprints and tyre tracks lie on top of the world: the tests that compare the land with the generator and between players set them aside first (Grass.heal), and trample.test checks the border of the loaded land"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
