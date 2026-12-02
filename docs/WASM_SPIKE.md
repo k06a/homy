@@ -158,3 +158,27 @@ What the profiles show instead (for other threads): on a taxi ride the main thre
 (`lightTick`, 255 ms spikes in swiftshader), `Land.gen` of columns (1 ms a frame) and the town's own rules (`Town.update` 0.9 ms)
 than on voxel physics; with 40 cars `World.buildFurn` re-uploads furniture batches every frame (`bufferData` 0.47 ms a frame);
 a car's DSL drawing (`bakeItem`, about 4 ms) is now the larger half of a car's first appearance.
+
+## 9. The world generator: what WASM would give, and what gave more (build 397, 2026-12-02)
+
+Question: move the generator (`Terr.nat` and the planners of roads, towns, railways and airports, `Land.gen`, `Land.lodData`) to Rust WASM
+in the workers, with the same output. Measured in node 22 (V8 as in a worker) on a 4-core Xeon, `node tools/genbench.mjs`.
+
+| Candidate | Measured | Verdict |
+| --- | --- | --- |
+| Noise (`fbm`, `vnoise`) through the Rust core (`homy_core.wasm` already exports both) | same column hashes; columns 0–8 % faster, far tiles ±5 %: within the spread of runs | not merged |
+| The whole generator in Rust | noise is 12–15 % of a new region's cost; the rest is rule code (Terr.nat with its landforms, seas and rivers, and the planners: 40–60 % on a first visit) that runs 1.2–1.5× faster as WASM in V8 and about 1.1× in JSC (sections 2–4): at best ~25 % in Chrome, ~10 % in Safari, for a port of the most actively changing code (~10 k lines) | not started |
+| **One Land per world per worker thread** (32_land.js): far tiles and columns of a worker used two Lands, so every region was planned twice | same far tiles byte for byte and same columns colour for colour; columns **1.2–1.8× faster**, the worker **9–22 % less** work in all on a drive | **merged** |
+| **Test tools: builtins as lexical names in vm scripts** (`tools/vmfast.mjs`) | a vm context looks every global up through an interceptor: `Terr.nat` 35 µs instead of 1.4 µs; `gen.test` golden + determinism + workers **13 min 20 s → 1 min 19 s**, the same results | **merged** |
+
+Rules that came out of it:
+- **One world, one Land per thread.** Everything a thread builds for a world goes through one Land, so the plans its Terr keeps are made
+  once. The plans hold the Land they were made for (`Settle.plan` bids its colours there), so a second Land of the same world cannot borrow
+  them: it plans again. Checked by `tools/gen/workers.mjs` (columns from the worker land that has just built far tiles equal the page's).
+- **Every script given to `vm.runInContext` starts with `VM_FAST`** (`tools/vmfast.test.mjs` fails on one that does not). Profiles taken
+  in a vm sandbox are wrong by an order of magnitude (they made `hash2` look like 67 % of the generator); profile in a real worker,
+  in the page, or through `tools/gen/load.mjs`.
+
+Left for later (measured, not done): the planning is still done once per worker, so with W workers a region is planned W times (on a
+6-worker Mac five of six plans are repeats); handing out the tiles and columns of one planning cell to one worker would remove that.
+The start screen's preview Land and the game's Land of the same seed plan the home region twice at the start of a game.
