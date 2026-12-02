@@ -1,5 +1,5 @@
 // ---------- the farming year: fields are sown, grow, ripen and are harvested by the clock of the world ----------
-// Fields (Terr.crop, worlds since GENV.gw 3) are plots of 64 × 112 cells laid like bricks. In worlds since gw 40 (FARM_GW) a plot is not a picture
+// Fields (Terr.crop, worlds since GENV.gw 3) are plots of 64 × 112 cells laid like bricks. In worlds since gw 41 (FARM_GW) a plot is not a picture
 // of one moment but a calendar: a function of the seed and the world clock (Life.T) alone, like the nests (72_nest.js), so every device
 // and every visit sees the same field at the same hour and nothing is saved.
 //   A cycle is FARM.L days. Plots come in blocks of 4 × 3 worked by one machine, plot after plot in a serpentine (j), so the harvest moves
@@ -10,7 +10,7 @@
 //   sets it every frame, a worker gets it with the job); Farm.update watches the loaded columns of fields and has the ones whose look
 //   changed made again (Land.regen, at most one a frame), and places the machines (Fauna members of their own, like the night life).
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
-const FARM_GW = 40;
+const FARM_GW = 41;
 const FARM = { L: 8, H: .06, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
 const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
