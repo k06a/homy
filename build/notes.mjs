@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  389: {
+    ru: ['🚐 Прицепы для отдыха: большой караван с дверью, окнами и подножкой и маленький кемпер-капля с откидной кухней сзади. Стоят в каталоге (Улица, Велосипеды и повозки) как мебель, а на улицах иногда едут за машинами горожан',
+      '🔗 Подъедьте задом к прицепу на своей машине и нажмите 🪝 (или T): он садится на шаровой фаркоп и едет следом в той же физике, что и все машины. Его масса прибавляется к машине, в повороте он уходит внутрь и выпрямляется. Ещё раз 🪝, и прицеп стоит там, где его оставили',
+      '⛺ Тап 👆 по прицепу разбивает лагерь: дверь открывается, выдвигается подножка, у двери встаёт тент над ковриком со столиком, фонарём и двумя стульями (на них можно сесть), чуть дальше костёр. Рядом с водой это лагерь у озера. Ещё тап, и лагерь свёрнут, а прицеплённый прицеп сворачивает его сам',
+      '🛞 Исправлено: колея эвакуатора и других машин снова считается по ширине шин'],
+    en: ['🚐 Holiday trailers: a big caravan with a door, windows and a step, and a small teardrop camper with a galley hatch at the back. They stand in the catalog (Street, Bikes and carts) as furniture, and on the streets they sometimes follow the townsfolk’s cars',
+      '🔗 Back your own car up to a trailer and press 🪝 (or T): it goes onto the ball hitch and follows in the same physics as every car. Its mass adds to the car, in a bend it swings inside and straightens out. Press 🪝 again and the trailer stands where you leave it',
+      '⛺ A 👆 tap on a trailer makes camp: the door opens, the step comes out, an awning goes up by the door over a rug with a table, a lantern and two chairs you can sit in, and a fire pit a little further out. Near water it is a camp by the lake. Another tap packs it up, and hitching the trailer packs it up too',
+      '🛞 Fixed: the ruts of the tow truck and other cars use the width of the tyres again'],
+  },
   388: {
     ru: ['🪝 Эвакуатор: в каталоге машин и на улицах (там он часто везёт чью-то машину). Сзади стрела с лебёдкой и подъёмник колёс. Подъедь задом к любой машине и нажми 🪝 (или T): трос цепляется, лебёдка подтягивает её к подъёмнику, он поднимает её за колёса, и ты везёшь её за собой',
       '🧲 Буксир живёт в той же физике, что и все машины: её масса прибавляется к эвакуатору, он медленнее разгоняется, в поворотах машина на подъёмнике заносится внутрь и выпрямляется, машина задом наперёд поднимается за задние колёса',
