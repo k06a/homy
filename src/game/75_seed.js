@@ -67,7 +67,9 @@
 // gw 31: town storeys to the scale of the 1.75 m person: 18 cells floor to floor (3.6 m) instead of 13 to 15, windows with them (34_settle.js TALL_GW)
 // gw 32: the home street has two lanes of about 4 m (a car is 2.1 m) instead of 2.7 m: the carriageway is 41 cells (8.2 m) instead of 27, the far
 //   sidewalk moves out with it (31_terrain.js ROAD.use, HOME_GW)
-const GENV = { gh: 7, gl: 6, gw: 32 };
+// gw 33: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
+//   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
+const GENV = { gh: 7, gl: 6, gw: 33 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

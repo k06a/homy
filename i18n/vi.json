@@ -57,6 +57,16 @@
 "volcano": "núi lửa",
 "rift": "khe nứt",
 "sinkhole": "hố sụt",
+"Fairy ring": "Vòng tiên",
+"Anthill": "Tổ kiến",
+"Cairn": "Ụ đá",
+"Stone circle": "Vòng đá",
+"Old well": "Giếng cổ",
+"Ruined cottage": "Căn nhà đổ nát",
+"Old campfire": "Bếp lửa trại cũ",
+"Hot spring": "Suối nước nóng",
+"Shipwreck": "Xác thuyền",
+"Torii gate": "Cổng torii",
 "Village": "Làng",
 "Town": "Thị trấn",
 "City": "Thành phố",
@@ -330,7 +340,6 @@
 "Night": "Đêm",
 "Realistic light": "Ánh sáng chân thực",
 "Little planet": "Hành tinh nhỏ",
-"Ray-traced horizon": "Chân trời dò tia",
 "🪽 Flying: 🔼 🔽": "🪽 Bay: 🔼 🔽",
 "🚶 Walking": "🚶 Đi bộ",
 "🎥 Third person will turn on after leaving VR": "🎥 Góc nhìn thứ ba sẽ bật sau khi thoát VR",
@@ -2654,5 +2663,6 @@
 "Knitting": "Đồ đan len",
 "Walking stick": "Gậy chống",
 "Chess board": "Bàn cờ vua",
-"Litter bag": "Túi rác"
+"Litter bag": "Túi rác",
+"Ray-traced horizon": "Chân trời dò tia"
 }

@@ -57,6 +57,16 @@
 "volcano": "火山",
 "rift": "裂谷",
 "sinkhole": "天坑",
+"Fairy ring": "仙女环",
+"Anthill": "蚁丘",
+"Cairn": "石堆",
+"Stone circle": "石圈",
+"Old well": "古井",
+"Ruined cottage": "废弃小屋",
+"Old campfire": "旧篝火",
+"Hot spring": "温泉",
+"Shipwreck": "沉船",
+"Torii gate": "鸟居",
 "Village": "村庄",
 "Town": "小镇",
 "City": "城市",
@@ -330,7 +340,6 @@
 "Night": "夜晚",
 "Realistic light": "真实光照",
 "Little planet": "小小星球",
-"Ray-traced horizon": "光线追踪地平线",
 "🪽 Flying: 🔼 🔽": "🪽 飞行：🔼 🔽",
 "🚶 Walking": "🚶 步行",
 "🎥 Third person will turn on after leaving VR": "🎥 退出 VR 后将开启第三人称",
@@ -2654,5 +2663,6 @@
 "Knitting": "毛线活",
 "Walking stick": "拐杖",
 "Chess board": "棋盘",
-"Litter bag": "垃圾袋"
+"Litter bag": "垃圾袋",
+"Ray-traced horizon": "光线追踪地平线"
 }

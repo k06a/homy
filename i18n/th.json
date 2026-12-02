@@ -57,6 +57,16 @@
 "volcano": "ภูเขาไฟ",
 "rift": "รอยแยก",
 "sinkhole": "หลุมยุบ",
+"Fairy ring": "วงแหวนนางฟ้า",
+"Anthill": "จอมปลวก",
+"Cairn": "กองหิน",
+"Stone circle": "วงหิน",
+"Old well": "บ่อน้ำเก่า",
+"Ruined cottage": "กระท่อมร้าง",
+"Old campfire": "กองไฟเก่า",
+"Hot spring": "น้ำพุร้อน",
+"Shipwreck": "ซากเรือ",
+"Torii gate": "ประตูโทริอิ",
 "Village": "หมู่บ้าน",
 "Town": "เมืองเล็ก",
 "City": "เมืองใหญ่",
@@ -330,7 +340,6 @@
 "Night": "กลางคืน",
 "Realistic light": "แสงสมจริง",
 "Little planet": "ดาวเคราะห์น้อย",
-"Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ",
 "🪽 Flying: 🔼 🔽": "🪽 บิน: 🔼 🔽",
 "🚶 Walking": "🚶 เดิน",
 "🎥 Third person will turn on after leaving VR": "🎥 มุมมองบุคคลที่สามจะเปิดหลังออกจาก VR",
@@ -2654,5 +2663,6 @@
 "Knitting": "งานถัก",
 "Walking stick": "ไม้เท้า",
 "Chess board": "กระดานหมากรุก",
-"Litter bag": "ถุงขยะ"
+"Litter bag": "ถุงขยะ",
+"Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ"
 }

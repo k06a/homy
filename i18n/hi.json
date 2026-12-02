@@ -57,6 +57,16 @@
 "volcano": "ज्वालामुखी",
 "rift": "दरार",
 "sinkhole": "धँसा गड्ढा",
+"Fairy ring": "परी वलय",
+"Anthill": "चींटी का टीला",
+"Cairn": "पत्थरों का ढेर",
+"Stone circle": "पत्थरों का घेरा",
+"Old well": "पुराना कुआँ",
+"Ruined cottage": "खंडहर कुटिया",
+"Old campfire": "पुराना अलाव",
+"Hot spring": "गर्म झरना",
+"Shipwreck": "जहाज़ का मलबा",
+"Torii gate": "तोरी द्वार",
 "Village": "गाँव",
 "Town": "कस्बा",
 "City": "शहर",
@@ -330,7 +340,6 @@
 "Night": "रात",
 "Realistic light": "यथार्थवादी रोशनी",
 "Little planet": "छोटा ग्रह",
-"Ray-traced horizon": "किरण से बना क्षितिज",
 "🪽 Flying: 🔼 🔽": "🪽 उड़ान: 🔼 🔽",
 "🚶 Walking": "🚶 पैदल",
 "🎥 Third person will turn on after leaving VR": "🎥 तीसरा व्यक्ति दृश्य VR से निकलने के बाद चालू होगा",
@@ -2654,5 +2663,6 @@
 "Knitting": "बुनाई",
 "Walking stick": "छड़ी",
 "Chess board": "शतरंज की बिसात",
-"Litter bag": "कचरे का थैला"
+"Litter bag": "कचरे का थैला",
+"Ray-traced horizon": "किरण से बना क्षितिज"
 }

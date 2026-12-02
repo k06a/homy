@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  354: {
+    ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
+      '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',
+      '📅 Это первая ежедневная десятка: теперь каждый день мир пополняется десятью новыми вещами'],
+    en: ['🗺️ Ten new things to come across on a walk (in new worlds): 🍄 fairy rings of mushrooms, 🐜 anthills in the forest, 🪨 cairns on mountain passes, 🗿 stone circles with lintels and an altar stone, 🪣 old wells with a windlass and a bucket, 🏚️ ruined cottages with the gable end and the chimney still standing, 🔥 old campfires with logs around them, ♨️ hot springs in the snow and the mountains, ⚓ shipwrecks on sea beaches, ⛩️ torii gates with a stone path and lanterns in the sakura lands',
+      '🧭 Each stands where it belongs: in a level clearing, away from roads, towns and fields, and the hint at the bottom of the screen names it when you are near',
+      '📅 The first daily ten: from now on the world grows by ten new things every day'],
+  },
   353: {
     ru: ['🚕 Такси больше не роняет игру посреди поездки (ошибка «null is not an object (evaluating \'b[0]\')»): с 347-й сборки взгляд водителя на людей и животных затирал позу, по которой такси проверяет, не въехало ли в дом. Стоило кому-то оказаться рядом с дорогой, а кузову коснуться блоков, машина вместе с пассажиром улетала в никуда, и игра замирала',
       '🏠 Защита такси от въезда в дома снова работает всегда, а не только когда рядом нет людей и зверей'],

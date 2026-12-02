@@ -57,6 +57,16 @@
 "volcano": "вулкан",
 "rift": "розлом",
 "sinkhole": "провалля",
+"Fairy ring": "Відьмине коло",
+"Anthill": "Мурашник",
+"Cairn": "Кам'яна пірамідка",
+"Stone circle": "Кам'яне коло",
+"Old well": "Старий колодязь",
+"Ruined cottage": "Руїни хати",
+"Old campfire": "Старе багаття",
+"Hot spring": "Гаряче джерело",
+"Shipwreck": "Залишки човна",
+"Torii gate": "Торії",
 "Village": "Село",
 "Town": "Містечко",
 "City": "Місто",
@@ -330,7 +340,6 @@
 "Night": "Ніч",
 "Realistic light": "Реалістичне світло",
 "Little planet": "Маленька планета",
-"Ray-traced horizon": "Обрій променем",
 "🪽 Flying: 🔼 🔽": "🪽 Політ: 🔼 🔽",
 "🚶 Walking": "🚶 Пішки",
 "🎥 Third person will turn on after leaving VR": "🎥 Вид від третьої особи ввімкнеться після виходу з VR",
@@ -2654,5 +2663,6 @@
 "Knitting": "В’язання",
 "Walking stick": "Ціпок",
 "Chess board": "Шахова дошка",
-"Litter bag": "Мішок для сміття"
+"Litter bag": "Мішок для сміття",
+"Ray-traced horizon": "Обрій променем"
 }

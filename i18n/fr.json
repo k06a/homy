@@ -57,6 +57,16 @@
 "volcano": "volcan",
 "rift": "faille",
 "sinkhole": "gouffre",
+"Fairy ring": "Rond de sorcières",
+"Anthill": "Fourmilière",
+"Cairn": "Cairn",
+"Stone circle": "Cercle de pierres",
+"Old well": "Vieux puits",
+"Ruined cottage": "Chaumière en ruine",
+"Old campfire": "Vieux feu de camp",
+"Hot spring": "Source chaude",
+"Shipwreck": "Épave",
+"Torii gate": "Portique torii",
 "Village": "Village",
 "Town": "Bourg",
 "City": "Ville",
@@ -330,7 +340,6 @@
 "Night": "Nuit",
 "Realistic light": "Lumière réaliste",
 "Little planet": "Petite planète",
-"Ray-traced horizon": "Horizon par lancer de rayons",
 "🪽 Flying: 🔼 🔽": "🪽 Vol : 🔼 🔽",
 "🚶 Walking": "🚶 À pied",
 "🎥 Third person will turn on after leaving VR": "🎥 La vue extérieure s’activera à la sortie de la VR",
@@ -2654,5 +2663,6 @@
 "Knitting": "Tricot",
 "Walking stick": "Canne",
 "Chess board": "Échiquier",
-"Litter bag": "Sac poubelle"
+"Litter bag": "Sac poubelle",
+"Ray-traced horizon": "Horizon par lancer de rayons"
 }

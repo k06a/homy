@@ -57,6 +57,16 @@
 "volcano": "எரிமலை",
 "rift": "பிளவு",
 "sinkhole": "அமிழ்குழி",
+"Fairy ring": "தேவதை வளையம்",
+"Anthill": "எறும்புப் புற்று",
+"Cairn": "கற்குவியல்",
+"Stone circle": "கல் வட்டம்",
+"Old well": "பழைய கிணறு",
+"Ruined cottage": "இடிந்த குடிசை",
+"Old campfire": "பழைய தீமூட்டம்",
+"Hot spring": "வெந்நீர் ஊற்று",
+"Shipwreck": "கப்பல் சிதைவு",
+"Torii gate": "தோரி வாயில்",
 "Village": "கிராமம்",
 "Town": "சிறு நகரம்",
 "City": "நகரம்",
@@ -330,7 +340,6 @@
 "Night": "இரவு",
 "Realistic light": "யதார்த்தமான ஒளி",
 "Little planet": "சிறிய கோள்",
-"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்",
 "🪽 Flying: 🔼 🔽": "🪽 பறத்தல்: 🔼 🔽",
 "🚶 Walking": "🚶 நடை",
 "🎥 Third person will turn on after leaving VR": "🎥 மூன்றாம் நபர் பார்வை VR-ஐ விட்டு வெளியேறியதும் இயங்கும்",
@@ -2654,5 +2663,6 @@
 "Knitting": "பின்னல்",
 "Walking stick": "கைத்தடி",
 "Chess board": "சதுரங்கப் பலகை",
-"Litter bag": "குப்பைப் பை"
+"Litter bag": "குப்பைப் பை",
+"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்"
 }

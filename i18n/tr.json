@@ -57,6 +57,16 @@
 "volcano": "yanardağ",
 "rift": "yarık",
 "sinkhole": "obruk",
+"Fairy ring": "Peri halkası",
+"Anthill": "Karınca yuvası",
+"Cairn": "Taş yığını",
+"Stone circle": "Taş çember",
+"Old well": "Eski kuyu",
+"Ruined cottage": "Yıkık kulübe",
+"Old campfire": "Eski kamp ateşi",
+"Hot spring": "Kaplıca",
+"Shipwreck": "Batık tekne",
+"Torii gate": "Torii kapısı",
 "Village": "Köy",
 "Town": "Kasaba",
 "City": "Şehir",
@@ -330,7 +340,6 @@
 "Night": "Gece",
 "Realistic light": "Gerçekçi ışık",
 "Little planet": "Küçük gezegen",
-"Ray-traced horizon": "Işın izlemeli ufuk",
 "🪽 Flying: 🔼 🔽": "🪽 Uçuş: 🔼 🔽",
 "🚶 Walking": "🚶 Yürüyüş",
 "🎥 Third person will turn on after leaving VR": "🎥 Üçüncü şahıs görünümü VR’den çıkınca açılacak",
@@ -2654,5 +2663,6 @@
 "Knitting": "Örgü",
 "Walking stick": "Baston",
 "Chess board": "Satranç tahtası",
-"Litter bag": "Çöp torbası"
+"Litter bag": "Çöp torbası",
+"Ray-traced horizon": "Işın izlemeli ufuk"
 }

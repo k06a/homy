@@ -57,6 +57,16 @@
 "volcano": "আগ্নেয়গিরি",
 "rift": "ফাটল",
 "sinkhole": "ধসা গর্ত",
+"Fairy ring": "পরীর বৃত্ত",
+"Anthill": "উইঢিবি",
+"Cairn": "পাথরের স্তূপ",
+"Stone circle": "পাথরের বৃত্ত",
+"Old well": "পুরনো কুয়ো",
+"Ruined cottage": "ভাঙা কুটির",
+"Old campfire": "পুরনো আগুনের জায়গা",
+"Hot spring": "উষ্ণ প্রস্রবণ",
+"Shipwreck": "জাহাজের ধ্বংসাবশেষ",
+"Torii gate": "তোরি তোরণ",
 "Village": "গ্রাম",
 "Town": "ছোট শহর",
 "City": "শহর",
@@ -330,7 +340,6 @@
 "Night": "রাত",
 "Realistic light": "বাস্তবসম্মত আলো",
 "Little planet": "ছোট্ট গ্রহ",
-"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত",
 "🪽 Flying: 🔼 🔽": "🪽 ওড়া: 🔼 🔽",
 "🚶 Walking": "🚶 হাঁটা",
 "🎥 Third person will turn on after leaving VR": "🎥 তৃতীয় পুরুষ দৃশ্য VR থেকে বেরোলে চালু হবে",
@@ -2654,5 +2663,6 @@
 "Knitting": "উল বোনা",
 "Walking stick": "লাঠি",
 "Chess board": "দাবার বোর্ড",
-"Litter bag": "আবর্জনার ব্যাগ"
+"Litter bag": "আবর্জনার ব্যাগ",
+"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত"
 }

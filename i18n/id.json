@@ -57,6 +57,16 @@
 "volcano": "gunung berapi",
 "rift": "retakan",
 "sinkhole": "lubang runtuhan",
+"Fairy ring": "Lingkaran peri",
+"Anthill": "Sarang semut",
+"Cairn": "Tumpukan batu",
+"Stone circle": "Lingkaran batu",
+"Old well": "Sumur tua",
+"Ruined cottage": "Reruntuhan pondok",
+"Old campfire": "Bekas api unggun",
+"Hot spring": "Mata air panas",
+"Shipwreck": "Bangkai kapal",
+"Torii gate": "Gerbang torii",
 "Village": "Desa",
 "Town": "Kota kecil",
 "City": "Kota",
@@ -330,7 +340,6 @@
 "Night": "Malam",
 "Realistic light": "Cahaya realistis",
 "Little planet": "Planet mungil",
-"Ray-traced horizon": "Cakrawala dengan sinar",
 "🪽 Flying: 🔼 🔽": "🪽 Terbang: 🔼 🔽",
 "🚶 Walking": "🚶 Berjalan",
 "🎥 Third person will turn on after leaving VR": "🎥 Sudut pandang orang ketiga menyala setelah keluar dari VR",
@@ -2654,5 +2663,6 @@
 "Knitting": "Rajutan",
 "Walking stick": "Tongkat",
 "Chess board": "Papan catur",
-"Litter bag": "Kantong sampah"
+"Litter bag": "Kantong sampah",
+"Ray-traced horizon": "Cakrawala dengan sinar"
 }

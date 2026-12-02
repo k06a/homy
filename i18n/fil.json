@@ -57,6 +57,16 @@
 "volcano": "bulkan",
 "rift": "bitak",
 "sinkhole": "lubog na hukay",
+"Fairy ring": "Bilog ng diwata",
+"Anthill": "Punso ng langgam",
+"Cairn": "Bunton ng bato",
+"Stone circle": "Bilog ng bato",
+"Old well": "Lumang balon",
+"Ruined cottage": "Gibang kubo",
+"Old campfire": "Lumang siga",
+"Hot spring": "Mainit na bukal",
+"Shipwreck": "Labi ng barko",
+"Torii gate": "Torii na tarangkahan",
 "Village": "Nayon",
 "Town": "Bayan",
 "City": "Lungsod",
@@ -330,7 +340,6 @@
 "Night": "Gabi",
 "Realistic light": "Makatotohanang liwanag",
 "Little planet": "Munting planeta",
-"Ray-traced horizon": "Horizon na ray-traced",
 "🪽 Flying: 🔼 🔽": "🪽 Lipad: 🔼 🔽",
 "🚶 Walking": "🚶 Lakad",
 "🎥 Third person will turn on after leaving VR": "🎥 Bubukas ang third person pagkalabas ng VR",
@@ -2654,5 +2663,6 @@
 "Knitting": "Gantsilyo",
 "Walking stick": "Tungkod",
 "Chess board": "Chessboard",
-"Litter bag": "Supot ng basura"
+"Litter bag": "Supot ng basura",
+"Ray-traced horizon": "Horizon na ray-traced"
 }

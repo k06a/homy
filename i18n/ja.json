@@ -57,6 +57,16 @@
 "volcano": "火山",
 "rift": "地割れ",
 "sinkhole": "陥没穴",
+"Fairy ring": "妖精の輪",
+"Anthill": "アリ塚",
+"Cairn": "ケルン",
+"Stone circle": "ストーンサークル",
+"Old well": "古井戸",
+"Ruined cottage": "廃屋",
+"Old campfire": "古いたき火跡",
+"Hot spring": "温泉",
+"Shipwreck": "難破船",
+"Torii gate": "鳥居",
 "Village": "村",
 "Town": "町",
 "City": "都市",
@@ -330,7 +340,6 @@
 "Night": "夜",
 "Realistic light": "リアルな光",
 "Little planet": "小さな惑星",
-"Ray-traced horizon": "レイトレースの地平線",
 "🪽 Flying: 🔼 🔽": "🪽 飛行：🔼 🔽",
 "🚶 Walking": "🚶 歩行",
 "🎥 Third person will turn on after leaving VR": "🎥 三人称視点は VR 終了後にオンになります",
@@ -2654,5 +2663,6 @@
 "Knitting": "編み物",
 "Walking stick": "つえ",
 "Chess board": "チェス盤",
-"Litter bag": "ごみ袋"
+"Litter bag": "ごみ袋",
+"Ray-traced horizon": "レイトレースの地平線"
 }
