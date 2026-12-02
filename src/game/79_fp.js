@@ -33,6 +33,7 @@ const Fp = {
   },
   // a tool is drawn the first time it is taken into the hand
   tool(k) {
+    if (k === 'art') return Art.fpTool();   // a thing of the world in the hand (79_art.js): its own model, grip and nozzle
     const d = FP_TOOLS[k]; if (!d) return null;
     let t = this.tl[k];
     if (!t) {
@@ -47,12 +48,12 @@ const Fp = {
     return t;
   },
   // a tap: the free hand reaches out, a tool swings
-  act() { if (Build.mode === 'look' || Build.mode === 'place') this.rt = .42; else if (Build.mode === 'flame' || Build.mode === 'water') return; else if (this.sw <= 0 || this.sw > .12) this.sw = 1e-4; },
+  act() { if (Build.mode === 'look' || Build.mode === 'place') this.rt = .42; else if (Build.mode === 'flame' || Build.mode === 'water' || Build.mode === 'art' && Art.A(Art.hand) && Art.A(Art.hand).m !== 'dig') return; else if (this.sw <= 0 || this.sw > .12) this.sw = 1e-4; },
   // where a hand should be: [how much the arm is raised 0..1, across the screen −1..1, up the screen −1..1, how far from the eye]
   goal(side, g, ph, qs, tool, out) {
     const W = Walk, p = W.p, t = this.T, mode = Build.mode, mine = side === (W.lh ? -1 : 1), sn = Math.sin(ph + (side > 0 ? 0 : Math.PI));
     let w = 0, x = .78, y = -1.1, z = 2.6;
-    if (W.fov < 80) w = 0;   // binoculars: the hands are down
+    if (W.fov < 80 || Art.view) w = 0;   // binoculars, a spyglass held to the eye: the hands are down
     else if (p.hung) { w = 1; x = .66; y = -.2 + .1 * Math.sin(t * 3 + side); z = 2.6; }   // hanging on a hold
     else if (W.ride && qs > .5) { w = 1; x = .34; y = -.8; z = 2.2; }   // at the wheel, on the reins
     else if (Jam.on) { w = 1; x = .34; y = -.74 + .09 * Math.sin(t * 13 + side * 2); z = 2.7; }   // playing an instrument
@@ -143,7 +144,7 @@ const Fp = {
         const hl = (b.body - 2) * k, Hd = [S[0] - Ya[0] * hl, S[1] - Ya[1] * hl, S[2] - Ya[2] * hl], sw = this.sw > 0 ? Math.sin(Math.PI * this.sw) : 0;
         const th2 = Math.PI / 2 + tool.tau + sw * (mode === 'add' ? .5 : 1.1), c2 = Math.cos(th2), s2 = Math.sin(th2), phi = tool.phi * side, c3 = Math.cos(phi), s3 = Math.sin(phi);
         const ax3 = (x, y, z) => { const x1 = c3 * x + s3 * z, z1 = -s3 * x + c3 * z, y2 = c2 * y - s2 * z1, z2 = s2 * y + c2 * z1; return [Xa[0] * x1 + Ya[0] * y2 + Za[0] * z2, Xa[1] * x1 + Ya[1] * y2 + Za[1] * z2, Xa[2] * x1 + Ya[2] * y2 + Za[2] * z2]; };
-        this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts, tool.g);
+        this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts * (tool.sc || 1), tool.g);
         if (tool.tip) { const T = tool.tip, M = this.MT, P = this.tip; for (let i = 0; i < 3; i++) P[i] = M[i] * T[0] + M[4 + i] * T[1] + M[8 + i] * T[2] + M[12 + i]; this.tipT = now(); }   // the nozzle in the world: the jet starts there
         const ti = tool.inst, tm = ti.it.model; gl.uniform3fv(u.uSlotCol, ti.cols); gl.uniform1fv(u.uSlotMat, ti.mats); gl.uniformMatrix4fv(u.uModel, false, this.MT);
         for (const tp of tm.parts) if (tp.no) tm.mesh.draw(tp.q0, tp.no);

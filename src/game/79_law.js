@@ -134,6 +134,7 @@ const Law = {
   call(ev, who) {
     if (this.st) return true;
     const n = who && who.name ? who.name : '';
+    if (ev.k === 'theft') toast(n ? tr('📞 {0}: «Алло, полиция? Тут вор, тащит вещи из дома!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? A thief is carrying things out of a house!” 🚓 The police are on their way', n) : tr('📞 «Алло, полиция? Тут вор!» 🚓 Полиция уже едет', '📞 “Hello, police? There is a thief here!” 🚓 The police are on their way'), 4200); else
     toast(ev.k === 'arson' ? (n ? tr('📞 {0}: «Алло, полиция? Кто-то поджёг лес!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? Somebody set the forest on fire!” 🚓 The police are on their way', n) : tr('📞 «Алло, полиция? Кто-то поджёг лес!» 🚓 Полиция уже едет', '📞 “Hello, police? Somebody set the forest on fire!” 🚓 The police are on their way'))
       : n ? tr('📞 {0}: «Алло, полиция? Тут ломают дом!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? Somebody is wrecking a house!” 🚓 The police are on their way', n) : tr('🚨 Сработала сигнализация: полиция уже едет', '🚨 The alarm went off: the police are on their way'), 4200);
     Sfx.play('siren', Walk.p); this.wanted(); return true;
