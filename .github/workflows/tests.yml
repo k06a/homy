@@ -20,6 +20,7 @@ on:
         default: ''
 permissions:
   contents: read
+  actions: read
 concurrency:
   # a new push to a PR cancels the run of its old head; on main the runs queue (one waits, a newer one replaces it) so main
   # always gets a whole run; hand runs never cancel each other
@@ -43,9 +44,26 @@ jobs:
         env:
           ONLY: ${{ inputs.tests }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$BASE" ] && [ -z "$(git diff --name-only "$BASE"...HEAD | grep -vE '^docs/|\.md$')" ]; then
             echo "only docs changed: no tests"; echo "jobs=[]" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # A race for the build number (merge main, renumber, rebuild) changes only the release files. If an earlier head of this
+          # PR passed every test and the PR's own changes, release files aside, are the same now, that run counts: no second run.
+          if [ -n "$HEAD" ]; then
+            own() { git diff --name-only "$(git merge-base "$BASE" "$1")" "$1" | grep -vE '^(index\.html|version\.json|build/notes\.mjs|tools/shots/)' || true; }
+            for sha in $(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?branch=$HEAD_REF&event=pull_request&status=success&per_page=30" --jq '.workflow_runs[].head_sha' | awk '!s[$0]++'); do
+              [ "$sha" = "$HEAD" ] && continue
+              git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha" 2>/dev/null || continue
+              files=$( (own "$sha"; own "$HEAD") | sort -u)
+              if [ -z "$files" ] || git diff --quiet "$sha" "$HEAD" -- $files; then
+                echo "the PR's own changes passed every test at $sha: release files changed since, nothing else"
+                echo "jobs=[]" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+            done
           fi
           if [ -n "$ONLY" ]; then
             jobs=$(node tools/test.mjs --list --json $ONLY | node -e "const j=JSON.parse(require('fs').readFileSync(0)); console.log(JSON.stringify(j.map(x => ({ id: x.id, run: x.id, hud: x.id.startsWith('hud') }))))")
@@ -108,7 +126,8 @@ jobs:
           CHROME: /usr/bin/google-chrome
           TEST_TIMEOUT: 1500
 
-  # the required check: green only when the bundle matches and every test job passed (or only docs changed)
+  # the required check: green only when the bundle matches and every test job passed (or only docs changed, or the PR's own
+  # changes already passed at an earlier head)
   ok:
     name: tests ok
     needs: [list, bundle, test]

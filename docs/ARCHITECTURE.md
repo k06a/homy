@@ -90,9 +90,13 @@ Threads merge their own PRs (project rule), through the gate:
 node tools/merge.mjs <pr> --wait
 ```
 
-It merges when "tests ok" is green on the head, or on an earlier commit of the PR whose own changes are the same as the head's apart
-from the release files (`index.html`, `version.json`, `build/notes.mjs`, `tools/shots/`). So a race for the build number (rebase on
-main, renumber, rebuild) does not need a second 13-minute run. Open the PR as soon as the work is ready for tests, so the run starts early.
+It waits for "tests ok" on the PR's head and merges that head. A race for the build number (merge main, renumber, rebuild) does not
+need a second 13-minute run: when an earlier head of the PR passed every test and the PR's own changes, apart from the release files
+(`index.html`, `version.json`, `build/notes.mjs`, `tools/shots/`), are the same now, the workflow counts that run and only re-checks the
+bundle (about 2 minutes). Open the PR as soon as the work is ready for tests, so the run starts early.
+
+The hard lock is a ruleset on `main` (Settings → Rules → Rulesets) that requires the status check "tests ok"; without it the gate is
+`tools/merge.mjs` and this rule.
 
 To check a fix quickly on a branch without a PR: Actions → tests → Run workflow, with `tests` = the names (each gets a runner of its own):
 `gh api -X POST repos/k06a/homy/actions/workflows/tests.yml/dispatches -f ref=<branch> -f "inputs[tests]=taxi boom"`.
