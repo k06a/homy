@@ -69,7 +69,7 @@ const Odds = {
     let lo = y, hi = y;
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * TAU, rr = i & 1 ? R0 * .55 : R0, px = Math.round(x + Math.cos(a) * rr), pz = Math.round(z + Math.sin(a) * rr), ph = Math.floor(T.at(px, pz));
-      if (T.flat > 0 || T.pool || T.rd || T.lf > 1) return null;
+      if (T.flat > 0 || T.pool || T.rd || T.lf > 1 || T.crop(px, pz, T.b, T.m, T.f)) return null;   // all of it off roads and fields
       if (ph < WL + 1) { if (kind === 'wreck' && T.sea) continue; return null; }   // a wreck lies at the edge of the sea, the rest on dry land
       if (ph < lo) lo = ph; if (ph > hi) hi = ph;
     }
