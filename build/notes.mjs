@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  427: {
+  428: {
     ru: ['🚧 Второй игрок снова видит ремонтников: хозяин мира рассылал их грузовик как обычную машину трафика, и у гостя грузовик превращался в машину полосы и исчезал с дороги вместе с бригадой. Теперь грузовик и бригаду каждое устройство рисует само, на одной и той же стоянке',
       '👷 Работа строителей больше не гоняется по сети. Раньше хозяин стройки отправлял другим игрокам каждый поставленный и убранный блок и весь список работ целиком (на доме после взрыва около 70 КБ блоков, ~700 Б/с всю починку, и ещё 40 КБ маршрута грузовика). Теперь по сети идёт только сама авария, а чинят строители на каждом устройстве сами, по одним и тем же правилам и мировым часам: блоки встают одинаково у всех, клетка в клетку, и ни один из них не передаётся. Обломки аварии помечены одним битом в её же правке, а список работ сверяется по хэшу; кто зашёл в мир посреди ремонта, один раз получает копию списка',
       '📊 Игра считает трафик по каждому виду сообщений, а новый тест tools/netfix.test.mjs с двумя игроками проверяет, что во время ремонта не уходит ни байта блоков, дома совпадают у обоих, и печатает байты в секунду по каждому виду'],
     en: ['🚧 The second player sees the builders again: the owner of the world sent their truck around as an ordinary car of the traffic, and on the guest’s screen it became a car of the lane and left the road with the crew in it. Now every device draws the truck and the crew itself, at one and the same spot',
       '👷 The builders’ work no longer travels over the network. The owner of a repair used to send the other players every block put back or carried off and the whole list of work (about 70 KB of blocks for a blasted house, ~700 B/s for the whole repair, plus 40 KB for the truck’s route). Now only the crash itself travels, and the builders work on every device by themselves, by the same rules and the world clock: the blocks go in the same for everybody, cell for cell, and not one of them is sent. The crash’s debris is marked with one bit in its own edits, and the list of work is checked by its hash; a player who comes in during a repair gets one copy of the list',
       '📊 The game counts the traffic by every kind of message, and a new test, tools/netfix.test.mjs, with two players checks that not one byte of blocks goes out during a repair, that the house comes out the same on both, and prints the bytes a second of every kind'],
+  },
+  427: {
+    ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
+      '🚇 Планировщик города быстрее: подземные ходы ищутся по сетке, а карта занятых клеток обновляется только там, где что-то поставили. Первый кусок земли у нового города 2,5 с → 1,1 с, города те же клетка в клетку',
+      '📊 В ?perf новый сценарий cold (прыжок за 12 км) и строка очередей фоновых потоков: сколько колонн и плиток ждут и сколько это длится'],
+    en: ['🏘️ New parts of the world show twice as fast: the plans of villages and towns around are now made once for all the background threads instead of by each of them. Over an unknown canyon the ground under you is ready in 1 s instead of 2, everything around in 3 s instead of 5',
+      '🚇 A faster town planner: tunnels are looked up on a grid, and the map of taken cells is updated only where something was placed. The first piece of land by a new town takes 1.1 s instead of 2.5 s; the towns are the same, cell for cell',
+      '📊 ?perf has a new cold scenario (a jump 12 km away) and a line of the background threads\' queues: how many columns and tiles wait and for how long'],
   },
   426: {
     ru: ['🚗 В общем мире у машины один хозяин: устройство того, кто за рулём. Водитель вышел, а друзья остались внутри: машина переходит к одному из них, никого не высаживает и не исчезает. Без водителя она плавно останавливается, а кнопка 🚗 внизу пересаживает пассажира за руль',
