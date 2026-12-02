@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  436: {
+  438: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
       '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
@@ -15,6 +15,20 @@ export const NOTES = {
       '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
       '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
       '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
+  437: {
+    ru: ['🏡 Флигели в глубине сада снова на месте у всех: сарай, баня, теплица, беседка и стеклянный дом в дальней части большого участка (дальше 35 м от улицы) иногда строились без стен, и их мебель стояла прямо на траве. Так бывало у гостя и у любого устройства, где землю помогают строить фоновые потоки: им не передаются блоки участка, а граница участка для них считалась по ширине одного соседского участка, а не по глубине твоего сада. Теперь весь участок целиком строится там, где есть его блоки, а фоновый поток сам отказывается от колонки участка',
+      '🧪 Новый тест lotw.test: глубокий участок с четырьмя флигелями у хозяина и у гостя, собранного из сохранения хозяина, совпадает блок в блок, а мебель флигелей стоит под их крышами'],
+    en: ['🏡 The outbuildings at the back of the garden are there again for everybody: the shed, the bath house, the greenhouse, the gazebo and the glass house at the far end of a big lot (past 35 m from the street) were sometimes built without walls, and their furniture stood on the grass. It happened to a guest and on any device where background threads help build the land: they are not given the blocks of the lot, and the edge of the lot was taken for them as the width of one neighbour\'s lot, not the depth of your garden. Now the whole lot is built where its blocks are, and a background thread itself refuses a column of the lot',
+      '🧪 A new test, lotw.test: a deep lot with four outbuildings is the same block for block for the owner and for a guest built from the owner\'s save, and the furniture of the outbuildings stands under their roofs'],
+  },
+  436: {
+    ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
+      '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',
+      '🧪 Тест развязок xing держит потолки и для мира 57'],
+    en: ['🛣️ The roads around a settlement are now worked out from the cells between it and its neighbours only, not from every cell around the neighbours. The first look at a new area needs 20–25% fewer settlements (567 → 429 by the canyon); the world is the same byte for byte',
+      '📏 Two of Anton\'s scenes are now the speed benchmark: the desert by home and the canyon walls 510 m out. The cone ruler measures the ring of far tiles there',
+      '🧪 The junction test xing keeps its ceilings for worlds of version 57 too'],
   },
   435: {
     ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',

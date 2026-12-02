@@ -49,23 +49,43 @@ const Roads = {
   own(T, N, gx, gz) {
     const k = this.key(gx, gz); let L = N.own.get(k); if (L) return L;
     L = []; N.own.set(k, L);
-    if (Settle.kmax(T, gx, gz) < 0) return L; const a = Settle.cell(T, gx, gz).s; if (!a) return L;
-    for (let dz = 0; dz <= 3; dz++) for (let dx = dz ? -3 : 1; dx <= 3; dx++) {
-      const km = Settle.kmax(T, gx + dx, gz + dz); if (km < 0 || (dz === 3 || dx === 3 || dx === -3) && (a.kind < 2 || km < 2)) continue;   // three cells away only two cities are joined
-      const b = Settle.cell(T, gx + dx, gz + dz).s; if (!b) continue;
-      const lv = Math.min(a.kind, b.kind), cd = Math.max(Math.abs(dx), dz), d = Math.hypot(b.x - a.x, b.z - a.z); if (cd > (lv === 2 ? 3 : 2) || d > ST_G * 3.2) continue;
-      // MACRO_GW: a strait is bridged, the open sea is not (ships and planes go there); and a settlement over the open sea is no way
-      //   round, so it does not take the place of a road between two on the same land
-      const NEW = T.gw >= MACRO_GW; if (NEW && this.sea(T, a.x, a.z, b.x, b.z) > RD_SEA) continue;
-      let free = true;
-      for (let cz = gz - 1; cz <= gz + dz + 1 && free; cz++) for (let cx = gx + Math.min(0, dx) - 1; cx <= gx + Math.max(0, dx) + 1; cx++) {
-        if (Settle.kmax(T, cx, cz) < lv) continue; const c = Settle.cell(T, cx, cz).s; if (!c || c === a || c === b || c.kind < lv) continue;
-        if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d && !(NEW && (this.sea(T, a.x, a.z, c.x, c.z) > RD_SEA || this.sea(T, c.x, c.z, b.x, b.z) > RD_SEA))) { free = false; break; }
-      }
-      if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
-      if (free) { const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key = 'e' + k + ':' + this.key(gx + dx, gz + dz);
-        // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (worlds since GENV.gw GEO_GW; more of the big roads)
-        L.push({ a, b, d, cls, key, r: null, tn: T.gw >= GEO_GW && hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }); }
+    if (Settle.kmax(T, gx, gz) < 0 || !Settle.cell(T, gx, gz).s) return L;
+    for (let dz = 0; dz <= 3; dz++) for (let dx = dz ? -3 : 1; dx <= 3; dx++) { const e = this.pair(T, N, gx, gz, dx, dz); if (e) L.push(e); }
+    return L;
+  },
+  // the edge from the settlement of cell (gx, gz) to the one of cell (gx + dx, gz + dz), a later cell in reading order, or null. One object
+  // per pair, whoever asks first (own, or ends for one settlement): it reads only the two cells and the cells between them (the free test)
+  pair(T, N, gx, gz, dx, dz) {
+    const k = this.key(gx, gz), key = 'e' + k + ':' + this.key(gx + dx, gz + dz), M = N.pr || (N.pr = new Map()); let E = M.get(key); if (E !== undefined) return E;
+    E = null; M.set(key, null);
+    if (Settle.kmax(T, gx, gz) < 0) return E; const a = Settle.cell(T, gx, gz).s; if (!a) return E;
+    const km = Settle.kmax(T, gx + dx, gz + dz); if (km < 0 || (dz === 3 || dx === 3 || dx === -3) && (a.kind < 2 || km < 2)) return E;   // three cells away only two cities are joined
+    const b = Settle.cell(T, gx + dx, gz + dz).s; if (!b) return E;
+    const lv = Math.min(a.kind, b.kind), cd = Math.max(Math.abs(dx), dz), d = Math.hypot(b.x - a.x, b.z - a.z); if (cd > (lv === 2 ? 3 : 2) || d > ST_G * 3.2) return E;
+    // MACRO_GW: a strait is bridged, the open sea is not (ships and planes go there); and a settlement over the open sea is no way
+    //   round, so it does not take the place of a road between two on the same land
+    const NEW = T.gw >= MACRO_GW; if (NEW && this.sea(T, a.x, a.z, b.x, b.z) > RD_SEA) return E;
+    let free = true;
+    for (let cz = gz - 1; cz <= gz + dz + 1 && free; cz++) for (let cx = gx + Math.min(0, dx) - 1; cx <= gx + Math.max(0, dx) + 1; cx++) {
+      if (Settle.kmax(T, cx, cz) < lv) continue; const c = Settle.cell(T, cx, cz).s; if (!c || c === a || c === b || c.kind < lv) continue;
+      if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d && !(NEW && (this.sea(T, a.x, a.z, c.x, c.z) > RD_SEA || this.sea(T, c.x, c.z, b.x, b.z) > RD_SEA))) { free = false; break; }
+    }
+    if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
+    if (!free) return E;
+    const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1;
+    // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (worlds since GENV.gw GEO_GW; more of the big roads)
+    E = { a, b, d, cls, key, r: null, tn: T.gw >= GEO_GW && hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }; M.set(key, E); return E;
+  },
+  // the edges with an end in the settlement s, in the order a scan of own() over the 7×7 cells around it meets them: the edges s owns, and
+  // the one edge each earlier cell owns to s. It reads the cells between s and its partners only, not the windows of every cell around
+  // (docs/WORLDGEN.md rule 1: a scan of own() made the cone of a fork or of a town's roads 13×13 cells around each end)
+  ends(T, N, s) {
+    const k = this.key(s.gx, s.gz), M = N.ends || (N.ends = new Map()); let L = M.get(k); if (L) return L;
+    L = []; M.set(k, L);
+    for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) {
+      if (gx === s.gx && gz === s.gz) { for (const e of this.own(T, N, gx, gz)) L.push(e); continue; }
+      if (gz > s.gz || gz === s.gz && gx > s.gx) continue;   // a later cell owns nothing that ends in s
+      const e = this.pair(T, N, gx, gz, s.gx - gx, s.gz - gz); if (e && e.b === s) L.push(e);
     }
     return L;
   },
@@ -149,8 +169,8 @@ const Roads = {
   // top of it out of s)
   fork(T, N, e, s, W0) {
     const o = s === e.a ? e.b : e.a, ux = o.x - s.x, uz = o.z - s.z, ul = Math.hypot(ux, uz) || 1; let G = null;
-    for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const f of this.own(T, N, gx, gz)) {
-      if (f === e || f.a !== s && f.b !== s || !(f.cls > e.cls || f.cls === e.cls && f.key < e.key)) continue;
+    for (const f of this.ends(T, N, s)) {
+      if (f === e || !(f.cls > e.cls || f.cls === e.cls && f.key < e.key)) continue;
       const p = f.a === s ? f.b : f.a, vx = p.x - s.x, vz = p.z - s.z, cs = (ux * vx + uz * vz) / (ul * (Math.hypot(vx, vz) || 1));
       if (cs < RD_FORK && !(cs > .2 && f.cls > e.cls && this.along(W0, this.edge(T, N, f), s, RD_CLS[e.cls].w + RD_CLS[f.cls].w + 8))) continue;
       if (!G || f.cls > G.cls || f.cls === G.cls && f.key < G.key) G = f;
@@ -169,8 +189,8 @@ const Roads = {
   // the greater roads of the two ends of edge e (of a higher class: made before it), as the set of cells of RD_AV within a cell of them, or null
   greater(T, N, e) {
     const L = [];
-    for (const s of [e.a, e.b]) for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const f of this.own(T, N, gx, gz))
-      if (f !== e && (f.a === s || f.b === s) && f.cls > e.cls) { const r = this.edge(T, N, f); if (!L.includes(r)) L.push(r); }
+    for (const s of [e.a, e.b]) for (const f of this.ends(T, N, s))
+      if (f !== e && f.cls > e.cls) { const r = this.edge(T, N, f); if (!L.includes(r)) L.push(r); }
     // the cells of RD_AV near them, for the price of a line (Roads.cost)
     if (!L.length) return null; const M = new Set();
     for (const r of L) for (let j = 0; j < r.n; j += 2) { const gx = Math.floor(r.px[j] / RD_AV), gz = Math.floor(r.pz[j] / RD_AV); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) M.add((gx + dx) * 100003 + gz + dz); }
@@ -468,7 +488,7 @@ const Roads = {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), k = this.key(s.gx, s.gz); let L = N.inc.get(k); if (L) return L;
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
-    for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const e of this.own(T, N, gx, gz)) if (e.a === s || e.b === s) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
+    for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
     for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; N.inc.set(k, L); return L;
