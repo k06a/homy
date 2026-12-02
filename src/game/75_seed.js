@@ -61,7 +61,9 @@
 // gw 78: real sizes against the person (79_bldg.js REAL_GW, build/scale.mjs): futsal goals 3 × 2 m on the pitches and the stadium, FIBA hoops
 //   and boards, a tennis net of 1 m, beach volleyball 16 × 8 m under a 2.4 m net, rows 1 m apart and seats 0.6 m, a 25 m pool with 2.5 m lanes,
 //   bowling lots for 18.3 m lanes (the fields and courts themselves wait for town blocks that hold them: docs/SCALE.md)
-const GENV = { gh: 9, gl: 9, gw: 78 };
+// gw 79: towns to the measure of real small towns (34_weave.js WVS_GW): streets a block apart, the lanes of old cores narrow without
+//   sidewalks, houses only along the streets (gardens inside the blocks): asphalt 31 % of a town's ground → about 21 %
+const GENV = { gh: 9, gl: 9, gw: 79 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

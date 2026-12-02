@@ -3,6 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  489: {
+    ru: ["🏘️ Маленькие города больше не тонут в асфальте. Улицы теперь меряются по настоящим небольшим городам: асфальт занимает около пятой части города, а не треть и больше, кварталы глубиной в два ряда домов, а не в один дом между двумя улицами. В старых центрах узкие переулки без тротуаров, широкие улицы только там, где нужны",
+      "🏠 Каждый дом стоит на улице: больше нет домов, потерянных в траве внутри квартала без дороги к ним",
+      "🛣️ Каждая дорога извне теперь доходит до улицы своего города: она прокладывается по земле самым дешёвым путём, обходя воду и крутые склоны. Раньше в части городов дорога обрывалась за десятки метров до первой улицы, и машины упирались в тупик",
+      "⛲ Рыночная площадь старого города стала шире, чтобы на ней помещалась ярмарка: ларьки больше не встают на газон",
+      "🍦 Фургон с мороженым находит остановки и на улицах, разрезанных въездами на парковки: теперь он ездит во всех городах, а не в 43 из 46",
+      "📐 Улицы сравниваются с настоящими городами той же традиции (средняя связность перекрёстков, тупики, доля перекрёстков на четыре стороны по данным 100 городов мира): старые города остаются кривыми, планировки остаются сетками",
+      "🚂 Мир больше не зависает при создании, когда единственному городу у железной дороги не подходит уклон: петля пробует другую сторону города, а если не подходит ни одна, линии там нет",
+      "🧪 Новые проверки в weave.test: доля асфальта, дома на улицах, сравнение сети улиц с реальными городами, все дороги доходят до улиц. Это в новых мирах"],
+    en: ["🏘️ Small towns no longer drown in asphalt. The streets are now measured against real small towns: asphalt takes about a fifth of a town instead of a third or more, blocks are two rows of houses deep instead of one house between two streets. Old cores have narrow lanes without sidewalks, wide streets only where they are needed",
+      "🏠 Every house stands on a street: no more houses lost in the grass inside a block with no way to them",
+      "🛣️ Every road from outside now reaches a street of its town: it is laid over the land by the cheapest way round water and steep slopes. In some towns a road used to stop tens of metres short of the first street, and the cars ran into a dead end",
+      "⛲ The market square of an old town is wider, so that a fair fits on it, and a fair stall never stands on the grass",
+      "🍦 The ice-cream van finds its stops on streets cut into short pieces by car park entrances too: it now tours every town, not 43 of 46",
+      "📐 The streets are compared with real cities of the same tradition (how connected the junctions are, dead ends, the share of four-way crossings, from a study of 100 cities): old towns stay crooked, planned towns stay grids",
+      "🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line",
+      "🧪 New checks in weave.test: the share of asphalt, houses on streets, the street network against real cities, every road reaching a street. This is in new worlds"],
+  },
   488: {
     ru: ["📏 Всё в мире теперь в настоящую величину рядом с человеком 1,75 м. Каждый из 1180 предметов каталога сверен с реальным размером: 1130 в норме, 50 намеренно другие (миниатюры, сказочные). Исправлены 58: 🎸 гитара 1 м, виолончель 1,25 м, арфа 1,8 м, кото, ситар, барабаны и ещё 15 инструментов были в полтора-два раза меньше; 🐘 слон 3,2 м в холке, бегемот, бизон, верблюд, лебедь, орёл, тюлень; 🚌 двухэтажный автобус 4,4 м, джипни, 🚁 полицейский вертолёт 12 м, гондола, каноэ, лодки; 🛖 хижины (рондавель, фале, бахай-кубо, шатёр бедуинов) теперь размером с дом; флагшток 6 м, майское дерево 7 м, тумба для афиш. Модели не перерисованы: генератор моделей сам переносит рисунок на настоящую сетку вместе с сиденьями, хватами и движущимися частями",
       "⚽ На спортплощадках всё, что стоит, теперь настоящего размера (FIFA для мини-футбола, FIBA, ITF, FIVB): ворота 3 × 2 м на полях и на стадионе, штрафная в пропорции к полю, баскетбольное кольцо на 3 м со щитом 1,8 × 1 м, теннисная сетка 1 м, пляжный волейбол на площадке 16 × 8 м под сеткой 2,4 м. Сами поля и корты пока прежние: настоящее поле 28 × 18 м или теннисный корт 37 × 19 м не помещается ни в один квартал нынешних городов, это следующий шаг для генератора города",

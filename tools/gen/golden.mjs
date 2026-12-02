@@ -92,6 +92,9 @@ export const WORLDS = [
   // again, and a snowy one for the snow on the ramps
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 77 },
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 9, gw: 77 },
+  // GENV gw 79 (towns to the measure of real small towns: fewer, narrower streets, a house on a street, roads reach the streets; 34_weave.js WVS_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 79 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 9, gw: 79 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

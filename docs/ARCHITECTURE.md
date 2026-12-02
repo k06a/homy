@@ -713,6 +713,16 @@ Design and migration: `docs/WORLDGEN.md`.
   (`Estate.parcels`), and the side lanes that crossed its land end at its fence, never a main street, and the network stays one piece.
   Every house is one family's, every door is reachable from the gate through gaps in the fences, a dead-end lane is at most 150 m, a
   fence piece at most 30 cells. Test: `tools/estate.test.mjs` (the generator before `EST_GW` fails it: no estate anywhere).
+- **Towns to the measure of real small towns: fewer roads than houses need, never more.** Anton, 2026-12-02, on a tiny town drowned in
+  asphalt: there were more roads than cars, far too many streets for so small a town; take small towns with orderly streets as the model. The streets of a town are calibrated against measured towns, not tuned by eye: asphalt (carriageway and lines) at most a
+  quarter of the town's ground on average and a third in any town (small historic towns: 15-25 % of their area is street, UN-Habitat 2013;
+  the generator of `WEAVE_GW` made 31 % and up to 41 %); streets as far apart as a block of two rows of lots; the lanes of grown cores
+  narrow and without sidewalks, carriageway widths by the hierarchy (lane, street, main street); every house on a street (no building more
+  than 6 m from a street, walk, square or path); the street graph inside the ranges of real cities of the same tradition (mean degree,
+  dead ends, four-way share: Boeing 2019, `tools/weave.real.mjs`). Every road that comes in reaches a street of its town: it is the
+  cheapest path over the land from where it meets the town (Dijkstra, cost by height off the town level and water, Galin et al. 2010),
+  never a greedy walk that can stop short. (`WVS_GW`, `Street.set`, `Weave.front`.) Tests: `tools/weave.test.mjs` 7-10 (run with
+  `GW=<WVS_GW − 1>` to see the old generator fail them).
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.
@@ -735,7 +745,9 @@ Design and migration: `docs/WORLDGEN.md`.
     or a platform at another level closer than |dy| / grade along it, or in a straight line, moves the station along its platform line
     to the nearest place that meets every hold on both sides (East Plaza ran 0.7 cells down towards a town 9 below). A town that no
     place brings within reach is left out of the loop, of two platforms the smaller (Montejo, 101 cells above its neighbours, was joined
-    to them by a cliff): 14 of 192 stations of the test worlds.
+    to them by a cliff): 14 of 192 stations of the test worlds. *Planning again must end*: every plan costs the loop a town or, for a town
+    alone, one of the four sides its loop may turn to, and with every town left out there is no line. The plan of the town left out last
+    was asked again for ever (seed 5150 by the sea in the desert: the world never came); `tools/rail.mjs test` counts the plans of a loop.
   - *What a road is does not depend on what was asked before*: the roundabout islands of a road (`Xing.isls`) are the same before and
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net
