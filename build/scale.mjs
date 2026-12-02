@@ -25,9 +25,12 @@ export const SCALE = [
   // ---- vehicles (lengths real × 1 … 1.1, widths × 1.15) ----
   C('car.w', 'car body width (CAR, without mirrors)', 2.0, 2.2, '1.8 × 1.15', 'vehicles'),
   C('car.len', 'saloon or hatchback length', 3.8, 5.0, '4.0-4.9', 'vehicles'),
-  C('car_mini.len', 'small car length', 2.6, 3.9, '2.7-3.9', 'vehicles'),
+  C('car_mini.len', 'small car length (a Microlino is 2.5 m)', 2.5, 3.9, '2.5-3.9', 'vehicles'),
   C('car_van.len', 'van length', 4.7, 5.8, '4.7-5.4', 'vehicles'),
   C('car_pickup.len', 'pickup length', 5.0, 5.9, '5.3-5.9', 'vehicles'),
+  C('car_xl.len', 'three-row car length (SUV, crossover, estate; a stretch limousine)', 4.7, 8.2, '4.8-5.3; limousine 7-8.5', 'vehicles'),
+  C('car_tri.len', 'three-wheeler length (tuk-tuk, cargo trike, three-wheel car)', 2.6, 3.6, '2.6-3.4', 'vehicles'),
+  C('car_tri.w', 'three-wheeler width', 1.4, 1.9, '1.3-1.5 × 1.15', 'vehicles'),
   C('bus.len', 'city bus length', 11.0, 12.5, '12', 'vehicles'),
   C('bus.w', 'city bus width', 2.7, 3.0, '2.55 × 1.15', 'vehicles'),
   C('bus.h', 'city bus height', 3.0, 3.4, '3.0-3.2', 'vehicles'),
