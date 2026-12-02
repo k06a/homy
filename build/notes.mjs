@@ -2,6 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  396: {
+    ru: ['📯 На гудок люди отходят каждый по-своему, по характеру: ребёнок убегает и машет 😜, пожилой медленно шаркает 🧓, испуганный отпрыгивает с поднятыми руками 😱, сердитый не спешит и грозит кулаком 😤, упрямый сначала стоит и смотрит на машину 🤨, деловой быстро шагает в сторону 👍, добрый отходит и машет: проезжай 🙏',
+      '💬 Двое ближних говорят, почему так поступили, своим голосом, и слова совпадают с манерой. Манера зависит от характера и настроения до гудка, поэтому у всех игроков люди отходят одинаково',
+      '🚗 Водители города (поток, такси, полиция, автобусы) сами бибикают тем, кто стоит на дороге и не уходит: нетерпеливые раньше и дважды'],
+    en: ['📯 At a horn people step aside each in their own way, by character: a child runs off and waves 😜, the old shuffle slowly 🧓, the frightened leap aside with hands up 😱, the cross take their time and shake a fist 😤, the stubborn first stand and stare at the car 🤨, the busy step aside briskly 👍, the kind step aside and wave the car on 🙏',
+      '💬 The two nearest say why, in their own voice, and the words match the manner. The manner follows from the character and the mood before the horn, so every player sees people step aside the same way',
+      '🚗 Drivers of the town (traffic, taxis, police, buses) honk at whoever stands on the road and does not go: the impatient sooner and twice'] },
   395: {
     ru: ['💡 Фары, стоп-сигналы, мигалки и налобные фонари больше не теряются: светят все огни в кадре (до 256), а не 16 самых важных (на телефоне 8). Раньше в оживлённой ночной сцене фары мигали и пропадали',
       '🧩 Свет движущихся огней раскладывается по клеткам земли 1,6 × 1,6 м, и каждый пиксель смотрит только на огни своей клетки. При том же числе огней это на 11–26% легче для видеокарты (замер на M5 Max), а 50–200 огней стоят как прежние 16',
