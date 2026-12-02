@@ -914,5 +914,17 @@
   "town tropic": "a88c9dc5",
   "land in the town": "e1d7fb29",
   "roads": "ad2fb33a"
+ },
+ "{\"seed\":4242,\"type\":\"north\",\"site\":[\"mount\"],\"biome\":\"snow\",\"gh\":9,\"gl\":8,\"gw\":63}": {
+  "house": "9491baba",
+  "furniture": "2b2892e4",
+  "terrain": "576ba74a",
+  "land at home": "6f715a88",
+  "land in the wild": "a6e291fd",
+  "far tile level 2": "7346eaf4",
+  "far tile level 5": "d142fbec",
+  "town asian": "afa95b8f",
+  "land in the town": "6b1cd8df",
+  "roads": "1eac5cc8"
  }
 }

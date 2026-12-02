@@ -1,32 +1,37 @@
-// Build 446: a broken dam runs like water (77_flood.js: invasion lowest first, outlets instead of walls, a front at the speed of a
-// stream). On the land above the beach of the seed 3 sea world a reservoir of stone is built and filled (as the world would hold a
-// pond behind a dam), then a slot is broken in its wall on the sea side: the water runs down the slope as a front into the sea and the
-// pond sinks below the floor of the breach, and when it stops giving the slope runs dry. No sheet with a straight wall at the edge of the loaded land.
-import { game } from './lib.mjs';
-const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
-// beach(): a land cell by the sea and the way to the water [x, y, z, dx, dz]; dam(back): a pond 16 x 20 behind stone walls 8 high on
-// the ground `back` cells inland; breach(): a slot 4 wide through the wall on the sea side; flow(s): s game seconds; eye(...): the camera
-const LIB = `window.ytop = (x, z) => { const w = G.Walk.w; for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id && w.pm[id] !== G.MAT.water) return [y, id]; } return [0, 0]; };
-window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, top = (x, z) => { for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; }, px = Math.floor(p.x), pz = Math.floor(p.z);
-  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = top(x, z); if (!t[1] || water(t[1])) continue;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = top(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
-window.dam = back => { const W = G.Walk, w = W.w, [bx, by, bz, dx, dz] = B, L = 20, H = 16, cx = bx - dx * back, cz = bz - dz * back; let g = 0; const cells = [];
-  for (let a = -1; a <= L; a++) for (let s = -H / 2 - 1; s <= H / 2; s++) { const x = cx - dx * a + dz * s, z = cz - dz * a - dx * s; g = Math.max(g, ytop(x, z)[0]); cells.push([x, z, a < 0 || a === L || s < -H / 2 || s === H / 2]); }
-  const wall = w.B.stone, lake = w.B.lake[3]; window.TOP = g + 8; window.D = [cx, cz, dx, dz, g];
-  G.Flood.mute++; G.Net.mute++; try { for (const [x, z, edge] of cells) for (let y = ytop(x, z)[0] + 1; y <= g + 9; y++) w.set(x, y, z, edge ? wall : y <= g + 8 ? lake : 0); } finally { G.Flood.mute--; G.Net.mute--; } return cells.length; };
-window.breach = () => { const w = G.Walk.w, [cx, cz, dx, dz, g] = D; let n = 0; for (let s = -2; s < 2; s++) { const x = cx + dx + dz * s, z = cz + dz - dx * s; for (let y = g + 9; y > g + 3 && w.get(x, y, z) === w.B.stone; y--) { w.set(x, y, z, 0); n++; } } return n; };
-window.flow = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.busy() ? 'pouring' : 'still'; };
-window.eye = (along, up, side) => { const W = G.Walk, p = W.p, [cx, cz, dx, dz, g] = D, tx = cx + dx * 14, tz = cz + dz * 14, ex = tx - dx * along + dz * side, ez = tz - dz * along - dx * side; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
-  Object.assign(p, { x: ex, y: g + up, z: ez, vy: 0, yaw: Math.atan2(tx - ex, tz - ez), pitch: -Math.atan2(up + 4, Math.hypot(tx - ex, tz - ez)) }); return 1; }; 1`.replace(/\n/g, ' ');
-const Q = '(()=>{ G.Quality.lock = 7; G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; return 1 })()';
+// v446: chairlifts on the snowy slopes (35_ski.js, 77_lift.js) and skis and snowboards down the groomed piste (78_glide.js): the bottom
+// station with the chairs coming round the bull wheel, the view from a chair on the way up, the top platform with the skis on the snow,
+// on skis down the piste and on a snowboard (third person)
+import { game, LOAD } from './lib.mjs';
+// HOLD stops the game between the steps (the page's own frames skip Walk.update): the picture shows the moment the steps chose
+const LIB = `window.HOLD = 0; (() => { const W = G.Walk, f = W.update; W.update = function (dt) { return HOLD ? undefined : f.call(this, dt); }; })();
+window.RUN = (n) => { const W = G.Walk, w = W.w, h = HOLD; HOLD = 0; for (let i = 0; i < n; i++) { W.update(1 / 30); if (i % 10 === 0) w.update(W.p.x, W.p.y, W.p.z, 60); } HOLD = h; return 1; };
+window.UNTIL = (f, n) => { for (let i = 0; i < (n || 3000); i++) { if (f()) return 1; RUN(1); } return 0; };
+window.AT = (u, v) => { const r = LR; return [r.x + r.dx * u - r.dz * v, r.z + r.dz * u + r.dx * v]; };
+window.LGO = () => { const W = G.Walk, w = W.w, p = W.p; G.Wx.mode = 1; W.night = false; W.dayT = 480; G.Fp.on = false;
+  const all = G.Lift.near(p.x, p.z, 4000); if (!all.length) return 'no lift'; window.LR = all.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+  p.fly = false; [p.x, p.z] = AT(-1, G.LIFT.r + 1.5); p.y = LR.y0 + 1; p.vy = 0; p.yaw = Math.atan2(-LR.dx, -LR.dz); for (let i = 0; i < 40 && !w._idle; i++) w.update(p.x, p.y, p.z, 200); RUN(60);
+  return 'lift ' + Math.round(LR.D) + ' cells, ' + Math.round(LR.y1 - LR.y0) + ' up'; };
+window.LOOK = (u, v, y, tu, tv, ty) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); RUN(2); } if (W.tp) W.act('tp'); p.fly = true; [p.x, p.z] = AT(u, v); p.y = y; const [tx, tz] = AT(tu, tv); p.yaw = Math.atan2(tx - p.x, tz - p.z); p.pitch = Math.atan2(ty - y, Math.hypot(tx - p.x, tz - p.z)); RUN(1); return 1; };
+window.CHAIR = (uu) => { const W = G.Walk, D = G.Drive, p = W.p; if (W.tp) W.act('tp'); if (!(W.ride && W.ride.car.kind === 'lift')) { if (W.ride) { D.exit(true); RUN(2); } p.fly = false; [p.x, p.z] = AT(-1, G.LIFT.r + 1.5); p.y = LR.y0 + 1; p.vy = 0; RUN(2);
+    let got = null; UNTIL(() => { const b = D.find(p); if (b && b.u.car.kind === 'lift') { got = b; return 1; } }, 1500); if (!got) return 'no chair'; D.enter({ ...got, now: 1 }); RUN(3); }
+  const ok = UNTIL(() => { const u = (p.x - LR.x) * LR.dx + (p.z - LR.z) * LR.dz; return u >= uu; }, 30 * 60); p.yaw = W.ride.yaw; p.pitch = .05; W.tp = false; RUN(1); return ok ? 'on the chair at u ' + Math.round((p.x - LR.x) * LR.dx + (p.z - LR.z) * LR.dz) : 'never'; };
+window.MIDSPAN = f => { const S = LR.S, t = LR.D * f; for (let i = 1; i < S.length; i++) if (S[i][0] >= t) return (S[i - 1][0] + S[i][0]) / 2; return t; };   /* halfway between two towers: no tower in the face */
+window.SKI = (id, secs, tp) => { const W = G.Walk, D = G.Drive, p = W.p; if (W.ride) { D.exit(true); RUN(3); } const c = G.Town.cars.find(c => c.kind === 'ski' && c.lk === LR.key && c.id === id && !c.occ[0]); if (!c) return 'no ' + id;
+  p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + .5; RUN(2); D.enter({ u: c, n: 0, now: 1 }); RUN(3); if (W.ride !== c) return 'not on';
+  G.Drive.tank = 1; W.joy = [0, -1]; RUN(60); W.joy = [0, 0]; G.Drive.tank = 0; UNTIL(() => c.v > 14, 30 * secs); RUN(15);
+  if (tp) { if (!W.tp) W.act('tp'); p.yaw = c.yaw + tp; p.pitch = -.25; } else { if (W.tp) W.act('tp'); p.yaw = c.yaw; p.pitch = -.22; } RUN(1); return id + ' at ' + (c.v * .72).toFixed(0) + ' km/h, ' + Math.round(LR.y1 - c.y) + ' cells down'; }; 1`.replace(/\n/g, ' ');
 export default {
-  scenes: [
-    { id: 'dam', start: [...game(SEA, 3), LIB, Q, 'wait:8000', '(()=>String(beach()))()'],
-      shots: [
-        { name: 'dam-full', note: 1, title: '🌊 A pond behind a stone dam on the slope above the beach', steps: ['dam(30)', 'flow(.2)', 'eye(-6, 20, 30)', 'wait:25000'] },
-        { name: 'dam-front', note: 1, title: 'A slot is broken at the top of the dam: a third of a second later the stream runs down the slope as a front, not as a whole layer at once', steps: ['breach()', 'flow(.35)', 'wait:25000'] },
-        { name: 'dam-run', note: 2, title: 'A second later: the water has found the lowest way down to the sea, the pond sinks layer by layer', steps: ['flow(1)', 'wait:25000'] },
-        { name: 'dam-end', note: 3, title: 'The end: the pond stands just below the floor of the breach, the stream has run out into the sea and the slope is dry again; no film, no straight wall', steps: ['flow(15)', 'wait:25000'] },
-      ] },
+  start: [...game({ type: 'north', site: ['mount'], biome: 'snow' }, 20261129), LIB, 'LGO()', LOAD],
+  shots: [
+    { name: 'lift-station', note: 1, title: 'The bottom station of a chairlift on a snowy slope: the platform under the roof, the liftman\'s hut, the chairs coming round the bull wheel, the towers going up', steps: [
+      'LOOK(-34, -26, LR.y0 + 22, 40, 0, LR.y0 + 10)', 'HOLD = 1', LOAD, 'wait:15000'] },
+    { name: 'lift-ride', note: 2, title: 'From a chair on the way up: the chairs ahead on the cable, the towers and the groomed piste beside the line', steps: [
+      'HOLD = 0', 'CHAIR(MIDSPAN(.45))', 'HOLD = 1', LOAD, 'wait:15000'] },
+    { name: 'lift-top', note: 3, title: 'The top station: the chair sets you down on the platform; skis and snowboards lie on the packed snow at its end', steps: [
+      'HOLD = 0', 'LOOK(LR.D - 22, -19, LR.y1 + 16, LR.D - 6, 4, LR.y1)', 'HOLD = 1', LOAD, 'wait:15000'] },
+    { name: 'ski-run', note: 3, title: 'On skis down the piste beside the lift: pushed off with the poles, the slope does the rest', steps: [
+      'HOLD = 0', 'SKI("ski_pair", 8, -.6)', 'HOLD = 1', LOAD, 'wait:15000'] },
+    { name: 'snowboard-run', note: 3, title: 'On a snowboard down the piste, third person', steps: [
+      'HOLD = 0', 'SKI("snowboard", 8, .5)', 'HOLD = 1', LOAD, 'wait:15000'] },
   ],
 };

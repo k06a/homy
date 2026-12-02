@@ -168,7 +168,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(truth(w, 40, 0, 64, 0, 64), 0, 'no air bubble under the sea');
   console.log('late openings: ok');
 }
-{ // 14. a dam broken on a hillside (Anton, build 431: "it fills fast, but every time up to some boundary that is not there"; a flat
+{ // 14. a dam broken on a hillside (Anton, build 445: "it fills fast, but every time up to some boundary that is not there"; a flat
   // sheet stood over the valley with a straight wall at the edge of the land loaded). An endless river behind a dam at 40, the valley
   // below falls away to the edge of the land loaded, with a hollow on the way: the water runs down the slope, fills the hollow to its
   // rim and runs on off the edge; it never stands against land not loaded, never above the ground of the slope but for the stream
@@ -188,7 +188,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert(w.count(W, 124, 128, 0, 44, 0, 32) > 0, 'the stream reaches the edge and runs off there');
   console.log('dam: ok', { front_x: far0, game_s: +t.toFixed(1), sheet });
 }
-{ // 15. a pond (not endless) behind a dam on the same hillside (build 446: after the pond had run out its stream stood on the slope for
+{ // 15. a pond (not endless) behind a dam on the same hillside (build 448: after the pond had run out its stream stood on the slope for
   // good, a film of water across the steps of the beach): the pond sinks to the floor of the breach, the stream runs down to the edge,
   // and once the pond stops giving the slope runs dry again from the top; only what stands in a hollow below its rim stays
   const w = new Land(0, 128, 0, 32); fresh(w); const g = x => x < 24 ? 30 : Math.max(4, 30 - ((x - 24) >> 2));

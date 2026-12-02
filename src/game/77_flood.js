@@ -1,7 +1,7 @@
 // ---------- water runs into what is opened next to it ----------
 // The water of the world is blocks (the sea, lakes, rivers, waterfalls). When a cell next to water becomes empty (dynamite, the pickaxe, a
 // crash, a collapse, a broken dam), the water runs in. Not cell by cell at the speed of a frame, but the way water finds its way
-// (build 406, Anton: "a hierarchical engine"; build 446, Anton: "it fills up to a boundary that isn't there, and not in order; not
+// (build 406, Anton: "a hierarchical engine"; build 448, Anton: "it fills up to a boundary that isn't there, and not in order; not
 // instantly, the water must go as a front, like a stream"):
 //   1. the source: its surface is walked in 2D (one layer, then columns down). A surface that runs off to land not loaded, that is not
 //      flat (a river) or wider than FLOOD.lake is endless (the sea); else it is a lake with a known area per layer;
@@ -9,7 +9,7 @@
 //      per layer, first come first served within one). A finite lake gives one cell from its top layer for each cell taken, so the two
 //      stop at one level. The water runs on (an outlet) when it reaches land not loaded along open ground (a cave edge is a wall),
 //      water lower than its source, or more than FLOOD.max cells: then the sea keeps the path it took full and a lake drains down to
-//      the lowest lip on that path (the spill). Land not loaded is never a wall: before build 446 the water stood there as a flat sheet
+//      the lowest lip on that path (the spill). Land not loaded is never a wall: before build 448 the water stood there as a flat sheet
 //      with a straight wall;
 //   3. the front: the cells taken are written in the order a stream reaches them (from the opening, a step down costs 1 tick, aside or
 //      up 2), the ticks run at 2·√(2 g h) of the head h, between FLOOD.v0 and FLOOD.v1 cells a second; the volume that has run through
@@ -137,7 +137,7 @@ const Flood = {
   //     cells: there it runs off. An endless source keeps the way it found full (a new stream); a lake drains down to the highest
   //     point of that way (its sill), the rest has run off;
   //   - nothing is left it can reach below the surface of its source (a pit by the sea fills up to the level of the sea).
-  // (Before build 432 the basin was every empty cell below the source's surface and land not loaded was a wall: a river let out onto a
+  // (Before build 448 the basin was every empty cell below the source's surface and land not loaded was a wall: a river let out onto a
   // slope stood as a flat sheet over the valley, with a straight wall where the loaded land ended.)
   push(P, x, y, z, o) {
     if (y < 0 || y >= P.L) return;
