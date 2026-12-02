@@ -65,7 +65,7 @@ const BUSH = {
 };
 // HANG_GW: a strand (a liana, a weeping twig, beard lichen) hangs right under a leaf of its clump: it was put under the smooth outline of
 // the clump, and where the ragged rim had no leaf there it hung in the air (tools/gen land: a liana of a kapok, seed 144965597)
-const HANG_GW = 43;
+const HANG_GW = 51;
 const Sp = {
   // ---- the undergrowth: bushes, ferns, tussocks, stumps, fallen trunks, young trees (Terr.under gives p) ----
   uids(L, b) {
@@ -145,7 +145,7 @@ const Sp = {
   },
   // trees that hang together (Flora.draw tie): the land since GENV.gw 13, a lot since gl 3 (buildHouse sets w.tie)
   tie(L) { return L.opt ? (L.opt.gw | 0) >= 13 : !!L.tie; },
-  // strands that hang from a leaf (HANG_GW): the land since GENV.gw 43, a lot since gl 7 (buildHouse sets w.hang)
+  // strands that hang from a leaf (HANG_GW): the land since GENV.gw 51, a lot since gl 8 (buildHouse sets w.hang)
   hang(L) { return L.opt ? (L.opt.gw | 0) >= HANG_GW : !!L.hang; },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {

@@ -11,7 +11,8 @@
 //   The sky shader lifts it into slabs of voxels, the land shader takes the shadow and the haze of rain from it, the drops fall
 //   where it says so, and the game asks it too (Wx.at): whatever happens on the ground happens exactly under its cloud.
 //   Lightning: every cell of a second grid may be struck once in a slot of three seconds, the chance is the thunder of the map there.
-// The player may fix the weather in the ☰ menu (Wx.mode): then the humidity is the same everywhere.
+// The player may fix the weather in the ☰ menu (Wx.mode): then the humidity is the same everywhere. The choice belongs to the world
+// (saved with its clock, 76_life.js), and in a shared world only its owner makes it: guests get it with the owner's clock (81_net.js).
 const WX = { S: 64, N: 256, G: 704, H: 624, DH: 40, slot: 3, cell: 640, M: [0, 0, .4, .68, .84], drops: 3200 };
 const WX_UI = [['🔄', tr('авто: как в мире', 'auto: as the world goes')], ['☀️', tr('ясно', 'clear')], ['⛅', tr('облака', 'clouds')], ['🌧️', tr('дождь', 'rain')], ['⛈️', tr('гроза', 'thunderstorm')]];
 const VS_RAIN = `#version 300 es
@@ -43,18 +44,25 @@ void main(){ o = vec4(uCol.rgb, uCol.a*vA); }`;
 const PRN = compile(VS_RAIN, FS_RAIN);
 
 const Wx = {
-  mode: store.get('wx', 0), on: false, live: 0, seed: 0, bias: 0, vx: 0, vz: 0, tw: 0, dx: 0, dz: 0,
+  mode: 0, on: false, live: 0, seed: 0, bias: 0, vx: 0, vz: 0, tw: 0, dx: 0, dz: 0,
   map: null, back: null, ox: 0, oz: 0, job: null, age: 0, tex: null, nz: null, dirty: false,
   c: 0, r: 0, s: 0, bow: 0, gloom: 0, snow: 0, fl: 0, flx: 0, flz: 0, si: null, plan: [], bolts: [], booms: [], scanT: 0, amb: [0, 0, 0], _c: { p: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
   // a new world: its climate (how damp it is on the whole) and the way its clouds travel come from the seed and the nature around the house
   reset(w) {
     const s = this.seed = (w.seed | 0) ^ 0x5f3759df, b = w.T ? w.T.hb : 0, v = 9 + 8 * Wind.k;
-    this.on = !!w.inf; this.bias = (hash2(s, 73, 9) - .5) * .1 + (b === 2 ? -.09 : b === 6 ? -.04 : b === 3 || b === 7 ? .04 : 0);
+    this.on = !!w.inf; this.mode = 0; this.bias = (hash2(s, 73, 9) - .5) * .1 + (b === 2 ? -.09 : b === 6 ? -.04 : b === 3 || b === 7 ? .04 : 0);
     this.vx = Math.cos(Wind.dir0) * v; this.vz = Math.sin(Wind.dir0) * v;
     this.map = null; this.job = null; this.si = null; this.plan.length = this.bolts.length = this.booms.length = 0; this.c = this.r = this.s = this.gloom = this.fl = 0; Wind.wx = 0;
     if (!this.nz) { const n = this.nz = new Float32Array(4096); for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) { const f = (X, Z, G) => { const gx = Math.floor(X / G), gz = Math.floor(Z / G), fx = X / G - gx, fz = Z / G - gz, m = 64 / G, h = (a, b) => hash2(((a % m) + m) % m, ((b % m) + m) % m, 77 + G); return lerp(lerp(h(gx, gz), h(gx + 1, gz), fx), lerp(h(gx, gz + 1), h(gx + 1, gz + 1), fx), fz); }; n[z * 64 + x] = .6 * f(x, z, 8) + .4 * f(x, z, 2); } }   // a tile of noise that roughens the outlines of the puffs
   },
-  setMode(m) { this.mode = m; store.set('wx', m); this.dirty = true; },
+  // the weather chosen in the ☰ menu. One sky for every player of a shared world, and only its owner (admin) changes it: a guest's
+  // choice is refused here (false), the owner's goes to the guests with the next tick of the clock at once (Net.clockNow → take)
+  setMode(m) {
+    if (typeof Net !== 'undefined' && !Net.admin()) return false;
+    this.take(m); if (typeof Net !== 'undefined' && Net.role) Net.clockT = 0; return true;
+  },
+  // the weather as the world says it is (its save, the owner's clock): anything out of range is auto
+  take(m) { m = m | 0; if (!(m >= 0 && m < WX.M.length)) m = 0; if (m !== this.mode) { this.mode = m; this.dirty = true; } },
   // The clock of the weather in real seconds. The world clock (Life.T, hours) runs faster at night than by day; the term in dayT
   // takes that pace out, so the clouds travel at one speed, and a jump of the clock (🌙) moves the weather on by the same hours.
   clock() { const d = Walk.dayT || 0, h = d < DAY_S ? 14 * d / DAY_S : 14 + 10 * (d - DAY_S) / NIGHT_S; return (Life.T - h) * 60 + d; },

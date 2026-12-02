@@ -91,7 +91,9 @@ item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴',
   for (const z of [20, 32]) wheelPair(m, z, 5, 4.9, [[0, 0], [32, 35]], 4, 2, 3);
 });
 // a farm tractor: big rear wheels, a roof on posts, an exhaust pipe
-item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44, 58, 80], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, M => {
+// (the tractors with a plough and with a mower of build/items/96_work.mjs draw the same one into a longer box: m may be a shifted view of it)
+export const TRACTOR_SLOTS = [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']];
+export const tractorDraw = M => {
   const m = M, g = grow(M, 1.375, 1.2, 1.43);   // 2.2 × 2.9 × 4 m
   g.box(8, 8, 4, 16, 8, 48, 0, 3); g.box(6, 14, 4, 20, 2, 24, 0, 3);
   g.box(9, 16, 28, 14, 10, 24, 0); g.box(10, 26, 29, 12, 1, 22, 0, 5); g.box(11, 17, 51, 10, 7, 1, 6, 2); g.box(9, 22, 51, 2, 2, 1, 5); g.box(21, 22, 51, 2, 2, 1, 5);
@@ -103,8 +105,8 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44,
   g.box(5, 46, 3, 22, 2, 28, 3);
   g.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
   wheelPair(m, g.Z(14), 13, 12.9, [[0, 0], [36, 43]], 8, 1, 2); wheelPair(m, g.Z(46), 7, 6.9, [[3, 3], [36, 40]], 5, 1, 2, 1);
-
-});
+};
+item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44, 58, 80], slots: TRACTOR_SLOTS }, tractorDraw);
 // a combine harvester (79_farm.js drives it over the fields at harvest): the header with its turning reel in front (+z), the cab over the
 // feeder, the grain tank on top, big drive wheels in front and small steering ones at the back. 6.2 × 3.8 × 8 m
 item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts', emoji: '🌾', size: [124, 76, 160], slots: [['Кузов', '#c8402e', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Стекло', '#9fc6d8', 'glass'], ['Лопасти', '#e8c040', 'metal'], ['Рама', '#2a2a30', 'metal'], ['Фары', '#fff2c0', 'glow']] }, m => {

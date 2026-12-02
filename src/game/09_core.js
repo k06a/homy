@@ -20,7 +20,7 @@ const Core = {
   // and a growth detaches every view taken before, so Cold takes them again after each pack
   views() {
     const x = this.x, m = x.memory.buffer; if (m === this.buf) return; this.buf = m;
-    this.pad = new Uint16Array(m, x.pad_ptr(), 18 * 20 * 18); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m); this.grid = new Float64Array(m, x.grid_ptr(), 4096);
+    this.pad = new Uint16Array(m, x.pad_ptr(), 18 * 20 * 18); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m); this.i32 = new Int32Array(m); this.grid = new Float64Array(m, x.grid_ptr(), 4096);
   },
   // the palette tables of a land (which blocks are transparent or soft, their colours and materials): copied when the land or its palette changes
   tables(L) {
@@ -34,6 +34,37 @@ const Core = {
     const r = this.x.mesh_chunk(ax, ay, az), no = r & 0xffff, nt = r >>> 16; this.n++;
     if (!no && !nt) return null;
     return { vo: this.u8.slice(this.oo, this.oo + no * 64), vt: this.u8.slice(this.ot, this.ot + nt * 64), no, nt };
+  },
+  // greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, qo, qt) without soft blocks (the models of items: decodeItem, 62_items.js)
+  // in the core: the same quads in the same order, added to qo and qt. False when the core is off (the caller runs the JS twin).
+  // A car or a person put together when it comes into the street is meshed here on the main thread: 2.5× faster in V8, 1.45× in
+  // Safari's engine (tools/wasm/model.bench.mjs). The voxels, the mask and the quads go into one scratch block of the core that
+  // grows to the biggest model so far (cap: quads per list; a model with more is meshed again with twice as many).
+  // (G.Core.mb = false: models in JS alone, for A/B measurements; G.Core.brec = []: the inputs are kept, tools/wasm/model.rec.mjs)
+  cap: 4096, nb: 0, mb: true, brec: null,
+  box(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, qo, qt) {
+    if (this.brec) this.brec.push({ data: data.slice(0, w * h * d), d: [w, h, d, x0, y0, z0, x1, y1, z1], tr: tr.slice(0, 256) });
+    const x = this.x; if (!this.on || !this.mb || !x || !x.mesh_box) return false;
+    const n = w * h * d, plane = Math.max((y1 - y0) * (z1 - z0), (z1 - z0) * (x1 - x0), (x1 - x0) * (y1 - y0)), om = (n + 3) & ~3, oo = om + plane * 4;
+    let ok = 0;
+    for (;;) {
+      const ot = oo + this.cap * 32, base = x.box_scratch(ot + this.cap * 32); if (!base) return false;
+      this.views(); this.u8.set(data.subarray(0, n), base); this.u8.set(tr.subarray(0, 256), x.box_tr());
+      if (x.mesh_box(base, base + om, base + oo, base + ot, this.cap, w, h, d, x0, y0, z0, x1, y1, z1)) { ok = base; break; }
+      this.cap *= 2;
+    }
+    const no = x.box_no(), nt = x.box_nt(), i32 = this.i32, a0 = qo.n, b0 = qt.n;
+    for (const [q, k, o] of [[qo, no, oo], [qt, nt, oo + this.cap * 32]]) {
+      if ((q.n + k) * 8 > q.a.length) { const b = new Int32Array(Math.max(q.a.length * 2, (q.n + k) * 8)); b.set(q.a); q.a = b; }
+      const s = (ok + o) >> 2; q.a.set(i32.subarray(s, s + k * 8), q.n * 8); q.n += k;
+    }
+    this.nb++;
+    if (this.verify) {   // the JS twin on the same input must give the same quads
+      const jo = new QuadBuf(), jt = new QuadBuf(); greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, jo, jt);
+      const eq = (q, j, k0) => { if (q.n - k0 !== j.n) return false; for (let i = 0; i < j.n * 8; i++) if (q.a[k0 * 8 + i] !== j.a[i]) return false; return true; };
+      if (!eq(qo, jo, a0) || !eq(qt, jt, b0)) { this.bad++; console.warn('Rust core: model mesh differs', w, h, d); }
+    }
+    return true;
   },
 };
 Core.init();

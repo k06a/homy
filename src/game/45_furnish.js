@@ -9,6 +9,7 @@ const THEMES = [
   { wood: '#a9794d', wood2: '#5a3a22', a: '#5a6fa8', b: '#e2b84a', rug: '#3a4a7a', k: '#34506b' },   // classic, blue and gold
   { wood: '#c9a273', wood2: '#8a6a4a', a: '#a8708a', b: '#e8d5c8', rug: '#8a5a7a', k: '#efe6da' },   // warm wood and dusty rose
 ];
+const GLIDE_GL = 7;   // GENV.gl since which a skateboard and roller skates lie about the lot (78_glide.js)
 const BED_ACCENTS = ['#5a7fb5', '#b5705a', '#6f9a7a', '#a87fb5', '#d9a441', '#5a9aa8', '#c96a7a'];
 // BIKE_GL: build 369 swept the bars of the bicycle back to the rider's hands (build/items/70_garden.mjs, grip), which moved its top
 // cells; a lot made before gl 7 tries the spots of its bicycle with the cells of the old bars (x 0 and 1 at the top, z 5 instead of
@@ -384,4 +385,5 @@ function furnishWorld(w, P) {
   g('flower_pot_big', px - 8, oz - 5, 0); g('flower_pot_big', px + 5, oz - 5, 0);
   scatter('bicycle', false); scatter('garden_gnome', false);
   if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
+  if ((P.gl | 0) >= GLIDE_GL) { scatter('skateboard', false); scatter('roller_skates', false); }   // to ride (78_glide.js), lots since GENV.gl 7
 }
