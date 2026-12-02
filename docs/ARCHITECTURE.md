@@ -826,6 +826,27 @@ Design and migration: `docs/WORLDGEN.md`.
   cheapest path over the land from where it meets the town (Dijkstra, cost by height off the town level and water, Galin et al. 2010),
   never a greedy walk that can stop short. (`WVS_GW`, `Street.set`, `Weave.front`.) Tests: `tools/weave.test.mjs` 7-10 (run with
   `GW=<WVS_GW − 1>` to see the old generator fail them).
+- **Settlements come in every size, in the numbers real countries have them; the big roads follow the traffic between the big places.**
+  Anton, 2026-12-02, asked for bigger and more interesting cities and for cities of every size. Before, every cell of the world rolled a
+  village, a town or a city alike: a fifth of the settled land was cities of one size and nothing was smaller than a village. Since
+  `SIZE_GW` the sizes follow from a record of the world, not from a roll per cell:
+  - *A lattice of central places* (Christaller 1933, K = 4; `Settle.region`, one record per 16 × 16 cells that reads only the coarse land):
+    every block of 2, 4, 8 and 16 cells a side has exactly one centre of its order, on its best land, and a centre of an order is a centre
+    of every order below it. The order of a cell caps what may stand there (`Settle.kmax`): a hamlet or a village on order 0, a town on
+    a centre of order 1, a city on a centre of order 2 and up. Many small places, few large ones: the slope of log size over log rank
+    lies near −1 (Zipf 1949, Gabaix 1999).
+  - *A hamlet is a place of its own kind, not a small village*: a handful of farmsteads along a lane (row, fork, cross, scatter), no
+    church and no civic buildings (`s.ham`); it is made by the same village generator with its own weights.
+  - *A highway is not a new line across the land*: two cities up to `RD_FAR` cells apart with no city nearer to both send their traffic
+    along the shortest way over the roads between the places that lie between them, and every road on that way becomes a highway
+    (`Roads.trunk`, `Roads.via`; the transport principle of the central places). The net stays the plane net of the neighbours' roads;
+    long straight highways crossed the lesser roads at shallow angles and two of them ran into one city side by side. The class of a
+    road is the same whoever asks first.
+  - *What a test of one layout found belongs to its generator*: a new layout of the world samples every other generator anew. The
+    things of an underground utility room stand on its floor or reach its ceiling (`UG_PROP_GW`); the post van leaves the world by the
+    rule of every road vehicle (`Town.seen`), and only once it stands at the end of its way.
+  Tests: `tools/sizes.test.mjs` (1-6 the sizes, 7 the trunk roads; `GW=<SIZE_GW − 1>` shows the old generator fail 3 and 6),
+  `tools/under.test.mjs` (`PROPS=1`), `tools/post.test.mjs`.
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.
