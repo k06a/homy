@@ -147,6 +147,7 @@ uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
 uniform sampler2D uWx; uniform vec4 uWxO; uniform vec2 uWxE;   // the weather map (25_wx.js): its corner from the eye, 1 / its size, on; the rain over the eye and how much of it is snow
+${GLOW_GLSL}
 out vec4 o;
 ${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
@@ -346,6 +347,7 @@ void main(){
     gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
     c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
   }
+  if (em > .5) c = emit(c, mix(1., LUM[m], uLit));   // a light of its own (19_glow.js): as bright as its material says while it is on
   // the weather over this very spot: r — cloud, g — rain, b — thunder
   vec4 wx = vec4(0.);
   if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.)*min(uWxO.w, 1.); }
@@ -370,7 +372,7 @@ void main(){
     // the classic light: no sun as such, faces are simply toned by where they look
     if (uShOn < -.5) lit = uAmb*(1. - .3*wc - .2*wx.b)*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
-    c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
+    c += (alb*vec3(.3,.95,.8)*lg.b*vAO + emit(vCol, LUM[24])*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
@@ -455,6 +457,7 @@ uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
 uniform sampler2D uWx; uniform vec4 uWxO, uWxH, uFl;
 // a rainbow (25_wx.js, Wx.bow): xyz — the point opposite the sun, w — how strong it may be (the sun shines on the eye, low enough)
 uniform vec4 uBow;
+${GLOW_GLSL}
 out vec4 o;
 // the six bands of a rainbow from the inside out: violet, blue, green, yellow, orange, red
 vec3 bowC(float i){ return i < .5 ? vec3(.55,.32,.85) : i < 1.5 ? vec3(.25,.45,1.) : i < 2.5 ? vec3(.3,.85,.35) : i < 3.5 ? vec3(1.,.9,.25) : i < 4.5 ? vec3(1.,.55,.15) : vec3(.95,.2,.15); }
@@ -512,7 +515,7 @@ void main(){
     const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
     c = mix(c, fogC(uFogC, fN), uFogA*step(.5, fa));   // the same opaque billows over the horizon
   }
-  if (sd > .99875 && d.y > -.03) c = mix(c, uSunC*1.12, uDay);   // the disc of the sun (about 3° across)
+  if (sd > .99875 && d.y > -.03) c = mix(c, emit(uSunC*1.12, LUM_SUN), uDay);   // the disc of the sun (about 3° across)
   float md = dot(d, uMoon);
   if (uMoon.y > -.05 && d.y > -.03) {   // the moon: a disc with a bitten-off edge (the dark part hides the stars too) and a faint halo
     vec3 mo = normalize(uMoon + normalize(cross(uMoon, vec3(0., 1., 0.)))*.022 + vec3(0., .012, 0.));
@@ -520,7 +523,7 @@ void main(){
     c += vec3(.5,.56,.75)*nt*.16*pow(max(md, 0.), 250.);
     vec2 mq = vec2(dot(d - uMoon, normalize(cross(uMoon, vec3(0., 1., 0.)))), d.y - uMoon.y)*700.;   // seas and craters show as it is magnified
     vec3 mc = vec3(.93,.95,1.)*(1. - .18*smoothstep(.5, .7, vn(mq*.11 + 3.)) - .12*smoothstep(.62, .8, vn(mq*.6))*smoothstep(1.5, 5., uZ));
-    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : mc, nt);
+    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : emit(mc, LUM_MOON), nt);
   }
   if (uWxO.w > 0.) {
     // The clouds are slabs of voxels: the map says how dense the cloud is over a point, and the denser it is the more slabs stand on
@@ -578,7 +581,12 @@ uniform vec4 uOccP;   // the map in play mode: the player in pixels (x, y), the 
 // are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
 uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
 float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }
-out vec4 o;
+// What is over white (19_glow.js, 20_hdr.js): uBloom — the bloom, uGlow: x — its strength, z — the top of the HDR range (E).
+// o — the picture for an ordinary screen (the tone curve: up to white as it was, over it the hue washed towards white), o2 — the
+// codes of the HDR picture (value / E, in the same whole steps)
+uniform sampler2D uBloom; uniform vec4 uGlow;
+vec3 tone(vec3 c){ float pk = max(c.r, max(c.g, c.b)); if (pk <= 1.) return c; return mix(c/pk, vec3(1.), clamp((pk - 1.)/${GLOW.white.toFixed(2)}, 0., 1.)*${GLOW.wmax.toFixed(2)}); }
+layout(location=0) out vec4 o; layout(location=1) out vec4 o2;
 float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return uOrtho > .5 ? uNear + d*(uFar - uNear) : (uFar - d*(uFar - uNear))/(uNear*uFar); }
 const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
@@ -605,7 +613,10 @@ void main(){
       c += uRay.rgb*(s/16.)*(dist/176.)*(.3 + .7*cs*cs*cs*cs)*(1. + 4.*clamp((tr - 2.)/6., 0., 1.));   // looking towards the sun the air is brightest
     }
   }
-  c = floor(c*uLevels + th)/uLevels;
+  c += texture(uBloom, (vec2(p) + .5)/uRes).rgb*uGlow.x;
+  float pk = max(c.r, max(c.g, c.b)); vec3 hc = pk > uGlow.z ? c*(uGlow.z/pk) : c;
+  o2 = vec4(floor(hc*uLevels + th)/uLevels/uGlow.z, 1.);
+  c = floor(tone(c)*uLevels + th)/uLevels;
   o = vec4(c, 1.);
 }`;
 
@@ -780,24 +791,27 @@ const Render = {
   resize() {
     // The scene and the post-processing run at a low resolution (~100k pixels), and the result is copied to the screen with a hardware blit
     // without a shader: one game "pixel" = k×k screen pixels.
+    Hdr.init();
     const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3), cw = tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), ch = tg && tg.h || Math.max(2, Math.round(innerHeight * dpr));
     const k = Math.max(1, Math.round(Math.min(cw, ch) / (tg && tg.px || this.pixel))), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
     if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
-    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; if (!(tg && tg.w)) Mem.setTex('rt', w * h * 12 + cw * ch * 8);   // two colour targets and the depth, plus the canvas itself with its copy for the compositor
+    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; if (!(tg && tg.w)) Mem.setTex('rt', w * h * (Glow.fmt()[0] === gl.RGBA16F ? 20 : 16) + cw * ch * 8);   // the colour targets (the picture, the finished one, its HDR codes) and the depth, plus the canvas itself with its copy for the compositor
     if (!(tg && tg.w)) { canvas.width = cw; canvas.height = ch; }
-    if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); }
+    if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteFramebuffer(rt.fbo3); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); gl.deleteTexture(rt.hdr); }
     const tex = (ifmt, fmt, type) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
     };
-    rt.col = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); rt.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+    rt.col = tex(...Glow.fmt()); rt.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);   // the picture keeps what is over white (19_glow.js)
     rt.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.col, 0);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, rt.dep, 0);
-    rt.out = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+    rt.out = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); rt.hdr = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);   // the finished picture; the codes of its HDR twin (20_hdr.js)
     rt.fbo2 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, rt.hdr, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    rt.fbo3 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo3); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.hdr, 0);
   },
   frame(t, dt) {
     this.time = t; this.resize(); this.far = 1200; this.near = .35; this.fogA = 0; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
@@ -807,13 +821,17 @@ const Render = {
     gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
     Game.draw(t, dt);
+    const hl = Hdr.live(); if (!hl) Hdr.hide();
+    Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom);   // what is over white spills around (20_hdr.js)
     // post-processing (outlines + dithering), also at the low resolution
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
     Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
+    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, Glare.tex()); gl.uniform1i(u.uBloom, 13); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGlow, Glare.gain(), hl ? 1 : 0, GLOW.E, 0);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (hl) Hdr.present(rt);   // the HDR twin to its canvas (20_hdr.js); the usual picture still goes to the WebGL canvas below
     if (this.present) return this.present(rt);
     if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
     // to the screen: k× upscale without smoothing
@@ -838,7 +856,7 @@ const Render = {
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
     gl.uniform1f(u.uPx, 2 * t / Math.max(1, r[3])); gl.uniform1f(u.uZ, Art.zoom); Planets.tick(); gl.uniform4fv(u.uPl, Planets.u); gl.uniform4fv(u.uPc, Planets.c);
-    gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
+    gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl); Glow.uni(u, this.day);
     { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
@@ -866,7 +884,7 @@ const Render = {
     gl.uniform2f(u.uLod, 0, 1e9); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
-    const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy);
+    const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon, so there is
     // no fog at all (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) {
@@ -937,10 +955,10 @@ const FarLayer = {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
       };
-      this.col = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); this.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+      this.col = tex(...Glow.fmt()); this.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);   // far lights keep their glow too
       this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.col, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.dep, 0);
-      this.w = w; this.h = h; Mem.setTex('far', w * h * 8);
+      this.w = w; this.h = h; Mem.setTex('far', w * h * (Glow.ok ? 12 : 8));
     }
     const c = this.cur, r = Render.cur; for (let i = 0; i < 4; i++) c[i] = r[i];
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); r[0] = r[1] = 0; r[2] = Math.ceil(c[2] / f); r[3] = Math.ceil(c[3] / f);
