@@ -115,7 +115,8 @@
 //   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
 // gw 53: a roller coaster round the inside of the fence of a funfair (79_bldg.js fair, 79_coaster.js COAST_GW); the Ferris wheel stays
 //   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
-const GENV = { gh: 9, gl: 8, gw: 53 };
+// gw 54: chairlifts on snowy slopes with skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
+const GENV = { gh: 9, gl: 8, gw: 54 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

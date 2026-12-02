@@ -820,5 +820,17 @@
   "far tile level 2": "06a351fe",
   "far tile level 5": "810a8a73",
   "roads": "eed7eb77"
+ },
+ "{\"seed\":4242,\"type\":\"north\",\"site\":[\"mount\"],\"biome\":\"snow\",\"gh\":9,\"gl\":8,\"gw\":54}": {
+  "house": "9491baba",
+  "furniture": "2b2892e4",
+  "terrain": "c29fb599",
+  "land at home": "6f715a88",
+  "land in the wild": "a6e291fd",
+  "far tile level 2": "fb68ce82",
+  "far tile level 5": "4b161975",
+  "town asian": "875a11da",
+  "land in the town": "616c1b16",
+  "roads": "1eac5cc8"
  }
 }

@@ -15,6 +15,11 @@
 const GLIDE = {
   skateboard: { turn: 2.4, spin: 1.6, roll: .7, drag: .0016, pop: 17, grind: 3, side: 1 },
   roller_skates: { turn: 3.2, spin: 2.6, roll: 1, drag: .0018, pop: 16.5, grind: 3.2, side: 0 },
+  // skis and a snowboard (since SKI_GW, 77_lift.js): on snow they slide with little friction (snow: GLIDE_DRY elsewhere), a turn skids
+  // off speed in proportion to how sharp it is (skid), the snowplough or the edge is the brake; the drag holds a straight run on a steep
+  // slope to about 70 km/h
+  ski_pair: { turn: 2.1, spin: 1.5, roll: .35, drag: .0021, pop: 12, grind: 3, side: 0, snow: 1, skid: .55 },
+  snowboard: { turn: 1.9, spin: 1.8, roll: .35, drag: .0021, pop: 13, grind: 3, side: 1, snow: 1, skid: .6 },
 };
 const GLIDE_G = 62;   // gravity, cells/s² (as everywhere: 70_walk.js)
 // how much harder the wheels roll on a surface than on asphalt, concrete, tiles or boards: small hard wheels sink into a lawn or sand
@@ -22,6 +27,11 @@ const GLIDE_SOFT = { [MAT.grass]: 6, [MAT.dirt]: 4, [MAT.sand]: 9, [MAT.leaves]:
 TOWN_VEH.skateboard = { st: 5, hip: 18, seats: [[0, 9]], stand: [], sh: 9, lean: 1, glide: 1, side: 1 };
 TOWN_VEH.roller_skates = { st: 3, hip: 18, seats: [[0, 4]], stand: [], sh: 9, lean: 1, glide: 1 };
 TOWN_EMO.skateboard = '🛹'; TOWN_EMO.roller_skates = '🛼';
+// what skis meet off the snow: how many times harder they slide than on it (bare ground, a road, grass: they barely move; ice: faster)
+const GLIDE_DRY = { [MAT.grass]: 30, [MAT.dirt]: 30, [MAT.sand]: 40, [MAT.leaves]: 25, [MAT.petal]: 25, [MAT.stone]: 22, [MAT.brick]: 22, [MAT.wood]: 14, [MAT.metal]: 10 };
+TOWN_VEH.ski_pair = { st: 2, hip: 18, seats: [[0, 15]], stand: [], sh: 9, lean: 1, glide: 1 };
+TOWN_VEH.snowboard = { st: 2, hip: 18, seats: [[0, 15]], stand: [], sh: 9, lean: 1, glide: 1, side: 1 };
+TOWN_EMO.ski_pair = '🎿'; TOWN_EMO.snowboard = '🏂';
 
 const Glide = {
   // one step of a board or skates: c.v along c.yaw (negative: rolling backwards), c.vy and c.air in the air, c.gr while grinding
@@ -46,8 +56,8 @@ const Glide = {
     c.push = thr > .05 && c.v < K.top && c.v > -1;
     if (c.push) { c.v += K.acc * thr * (1 - .6 * Math.max(0, c.v / K.top) ** 2) * dt; c.pp = ((c.pp || 0) + dt * (.9 + c.v / 20)) % 1; }
     else if (thr < -.05) c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), K.brk * -thr * dt);   // a foot (the tail) on the ground
-    const w = Walk.w, id = w.get(Math.floor(c.x), Math.round(c.y) - 1, Math.floor(c.z)), soft = id ? GLIDE_SOFT[w.pm[id]] || 1 : 1;
-    c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (G.roll * soft + G.drag * c.v * c.v) * dt);
+    const w = Walk.w, id = w.get(Math.floor(c.x), Math.round(c.y) - 1, Math.floor(c.z)), soft = G.snow ? (id === w.B.snow || !id ? 1 : id === w.B.ice ? .5 : GLIDE_DRY[w.pm[id]] || 20) : id ? GLIDE_SOFT[w.pm[id]] || 1 : 1;
+    c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (G.roll * soft + G.drag * c.v * c.v + (G.skid ? G.skid * Math.abs(st) * Math.abs(c.v) : 0)) * dt);
     if (gf != null && gr != null) c.v -= GLIDE_G * clamp((gf - gr) / (2 * hl), -.9, .9) * dt;
     // the turn: carving at speed, a kick turn standing
     const a = Math.abs(c.v), rate = -st * (a < 2 ? G.spin : G.turn * clamp(5 / a, .45, 1)) * (c.v < -.5 ? -1 : 1); c.rate = rate;
