@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  402: {
+    ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
+      '🛡️ Главный цикл больше не умирает от ошибки одной системы: следующий кадр запрашивается всегда, а в фоне сеть работает отдельно от мира и сама лечит общее состояние'],
+    en: ['🧊 Fixed a freeze in a shared world (build 392): when another player switched to another vehicle, the game hit an error in the lamps every frame and stopped. Now a player\'s vehicle and its count are dropped together',
+      '🛡️ The main loop no longer dies from an error of one system: the next frame is always asked for, and in a background tab the network runs apart from the world and heals the shared state itself'],
+  },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
     en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
