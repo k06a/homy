@@ -35,6 +35,7 @@ const TRK_GW = 47;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
+const SNOWRD_GW = 50;   // gw 50: the roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js)
 const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
@@ -618,6 +619,7 @@ class Terr {
     if (this.link === undefined) this.mkLink();
     const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;   // the road network (35_roads.js); looked up first as well
     const ap = this.gw >= 8 && this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
+    const pt = this.gw >= PORT_GW && this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
@@ -652,6 +654,7 @@ class Terr {
     }
     if (rn) h = Roads.apply(this, x, z, rn, h);
     if (ap) h = Air.pad(this, ap, x, z, h);
+    if (pt) h = Port.pad(this, pt, x, z, h);
     this.wl = wl; WL = wl; this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
@@ -692,7 +695,7 @@ class Terr {
   }
   // the branching skeleton of a giant tree (memoised): the crown volume is the union of its clumps
   giant(t) {
-    return Flora.get('g' + t.seed, () => {
+    return Flora.get('g' + Flora.wid(this) + ':' + t.seed + ':' + t.H + ':' + t.b + ':' + (t.kind || 0) + ':' + t.r + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, sak = t.b === 5, aut = t.b === 4, slim = t.b === 0 && t.kind;
       const env = this.clumps(t).map(c => [c[0], c[1], c[2], c[3] * (sak ? 1.25 : slim ? .95 : 1.08), c[4] * (sak ? .8 : 1.05)]);
       return Flora.grow({ x: t.x, y: t.y, z: t.z, seed: t.seed, top: H * (sak ? .28 : slim ? .46 : .33), env, n: 720, D: 4, di: H * .2, dk: 7, r0: t.r,
@@ -701,7 +704,7 @@ class Terr {
   }
   // the skeleton of an ordinary broadleaf tree (oak, maple, birch, sakura, acacia, jungle and swamp trees), memoised
   tree(t, kind) {
-    return Flora.get('t' + t.seed + kind, () => {
+    return Flora.get('t' + Flora.wid(this) + ':' + t.seed + kind + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5);
       const r0 = H > 26 ? 1.25 : H > 17 ? .9 : .6;
       let env, top = H * .38, tropism = [0, .1, 0], leaf = 2.6 + H * .05, n = 70 + H * 3;

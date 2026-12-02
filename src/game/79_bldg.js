@@ -35,7 +35,7 @@ const BLDG_TOP = [
 ];
 
 // worlds whose railway stations have a hall by the line (RL_HGW of 35_track.js; kept here so the town plan does not need the railway code)
-const BLDG_HALL_GW = 50;
+const BLDG_HALL_GW = 53;
 // palettes of the new trades (merged into VEN_PAL)
 const BLDG_PAL = {
   shoes: ['#2a2a30', '#8a5a36', '#f4f1ea', '#b8372c', '#3a5fa8', '#c9a26e'], jewel: ['#d8b040', '#e8eef2', '#c8d0d8', '#d8443c', '#3a7fa8', '#3e8948'],

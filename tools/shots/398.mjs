@@ -1,5 +1,6 @@
 // build 398: continents, oceans, climate belts and islands of 14 kinds (31_terrgeo.js, worlds since GENV.gw MACRO_GW); towns at river mouths,
 // bays, confluences and on islands (34_settle.js); the big map out to 210 km (73_minimap_big.js)
+// Two shots per browser: a release runner froze after four far camera jumps in one scene (build 383)
 import { game, TOWN, LOAD } from './lib.mjs';
 const SEED = 7;
 // camAt: the camera flies to (x, z, y) and looks at (tx, tz, ty)
@@ -30,19 +31,31 @@ export default {
       { name: 'map-continents', note: 1, title: 'The big map 210 km across: continents, oceans and the islands scattered over them', steps: zoom(4096) },
       { name: 'map-coast', note: 1, title: 'Closer: the coast cut into bays and headlands, the light shelf and the dark ocean, the islands off the coast', steps: zoom(1024) },
     ] },
-    { id: 'isles', start: START, shots: [
+    { id: 'isles1', start: START, shots: [
       { name: 'isle-volcano', note: 2, title: '🌋 A volcanic island: a cone with its crater, basalt flanks and black beaches', steps: go(`isl('volcano')`) },
       { name: 'isle-atoll', note: 2, title: '🪸 An atoll: a ring of sand and palms round a shallow lagoon, with passes in the reef', steps: go(`isl('atoll')`) },
+    ] },
+    { id: 'isles2', start: START, shots: [
       { name: 'isle-fjord', note: 2, title: '🏔️ A fjord island: narrow deep inlets between sheer walls', steps: go(`isl('fjord')`) },
       { name: 'isle-archipelago', note: 2, title: '🏝️ An archipelago of islets', steps: go(`isl('archipelago')`) },
+    ] },
+    { id: 'isles3', start: START, shots: [
       { name: 'isle-polar', note: 2, title: '🧊 A polar island in pack ice', steps: go(`isl('polar')`) },
       { name: 'isle-mesa', note: 2, title: '⛰️ A table mountain of red rock on its skirt of savanna', steps: go(`isl('mesa')`) },
+    ] },
+    { id: 'isles4', start: START, shots: [
       { name: 'isle-mangrove', note: 2, title: '🌿 A mangrove island with channels through it', steps: go(`isl('mangrove')`) },
       { name: 'isle-tropic', note: 2, title: '🌴 A tropical island with wide beaches', steps: go(`isl('tropic')`) },
+    ] },
+    { id: 'isles5', start: START, shots: [
       { name: 'isle-sakura', note: 2, title: '🌸 A sakura island', steps: go(`isl('sakura')`) },
       { name: 'isle-mushroom', note: 2, title: '🍄 A mushroom island', steps: go(`isl('mushroom')`) },
+    ] },
+    { id: 'isles6', start: START, shots: [
       { name: 'town-mouth', note: 5, title: 'A town at a river mouth', steps: go(`stown('mouth')`) },
       { name: 'town-bay', note: 5, title: 'A town at the head of a bay', steps: go(`stown('bay')`) },
+    ] },
+    { id: 'isles7', start: START, shots: [
       { name: 'town-island', note: 5, title: 'A town on an island', steps: go(`stown('island')`) },
     ] },
   ],
