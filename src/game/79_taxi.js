@@ -144,6 +144,7 @@ const Taxi = {
     if (L.rq) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }   // looking for another way (Taxi.reroute): it waits
     let R = c.rnd, lim = A({ off: c.lo || 0 }), blk = c.blk, be = c.be;
     if (c.hit) { lim = 0; blk = c.blk = 'wall'; be = c.be = 0; }
+    else if (c.hme) { lim = 0; blk = c.blk = 'me'; be = c.be = 0; }   // its body would have gone over the player last frame (below): it waits for them, honking
     c.hT = c.hit ? (c.hT || 0) + dt : 0; if (R && c.hT > 2) c.rnd = R = null;   // going round does not get it free (the body touches at every step): give it up, the stuck steps below take over   // the body itself touched a house last frame (the guard below): that is a wall too
     if ((blk === 'car' || blk === 'me') && c.v < 1) { if ((c.hk = (c.hk || 0) + dt) > 1.2 && !c.honk) { c.honk = 1; Sfx.play('honk', c); } } else { c.hk = 0; c.honk = 0; }
     // a car that does not give way (it stands, or waits nose to nose): after a while the taxi nudges it aside at a crawl, as a player can
@@ -212,6 +213,12 @@ const Taxi = {
       else {
       c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hit = 1; c.bw = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }
     }
+    // never over the player on foot either: Town.ahead looks along the way from the front of the car on, so somebody beside a car that turns
+    // onto its way (a rider just let out by the door, while the taxi pulls away into the lane they stand in) is swept by the body itself. A
+    // pose whose body takes the place where they stand while the last one did not is not taken; the car waits for them to step aside
+    c.hme = 0;
+    if (dt && !c.hid && c.lq && this.me(c, c.x, c.z, c.yaw) && !this.me(c, c.lq[0], c.lq[1], c.lq[2])) {
+      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hme = 1; }
     c.lp = [c.x, c.z];
     if (Math.abs(c.v) > .3) Drive.shove(c, dt, c.v);   // whatever it touches moves over (a car it nudges, a person who did not step aside)
     Town.place(c, dt);
@@ -245,6 +252,12 @@ const Taxi = {
         for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]]) return true;
       }
     }
+    return false;
+  },
+  // the player on foot (not riding, about level with the car) where the body would be at a pose, with a little room around them
+  me(c, x, z, yaw) {
+    const p = Walk.p; if (!p || Walk.ride || Math.abs(p.y - c.y) > 6) return false; const s = Math.sin(yaw), cs = Math.cos(yaw);
+    for (const u of c.units) if (Drive.inside(u, x + s * u.off, z + cs * u.off, yaw, p.x, p.z, PW + .3)) return true;
     return false;
   },
   // was the body free at the last pose (its own height and tilt)
