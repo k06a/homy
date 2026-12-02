@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  382: {
+    ru: ['🌼 Луга на сено живут по календарю: после покоса скошенная трава сохнет в валках, потом сено скатывают в большие круглые рулоны (часть обмотана белой плёнкой) или мечут в высокие стога на шесте, которые стоят, пока трава не отрастёт',
+      '🌾 На сжатых полях солому скатывают в рулоны, когда поле убрано целиком, и увозят перед пахотой',
+      '🧱 Рулон или стог появляется только целиком: никогда не врезается в дорогу, площадку, дерево посреди поля, цветник или край воды',
+      '💬 Подойдите к лугу, и подсказка скажет, что на нём сейчас: косят, сохнет в валках, скатано в рулоны, сметано в стога или трава отрастает',
+      '🌊 Поле, которое оказалось под озером, больше не считается полем: техника не ездит по дну'],
+    en: ['🌼 Hay meadows live by the calendar: after the mowing the cut grass dries in windrows, then the hay is rolled into big round bales (some wrapped in white film) or built into tall haystacks on a pole that stand until the grass grows back',
+      '🌾 On harvested fields the straw is rolled into bales once the whole field is cut, and they are taken away before the ploughing',
+      '🧱 A bale or a stack is only ever whole: it never cuts into a road, a pad, a tree in the middle of a field, a flower patch or the edge of the water',
+      '💬 Walk up to a meadow and a hint says what is going on there: the mowing, the hay drying in windrows, rolled into bales, built into stacks, or the grass growing back',
+      '🌊 A field that turned out to be under a lake is no longer a field: the machines do not drive on the bottom'],
+  },
   381: {
     ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
       '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],
