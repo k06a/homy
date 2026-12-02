@@ -23,6 +23,7 @@ const TOWN_VEH = {
   car_bus: { wr: BUS.wr, hip: BUS.hip, floor: BUS.floor, seats: [[20, BUS.D - 18]], stand: [] }, tractor: { wr: 13, hip: 24, seats: [[0, 17], [-18, 19]] },
   // the work vehicles of 79_till.js (build/items/96_work.mjs): the tractor moved back for its implement, the trucks with a bench for two
   tractor_plow: { wr: 13, hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
+  combine: { wr: 28, hip: 46, seats: [[0, 104]], tk: [74, 68] },   // the combine harvester (build/items/96_town.mjs): one seat in the cab over the feeder
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
   trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, camel: { hip: 37, seats: [[0, 16]], sway: 1 }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
 };
@@ -163,8 +164,8 @@ const Town = {
     const edge = kind === 'bike' || kind === 'scoot', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     if (!sv && (x < this.w.T.rdx0 + 30 || x > this.w.T.rdx1 - 30)) return;   // the street does not reach there (a dead end, see Terr.rdk)
     if (!sv) { for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return; if (N && Math.abs(x - N.kx) < 40) return; }   // not on top of somebody, not in the middle of the junction
-    const c = this.build(kind, x, z, yaw, { R, seed }); if (!c) return;
-    c.edge = edge; c.mode = 'lane'; c.dir = dir;
+    const c = this.build(kind, x, z, yaw, { R, seed, farm: sv && sv.fk || null }); if (!c) return;
+    c.edge = edge; c.mode = 'lane'; c.dir = dir; if (sv && sv.fk) c.fk = sv.fk;
     if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park'; }
     this.place(c, 1); this.cars.push(c); return c;
   },
@@ -221,7 +222,9 @@ const Town = {
       const t = hook(unit('trailer_horse', R.pick(['#e9ecef', '#c9ccd2', '#f4f1ea', '#8a8f98', '#e2b84a'])), false, .5); if (!t) return;
       if (R.chance(.4)) { beast(t, 'horse', -6.5, 28, 10, R.pick(TOWN_HORSE)); beast(t, 'horse', 6.5, 28, 10, R.pick(TOWN_HORSE)); } else beast(t, 'horse', R.chance(.5) ? 5 : -5, 28, 10, R.pick(TOWN_HORSE));
     };
-    switch (kind) {
+    // a machine of the farming year (79_farm.js): only its driver, a farmer of the land (Folk) when one is known
+    if (opt && opt.farm) { const o = Farm.driver && Farm.driver(opt.farm, R); if (o) { o.inst.legs = 1; o.inst.arms = 4; this.seat(c, o, 0); c.crew.push(o); } else sit(c, 0, 'a', 1, 4); }
+    else switch (kind) {
       case 'car_pickup': {
         sit(c, 0, grown(), 1, 4); if (R.chance(.5)) sit(c, 1, R.chance(.2) ? 'k' : grown(), 1, 0);
         const q = solo ? .5 + R() * .5 : R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, c.veh.bz || 30, c.veh.bed || 11); else { const col = R.pick(TOWN_COL.car), bz = c.veh.bz || 30, by = c.veh.bed || 11; beast(c, 'bag', -5, bz, by, col); beast(c, 'bag', 5, bz - 6, by, col); }   // or the shopping in the bed
@@ -1093,7 +1096,7 @@ const Town = {
     Folk.update(dt, p, w, lifeOn(w.opt, 'people'));   // the people of cities and villages (77_folk.js)
     Mind.update(dt, p);   // characters: moods, words, toys, dodging cars (79_mind.js)
     this.gather(p); Nav.crowd(dt);   // nobody walks through anybody (71_nav.js)
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4) && this.rdOut(c)) continue; if ((Math.hypot(c.x - e.x, c.z - e.z) > Sim.r(c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && c.mode !== 'cop' && c.mode !== 'fix' && c.mode !== 'taxi' && !c.own && c.kind !== 'dragon' && c.kind !== 'plane' && c.kind !== 'ship' && c.kind !== 'train' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4) && this.rdOut(c)) continue; if ((Math.hypot(c.x - e.x, c.z - e.z) > Sim.r(c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && c.mode !== 'cop' && c.mode !== 'fix' && c.mode !== 'farm' && c.mode !== 'taxi' && !c.own && c.kind !== 'dragon' && c.kind !== 'plane' && c.kind !== 'ship' && c.kind !== 'train' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
@@ -1106,7 +1109,7 @@ const Town = {
     w.veh = 1;   // for the wheels a small mushroom is no wall: they knock it down (Land.solid, Grass.knock)
     try {
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode !== 'ferry' && c.mode !== 'air' && c.mode !== 'rail' && c.mode !== 'sea' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
-      if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'rail') Train.step(c, dt, p); else if (c.mode === 'air') Plane.step(c, dt); else if (c.mode === 'sea') Ships.step(c, dt); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode === 'cop') Law.drive(c, dt, p); else if (c.mode === 'taxi') Taxi.drive(c, dt); else if (c.mode === 'fix') { /* the works truck: Fix.update moves it */ } else if (c.mode === 'tow' && Hitch.held(c)) { /* on a winch cable: Hitch.tick drags it */ } else if (c.mode !== 'route') { if (!(c.still && c.empty)) Drive.step(c, dt, p); } else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) { if (c.route.shop) { c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); } else if (!this.rdIn(c)) this.cars.splice(i, 1); } }
+      if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'rail') Train.step(c, dt, p); else if (c.mode === 'air') Plane.step(c, dt); else if (c.mode === 'sea') Ships.step(c, dt); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode === 'cop') Law.drive(c, dt, p); else if (c.mode === 'taxi') Taxi.drive(c, dt); else if (c.mode === 'fix') { /* the works truck: Fix.update moves it */ } else if (c.mode === 'farm') Farm.drive(c, dt, p); else if (c.mode === 'tow' && Hitch.held(c)) { /* on a winch cable: Hitch.tick drags it */ } else if (c.mode !== 'route') { if (!(c.still && c.empty)) Drive.step(c, dt, p); } else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) { if (c.route.shop) { c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); } else if (!this.rdIn(c)) this.cars.splice(i, 1); } }
     } finally { w.veh = 0; }
     Hitch.tick(dt);   // the winch cables drag what hangs on them (78_hitch.js)
     if (ride) {
@@ -1259,14 +1262,15 @@ const Town = {
 // and how it moves; mode — an index into TOWN_MODES; you — 0, or 1 + unit * 64 + seat if the player sits in it;
 // rs — 0, or 1 + the place on its path for a bus or a car on a trip (see Town.net), rt — 0 for a bus, or 1 + the index of the parking place of the trip;
 // own — a piece of furniture the player took for a drive (kind is its item id, sl its colours, vo its height offset); dn — its dents (Dent.row, JSON);
+// fk — a machine of the farming year the player took the wheel of (79_farm.js: its key; it goes back to its field when they get out);
 // tw, tk, te, tl — on a hitch or a winch cable of the vehicle of row tw − 1 (78_hitch.js: Hitch.row, Hitch.mark).
 // A new part of a vehicle's state (a route, a stop, a passenger…) is one more field of the row here.
 const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route', 'tow'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice(), idx = new Map();
-    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ship' || c.kind === 'train' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'fix' || c.mode === 'taxi' || c.still && c.empty || c.rdn && c.mode === 'route' || Net.pk && Walk.ride && Walk.ride.car === c) continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
-      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '' }); idx.set(c, out.length);
+    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ship' || c.kind === 'train' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'fix' || c.mode === 'farm' || c.mode === 'taxi' || c.still && c.empty || c.rdn && c.mode === 'route' || Net.pk && Walk.ride && Walk.ride.car === c) continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '', fk: c.fk || '' }); idx.set(c, out.length);
       for (const u of c.units) if (u.hk && (u.seed != null || u.own)) out.push(Hitch.row(u, idx.get(c))); }   // what is on its hitch comes right after it
     Hitch.mark(out, idx);
     return out;

@@ -772,6 +772,9 @@ class Terr {
     }
     return out;
   }
+  // is a field plot (crop) within r cells of (x, z)? Worlds since FARM_HL_GW keep the plots free of rocks and trees: the machines of the
+  // farming year drive every cell of them (79_farm.js). Moves the probe (this.at): ask before at() of the spot itself
+  onField(x, z, r) { for (const [dx, dz] of [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]]) { this.at(x + dx, z + dz); if (!this.flat && this.crop(x + dx, z + dz, this.b, this.m, this.f)) return true; } return false; }
   prop(gx, gz) {
     const G = 26, s = this.s, H = k => hash2(gx, gz, s + 400 + k);
     if (H(0) > .6) return null;
@@ -780,6 +783,7 @@ class Terr {
     if (this.deck(x, z, 8)) return null;
     const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
     { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
+    if (this.gw >= FARM_HL_GW && this.onField(x, z, 8)) return null;
     const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1) return null;
     const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
     const pick = list => list[Math.floor(r * list.length) % list.length];
@@ -811,8 +815,9 @@ class Terr {
     const key = (gx + 32768) * 65536 + (gz + 32768); let t = this.smc.get(key); if (t !== undefined) return t;
     const G = 30, s = this.s, q0 = this.q, w0 = WL, U = k => hash2(gx, gz, s + k); this.q = 0; t = null;
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
+    const fld = this.gw >= FARM_HL_GW && this.onField(x, z, 5);
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
-    if (!(this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3))) {
+    if (!(fld || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       const dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       if (r <= dens) {

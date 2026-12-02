@@ -113,7 +113,10 @@
 //   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
 // gw 52: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
 //   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
-const GENV = { gh: 9, gl: 8, gw: 52 };
+// gw 53: field plots are clear of rocks and trees (31_terrain.js onField), and the round bales and haystacks of a plot keep off the headlands
+//   at its two ends (79_farm.js FARM_HL_GW), where the combine and the tractors turn: the machines of the farming year are vehicles with a
+//   driver that never drive through anything
+const GENV = { gh: 9, gl: 8, gw: 53 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

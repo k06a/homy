@@ -9,7 +9,7 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'combine', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
@@ -230,7 +230,7 @@ const Drive = {
     // everybody takes their own seat again; the driver drives back to the lane and goes on
     if (u.out) { for (const o of u.out) { u.crew.push(o); o.wp = null; } u.out = null; }
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { this.move(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
-    if (c.mode === 'you') { c.mode = c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; }
+    if (c.mode === 'you') { c.mode = c.fk && c.units[0].occ[0] ? 'farm' : c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; if (c.fg) c.fg.re = 1; }   // a machine of the farming year: its driver takes it back to its field (79_farm.js)
     this.label = ''; this.nearT = 0;
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
@@ -277,10 +277,10 @@ const Drive = {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
       // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht));
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht)), rb = this.rollK(c, u);
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a, g = Town.ground(px, pz, gy);
+        const a = hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Town.ground(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
         const e = g == null ? 0 : g - gy; if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
@@ -294,6 +294,9 @@ const Drive = {
   },
   // where unit u of vehicle c would be with c at (x, z, yaw): along the line of the vehicle; one on a hitch (78_hitch.js) moved with it as it
   // hangs now. [x, z, the height of its middle, sin and cos of its heading, the slope along it]
+  // how much higher the body is a cell to the right: the roll of a vehicle on its springs on a side slope (Susp, u.bank; a two-wheeler's
+  // lean is no roll of its outline). A wide machine across a hillside follows the hill under each side, as its wheels do
+  rollK(c, u) { return u === c && !(c.veh && c.veh.lean) ? Math.tan(clamp(c.bank || 0, -1.2, 1.2)) : 0; },
   upose(c, u, x, z, yaw) {
     if (u.hk) return [u.x + x - c.x, u.z + z - c.z, u.y, Math.sin(u.yaw), Math.cos(u.yaw), Math.tan(u.tilt || 0)];
     const s = Math.sin(yaw), cs = Math.cos(yaw), sl = Math.tan(c.tilt || 0); return [x + s * u.off, z + cs * u.off, c.y - sl * u.off, s, cs, sl];
@@ -331,17 +334,30 @@ const Drive = {
   buried(c, x, z, yaw, soft) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // the same body as worldFree
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8), rb = this.rollK(c, u);   // the same body as worldFree
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a);
+        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
         for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return true;
       }
     }
     return false;
   },
+  // a vehicle in the blocks on uneven ground (put down level on a hillside, a long one with its nose in the slope): first onto its four
+  // wheels as the ground under them lies, pitched and rolled with it; true if that pose is out of the blocks
+  settle(c) {
+    if (c.ghost || !c.it || !Walk.w) return false;
+    const S = Susp.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), h = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) { const a = S.A[i], b = S.B[i], g = this.bed(c.x + fx * a + fz * b, c.z + fz * a - fx * b, c.y + 4); if (g == null || g < c.y - 12) return false; h[i] = g; }
+    const t = S.A[0] - S.A[2] > .5 ? ((h[2] + h[3]) - (h[0] + h[1])) / 2 / (S.A[0] - S.A[2]) : 0, r = S.lean || S.B[1] - S.B[0] < .5 ? 0 : ((h[1] + h[3]) - (h[0] + h[2])) / 2 / ((S.B[1] - S.B[0] + S.B[3] - S.B[2]) / 2);
+    let y = 0; for (let i = 0; i < 4; i++) y += h[i] + t * S.A[i] - r * S.B[i]; y /= 4;
+    const o = [c.y, c.tilt, c.bank]; c.y = y; c.tilt = clamp(Math.atan(t), -.6, .6); if (!S.lean) c.bank = clamp(Math.atan(r), -.6, .6);
+    if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; c.tw = c.bw = 0; c.sg = null; c.air = 0; return true; }
+    c.y = o[0]; c.tilt = o[1]; c.bank = o[2]; return false;
+  },
   // out of the blocks: straight up to the first height where the body is free (onto the hill it got into), at most to the top of the world
   unstick(c) {
+    if (this.settle(c)) return true;
     const y0 = c.y; c.tilt = 0; if (!c.veh.lean) c.bank = 0; c.tw = c.bw = 0; c.sg = null;
     for (let k = 1; y0 + k < LSY; k++) { c.y = Math.floor(y0) + k; if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; return true; } }
     c.y = y0; return false;

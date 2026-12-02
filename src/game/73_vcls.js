@@ -35,6 +35,7 @@ const VCLS = {
   dump:    { top: 40, acc: 8, brk: 42, m: 12, sa: .55 },     // a dump truck (79_till.js), empty; the snowplough is the same truck
   bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .7 },      // a 12 m bus turns sharper than a car (its wheelbase is 7 m)
   tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75, sa: .7 },
+  combine: { top: 16, acc: 4, brk: 30, m: 14, p: .8, sa: .9 },     // a combine harvester (79_farm.js): 14 t, its steered wheels turn far, so it turns inside a strip of 31 cells
   moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
   moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7, sa: .7 },
   escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66, sa: .75 },
@@ -57,7 +58,7 @@ const VCLS = {
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
   car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
-const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane' };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', combine: 'combine', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane' };
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
   name(u) {

@@ -5,7 +5,7 @@ const _qo = new QuadBuf(), _qt = new QuadBuf();
 // through, so they part around walkers and lie down under tyres (79_grass.js). Every petal and glowing plant, and leaves of the colours the
 // land gives its small plants (32_land.js: B, ffx; 33_species.js: tuss, fern). Only a plant standing on the ground counts (Land.rooted):
 // a flower on a bush stays as solid as the bush
-const PLANT_BLK = new Set(['#3f8f3a', '#57a03e', '#8a6a3a', '#a8a04a', '#86a84e', '#e2c35a', '#f0d77a', '#9dbb50', '#c9cf6a', '#6f8a5a', '#6fae4a', '#8fc75a', '#b8a84a', '#a8963a', '#c9a83e', '#c9bb5a', '#5f9a3a'].map(c => MAT.leaves + c).concat([MAT.plain + '#5a3d20']));   // (and the brown middle of a sunflower head, 32_land.js ffx)
+const PLANT_BLK = new Set(['#3f8f3a', '#57a03e', '#8a6a3a', '#a8a04a', '#86a84e', '#e2c35a', '#f0d77a', '#9dbb50', '#c9cf6a', '#6f8a5a', '#6fae4a', '#8fc75a', '#b8a84a', '#a8963a', '#c9a83e', '#c9bb5a', '#5f9a3a', '#d6bb62', '#7fb84c', '#a2c95c', '#a9b85c', '#6c9a3a'].map(c => MAT.leaves + c).concat([MAT.plain + '#5a3d20', MAT.plain + '#6a4a26', MAT.plain + '#c2ab74']));   // (and the brown middle of a sunflower head, 32_land.js ffx; the straw, sprouts, windrows and dry sunflowers of a field, 79_farm.js pal: wheels roll over them)
 // small mushrooms (32_land.js: the stems and caps of B.dot, B.cap, B.cap3, B.gill): a vehicle knocks a small one down and it grows back
 // (79_grass.js, Grass.knock); 2 — a glowing plant, which may belong to one but never starts one
 const SHROOM_BLK = new Set(['#f6f1e6', '#d83a3a', '#a8683a', '#9a5ab8', '#e9dcc0'].map(c => MAT.plain + c));

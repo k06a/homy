@@ -346,6 +346,7 @@ const Pilot = {
   // cell with room for the body over it and ground going on behind it is the slope of the road, not a wall, and the look goes on from there
   clear(c, W, s, rev) {
     const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
+    if (W.rough && w) return this.rough(c, W, s, sg, look, hl, hw);
     let y0 = Math.round(c.y); const fw = rev ? s : W.L - s;   // (as far as the way goes: the car never stands beyond its end, whatever is there)
     if (w) for (let e = 0; e <= Math.min(look, fw); e += 1) {
       const q = W.at(s + sg * (hl + e)), nx = Math.cos(q[2]), nz = -Math.sin(q[2]), fx = Math.sin(q[2]) * sg, fz = Math.cos(q[2]) * sg; let up = 0;
@@ -359,5 +360,25 @@ const Pilot = {
       y0 += up;
     }
     const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
+  },
+  // clear() for a way over open land (W.rough: a field, a meadow): across a wide machine the ground is not one height, so each lane of
+  // the width follows its own ground, from under the middle of the vehicle (nothing stands there: it is there) to the end of the look. The
+  // ground of the next cell may be up to a step the wheels climb (DRIVE_STEP) higher or anything lower; a block over it at the height of
+  // the body (a wall, a rock, a bale, a branch) is in the way, as the physics has it (Drive.buried: leaves and cloth do not count)
+  rough(c, W, s, sg, look, hl, hw) {
+    const w = Walk.w, n = Math.ceil(2 * hw / .7), Y = Math.round(c.y), fw = sg < 0 ? s : W.L - s, ys = this._ys || (this._ys = []); ys.length = 0;
+    const hard = (X, y, Z) => w.solid(X, y, Z) && !CRASH_DUST[w.pm[w.get(X, y, Z)]];
+    for (let e = -hl; e <= hl + Math.min(look, fw); e += 1) {
+      const q = W.at(s + sg * e), nx = Math.cos(q[2]), nz = -Math.sin(q[2]);
+      for (let i = 0; i <= n; i++) {
+        const k = -hw + 2 * hw * i / n, X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k);
+        let y0 = ys[i]; if (y0 == null) { y0 = Y - 12; for (let y = Y + 8; y >= Y - 12; y--) if (w.solid(X, y, Z) && !w.solid(X, y + 1, Z) && !w.solid(X, y + 2, Z)) { y0 = y; break; } }
+        let g = null; for (let y = y0 + DRIVE_STEP; y >= y0 - 8; y--) if (w.solid(X, y, Z)) { if (w.solid(X, y + 1, Z) || w.solid(X, y + 2, Z)) { c._why = [e, k, X, y, Z, y0, 'wall']; return false; } g = y; break; }
+        if (g == null) g = y0 - 8;   // a pit: Drive.free below looks at the edges
+        for (let y = g + 3; y <= g + 5; y++) if (hard(X, y, Z)) { c._why = [e, k, X, y, Z, g, 'over']; return false; }
+        ys[i] = g;
+      }
+    }
+    const q = W.at(s + sg * Math.min(look, fw)); c._why = 'free'; return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
   },
 };
