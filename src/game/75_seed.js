@@ -88,8 +88,10 @@
 // gw 42: the road from the home street climbs evenly to a town that stands high or near (31_terrain.js GRADE_GW): shorter flats at its ends and
 //   a steeper grade where the height asks for it, instead of a wall of up to 10 cells where the old 1-in-8 slope ran out (half the worlds)
 // gl 7: the lot's bicycle tries its spots with its own shape since its bars were swept back in build 369; an older lot with the old bars,
-//   so that its bicycle stays where it stood (45_furnish.js BIKE_GL)
-const GENV = { gh: 9, gl: 7, gw: 42 };
+//   so that its bicycle stays where it stood (45_furnish.js BIKE_GL); the strands of its trees hang from a leaf, as below
+// gw 43: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
+//   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
+const GENV = { gh: 9, gl: 7, gw: 43 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

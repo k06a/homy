@@ -63,6 +63,9 @@ const BUSH = {
   6: [[1, 2.5, 4, 1.2, '#8a6a3a', '#a8a04a', 0, 0], [0, 2, 3, .8, '#7f9a3c', '#a8a04a', '#feae34', .06]],
   7: [[0, 2.5, 4, .9, '#4a7a3a', '#6a8f44', 0, 0], [2, 3, 5, .3, '#4f7a3c', '#3f6e34', 0, 0]],
 };
+// HANG_GW: a strand (a liana, a weeping twig, beard lichen) hangs right under a leaf of its clump: it was put under the smooth outline of
+// the clump, and where the ragged rim had no leaf there it hung in the air (tools/gen land: a liana of a kapok, seed 144965597)
+const HANG_GW = 43;
 const Sp = {
   // ---- the undergrowth: bushes, ferns, tussocks, stumps, fallen trunks, young trees (Terr.under gives p) ----
   uids(L, b) {
@@ -142,6 +145,8 @@ const Sp = {
   },
   // trees that hang together (Flora.draw tie): the land since GENV.gw 13, a lot since gl 3 (buildHouse sets w.tie)
   tie(L) { return L.opt ? (L.opt.gw | 0) >= 13 : !!L.tie; },
+  // strands that hang from a leaf (HANG_GW): the land since GENV.gw 43, a lot since gl 7 (buildHouse sets w.hang)
+  hang(L) { return L.opt ? (L.opt.gw | 0) >= HANG_GW : !!L.hang; },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= 4;   // far tiles in cubes of 4 cells and more: one leaf colour per tree, so that their faces merge into long runs
@@ -159,7 +164,8 @@ const Sp = {
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
     };
     const gap = S.dead ? 2 : S.gap || 0, fr = S.fr, lf = far ? (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0] : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
-    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, H >= 36 ? 2 : 1, this.tie(L));
+    const mac = H >= 36 ? 2 : 1, tie = this.tie(L), hang = this.hang(L);
+    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, tie);
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
     const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : null); if (!st || (far && L._lt >= 8)) return;
     const F = sk.leaf, sid = S.st ? I.st : I.lich, m = H >= 48 ? 3 : 2;
@@ -169,7 +175,11 @@ const Sp = {
         if (hash2(i, j, sd) > st[0]) continue;
         const a = hash2(i, j + 7, sd) * TAU, q = .35 + .6 * hash2(i, j + 13, sd), x = Math.floor(F[i] + Math.cos(a) * r * q), z = Math.floor(F[i + 2] + Math.sin(a) * r * q);
         if (x < X0 || x > X1 || z < Z0 || z > Z1) continue;
-        const yb = Math.floor(F[i + 1] - r * .75 * Math.sqrt(1 - q * q)), len = Math.min(yb - y0 - 3, Math.round(H * (st[1] + (st[2] - st[1]) * hash2(i, j + 19, sd))));
+        let yb = Math.floor(F[i + 1] - r * .75 * Math.sqrt(1 - q * q)), len = Math.min(yb - y0 - 3, Math.round(H * (st[1] + (st[2] - st[1]) * hash2(i, j + 19, sd))));
+        if (hang && len > 0) {   // HANG_GW: the strand starts right under the lowest leaf of its clump in its column (the rim is ragged), none where the column has no leaf
+          const lo = Flora.bottom(sk, i, x, z, lf, mac, tie); if (lo == null) continue;
+          const bot = yb - len + 1; yb = lo - 1; len = Math.min(Math.max(yb - bot + 1, 1), yb - y0 - 3);
+        }
         for (let k = 0; k < len; k++) put(x, yb - k, z, sid, true);
         if (S.st && st[4] && len > 4) for (let k = len; k < len + 6; k++) put(x, yb - k, z, sid, true);   // an aerial root goes down into the ground
       }
