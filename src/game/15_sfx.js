@@ -127,9 +127,15 @@ const Sfx = {
     this.last = { x, y, z, d, far, g: g.gain.value, cut: head === g ? 20000 : head.frequency.value, wall: o[0], muf: o[1] };   // for the tests
     return head;
   },
-  // run fn with every tone and noise it makes placed at `at`; ref = the distance (in voxels) within which the sound is at full volume
-  from(at, ref, fn) {
-    if (!this.on || !this.ctx || (this.ctx.state !== 'running' && !this.off)) return; const d = at ? this.spot(at, ref) : this.bus(this.ctx); if (!d) return;
+  // a ready buffer of samples (a voice line of 17_babble.js) into the same place; gives the source, so that it can be cut off
+  buf(a, sr, vol) {
+    const c = this.ctx, t = c.currentTime + this.t0, b = c.createBuffer(1, a.length, sr), s = c.createBufferSource(), g = c.createGain();
+    b.getChannelData(0).set(a); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.dst || this.bus(c)); s.start(t); return s;
+  },
+  // run fn with every tone and noise it makes placed at `at`; ref = the distance (in voxels) within which the sound is at full volume;
+  // own: it has a switch of its own (the voices), so the 🔊 switch does not silence it
+  from(at, ref, fn, own) {
+    if (!(this.on || own) || !this.ctx || (this.ctx.state !== 'running' && !this.off)) return; const d = at ? this.spot(at, ref) : this.bus(this.ctx); if (!d) return;
     this.dst = d; try { fn(); } finally { this.dst = null; }
   },
   // the reverberation: three impulse responses (a room, a hall, a cave), the mix follows the measured reverberation time
@@ -248,6 +254,7 @@ const Sfx = {
     else if (id === 'whale') this.tone(190, 90, 1.1, 'sine', .09);
     else if (id === 'seal' || id === 'otter') { this.tone(420, 260, .14, 'square', .06); this.noise(.1, .1, 900); }
     else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin|heron|cormorant|flamingo/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); this.tone(2500, 1900, .07, 'triangle', .06, .08); }
+    else if (id === 'owl') { this.tone(400, 370, .32, 'sine', .07); this.tone(380, 340, .55, 'sine', .06, .55); }   // a tawny owl: hoo… hoo-oo
     else if (id === 'ufo' || id === 'alien') { this.tone(500, 1400, .18, 'sine', .07); this.tone(1400, 700, .22, 'sine', .07, .16); }
     else if (id === 'dragon') { this.tone(140, 70, .6, 'sawtooth', .08); this.noise(.5, .1, 400); }
     else if (id === 'fairy') { this.tone(1800, 2600, .1, 'sine', .06); this.tone(2600, 3200, .14, 'sine', .05, .09); }

@@ -57,6 +57,23 @@ const MIND_SAY = {
     k: [tr('Ба-бах! Вот это да! Только страшно…', 'Ka-boom! Wow! A bit scary though…')],
     o: [tr('Спокойно. Отойдём подальше и переждём. Всё проходит.', 'Calm now. Let’s step back and wait it out. Everything passes.')],
   },
+  // water from a pistol, a garden hose or a mist bottle; soap bubbles popping on them (79_jet.js)
+  wet: {
+    i: [tr('Эй! Ну всё, держись, сейчас я тебя!', 'Hey! Right, that’s it, you’re in for it now!'), tr('Ха! Мимо! Почти мимо…', 'Ha! Missed! Almost missed…'),
+      tr('Мокро, но освежает. Ладно, засчитано.', 'Wet, but refreshing. All right, that one counts.'), tr('Брызги — это тоже игра. Я в деле, но не в костюме.', 'Splashing is a game too. I’m in, just not in this suit.')],
+    w: [tr('Ой! Мокро же! Зачем?..', 'Ow! That’s wet! Why?..'), tr('Так нельзя, люди же идут!', 'You can’t do that, people are walking here!'),
+      tr('Ничего, высохну. Лишь бы детям весело.', 'Never mind, I’ll dry. As long as the kids have fun.'), tr('Жарко сегодня, спасибо за прохладу. Только аккуратнее.', 'It’s hot today, thanks for the cool. Just mind the others.')],
+    k: [tr('А-а-а, мокро! Ещё! Ещё!', 'A-a-ah, wet! More! More!')],
+    o: [tr('Эх, молодость. Я тоже так в детстве из колонки брызгался.', 'Ah, youth. I splashed from the water pump just like that as a kid.')],
+  },
+  bub: {
+    i: [tr('Пузыри! Сейчас все полопаю!', 'Bubbles! I’ll pop them all!'), tr('Ого, какой огромный! Мой бы был больше.', 'Wow, a huge one! Mine would be bigger.'),
+      tr('Красиво. Интересно, сколько он пролетит.', 'Pretty. I wonder how far it flies.'), tr('Плёнка тоньше волоса, а держит форму. Красота физики.', 'A film thinner than a hair, and it keeps its shape. The beauty of physics.')],
+    w: [tr('Ой, лопнул прямо на мне!', 'Oh, it popped right on me!'), tr('Пузыри в городе! Как на празднике.', 'Bubbles in town! Like a holiday.'),
+      tr('Как мило. Сразу улыбаешься.', 'How sweet. You can’t help smiling.'), tr('Пузыри у всех одинаковые: летят и лопаются. Как наши заботы.', 'Bubbles are the same for everybody: they fly and pop. Like our worries.')],
+    k: [tr('Пузыри! Лови, лови его!', 'Bubbles! Catch it, catch it!')],
+    o: [tr('Пусть летят. Чем выше, тем лучше примета.', 'Let them fly. The higher, the better the omen.')],
+  },
   rest: {
     i: [tr('Наконец-то посидеть. Ноги гудят.', 'Finally a sit-down. My feet are buzzing.'), tr('Отдохну — и снова в бой!', 'A little rest, then back into battle!'),
       tr('Короткий отдых — и сделаю вдвое больше.', 'A short rest and I’ll get twice as much done.'), tr('Тишина помогает увидеть главное.', 'Quiet helps you see what matters.')],
@@ -78,13 +95,14 @@ const MIND_SAY = {
 // for a grown-up, scaled to the body), lap — on the knees, up — held high (a balloon, a net), sky — flying on a string (a kite), feet — on the ground in
 // front (a ball), bench — next to the person; arms — the pose of the arms (76_life.js posed()), run — they run round while at it
 const MIND_TOY = {
-  net: { id: 'toy_net', at: 'up', arms: 3, run: 1 }, squirt: { id: 'toy_squirt', at: 'h', f: 1.6, u: 3.4, arms: 4, run: 1 }, kite: { id: 'toy_kite', at: 'sky', arms: 3 },
-  bubbles: { id: 'toy_wand', at: 'h', f: 1.5, u: 3.3, arms: 4 }, balloon: { id: 'toy_balloon', at: 'up', arms: 3 }, ball: { id: 'toy_ball', at: 'feet', run: 1 },
+  net: { id: 'toy_net', at: 'up', arms: 3, run: 1 }, squirt: { id: 'art_sq_small', at: 'h', f: 1.6, u: 3.4, arms: 4, run: 1 }, kite: { id: 'toy_kite', at: 'sky', arms: 3 },
+  bubbles: { id: 'art_bub_ring', at: 'h', f: 1.5, u: 3.3, arms: 4 }, birds: { id: 'art_bino_field', at: 'eye', arms: 4 }, stars: { id: 'art_tele_tri', at: 'tele', arms: 4 }, dig: { id: 'art_spade_beach', at: 'h', f: 1.4, u: 1.4, arms: 4 }, balloon: { id: 'toy_balloon', at: 'up', arms: 3 }, ball: { id: 'toy_ball', at: 'feet', run: 1 },
   hide: { run: 1 }, race: { run: 1 }, play: { id: 'toy_ball', at: 'feet', run: 1 }, tag: { run: 1 }, skip: { jump: 1, arms: 1 }, chalk: { arms: 1, legs: 3 },
   photo: { id: 'prop_camera', at: 'h', f: 1.3, u: 5.6, arms: 4 }, sketch: { id: 'prop_sketch', at: 'lap', arms: 1 }, guitar: { id: 'prop_guitar', at: 'lap', g: 1, arms: 1 },
   phone: { id: 'prop_phone', at: 'h', f: 1.2, u: 4.6, arms: 4 }, litter: { id: 'prop_litter', at: 'h', f: .3, u: 1.1, arms: 7 }, chess: { id: 'prop_chess', at: 'bench', arms: 4 },
   knit: { id: 'prop_knit', at: 'lap', arms: 1 }, paper: { id: 'prop_paper', at: 'h', f: 1.5, u: 4.1, arms: 4 }, yoga: { arms: 5 }, taichi: { arms: 3 },
   watch: {}, drill: { arms: 3 },
+  snack: { id: 'prop_snack', at: 'h', f: 1.3, u: 4.3, arms: 4 }, van: { id: 'prop_icecone', at: 'h', f: 1.2, u: 4.6, arms: 4 }, fair: { id: 'prop_floss', at: 'h', f: 1.2, u: 3.6, arms: 4 }, show: {},
 };
 const Mind = {
   st: new Map(), bubs: [], props: [], strings: [], said: new Map(), n: 0, slot: -1, rushT: 0, blk: new Map(), hooked: false, box: null,
@@ -157,6 +175,8 @@ const Mind = {
     this.said.set(m.k, t); const q = this.now(c);
     const b = this.bubs.find(b => b.c === c) || (this.bubs.length >= MIND.bubs ? this.bubs.shift() : null) || {}; if (this.bubs.indexOf(b) < 0) this.bubs.push(b);
     b.c = c; b.raw = txt; b.s = MIND_MOOD[q.mood][0] + ' ' + sexed(c.sex, txt); b.t = 4.2;
+    // and it is heard: a chibi babble in the sound of the language on the screen, from the person's place (17_babble.js)
+    if (typeof Babble !== 'undefined') Babble.say(c, sexed(c.sex, txt), { k: m.k, sex: c.sex, age: m.age, role: m.role, mood: q.mood }, txt);
   },
   // ---- what the players cause: events stamped with the world clock, sent to the other devices ----
   // k: 'h' a horn, 'r' a vehicle rushing at people, 'b' somebody stands in a walker's way; x, z, yaw — where and which way; v — the speed
@@ -262,15 +282,22 @@ const Mind = {
           if (T.at === 'h') { o.x = c.x + cs * 1.35 * k + sn * T.f * k; o.z = c.z - sn * 1.35 * k + cs * T.f * k; o.y = hy + T.u * k - (sit ? 1.6 * k : 0); }
           else if (T.at === 'up') { o.x = c.x + cs * 1.5 * k + sn * .8 * k; o.z = c.z - sn * 1.5 * k + cs * .8 * k; o.y = hy + 5.2 * k; o.yaw = c.yaw + Math.sin(t * 2.3) * .5; }
           else if (T.at === 'lap') { o.x = c.x + sn * 1.6 * k; o.z = c.z + cs * 1.6 * k; o.y = hy + 2.3 * k; if (T.g) { o.yaw = c.yaw + Math.PI / 2; o.tilt = -1.05; o.x += cs * 1.4 * k; o.z -= sn * 1.4 * k; o.y -= .6 * k; } }
+          else if (T.at === 'eye') { o.x = c.x + sn * .9 * k; o.z = c.z + cs * .9 * k; o.y = hy + 6.4 * k - (sit ? 1.6 * k : 0); o.tilt = -.35 - .15 * Math.sin(t * .4); o.yaw = c.yaw + Math.sin(t * .3) * .4; }   // binoculars to the eyes, following a bird
+          else if (T.at === 'tele') { o.x = c.x + sn * 2.4 * k; o.z = c.z + cs * 2.4 * k; o.y = c.y; o.yaw = c.yaw + Math.PI; }   // a telescope on its legs in front of them
           else if (T.at === 'bench') { o.x = c.x + cs * 3.2 * k; o.z = c.z - sn * 3.2 * k; o.y = hy + 2 * k; }
           else if (T.at === 'feet') { const ph = t * (c.gait > .3 ? 4 : 1.3); o.x = c.x + sn * (2.2 + Math.sin(ph) * .6) * k; o.z = c.z + cs * (2.2 + Math.sin(ph) * .6) * k; o.y = c.y + Math.abs(Math.sin(ph * 1.5)) * (c.gait > .3 ? 1.2 : .5); o.yaw = t * 3; }
           else if (T.at === 'sky') {   // the kite: high up downwind, swaying; the string from the hand
-            const wy = c.yaw + Math.PI + Math.sin(t * .4) * .5, R = 26 + 4 * Math.sin(t * .7); o.x = c.x + Math.sin(wy) * R; o.z = c.z + Math.cos(wy) * R; o.y = c.y + 22 + 3 * Math.sin(t * 1.1); o.yaw = wy; o.tilt = .25 + .15 * Math.sin(t * 1.7);
+            // downwind of the hand, as high and as far as the wind carries it (22_wind.js): in a calm it hangs low and the kid keeps trying
+            const ws = Wind.s, lift = sstep(.18, .7, ws), wy = Math.PI / 2 - Wind.dir + Math.sin(t * .4) * (.15 + .25 * lift), R = 6 + 22 * lift + 3 * lift * Math.sin(t * .7);
+            if (!c.gait) c.yaw = _turn(c.yaw, wy, dt * 1.5);   // facing the kite
+            o.x = c.x + Math.sin(wy) * R; o.z = c.z + Math.cos(wy) * R; o.y = c.y + 3 + 21 * lift + (1 + 2 * lift) * Math.sin(t * (1.1 + ws)); o.yaw = wy; o.tilt = .25 + .15 * Math.sin(t * (1.7 + ws * 2));
             strings.push([c.x + cs * 1.4 * k, c.y + 6.4 * k, c.z - sn * 1.4 * k, o.x, o.y + 1, o.z]);
           }
           props.push(o);
           // bubbles float up from the wand; the water pistol squirts (at the player, if a mischievous kid is near)
-          if (aid === 'bubbles' && Math.random() < dt * 3 && typeof Splash !== 'undefined') Splash.bubbles(o.x + sn * .5, o.y + 2.2, o.z + cs * .5, o.y + 9 + Math.random() * 6, 2, .9);
+          // the bubbles are real ones near the player (they drift with the wind and pop on whoever they touch: 79_jet.js), a trail of tiny ones further away
+          if (aid === 'bubbles' && Math.random() < dt * 3) { if (p && Math.hypot(p.x - c.x, p.z - c.z) < 50 && Art.A('bub_ring')) ArtFx.blow(o.x + sn * .8, o.y + 1.6, o.z + cs * .8, sn, .2, cs, Art.A('bub_ring'), 1); else if (typeof Splash !== 'undefined') Splash.bubbles(o.x + sn * .5, o.y + 2.2, o.z + cs * .5, o.y + 9 + Math.random() * 6, 2, .9); }
+          if (aid === 'dig' && Math.random() < dt * 2 && Walk.w && typeof Crash !== 'undefined') { const id = Walk.w.get(Math.floor(o.x + sn), Math.floor(c.y - 1), Math.floor(o.z + cs)); if (id) Crash.dust(o.x + sn * 1.5 - .5, c.y + .2, o.z + cs * 1.5 - .5, id, sn * 2, 4 + Math.random() * 2, cs * 2, .3, .25); }
           if (aid === 'squirt') {
             if (p && Math.hypot(p.x - c.x, p.z - c.z) < 12 && !c.gait) c.yaw = _turn(c.yaw, Math.atan2(p.x - c.x, p.z - c.z), dt * 6);
             if (Math.random() < dt * 4 && Walk.w && typeof Crash !== 'undefined') { const ids = Splash.ids(Walk.w); for (let j = 0; j < 3; j++) Crash.dust(o.x + sn * 1.8 - .5, o.y + .6 - .5, o.z + cs * 1.8 - .5, ids[j % 3], sn * (11 + Math.random() * 4), 2.5 + Math.random() * 2, cs * (11 + Math.random() * 4), .3, .22 + .1 * Math.random()); }

@@ -134,6 +134,7 @@ const Law = {
   call(ev, who) {
     if (this.st) return true;
     const n = who && who.name ? who.name : '';
+    if (ev.k === 'theft') toast(n ? tr('📞 {0}: «Алло, полиция? Тут вор, тащит вещи из дома!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? A thief is carrying things out of a house!” 🚓 The police are on their way', n) : tr('📞 «Алло, полиция? Тут вор!» 🚓 Полиция уже едет', '📞 “Hello, police? There is a thief here!” 🚓 The police are on their way'), 4200); else
     toast(ev.k === 'arson' ? (n ? tr('📞 {0}: «Алло, полиция? Кто-то поджёг лес!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? Somebody set the forest on fire!” 🚓 The police are on their way', n) : tr('📞 «Алло, полиция? Кто-то поджёг лес!» 🚓 Полиция уже едет', '📞 “Hello, police? Somebody set the forest on fire!” 🚓 The police are on their way'))
       : n ? tr('📞 {0}: «Алло, полиция? Тут ломают дом!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? Somebody is wrecking a house!” 🚓 The police are on their way', n) : tr('🚨 Сработала сигнализация: полиция уже едет', '🚨 The alarm went off: the police are on their way'), 4200);
     Sfx.play('siren', Walk.p); this.wanted(); return true;
@@ -599,7 +600,7 @@ const Law = {
     const C = this.cell(); this.t -= dt;
     if (C) { const dx = p.x - C.x, dz = p.z - C.z, d = Math.hypot(dx, dz); if (d > C.r) { p.x = C.x + dx / d * C.r; p.z = C.z + dz / d * C.r; } }   // the door is locked
     // they talk in turns and look at the one who talks
-    if ((this.talkT -= dt) <= 0 && this.ins.length) { this.talkT = 13; const o = this.ins[this.talkN % this.ins.length]; o.say = LAW_TALK[this.talkN % LAW_TALK.length]; o.sayT = 9; this.talkN++; Sfx.play('hi', o); }
+    if ((this.talkT -= dt) <= 0 && this.ins.length) { this.talkT = 13; const o = this.ins[this.talkN % this.ins.length]; o.say = LAW_TALK[this.talkN % LAW_TALK.length]; o.sayT = 9; this.talkN++; if (!(typeof Babble !== 'undefined' && Babble.say(o, o.say, { k: (this.talkN % this.ins.length) * 7919 + 13, sex: o.sex, age: 32, mood: 't' }, o.say))) Sfx.play('hi', o); }
     for (const o of this.ins) { if ((o.sayT -= dt) <= 0) o.say = ''; o.inst.arms = o.say ? 1 : 0; if (!o.inst.legs) o.yaw = _turn(o.yaw, Math.atan2(p.x - o.x, p.z - o.z), dt * 4); }
     if (this.t <= 0 && !this.fade) this.fadeTo(() => this.release());
   },

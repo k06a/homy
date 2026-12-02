@@ -17,7 +17,7 @@ const grow = (m, kx, ky, kz) => {
     box(x, y, z, w, h, d, sl, sh) { const [x0, ww, y0, hh, z0, dd] = at(x, y, z, w, h, d); m.box(x0, y0, z0, ww, hh, dd, sl, sh); },
     del(x, y, z, w, h, d) { const [x0, ww, y0, hh, z0, dd] = at(x, y, z, w, h, d); m.del(x0, y0, z0, ww, hh, dd); },
     set(x, y, z, sl, sh) { g.box(x, y, z, 1, 1, 1, sl, sh); },
-    part(a, fn) { m.part(a.p ? Object.assign({}, a, { p: [a.p[0] * kx, a.p[1] * ky, a.p[2] * kz] }) : a, fn); },
+    part(a, fn) { const k = q => [q[0] * kx, q[1] * ky, q[2] * kz], G = a.grip; m.part(a.p ? Object.assign({}, a, { p: k(a.p) }, G ? { grip: { n: G.n, g: G.g && G.g.map(k), r: G.r && G.r.map(k) } } : {}) : a, fn); },
   };
   return g;
 };
@@ -37,9 +37,9 @@ item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '�
   g.box(5, 38, 86, 9, 3, 6, 9); g.box(26, 38, 86, 9, 3, 6, 9); g.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
   for (const z of [20, 84]) for (const x0 of [0, 34]) g.del(x0, 4, z - 9, 6, 12, 18);
   for (const z of [20, 84]) wheelPair(m, g.Z(z), 10, 9.9, [[0, 0], [50, 55]], 6, 2, 3, z > 50);
-  g.box(4, 9, 96, 32, 13, 5, 7, 3); g.box(24, 19, 96, 3, 2, 1, 4, 3); g.box(29, 19, 96, 3, 2, 1, 4, 3); g.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
+  g.box(4, 9, 96, 32, 13, 5, 7, 3); g.box(24, 19, 96, 3, 2, 1, 4, 3); g.box(29, 19, 96, 3, 2, 1, 4, 3); g.box(27, 22, 89, 2, 2, 7, 7);   // the dashboard with dials, the column of the wheel
   carDoors(m, [[0, g.X(1), g.X(3), g.Y(16), g.Y(33), g.Z(78), g.Z(95)]]);
-  steerWheel(m, g.X(28), g.Y(23), g.Z(92), 7, 8);
+  steerWheel(m, g.X(28), g.Y(23), g.Z(88), 7, 8);   // within the reach of the driver on the bench (tools/grip.test.mjs)
 
 });
 
@@ -98,15 +98,33 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44,
   g.box(20, 27, 44, 2, 10, 2, 6); g.box(20, 37, 44, 2, 1, 3, 6, 2);
   for (const x of [0, 25]) { g.box(x, 22, 3, 7, 2, 22, 0); g.box(x, 18, 24, 7, 5, 2, 0); }   // mudguards over the rear wheels
   g.box(11, 16, 8, 10, 4, 8, 4); g.box(11, 20, 6, 10, 8, 2, 4, 5);
-  g.box(15, 26, 26, 2, 3, 1, 6); g.part({ t: 'spin', axis: 'y', p: [16, 0, 25.5], steer: -1.6 }, () => { g.box(13, 28, 24, 6, 1, 3, 6, 2); g.box(15, 28, 23, 2, 1, 5, 6, 2); });
+  g.box(15, 26, 20, 2, 2, 8, 6); g.part({ t: 'spin', axis: 'y', p: [16, 0, 19.5], steer: -1.6, grip: { g: [[13.5, 28.5, 19.5], [18.5, 28.5, 19.5]] } }, () => { g.box(13, 28, 18, 6, 1, 3, 6, 2); g.box(15, 28, 17, 2, 1, 5, 6, 2); });   // the wheel on its column, within the driver's reach (tools/grip.test.mjs)
   for (const x of [7, 24]) for (const z of [5, 27]) g.box(x, 16, z, 1, 30, 1, 6);
   g.box(5, 46, 3, 22, 2, 28, 3);
   g.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
   wheelPair(m, g.Z(14), 13, 12.9, [[0, 0], [36, 43]], 8, 1, 2); wheelPair(m, g.Z(46), 7, 6.9, [[3, 3], [36, 40]], 5, 1, 2, 1);
 
 });
+// a combine harvester (79_farm.js drives it over the fields at harvest): the header with its turning reel in front (+z), the cab over the
+// feeder, the grain tank on top, big drive wheels in front and small steering ones at the back. 6.2 × 3.8 × 8 m
+item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts', emoji: '🌾', size: [124, 76, 160], slots: [['Кузов', '#c8402e', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Стекло', '#9fc6d8', 'glass'], ['Лопасти', '#e8c040', 'metal'], ['Рама', '#2a2a30', 'metal'], ['Фары', '#fff2c0', 'glow']] }, m => {
+  m.box(32, 16, 18, 60, 40, 92, 0); m.box(34, 56, 28, 56, 12, 54, 0); m.box(36, 68, 30, 52, 2, 50, 3);   // the body, the grain tank and its lid
+  m.box(46, 16, 96, 32, 26, 26, 0); m.box(44, 42, 98, 36, 26, 24, 4); m.box(42, 68, 96, 40, 4, 30, 3);   // the cab over the feeder
+  m.box(49, 42, 99, 26, 18, 1, 6); m.box(60, 42, 99, 2, 26, 1, 6);   // the seat back and the post of the cab
+  m.box(50, 12, 110, 24, 16, 22, 0);   // the feeder house
+  m.box(0, 4, 128, 124, 18, 3, 0); m.box(0, 4, 131, 124, 3, 27, 0); m.box(0, 4, 128, 3, 16, 32, 0); m.box(121, 4, 128, 3, 16, 32, 0);   // the header
+  m.box(3, 4, 157, 118, 1, 3, 6); for (let x = 4; x < 120; x += 4) m.box(x, 4, 159, 2, 1, 1, 6);   // the cutter bar and its teeth
+  m.part({ t: 'spin', axis: 'x', p: [62, 24, 146], speed: -3 }, () => {   // the reel
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, y = Math.round(24 + Math.sin(a) * 11), z = Math.round(146 + Math.cos(a) * 11); m.box(5, y, z, 114, 2, 2, 5); }
+    for (const x of [5, 60, 117]) m.box(x, 13, 145, 2, 23, 2, 6); for (const x of [5, 60, 117]) m.box(x, 23, 135, 2, 2, 23, 6);
+  });
+  m.box(26, 58, 36, 4, 4, 70, 6); m.box(26, 52, 36, 4, 6, 4, 6);   // the unloading auger, folded along the side
+  m.box(84, 56, 24, 3, 14, 3, 6); m.box(38, 12, 12, 48, 10, 6, 6);   // the exhaust, the straw chopper at the back
+  m.box(50, 66, 126, 5, 2, 1, 7); m.box(69, 66, 126, 5, 2, 1, 7); m.box(36, 50, 17, 4, 3, 1, 7); m.box(84, 50, 17, 4, 3, 1, 7);
+  wheelPair(m, 96, 28, 27.9, [[20, 20], [94, 103]], 10, 1, 2); wheelPair(m, 30, 17, 16.9, [[24, 24], [92, 99]], 8, 1, 2);
+});
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
-item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], grip: [{ g: [[8.5, 29.5, 51], [11.5, 29.5, 51]] }], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(3, 9, 0, 26, 2, 56, 0); m.box(5, 7, 4, 2, 2, 48, 0, 2); m.box(25, 7, 4, 2, 2, 48, 0, 2);
   for (const z of [0, 55]) { for (const x of [3, 28]) m.box(x, 11, z, 1, 14, 1, 0, 3); for (const y of [15, 20, 24]) m.box(3, y, z, 26, 1, 1, 0, 3); }
   m.fn(5, 11, 30, 22, 8, 23, (i, j, k) => [3, 3 + ((i * 7 + j * 3 + k * 5) % 3)]); m.fn(7, 19, 33, 18, 6, 17, (i, j, k) => [3, 3 + ((i * 5 + j * 7 + k * 3) % 3)]);
@@ -346,9 +364,9 @@ item('rowboat', { name: 'Лодка', cat: 'town', emoji: '🚣', size: [68, 14,
   m.fn(20, 0, 0, 28, 11, 64, (i, j, k) => { const a = Math.abs(i - 13.5), h = hw(k), e = j < 2 ? 2 : 0; if (a > h - e) return null; return j < 2 || a > h - 2.5 || k < 2 || k > 61 ? [j >= 9 ? 1 : 0, j >= 9 ? 4 : 3 + (j >> 2) % 2] : null; });
   for (const z of [18, 38]) m.box(22, 6, z, 24, 2, 5, 2);
   m.box(31, 2, 2, 6, 5, 4, 2, 3);                                                                       // the stern seat
-  for (const [x0, sg] of [[48, 1], [2, -1]]) m.part({ t: 'swing', axis: 'y', p: [sg > 0 ? 47 : 21, 10, 30], amp: .55 * sg, period: 1.7, walk: 1 }, () => {
+  for (const [x0, sg] of [[48, 1], [2, -1]]) m.part({ t: 'swing', axis: 'y', p: [sg > 0 ? 47 : 21, 10, 30], amp: .55 * sg, period: 1.7, walk: 1, grip: { g: [[sg > 0 ? 41 : 27, 11, 30]] } }, () => {
     m.box(x0 - (sg > 0 ? 8 : 0), 10, 29, 26, 2, 2, 3); m.box(sg > 0 ? 62 : 2, 8, 28, 5, 5, 3, 3, 3);
-  });
+  });   // the rower's hands on the inner ends, swinging with them (grip)
 });
 
 // ---------- the airliner (src/game/77_plane.js) ----------
@@ -360,7 +378,7 @@ item('rowboat', { name: 'Лодка', cat: 'town', emoji: '🚣', size: [68, 14,
 // one at the back; the floor is 2 m over the ground, so the stairs at the stands of an airport (38_air.js) have ten steps. The places are
 // listed in TOWN_VEH.plane (src/game/74_town.js) and checked by tools/seats.test.mjs; the scale by tools/scale.test.mjs.
 export const PLANE = { W: 560, H: 200, D: 600, floor: 40, hip: 50, a: 36, b: 34, c: 60, rows: Array.from({ length: 20 }, (_, k) => 182 + 16 * k), cols: [-24, -12, 12, 24], pilots: 548, door: [500, 520], door2: [158, 178], cock: 526, gear: [300, 540] };
-item('plane', { name: 'Самолёт', en: 'Airliner', cat: 'town', emoji: '✈️', size: [PLANE.W, PLANE.H, PLANE.D], slots: [['Корпус', '#f4f1ea', 'metal'], ['Стёкла', '#2f4f6a', 'glass'], ['Хвост', '#3a5fa8', 'metal'], ['Полоса', '#d8443c', 'metal'], ['Двигатели', '#c9ccd2', 'metal'], ['Шасси', '#2a2a30', 'plain'], ['Кресла', '#3a5fa8', 'fabric'], ['Пол', '#6e7480', 'fabric'], ['Красный огонь', '#ff3a2a', 'glow'], ['Зелёный огонь', '#3cff6a', 'glow'], ['Белый огонь', '#fff2c0', 'glow'], ['Приборы', '#22242a', 'plain'], ['Салон', '#e9ecef', 'plain']] }, m => {
+item('plane', { name: 'Самолёт', en: 'Airliner', cat: 'town', emoji: '✈️', size: [PLANE.W, PLANE.H, PLANE.D], grip: [0, 1].map(n => { const x = PLANE.W / 2 + (n ? -9 : 9); return { n, g: [[x - 3.5, PLANE.floor + 18, 556.5], [x + 3.5, PLANE.floor + 18, 556.5]] }; }), slots: [['Корпус', '#f4f1ea', 'metal'], ['Стёкла', '#2f4f6a', 'glass'], ['Хвост', '#3a5fa8', 'metal'], ['Полоса', '#d8443c', 'metal'], ['Двигатели', '#c9ccd2', 'metal'], ['Шасси', '#2a2a30', 'plain'], ['Кресла', '#3a5fa8', 'fabric'], ['Пол', '#6e7480', 'fabric'], ['Красный огонь', '#ff3a2a', 'glow'], ['Зелёный огонь', '#3cff6a', 'glow'], ['Белый огонь', '#fff2c0', 'glow'], ['Приборы', '#22242a', 'plain'], ['Салон', '#e9ecef', 'plain']] }, m => {
   const P = PLANE, cx = P.W / 2, pw = 2.4, F = P.floor;
   // the fuselage: the section at z (a — half width, b — half height, c — the middle over the ground)
   const sec = z => {
@@ -396,7 +414,7 @@ item('plane', { name: 'Самолёт', en: 'Airliner', cat: 'town', emoji: '✈
   // the doors: outlined on the model's −x side (front and back)
   for (const [z0, z1] of [P.door, P.door2]) { for (let y = F; y < F + 41; y++) { m.set(cx - side(z0, y), y, z0, 0, 2); m.set(cx - side(z1, y), y, z1, 0, 2); } for (let z = z0; z <= z1; z++) { m.set(cx - side(z, F + 40), F + 40, z, 0, 2); m.set(cx - side(z, F - 1), F - 1, z, 0, 2); } }
   // the cockpit: two seats, the panel with the yokes, the windows round the nose
-  for (const sx of [-9, 9]) { const x = cx + sx - 6, z = P.pilots - 6; m.box(x, F, z + 2, 12, 9, 7, 5, 5); m.box(x, F + 9, z, 12, 14, 2, 5, 5); m.box(cx + sx - 1, F + 8, 562, 2, 10, 2, 5); m.box(cx + sx - 4, F + 17, 561, 8, 2, 2, 5); }
+  for (const sx of [-9, 9]) { const x = cx + sx - 6, z = P.pilots - 6; m.box(x, F, z + 2, 12, 9, 7, 5, 5); m.box(x, F + 9, z, 12, 14, 2, 5, 5); m.box(cx + sx - 1, F + 8, 557, 2, 10, 2, 5); m.box(cx + sx - 1, F + 15, 559, 2, 2, 7, 5); m.box(cx + sx - 4, F + 17, 556, 8, 2, 2, 5); }   // the yokes on their columns, within the pilots' reach (meta grip)
   m.box(cx - 22, F + 8, 566, 44, 12, 6, 11); m.box(cx - 16, F + 20, 568, 32, 3, 3, 11, 6);
   for (let z = 544; z < 592; z++) {
     if (z === 574) continue;   // the frame between the side windows and the windscreen

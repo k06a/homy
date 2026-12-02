@@ -268,3 +268,73 @@ Ent.reg('plane', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
   save() { const c = Plane.own; if (!c || Town.cars.indexOf(c) < 0 || Net.pk && Walk.ride && Walk.ride.car === c) return []; return [{ x: c.x, y: c.air ? Drive.floor(c.x, c.z, c.y) : c.y, z: c.z, yaw: _ang(c.yaw), you: Walk.ride && Walk.ride.car === c && !c.air ? 1 : 0 }]; },
   load(rows) { Plane.ownRow = rows[0] || null; },
 });
+// ---- the lights: the field's (Air.lamps) and the planes' own, as the eye sees them (Flare, 57_flare.js) ----
+const PLANE_L = { o: [0, 0, 0], q: [0, 0, 0], d: { dx: 0, dy: 0, dz: 1, cone: 1, day: .15 }, b: { per: 1, ph: 0, on: .1, day: .9 } };
+Plane.lights = function (F, cam, t) {
+  const T = this.T(), M = T && T._air, e = cam.eye; if (!M) return;
+  const D = PLANE_L.d, B = PLANE_L.b;
+  for (const A of M.values()) {
+    if (!A || Math.hypot(A.x - e[0], A.z - e[2]) > 3200) continue;
+    const L = Air.lamps(A), ux = A.dx, uz = A.dz;
+    for (let i = 0; i < L.length; i += 8) {
+      const x = L[i], y = L[i + 1], z = L[i + 2], k = L[i + 3], du = L[i + 4], a = L[i + 5], b = L[i + 6];
+      if (k === 0) F.add(x, y, z, 1, .92, .75, .35);
+      else if (k === 5) F.add(x, y, z, .25, .45, 1, .3);
+      else if (k === 6) { D.cone = 0; D.day = 0; F.add(x, y, z, 1, .88, .66, 1.2, D); }
+      else if (k === 7) { B.per = 2; B.on = .07; B.day = .3; B.ph = 0; F.add(x, y, z, 1, 1, .95, 1, B); B.ph = .5; F.add(x, y, z, .2, 1, .35, 1, B); }
+      else {
+        D.dx = du * ux; D.dy = 0; D.dz = du * uz; D.day = .15;
+        if (k === 1) { D.dx = -D.dx; D.dz = -D.dz; D.cone = 1.3; const red = a < .1 || a < .3 && b; F.add(x, y, z, 1, red ? .16 : .97, red ? .1 : .9, .25, D); }   // seen by one rolling towards that end
+        else if (k === 2) { D.cone = 1.4; F.add(x, y, z, .2, 1, .3, .4, D); D.dx = -D.dx; D.dz = -D.dz; F.add(x, y, z, 1, .12, .08, .4, D); }
+        else if (k === 3) { D.cone = 1; F.add(x, y, z, 1, .93, .8, .4, D); if (a >= 0) { B.per = .5; B.on = .07; B.ph = -a / b; B.day = .5; F.add(x, y + .2, z, 1.4, 1.4, 1.5, .8, B); } }   // the flashers run to the runway twice a second
+        else if (k === 4) { D.cone = 1; D.day = .7; const el = Math.atan2(e[1] - y, Math.hypot(e[0] - x, e[2] - z)), w = el > a; F.add(x, y, z, 1, w ? .95 : .12, w ? .9 : .08, .5, D); }
+      }
+    }
+  }
+  // the planes: red and green at the wing tips, white at the tail, the red beacons while the engines run, the white strobes from the runway on,
+  // the landing lights from the take-off roll until high up and on the approach
+  const P = PLANE, cx = P.W / 2, o = PLANE_L.o, q = PLANE_L.q;
+  const pt = (c, x, y, z) => this.pt(c, x, y, z, o);
+  const dir = (c, x, y, z, dx, dy, dz) => this.ldir(c, x, y, z, dx, dy, dz, D);
+  for (const c of Town.cars) {
+    if (c.kind !== 'plane' || Math.hypot(c.x - e[0], c.z - e[2]) > 2600) continue;
+    const own = c.mode !== 'air', run = own ? (c.pw || 0) > 0 || !!(Walk.ride && Walk.ride.car === c) : !(c.q && c.q.gate), alt = c.y - T.nat(c.x, c.z), fast = Math.abs(c.v || 0) > 25;
+    D.day = .25;
+    for (const sg of [1, -1]) { const x = sg > 0 ? cx + 278.5 : cx - 278.5; dir(c, x, 48.5, 281.5, sg * .82, 0, .57); D.cone = .96; F.add(o[0], o[1], o[2], sg > 0 ? 1 : .15, sg > 0 ? .12 : 1, sg > 0 ? .08 : .35, .3, D); }
+    dir(c, cx, 84, 3, 0, 0, -1); D.cone = 1.22; F.add(o[0], o[1], o[2], 1, 1, .95, .3, D);
+    if (!run) continue;
+    B.per = 1; B.on = .1; B.day = .6; for (const [y, ph] of [[95.5, 0], [24.5, .5]]) { pt(c, cx, y, 301.5); B.ph = ph; F.add(o[0], o[1], o[2], 1, .1, .06, .5, B); }
+    if (alt > 3 || fast) {
+      B.per = 1.2; B.on = .035; B.day = .9;
+      for (const [x, y, z] of [[cx + 279.5, 49, 280], [cx - 279.5, 49, 280], [cx, 198, 15]]) { pt(c, x, y, z); for (const ph of [0, -.12]) { B.ph = ph; F.add(o[0], o[1], o[2], 1.6, 1.6, 1.7, .6, B); } }
+    }
+    if (this.landing(c, alt)) {   // the landing lights in the wing roots, the taxi light on the nose gear (their beams on the ground: Plane.beams)
+      D.day = .35; D.cone = .3;
+      for (const sg of [1, -1]) { dir(c, cx + sg * 60, 33, 388, 0, -.06, 1); F.add(o[0], o[1], o[2], 1.5, 1.45, 1.3, .7, D); }
+      dir(c, cx, 22, 548, 0, -.1, 1); D.cone = .5; F.add(o[0], o[1], o[2], 1.2, 1.15, 1, .5, D);
+    }
+  }
+};
+// a point of the model and a direction from it, in the world: o = the point, D.dx/dy/dz = the unit direction (model voxels, as Plane.pt)
+Plane.ldir = function (c, x, y, z, dx, dy, dz, D) {
+  const o = PLANE_L.o, q = PLANE_L.q;
+  this.pt(c, x + dx * 8, y + dy * 8, z + dz * 8, o); q[0] = o[0]; q[1] = o[1]; q[2] = o[2]; this.pt(c, x, y, z, o);
+  const l = Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) || 1; D.dx = (q[0] - o[0]) / l; D.dy = (q[1] - o[1]) / l; D.dz = (q[2] - o[2]) / l;
+};
+// the landing lights burn from the take-off roll until high up, on the approach, and while rolling on the ground
+Plane.landing = function (c, alt) { const v = Math.abs(c.v || 0); return v > 25 && alt < 400 || alt < 3 && v > 2; };
+// the beams of the landing lights on the runway and the ground ahead (57_beam.js), in the dark: the list is built before the views,
+// so they come from a Beam producer and not from the flares (those are drawn after the scene)
+const PLANE_BD = { dx: 0, dy: 0, dz: 1 };
+Plane.beams = function (cam) {
+  if (Render.day > .8) return;
+  const T = this.T(); if (!T || !T._air) return; const e = cam.eye, D = PLANE_BD, o = PLANE_L.o, cx = PLANE.W / 2;
+  for (const c of Town.cars) {
+    if (c.kind !== 'plane' || Math.hypot(c.x - e[0], c.z - e[2]) > 2600 || !this.landing(c, c.y - T.nat(c.x, c.z))) continue;
+    const pri = Walk.ride && Walk.ride.car === c ? 2 : 1;
+    for (const sg of [1, -1]) { this.ldir(c, cx + sg * 60, 33, 388, 0, -.06, 1, D); Beam.add(o[0], o[1], o[2], D.dx, D.dy, D.dz, 1.6, 1.52, 1.4, 260, .3, pri); }
+    this.ldir(c, cx, 22, 548, 0, -.1, 1, D); Beam.add(o[0], o[1], o[2], D.dx, D.dy, D.dz, 1, .96, .88, 120, .5, pri);
+  }
+};
+Flare.on('plane', (F, cam, t) => Plane.lights(F, cam, t));
+Beam.on('plane', cam => Plane.beams(cam));

@@ -124,6 +124,28 @@ const Air = {
       hang: b(MAT.metal, '#b8bcc2'), red: b(MAT.plain, '#d8443c'), stair: b(MAT.metal, '#d8dade'), rail: b(MAT.metal, '#9aa0a8'), board: b(MAT.plain, '#15171b'), lodGlass: b(MAT.glass, '#6f9fbf') };
   },
   // the buildings and the things on the field as boxes in the frame: [u0, u1, v0, v1, y0, y1, id] (inclusive, y above the field)
+  // The lights of the field as the eye sees them (Flare, 57_flare.js; drawn by Plane.lights): [x, y, z, kind, du, a, b, 0] per lamp in world
+  // cells, du = ±1 the way along the runway it faces (0 — all round), made once per airport. Kinds: 0 runway edge (white), 1 centreline (its
+  // colour by how much runway is left ahead of the one it faces: white, then red and white, then red), 2 threshold (green to the approach)
+  // and runway end (red to the runway) in one fixture, 3 approach light (a = the flasher's turn from the far end, b = how many), 4 PAPI
+  // (a = its angle: white seen from above it, red from below), 5 taxiway edge (blue), 6 apron floodlight, 7 the beacon on the tower.
+  // The glide path of the game is 1:16 (fly(): 3.58°), so the PAPI angles straddle that: on the path two white and two red.
+  lamps(A) {
+    if (A.lp) return A.lp; const L = [], RL = AIR_RL, RW = AIR_RW;
+    const at = (u, v, h, k, du, a, b) => { const [x, z] = this.xz(A, u, v); L.push(x, A.y + h, z, k, du || 0, a || 0, b || 0, 0); };
+    for (let u = -RL; u <= RL; u += 20) for (const v of [-RW - 2, RW + 2]) at(u + .5, v + .5, 1.05, 0);
+    for (let u = -RL + 10; u <= RL - 10; u += 10) for (const du of [-1, 1]) at(u + .5, .5, .08, 1, du, (RL - du * u) / (2 * RL), (u / 10) & 1);
+    for (const sg of [-1, 1]) for (let v = -RW; v <= RW; v += 4) at(sg * (RL + 2.5), v + .5, 1.05, 2, sg);
+    for (const sg of [-1, 1]) {
+      const n = 6; for (let k = 0; k < n; k++) { const a = RL + 48 - 8 * k; at(sg * a + .5, .5, 3.05, 3, sg, k, n); }
+      for (let v = -10; v <= 9; v += 3) if (Math.abs(v + .5) > 2) at(sg * (RL + 32) + .5, v + .5, 3.05, 3, sg, -1, n);
+      for (let i = 0; i < 4; i++) at(sg * (RL - 70) + .5, -RW - 8 - 3 * i + .5, 1.05, 4, sg, (Math.atan2(1, 16) + (1.5 - i) * .0058));   // the unit by the runway first
+    }
+    for (let u = -AIR_TX + 20; u <= AIR_TX - 20; u += 20) if (!AIR_CN.some(c => Math.abs(u - c) < 16)) for (const v of [AIR_TW - 18, AIR_TW + 18]) if (v !== AIR_TW + 18 || u < AIR_PU - 76 || u > AIR_TU + 30) at(u + .5, v + .5, 1.05, 5);
+    for (const u of [-160, 0, 160]) at(u + .5, AIR_TV - 2.5, 30.9, 6);
+    at(AIR_TU + 16.5, AIR_TV + 8.5, 79.1, 7);
+    return A.lp = new Float32Array(L);
+  },
   parts(I, lod) {
     const P = [], bx = (u0, u1, v0, v1, y0, y1, id) => { if (u0 <= u1 && v0 <= v1 && y0 <= y1) P.push(u0, u1, v0, v1, y0, y1, id); }, TV = AIR_TV, TU = AIR_TU, G = TU + 8, H = AIR_PU;   // G: the tower (u), H: the middle of the hangar
     if (lod) {   // a far tile: the volumes only (the terminal and the tower first: the farthest levels take only those)
@@ -170,7 +192,9 @@ const Air = {
     for (let u = -AIR_RL; u <= AIR_RL; u += 40) for (const v of [-AIR_RW - 2, AIR_RW + 2]) bx(u, u, v, v, 0, 0, I.gw);
     for (let v = -AIR_RW; v <= AIR_RW; v += 6) { bx(-AIR_RL - 3, -AIR_RL - 2, v, v, 0, 0, I.gg); bx(AIR_RL + 2, AIR_RL + 3, v, v, 0, 0, I.gg); }
     for (const sg of [-1, 1]) { for (let a = AIR_RL + 8; a <= AIR_RL + 48; a += 8) { const u = sg * a; bx(u, u, -1, 0, 0, 1, I.steel); bx(u, u, -1, 0, 2, 2, I.gw); } bx(sg * (AIR_RL + 32), sg * (AIR_RL + 32), -10, 9, 2, 2, I.gw); }
-    for (let u = -AIR_TX + 20; u <= AIR_TX - 20; u += 40) if (!AIR_CN.some(c => Math.abs(u - c) < 20)) bx(u, u, AIR_TW - 18, AIR_TW - 18, 0, 0, I.gb);
+    for (let u = -AIR_TX + 20; u <= AIR_TX - 20; u += 20) if (!AIR_CN.some(c => Math.abs(u - c) < 16)) for (const v of [AIR_TW - 18, AIR_TW + 18]) if (v !== AIR_TW + 18 || u < AIR_PU - 76 || u > AIR_TU + 30) bx(u, u, v, v, 0, 0, I.gb);
+    for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) { const u = sg * (AIR_RL - 70), v = -AIR_RW - 8 - 3 * i; bx(u, u, v, v, 0, 0, I.dark); }   // the PAPI boxes (their light: Air.lamps)
+    bx(AIR_TU + 16, AIR_TU + 16, AIR_TV + 8, AIR_TV + 8, 78, 78, I.steel);   // the beacon on the tower roof
     bx(60, 60, -AIR_RW - 18, -AIR_RW - 18, 0, 11, I.white); for (let i = 0; i < 6; i++) bx(61 + i, 61 + i, -AIR_RW - 18, -AIR_RW - 18, 10, 11, i & 1 ? I.white : I.orange);
     return P;
   },

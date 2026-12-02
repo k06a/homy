@@ -29,9 +29,10 @@ const HOME_GW = 32;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
-// since GENV.gw 35 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
+const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
+// since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
-const GRADE_GW = 35;
+const GRADE_GW = 42;
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -278,7 +279,12 @@ class Terr {
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // since HOME_GW the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
-  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false; const d = this.idist(x, ROAD.c); return d > -8 && d < this.iw + 72; }
+  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false;
+    // since BRG_GW over the whole width of the street, not only its middle: the island's shore is curved, and wherever flatAt leaves the
+    // street unlevel there must be deck, or a strip of bank with reeds is left between the deck and the asphalt (the deck covers only cells
+    // that are not level, Land.gen)
+    if (this.gw < BRG_GW) { const d = this.idist(x, ROAD.c); return d > -8 && d < this.iw + 72; }
+    const a = this.idist(x, ROAD.side0 - 1), b = this.idist(x, ROAD.c), c = this.idist(x, ROAD.side1 + 1); return Math.max(a, b, c) > -8 && Math.min(a, b, c) < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) {
     if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x), c = this.cs[x < this.lx / 2 ? 0 : 1];
@@ -603,7 +609,8 @@ class Terr {
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
-    if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
+    if (fl > 0) { h = fl > .999 && this.gw >= BRG_GW ? LG : h + (LG - h) * fl;   // since BRG_GW level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
+      if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
     else if (this.q <= 400 && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
       const w = wf;

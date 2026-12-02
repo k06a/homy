@@ -33,6 +33,7 @@ const Fp = {
   },
   // a tool is drawn the first time it is taken into the hand
   tool(k) {
+    if (k === 'art') return Art.fpTool();   // a thing of the world in the hand (79_art.js): its own model, grip and nozzle
     const d = FP_TOOLS[k]; if (!d) return null;
     let t = this.tl[k];
     if (!t) {
@@ -47,12 +48,12 @@ const Fp = {
     return t;
   },
   // a tap: the free hand reaches out, a tool swings
-  act() { if (Build.mode === 'look' || Build.mode === 'place') this.rt = .42; else if (Build.mode === 'flame' || Build.mode === 'water') return; else if (this.sw <= 0 || this.sw > .12) this.sw = 1e-4; },
+  act() { if (Build.mode === 'look' || Build.mode === 'place') this.rt = .42; else if (Build.mode === 'flame' || Build.mode === 'water' || Build.mode === 'art' && Art.A(Art.hand) && Art.A(Art.hand).m !== 'dig') return; else if (this.sw <= 0 || this.sw > .12) this.sw = 1e-4; },
   // where a hand should be: [how much the arm is raised 0..1, across the screen −1..1, up the screen −1..1, how far from the eye]
   goal(side, g, ph, qs, tool, out) {
     const W = Walk, p = W.p, t = this.T, mode = Build.mode, mine = side === (W.lh ? -1 : 1), sn = Math.sin(ph + (side > 0 ? 0 : Math.PI));
     let w = 0, x = .78, y = -1.1, z = 2.6;
-    if (W.fov < 80) w = 0;   // binoculars: the hands are down
+    if (W.fov < 80 || Art.view) w = 0;   // binoculars, a spyglass held to the eye: the hands are down
     else if (p.hung) { w = 1; x = .66; y = -.2 + .1 * Math.sin(t * 3 + side); z = 2.6; }   // hanging on a hold
     else if (W.ride && qs > .5) { w = 1; x = .34; y = -.8; z = 2.2; }   // at the wheel, on the reins
     else if (Jam.on) { w = 1; x = .34; y = -.74 + .09 * Math.sin(t * 13 + side * 2); z = 2.7; }   // playing an instrument
@@ -108,8 +109,11 @@ const Fp = {
     const g = Math.min(1.2, inst.gait), ph = TAU * Anim.t / .55, mode = Build.mode, tool = W.fov >= 80 && !p.hung && !Jam.on && !(W.wet && !p.fly) && !(v && qs > .5) ? this.tool(mode) : null;
     const tv = Math.min(1, Math.tan(cam.fov / 2)), th = Math.min(1.25, Math.tan(cam.fov / 2) * cam.aspect), down = Math.max(sm((-f[1] - .35) / .55) * Math.max(0, Math.cos(ft)), qs * .85), G = this.G || (this.G = [0, 0, 0, 0]);
     gl.depthRange(0, .08);
+    // at the wheel, on the bars or the reins the hands hold where the vehicle says (63_grip.js), by the arm rule every driver uses
+    inst.gs = 2.2; if (v && qs > 0 && !Law.cuff) Grip.hold(inst, v, W.seat, t0, qs); else inst.gw = null;   // (gs: the eyes stay where they are, a short body's arms reach further)
     for (const pt of arms) {
       if (Law.cuff) break;   // handcuffed: the hands are behind the back, out of sight (79_law.js)
+      if (inst.gw) { if (partState(pt.a, inst) >= 0) { gl.uniformMatrix4fv(u.uModel, false, _PM); mdl.mesh.draw(pt.q0, pt.no); } continue; }
       const a = pt.a, side = a.p[0] < cx ? 1 : -1, ai = side > 0 ? 0 : 1; this.goal(side, g, ph, qs, tool, G);
       let c = this.arm[ai]; if (!c) c = this.arm[ai] = [G[0], G[1], G[2], G[3]]; else { const kk = Math.min(1, dt * 11); for (let i = 0; i < 4; i++) c[i] += (G[i] - c[i]) * kk; }
       const w = c[0], len = (b.body - 1.5) * k, hz = c[3] * (.55 + .45 * s / s0);   // (a body of its real size has shorter arms: the hands stay nearer)
@@ -143,7 +147,7 @@ const Fp = {
         const hl = (b.body - 2) * k, Hd = [S[0] - Ya[0] * hl, S[1] - Ya[1] * hl, S[2] - Ya[2] * hl], sw = this.sw > 0 ? Math.sin(Math.PI * this.sw) : 0;
         const th2 = Math.PI / 2 + tool.tau + sw * (mode === 'add' ? .5 : 1.1), c2 = Math.cos(th2), s2 = Math.sin(th2), phi = tool.phi * side, c3 = Math.cos(phi), s3 = Math.sin(phi);
         const ax3 = (x, y, z) => { const x1 = c3 * x + s3 * z, z1 = -s3 * x + c3 * z, y2 = c2 * y - s2 * z1, z2 = s2 * y + c2 * z1; return [Xa[0] * x1 + Ya[0] * y2 + Za[0] * z2, Xa[1] * x1 + Ya[1] * y2 + Za[1] * z2, Xa[2] * x1 + Ya[2] * y2 + Za[2] * z2]; };
-        this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts, tool.g);
+        this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts * (tool.sc || 1), tool.g);
         if (tool.tip) { const T = tool.tip, M = this.MT, P = this.tip; for (let i = 0; i < 3; i++) P[i] = M[i] * T[0] + M[4 + i] * T[1] + M[8 + i] * T[2] + M[12 + i]; this.tipT = now(); }   // the nozzle in the world: the jet starts there
         const ti = tool.inst, tm = ti.it.model; gl.uniform3fv(u.uSlotCol, ti.cols); gl.uniform1fv(u.uSlotMat, ti.mats); gl.uniformMatrix4fv(u.uModel, false, this.MT);
         for (const tp of tm.parts) if (tp.no) tm.mesh.draw(tp.q0, tp.no);
