@@ -1,8 +1,9 @@
 // Riding along in another player's vehicle (81_net.js paxTick / crewIn, 78_drive.js find / enter): node tools/pax.test.mjs
 // The owner of a world drives a car, a guest walks up to its passenger door, gets the "Ride as a passenger" offer over the green button and sits down;
 // the owner's device keeps that seat for the guest and draws the guest's body in it, the guest's view rides in the seat of the car
-// as it is drawn there, a seat given to somebody else sends the guest to the next free one, getting out frees the seat, and when the
-// driver gets out the ride is over for the passenger too. Same meeting point and browser set-up as net.test.mjs (in a cloud container
+// as it is drawn there, a seat given to somebody else sends the guest to the next free one, getting out frees the seat. One vehicle
+// lives on the device of whoever is at its wheel: when the driver gets out the car goes over to the passenger's device (who stays seated
+// and may move over to the free wheel), a player who takes the free wheel from outside gets it, and whoever stays aboard rides on. Same meeting point and browser set-up as net.test.mjs (in a cloud container
 // the link goes round through the meeting point, as when WebRTC cannot connect). SHOTS=dir also writes pictures from both sides.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
@@ -185,8 +186,56 @@ try {
   await until(host, `!(G.Net.players.get(${gid}).to[7] & 256)`, 'the guest walks again at the owner\'s', 60000);
   await door(); await until(guest, '!!(G.Drive.near && G.Drive.near.pl)', 'offered again', 60000); await guest.evaluate(() => G.Walk.act('ride'));
   await until(host, `Object.values(HC.units[0].np || {}).includes(${gid})`, 'seated again', 300000);
+  // ----- the driver gets out: the car goes over to the passenger's device (Net.give, vhIn), who sits on in the same seat; nothing is left at the owner's -----
+  const seatG = await guest.evaluate(() => G.Walk.seat), at0 = await host.evaluate(() => [HC.x, HC.z]);
   await host.evaluate(() => G.Drive.exit(true));
-  await until(guest, '!G.Walk.ride', 'the driver got out: the passenger is out too', 300000);
-  assert.ok(await guest.evaluate(() => !G.Net.players.get(0).vn));
+  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net == null && G.Town.cars.includes(G.Walk.ride.car) && !!G.Walk.ride.car.own', 'the car comes over to the passenger', 120000);
+  assert.equal(await guest.evaluate(() => G.Walk.seat), seatG, 'in the same seat');
+  assert.ok(await host.evaluate(() => !G.Town.cars.includes(HC) && !G.Walk.ride), 'the owner is out, the car is no longer the owner\'s');
+  await until(host, `(()=>{ const pl = G.Net.players.get(${gid}); return pl && pl.vn === 1 && pl.vu[0].car.net === ${gid} })()`, 'the owner sees the car in the guest\'s poses now', 120000);
+  const parked = page => page.evaluate(at => G.Walk.w.insts.filter(i => i && i.id === 'car' && Math.hypot(i.x + i.d[0] / 2 - at[0], i.z + i.d[2] / 2 - at[1]) < 40).length, at0);
+  assert.equal(await parked(host), 0, 'nothing parked at the owner\'s'); assert.equal(await parked(guest), 0, 'nor at the guest\'s');
+  console.log('the car went over to the passenger');
+
+  // ----- the guest moves over to the free wheel and drives; the owner walks up to the guest's car and rides along -----
+  await until(guest, 'G.Drive.wheelFree() && !!document.querySelector("[data-act=wheel]")', 'the free-wheel button', 60000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => { const u = G.Walk.ride, c = u && u.car; return JSON.stringify({ free: G.Drive.wheelFree(), seat: G.Walk.seat, tr: !!G.Drive.tr, halt: G.Drive.halt, mode: c && c.mode, net: c && c.net, first: c && c.units[0] === u, occ: u && u.occ.map(o => typeof o === 'string' ? o : o ? 'obj' : 0), btn: !!document.querySelector('[data-act=wheel]'), label: G.Drive.label }); })); });
+  await guest.evaluate(() => G.Walk.act('wheel'));
+  await until(guest, 'G.Walk.seat === 0 && !G.Drive.tr && G.Walk.ride.car.mode === "you"', 'the guest at the wheel', 120000);
+  // a page walks up to the door of a seat of another player's car (as drawn there)
+  const doorOf = (page, owner, seat) => page.evaluate((owner, seat) => { const pl = G.Net.players.get(owner), u = pl.vu[0], D = G.Drive, [a, b] = D.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + .8, [x, z] = D.world(u, a, Math.sign(b || 1) * hw), p = G.Walk.p; p.fly = false; Object.assign(p, { x, z, y: u.y + .2, vy: 0 }); p.yaw = Math.atan2(u.x - x, u.z - z); }, owner, seat);
+  await until(host, `(()=>{ const pl = G.Net.players.get(${gid}); return pl && pl.vn === 1 })()`, 'the guest\'s car is drawn at the owner\'s', 60000);
+  await doorOf(host, gid, seatG);
+  await until(host, `!!(G.Drive.near && G.Drive.near.pl && G.Drive.near.pl.id === ${gid} && G.Drive.near.n >= 1)`, 'the owner is offered a seat in the guest\'s car', 60000);
+  await host.evaluate(() => G.Walk.act('ride'));
+  await until(host, `G.Walk.ride && G.Walk.ride.car.net === ${gid} && G.Drive.sit === 1 && !G.Drive.tr`, 'the owner rides with the guest', 120000);
+  await until(guest, 'Object.values(G.Walk.ride.car.np || {}).includes(0)', 'the guest\'s device keeps the seat for the owner', 60000);
+  { const h0 = await host.evaluate(() => [G.Walk.p.x, G.Walk.p.z]); await guest.evaluate(() => { G.Walk.keys.KeyW = true; });
+    await until(host, `Math.hypot(G.Walk.p.x - ${h0[0]}, G.Walk.p.z - ${h0[1]}) > 6`, 'the guest drives the owner along', 240000);
+    await guest.evaluate(() => { G.Walk.keys.KeyW = false; }); await until(guest, 'Math.abs(G.Walk.ride.car.v) < .5', 'stopped', 120000); }
+  console.log('the guest drives the owner');
+
+  // ----- the guest gets out: back to the owner, in the passenger seat; the guest walks up to the driver's door and takes the free wheel:
+  // the car goes over to the guest again, and the owner rides on in the same seat -----
+  const seatH = await host.evaluate(() => G.Walk.seat);
+  await guest.evaluate(() => G.Drive.exit(true)); await until(guest, '!G.Walk.ride && !G.Drive.tr', 'the guest is out', 120000);
+  await until(host, `G.Walk.ride && G.Walk.ride.car.net == null && G.Walk.seat === ${seatH} && G.Town.cars.includes(G.Walk.ride.car)`, 'the car comes back to the owner', 120000);
+  await until(guest, '(()=>{ const pl = G.Net.players.get(0); return pl && pl.vn === 1 && G.Net.seatFree(pl, 0, 0) })()', 'the guest sees the owner\'s car with its wheel free', 120000);
+  await doorOf(guest, 0, 0);
+  await until(guest, '!!(G.Drive.near && G.Drive.near.pl && G.Drive.near.n === 0)', 'the guest is offered the free wheel of the owner\'s car', 60000);
+  await until(guest, '/Drive/.test((document.querySelector("#acts .selname") || {}).textContent || "")', 'the "Drive" offer over the green button', 30000);
+  await guest.evaluate(() => G.Walk.act('ride'));
+  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net == null && G.Walk.seat === 0 && G.Walk.ride.car.mode === "you" && G.Town.cars.includes(G.Walk.ride.car)', 'the car goes over to the guest at the wheel', 180000);
+  await until(host, `G.Walk.ride && G.Walk.ride.car.net === ${gid} && G.Walk.seat === ${seatH}`, 'the owner rides on in the same seat, now in the guest\'s car', 120000);
+  await until(guest, `(G.Walk.ride.np || {})[${seatH}] === 0`, 'the guest\'s device keeps the owner\'s seat', 60000);
+  console.log('the wheel taken from outside');
+
+  // ----- everybody out: the guest leaves (the car goes to the owner), the owner leaves alone: parked as furniture, at both -----
+  await guest.evaluate(() => G.Drive.exit(true));
+  await until(host, 'G.Walk.ride && G.Walk.ride.car.net == null', 'back to the owner once more', 120000);
+  await host.evaluate(() => G.Drive.exit(true)); await until(host, '!G.Walk.ride', 'the owner is out', 120000);
+  const furn = page => page.evaluate(() => G.Walk.w.insts.some(i => i && i.id === 'car' && Math.hypot(i.x + i.d[0] / 2 - G.Walk.p.x, i.z + i.d[2] / 2 - G.Walk.p.z) < 40));
+  await until(host, `(${'G.Walk.w.insts.some(i => i && i.id === "car" && Math.hypot(i.x + i.d[0] / 2 - G.Walk.p.x, i.z + i.d[2] / 2 - G.Walk.p.z) < 40)'}) || G.Town.cars.some(c => c.own && c.mode === 'park' && c.net == null)`, 'parked at the owner\'s (as furniture, or as a vehicle where there is no room)', 60000);
+  if (await furn(host)) await until(guest, `G.Walk.w.insts.some(i => i && i.id === 'car' && Math.hypot(i.x + i.d[0] / 2 - G.Walk.p.x, i.z + i.d[2] / 2 - G.Walk.p.z) < 60)`, 'the parked car shows at the guest\'s too', 60000);
+  assert.ok(await guest.evaluate(() => !G.Walk.ride && !G.Net.players.get(0).vn), 'nobody rides');
   console.log('pax ok');
 } finally { await browser.close(); server.close(); }

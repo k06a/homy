@@ -14,3 +14,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
+
+## Playing together
+
+- **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Its physics, its seats
+  and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
+  books for them (`Net.crewIn`, `Net.paxTick`, `src/game/81_net.js`). When that player leaves it with other players aboard, or another
+  player takes its free wheel, all of it goes over (`Net.give` / `Net.hand` → message `vh` = `Town.row` + who sits where → `Net.vhIn`):
+  nobody is thrown out, nothing is left behind, and no two devices ever drive one vehicle. Vehicles that every device makes for itself
+  or that belong to another system (route buses, taxis, trains, ferries, planes, dragons, beasts) do not go over (`Net.handy`). Any place
+  a townsperson may take is a place for a player too (the rear seat of a bicycle, the second saddle of a horse, the stern of a boat), and a
+  free wheel can be taken from a passenger seat (`Drive.wheelFree` / `Drive.wheel`, alone too). Tests: `tools/share.test.mjs` (one page,
+  both sides played), `tools/pax.test.mjs` (two browsers).

@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  407: {
+    ru: ['🚗 В общем мире у машины один хозяин: устройство того, кто за рулём. Водитель вышел, а друзья остались внутри: машина переходит к одному из них, никого не высаживает и не исчезает. Без водителя она плавно останавливается, а кнопка 🚗 внизу пересаживает пассажира за руль',
+      '🔑 Друг сидит пассажиром, а руль свободен: подойди к водительской двери, зелёная кнопка предложит «🚗 За руль», и машина перейдёт к тебе, а друг поедет дальше на своём месте',
+      '🚲 Вторым ездоком можно и туда, где ездят жители: на заднее сиденье велосипеда, во второе седло коня, на корму лодки',
+      '🪑 И в одиночку: с пассажирского места пустой машины кнопка 🚗 пересаживает за руль',
+      '🛠 Исправлено: когда другой игрок выходил из своей машины, у остальных мог сбиться кадр',
+      '🧪 Новый тест tools/share.test.mjs (обе стороны на одной странице) и pax.test на двух браузерах: передача машины туда и обратно, руль снаружи, парковка в конце'],
+    en: ['🚗 In a shared world a car has one home: the device of whoever is at its wheel. The driver gets out while friends stay inside: the car goes over to one of them, nobody is thrown out and nothing vanishes. With no driver it rolls to a stop, and the 🚗 button below moves the passenger over to the wheel',
+      '🔑 A friend sits in the passenger seat and the wheel is free: walk up to the driver\'s door, the green button offers "🚗 Drive", and the car comes over to you while your friend rides on in the same seat',
+      '🚲 You can ride as the second rider wherever townsfolk do: the rear seat of a bicycle, the second saddle of a horse, the stern of a boat',
+      '🪑 Alone too: from the passenger seat of an empty car the 🚗 button moves you over to the wheel',
+      '🛠 Fixed: when another player got out of their car, a frame could fail for the others',
+      '🧪 A new test, tools/share.test.mjs (both sides in one page), and pax.test on two browsers: the car handed over and back, the wheel taken from outside, parked at the end'],
+  },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
     en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
