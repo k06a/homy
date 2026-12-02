@@ -22,10 +22,11 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  # a new push to a PR cancels the run of its old head; on main the runs queue (one waits, a newer one replaces it) so main
-  # always gets a whole run; hand runs never cancel each other
-  group: tests-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # a new push to a PR cancels the run of its old head; a hand run cancels an older hand run of the same tests on the same branch;
+  # on main the runs queue (one waits, a newer one replaces it) so main always gets a whole run. Runs of a PR that is merged or
+  # closed are cancelled by cancel-stale.yml.
+  group: tests-${{ github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 env:
   SHARDS: 12
 jobs:
