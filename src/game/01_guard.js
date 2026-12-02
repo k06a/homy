@@ -152,12 +152,12 @@ setInterval(()=>{const n=Date.now();if(t&&!hid&&!st&&n-t>${GUARD.stall}){st=1;db
   },
   beat() { if (this.wd) try { this.wd.postMessage({ c: this.where() }); } catch (e) {} },
   // the note of a hang that never ended: read once at start, the crash card then says the last visit froze (and where)
-  // (the watchdog of this visit starts only once the note is read: it writes to the same key)
+  // (the watchdog of this visit starts only once the note is read: it writes to the same key; a crash card already open is drawn again)
   stale() {
     let go = () => { go = () => {}; this.dog(); };
     try {
       const q = indexedDB.open('hsh-guard', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onerror = q.onblocked = () => go();
-      q.onsuccess = () => { try { const s = q.result.transaction('k', 'readwrite').objectStore('k'), g = s.get('stall'); g.onerror = () => go(); g.onsuccess = () => { const v = g.result; if (v && v.at) { this.prev = v; s.delete('stall'); const C = Log.crash; if (C && Log.fresh && v.at >= (C.t0 || 0)) { C.why = 'freeze'; C.frz = v; store.set('logc', C); } } go(); }; } catch (e) { go(); } };
+      q.onsuccess = () => { try { const s = q.result.transaction('k', 'readwrite').objectStore('k'), g = s.get('stall'); g.onerror = () => go(); g.onsuccess = () => { const v = g.result; if (v && v.at) { this.prev = v; s.delete('stall'); const C = Log.crash; if (C && Log.fresh && v.at >= (C.t0 || 0)) { C.why = 'freeze'; C.frz = v; store.set('logc', C); if (typeof News !== 'undefined' && News.mode === 'log' && News.lc) News.render(); } } go(); }; } catch (e) { go(); } };
     } catch (e) { go(); }
     setTimeout(() => go(), 10000);   // a storage that never answers still gets a watchdog
   },

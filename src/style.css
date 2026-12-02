@@ -149,6 +149,7 @@ body.clean #gerr,body.vr #gerr{display:none!important}
 /* the rows never leave the screen: on a narrow one they wrap, and Walk.layoutHud lifts the corner buttons above them */
 #bottom{width:max-content;max-width:calc(100vw - 16px - var(--sal) - var(--sar))}
 #sub{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+/* the hand row: eight buttons in one line under the thumbs, large enough on a phone (a ninth wraps the row and lifts the right column out of reach: 🎒 sits by ☰) */
 #tools{display:grid;grid-template-columns:repeat(8,minmax(0,var(--hb)));gap:3px;max-width:100%}
 #sub .digv{align-self:center;min-width:74px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 2px #000}
 #tools .btn{font-size:20px;min-width:0;min-height:0;width:auto;aspect-ratio:1;padding:0;position:relative}
