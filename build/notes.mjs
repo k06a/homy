@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  421: {
+    ru: ['🎒 Рюкзак переехал наверх, к ☰: нижний ряд рук снова в одну строку на телефоне, а зелёная кнопка и прыжок не наезжают на 🎥👁️🔭 на маленьком экране'],
+    en: ['🎒 The backpack moved up beside ☰: the bottom row of hands fits one line on a phone again, and the green button and jump no longer cover 🎥👁️🔭 on a small screen'],
+  },
   420: {
     ru: ['🏎️ На скорости кадр легче: дальние плитки над улицей с соседскими домами теперь строят фоновые потоки, а не основной. Раньше одна такая плитка могла занять до 130 мс кадра; в езде CPU кадра на 14–29% меньше, на такси и в полёте тоже меньше. Картинка та же байт в байт',
       '📏 Храповик производительности считает рывками кадры дольше 50 мс, а не кадры «в три раза дольше медианы»: ускорение всех кадров больше не выглядит как регрессия'],
