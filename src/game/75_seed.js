@@ -67,7 +67,10 @@
 // gw 31: town storeys to the scale of the 1.75 m person: 18 cells floor to floor (3.6 m) instead of 13 to 15, windows with them (34_settle.js TALL_GW)
 // gw 32: the home street has two lanes of about 4 m (a car is 2.1 m) instead of 2.7 m: the carriageway is 41 cells (8.2 m) instead of 27, the far
 //   sidewalk moves out with it (31_terrain.js ROAD.use, HOME_GW)
-const GENV = { gh: 7, gl: 6, gw: 32 };
+// gw 38: the road from the home street to town climbs up to 1 in 4 where the town stands too high or too low for 1 in 8, and a settlement it
+//   cannot reach so is not its town (31_terrain.js CLIMB_GW): before, a cliff joined the two held ends and the traffic to town stood at its foot.
+//   (gw 33 to 37 are the versions of other changes made in parallel on main: the number keeps clear of them)
+const GENV = { gh: 7, gl: 6, gw: 38 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

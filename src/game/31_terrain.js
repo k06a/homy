@@ -26,6 +26,9 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
 // ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
 const HOME_GW = 32;
+// Since GENV.gw 38 (CLIMB_GW) the road to town climbs up to LINK_SL cells per 8 (1 in 4, the climb of a car, as SP_EASE in 35_span.js) where the
+// level of the town is too far from LG for one in 8, and never goes to a settlement it cannot reach so (see mkLink)
+const CLIMB_GW = 38, LINK_SL = 2;
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -559,23 +562,30 @@ class Terr {
   // From the far side of the home street a road runs straight across the country (along z, at the x of the town) to the nearest
   // settlement on that side and enters it as its main avenue (see Settle.plan). Its height follows the land with a limited slope:
   // it cuts through hills, crosses water on a causeway, and meets the street at LG and the town at its level.
+  // Since GENV.gw CLIMB_GW the road climbs as steeply as it must to get from LG to the level of the town, up to a car's climb (LINK_SL
+  // cells per 8), and a settlement it cannot reach so (too high or too low for the way there) is not the town of the road: before, the
+  // two held ends were joined by a cliff that no vehicle drives up (the traffic to town stood at its foot).
   mkLink() {
     this.link = null; if (!Settle.on || this.noRoad) return;
     const q = this.q, hx = this.lx / 2, g0 = Math.floor(hx / ST_G); this.q = 0;
     let best = null, bd = 3600;
     for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
       const s = Settle.cell(this, gx, gz).s; if (!s) continue;
+      if (this.gw >= CLIMB_GW && Math.abs(s.y - LG) > LINK_SL * (Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - 9)) continue;   // (3 points held at LG, 3 at the town's level, 4 to ease into the climb)
       const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d < bd) { bd = d; best = s; }   // a town or a city rather than a village
     }
     if (best) {
-      const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1), pin = i => i < 6 ? LG : i > n - 14 ? s.y : null;
+      const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1), nw = this.gw >= CLIMB_GW, A = nw ? 2 : 5, B = nw ? 3 : 13, pin = i => i <= A ? LG : i >= n - B ? s.y : null;   // held at LG up to A, at the town's level from n - B (before CLIMB_GW longer, which left no room for the climb to a near town)
       for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
-      // at most one cell up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
-      for (let i = 1; i <= n; i++) pr[i] = Math.min(pr[i], pr[i - 1] + 1);
-      for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + 1);
-      for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - 5), s.y - Math.max(0, n - 13 - i), WL + 3 - Math.max(0, 5 - i) * 9);
+      // at most one cell up or down per 8 cells (since CLIMB_GW as many as the climb to the town takes, up to LINK_SL): first never above
+      // the land (cuttings), then never below what the two ends allow
+      const sl = nw ? clamp(Math.abs(s.y - LG) / Math.max(1, n - 9), 1, LINK_SL) : 1;
+      for (let i = 1; i <= n; i++) pr[i] = Math.min(pr[i], pr[i - 1] + sl);
+      for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + sl);
+      for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - sl * Math.max(0, i - A), s.y - sl * Math.max(0, n - B - i), WL + 3 - Math.max(0, 5 - i) * 9);
       for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
       for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < 3 || i > n - 10)) pr[i] = p; }
+      if (nw) { for (let i = A + 1; i <= n; i++) pr[i] = clamp(pr[i], pr[i - 1] - LINK_SL, pr[i - 1] + LINK_SL); for (let i = n - B - 1; i >= 0; i--) pr[i] = clamp(pr[i], pr[i + 1] - LINK_SL, pr[i + 1] + LINK_SL); }   // (where the held ends meet the smoothed road)
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
       this.link = { s, x, z0, z1, n, pr, w: 12, sg, hs };
     }
