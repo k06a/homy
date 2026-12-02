@@ -9,10 +9,11 @@
 const JET = {
   flame: { rate: 120, v: 36, cone: .045, drag: 1.6, g: 7, lift: 18, T: [.85, 1.25], s: [.14, 2.5] },
   water: { rate: 130, v: 42, cone: .03, drag: 1, g: 22, lift: 0, T: [1.1, 1.5], s: [.35, 1.1] },
-  max: 420, hold: .3,   // bits at once; seconds a press keeps the jet on (a held button repeats the press every .17 s)
+  cannon: { rate: 150, v: 80, cone: .016, drag: .55, g: 22, lift: 0, T: [2.2, 2.8], s: [.5, 1.3] },   // the monitor at the top of the fire engine's ladder (79_arm.js): a heavy stream that carries far
+  max: 700, hold: .3,   // bits at once; seconds a press keeps the jet on (a held button repeats the press every .17 s)
 };
 const Jet = {
-  list: [], on: null, onT: 0, acc: 0, mesh: null, buf: null, n: 0, eye: [0, 0, 0], fx: 0, wx: 0, heat: new Map(), L: new Float32Array(4), LC: new Float32Array(4),
+  list: [], on: null, onT: 0, src: null, ext: [], acc: 0, mesh: null, buf: null, n: 0, eye: [0, 0, 0], fx: 0, wx: 0, heat: new Map(), L: new Float32Array(4), LC: new Float32Array(4),
   M: new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]), light: null, hold: 0,
   reset() { this.list.length = 0; this.on = null; this.onT = 0; this.heat.clear(); this.light = null; Sfx.jet(null); },
   // the palettes: fire from white-hot to dark red (they shine by themselves), smoke, steam and water
@@ -31,23 +32,31 @@ const Jet = {
     return [e[0] + f[0] * 2.2 + rx * .9, e[1] + f[1] * 2.2 - 1.3, e[2] + f[2] * 2.2 + rz * .9];
   },
   emit(k, dt) {
-    const W = Walk, J = JET[k], c = W.cam, f = c.f, e = c.eye, o = this.from(), far = 24 + (W.tpD || 0);
+    if (k === 'cannon') { const s = this.src; if (s) this.emitAt(k, s.o, s.d[0], s.d[1], s.d[2], dt, this, 0); return; }   // from the monitor, where 79_arm.js aims it
+    const W = Walk, c = W.cam, f = c.f, e = c.eye, o = this.from(), far = 24 + (W.tpD || 0);
     let dx = e[0] + f[0] * far - o[0], dy = e[1] + f[1] * far - o[1], dz = e[2] + f[2] * far - o[2]; const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+    this.emitAt(k, o, dx, dy, dz, dt, this, 0);
+  },
+  // a jet of kind k from o along the unit (dx, dy, dz); st keeps the fraction of a bit between frames; ai: a jet of somebody else (a fire
+  // crew's monitor), only seen: where it lands is not the player's doing (the fire it is aimed at is put out by its own rules, 79_fire.js)
+  emitAt(k, o, dx, dy, dz, dt, st, ai) {
+    const J = JET[k];
     // two vectors across the jet for the cone
     let ax = -dz, az = dx; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al; const bx = -dy * az, by = dz * ax - dx * az, bz = dy * ax;
-    this.acc += J.rate * dt; const n = Math.min(Math.floor(this.acc), 12); this.acc -= n;
+    st.acc = (st.acc || 0) + J.rate * dt; const n = Math.min(Math.floor(st.acc), 12); st.acc -= n;
     for (let i = 0; i < n && this.list.length < JET.max; i++) {
       const r = Math.random, q = (r() - .5) * 2 * J.cone, s = (r() - .5) * 2 * J.cone, v = J.v * (.9 + .2 * r()), lag = r() * dt;   // spread over the frame: no gaps at a low frame rate
       const vx = (dx + ax * q + bx * s) * v, vy = (dy + by * s) * v, vz = (dz + az * q + bz * s) * v;
-      this.list.push({ k: k === 'flame' ? 0 : 2, x: o[0] + vx * lag, y: o[1] + vy * lag, z: o[2] + vz * lag, vx, vy, vz, t: lag, T: J.T[0] + (J.T[1] - J.T[0]) * r(), h: r(), hit: 0, s: J.s[0] });
+      this.list.push({ k: k === 'flame' ? 0 : 2, x: o[0] + vx * lag, y: o[1] + vy * lag, z: o[2] + vz * lag, vx, vy, vz, t: lag, T: J.T[0] + (J.T[1] - J.T[0]) * r(), h: r(), hit: 0, s: J.s[0], cn: k === 'cannon' ? 1 : 0, ai });
     }
   },
   update(dt) {
     const w = Walk.w; if (!w || this.hold) return;   // hold: the jet frozen (for pictures)
     if (this.on) {
-      if ((this.onT -= dt) <= 0 || Build.mode !== this.on) { Sfx.jet(null); this.on = null; }
+      if ((this.onT -= dt) <= 0 || (this.on === 'cannon' ? !this.src : Build.mode !== this.on)) { Sfx.jet(null); this.on = null; }
       else { this.emit(this.on, dt); const me = Walk.me; if (me && !Walk.ride && !Sit.on) me.yaw = _turn(me.yaw, Walk.p.yaw, dt * 11); }   // seen from behind, the body turns to where it sprays
     }
+    for (const s of this.ext) this.emitAt('cannon', s.o, s.d[0], s.d[1], s.d[2], dt, s.st, 1);   // the monitors of fire crews
     const L = this.list; this.light = null; if (!L.length) return;
     const ids = this.ids(w); let n = 0, lx = 0, ly = 0, lz = 0, lw = 0;
     for (let i = 0; i < L.length; i++) {
@@ -55,7 +64,7 @@ const Jet = {
       if (u >= 1) {   // a tongue of fire that burnt out leaves smoke; a drop is gone
         if (p.k === 0 && p.h < .28) { p.k = 1; p.t = 0; p.T = 1.2 + p.h * 3; p.vx *= .3; p.vy = 3 + p.h * 4; p.vz *= .3; p.s = 1.2; } else continue;
       }
-      const J = p.k === 2 ? JET.water : JET.flame, dr = Math.exp(-(p.k === 1 ? 1.2 : J.drag * (p.hit ? 2.5 : 1)) * dt);
+      const J = p.k === 2 ? p.cn ? JET.cannon : JET.water : JET.flame, dr = Math.exp(-(p.k === 1 ? 1.2 : J.drag * (p.hit ? 2.5 : 1)) * dt);
       p.vx *= dr; p.vz *= dr; p.vy *= p.k === 0 ? dr : Math.exp(-.4 * dt);
       if (p.k === 0) p.vy += (u < .25 ? -J.g : J.lift * Math.min(1, (u - .25) * 2.5)) * dt;   // the burning fuel falls a little at first, then the fire rises
       else if (p.k === 1) p.vy += 2 * dt;
@@ -73,7 +82,7 @@ const Jet = {
       const v = p.t / p.T;
       if (p.k === 0) { p.s = JET.flame.s[0] + (JET.flame.s[1] - JET.flame.s[0]) * Math.min(1, Math.pow(v * 1.5, 1.3)) * (v > .8 ? 1 - (v - .8) * 2.5 : 1) * (.8 + .4 * p.h); lx += p.x; ly += p.y; lz += p.z; lw++; }
       else if (p.k === 1) p.s = ((p.st ? .9 : 1) + 1.1 * v) * (v > .7 ? 1 - (v - .7) * 2.6 : 1);   // and thins out at the end
-      else p.s = (JET.water.s[0] + (JET.water.s[1] - JET.water.s[0]) * Math.min(1, v * 3) * (.6 + .6 * p.h)) * (p.hit ? 1 - v * .5 : 1);
+      else { const S = p.cn ? JET.cannon.s : JET.water.s; p.s = (S[0] + (S[1] - S[0]) * Math.min(1, v * 3) * (.6 + .6 * p.h)) * (p.hit ? 1 - v * .5 : 1); }
       p.id = p.k === 0 ? ids.fire[v < .035 ? 0 : clamp(Math.floor(1 + (v + (Math.random() - .5) * .14) * 8.4 + p.h * .7 - .35), 1, 8)] : p.k === 1 ? (p.st ? ids.steam[p.h < .5 ? 0 : 1] : ids.smoke[clamp(Math.floor(p.h * 3 + v * 1.5), 0, 3)]) : ids.water[clamp(Math.floor(v * 3 + p.h * 2.2), 0, 4)];
       L[n++] = p;
     }
@@ -89,7 +98,7 @@ const Jet = {
     const first = !p.hit; p.hit = 1; const sp = Math.abs(p[a]), r = Math.random;
     if (p.k === 2) { p[a] = -p[a] * .25; p[b] = p[b] * .5 + (r() - .5) * sp * .5; p[c] = p[c] * .5 + (r() - .5) * sp * .5; if (a !== 'vy') p.vy = Math.max(p.vy, sp * .15 * r()); }   // a drop splashes back
     else { p[a] = 0; p[b] += (r() - .5) * sp * .8; p[c] += (r() - .5) * sp * .8; if (p.k === 0 && a === 'vy') p.vy = 0; }   // fire spreads out over the face
-    if (first) { this.hx = p.x; this.hy = p.y; this.hz = p.z; this.hn++; }
+    if (first && !p.ai) { this.hx = p.x; this.hy = p.y; this.hz = p.z; this.hn++; }
   },
   hx: 0, hy: 0, hz: 0, hn: 0, tick: 0,
   // what the jet does where it reaches, a few times a second: the point where bits hit something lately, or the far end of the jet
@@ -97,7 +106,7 @@ const Jet = {
     if ((this.tick -= dt) > 0) return; this.tick = .15;
     const L = this.list, fl = this.on === 'flame' || !this.on && L.some(p => p.k === 0);
     let x = this.hx, y = this.hy, z = this.hz;
-    if (!this.hn) { let far = null; for (const p of L) if (p.k !== 1 && (!far || p.t > far.t)) far = p; if (!far || far.t < .3) { this.wx = 0; this.wy = 1e9; return; } x = far.x; y = far.y; z = far.z; }
+    if (!this.hn) { let far = null; for (const p of L) if (p.k !== 1 && !p.ai && (!far || p.t > far.t)) far = p; if (!far || far.t < .3) { this.wx = 0; this.wy = 1e9; return; } x = far.x; y = far.y; z = far.z; }
     this.hn = 0;
     if (this.wx > 2 && this.wp) { const p = this.wp; if ((this.spT = (this.spT || 0) - .15) <= 0) { this.spT = .35; Splash.at(p.x, this.wy + .5, p.z, .3); } }   // the stream beats on the water
     this.wx = 0; this.wy = 1e9; this.wp = null;

@@ -282,6 +282,7 @@ const Walk = {
     const B = Build;
     if (B.mode === 'place') { const g = B.ghost; return { e: '✅', a: 'ok', pet: [['rot', '🔄', ''], ['r45', '↗️', g && g.h ? 'on' : ''], ...(g && g.pin ? [['unpin', '🎯', '']] : []), ['esc', '❌', 'red']] }; }
     if (B.mode !== 'look') return B.area && B.reg ? { e: '✅', a: B.reg.b ? 'r-ok' : '' } : { e: TOOLS[B.mode] ? TOOLS[B.mode][0] : { add: '🧱', del: '⛏️', paint: '🎨' }[B.mode], hold: 'act' };
+    { const am = Arm.focus(); if (am) return am; }   // working the arm of a crane or a fire engine: the hook, the water (79_arm.js)
     const lab = Drive.btn() || Plane.btn() || Jam.btn(B.sel) || Leash.btn() || Sit.btn(); let m = null;
     if (lab) { const q = /data-act="([^"]+)">([\s\S]*?)<\/button>/.exec(lab); m = { a: q[1], l: q[2], e: loc(q[2]).split(' ')[0] }; }
     if (m && m.a === 'leash' && !B.sel) return m;   // looking at a pet: the leash, not the furniture behind it (79_leash.js)
@@ -465,9 +466,10 @@ const Walk = {
       // E (next to W; G stays as the old key) is the green button: a short press acts, holding it opens the petals;
       // with a block tool it is held like the button itself (repeats), unless a vehicle is at hand (get in / out as before)
       if (e.code === 'KeyE' || e.code === 'KeyG') {
-        if (!e.repeat) { const f = this.focus(); if (f.hold && !Drive.btn()) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
+        if (!e.repeat) { const f = this.focus(); if (f.hold && (!Drive.btn() || Arm.on())) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
         return;
       }
+      if (this.ride && e.code === 'KeyX' && !e.repeat && Arm.mine()) return this.act('arm');   // the arm of the vehicle out or folded
       if (this.ride && (e.code === 'KeyH' || e.code === 'KeyR')) { if (e.code === 'KeyR' && !e.repeat) Radio.next(e.shiftKey ? -1 : 1); return; }   // in a vehicle: H is the horn (held, see Horn.frame), R the radio
       const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
@@ -510,6 +512,9 @@ const Walk = {
       case 'board': Plane.board(); break;   // the check-in desk of an airport (77_plane.js)
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
+      case 'arm': Arm.toggle(); break;   // the boom of a crane, the ladder of a fire engine (79_arm.js)
+      case 'hook': Arm.hook(); break;
+      case 'drop': Arm.drop(); break;
       case 'leash': Leash.toggle(); break;   // a dog or a cat on the leash (79_leash.js)
       case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = this.fvy = 0; this.keys.hold_up = this.keys.hold_down = false; this.refreshActs(); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'tp': this.setZoom(this.zm > 0 ? 0 : this.zmL, true); if (this.tp && VR.two) toast(tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR'), 1500); break;
@@ -701,7 +706,7 @@ const Walk = {
   // in a vehicle crouching means nothing: the horn (held, at the wheel) and the radio take its place
   // at the wheel of a vehicle that cannot jump (not a horse or a camel) the jump button and Space are the horn (Horn.frame in 78_radio.js)
   hornJump() { const u = this.ride, c = u && u.car; return !!(c && this.seat === 0 && c.net == null && u.kind !== 'dragon' && !(Drive.steed(u) && !c.veh.off)); },
-  carBtns(hj) { const u = this.ride, c = u.car; return (!hj && this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
+  carBtns(hj) { const u = this.ride, c = u.car; return Arm.btn() + (!hj && this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
@@ -882,7 +887,7 @@ const Walk = {
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
-    Fauna.update(dt, p); Leash.tick(dt, p); Town.update(dt, p); Fest.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt); Grass.tick(dt, w);
+    Fauna.update(dt, p); Leash.tick(dt, p); Town.update(dt, p); Arm.tick(dt, p); Fest.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt); Grass.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -922,7 +927,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;

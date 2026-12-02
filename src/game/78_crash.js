@@ -269,8 +269,10 @@ const Crash = {
     return F;
   },
   // a rigid piece: its outer faces as one mesh that is only moved by a matrix while it falls
-  piece(p) {
-    const w = Walk.w, src = p.src, n = src.length >> 2, F = this.faces(), S = new Set(), ox = src[0], oy = src[1], oz = src[2];
+  piece(p) { const m = this.mesh1(p.src); p.o = m.o; p.nq = m.nq; p.mesh = m.mesh; p.src = null; p.n = m.n; this.parts.push(p); },
+  // the outer faces of blocks [x, y, z, id, …] as one mesh (positions in 1/16 of a cell around the first block, o); also the load of a crane (79_arm.js)
+  mesh1(src) {
+    const w = Walk.w, n = src.length >> 2, F = this.faces(), S = new Set(), ox = src[0], oy = src[1], oz = src[2];
     for (let i = 0; i < src.length; i += 4) S.add(this.ck(src[i], src[i + 1], src[i + 2]));
     const buf = new ArrayBuffer(n * 6 * 4 * 16), i16 = new Int16Array(buf), u8 = new Uint8Array(buf); let v = 0;
     for (let i = 0; i < src.length; i += 4) {
@@ -284,7 +286,7 @@ const Crash = {
         }
       }
     }
-    p.o = [ox, oy, oz]; p.nq = v / 4; p.mesh = new Mesh(); p.mesh.upload(new Uint8Array(buf, 0, v * 16), p.nq); p.src = null; p.n = n; this.parts.push(p);
+    const mesh = new Mesh(); mesh.upload(new Uint8Array(buf, 0, v * 16), v / 4); return { o: [ox, oy, oz], nq: v / 4, mesh, n };
   },
   // a piece has landed: its blocks become ordinary blocks. One that would land inside the vehicle bounces off to the side of it
   put(p) {
@@ -298,7 +300,7 @@ const Crash = {
         if (to) { R.push(to[0], to[1], to[2], 0, id); this.list.push({ x0: X, y0: Y + 1, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .45 + h * .3, h: 2 + h * 2, id, cmd: p.cmd, s: 1 }); }
         continue;
       }
-      if (!w.get(X, Y, Z)) w.set(X, Y, Z, id);
+      { const o = w.get(X, Y, Z); if (!o || w.pm[o] === MAT.water) w.set(X, Y, Z, id); }   // into a pond it goes to the bottom
       if (k++ % Math.max(1, p.n >> 4) === 0) { const h = hash2(X, Z, Y); this.dust(X, Y, Z, id, (h - .5) * 7, 2 + h * 4, (hash2(Z, X, Y + 9) - .5) * 7, .5 + h * .3, .7); }
     }
     if (p.cmd.rec.length > add) p.cmd.grow(add);
@@ -335,7 +337,7 @@ const Crash = {
   cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; if (typeof Boom !== 'undefined') Boom.q = Boom.q.filter(p => p.cmd !== cmd); this.dirty = true; },
   land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); } } },
   // everything still in the air lands at once (before the world is written)
-  settle() { this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (!this.list.some(p => p.cmd)) { this.rc.clear(); return; } this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
+  settle() { if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (!this.list.some(p => p.cmd)) { this.rc.clear(); return; } this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
   update(dt) {
     if (this.hold) return;   // the flight frozen (for pictures)
     if (this.t > 0) this.t -= dt;
