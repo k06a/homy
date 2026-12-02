@@ -2,9 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  437: {
+  438: {
     ru: ['⚡ Люди, животные и машины рисуются в 2,4 раза меньшим числом вызовов отрисовки: все движущиеся части модели (руки, бёдра, голени, колёса, шатуны, двери) идут одним вызовом, каждая на своей матрице в шейдере. Колени из сборки 432 больше ничего не стоят, а сцены с людьми рисуются на 23–38% меньшим числом вызовов, чем до этой сборки'],
     en: ['⚡ People, animals and vehicles draw in 2.4 times fewer draw calls: all the moving parts of a model (arms, thighs, shins, wheels, cranks, doors) go in one call, each on its own matrix in the shader. The knees of build 432 cost nothing now, and scenes with people draw in 23–38% fewer calls than before this build'],
+  },
+  437: {
+    ru: ['🏡 Флигели в глубине сада снова на месте у всех: сарай, баня, теплица, беседка и стеклянный дом в дальней части большого участка (дальше 35 м от улицы) иногда строились без стен, и их мебель стояла прямо на траве. Так бывало у гостя и у любого устройства, где землю помогают строить фоновые потоки: им не передаются блоки участка, а граница участка для них считалась по ширине одного соседского участка, а не по глубине твоего сада. Теперь весь участок целиком строится там, где есть его блоки, а фоновый поток сам отказывается от колонки участка',
+      '🧪 Новый тест lotw.test: глубокий участок с четырьмя флигелями у хозяина и у гостя, собранного из сохранения хозяина, совпадает блок в блок, а мебель флигелей стоит под их крышами'],
+    en: ['🏡 The outbuildings at the back of the garden are there again for everybody: the shed, the bath house, the greenhouse, the gazebo and the glass house at the far end of a big lot (past 35 m from the street) were sometimes built without walls, and their furniture stood on the grass. It happened to a guest and on any device where background threads help build the land: they are not given the blocks of the lot, and the edge of the lot was taken for them as the width of one neighbour\'s lot, not the depth of your garden. Now the whole lot is built where its blocks are, and a background thread itself refuses a column of the lot',
+      '🧪 A new test, lotw.test: a deep lot with four outbuildings is the same block for block for the owner and for a guest built from the owner\'s save, and the furniture of the outbuildings stands under their roofs'],
   },
   436: {
     ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
