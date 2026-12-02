@@ -68,6 +68,7 @@ for (const k of KINDS) {
   const l = found[k] || []; if (!ok(l.length > 0, `${k}: not one in the three worlds`)) continue;
   const { o, w } = l.sort((a, b) => Math.hypot(a.o.x, a.o.z) - Math.hypot(b.o.x, b.o.z))[0], L = w.L, p = P(L);
   const r = CHECK[k](o, L, p); ok(r === true, `${k} at ${o.x},${o.z}: ${r}`);
+  { const lb = O.label(w.L.T, o.x + o.r + 10, o.z); ok(lb === K[k][0] + ' ' + K[k][1], `${k} at ${o.x},${o.z}: the hint 2 m off its edge says '${lb}'`); }
   // nothing of it floats
   const cx0 = (o.x - o.r - 2) >> 4, cz0 = (o.z - o.r - 2) >> 4, n = Math.max(((o.x + o.r + 2) >> 4) - cx0, ((o.z + o.r + 2) >> 4) - cz0) + 1, D = dense(L, cx0, cz0, n);
   const mine = new Set(Object.values(p).flat()), wet = v => L.pal[v] && L.pal[v][0] === W.MAT.water;

@@ -240,12 +240,12 @@ const Odds = {
     for (let i = 0; i < kept.length; i += 3) kp(kept[i], kept[i + 1], kept[i + 2]);
     if (kp && clr) for (let z = Math.max(Z0, o.z - clr - 4); z <= Math.min(Z1, o.z + clr + 4); z++) for (let x = Math.max(X0, o.x - clr - 4); x <= Math.min(X1, o.x + clr + 4); x++) { const e = Math.hypot(x - o.x, z - o.z); if (e <= clr + 4) kp(x, z, gh(x, z) + (e <= clr + 1 ? 14 : 1)); }   // no bushes in it, no flowers around it (after it is drawn: kept cells refuse wild blocks)
   },
-  // the name of the thing the walker stands by, or ''
+  // the name of the thing the walker is near (within about 3 m of its edge), or ''
   label(T, x, z) {
     if (T.gw < ODDS_GW) return '';
     const G = ODD.G, cx = Math.floor(x / G), cz = Math.floor(z / G);
     for (let gz = cz - 1; gz <= cz + 1; gz++) for (let gx = cx - 1; gx <= cx + 1; gx++) {
-      const o = this.cell(T, gx, gz); if (o && Math.hypot(x - o.x, z - o.z) <= o.r + 4) { const K = ODD_KIND[o.kind]; return K[0] + ' ' + K[1]; }
+      const o = this.cell(T, gx, gz); if (o && Math.hypot(x - o.x, z - o.z) <= o.r + 16) { const K = ODD_KIND[o.kind]; return K[0] + ' ' + K[1]; }
     }
     return '';
   },
