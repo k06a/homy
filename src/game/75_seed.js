@@ -58,7 +58,10 @@
 //   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
 //   and the deck of a bridge is a ramp of shaped blocks whatever its surface (35_span.js Span.ramp, SPD_GW), as is the grass between the
 //   ruts of a track, which lies under the road's snow in winter (32_land.js)
-const GENV = { gh: 9, gl: 9, gw: 77 };
+// gw 78: real sizes against the person (79_bldg.js REAL_GW, build/scale.mjs): futsal goals 3 × 2 m on the pitches and the stadium, FIBA hoops
+//   and boards, a tennis net of 1 m, beach volleyball 16 × 8 m under a 2.4 m net, rows 1 m apart and seats 0.6 m, a 25 m pool with 2.5 m lanes,
+//   bowling lots for 18.3 m lanes (the fields and courts themselves wait for town blocks that hold them: docs/SCALE.md)
+const GENV = { gh: 9, gl: 9, gw: 78 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

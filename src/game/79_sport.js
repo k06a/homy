@@ -483,7 +483,7 @@ const Sport = {
     for (const G of this.grounds(P)) {
       const q = this.l(G, b.x, b.z); if (Math.abs(q[0]) > G.hl + 6 || Math.abs(q[1]) > G.hw + 6) continue;
       for (const s of [-1, 1]) {
-        if (G.k === 'basket') { const hw = this.w(G, s * (G.hl - 1.5), 0), d = Math.hypot(hw[0] - b.x, hw[1] - b.z); if (d < 22 && d < bd) { bd = d; best = { yaw: Math.atan2(hw[0] - b.x, hw[1] - b.z), x: hw[0], y: G.y + 10.6, z: hw[1], ap: 3.2 + d * .08 }; } }
+        if (G.k === 'basket') { const hw = this.w(G, s * (G.hl - 1.5), 0), d = Math.hypot(hw[0] - b.x, hw[1] - b.z); if (d < 22 && d < bd) { bd = d; best = { yaw: Math.atan2(hw[0] - b.x, hw[1] - b.z), x: hw[0], y: G.y + (G.rim || 10.6), z: hw[1], ap: 3.2 + d * .08 }; } }
         else if (G.gw && (G.k === 'box' || G.k === 'pitch' || G.k === 'stadium' || G.meadow)) { const gw = this.w(G, s * G.hl, 0), d = Math.hypot(gw[0] - b.x, gw[1] - b.z); if (d < bd && d < 45) { bd = d; best = { yaw: Math.atan2(gw[0] - b.x, gw[1] - b.z) }; } }
       }
     }
@@ -545,7 +545,7 @@ SPORT_MD.goal = {
     // the ball crosses a goal line: in the mouth it is a goal; elsewhere, outside a box with walls, it is out
     if (b.own < 0) {
       for (const s of [-1, 1]) {
-        if (hoop) { const ha = s * (G.hl - 1.5); if (b.vy < 0 && Math.abs(b.y - 10.6) < .7 && Math.hypot(b.a - ha, b.b) < .9) { this.goal(S, s > 0 ? 0 : 1, [-s * G.hl * .2, 0]); return; } continue; }
+        if (hoop) { const ha = s * (G.hl - 1.5); if (b.vy < 0 && Math.abs(b.y - (G.rim || 10.6)) < .7 && Math.hypot(b.a - ha, b.b) < .9) { this.goal(S, s > 0 ? 0 : 1, [-s * G.hl * .2, 0]); return; } continue; }
         if (f === 'zone' || f === 'try') continue;
         if (s * b.a > G.hl + .3 && Math.abs(b.b) < G.gw && b.y < G.gh) { this.goal(S, s > 0 ? 0 : 1, [0, 0]); return; }
       }
@@ -558,7 +558,7 @@ SPORT_MD.goal = {
   play(S, p, d) {
     const G = S.G, b = S.b, R = S.R, f = S.sp.f, ga = d * G.hl, hand = !!S.sp.c;
     if (b.own === p.i) { b.own = -1; b.a = p.a + Math.cos(p.f) * 1.1; b.b = p.b + Math.sin(p.f) * 1.1; }
-    if (f === 'hoop') { const ha = d * (G.hl - 1.5), dh = Math.hypot(ha - p.a, p.b); if (dh < 13 && R() < .55 + .3 * (dh < 6)) { const e = (1 - p.sk) * 1.6; return Sport.hit(S, p, ha + (R() - .5) * e, (R() - .5) * e, 10.6, 3 + dh * .08); } }
+    if (f === 'hoop') { const ha = d * (G.hl - 1.5), dh = Math.hypot(ha - p.a, p.b); if (dh < 13 && R() < .55 + .3 * (dh < 6)) { const e = (1 - p.sk) * 1.6; return Sport.hit(S, p, ha + (R() - .5) * e, (R() - .5) * e, (G.rim || 10.6), 3 + dh * .08); } }
     else if (f !== 'zone' && f !== 'try') { const dg = Math.abs(ga - b.a) + Math.abs(b.b) * .4; if (dg < G.hl * .8 && R() < .55) { const tb = (R() * 2 - 1) * G.gw * .8, ty = hand ? 1.5 + R() * 2.5 : S.K.r + R() * G.gh * .6; return hand ? Sport.hit(S, p, ga + d * 1.5, tb, ty, .6) : Sport.give(S, p, ...this.shot(S, b, ga + d * 2, tb, ty, 44 + R() * 18)); } }
     let best = null, bv = -1e9; for (const q of S.P) { if (q === p || q.tm !== p.tm || q.role === 'k' && R() < .8) continue; const dd = Math.hypot(q.a - p.a, q.b - p.b); if (dd < 4 || dd > G.hl * 1.4) continue; let opp = 9; for (const o of S.P) if (o.tm !== p.tm) opp = Math.min(opp, Math.hypot(o.a - q.a, o.b - q.b)); const v = (q.a - p.a) * d * .6 - dd * .2 + opp * .8 + R() * 3; if (v > bv) { bv = v; best = q; } }
     if (best && (hand || R() < .65)) { const la = best.a + best.va * .5, lb = best.b + best.vb * .5; return hand || Math.hypot(la - b.a, lb - b.b) > 22 ? Sport.hit(S, p, la, lb, hand ? 4 : S.K.r, hand ? 1.6 : 3) : Sport.roll(S, p, la, lb); }
@@ -679,7 +679,7 @@ SPORT_MD.shoot = {
     if (!sh || !sh.ai) return;
     if (st.ph === 'set') {   // the shooter runs up to the ball on the spot and strikes
       const s = st.spot, behind = [s[0] - 2.2, s[1]];
-      if (b.own === sh.i) { Sport.to(sh, s[0] - 1.2, s[1], sh.sp * .5); if (Math.hypot(sh.a - s[0] + 1.2, sh.b - s[1]) < .8) { if (hoop) { b.own = -1; sh.q = 5; const e = (1 - sh.sk) * 1.4; Sport.hit(S, sh, st.ga + (R() - .5) * e, (R() - .5) * e, 10.6, 3.6); st.ph = 'shot'; st.t = 0; } else { b.own = -1; b.a = s[0]; b.b = s[1]; b.y = S.K.r; b.va = b.vb = b.vy = 0; } } return; }
+      if (b.own === sh.i) { Sport.to(sh, s[0] - 1.2, s[1], sh.sp * .5); if (Math.hypot(sh.a - s[0] + 1.2, sh.b - s[1]) < .8) { if (hoop) { b.own = -1; sh.q = 5; const e = (1 - sh.sk) * 1.4; Sport.hit(S, sh, st.ga + (R() - .5) * e, (R() - .5) * e, (G.rim || 10.6), 3.6); st.ph = 'shot'; st.t = 0; } else { b.own = -1; b.a = s[0]; b.b = s[1]; b.y = S.K.r; b.va = b.vb = b.vy = 0; } } return; }
       if (hoop) { Sport.to(sh, b.a, b.b, sh.sp * .5); if (Sport.near(S, sh, 1.8)) { b.own = sh.i; st.spot = [st.ga - 4 - R() * 5, (R() - .5) * 9]; } return; }
       const d = Math.hypot(sh.a - behind[0], sh.b - behind[1]);
       Sport.to(sh, d > 1 ? behind[0] : b.a, d > 1 ? behind[1] : b.b, d > 1 ? sh.sp * .4 : sh.sp * .8);
@@ -688,7 +688,7 @@ SPORT_MD.shoot = {
     }
     st.t += dt;
     if (st.ph === 'shot') {
-      if (hoop && b.vy < 0 && Math.abs(b.y - 10.6) < .7) { const d = Math.hypot(b.a - st.ga, b.b); if (d < .8) { b.va *= .2; b.vb *= .2; st.ph = 'after'; S.ev.push(['in']); } else if (d < 1.5) { b.va = (b.a - st.ga) / d * 8; b.vb = b.b / d * 8; b.vy = 4; st.ph = 'after'; } }
+      if (hoop && b.vy < 0 && Math.abs(b.y - (G.rim || 10.6)) < .7) { const d = Math.hypot(b.a - st.ga, b.b); if (d < .8) { b.va *= .2; b.vb *= .2; st.ph = 'after'; S.ev.push(['in']); } else if (d < 1.5) { b.va = (b.a - st.ga) / d * 8; b.vb = b.b / d * 8; b.vy = 4; st.ph = 'after'; } }
       if (!hoop && b.a > G.hl + .3 && Math.abs(b.b) < G.gw && b.y < G.gh) { st.ph = 'after'; S.ev.push(['goal']); b.va *= .2; b.vb *= .2; b.vy = 0; }
       if (st.t > 3) st.ph = 'after';
     }
@@ -728,6 +728,7 @@ SPORT_MD.bat = {
   },
   step(S, dt) {
     const G = S.G, b = S.b, st = S.st, R = S.R, f = S.sp.f, pit = S.P.find(p => p.role === 'pit'), bat = S.P.find(p => p.role === 'bat'); st.t += dt;
+    if (!pit || !bat) return;   // the pitcher or the batter left (a game of one): nothing to throw to
     for (const p of S.P) if (p.ai && p.role === 'fld' && p !== st.fp) { const w = Sport.wob(p, S.t, 1); Sport.to(p, p.home[0] + w[0], p.home[1] + w[1], p.sp * .4); }
     if (pit && pit.ai && st.ph !== 'run') Sport.to(pit, pit.home[0], pit.home[1], pit.sp * .5);
     if (bat && bat.ai && st.ph !== 'run') Sport.to(bat, bat.home[0], bat.home[1], bat.sp * .5);
@@ -801,7 +802,8 @@ SPORT_MD.bowl = {
 SPORT_MD.run = {
   init(S) {
     const G = S.G, n = S.P.length, f = S.sp.f; S.st = { f };
-    S.P.forEach((p, i) => { p.lane = (i - (n - 1) / 2) * 2.2; p.home = f === 'loop' || f === 'relay' ? this.loop(G, i / n * 2 + .02, p.lane * .3) : [-G.hl + 3, p.lane]; p.a = p.home[0]; p.b = p.home[1]; p.ph = S.R(); });
+    S.P.forEach((p, i) => { p.lane = (i - (n - 1) / 2) * (G.ln || 2.2);   // a lane each: 1.22 m on a track of real size (G.ln, REAL_GW)
+      p.home = f === 'loop' || f === 'relay' ? this.loop(G, i / n * 2 + .02, p.lane * .3) : [-G.hl + 3, p.lane]; p.a = p.home[0]; p.b = p.home[1]; p.ph = S.R(); });
     if (f === 'sack') S.P.forEach(p => { p.home = [-G.hl * .7, p.lane]; p.a = p.home[0]; p.b = p.home[1]; });
   },
   // a point on the oval round the ground at u (0…4: one lap), lane offset k
@@ -863,10 +865,13 @@ SPORT_MD.dodge = {
 };
 // tug of war: two teams in lines along a rope, the knot moves to the side that pulls harder
 SPORT_MD.tug = {
-  init(S) { const n = S.P.length; S.P.forEach((p, i) => { p.tm = i & 1; p.j = i >> 1; p.home = [(p.tm ? 1 : -1) * (2.5 + p.j * 2), (p.j % 2 ? .4 : -.4)]; p.a = p.home[0]; p.b = p.home[1]; p.fix = 1; }); S.st = { w: S.R() < .5 ? -1 : 1, per: 22 }; },
-  x(S, t) { const st = S.st, u = (t % st.per) / st.per, k = Math.floor(t / st.per), w = hash2(k, S.se.seed & 0xffff, 29) < .5 ? -1 : 1; return u < .1 ? 0 : u < .8 ? Math.sin(u * 23 + k) * .6 + w * 4 * sstep(.1, .8, u) : w * 4 * (1 - sstep(.8, 1, u)); },
+  // the teams fit the ground: 2 cells between pullers and a pull of 4 cells to a side where there is room, closer and shorter on a short lawn
+  // (the last puller at the far point of the pull stays half a cell inside the margin of the ground: sport.test "nobody leaves the ground")
+  init(S) { const n = S.P.length, m = Math.ceil(n / 2), room = Math.max(1, S.G.hl + (S.md.out || 4) - .5 - 2.5), sp = Math.min(2, room * .6 / Math.max(1, m - 1)), A = Math.max(0, Math.min(4, room - (m - 1) * sp));
+    S.P.forEach((p, i) => { p.tm = i & 1; p.j = i >> 1; p.home = [(p.tm ? 1 : -1) * (2.5 + p.j * sp), (p.j % 2 ? .4 : -.4)]; p.a = p.home[0]; p.b = p.home[1]; p.fix = 1; }); S.st = { w: S.R() < .5 ? -1 : 1, per: 22, sp, A }; },
+  x(S, t) { const st = S.st, A = st.A == null ? 4 : st.A, u = (t % st.per) / st.per, k = Math.floor(t / st.per), w = hash2(k, S.se.seed & 0xffff, 29) < .5 ? -1 : 1; return u < .1 ? 0 : u < .8 ? Math.sin(u * 23 + k) * .6 * A / 4 + w * A * sstep(.1, .8, u) : w * A * (1 - sstep(.8, 1, u)); },
   step(S, dt) { const x = this.x(S, S.t), u = (S.t % S.st.per) / S.st.per; for (const p of S.P) { p.a = p.home[0] + x; p.b = p.home[1]; p.va = p.vb = 0; p.f = p.tm ? Math.PI : 0; p.face = p.f; p.q = u > .8 && Math.sign(x) === (p.tm ? 1 : -1) ? 8 : 4; p.y = p.q === 8 ? Math.abs(Math.sin(S.t * 8 + p.i)) : 0; } },
-  rope(S, t, line) { const x = this.x(S, t), L = 2.5 + Math.ceil(S.P.length / 2) * 2 + 1; line(-L + x, 0, 3.6, L + x, 0, 3.6); line(-L + x, .12, 3.5, L + x, .12, 3.5); },
+  rope(S, t, line) { const x = this.x(S, t), L = 2.5 + Math.ceil(S.P.length / 2) * (S.st.sp || 2) + 1; line(-L + x, 0, 3.6, L + x, 0, 3.6); line(-L + x, .12, 3.5, L + x, .12, 3.5); },
 };
 // the long rope: two turn it, the others jump in the middle
 SPORT_MD.rope = {
@@ -951,8 +956,9 @@ if (typeof BLDG !== 'undefined') {
       for (const o of [o0, o1]) { F.bx(u0, o, 0, um - 2, o, 2, brd); F.bx(um + 2, o, 0, u1, o, 2, brd); if (o === o1) F.bx(um - 1, o, 0, um + 1, o, 2, brd); }
       for (const u of [u0, u1]) F.bx(u, o0, 0, u, o1, 2, brd);
       Bldg.MK.lines(F, C, u0 + 1, o0 - 1, u1 - 1, o1 + 1); F.bx(um, o0 - 1, -1, um, o1 + 1, -1, C.line);
-      for (const [u, s] of [[u0 + 1, 1], [u1 - 1, -1]]) { F.bx(u, mo - 4, 0, u, mo - 4, 4, C.white); F.bx(u, mo + 4, 0, u, mo + 4, 4, C.white); F.bx(u, mo - 4, 4, u, mo + 4, 4, C.white); F.bx(u - s, mo - 4, 0, u - s, mo + 4, 3, C.line); }
-      Sport.reg(P, 'box', F, u0 + 1, o0 - 1, u1 - 1, o1 + 1, { gw: 4, gh: 4, wall: 1 });
+      const bw = Bldg.real(H.L) ? 5 : 4, bh = Bldg.real(H.L) ? 6 : 4;   // the goals of the box: since REAL_GW those of street hockey, 1.83 × 1.22 m (before: 1.4 × 0.8 m)
+      for (const [u, s] of [[u0 + 1, 1], [u1 - 1, -1]]) { F.bx(u, mo - bw, 0, u, mo - bw, bh, C.white); F.bx(u, mo + bw, 0, u, mo + bw, bh, C.white); F.bx(u, mo - bw, bh, u, mo + bw, bh, C.white); F.bx(u - s, mo - bw, 0, u - s, mo + bw, bh - 1, C.line); }
+      Sport.reg(P, 'box', F, u0 + 1, o0 - 1, u1 - 1, o1 + 1, { gw: bw, gh: bh, wall: 1 });
       // the pad of asphalt: hopscotch in chalk
       const v0 = u1 + 3, v1 = L - 4;
       if (v1 - v0 >= 14) {
@@ -987,20 +993,23 @@ if (typeof BLDG !== 'undefined') {
       }
       F.label('yard');
     },
-    // a beach volleyball court: sand, a rope line round it, a net 1.8 m up across the middle
+    // a beach volleyball court: sand, a rope line round it, a net across the middle (1.8 m up before REAL_GW, 2.43 m since)
     sand(H, F, C, R) {
-      const L = F.len, D = F.dep, u0 = 4, u1 = L - 5, o0 = -4, o1 = -(D - 5), P = H.P;
+      const L = F.len, D = F.dep, rl = Bldg.real(H.L), P = H.P, cu = rl ? SPR.vcourt[0] >> 1 : 0, cv = rl ? SPR.vcourt[1] >> 1 : 0;   // a FIVB court of 16 × 8 m since REAL_GW
+      const u0 = rl ? F.mid - cu : 4, u1 = rl ? F.mid + cu - 1 : L - 5, o0 = rl ? -(D >> 1) + cv : -4, o1 = rl ? -(D >> 1) - cv + 1 : -(D - 5), nh = rl ? SPR.vnet : 9;
       F.paint(1, -1, L - 2, -(D - 2), SM.PARK); F.bx(1, -1, -1, L - 2, -(D - 2), -1, C.sand);
       F.bx(u0, o0, -1, u1, o0, -1, C.blue); F.bx(u0, o1, -1, u1, o1, -1, C.blue); F.bx(u0, o0, -1, u0, o1, -1, C.blue); F.bx(u1, o0, -1, u1, o1, -1, C.blue);
-      F.bx(F.mid, o0 + 1, 0, F.mid, o0 + 1, 9, C.steel); F.bx(F.mid, o1 - 1, 0, F.mid, o1 - 1, 9, C.steel); F.bx(F.mid, o0, 9, F.mid, o1, 9, C.white); F.bx(F.mid, o0, 7, F.mid, o1, 8, C.line);
-      Sport.reg(P, 'sand', F, u0, o0, u1, o1, { net: 9.4 });
+      F.bx(F.mid, o0 + 1, 0, F.mid, o0 + 1, nh, C.steel); F.bx(F.mid, o1 - 1, 0, F.mid, o1 - 1, nh, C.steel); F.bx(F.mid, o0, nh, F.mid, o1, nh, C.white); F.bx(F.mid, o0, nh - 2, F.mid, o1, nh - 1, C.line);
+      Sport.reg(P, 'sand', F, u0, o0, u1, o1, { net: nh + .4 });
       F.label('sand');
     },
   });
   // the old open-air grounds join in: the football pitch, the courts
   const pi0 = Bldg.MK.pitch, co0 = Bldg.MK.courts;
-  Bldg.MK.pitch = function (H, F, C, R) { pi0.call(this, H, F, C, R); if (Sport.on(H.L)) Sport.reg(H.P, 'pitch', F, 4, -4, F.len - 5, -(F.dep - 5), { gw: 6, gh: 7 }); };
-  Bldg.MK.courts = function (H, F, C, R) { const P = H.P; co0.call(this, H, F, C, R); if (!Sport.on(H.L)) return; const lab = F.pl && F.pl.k; Sport.reg(P, lab === 'tennis' ? 'tennis' : 'basket', F, 5, -5, F.len - 6, -(F.dep - 6), lab === 'tennis' ? { net: 3.2 } : {}); };
+  Bldg.MK.pitch = function (H, F, C, R) { pi0.call(this, H, F, C, R); if (Sport.on(H.L)) Sport.reg(H.P, 'pitch', F, 4, -4, F.len - 5, -(F.dep - 5), F.pg || { gw: 6, gh: 7 }); };
+  Bldg.MK.courts = function (H, F, C, R) { const P = H.P; co0.call(this, H, F, C, R); if (!Sport.on(H.L)) return; const lab = F.pl && F.pl.k; const c = F.cr, rl = Bldg.real(H.L);   // a court of real size: the game is played on its lines, the rim 3.05 m up, the net 0.914 m
+    if (c) Sport.reg(P, lab === 'tennis' ? 'tennis' : 'basket', F, c[0] + (lab === 'tennis' ? 0 : -2), c[1], c[2] + (lab === 'tennis' ? 0 : 2), c[3], lab === 'tennis' ? { net: SPR.tnet + .6 } : { rim: SPR.rim + .25 });
+    else Sport.reg(P, lab === 'tennis' ? 'tennis' : 'basket', F, 5, -5, F.len - 6, -(F.dep - 6), lab === 'tennis' ? { net: rl ? SPR.tnet + .6 : 3.2 } : rl ? { rim: SPR.rim + .25 } : {}); };
   Object.assign(BLDG_LBL, { yard: ['🛝', tr('Двор', 'Yard')], sand: ['🏐', tr('Пляжный волейбол', 'Beach volleyball')] });
 }
 // the label on the screen names a meadow where games are played

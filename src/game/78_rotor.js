@@ -12,18 +12,23 @@
 const ROTOR = {
   g: 49, T: 1.6, A: .42, W: 1.3, lag: 4, wlag: 3,   // gravity (9.8 m/s²), full pull (× g), the most the disc tilts, the fastest turn, how fast the body follows
   dF: .02, dQ: 2.0e-4, dS: .12, dY: .3,           // the air: along the way (linear and with the square of the speed), across it, up and down
-  // the body, in cells from the mast: ahead (f), to the right (r), up (h): skids, nose, tail, and the tips of the rotor
+  // the body, in cells from the mast: ahead (f), to the right (r), up (h): skids, nose, tail, and the tips of the rotor. Written for a
+  // machine of half-length r0 and height h0; Rotor.body scales them to the model that flies (H.rad, H.ht: 79_law.js Law.dim)
+  r0: 20, h0: 14,
   pts: [[14, 0, 2], [8, 4.7, .1], [8, -4.7, .1], [-4, 4.7, .1], [-4, -4.7, .1], [-20, 0, 8], [0, 0, 6], [16, 0, 13], [-16, 0, 13], [0, 16, 13], [0, -16, 13]],
 };
 const Rotor = {
   m0: 0,   // the points of the body in a block before the step (Rotor.hits)
+  P: ROTOR.pts,   // the points of the body of the machine being moved (Rotor.body)
+  // the points of H's own body: ROTOR.pts at the size of its model, so a bigger machine keeps its longer tail and wider rotor out of the blocks
+  body(H) { if (!H._pts || H._pr !== H.rad || H._ph !== H.ht) { const kr = (H.rad || ROTOR.r0) / ROTOR.r0, kh = (H.ht || ROTOR.h0) / ROTOR.h0; H._pr = H.rad; H._ph = H.ht; H._pts = ROTOR.pts.map(([f, r, h]) => [f * kr, r * kr, h * kh]); } return H._pts; },
   // a new rotorcraft state on H (hovering where it is; put above whatever it would be in: a roof, a crown, a tower)
-  init(H) { if (Walk.w) for (let n = 0; n < 150 && this.pose(H.x, H.y, H.z, H.yaw); n++) H.y += 4;  H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
+  init(H) { this.P = this.body(H); if (Walk.w) for (let n = 0; n < 150 && this.pose(H.x, H.y, H.z, H.yaw); n++) H.y += 4;  H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
   // the ground the skids cannot go below where nothing is loaded yet (the terrain, the water)
   floor(x, z) { const T = Walk.w.T, q = T.q; T.q = 0; const h = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; return h; },
   // the points of the body at (x, y, z) heading yaw that are in a block, as bits (where the land is loaded: elsewhere only the ground counts, Rotor.floor)
   pose(x, y, z, yaw) {
-    const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw), P = ROTOR.pts; let m = 0;
+    const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw), P = this.P; let m = 0;
     for (let i = 0; i < P.length; i++) { const [f, r, h] = P[i], px = x + s * f + c * r, pz = z + c * f - s * r; if (Town.loaded(px, pz) && w.solid(Math.floor(px), Math.floor(y + h), Math.floor(pz))) m |= 1 << i; }
     return m;
   },
@@ -39,6 +44,7 @@ const Rotor = {
   },
   sub(H, dt) {
     const R = ROTOR, I = H.in, k = Math.min(1, dt * R.lag), y0 = H.yaw;
+    this.P = this.body(H);
     // the body follows the disc: the cyclic sets the tilt and the bank it leans to, the pedals the rate of turn
     H.tilt += (clamp(I.cp, -1, 1) * R.A - H.tilt) * k; H.bank += (-clamp(I.cr, -1, 1) * R.A - H.bank) * k;
     H.wy += (clamp(I.cy, -1, 1) * R.W - H.wy) * Math.min(1, dt * R.wlag); H.yaw = _wrap(H.yaw + H.wy * dt);
@@ -71,8 +77,8 @@ const Rotor = {
   see(H, dx, dz, d) {
     const vx = d > .01 ? dx / d : H.v > 4 ? H.vx / H.v : 0, vz = d > .01 ? dz / d : H.v > 4 ? H.vz / H.v : 0, far = Math.min(Math.max(60, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 30), d + 20);
     if (!vx && !vz) return null;
-    let top = -1, at = 0;
-    for (let k = 0, st = Math.max(8, far / 24); k <= far; k += st) for (const sd of [0, -14, 14]) {   // under the mast and under the tips of the rotor
+    let top = -1, at = 0; const tip = (H.rad || ROTOR.r0) * .7;
+    for (let k = 0, st = Math.max(8, far / 24); k <= far; k += st) for (const sd of [0, -tip, tip]) {   // under the mast and under the tips of the rotor
       const t = this.top(H.x + vx * k + vz * sd, H.z + vz * k - vx * sd);
       if (t > H.y - 6 && t > top) { if (top < 0) at = k; top = t; }
     }

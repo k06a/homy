@@ -84,6 +84,9 @@ export const WORLDS = [
   // build 469: GENV gw 72 (estates: villages that are one estate, small estates inside towns, 37_estate.js)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 72 },
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 72 },
+  // build 487: GENV gw 78 (real sizes: 79_bldg.js REAL_GW, SPR, BLDG_RL; real goals, hoops, nets, seat rows, pools and bowling lots; tools/scale.test.mjs)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 78 },
+  { seed: 6767, type: 'any', site: ['town', 'lake'], biome: 'meadow', gh: 9, gl: 9, gw: 78 },
   // build 482: GENV gw 77 (roads without steps: the height across bends, Span.along; forks on the greater road's profile, Span.sib; ramps
   // under snow, SHSNOW_GW; markings as pixel lines, Roads.px; bridge decks as ramps, Span.ramp, SPD_GW): the desert scene of 2026-12-02
   // again, and a snowy one for the snow on the ramps
