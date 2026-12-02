@@ -1,7 +1,7 @@
 # Homy: architecture, where a new system goes, how it is tested
 
 The short version: **the world is a pure function of the seed; everything else is a small, separate rule set that plugs into a
-few shared hooks; every feature ships its own test and its own screenshot script; a PR merges only when the whole suite is green.**
+few shared hooks; every feature ships its own test and its own screenshot script; a PR lands through the merge queue, tested as main will be.**
 
 ## 1. The shape of the code
 
@@ -86,45 +86,64 @@ The layers of `src/game`, bottom up:
 
 Running locally: `node tools/test.mjs` (all), `node tools/test.mjs boom hud:map` (some), `--list`, `-j N`, `--shard i/n`.
 
-## 5. The merge gate
+## 5. The merge queue
 
-`.github/workflows/tests.yml` runs on every PR and every push to main:
-
-1. **bundle**: rebuilds `index.html` with the committed build number and stamp and fails if it differs from the committed file (Pages
-   serves the committed file, so it must be exactly the build of the sources), and fails on conflict markers.
-2. **test**: builds `index.html` from the sources, then all tests in 12 shares side by side, balanced by the CI times in
-   `tools/test-times.json` (browser jobs one after another, node jobs on the other cores). About 13 minutes.
-3. **tests ok**: the one check that sums it up. **A PR merges only when "tests ok" is green.**
-
-Threads merge their own PRs (project rule), through the gate:
+**A PR lands on main only through the merge queue.** A thread does one thing:
 
 ```
 node tools/merge.mjs <pr> --wait
 ```
 
-It waits for "tests ok" on the PR's head and merges that head. A race for the build number (merge main, renumber, rebuild) does not
-need a second 13-minute run: when an earlier head of the PR passed every test and the PR's own changes, apart from the release files
-(`index.html`, `version.json`, `build/notes.mjs`, `tools/shots/`), are the same now, the workflow counts that run and only re-checks the
-bundle (about 2 minutes). Open the PR as soon as the work is ready for tests, so the run starts early.
+That puts the label `queue` on the PR. The queue (`tools/queue.mjs`, `.github/workflows/queue.yml`, one run at a time) then works in
+trains until nobody waits:
 
-Runners are shared and scarce, so no run tests code that nobody waits for: a new push to a PR cancels the run of its old head
-(concurrency); a run whose head is no longer its PR's head, or whose PR was closed, cancels itself in its first step (`stale`: GitHub
-makes no run at all for the head of a PR in conflict with main, so nothing else would end the old one); `cancel-stale.yml` cancels the
-runs of a PR that is merged or closed.
+1. **The train**: main's tip, then each waiting PR in the order it was queued (six at most), merged on top of the one before. The files
+   that only say "which build is this" are made anew instead of merged: the PR's new release notes get the next free number, its
+   screenshot list is renamed to that number, `index.html` and `version.json` are rebuilt. Lists every PR adds a line to are merged by
+   meaning: flat JSON by key (the language packs, `tools/test-times.json`), the `window.G` line of `99_main.js` by name, docs keeping both
+   sides. Any other conflict is a real one: the PR leaves the queue with the files named.
+2. **The tests**: every test (`tests.yml`: bundle check, 12 shares, about 13 minutes) on the tip of the train, which is exactly the
+   state main will have. Failed jobs run once more; a test that passes the second time is written down as flaky.
+3. **Green**: main moves to the tip, every PR of the train shows as merged, Pages deploys and the release screenshots start. The queue
+   writes on each PR which build it became.
+   **Red**: the failing tests are run on each step of the train; the first PR that turns them red leaves the queue with their names,
+   the others go round again.
 
-The hard lock is a ruleset on `main` (Settings → Rules → Rulesets) that requires the status check "tests ok"; without it the gate is
-`tools/merge.mjs` and this rule.
+So a thread **never merges main to get a build number, never renumbers, never waits for a run of its branch, and never merges with the
+API itself**. Write the notes under the number that is next when you write them, name the screenshot list after it, and queue the PR:
+the queue gives the real number (two PRs that both say "468" land as 468 and 469). `index.html` and `version.json` need not be
+committed in a PR at all. Before queueing, `node tools/queue.mjs try <pr>` tells here, without pushing anything, whether the PR
+combines with main and as which build.
 
-To check a fix quickly on a branch without a PR: Actions → tests → Run workflow, with `tests` = the names (each gets a runner of its own):
-`gh api -X POST repos/k06a/homy/actions/workflows/tests.yml/dispatches -f ref=<branch> -f "inputs[tests]=taxi boom"`.
+When the queue puts a PR out, its comment says why:
+- *conflicts with main in …*: merge main into the branch, settle those files (generator versions and golden hashes are the usual
+  ones: two PRs that both bump `GENV.gw`), queue again;
+- *these tests go red*: run them locally with main merged in, fix the cause, queue again;
+- *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
+  merge with `node tools/merge.mjs <pr> --direct --wait` once "tests ok" is green on the head.
+
+**What blocks a train is a test that is green on main.** What is already red on main is kept in `state.json` on the branch
+`queue-data` (`node tools/queue.mjs state` prints it with the last trains). A landing can only shrink that list: it becomes what failed
+in the train that landed, so a test that was fixed is guarded from then on. The list is bugs with owners, never a licence: nobody adds
+to it by hand, and a test on it is fixed at the root like any other.
+
+A push to a PR starts no tests: the branch is not what lands, and a run per push of every open PR took all the runners (trains, Pages
+and release screenshots waited an hour behind them on 2026-12-02). To check a branch on CI, start the tests by hand, only the ones you
+name, each on a runner of its own:
+`gh api -X POST repos/k06a/homy/actions/workflows/tests.yml/dispatches -f ref=<branch> -f "inputs[tests]=taxi boom"` (no `tests`: all).
+The perf comparison against main (`perf.yml`) still runs on every PR that changes the game. Every night main is run as a whole.
+
+GitHub's own merge queue is not offered for a repository of a personal account, which is why this one is ours. The hard lock, if
+wanted, is a ruleset on `main` that lets only the workflow push.
 
 After a test's time changes a lot, refresh its entry in `tools/test-times.json` (the CI log prints each job's time) so the shares stay even.
 
-## 6. Release flow (unchanged)
+## 6. Release flow
 
-Rebase on main → bump `BUILD_N` → add the note in `build/notes.mjs` and `tools/shots/<build>.mjs` → `BUILD_N=<n> node build/build.mjs`
-→ commit `index.html` and `version.json` → push → `node tools/merge.mjs <pr> --wait`. Pages deploys main; the `release` workflow makes the
-release and the screenshots.
+Work on the branch → the note in `build/notes.mjs` under the next number as you see it, the screenshots in `tools/shots/<that number>.mjs`
+→ build and test locally (`BUILD_N=<n> node build/build.mjs`, the tests of what you touched) → push, open the PR →
+`node tools/merge.mjs <pr> --wait`. The queue lands it under its real build number, Pages deploys main, and the `release` workflow makes
+the release and the screenshots of that number and comments them on the PR.
 
 ## 7. Architecture rules by system
 
