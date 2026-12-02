@@ -38,8 +38,9 @@ try {
   assert(await ev('G.BigMap.on && G.BigMap.play && G.BigMap.top()'), 'P opens the map in play mode');
   assert(await ev(`G.Walk.hud.classList.contains('bmplay') && document.querySelector('#bmap').classList.contains('play')`), 'the HUD knows it is play mode');
   { const s1 = await ev('pack()'), k = t => Object.keys(JSON.parse(t)).join(); assert.equal(k(s1), k(s0), 'the save has the same parts in play mode'); const m = s1.match(/.{0,80}(bmplay|"play").{0,80}/); assert(!m || s0.includes(m[0]), 'and nothing of the mode: ' + (m && m[0])); }
-  // 2. body-relative walking: put the player on open ground first (the street in front of the house)
-  await ev(`(() => { const W = G.Walk, p = W.p, w = W.w; p.fly = true; p.y += 40; return 1 })()`);
+  // 2. body-relative walking: the player flies in free air above everything within reach of these walks (the trees and the roofs
+  // around the house are where the generator puts them: 40 cells up was once enough, then a tree crown stood in the way)
+  await ev(`(() => { const W = G.Walk, p = W.p, w = W.w; p.fly = true; let t = Math.floor(p.y); for (let x = -64; x <= 64; x++) for (let z = -64; z <= 64; z++) for (let y = t + 160; y > t; y--) if (w.solid(Math.floor(p.x) + x, y, Math.floor(p.z) + z)) { t = y; break; } p.y = t + 4; return 1 })()`);
   const walk = async (keys, secs, yaw) => ev(`(() => { const W = G.Walk, p = W.p; ${yaw != null ? `p.yaw = ${yaw};` : ''} const x = p.x, z = p.z, y0 = p.yaw; W.keys = ${JSON.stringify(keys)}; run(${secs}); W.keys = {}; const dx = p.x - x, dz = p.z - z;
     return { fwd: dx * Math.sin(y0) + dz * Math.cos(y0), side: dx * Math.cos(y0) - dz * Math.sin(y0), turn: Math.atan2(Math.sin(p.yaw - y0), Math.cos(p.yaw - y0)) } })()`);
   { const r = await walk({ KeyW: true }, 1, 2); assert(r.fwd > 10 && Math.abs(r.side) < r.fwd * .2 && Math.abs(r.turn) < .01, 'W goes forward where the body faces (here down-right on the screen): ' + JSON.stringify(r)); }
