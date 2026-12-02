@@ -5,10 +5,13 @@
 //    they are above their root. When the walker has gone, the grass stands up again in the same frame: nothing is stored;
 //  - a tyre track is a few records, one per flattened cell: x, y, z and the world time it was flattened (Life.T). Everything else follows
 //    from them and the world clock. A tyre lays the plants flat (the cell it runs in and the next one: grass bends aside), the body of the
-//    vehicle between the tyres leaves them GRASS.under cells high (its clearance); then they come back one cell up per GRASS.grow world
+//    vehicle (its whole outline, see wheels) leaves them as high as its clearance; then they come back one cell up per GRASS.grow world
 //    hours, a rut keeps the trodden colour of its ground until its plants are all back, and the record is gone. Plants are blocks of the land (the soft ones right over the ground),
 //    so a track is written into the column data directly (never Land.set: not an edit, not saved, not sent), and the same record puts it back
 //    into a column made again by the generator (Grass.got: a column that comes from the generator or from a worker, or a regen).
+// Bare soft ground keeps prints the same way (no plants, only the ground block changes colour): snow, sand, mud and soft earth (not the
+// plain earth of dirt roads), each for its own number of steps (GRASS.snow, sand, dirt); a tyre's print is as wide as its tread (veh.tw), the
+// body leaves none.
 // Every wheel of every vehicle on the ground flattens what it rolls over (the player, traffic, buses, the taxi, the police, repair trucks,
 // trailers): the cells under its tyres from the wheel's place last frame to now. A vehicle that another player drives is not rolled here:
 // that player sends the cells (Net 'gt': the world time and the cells), so the track is the same cell for cell for everybody, and its
@@ -27,6 +30,8 @@ const GRASS = {
   far: 220,            // cells from the player: vehicles further away leave no tracks (nobody would see them)
   shroom: 60,          // blocks of a small mushroom (a cluster of them) at most: a bigger one is a mushroom tree or a giant, and breaks for good (Crash)
   sh: 32,              // the flag of a mushroom record in c (the store, the net)
+  // bare soft ground keeps a tyre's print (no plants on it) this many steps of GRASS.grow: snow fills in, sand and earth dry and blow over
+  snow: 6, sand: 3, dirt: 4,
 };
 const Grass = {
   L: null, cells: new Map(), byCol: new Map(), bare: new Set(), tint: new Map(), pend: [], out: [], sm: new Map(), fT: 0, sT: 0, gT: 0, on: 1, pt: 1,   // on: tracks, pt: parting (switches for tests)
@@ -62,9 +67,14 @@ const Grass = {
   // the trodden colour of a ground block: darker and a little straw-yellow
   trod(L, g) {
     let t = this.tint.get(g); if (t) return t;
-    const f = v => Math.max(0, Math.min(255, Math.round(v))), h = v => f(v).toString(16).padStart(2, '0'), R = L.pr[g], G = L.pg[g], B = L.pb[g];
-    t = L.bid(L.pm[g], '#' + h(R * .82 + 18) + h(G * .74 + 8) + h(B * .62)); this.tint.set(g, t); this.tint.set(-t, g); return t;
+    const f = v => Math.max(0, Math.min(255, Math.round(v))), h = v => f(v).toString(16).padStart(2, '0'), R = L.pr[g], G = L.pg[g], B = L.pb[g], m = L.pm[g];
+    // grass: darker and a little straw-yellow; snow pressed into ice-grey ruts; sand and earth darker and wetter
+    const k = g === L.B.snow ? [.78, .84, .93, 0] : m === MAT.sand ? [.78, .72, .62, 0] : m === MAT.dirt ? [.74, .68, .62, 0] : [.82, .74, .62, 1];
+    t = L.bid(m, '#' + h(R * k[0] + 18 * k[3]) + h(G * k[1] + 8 * k[3]) + h(B * k[2])); this.tint.set(g, t); this.tint.set(-t, g); return t;
   },
+  // how many steps of GRASS.grow the print of a tyre stays on bare ground of this block (0: it takes none: a road, stone, a floor)
+  // (the plain earth of dirt roads and tracks, B.dirt, takes none: their traffic would keep remeshing them; mud and other soft earth do)
+  sv(L, g) { return g === L.B.snow ? GRASS.snow : L.pm[g] === MAT.sand ? GRASS.sand : L.pm[g] === MAT.dirt && g !== L.B.dirt ? GRASS.dirt : 0; },
   // ---- a record against its column: the first time it finds the ground and the plants over it, then it shows its age there ----
   show(r, T) {
     const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
@@ -78,10 +88,11 @@ const Grass = {
       const g0 = at(gy), g = this.tint.get(-g0) || g0, ids = [];
       if (r.sh) { let n = 0; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.shroom[id]) n = ids.push(id); else if (!id && !n) ids.push(0); else break; } ids.length = n; if (!n) { this.drop(r); return false; } }   // a mushroom: its stems and caps (a cap may hang over air beside its stem), up to the first air over them
       else { let n = 0; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.plant[id]) n = ids.push(id); else if (!id) ids.push(0); else break; } ids.length = n; }   // plants up from the ground, and what hangs over it (a sunflower's leaf beside its stalk, the middle of its head)
-      if (!ids.length && (r.c || L.pm[g] !== MAT.grass)) { if (L.pm[g] !== MAT.grass) this.bare.add(r.k); this.drop(r); return false; }   // a road, sand, a floor: no track (and a body over a lawn leaves none)
-      r.gy = gy; r.g = g; r.ids = ids; r.ap = 1;
+      const sv = ids.length ? 0 : this.sv(L, g), tk = sv || L.pm[g] === MAT.grass;
+      if (!ids.length && (r.c || !tk)) { if (!tk) this.bare.add(r.k); this.drop(r); return false; }   // a road, stone, a floor: no track (and a body over bare ground leaves none)
+      r.gy = gy; r.g = g; r.ids = ids; r.sv = sv; r.ap = 1;
     }
-    const a = this.age(r, T), n = r.ids.length, st = Math.min(n, r.c + a), rut = !r.c && !r.sh && a <= n, tg = this.trod(L, r.g); let ch = 0, y0 = 1e9, y1 = -1;
+    const a = this.age(r, T), n = r.ids.length, st = Math.min(n, r.c + a), rut = !r.c && !r.sh && a <= (n || (r.sv ? r.sv - 1 : 0)), tg = this.trod(L, r.g); let ch = 0, y0 = 1e9, y1 = -1;
     const put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; };
     for (let i = 0; i < n; i++) { const Y = r.gy + 1 + i, cur = at(Y), want = i < st ? r.ids[i] : 0; if (cur !== want && (cur === 0 || cur === r.ids[i])) put(Y, want); }
     const cur = at(r.gy), want = rut ? tg : r.g; if (cur !== want && (cur === r.g || cur === tg)) put(r.gy, want);
@@ -134,12 +145,13 @@ const Grass = {
       for (const u of c.units) {
         if (c.mode !== 'park' && (Math.abs(c.v || 0) > .3 || c === mine)) this.ahead(this.L, u, c.v || 0, T, src);   // a small mushroom in the way falls
         const W = this.wheels(u); if (!W) continue;
-        const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), prev = u._gw, now_ = [];
+        const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), prev = u._gw, now_ = [], turn = !prev || Math.abs(u.yaw - u._gy) > 1e-3; u._gy = u.yaw;
         for (let i = 0; i < W.length; i++) {
-          const [lat, lon, cl] = W[i], x = u.x + fx * lon + fz * lat, z = u.z + fz * lon - fx * lat; now_.push(x, z);
+          const [lat, lon, cl, side] = W[i], x = u.x + fx * lon + fz * lat, z = u.z + fz * lon - fx * lat; now_.push(x, z);
           const px = prev ? prev[i * 2] : x, pz = prev ? prev[i * 2 + 1] : z, d = Math.hypot(x - px, z - pz);
           if (d < .3 && prev) { now_[i * 2] = px; now_[i * 2 + 1] = pz; continue; }   // standing (or creeping): the place counts from where it was
-          if (d > 12) { this.mark(x, u.y, z, T, src, cl); continue; }   // put somewhere else
+          if (side && !turn) continue;   // going straight the sides only run along what the bumper pressed
+          if (d > 12 || !prev) { this.mark(x, u.y, z, T, src, cl); continue; }   // put somewhere else, or seen for the first time (parked in a field)
           const n = Math.ceil(d / .5); for (let s = 1; s <= n; s++) this.mark(px + (x - px) * s / n, u.y, pz + (z - pz) * s / n, T, src, cl);
         }
         u._gw = now_;
@@ -208,13 +220,20 @@ const Grass = {
     // across: the steered front wheels say where the tyres run (two of them: a car, one in the middle: a two-wheeler); with none, a pair
     // near the sides when the unit is wide enough for two
     const lats = fr.length >= 2 ? [...new Set(fr.map(p => (p[0] - W / 2) / 4))] : fr.length === 1 ? [(fr[0][0] - W / 2) / 4] : W > 16 ? [(3 - W / 2) / 4, (W - 3 - W / 2) / 4] : [0];
-    // [across, along, plant cells left]: a tyre flattens as many cells as it is wide (veh.tw, voxels) and one more (it bends the grass
-    // beside it aside): two for a car, four for the tyres of a monster truck. The body between two tyres goes over the plants at the
-    // front axle, a cell apart, and leaves standing what fits under it (veh.clr, the ground clearance in voxels)
-    const v = u.veh || {}, n = Math.ceil((v.tw || 4) / 4) + 1, keep = v.clr != null ? Math.min(GRASS.sh - 1, Math.floor(v.clr / 4)) : GRASS.under;
-    const out = [], zs = [...new Set([...fr.map(p => p[2]), ...ax])], zf = Math.max(...zs);
-    for (const z of zs) for (const lat of lats) for (let i = 0; i < n; i++) out.push([lat + i - (n - 1) / 2, (z - D / 2) / 4, 0]);
-    if (lats.length === 2 && keep < GRASS.up) { const a = Math.min(...lats) + n / 2 + .5, b = Math.max(...lats) - n / 2 - .5; for (let l = a; l <= b + 1e-6; l += 1) out.push([l, (zf - D / 2) / 4, keep]); }
+    // [across, along, plant cells left, side]: a tyre flattens as many cells as it is wide (veh.tw, voxels) and one more (it bends the grass
+    // beside it aside): two for a car, four for the tyres of a monster truck. The body goes over the plants and leaves standing what fits
+    // under it (veh.clr, the ground clearance in voxels; at least one cell: a body never leaves a print in bare snow or sand). Its whole
+    // outline presses them: the bumper ahead before the wheels get there (a field must not stand up through the bonnet), the back when it
+    // reverses, the sides (side = 1) when it turns; a cell inside the outline was crossed by one of them. The tyres come later and lay
+    // their lanes flat (the lower of two records wins)
+    const v = u.veh || {}, n = Math.ceil((v.tw || 4) / 4) + 1, keep = Math.max(1, v.clr != null ? Math.min(GRASS.sh - 1, Math.floor(v.clr / 4)) : GRASS.under);
+    const out = [], zs = [...new Set([...fr.map(p => p[2]), ...ax])];
+    for (const z of zs) for (const lat of lats) for (let i = 0; i < n; i++) out.push([lat + i - (n - 1) / 2, (z - D / 2) / 4, 0, 0]);
+    if (keep < GRASS.up) {
+      const hx = W / 8 - .5, hz = D / 8 - .5, nx = Math.max(1, Math.ceil(hx * 2)), nz = Math.max(1, Math.ceil(hz * 2));
+      for (let i = 0; i <= nx; i++) for (const lon of [hz, -hz]) out.push([-hx + 2 * hx * i / nx, lon, keep, 0]);
+      for (let i = 1; i < nz; i++) for (const lat of [hx, -hx]) out.push([lat, -hz + 2 * hz * i / nz, keep, 1]);
+    }
     return (m.gw = out);
   },
   // ---- the walkers nearest to the camera, for the shader: x, y (the feet), z, radius ----

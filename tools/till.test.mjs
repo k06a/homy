@@ -7,7 +7,7 @@
 //    again by the generator give the same picture;
 //  dump: the dump truck loads earth from a pit behind it (one undo step), tips it out as a heap of the same number of cells that keeps the
 //    angle of repose (no step over one cell between neighbouring columns of the heap), the heap undoes as one step;
-//  snow (a snowy land): the roads lie under a cell of snow (the generator, GENV.gw 42) and are clear in an older world; the snowplough with
+//  snow (a snowy land): the roads lie under a cell of snow (the generator, GENV.gw 43) and are clear in an older world; the snowplough with
 //    its blade down clears its lane to the road surface and leaves a bank on its right; the snow comes back and the bank melts by the clock.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
