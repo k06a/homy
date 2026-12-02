@@ -7,8 +7,9 @@
 // open sky too (the A channel of the light volume: no roof above), and a beam from the street never fills a room through its wall;
 // a light under a roof (a tunnel, a car park) lights everything in its reach.
 // Producers: any system calls Beam.add(...) while the list is built (from a producer registered with Beam.on), every frame.
-// Of everything offered only the N that matter most for this view are kept (16 on a computer, 8 on a phone or a tablet): those
-// in view first, then by priority, then the near and the far reaching ones. Costs: one short loop per pixel of the lit surfaces.
+// Everything offered and in view is kept and binned on tiles of the ground (Beam.tiles, below): a pixel loops over the lights of its tile.
+// The old short list (the N that matter most: in view first, then by priority, then near and far reaching; 16 on a computer, 8 on a
+// phone) stays as the fallback, Beam.tiled = false.
 const BEAM_N = 16, BEAM_MAX = 256, BEAM_Q = 17;
 const Beam = {
   n: 0, k: 0, last: -1, live: false, prod: new Map(),
@@ -53,9 +54,12 @@ const Beam = {
     this.n = n; this.cam = null; this.last = -1;
     if (this.tiled) this.tiles(cam);
   },
-  // ---- the tiled way (an experiment, Beam.tiled): every light offered is kept, binned on a grid of tiles over the ground around the eye;
-  // a texel looks only at the lights of its own tile, so the cost per pixel follows the lights that reach it, not all of them ----
-  tiled: false, TS: 8, GN: 128, CAP: 32, gt: null,
+  // ---- the tiled way (on by default since build 395): every light offered is kept (up to BEAM_MAX), binned on a grid of tiles over the
+  // ground around the eye; a texel looks only at the lights of its own tile, so the cost per pixel follows the lights that reach it, not
+  // all of them, and no light is dropped for a lack of room (the short list above dropped all but 16, 8 on a phone: head lights popped
+  // in and out). Measured on an M5 Max (tools: ?lbench, 99_zbench.js): 11–26% less GPU at the same lights, 50–200 lights at about the
+  // cost of the list's 16. Beam.tiled = false brings the short list back (the bench compares the two) ----
+  tiled: true, TS: 8, GN: 128, CAP: 32, gt: null,
   tiles(cam) {
     const k = this.k, q = this.q, s = this.s, ix = this.ix, TS = this.TS, GN = this.GN, CAP = this.CAP, e = cam.eye;
     for (let i = 0; i < k; i++) ix[i] = i;
