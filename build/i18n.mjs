@@ -47,7 +47,7 @@ export const SLOT_EN = {
   'Барабан': 'Drum', 'Белые': 'White', 'Бельё': 'Bedding', 'Бельё 2': 'Bedding 2', 'Блики': 'Highlights', 'Борода': 'Beard', 'Борт': 'Rim', 'Борт 2': 'Rim 2', 'Бортики': 'Rails',
   'Бумага': 'Paper', 'Вагон': 'Wagon', 'Ваза': 'Vase', 'Ведро': 'Bucket', 'Ведёрко': 'Pail', 'Верёвки': 'Ropes', 'Вода': 'Water', 'Вставка': 'Insert', 'Вывеска': 'Sign', 'Газлифт': 'Gas lift',
   'Гантели': 'Dumbbells', 'Гантели 2': 'Dumbbells 2', 'Глаза': 'Eyes', 'Горшок': 'Pot', 'Грива': 'Mane', 'Гриф': 'Neck', 'Грифы': 'Bars', 'Грудка': 'Chest', 'Двери': 'Doors', 'Дверца': 'Door',
-  'Декор': 'Decor', 'Настил': 'Deck', 'Сено': 'Hay', 'Дерево': 'Wood', 'Держатель': 'Holder', 'Детали': 'Details', 'Диски': 'Discs', 'Дисплей': 'Display', 'Домик': 'House', 'Доска': 'Board', 'Доски': 'Planks',
+  'Декор': 'Decor', 'Стрела': 'Boom', 'Трос': 'Cable', 'Маячок': 'Beacon', 'Настил': 'Deck', 'Сено': 'Hay', 'Дерево': 'Wood', 'Держатель': 'Holder', 'Детали': 'Details', 'Диски': 'Discs', 'Дисплей': 'Display', 'Домик': 'House', 'Доска': 'Board', 'Доски': 'Planks',
   'Дрова': 'Firewood', 'Дуга': 'Arc', 'Думка': 'Throw pillow', 'Жар': 'Embers', 'Жёлтые': 'Yellow', 'Звезда': 'Star', 'Звонки': 'Bells', 'Зелень': 'Greens', 'Зелёные': 'Green', 'Земля': 'Soil',
   'Зеркало': 'Mirror', 'Зола': 'Ash', 'Игрушки': 'Toys', 'Игрушки 1': 'Toys 1', 'Игрушки 2': 'Toys 2', 'Игрушки 3': 'Toys 3', 'Индикатор': 'Indicator', 'Кактус': 'Cactus', 'Камень': 'Stone',
   'Камни': 'Stones', 'Кант': 'Piping', 'Каркас': 'Frame', 'Карниз': 'Rod', 'Кастрюля': 'Pot', 'Кафтан': 'Coat', 'Кашпо': 'Planter', 'Керамика': 'Ceramic', 'Клавиатура': 'Keyboard',
