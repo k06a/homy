@@ -50,7 +50,7 @@ for (const o of TOWNS) {
     if (Math.cos(h0 - a.yaw) < .5) fail(`${id}: a car leaves a kerb bay against its nose`);
     if (Math.cos(h1 - a.yaw) < .5) fail(`${id}: a car comes into a kerb bay the wrong way round`);
   }
-  // the lanes the cars drive keep a car's body clear of buildings, yards, parks and water (Urban.lane with the plan, Urban.hits; build 451:
+  // the lanes the cars drive keep a car's body clear of buildings, yards, parks and water (Urban.lane with the plan, Urban.hits; build 452:
   // a lane laid over a wide street ran into the corner of a kiosk built on it, and a visitor's car stood there for good)
   { const SMb = new Set([11, 10, 8, 9]), m = P.m, S = P.S; for (const ag of own.slice(0, 40)) for (const lt of lots.slice(0, 6)) {
     const a = ag.hh.car.st, b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
@@ -59,7 +59,7 @@ for (const o of TOWNS) {
   // the rush hour: cars of the residents on the move
   if (s.kind === 2) { Folk.rc = new Map(); let peak = 0; for (let h = 7.2; h < 9; h += .05) { setH(1, h); let mv = 0; for (const ag of own) { Folk.budget = 1e9; const c = Folk.carAt(P, ag, 1, h, null, {}); if (c && c.mv) mv++; } peak = Math.max(peak, mv); } T.peak += peak; T.peakOf += own.length; console.log(`  ${id}: households ${P.hh.length}, cars ${own.length}, on the move at the rush hour ${peak}`); if (peak < Math.max(2, own.length * .12)) fail(`${id}: only ${peak} of ${own.length} cars on the move in the rush hour`); }
 }
-// a lane keeps a car's body off what was built on the street (Urban.lane with the plan; build 451: a kiosk on a wide street near the square
+// a lane keeps a car's body off what was built on the street (Urban.lane with the plan; build 452: a kiosk on a wide street near the square
 // of Königsstadt, seed 20261129, held a visitor's car at its corner): a street 38 cells wide, a building 8 cells into it on the right
 { const S = 200, SMx = X.SM, m = new Uint8Array(S * S).fill(SMx.ROAD); for (let z = 90; z < 100; z++) for (let x = 80; x < 88; x++) m[z * S + x] = SMx.BLD;
   const P = { m, S, ox: 0, oz: 0 }, pts = [[100, 10, 19, null], [100, 190, 19, null]];

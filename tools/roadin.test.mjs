@@ -60,7 +60,7 @@ const ride = await page.evaluate(() => {
     if (c.route && c.route.visit && c.route.at && c.empty) { park = f; break; }
   }
   const q = c.route && c.route.visit, at = q ? Math.hypot(c.x - q.x - .5, c.z - q.z - .5) : -1, g = c.goal;
-  const other = q ? T.cars.filter(k => k !== c && k.units.some(u => Math.hypot(u.x - q.x - .5, u.z - q.z - .5) < 6)).length : 0;   // (a car of the lot fill put into its stall: build 451)
+  const other = q ? T.cars.filter(k => k !== c && k.units.some(u => Math.hypot(u.x - q.x - .5, u.z - q.z - .5) < 6)).length : 0;   // (a car of the lot fill put into its stall: build 452)
   D.exit(true); let gone2 = -1; for (let k = 0; k < 90; k++) { W.update(1 / 30); if (gone2 < 0 && !T.cars.includes(c)) gone2 = k; }
   return { why: T.roadNo, gone, vis, park, frozen, at, other, kerb: !!(q && q.kerb), walk: g ? Math.round(g.len) : -1, door: !!(g && g.sh), gone2 };
 });

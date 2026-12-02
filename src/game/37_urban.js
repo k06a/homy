@@ -299,7 +299,7 @@ const Urban = {
     // the lane: a street with lanes (C[i][3], a profile) keeps to the kerb lane or, on two lanes each way, now and then to the inner one (by the drive)
     const n = C.length, r = hash2(a ? a.id : 7, b ? b.id : 11, 4099), off = q => q[3] ? Street.lane(q[3], r) : Math.max(0, Math.min(q[2] / 2, q[2] - 4.4)), dir = [], O = [], K = [];
     for (let i = 0; i + 1 < n; i++) { const dx = C[i + 1][0] - C[i][0], dz = C[i + 1][1] - C[i][1], l = Math.hypot(dx, dz) || 1; dir.push([dx / l, dz / l, off(C[i]), C[i][3] ? Street.v(C[i][3]) : URB_V[C[i][2] >= 8 ? 0 : C[i][2] >= 5 ? 1 : 2]]); }
-    // a street with something built on it after its lanes were laid out (a kiosk in the middle of a square, build 451: a visitor's car
+    // a street with something built on it after its lanes were laid out (a kiosk in the middle of a square, build 452: a visitor's car
     // stood against its corner for good): that piece of the lane moves over towards the middle line until the car's body clears it, past
     // the middle when it must (round a kiosk that stands in the right half of a square)
     if (P) for (let i = 0; i < dir.length; i++) { const d = dir[i]; let best = d[2], bn = 1e9; for (let o = d[2]; o >= -d[2]; o -= 1) { const k = this.hits(P, C[i], C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; } d[2] = best; }
