@@ -117,10 +117,10 @@ const Sp = {
   ids(L, t) {
     const S = SP[t.sp], au = t.b === 4 && S.al, key = t.sp + (au ? 'a' : t.b === 1 ? 's' : ''), M = L._sp || (L._sp = new Map()); let I = M.get(key);
     if (!I) {
-      const t = (m, c) => treeId(L, L.bid(m, c));   // (marked as a tree's: 79_fix.js)
-      I = { bark: t(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => t(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? t(MAT.wood, S.b2) : 0, mk: S.mk ? t(MAT.wood, S.mk) : 0,
-        fr: S.fr ? t(MAT.petal, S.fr[0]) : 0, st: S.st ? t(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? t(MAT.leaves, S.vine) : 0,
-        moss: t(MAT.grass, '#4a7a34'), lich: t(MAT.leaves, '#9aa88a'), snow: t(MAT.leaves, '#eef3f7') };
+      const tb = (m, c) => treeId(L, L.bid(m, c));   // (marked as a tree's: 79_fix.js; not t, which is the tree)
+      I = { bark: tb(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => tb(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? tb(MAT.wood, S.b2) : 0, mk: S.mk ? tb(MAT.wood, S.mk) : 0,
+        fr: S.fr ? tb(MAT.petal, S.fr[0]) : 0, st: S.st ? tb(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? tb(MAT.leaves, S.vine) : 0,
+        moss: tb(MAT.grass, '#4a7a34'), lich: tb(MAT.leaves, '#9aa88a'), snow: tb(MAT.leaves, '#eef3f7') };
       if (t.b === 1 && S.f === 'b' && !S.dead) I.lf[1] = I.snow;   // snow dusts the crowns in the snowy land
       M.set(key, I);
     }
