@@ -3,7 +3,7 @@
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const GEO_GW = 29;   // worlds since this GENV.gw have seas and rivers far from home (31_terrgeo.js), towns by them and road tunnels (35_tunnel.js)
-const MACRO_GW = 48;   // worlds since this GENV.gw have continents, oceans, climate belts, islands of many kinds, estuaries and tributaries (31_terrgeo.js)
+const MACRO_GW = 49;   // worlds since this GENV.gw have continents, oceans, climate belts, islands of many kinds, estuaries and tributaries (31_terrgeo.js)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.

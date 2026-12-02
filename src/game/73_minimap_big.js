@@ -437,6 +437,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   roof(w, p) {
     const t = now(); if (t - this.cutT < 300 && Math.abs(p.x - this.cutX) < 2 && Math.abs(p.z - this.cutZ) < 2 && Math.abs(p.y - this.cutY) < 2) return this.cut;
     this.cutT = t; this.cutX = p.x; this.cutY = p.y; this.cutZ = p.z;
+    if (Under.inn) { const U = Under.U(p); if (U) return this.cut = [p.x, p.z, U.gy - 2.05, 1e5]; }   // under a town (35_under.js): everything over the tunnels and basements goes, the whole map is the plan of the underground
     // a ceiling: blocks over the head and over the floor around it (a lintel, a sign or a branch alone is not one)
     const e = Walk.eyeY; let top = 1e9, n = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const h = w.raycast(p.x + i * 6, e, p.z + j * 6, 0, 1, 0, 48, 0); if (h) { n++; top = Math.min(top, e + h.t); } }

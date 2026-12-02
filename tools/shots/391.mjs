@@ -1,49 +1,47 @@
-// build 391: continents, oceans, climate belts and islands of 14 kinds (31_terrgeo.js, worlds since GENV.gw MACRO_GW); towns at river mouths,
-// bays, confluences and on islands (34_settle.js); the big map out to 210 km (73_minimap_big.js)
+// v391: the town underground (35_under.js): manholes in the streets, collectors and service tunnels along the street net, chambers and
+// utility rooms where they meet, basements under the houses with a passage to the tunnel under their street, play from above underground,
+// and the police who follow only if they saw the player go down.
 import { game, TOWN, LOAD } from './lib.mjs';
-const SEED = 7;
-// camAt: the camera flies to (x, z, y) and looks at (tx, tz, ty)
-// isl(kind): the nearest island of that kind, seen from over the sea at an angle; stown(geo): the nearest town of that kind of place, from over its water
-const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
-  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
-window.isl = kind => { const T = G.Walk.w.T, hx = T.lx / 2, hz = T.lz / 2; let I = null;
-  for (const B of [40000, 100000, 250000]) { const L = T.isles(hx - B, hz - B, hx + B, hz + B).filter(i => i.kind === kind && (!i.sub || i.sub.length > 5)).sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)); if (L.length) { I = L[0]; break; } }
-  if (!I) return 'no ' + kind; const r = I.r, D = r * 1.35 + 120, a = 2.3, x = I.x + Math.cos(a) * D, z = I.z + Math.sin(a) * D, top = Math.min(130, I.H);
-  camAt(x, z, 60 + top * .7 + r * .42, I.x, I.z, 60 + top * .25); return kind + ' island at ' + [I.x, I.z] + ', r ' + r; };
-window.stown = geo => { const T = G.Walk.w.T, S = G.Settle, hx = T.lx / 2, hz = T.lz / 2; let best = null;
-  const L = geo === 'island' ? T.isles(hx - 60000, hz - 60000, hx + 60000, hz + 60000).map(I => S.cell(T, Math.floor(I.x / 1600), Math.floor(I.z / 1600)).s).filter(s => s && s.geo === 'island') : [];
-  if (!L.length) { let cx = 0, cz = 0; for (let r = 4000; r < 200000 && !cx; r += 2000) for (let a = 0; a < 48; a++) { const x = hx + Math.cos(a / 48 * 6.2832) * r, z = hz + Math.sin(a / 48 * 6.2832) * r; if (T.macro(x, z) < 0) { cx = x; cz = z; break; } }
-    const gx0 = Math.floor(cx / 1600), gz0 = Math.floor(cz / 1600); for (let gz = gz0 - 9; gz <= gz0 + 9; gz++) for (let gx = gx0 - 9; gx <= gx0 + 9; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo) L.push(s); } }
-  for (const s of L) if (!best || Math.hypot(s.x - hx, s.z - hz) < Math.hypot(best.x - hx, best.z - hz)) best = s;
-  if (!best) return 'no ' + geo; const s = best, R = s.R; let sx = 0, sz = 0;
-  for (let i = 0; i < 24; i++) { const a = i * 6.2832 / 24, d = R + 400; if (T.seaE(s.x + Math.cos(a) * d, s.z + Math.sin(a) * d) < 0) { sx += Math.cos(a); sz += Math.sin(a); } }
-  const l = Math.hypot(sx, sz) || 1, D = R * 1.6 + 200, x = s.x + sx / l * D, z = s.z + sz / l * D;
-  camAt(x, z, s.y + R * .9 + 60, s.x, s.z, s.y); return geo + ' town ' + s.name + ' at ' + [s.x, s.z, s.y] + ', R ' + R; }; 1`.replace(/\n/g, ' ');
-const START = [...game({ ...TOWN }, SEED), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
-const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
-// the big map without waiting for frames (a software renderer draws one in seconds)
-const ff = `(()=>{ const B=G.BigMap,w=G.Walk.w,p=G.Walk.p,t=performance.now(); for(let i=0;i<1500&&performance.now()-t<90000;i++){ B.tk=0; B.tick(w,p); } return 1 })()`;
-const zoom = z => [`G.BigMap.follow=true; G.BigMap.zoom(${z}, null, null, true); 1`, 'wait:500', ff, 'wait:1500', ff, 'wait:1500'];
+// the nearest town to the home and its underground (G.__U), a collector manhole, a utility room, a basement with a passage
+const FIND = `(()=>{const W=G.Walk,w=W.w; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;}
+  const U=G.Under.lay(G.Settle.plan(w,s)), by=o=>Math.hypot(o.x-s.x,o.z-s.z); W.night=false;
+  G.__s=s; G.__U=U; G.__M=U.M.filter(m=>m.how==='col').sort((a,b)=>by(a)-by(b))[0]||U.M.slice().sort((a,b)=>by(a)-by(b))[0];
+  G.__C=U.C.filter(c=>c.kind==='pump'||c.kind==='power').sort((a,b)=>by(a)-by(b))[0]||U.C.filter(c=>c.kind)[0];
+  G.__Q=U.Q.slice().sort((a,b)=>by(a.B.b)-by(b.B.b))[0];
+  return s.name+': '+[U.E.length,U.M.length,U.C.length,U.B.length,U.Q.length].join('/')})()`;
+// stand (not flying) at x, z on the height y, look along yaw/pitch, run the game a little; zoom: 0 first person, else third person
+const STAND = (fn, zoom = 0, secs = .5) => [`(()=>{const W=G.Walk,p=W.p,U=G.__U; G.Law.hold=0; const [x,z,y,yaw,pitch]=(${fn})(G,U); p.fly=false; p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=pitch; W.setZoom(${zoom}); for(let i=0;i<60*${secs};i++) W.update(1/60); return [G.Under.lab,G.Under.inn,p.y.toFixed(1)].join(' ')})()`, LOAD, 'wait:12000'];
+// the collector manhole: in the street, then at the foot of its shaft
+const MH = '(G,U)=>{const M=G.__M, a=Math.atan2(-M.sx,-M.sz)+.5; return [M.x+.5-Math.sin(a)*2.2, M.z+.5-Math.cos(a)*2.2, U.gy+.2, a, -1.15]}';
+const FOOT = '(G,U)=>{const M=G.__M; return [M.x+.5,M.z+.5,U.F+.2,Math.atan2(-M.sx,-M.sz),1.15]}';
+// along a tunnel (k 1 collector, 0 service): on the walkway in its middle, looking along it
+const ALONG = k => `(G,U)=>{const e=U.E.filter(e=>e.k===${k}&&e.len>30).sort((a,b)=>Math.hypot(a.ax-G.__s.x,a.az-G.__s.z)-Math.hypot(b.ax-G.__s.x,b.az-G.__s.z))[0]; const t=e.len*.3, l=(e.hin-2)*(${k}?1:0); return [e.ax+e.ux*t+e.nx*l, e.az+e.uz*t+e.nz*l, U.F+.2, Math.atan2(e.ux,e.uz)+${k ? '-.12' : '0'}, -.08]}`;
+const ROOM = '(G,U)=>{const c=G.__C, a=.8; return [c.x-Math.sin(a)*(c.hs-3), c.z-Math.cos(a)*(c.hs-3), U.F+.2, a, -.2]}';
+// the basement: at the foot of its stairs, looking into it; the passage: at its end in the tunnel, looking up it to the basement
+const BASE = '(G,U)=>{const B=G.__Q.B, f=B.foot, c=[[B.x0+3,B.z0+3],[B.x1-3,B.z0+3],[B.x0+3,B.z1-3],[B.x1-3,B.z1-3]].sort((a,b)=>Math.hypot(b[0]-f[0],b[1]-f[1])-Math.hypot(a[0]-f[0],a[1]-f[1]))[0]; return [c[0]+.5, c[1]+.5, B.Bs+.2, Math.atan2(f[0]-c[0],f[1]-c[1]), .05]}';
+const PASS = '(G,U)=>{const Q=G.__Q, d=Q.d, [x,z]=d.pt(d.mid-.5,-Q.K+1), [bx,bz]=d.pt(d.mid-.5,0); return [x, z, U.F+.2, Math.atan2(bx-x,bz-z), .25]}';
+// the police: a patrol car by the manhole, its crew saw the player go down (seen) or stands far off (unseen)
+const COPS = (dx, see, t = 2.2) => `(()=>{const L=G.Law,W=G.Walk,p=W.p,M=G.__M,U=G.__U; if(W.ride){L.let=1; G.Drive.exit(true); L.let=0;} L.reset(W.w); G.Under.reset(); p.fly=false; p.x=M.x+.5; p.z=M.z+.5; p.y=U.gy+.2; p.vy=0; L.wanted(); L.next=1e9;
+  const c=L.make('car_police',M.x+${dx},M.z,0); c.y=L.ground(c.x,c.z); G.Town.cars.push(c); L.cars.push(c); L.out(c); G.Under.toggle(); for(let i=0;i<60*${t};i++) W.update(1/60); return [G.Under.known, G.Under.inn, L.cops.length].join(' ')})()`;
+const RUN = (secs, cond) => `(()=>{const W=G.Walk; for(let i=0;i<60*${secs};i++){ W.update(1/60); if(${cond || 'false'}) break; } return [G.Law.st, G.Law.cops.filter(o=>G.Under.under(o)).length, G.Law.hunters(), G.Walk.p.y.toFixed(1)].join(' ')})()`;
+// the nearest town with service tunnels (a town of wide streets has collectors only)
+const FIND2 = `(()=>{const W=G.Walk,w=W.w,all=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1) all.push(q);} all.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); W.night=false;
+  for(const s of all){const U=G.Under.lay(G.Settle.plan(w,s)); if(U&&U.E.some(e=>e.k===0&&e.len>30)){G.__s=s; G.__U=U; return s.name}} return 'none'})()`;
 export default {
   scenes: [
-    { id: 'map', start: [...game({ ...TOWN }, SEED), "G.Walk.act('mm'); 1", 'wait:3000'], shots: [
-      { name: 'map-continents', note: 1, title: 'The big map 210 km across: continents, oceans and the islands scattered over them', steps: zoom(4096) },
-      { name: 'map-coast', note: 1, title: 'Closer: the coast cut into bays and headlands, the light shelf and the dark ocean, the islands off the coast', steps: zoom(1024) },
+    { id: 'under', start: [...game(TOWN, 20261133, true), FIND], shots: [
+      { name: 'ug-manhole', title: '🕳️ A manhole in the carriageway: standing on its cover, the green button takes you down', steps: STAND(MH) },
+      { name: 'ug-shaft', title: '🪜 At the foot of the shaft: rungs up to the cover, the green button climbs out', steps: STAND(FOOT) },
+      { name: 'ug-collector', title: '🌊 A collector under a main street: a brick vault, the channel in the middle, walkways and lamps', steps: STAND(ALONG(1)) },
+      { name: 'ug-room', title: '⚙️ A utility room where the tunnels meet', steps: STAND(ROOM) },
+      { name: 'ug-basement', title: '🏚️ The basement of a town house: the stairs come down into it, lamps, shelves and a boiler', steps: STAND(BASE) },
+      { name: 'ug-passage', title: '🚪 From the tunnel a passage goes up to the basement of the house over it', steps: STAND(PASS) },
+      { name: 'ug-top', title: '🗺️ Playing from above under the ground: the town over the head is cut away, the plan of the tunnels shows', steps: [...STAND(ALONG(1)), `(()=>{const B=G.BigMap; if(!B.on) G.Walk.act('bmplay'); else if(!B.play) B.setPlay(true); B.pz=2.2; B.follow=true; return 1})()`, 'wait:25000'] },
+      { name: 'ug-cops-seen', title: '🚨 The police saw the player go down: an officer climbs down the same shaft', steps: [`(()=>{const B=G.BigMap; if(B.on) B.close(); return 1})()`, COPS(16, 1, 1.75), `(()=>{const W=G.Walk,p=W.p,M=G.__M,U=G.__U,q=G.Under.edge(U,M.x,M.z),e=q.e,k=q.t+11<e.len?11:-11; p.x=M.x+.5+e.ux*k; p.z=M.z+.5+e.uz*k; p.vy=0; for(let i=0;i<30;i++) W.update(1/60); return [p.x.toFixed(0),p.z.toFixed(0),p.y.toFixed(1)].join(' ')})()`, RUN(25, 'G.Law.cops.some(o=>o.ugc&&o.ugc.t>1.1)'), `(()=>{const W=G.Walk,p=W.p,M=G.__M; p.yaw=Math.atan2(M.x+.5-p.x,M.z+.5-p.z); p.pitch=.32; W.setZoom(0); G.Law.hold=1; return 1})()`, 'wait:12000'] },
+      { name: 'ug-cops-lost', title: '🤫 Nobody saw it: the officers search the street, and every minute in hiding one of them gives up', steps: [`(()=>{G.Law.hold=0; return 1})()`, COPS(95, 0), `(()=>{G.Law.next=8; G.Law.cops.forEach(o=>{o.x=G.__M.x+95; o.z=G.__M.z+4}); return 1})()`, 'wait:6000', RUN(80, 'G.Law.hunters()<2'), 'wait:600'] },
     ] },
-    { id: 'isles', start: START, shots: [
-      { name: 'isle-volcano', note: 2, title: '🌋 A volcanic island: a cone with its crater, basalt flanks and black beaches', steps: go(`isl('volcano')`) },
-      { name: 'isle-atoll', note: 2, title: '🪸 An atoll: a ring of sand and palms round a shallow lagoon, with passes in the reef', steps: go(`isl('atoll')`) },
-      { name: 'isle-fjord', note: 2, title: '🏔️ A fjord island: narrow deep inlets between sheer walls', steps: go(`isl('fjord')`) },
-      { name: 'isle-archipelago', note: 2, title: '🏝️ An archipelago of islets', steps: go(`isl('archipelago')`) },
-      { name: 'isle-polar', note: 2, title: '🧊 A polar island in pack ice', steps: go(`isl('polar')`) },
-      { name: 'isle-mesa', note: 2, title: '⛰️ A table mountain of red rock on its skirt of savanna', steps: go(`isl('mesa')`) },
-      { name: 'isle-mangrove', note: 2, title: '🌿 A mangrove island with channels through it', steps: go(`isl('mangrove')`) },
-      { name: 'isle-tropic', note: 2, title: '🌴 A tropical island with wide beaches', steps: go(`isl('tropic')`) },
-      { name: 'isle-sakura', note: 2, title: '🌸 A sakura island', steps: go(`isl('sakura')`) },
-      { name: 'isle-mushroom', note: 2, title: '🍄 A mushroom island', steps: go(`isl('mushroom')`) },
-      { name: 'town-mouth', note: 5, title: 'A town at a river mouth', steps: go(`stown('mouth')`) },
-      { name: 'town-bay', note: 5, title: 'A town at the head of a bay', steps: go(`stown('bay')`) },
-      { name: 'town-island', note: 5, title: 'A town on an island', steps: go(`stown('island')`) },
+    { id: 'service', start: [...game(TOWN, 20261133, true), FIND2], shots: [
+      { name: 'ug-service', title: '🔌 A service tunnel under a side street: water pipes on one wall, cables on the other, a gutter in the floor', steps: STAND(ALONG(0)) },
     ] },
   ],
 };
