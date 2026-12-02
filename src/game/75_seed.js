@@ -127,7 +127,9 @@
 // gw 57: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
 //   lava flows of the volcanoes (31_terrain.js SITE_GW, Terr.natC): the flows are traced only where the land by a volcano is made, and the
 //   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
-const GENV = { gh: 9, gl: 8, gw: 57 };
+// gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
+//   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
+const GENV = { gh: 9, gl: 8, gw: 58 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
