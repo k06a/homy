@@ -1,6 +1,7 @@
 // Where the time goes while the big map is panned and zoomed fast (73_minimap_big.js).
 // node tools/map.prof.mjs [html]   (html: best a MINIFY=0 build, so the CPU profile has readable names; default index.html)
-// Env: SEED (20261129), SCEN (comma list of scenario names, default all), SEC (seconds per scenario, 8), OUT (/tmp/mapprof), NOWORK=1.
+// Env: SEED (20261129), SCEN (comma list of scenario names, default all), SEC (seconds per scenario, 8), OUT (/tmp/mapprof), NOWORK=1,
+//      PRE (JS run in the page first; it may set window.PROF_MARK(name), called as a scenario starts, and PROF_END(), whose text is printed with it).
 // For every scenario it prints frames, the main thread's busy time per frame split into stages (own time of wrapped functions,
 // nested ones subtracted), the top functions of a CPU profile of the main thread, and the CPU time of the worker threads.
 // Software WebGL (swiftshader) runs in the GPU process: its cost is not in these numbers; only the JS that issues the draws is.
@@ -59,6 +60,9 @@ const SCEN = {
   'pan close z=1': { z: 1, js: `(dt, B) => { B.cx += B.vw / B.k * B.z * dt / 1000; B.moved = true; }` },
   'pan mid z=8': { z: 8, js: `(dt, B) => { B.cx += B.vw / B.k * B.z * dt / 1000; B.moved = true; }` },
   'pan far z=64': { z: 64, js: `(dt, B) => { B.cx += B.vw / B.k * B.z * dt / 1000; B.moved = true; }` },
+  // back and forth over the same ground (half the time each way): what is built again when the map comes back to where it was
+  'pan back z=1': { z: 1, js: `(dt, B, t) => { B.cx += (Math.floor(t / 2000) % 2 ? -1 : 1) * B.vw / B.k * B.z * dt / 1000; B.moved = true; }` },
+  'pan back z=8': { z: 8, js: `(dt, B, t) => { B.cx += (Math.floor(t / 2000) % 2 ? -1 : 1) * B.vw / B.k * B.z * dt / 1000; B.moved = true; }` },
   // zooming in and out all the time between 1 and 64 around the same place (wheel / pinch)
   'zoom 1..64': { z: 1, js: `(dt, B, t) => { const z = Math.exp(Math.log(64) * (.5 - .5 * Math.cos(t / 2500 * Math.PI))); B.zt = z; B.setZ(z); }` },
   // the map lies still after the movement: how long does the work go on
@@ -79,6 +83,7 @@ for (const name of names) {
   await page.evaluate(z => { const B = G.BigMap, W = G.Walk; if (!B.on) B.toggle(); B.follow = false; B.cx = W.p.x; B.cz = W.p.z; B.zt = z; B.setZ(z); B.moved = true; }, s.z);
   if (name !== 'still after pan') await sleep(s.settle ? 40000 : 12000);   // settle first, so the scenario measures moving, not the first load
   await page.evaluate(js => { const P = window.PROF, B = G.BigMap, f = (0, eval)(js); let lt = 0; const t0 = performance.now(); P.mv = t => { if (lt) f(t - lt, B, t - t0); lt = t; if (P.mv) requestAnimationFrame(P.mv); }; requestAnimationFrame(P.mv); P.reset(); }, s.js);
+  await page.evaluate(n => window.PROF_MARK && PROF_MARK(n), name);   // a PRE experiment may count something over the scenario
   await cdp.send('Profiler.start'); for (const c of wks) await c.send('Profiler.start').catch(() => {});
   const T0 = Date.now(); await sleep(SEC * 1000); const wall = Date.now() - T0;
   const { profile } = await cdp.send('Profiler.stop'); const wp = []; for (const c of wks) wp.push(await c.send('Profiler.stop').then(r => r.profile).catch(() => null));
@@ -91,6 +96,7 @@ for (const name of names) {
   const out = [];
   out.push(`\n=== ${name}: ${wall} ms wall, ${st.frames} frames (${(st.frames / wall * 1000).toFixed(1)} fps), frame p50 ${st.p50?.toFixed(0)} p95 ${st.p95?.toFixed(0)} max ${st.max?.toFixed(0)} ms; main busy ${(m.tot - idle).toFixed(0)} ms of ${m.tot.toFixed(0)}`);
   out.push(`   cols ${st.cols} lods ${st.lods.join('/')} pend ${st.lpend} todo ${st.ltodo} ready ${st.lready} pool ${st.pool}; per frame ${st.draws.toFixed(0)} draws, ${(st.tris / 1e6).toFixed(2)} M triangles; lodC ${st.lodC.toFixed(0)} top ${st.top} mapR ${st.mapR.toFixed(0)} rt.h ${st.rth} px/cell ${st.ppc.toFixed(3)}`);
+  { const x = await page.evaluate(() => window.PROF_END ? PROF_END() : ''); if (x) out.push('   ' + x); }
   const fr = Math.max(1, st.frames);
   for (const [k, v] of Object.entries(st.self).sort((a, b) => b[1] - a[1])) if (v > 1) out.push(`   ${k.padEnd(28)} ${v.toFixed(0).padStart(6)} ms  ${(v / fr).toFixed(2).padStart(7)} ms/frame  ${String(st.n[k]).padStart(6)} calls`);
   out.push('   -- main thread top self (CPU profile) --');

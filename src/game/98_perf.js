@@ -97,7 +97,7 @@ const Perf = {
       cpu: { mean: r2(mean(c.cpu)), p50: r2(q(c.cpu, .5)), p95: r2(q(c.cpu, .95)), p99: r2(q(c.cpu, .99)), max: r2(q(c.cpu, 1)) },
       gap: { p50: r2(q(c.gap, .5)), p95: r2(q(c.gap, .95)), max: r2(q(c.gap, 1)) },
       draws: Math.round(mean(c.draws)), tris: Math.round(mean(c.tris)), upMB: r2(c.up.reduce((a, b) => a + b, 0) / 1048576 / Math.max(.001, wall / 1000)),
-      gens: c.gens.reduce((a, b) => a + b, 0), miss: r2(c.miss / Math.max(1, n)), spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
+      gens: c.gens.reduce((a, b) => a + b, 0), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
       over, sys, pool, q: typeof Quality !== 'undefined' ? r2(Quality.cur()) : 0, px: typeof Render !== 'undefined' ? [Render.rt.w, Render.rt.h] : [0, 0],
     };
   },
@@ -145,7 +145,7 @@ const Perf = {
   },
   // live: the last second, per system
   overlay() {
-    const c = this.cur, t = now(); if (t - (this.lt || 0) < 1000 || !c || c.cpu.length < 10) return; this.lt = t;
+    const c = this.cur, t = now(); if (t - (this.lt || 0) < 1000 || !c || c.cpu.length < 3) return;   // 3: a software renderer (headless, old phones) makes a few frames a second this.lt = t;
     const r = this.end(); this.begin('live'); this.log = []; this.page = 1;
     this.say(`${r.fps} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} ms · dark ${r.dark} · ${r.draws} draws · up ${r.upMB} MB/s · miss ${(r.miss * 100).toFixed(0)}%` + (GpuT.x ? ` · GPU ${GpuT.ms.toFixed(1)} ms` : '') + '\n' +
       Object.entries(r.sys).sort((a, b) => b[1].mean - a[1].mean).slice(0, 14).map(([k, v]) => `${k.padEnd(22)} ${v.mean.toFixed(2).padStart(6)} ${String(v.p95 != null ? v.p95.toFixed(2) : '').padStart(6)}${v.budget != null && v.mean > v.budget ? '  ⚠️ > ' + v.budget : ''}`).join('\n'));

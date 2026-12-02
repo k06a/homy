@@ -3,6 +3,9 @@ const MAT = {
   plain: 0, brick: 1, wood: 2, tile: 3, grass: 4, stone: 5, concrete: 6, metal: 7, glass: 8, water: 9, fabric: 10, roof: 11,
   dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22, petal: 23, biolum: 24, lava: 25,
 };
+// the glass of a model (a vehicle window, a cabinet door) is drawn clear: a thin sheet one sees through, a rare glint (20_gl.js). A house window
+// keeps MAT.glass, tinted and streaked like a thick pane. Only the shader sees this id: everything else asks for MAT.glass (62_items.js instColors)
+const MAT_CLEAR = 26;
 // materials the player can pick in the editor: [id, emoji, ru label, en label]
 const MAT_UI = [
   [0, '⬜', 'Краска', 'Paint'], [2, '🪵', 'Дерево', 'Wood'], [19, '🏚️', 'Вагонка', 'Siding'], [1, '🧱', 'Кирпич', 'Brick'], [3, '🔲', 'Плитка', 'Tile'], [22, '🏁', 'Шашечки', 'Checker'],
