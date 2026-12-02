@@ -35,6 +35,7 @@ layout(location=4) in float aCorner;   // and which corner of it this is, 1..4 (
 uniform mat4 uVP, uModel;
 uniform vec4 uWind;
 uniform vec2 uWindP;
+uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
 uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
@@ -84,6 +85,16 @@ void main(){
     float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
     w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
     w.y -= lean*lean*.35;
+  }
+  // plants part around whoever walks through them: a stem inside a walker's circle bends away from them about its root, the more the nearer
+  // (right at the legs it lies nearly flat); the wind byte says how high above its root a vertex is (2 at the root … 5), so the root stays
+  if (rot > 2.5 && rot < 7.5 && uPart[0].w > 0.) {
+    float hh = min(rot, 5.) - 2.;
+    for (int i = 0; i < 8; i++) {
+      vec4 P = uPart[i]; if (P.w <= 0.) break;
+      vec2 d = w.xz - P.xz; float l = length(d), h = w.y - P.y;
+      if (l < P.w && h > -2. && h < 7.) { float k = 1. - l/P.w, th = 1.35*k*sqrt(k); w.xz += d/max(l, .2)*hh*sin(th); w.y -= hh*(1. - cos(th)); }
+    }
   }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)
@@ -763,7 +774,7 @@ const Render = {
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
-    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
+    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon, so there is
     // no fog at all (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)

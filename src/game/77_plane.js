@@ -3,12 +3,13 @@
 // every frame a plane takes its pose (place, heading, pitch, bank) from Air.when / Air.pose for the world clock, so nothing about it is
 // saved and every player sees it at the same place. Planes are made when they come within sight and dropped beyond it.
 // A passenger taps ✈️ Board at a check-in desk: the plane at the gate that leaves soonest takes them, they are walked through the hall,
-// out to the stairs and into the cabin, seated at a free seat (Drive.enter), fly with the plane and are walked into the terminal of the
-// other town when it is at its stand. A pilot takes the controls of the plane parked by the hangar (Drive.find → seat 0): the joystick
+// out to the stairs, in at the front door and along the aisle to their row, seated (Drive.enter), fly with the plane and at the stand of
+// the other town are walked back along the aisle, down the stairs and into the terminal. The plane is of real size (30 m, PLANE in
+// build/items/96_town.mjs): a big model of the composite kind (59_dsl.js). A pilot takes the controls of the plane parked by the hangar (Drive.find → seat 0): the joystick
 // pushed forward is full power and the plane goes where the pilot looks (like the dragon), pulled back it idles and brakes, sideways it
 // turns; 🔼 🔽 pitch up and down. Take-off needs speed, a landing needs a gentle sink and wings level.
 const PLANE_VIS = 2200, PLANE_WALK = 10, PLANE_EYE = [0, 0, 0];
-const PLANE_LET = ['D', 'A', 'C', 'B'];   // the seats of a row in the order of TOWN_VEH.plane (x −21, 21, −9, 9); the model's +x is the left side, A by the left window
+const PLANE_LET = ['D', 'A', 'C', 'B'];   // the seats of a row in the order of TOWN_VEH.plane (x −24, 24, −12, 12); the model's +x is the left side, A by the left window
 TOWN_EMO.plane = '✈️';
 const Plane = {
   w: null, o: [0, 0, 0, 0, 0, 0, 0], live: new Map(), scanT: 0, rts: [], go: null, fl: null, pend: null, desk: 0, deskT: 0, park: new Map(), own: null, ownRow: null, hud: '',
@@ -50,7 +51,7 @@ const Plane = {
   },
   make(R, i, o) {
     const u = Town.unit('plane', this.livery(R), o[0], o[2], o[3]); if (!u) return null;
-    Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'air', dir: 1, tilt: 0, bank: 0, bp: 46, y: o[1], seed: R.id * 2 + i, empty: false, R, i, far: PLANE_VIS + 400, sndT: 0 });
+    Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'air', dir: 1, tilt: 0, bank: 0, bp: PLANE.c, y: o[1], seed: R.id * 2 + i, empty: false, R, i, far: PLANE_VIS + 400, sndT: 0 });
     this.crew(u, RNG((R.id * 2 + i) * 7919 + 17));
     Town.cars.push(u); this.step(u, 0); return u;
   },
@@ -90,7 +91,7 @@ const Plane = {
   // the player stands in front of the check-in desks (the town side)
   atDesk(T, p) {
     if (Walk.ride || this.go) return null; const A = Air.at(T, p.x, p.z); if (!A || Math.abs(p.y - A.y) > 3) return null;
-    const [u, v] = Air.uv(A, p.x, p.z), a = Math.abs(u); return v >= 232.5 && v <= 242 && a >= 8 && a <= 68 ? A : null;
+    const [u, v] = Air.uv(A, p.x, p.z), a = Math.abs(u); return v >= AIR_TV + 30.5 && v <= AIR_TV + 40 && a >= 8 && a <= 68 ? A : null;
   },
   btn() { return this.desk && !Walk.ride && !this.go ? `<button class="btn go" data-act="board">${tr('✈️ Посадка', '✈️ Board')}</button>` : ''; },
   // the flights from airport A: [{ R, i, left (s until boarding closes; 0 — not boarding), next (s until boarding opens), to }]
@@ -104,7 +105,7 @@ const Plane = {
     const F = this.flights(T, A); Sfx.play('ui');
     if (!F.length) return toast(tr('✈️ Отсюда пока никуда не летают: в соседних краях нет аэропортов', '✈️ No flights from here yet: there are no airports in the lands around'), 4200);
     const stand = f => AIR_ST[f.R.A === A ? f.R.k : (f.R.k + 2) % 4], len = P => P.reduce((s, q, i) => i ? s + Math.hypot(q[0] - P[i - 1][0], q[2] - P[i - 1][2]) : 0, 0);
-    const now = F.filter(f => f.left >= len(this.path(A, stand(f), p)) / PLANE_WALK + 4).sort((a, b) => a.left - b.left)[0];   // a flight the player still reaches on foot
+    const now = F.filter(f => f.left >= len(this.path(A, stand(f), p, 2)) / PLANE_WALK + 4).sort((a, b) => a.left - b.left)[0];   // a flight the player still reaches on foot (to the last row)
     if (!now) {
       const n = F.slice().sort((a, b) => a.next - b.next)[0];
       return toast(tr('✈️ Посадка на рейс в {0} откроется в {1}. Табло: {2}', '✈️ Boarding for {0} opens at {1}. Departures: {2}', n.to.name, this.hhmm(n.next), [...new Set(F.map(f => f.to.name))].join(', ')), 5200);
@@ -116,14 +117,21 @@ const Plane = {
     if (!free.length) return toast(tr('✈️ На этот рейс мест нет, ждём следующий', '✈️ This flight is full, the next one then'), 3000);
     const win = free.filter(j => (j - 2) % 4 < 2), seat = (win.length ? win : free)[Math.floor(Math.random() * (win.length ? win : free).length)];
     c.occ[seat] = 'held';
-    this.go = { c, seat, P: this.path(A, stand(now), p), i: 1, k: 'in', A };
+    this.go = { c, seat, P: this.path(A, stand(now), p, seat), i: 1, k: 'in', A };
     toast(tr('✈️ Рейс в {0}, место {1}. Проходите к самолёту!', '✈️ Flight to {0}, seat {1}. This way to the plane, please!', now.to.name, this.seatName(seat)), 4200);
     Walk.refreshActs();
   },
-  // the way from the desk through the hall, out of the gate door, across the apron and up the stairs to the front door of the plane at stand uk
-  path(A, uk, p) {
-    const y = A.y, P = [[p.x, y, p.z]], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); };
-    at(0, 237); at(0, 207); at(uk + 10.5, 207); at(uk + 10.5, 196); at(uk + 26, 190); at(uk + 26, 178.5); at(uk + 22.5, 178.5); at(uk + 12, 178.5, 6); at(uk + 9.5, 178.5, 6);
+  // The way from the desk through the hall, out of the gate door, across the apron, up the stairs, in at the front door of the plane at
+  // stand uk and along the aisle to the row of seat n. At a stand the plane looks at the terminal (+v) with its door side towards +u: a
+  // place x voxels to the side of the model's middle and z along it is at u = uk − x / 4, v = AIR_SV + (z − PLANE.D / 2) / 4.
+  row(n) { return AIR_SV + (TOWN_VEH.plane.seats[n][1] - PLANE.D / 2) / 4; },
+  stairs(A, uk, at, down) {
+    const D = AIR_DOOR, F = AIR_FL, q = [[uk + 36, D, 0], [uk + 33, D, 0], [uk + 13, D, F - 1], [uk + 11, D, F], [uk + 9, D, F], [uk, D, F]];
+    for (const [u, v, dy] of down ? q.reverse() : q) at(u, v, dy);
+  },
+  path(A, uk, p, n) {
+    const y = A.y, P = [[p.x, y, p.z]], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); }, TV = AIR_TV;
+    at(0, TV + 33); at(0, TV + 5); at(uk + 23, TV + 5); at(uk + 23, TV - 6); this.stairs(A, uk, at); at(uk, this.row(n), AIR_FL);
     return P;
   },
   // the walk between the desk and the plane: the player is led along the points at a walking pace, looking ahead
@@ -162,9 +170,9 @@ const Plane = {
   // at the stand of the destination: out of the door, down the stairs, through the hall to the town side of the terminal
   off() {
     const F = this.fl, c = F.c, A = F.to, p = Walk.p; this.fl = null; if (!A) return;
-    const uk = AIR_ST[c.R.A === A ? c.R.k : (c.R.k + 2) % 4], y = A.y, P = [], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); };
-    at(uk + 9.5, 178.5, 6); Drive.leave(Walk.ride, Walk.seat, P[0]);
-    at(uk + 12, 178.5, 6); at(uk + 22.5, 178.5); at(uk + 26, 178.5); at(uk + 26, 190); at(uk + 10.5, 196); at(uk + 10.5, 207); at(0, 207); at(0, 242);
+    const uk = AIR_ST[c.R.A === A ? c.R.k : (c.R.k + 2) % 4], y = A.y, P = [], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); }, TV = AIR_TV;
+    at(uk, this.row(Math.max(2, Walk.seat)), AIR_FL); Drive.leave(Walk.ride, Walk.seat, P[0]);
+    this.stairs(A, uk, at, 1); at(uk + 23, TV - 6); at(uk + 23, TV + 5); at(0, TV + 5); at(0, TV + 40);
     p.yaw = Air.yaw(A, 1, 0); this.go = { c, seat: -1, P, i: 1, k: 'out', A }; Walk.refreshActs();
   },
   // the Get out button in a plane of the timetable: only at the gate
@@ -204,7 +212,7 @@ const Plane = {
   mine(x, y, z, yaw, A) {
     const it = Town.it('plane'); if (!it) return null; const sl = it.meta.slots.map(s => [s[1], s[2]]); sl[2][0] = '#e8eaee'; sl[3][0] = '#2a8f4a'; sl[6][0] = '#2a8f4a';
     const u = Town.unit('plane', sl, x, z, yaw); if (!u) return null;
-    Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, vy: 0, pw: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, bank: 0, bp: 46, y, seed: 77, empty: true, far: PLANE_VIS, air: 0, sndT: 0, home: A });
+    Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, vy: 0, pw: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, bank: 0, bp: PLANE.c, y, seed: 77, empty: true, far: PLANE_VIS, air: 0, sndT: 0, home: A });
     Town.cars.push(u); return u;
   },
   // one step of a plane flown by the player (or left to itself: it rolls to a stop on the ground, glides down in the air)
@@ -236,7 +244,7 @@ const Plane = {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); let nx = c.x + fx * c.v * dt, nz = c.z + fz * c.v * dt, ny = c.air ? Math.min(LG + 560, c.y + c.vy * dt) : c.y;
     // something solid at the nose or a wing tip: it stops dead (in the air it drops)
     const hit = (a, b, h) => { const x = Math.floor(nx + fx * a + fz * b), z = Math.floor(nz + fz * a - fx * b); return Town.loaded(x, z) && w.solid(x, Math.floor(ny + h), z); };
-    if (c.v > 3 && (hit(c.len / 2, 0, 5) || hit(-2, c.wid / 2 - 1, 7) || hit(-2, -c.wid / 2 + 1, 7))) { nx = c.x; nz = c.z; if (c.v > 30) { Sfx.play('crash', c); c.shake = 1; toast(tr('💥 Самолёт во что-то врезался', '💥 The plane hit something'), 2400); } c.v = 0; if (c.air) c.vy = Math.min(c.vy, -20); c.pw = 0; }
+    if (c.v > 3 && (hit(c.len / 2, 0, 10) || hit(-2, c.wid / 2 - 1, 10) || hit(-2, -c.wid / 2 + 1, 10))) { nx = c.x; nz = c.z; if (c.v > 30) { Sfx.play('crash', c); c.shake = 1; toast(tr('💥 Самолёт во что-то врезался', '💥 The plane hit something'), 2400); } c.v = 0; if (c.air) c.vy = Math.min(c.vy, -20); c.pw = 0; }
     const g2 = Drive.floor(nx, nz, Math.max(ny, c.y));
     if (c.air && ny <= g2) {   // touchdown
       // soft only on level ground (a runway, a field) — not on treetops or roofs: the ground under the nose, the tail and the wing tips agrees

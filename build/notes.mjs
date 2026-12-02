@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  335: {
+  338: {
     ru: ['🚕 Такси больше не проезжает сквозь дома и постройки: кузов не встаёт туда, где стоят блоки. Нашлась и главная причина: боковой сдвиг машины на объезде незаметно толкал её вперёд мимо всех проверок',
       '🚧 Стена или завал на дороге: такси останавливается, сдаёт чуть назад и объезжает по бездорожью, по открытой земле, никогда через дом, забор или дерево',
       '🗺️ Если объехать нельзя, такси ищет другой путь в обход этого места: сначала не длиннее чем в полтора раза от оставшегося, потом дальше. Поездку на полпути оно больше не бросает',
@@ -11,6 +11,32 @@ export const NOTES = {
       '🚧 A wall or a pile on the road: the taxi stops, backs up a little and goes round it off the road, over open ground, never through a house, a fence or a tree',
       '🗺️ When there is no way round, the taxi finds another way that keeps clear of the place: at first no longer than half as long again as what is left, then further. It no longer gives up a ride half way',
       '🛣️ Sidesteps keep to the lanes: never onto the verge or the median'] },
+  337: {
+    ru: ['🏙️ Городские дома новых миров по росту человечка: этаж 3,6 м от пола до пола вместо 2,6–3,0 м, магазины внизу и квартиры над ними просторнее, окна выше и больше вместе с этажом',
+      '🧪 Общая таблица масштаба теперь вся зелёная по зданиям: дома, двери, гаражи и этажи городских зданий в пределах настоящих размеров. Старые миры не меняются'],
+    en: ['🏙️ Town buildings in new worlds are to the scale of the person: storeys of 3.6 m floor to floor instead of 2.6-3.0 m, roomier shops below and flats above, taller and bigger windows with the storey',
+      '🧪 The shared scale table is green for buildings now: houses, doors, garages and town storeys are within real sizes. Old worlds stay as they were'],
+  },
+  336: {
+    ru: ['✈️ Самолёт стал настоящего размера: 30 м в длину и 28 м по размаху крыльев (раньше 12,5 м), как региональный лайнер. В салоне 82 места, по два и два у прохода шириной с человека, багажные полки, свет под потолком, кухня у входа и кабина пилотов',
+      '🚶 На посадке пассажир поднимается по трапу и идёт по проходу до своего ряда, а не появляется сразу в кресле',
+      '🛫 Аэропорты перестроены под новый самолёт: полоса 168 м, рулёжка, четыре стоянки через 32 м, терминал, вышка и ангар. Это коснулось всех миров с аэропортами: окрестности в старых сохранениях перестраиваются, свой участок не меняется',
+      '🧩 Движок научился большим моделям: всё, что больше 12,5 м, собирается из кусков, но движется, сталкивается и возит людей как одна машина'],
+    en: ['✈️ The airliner is now its real size: 30 m long and 28 m across the wings (it was 12.5 m), like a regional jet. The cabin seats 82, two and two by an aisle as wide as a person, with overhead bins, ceiling lights, a galley by the door and the cockpit',
+      '🚶 Boarding, the passenger climbs the stairs and walks down the aisle to the row instead of appearing in the seat',
+      '🛫 The airports are re-laid for the new plane: a 168 m runway, a taxiway, four stands 32 m apart, the terminal, the tower and the hangar. This applies to every world with airports: the surroundings in old saves are rebuilt, your own lot stays as it is',
+      '🧩 The engine handles big models now: anything over 12.5 m is built from chunks but moves, collides and carries people as one vehicle'],
+  },
+  335: {
+    ru: ['🌾 Высокая трава больше не стена: сквозь неё проходят, и стебли расходятся от ног и встают обратно за спиной. Так же у жителей, полиции, животных и других игроков',
+      '🚗 Любая машина (своя, такси, полиция, автобусы, жители) оставляет в высокой траве две колеи шин до земли и примятую полосу под днищем',
+      '🌱 Следы зарастают по клетке в минуту по часам мира, поэтому у всех игроков одинаково. Колеи сохраняются в мире и передаются по сети',
+      '🌻 Трава, цветы, камыш и посевы больше не препятствие: машина не «разбивает» их и не ездит поверх, а люди не ходят по верхушкам'],
+    en: ['🌾 Tall grass is no longer a wall: you walk through it, the stems part around your legs and stand up again behind you. The same for residents, police, animals and other players',
+      '🚗 Any car (your own, taxis, police, buses, residents) leaves two tyre ruts down to the ground in tall grass and a pressed band under its body',
+      '🌱 Tracks grow back a cell a minute by the world clock, so every player sees the same. The ruts are saved with the world and sent over the net',
+      '🌻 Grass, flowers, reeds and crops are no longer obstacles: a car does not "crash" them or ride on top, and people do not walk on the tips'],
+  },
   334: {
     ru: ['🐪 На верблюде можно ездить: подойди к любому верблюду и нажми «🐪 В седло». Он опускается на колени, ты садишься в седло между горбом и попоной, и он встаёт сначала на задние ноги',
       '🐪 Верблюд идёт иноходью: обе ноги одной стороны шагают вместе, поэтому он качается с боку на бок, а ты вместе с ним, и от первого лица, и со стороны. Быстрее бегущего человека, медленнее лошади, разгоняется не спеша, по песку и дюнам идёт без дороги',

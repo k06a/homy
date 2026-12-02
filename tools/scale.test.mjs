@@ -30,7 +30,7 @@ for (const c of ['car', 'car_mini', 'car_van', 'car_pickup']) M[c + '.len'] = rn
 M['bus.len'] = V(BUS.D); M['bus.w'] = V(BUS.W); M['bus.h'] = V(BUS.H);
 const size = id => { const d = itemDef(id); if (!d) throw new Error('no item ' + id); return d.meta.size; };
 M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M['tractor.len'] = V(size('tractor')[2]);
-{ const s = size('plane'), k = itemDef('plane').meta.vs || 1; M['plane.len'] = V(s[2]) * k; M['plane.span'] = V(s[0]) * k; }   // meta.vs: voxels of a big model are vs × 5 cm
+{ const s = size('plane'); M['plane.len'] = V(s[2]); M['plane.span'] = V(s[0]); }   // a big model (59_dsl.js): drawn in chunks, its voxels are 5 cm like any other's
 
 // the railway (79_train.js): a vehicle is two half models of 96_train.mjs back to back, so a coach is twice the model long
 { const { TRAIN } = await import('../build/items/96_train.mjs'), m = grab('35_track', /RL_RAIL = ([\d.]+), RL_PW = \[[\d, ]+\], RL_PH = ([\d.]+)/, 'RL_RAIL, RL_PH');
@@ -40,7 +40,7 @@ M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M[
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
-const X = load([], {}, 'X.Street = Street; X.STR = { STR_GW, CAR_GW }; X.LAMP = typeof LAMP_H === "undefined" ? null : LAMP_H; X.STOP = typeof STOP_R === "undefined" ? null : STOP_R; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }');
+const X = load([], {}, 'X.Street = Street; X.STR = { STR_GW, CAR_GW }; X.LAMP = typeof LAMP_H === "undefined" ? null : LAMP_H; X.STOP = typeof STOP_R === "undefined" ? null : STOP_R; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh');
 {
   const ps = [1, 2].flatMap(k => X.Street.set(k, GENV.gw) || []), lane = p => Cl(p.lw);   // towns and cities; villages (kind 0) apart
   const main = ps.filter(p => p.c <= 1 && !p.ow), side = ps.filter(p => p.c >= 2 || p.ow), vil = [].concat(X.Street.set(0, GENV.gw));
@@ -73,7 +73,7 @@ M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
   const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
   M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
-M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => st.fh)));
+M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh, GENV.gw))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
 // ---- furniture and animals ----
 const IT = { 'item.door': ['door', 1], 'item.bed_single': ['bed_single', 2], 'item.bed_double': ['bed_double', 0], 'item.chair': ['chair', 1], 'item.desk': ['desk', 1], 'item.fridge': ['fridge', 1],

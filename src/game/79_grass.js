@@ -1,0 +1,171 @@
+// ---------- grass that feels who goes through it: it parts around walkers, wheels flatten it into tracks that grow back ----------
+// Two cheap halves, no blade is simulated:
+//  - parting is only a picture: the nearest walkers (people, players, animals) go to the main vertex shader as up to GRASS.np circles
+//    (uPart, 20_gl.js); the vertices of plants (the wind byte, see greedyQuads) inside a circle lean out of it and down, more the higher
+//    they are above their root. When the walker has gone, the grass stands up again in the same frame: nothing is stored;
+//  - a tyre track is a few records, one per flattened cell: x, y, z and the world time it was flattened (Life.T). Everything else follows
+//    from them and the world clock. A tyre lays the plants flat (the cell it runs in and the next one: grass bends aside), the body of the
+//    vehicle between the tyres leaves them GRASS.under cells high (its clearance); then they come back one cell up per GRASS.grow world
+//    hours, a rut keeps the trodden colour of its ground until its plants are all back, and the record is gone. Plants are blocks of the land (the soft ones right over the ground),
+//    so a track is written into the column data directly (never Land.set: not an edit, not saved, not sent), and the same record puts it back
+//    into a column made again by the generator (Grass.got: a column that comes from the generator or from a worker, or a regen).
+// Every wheel of every vehicle on the ground flattens what it rolls over (the player, traffic, buses, the taxi, the police, repair trucks,
+// trailers): the cells under its tyres from the wheel's place last frame to now. A vehicle that another player drives is not rolled here:
+// that player sends the cells (Net 'gt': the world time and the cells), so the track is the same cell for cell for everybody, and its
+// regrowth too, since it only reads the shared world clock. The records live in the Ent store (they survive a reload and come with the world
+// to a guest who joins).
+const GRASS = {
+  grow: 60 / HOUR_S,   // world hours per cell of regrowth: one minute of a day
+  np: 8,               // walkers in the shader
+  near: 48,            // cells from the camera to a walker that parts the grass
+  up: 8,               // plant cells over the ground that a wheel flattens (a sunflower is six)
+  under: 1,            // plant cells that stay standing under the body of a vehicle (its clearance)
+  again: .06,          // world hours: a cell flattened again sooner is not written again (the rear wheels run in the front ones' track)
+  flush: .2,           // seconds between writes of new tracks into the land (all the cells of a stretch remesh at once)
+  send: .3,            // seconds between messages with the cells of the player's own vehicle
+  far: 220,            // cells from the player: vehicles further away leave no tracks (nobody would see them)
+};
+const Grass = {
+  L: null, cells: new Map(), byCol: new Map(), bare: new Set(), tint: new Map(), pend: [], out: [], fT: 0, sT: 0, gT: 0, on: 1, pt: 1,   // on: tracks, pt: parting (switches for tests)
+  part: new Float32Array(GRASS.np * 4), hist: [],
+  reset(w) { this.L = w && w.cols ? w : null; this.cells = new Map(); this.byCol = new Map(); this.bare = new Set(); this.tint = new Map(); this.pend = []; this.out = []; this.fT = this.sT = this.gT = 0; this.part.fill(0); this.hist = []; },
+  key(x, z) { return (x + 16777216) * 33554432 + (z + 16777216); },
+  T() { return Life.T; },
+  // how many steps of regrowth a record has had: c + age plant cells of it stand (c: 0 a rut, GRASS.under under a body)
+  age(r, T) { return T > r.t ? Math.floor((T - r.t) / GRASS.grow + 1e-9) : 0; },
+  // ---- a wheel rolls over the cell (x, z) at the height y (the bottom of the vehicle), at the world time T; src: 0 a vehicle every device
+  // rolls itself (traffic, services), 1 the player's own (its cells go to the others), 2 from another player or from the store ----
+  // c: the plant cells left standing (0 under a tyre, GRASS.under under the body)
+  mark(x, y, z, T, src, c = 0) {
+    x = Math.floor(x); z = Math.floor(z); y = Math.floor(y + .5); const k = this.key(x, z);
+    if (this.bare.has(k)) return;
+    let r = this.cells.get(k);
+    if (r) {   // flattened again: the lower of the two wins (a body over a fresh rut leaves the rut as it is)
+      const was = r.c + this.age(r, T); if (c > was || c === was && T - r.t < GRASS.again) return;
+      r.t = Math.max(r.t, T); r.c = c;
+    } else { r = { x, y, z, t: T, c, k, ap: 0, ck: ckey(x >> 4, z >> 4) }; this.cells.set(k, r); let s = this.byCol.get(r.ck); if (!s) this.byCol.set(r.ck, s = new Set()); s.add(r); }
+    if (src === 1) r.o = 1; if (src === 2) r.keep = 1; this.pend.push(r);
+  },
+  drop(r) { this.cells.delete(r.k); const s = this.byCol.get(r.ck); if (s) { s.delete(r); if (!s.size) this.byCol.delete(r.ck); } },
+  // the trodden colour of a ground block: darker and a little straw-yellow
+  trod(L, g) {
+    let t = this.tint.get(g); if (t) return t;
+    const f = v => Math.max(0, Math.min(255, Math.round(v))), h = v => f(v).toString(16).padStart(2, '0'), R = L.pr[g], G = L.pg[g], B = L.pb[g];
+    t = L.bid(L.pm[g], '#' + h(R * .82 + 18) + h(G * .74 + 8) + h(B * .62)); this.tint.set(g, t); this.tint.set(-t, g); return t;
+  },
+  // ---- a record against its column: the first time it finds the ground and the plants over it, then it shows its age there ----
+  show(r, T) {
+    const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
+    if (c.z) L.thaw(c);
+    const o = (r.z & 15) << 4 | (r.x & 15), at = Y => { if (Y < 0 || Y >= LSY) return 0; const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; };
+    if (!r.ap) {
+      let gy = -1; for (let Y = r.y + 1; Y >= r.y - 4; Y--) { const id = at(Y); if (id && !L.soft[id] && L.transp[id] !== 2) { gy = Y; break; } }
+      if (gy < 0) { this.drop(r); return false; }   // in the air (a plane taking off, a jump)
+      if (c.mod & (1 << (gy >> 4))) { this.drop(r); this.bare.add(r.k); return false; }   // a chunk the player built in: left alone
+      const g0 = at(gy), g = this.tint.get(-g0) || g0, ids = []; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (!L.plant[id]) break; ids.push(id); }
+      if (!ids.length && (r.c || L.pm[g] !== MAT.grass)) { if (L.pm[g] !== MAT.grass) this.bare.add(r.k); this.drop(r); return false; }   // a road, sand, a floor: no track (and a body over a lawn leaves none)
+      r.gy = gy; r.g = g; r.ids = ids; r.ap = 1;
+    }
+    const a = this.age(r, T), n = r.ids.length, st = Math.min(n, r.c + a), rut = !r.c && a <= n, tg = this.trod(L, r.g); let ch = 0, y0 = 1e9, y1 = -1;
+    const put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; };
+    for (let i = 0; i < n; i++) { const Y = r.gy + 1 + i, cur = at(Y), want = i < st ? r.ids[i] : 0; if (cur !== want && (cur === 0 || cur === r.ids[i])) put(Y, want); }
+    const cur = at(r.gy), want = rut ? tg : r.g; if (cur !== want && (cur === r.g || cur === tg)) put(r.gy, want);
+    if (ch && c.mesh) for (let cz = (r.z - 1) >> 4; cz <= (r.z + 1) >> 4; cz++) for (let cx = (r.x - 1) >> 4; cx <= (r.x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(k * 32 + q); }
+    if (st >= n && !rut) { this.drop(r); return ch > 0; }   // all back: the record is done
+    r.due = r.t + (a + 1) * GRASS.grow; return ch > 0;
+  },
+  // a chunk of a column is about to be edited for good (Land.set / Land.clear: the player, a crash, a blast): from then on it is saved whole,
+  // so the records in it put the land back as the generator made it first and are done; the edit lands on the land as it was
+  lift(L, c, cy) {
+    if (L !== this.L) return; const s = this.byCol.get(c.key); if (!s) return; if (c.z) L.thaw(c);
+    for (const r of [...s]) {
+      if (!r.ap || r.gy >> 4 !== cy && (r.gy + r.ids.length) >> 4 !== cy) continue;
+      const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), at = Y => { const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; }, put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; };
+      for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i; if (Y < LSY && !at(Y)) put(Y, r.ids[i]); }
+      if (at(r.gy) === tg) put(r.gy, r.g);
+      if (c.mesh) for (let q = (r.gy - 1) >> 4; q <= (r.gy + r.ids.length + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);
+      this.drop(r); this.bare.add(r.k);
+    }
+  },
+  // a column has just come from the generator (here, from a worker or again after a fire): the records in it are drawn into it
+  got(L, c) { if (L !== this.L || !this.byCol.size) return; const s = this.byCol.get(c.key); if (!s) return; const T = this.T(); for (const r of [...s]) { r.ap = 0; this.show(r, T); } },
+  // ---- every frame ----
+  tick(dt, w) {
+    if (!this.L || w !== this.L) return;
+    this.walkers();
+    if (!this.on) return;
+    const T = this.T();
+    this.roll(T);
+    if ((this.fT += dt) >= GRASS.flush && this.pend.length) { this.fT = 0; const P = this.pend; this.pend = []; const net = Net.role && Net.live();
+      for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, r.c); r.o = 0; } }
+    if ((this.gT += dt) >= 1) {   // regrowth: once a second every record whose next step is due
+      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (GRASS.up + 2) * GRASS.grow && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
+      if (this.bare.size > 60000) this.bare.clear();
+    }
+    if ((this.sT += dt) >= GRASS.send && this.out.length) { this.sT = 0; const c = this.out; this.out = []; Net.grass(T, c); }
+  },
+  // the wheels of every vehicle on the ground: what each tyre rolled over since the last frame
+  roll(T) {
+    const t = now(), mine = Walk.ride && Walk.ride.car, p = Walk.p;
+    for (const c of Town.cars) {
+      if (c.boat || c.air || c.hid || (c.jy || 0) > .4 || Math.abs(c.x - p.x) + Math.abs(c.z - p.z) > GRASS.far) { c._gw = null; continue; }
+      if (c !== mine && c.heldT > t) continue;   // another player drives it: their cells come over the net
+      const src = c === mine ? 1 : 0;
+      for (const u of c.units) {
+        const W = this.wheels(u); if (!W) continue;
+        const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), prev = u._gw, now_ = [];
+        for (let i = 0; i < W.length; i++) {
+          const [lat, lon, cl] = W[i], x = u.x + fx * lon + fz * lat, z = u.z + fz * lon - fx * lat; now_.push(x, z);
+          const px = prev ? prev[i * 2] : x, pz = prev ? prev[i * 2 + 1] : z, d = Math.hypot(x - px, z - pz);
+          if (d < .3 && prev) { now_[i * 2] = px; now_[i * 2 + 1] = pz; continue; }   // standing (or creeping): the place counts from where it was
+          if (d > 12) { this.mark(x, u.y, z, T, src, cl); continue; }   // put somewhere else
+          const n = Math.ceil(d / .5); for (let s = 1; s <= n; s++) this.mark(px + (x - px) * s / n, u.y, pz + (z - pz) * s / n, T, src, cl);
+        }
+        u._gw = now_;
+      }
+    }
+  },
+  // where the tyres of a unit touch the ground, in cells from its middle: [across (+ right), along (+ ahead)]; null — no wheels (a horse)
+  wheels(u) {
+    const m = u.it && u.it.model; if (!m) return null; if (m.gw !== undefined) return m.gw;
+    const W = m.size[0], D = m.size[2], fr = [], ax = [];
+    for (const p of m.parts) { const a = p.a; if (!a || !a.walk || !a.p) continue; if (a.t === 'wheel') fr.push(a.p); else if (a.t === 'spin' && a.axis === 'x') ax.push(a.p[2]); }
+    if (!fr.length && !ax.length) return (m.gw = null);
+    // across: the steered front wheels say where the tyres run (two of them: a car, one in the middle: a two-wheeler); with none, a pair
+    // near the sides when the unit is wide enough for two
+    const lats = fr.length >= 2 ? [...new Set(fr.map(p => (p[0] - W / 2) / 4))] : fr.length === 1 ? [(fr[0][0] - W / 2) / 4] : W > 16 ? [(3 - W / 2) / 4, (W - 3 - W / 2) / 4] : [0];
+    // [across, along, plant cells left]: each tyre runs two cells wide (it bends the grass beside it aside); the body between two tyres
+    // goes over the plants at the front axle, a cell apart
+    const out = [], zs = [...new Set([...fr.map(p => p[2]), ...ax])], zf = Math.max(...zs);
+    for (const z of zs) for (const lat of lats) for (const e of [-.5, .5]) out.push([lat + e, (z - D / 2) / 4, 0]);
+    if (lats.length === 2) { const a = Math.min(...lats) + 1.5, b = Math.max(...lats) - 1.5; for (let l = a; l <= b + 1e-6; l += 1) out.push([l, (zf - D / 2) / 4, GRASS.under]); }
+    return (m.gw = out);
+  },
+  // ---- the walkers nearest to the camera, for the shader: x, y (the feet), z, radius ----
+  walkers() {
+    const P = this.part; P.fill(0); const cam = Walk.cam, e = cam && cam.eye; if (!e || !this.pt) return;
+    const L = [], add = (x, y, z, r) => { const d = Math.abs(x - e[0]) + Math.abs(z - e[2]); if (d < GRASS.near * 1.4) L.push([d, x, y, z, r]); };
+    const ppl = c => { if (c && !c.hide && !c.seat && !c.in && c.x != null) add(c.x, c.y, c.z, 3); };
+    // the player's own legs, and where they were a moment ago: the grass behind stands up again over half a second
+    const p = Walk.p, H = this.hist; if (p && !Walk.ride && !p.fly && !Sit.on) {
+      add(p.x, p.y, p.z, 3.2); const t = Anim.t, q = H[H.length - 1];
+      if (!q || Math.hypot(q[1] - p.x, q[3] - p.z) > .6) { H.push([t, p.x, p.y, p.z]); if (H.length > 8) H.shift(); }
+      for (const h of H) { const a = t - h[0]; if (a < .6 && Math.hypot(h[1] - p.x, h[3] - p.z) > 1.2) add(h[1], h[2], h[3], 3.2 * (1 - a / .6)); }
+    } else H.length = 0;
+    for (const c of Town.ppl) ppl(c); for (const c of Life.dogs) add(c.x, c.y, c.z, 2); for (const c of Folk.list) ppl(c); for (const c of Fire.units) ppl(c); for (const c of Law.units) ppl(c); for (const c of Fix.units) ppl(c); for (const c of Ppl.show) ppl(c);
+    for (const pl of Net.players.values()) if (pl.c && !pl.vu) ppl(pl.c);
+    for (const c of Fauna.list) if (!c.in && !c.home && c.mv !== 'swim' && !c.aq && c.rad > .3) add(c.x, c.y, c.z, Math.min(5, c.rad * 1.4 + 1));
+    if (!L.length) return; L.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < Math.min(GRASS.np, L.length); i++) { const q = L[i]; P[i * 4] = q[1]; P[i * 4 + 1] = q[2]; P[i * 4 + 2] = q[3]; P[i * 4 + 3] = q[4]; }
+  },
+  // the cells of another player's vehicle (Net 'gt'): the world time they rolled over them, x, y, z, plant cells left …
+  netIn(T, c) {
+    if (!this.L || !Number.isFinite(T) || !Array.isArray(c) || c.length > 4000) return;
+    for (let i = 0; i + 3 < c.length; i += 4) if (Number.isFinite(c[i]) && Number.isFinite(c[i + 1]) && Number.isFinite(c[i + 2])) this.mark(c[i], c[i + 1], c[i + 2], T, 2, clamp(c[i + 3] | 0, 0, GRASS.up));
+  },
+};
+// the tracks survive a reload and travel with the world to a guest: a cell, the height of the wheel, when it was flattened and how low
+Ent.reg('grass', { v: 1, q: { t: 1000 },
+  save: () => { const out = []; for (const r of Grass.cells.values()) out.push({ x: r.x, y: r.y, z: r.z, t: r.t, c: r.c }); return out; },
+  load(rows) { for (const r of rows) if (Number.isFinite(r.x) && Number.isFinite(r.z) && Number.isFinite(r.t)) Grass.mark(r.x, r.y | 0, r.z, r.t, 2, clamp(r.c | 0, 0, GRASS.up)); },
+});
