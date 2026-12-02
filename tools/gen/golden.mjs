@@ -136,6 +136,8 @@ export const WORLDS = [
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
   // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
+  // build 451: GENV gw 64 (seaplane docks off the shore of island villages and port towns: 38_dock.js DOCK_GW; tools/dock.test.mjs)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 64 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
