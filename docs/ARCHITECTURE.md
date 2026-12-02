@@ -408,6 +408,11 @@ the same, but every gate is a second code path that is never run in a new world 
   (`Seed.lift` on its options, `Seed.liftCode` on its seed) through the old path of `Save.unpack` (`w.old`): the surroundings are made by
   the current rules, the lot (the house and everything built on it, stored as voxels) stays. A guest (Net) gets the host's world lifted
   without a question. A seed typed on the start screen and the saved start-screen options are lifted too (a toast says so).
+- **A thing is judged by the layers it is still generated from.** A seed makes all three layers, so `Seed.old` / `Seed.lift` look at
+  `gh`, `gl` and `gw` (`Seed.LAYERS`). A saved world still generates only its surroundings (its house and lot are stored as built), so
+  its options hold `gw` alone and `Save.stale` / `Save.unpack` pass `Seed.SAVED`. Asking a save for a number it never held made every
+  reload ask to rebuild (caught by `tools/copy.test.mjs` and `tools/leash.test.mjs`); `tools/regen.test.mjs` now opens a save of a new
+  world again and expects no card, `tools/genv.test.mjs` checks both key sets.
 - **The counter keeps counting.** The seed rows `gh` / `gl` / `gw` hold 6 bits; `ghx` / `glx` / `gwx` (appended to `Seed.F`) hold the
   rest, so a number past 63 is written and read back, and a seed of an older build reads 0 there.
 - A new gate after a collapse is written as before (a constant above the floor, `Terr.gw >= NEW_GW`).

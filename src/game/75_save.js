@@ -78,7 +78,7 @@ const Save = {
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
     // a world from an older generator version (Save.stale): it is made by the current rules (its numbers lifted, Seed.lift), never by old ones
-    const old = this.stale(d), opt = (d.gen | 0) < GEN_OPT ? null : d.opt, o = old ? Object.assign({}, opt || {}) : opt; if (old) Seed.lift(o);
+    const old = this.stale(d), opt = (d.gen | 0) < GEN_OPT ? null : d.opt, o = old ? Object.assign({}, opt || {}) : opt; if (old) Seed.lift(o, Seed.SAVED);
     const w = new Land(d.seed, lot, d.pal, o); w.lotRle = l.blk; w.code = d.code ? (old ? Seed.liftCode(d.code) : d.code) : null; if (d.way) w.way = { x: d.way.x | 0, z: d.way.z | 0 }; if (Array.isArray(d.marks)) { w.marks = d.marks.slice(0, NAVI_MAX).map(m => ({ x: m.x | 0, z: m.z | 0, ic: clamp(m.ic | 0, 0, NAVI_IC.length - 1) })); w.mark = d.mark >= 0 && d.mark < w.marks.length ? d.mark | 0 : -1; } if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
     // the surroundings of an old world are rebuilt, the lot with the house and the furniture stays as it was
     const home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
@@ -88,8 +88,8 @@ const Save = {
     for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); if (!col.mod) w.modMark(c[0], c[1]); col.mod |= 1 << c[2]; }
     return w;
   },
-  // a save made by older generators: an old save format (gen) or numbers below the floor (GFLOOR, 75_seed.js)
-  stale(d) { return (d.gen | 0) < GEN || Seed.old((d.gen | 0) < GEN_OPT ? null : d.opt); },
+  // a save made by older generators: an old save format (gen) or the number of its surroundings below the floor (GFLOOR, Seed.SAVED in 75_seed.js)
+  stale(d) { return (d.gen | 0) < GEN || Seed.old((d.gen | 0) < GEN_OPT ? null : d.opt, Seed.SAVED); },
   // the one question before an old world is opened: rebuild its surroundings by the current rules (the house and the lot stay), or not now.
   // Resolves true to go on. A card of its own (not a browser dialog: it shows in the headset and in screenshots)
   ask() {

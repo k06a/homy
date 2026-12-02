@@ -84,6 +84,10 @@ if (bad.length) { console.error(bad.join('\n')); console.error(`genv: ${bad.leng
   assert.ok(Seed.old(low) && !Seed.old(ok) && Seed.old(null) && Seed.old({}), 'Seed.old');
   const L = Object.assign({}, low); assert.ok(Seed.lift(L)); assert.deepEqual([L.gw, L.gh, L.gl], [GENV.gw, GFLOOR.gh, GENV.gl]);
   const K = Object.assign({}, ok); assert.ok(!Seed.lift(K)); assert.deepEqual(K, ok);
+  // a saved world holds only the number of its surroundings (Seed.SAVED): it is judged and lifted by that layer alone, a house number is never added to it
+  const W = { gw: GFLOOR.gw, site: ['lake'] }, O = { gw: GFLOOR.gw - 1 };
+  assert.ok(Seed.old(W) && !Seed.old(W, Seed.SAVED) && Seed.old(O, Seed.SAVED) && Seed.old(null, Seed.SAVED), 'Seed.old of a saved world');
+  assert.ok(!Seed.lift(W, Seed.SAVED) && Seed.lift(O, Seed.SAVED)); assert.deepEqual(O, { gw: GENV.gw });
   const s = Seed.enc(Object.assign({ site: ['lake'], biome: 'snow' }, low), 99), t = Seed.liftCode(s), r = Seed.dec(t);
   assert.ok(t !== s && r.ok && r.seed === 99 && r.P.gw === GENV.gw && r.P.biome === 'snow' && r.P.site.join() === 'lake', 'Seed.liftCode keeps the rest of the seed');
   const s2 = Seed.enc(ok, 5); assert.equal(Seed.liftCode(s2), s2);

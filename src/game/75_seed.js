@@ -135,9 +135,13 @@ const Seed = {
   // the same seed with some settings replaced (the creatures switched in the game menu)
   patch(s, o) { const r = this.dec(s); return r.ok ? this.enc(Object.assign(r.P, o), r.seed) : s; },
   // generator numbers below the floor (GFLOOR): this build has no rules for them any more
-  old(P) { return !P || ['gh', 'gl', 'gw'].some(k => (P[k] | 0) < GFLOOR[k]); },
+  // K names the layers the thing is still generated from: all three for a seed, SAVED for a saved world
+  old(P, K) { return !P || (K || this.LAYERS).some(k => (P[k] | 0) < GFLOOR[k]); },
   // the numbers below the floor raised to the current ones (GENV); the rest is kept. True when something changed
-  lift(P) { let ch = false; for (const k of ['gh', 'gl', 'gw']) if ((P[k] | 0) < GFLOOR[k]) { P[k] = GENV[k]; ch = true; } return ch; },
+  lift(P, K) { let ch = false; for (const k of K || this.LAYERS) if ((P[k] | 0) < GFLOOR[k]) { P[k] = GENV[k]; ch = true; } return ch; },
+  LAYERS: ['gh', 'gl', 'gw'],
+  // a saved world still generates only its surroundings: the house and the lot are stored as built, their numbers are not in its options
+  SAVED: ['gw'],
   // a seed string with its numbers lifted (the same string when nothing was below the floor)
   liftCode(s) { const r = this.dec(s); return r.ok && this.lift(r.P) ? this.enc(r.P, r.seed) : s; },
   // a new random part: 3 bytes, with room for the house variants (neighbouring seeds) to stay within them
