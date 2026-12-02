@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  487: {
+    ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
+    en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
+  },
   486: {
     ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
       "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
