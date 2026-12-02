@@ -19,20 +19,20 @@ const T = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, R = {}; G.Fp.on = fals
   const ride = (id, z, yaw) => { if (W.ride) { const o = W.ride; o.own = null; D.exit(true); D.halt = 0; run(5); const i = G.Town.cars.indexOf(o); if (i >= 0) G.Town.cars.splice(i, 1); } const u = D.own(id, null, X + .5, y0, Z0 + z, yaw || 0, 0); u.y = y0; const p = W.p; p.fly = false; p.x = u.x + 2; p.z = u.z; p.y = y0; D.enter({ u, n: 0, now: 1 }); run(2); return u; };
   for (const id of ['skateboard', 'roller_skates']) {
     const r = R[id] = {}; let c = ride(id, 0, 0); r.in = W.ride === c;
-    W.joy = [0, -1]; run(60 * 6); r.top = +c.v.toFixed(1); r.cls = G.Vcls.get(c).top;
-    W.joy = [0, 0]; const v0 = c.v; run(60 * 2); r.coast = [+v0.toFixed(1), +c.v.toFixed(1)];
-    W.joy = [0, 1]; r.stop = run(60 * 3, () => c.v <= .05) / 60; W.joy = [0, 0];
+    G.Drive.tank = 1, W.joy = [0, -1]; run(60 * 6); r.top = +c.v.toFixed(1); r.cls = G.Vcls.get(c).top;
+    G.Drive.tank = 1, W.joy = [0, 0]; const v0 = c.v; run(60 * 2); r.coast = [+v0.toFixed(1), +c.v.toFixed(1)];
+    G.Drive.tank = 1, W.joy = [0, 1]; r.stop = run(60 * 3, () => c.v <= .05) / 60; G.Drive.tank = 1, W.joy = [0, 0];
     /* ollie on the flat */
-    c = ride(id, 20, 0); W.joy = [0, -1]; run(60 * 2); W.joy = [0, 0]; let top = 0; D.jq = .2; const t = run(90, () => { top = Math.max(top, c.y - y0); return !c.air && top > .5; }); r.ollie = [+top.toFixed(2), +(t / 60).toFixed(2), c.y - y0 < .2 ? 'landed' : 'not landed'];
+    c = ride(id, 20, 0); G.Drive.tank = 1, W.joy = [0, -1]; run(60 * 2); G.Drive.tank = 1, W.joy = [0, 0]; let top = 0; D.jq = .2; const t = run(90, () => { top = Math.max(top, c.y - y0); return !c.air && top > .5; }); r.ollie = [+top.toFixed(2), +(t / 60).toFixed(2), c.y - y0 < .2 ? 'landed' : 'not landed'];
     /* a grind: up to speed on the line of the rail, an ollie just before it */
-    c = ride(id, 40, 0); W.joy = [0, -1]; run(60 * 12, () => c.z > Z0 + 154); W.joy = [0, 0]; r.at = +c.v.toFixed(1); D.jq = .2; let g0 = null, g1 = null;
+    c = ride(id, 40, 0); G.Drive.tank = 1, W.joy = [0, -1]; run(60 * 12, () => c.z > Z0 + 154); G.Drive.tank = 1, W.joy = [0, 0]; r.at = +c.v.toFixed(1); D.jq = .2; let g0 = null, g1 = null;
     run(60 * 6, i => { if (c.gr && g0 == null) g0 = c.z; if (c.gr) g1 = c.z; return g0 != null && !c.gr && !c.air; });
     r.grind = g0 == null ? 'none' : [+(g0 - Z0).toFixed(1), +(g1 - Z0).toFixed(1), +(c.z - Z0).toFixed(1), +(c.y - y0).toFixed(1)];
     /* on the lawn (z 230..290) pushing gets nowhere near the top */
-    c = ride(id, 232, 0); W.joy = [0, -1]; run(60 * 3); W.joy = [0, 0]; r.grass = +c.v.toFixed(1);
+    c = ride(id, 232, 0); G.Drive.tank = 1, W.joy = [0, -1]; run(60 * 3); G.Drive.tank = 1, W.joy = [0, 0]; r.grass = +c.v.toFixed(1);
     /* down the slope without pushing, then the turn */
     c = ride(id, 290, 0); c.v = 8; run(60 * 5, () => c.z > Z0 + 415); r.slope = [+c.v.toFixed(1), +(c.z - Z0).toFixed(0)];
-    c = ride(id, 60, 0); const y1 = c.yaw; W.joy = [1, 0]; run(60); r.kick = +Math.abs(c.yaw - y1).toFixed(2); W.joy = [0, 0];
+    c = ride(id, 60, 0); const y1 = c.yaw; G.Drive.tank = 1, W.joy = [1, 0]; run(60); r.kick = +Math.abs(c.yaw - y1).toFixed(2); G.Drive.tank = 1, W.joy = [0, 0];
   }
   if (W.ride) D.exit(true);
   return JSON.stringify(R); })()`.replace(/\n/g, ' ');

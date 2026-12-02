@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ แผนที่",
 "🎮 Playing from above": "🎮 เล่นจากมุมสูง",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 เล่นจากมุมสูง: ↑ เดินหน้าไปทางที่หันอยู่ ↓ ถอยหลัง ← → หมุน (WASD เหมือนกัน) ทั้งเดินและขับ ลากแผนที่ด้วยเมาส์หรือซูมออกด้วยล้อเพื่อเปิด 🗺️",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 เล่นจากมุมสูง: นิ้วข้างวงกลมด้านล่างคือจอยสติ๊ก เดินแล้วลากไปทางไหนก็วิ่งไปทางนั้น ขณะขับ ขึ้นคือคันเร่ง ลงคือถอย ด้านข้างคือพวงมาลัย ลากแผนที่เพื่อเปิด 🗺️",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 เล่นจากด้านบน: นิ้วข้างวงแหวนด้านล่างคือจอยสติก ลากไปทางไหนก็วิ่งหรือขับไปทางนั้น ลากแผนที่เพื่อเปิด 🗺️",
 "📍 Point removed": "📍 เอาหมุดออกแล้ว",
 "Home": "บ้าน",
 "Destination": "จุดหมาย",
@@ -957,12 +957,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 มังกรเป็นของคุณแล้ว และจะแวะมาเยี่ยมเสมอ! ดันไปข้างหน้า แล้วมันจะบินไปทางที่คุณมอง 🔼 🔽 ก็เปลี่ยนความสูงได้เช่นกัน",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 ดันไปข้างหน้า แล้วมังกรจะบินไปทางที่คุณมอง ดันจอยสติ๊กไปด้านข้างเพื่อเลี้ยว 🔼 🔽 เปลี่ยนความสูง",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ จอยสติ๊กไปหน้า: แรงขับเต็ม ถอยหลัง: ลดแรงขับและเบรก ด้านข้าง: เลี้ยว เมื่อเร็วพอ 🔼 ยกหัวเครื่อง และบนฟ้าเครื่องบินจะบินไปทางที่คุณมอง",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 ดันจอยสติ๊กไปข้างหน้าเพื่อพาย ไปด้านข้างเพื่อเลี้ยว แม่น้ำจะพาเรือคายัคไหลตามน้ำไปเอง: พายทวนกระแสน้ำจะหนักกว่า",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 ดันจอยไปข้างหน้าเพื่อไถ ถอยหลังเพื่อเบรก ไปด้านข้างเพื่อเลี้ยว ⤴️ คือโอลลี่: กระโดดขึ้นราวหรือขอบ แล้วบอร์ดจะไถลไปตามนั้น",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 ดันจอยไปข้างหน้าเพื่อไถล ถอยหลังเพื่อเบรก ไปด้านข้างเพื่อเลี้ยว ⤴️ กระโดด: บนราวรองเท้าสเก็ตจะไถล",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 ดึงจอยสติกไปทางที่จะพาย แม่น้ำพาคายัคไปตามน้ำเอง: พายทวนน้ำจะยากกว่า",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 ดึงจอยสติกไปทางที่จะไป ดึงถอยหลังขณะไถลคือเบรก ⤴️ คือโอลลี่: กระโดดขึ้นราวหรือขอบ แล้วบอร์ดจะไถลไปตามนั้น",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 ดึงจอยสติกไปทางที่จะไถล ดึงถอยหลังขณะไถลคือเบรก ⤴️ กระโดด: บนราวโรลเลอร์สเก็ตจะไถลไป",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 อูฐคุกเข่าให้คุณขึ้นขี่ จอยสติ๊กใช้บังคับทิศ ⤴️ กระโดดข้ามกำแพงเตี้ย มันออกตัวช้าและเดินโยกไปมา",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 จอยสติ๊กบังคับทิศ ⤴️ กระโดด ม้าก้าวข้ามขอบและไปได้แม้ที่ไม่มีถนน",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ จอยสติ๊ก: ดันหน้าหลังเพื่อไปและเบรก ดันข้างเพื่อเลี้ยว",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ ดึงจอยสติกไปทางที่จะขับ: ดึงไกลยิ่งเร็ว ดึงถอยหลังขณะวิ่งคือเบรก ถ้าจอดอยู่คือถอยหลัง",
 " Riding as a passenger": " กำลังนั่งเป็นผู้โดยสาร",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 ที่นั่งนี้มีคนนั่งแล้วและไม่มีที่ให้ขยับ",
 " The rider stepped back on the deck and rides along until you get off": " คนขี่ถอยไปยืนท้ายแผ่นเหยียบ และขี่ไปด้วยจนกว่าคุณจะลง",
@@ -3033,6 +3033,5 @@
 "Giant's shovel": "พลั่วยักษ์",
 "Spoon": "ช้อน",
 "Old coin": "เหรียญโบราณ",
-"Gold nugget": "ก้อนทองคำ",
-"Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ"
+"Gold nugget": "ก้อนทองคำ"
 }

@@ -324,7 +324,10 @@ const Walk = {
     const mm = $('#mm', h); if (mm && this.hudRO && this.hudMM !== mm) { this.hudMM = mm; this.hudRO.observe(mm); }   // the minimap joins the HUD later
     const box = e => e.getBoundingClientRect(), shown = r => r.width > 0 && r.height > 0, gap = 8, set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
     const a = $('#acts', h), tl = $('#tl', h), H = box(h);
-    const trb = [...h.querySelectorAll('#tr>*')].map(box).filter(shown), top = [...trb, ...[...h.querySelectorAll('#tl .btn,#tl .mmw,#tl .mmz,#hint,#zoom')].map(box).filter(shown)], bot = [...h.querySelectorAll('#bottom .btn,#bottom .digv')].map(box).filter(shown);
+    // what is in the way: only what can be seen. A box can keep its size while hidden (visibility: playing from above on the big map
+    // hides the bottom rows and the top right row that way), and the column must not rise over buttons that are not there
+    const seen = sel => [...h.querySelectorAll(sel)].filter(e => getComputedStyle(e).visibility !== 'hidden').map(box).filter(shown);
+    const trb = seen('#tr>*'), top = [...trb, ...seen('#tl .btn,#tl .mmw,#tl .mmz,#hint,#zoom')], bot = seen('#bottom .btn,#bottom .digv');
     // the free span of the columns x0..x1: from under the top rows (the buttons, the minimap whatever its size, the hint) down to the top of the bottom rows
     const span = (x0, x1) => {
       let y0 = H.top + gap, y1 = 1e9;
@@ -350,7 +353,7 @@ const Walk = {
     let wr = wing && box(wing);
     if (wr && shown(wr) && shown(ar)) {
       const k = ar.height / (a.offsetHeight || 1), cr = box(N[4].lastElementChild);
-      const obst = [...top, ...bot, ...[...h.querySelectorAll('#acts .xr .btn,#acts .xr .selname,#acts>.selname')].map(box).filter(shown)];
+      const obst = [...top, ...bot, ...seen('#acts .xr .btn,#acts .xr .selname,#acts>.selname')];
       const free = r => r.top >= H.top + gap && r.left >= H.left && r.right <= H.right && !obst.some(o => o.left < r.right + gap / 2 && r.left < o.right + gap / 2 && o.top < r.bottom + gap / 2 && r.top < o.bottom + gap / 2);
       const at = [cr, box(N[3]), box(N[2])].filter(shown).map(t => t.bottom - cr.bottom).find(dy => free({ left: wr.left, right: wr.right, top: wr.top + dy, bottom: wr.bottom + dy }));
       if (at === undefined) { place(Math.min(ar.left, wr.left), Math.max(ar.right, wr.right)); wr = box(wing); }
@@ -817,7 +820,7 @@ const Walk = {
     if (BigMap.scr() && !BigMap.play && ml > .05) BigMap.setPlay(true);   // the map just to look at (👁) does not walk: moving turns it into play from above (🎮)
     if (BigMap.scr()) { [mx, mz] = BigMap.steer(mx, mz, dt); ml = Math.min(1, Math.hypot(mx, mz)); }   // the map is open (north up): up on the screen is up (73_minimap_big.js)
     if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
-    if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
+    if (this.ride) { Drive.input(mx, mz, dt); mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the keys are the pedals and the wheel, the stick is where to go (Drive.input, 73_aim.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const led = !!Plane.go || !!Ufo.me || !!Under.cl; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
     // running: Shift held, the joystick pushed past the edge of its ring (touch, the big map, bare hands in VR: Walk.jr) or a click of the

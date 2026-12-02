@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ نقشہ",
 "🎮 Playing from above": "🎮 اوپر سے کھیلنا",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 اوپر سے کھیلنا: ↑ جدھر منہ ہے ادھر آگے، ↓ پیچھے، ← → مڑنا (WASD بھی ایسے ہی)، پیدل اور گاڑی میں۔ نقشہ ماؤس سے کھینچو یا پہیے سے دور کرو تو 🗺️ کھلے گا",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 اوپر سے کھیلنا: نیچے کے دائرے کے پاس کی انگلی جوائے اسٹک ہے۔ پیدل جدھر کھینچو ادھر دوڑتے ہو؛ گاڑی میں اوپر گیس، نیچے پیچھے، دائیں بائیں اسٹیئرنگ۔ نقشہ کھینچو تو 🗺️ کھلے گا",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 اوپر سے کھیلنا: نیچے کے دائرے کے پاس انگلی ہی جوائے اسٹک ہے۔ جدھر کھینچو، اُدھر دوڑو یا چلاؤ۔ نقشہ کھینچو تو 🗺️ کھلے گا",
 "📍 Point removed": "📍 نقطہ ہٹا دیا گیا",
 "Home": "گھر",
 "Destination": "منزل",
@@ -957,12 +957,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 ڈریگن اب تمہارا ہے اور ملنے آتا رہے گا! آگے دھکیلو تو وہ وہیں اڑے گا جہاں تم دیکھتے ہو۔ 🔼 🔽 سے بھی اونچائی بدلتی ہے",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 آگے دھکیلو تو ڈریگن وہیں اڑے گا جہاں تم دیکھتے ہو۔ جوائے اسٹک دائیں بائیں اسے موڑتی ہے، 🔼 🔽 اونچائی بدلتے ہیں",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ جوائے اسٹک آگے: پورا زور، پیچھے: زور کم اور بریک، اطراف: موڑیں۔ کافی رفتار پر 🔼 ناک اٹھاتا ہے، اور آسمان میں جہاز ادھر اڑتا ہے جدھر تم دیکھتے ہو",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 چپو چلانے کے لیے جوائے اسٹک آگے کریں، مڑنے کے لیے دائیں بائیں۔ دریا خود کایاک کو بہاؤ کی طرف لے جاتا ہے: بہاؤ کے خلاف چپو چلانا مشکل ہے",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 دھکیلنے کے لیے جوائے اسٹک آگے، بریک کے لیے پیچھے، مڑنے کے لیے دائیں بائیں۔ ⤴️ اولی ہے: ریلنگ یا کنارے پر کودیں اور بورڈ اس پر گرائنڈ کرے گا",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 اسکیٹنگ کے لیے جوائے اسٹک آگے، بریک کے لیے پیچھے، مڑنے کے لیے دائیں بائیں۔ ⤴️ چھلانگ: ریلنگ پر اسکیٹس گرائنڈ کرتے ہیں",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 جوائے اسٹک کو اُدھر کھینچو جدھر چپو چلانا ہے۔ دریا کیاک کو خود بہاؤ کی طرف لے جاتا ہے: بہاؤ کے خلاف چپو چلانا مشکل ہے",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 جوائے اسٹک کو اُدھر کھینچو جدھر جانا ہے؛ چلتے ہوئے پیچھے کھینچو تو بریک۔ ⤴️ اولی ہے: ریلنگ یا کنارے پر کودو اور بورڈ اس پر پھسلے گا",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 جوائے اسٹک کو اُدھر کھینچو جدھر اسکیٹ کرنا ہے؛ چلتے ہوئے پیچھے کھینچو تو بریک۔ ⤴️ چھلانگ: ریلنگ پر اسکیٹس پھسلتے ہیں",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 اونٹ تمہیں سوار کرانے کے لیے بیٹھ گیا۔ جوائے اسٹک سے سمت، ⤴️ سے نیچی دیوار پار۔ یہ آہستہ رفتار پکڑتا ہے اور جھومتا ہوا چلتا ہے",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 جوائے اسٹک سے سمت، ⤴️ سے چھلانگ۔ گھوڑا کگر پھلانگ جاتا ہے اور وہاں بھی جاتا ہے جہاں سڑک نہیں",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ جوائے اسٹک: آگے پیچھے چلنے اور بریک کے لیے، دائیں بائیں مڑنے کے لیے",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ جوائے اسٹک کو اُدھر کھینچو جدھر چلانا ہے: جتنا دور، اتنا تیز۔ چلتے ہوئے پیچھے کھینچو تو بریک، رکے ہوئے میں ریورس",
 " Riding as a passenger": " مسافر کے طور پر سفر",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 یہ سیٹ بھری ہے اور کھسکنے کی جگہ نہیں",
 " The rider stepped back on the deck and rides along until you get off": " سوار تختے پر پیچھے ہٹ گیا اور تمہارے اترنے تک ساتھ چلے گا",
@@ -3033,6 +3033,5 @@
 "Giant's shovel": "دیو کا بیلچہ",
 "Spoon": "چمچ",
 "Old coin": "پرانا سکہ",
-"Gold nugget": "سونے کا ڈلا",
-"Ray-traced horizon": "شعاع سے بنا افق"
+"Gold nugget": "سونے کا ڈلا"
 }

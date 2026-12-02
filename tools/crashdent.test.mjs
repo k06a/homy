@@ -14,9 +14,9 @@ const T = `(()=>{ const R = {}, W = G.Walk, D = u => u.dn || [], last = u => D(u
   R.speed = [front('car', 16, 9).d, front('car', 34, 9).d];
   strip(); wall(-14, 14, 40, 43, 8); drv('car', .5, 10, 0, 9); run(34, 70); idle(10); R.wall34 = Math.max(0, ...D(HC.units[0]).map(q => q[9]));
   strip(); lamp(2, 40); drv('car', .5, 10, 0, 9); run(34, 70); idle(10); R.post34 = Math.max(0, ...D(HC.units[0]).map(q => q[9]));
-  strip(); wall(-14, 14, -20, -17, 8); drv('car_van', .5, 10, 0, 3); HC.v = -14; W.joy = [0, 1]; for (let i = 0; i < 70; i++) W.update(1 / 60); W.joy = [0, 0]; idle(10); R.rear = D(HC.units[0]).map(q => q.slice(6, 10));
+  strip(); wall(-14, 14, -20, -17, 8); drv('car_van', .5, 10, 0, 3); HC.v = -14; G.Drive.tank = 1, W.joy = [0, 1]; for (let i = 0; i < 70; i++) W.update(1 / 60); G.Drive.tank = 1, W.joy = [0, 0]; idle(10); R.rear = D(HC.units[0]).map(q => q.slice(6, 10));
   strip(); window.K = park('car', .5, 30, Math.PI / 2, 21); drv('car_pickup', .5, 0, 0, 5); run(32, 70); idle(30); R.tbone = { me: D(HC.units[0]).map(q => q.slice(6, 10)), it: D(K.units[0]).map(q => q.slice(6, 10)) };
-  strip(); drv('car_tri', .5, -30, 0, 13); { HC.v = 38; let k = 0; let t = 0; for (; k < 400 && !HC.tpd; k++) { W.joy = [1, k < 30 ? -1 : 0]; W.update(1 / 60); } t = !!HC.tpd; W.joy = [0, 0]; for (let i = 0; i < 90 && HC.rl; i++) W.update(1 / 60); R.tip = { t, d: D(HC.units[0]).map(q => q.slice(6, 10)) }; idle(300); }
+  strip(); drv('car_tri', .5, -30, 0, 13); { HC.v = 38; let k = 0; let t = 0; for (; k < 400 && !HC.tpd; k++) { G.Drive.tank = 1, W.joy = [1, k < 30 ? -1 : 0]; W.update(1 / 60); } t = !!HC.tpd; G.Drive.tank = 1, W.joy = [0, 0]; for (let i = 0; i < 90 && HC.rl; i++) W.update(1 / 60); R.tip = { t, d: D(HC.units[0]).map(q => q.slice(6, 10)) }; idle(300); }
   // undo: the dent of a crash goes with it
   strip(); wall(-14, 14, 40, 43, 8); drv('car', .5, 10, 0, 9); run(30, 70); idle(10); const n0 = D(HC.units[0]).length; G.Build.undoLast(); idle(5); R.undo = [n0, D(HC.units[0]).length]; G.Build.redo(); idle(5); R.redo = D(HC.units[0]).length;
   // kept: the row of the store, and a vehicle revived from it

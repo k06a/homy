@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ வரைபடம்",
 "🎮 Playing from above": "🎮 மேலிருந்து விளையாடு",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 மேலிருந்து விளையாடு: ↑ பார்க்கும் திசையில் முன்னே, ↓ பின்னால், ← → திரும்புதல் (WASD-உம் அப்படியே), நடக்கும்போதும் ஓட்டும்போதும். வரைபடத்தை மவுஸால் இழு அல்லது சக்கரத்தால் தொலைவாக்கு, 🗺️ திறக்கும்",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 மேலிருந்து விளையாடு: கீழே உள்ள வளையத்தின் அருகே உள்ள விரலே ஜாய்ஸ்டிக். நடக்கும்போது இழுக்கும் பக்கம் ஓடுவீர்கள்; ஓட்டும்போது மேலே வேகம், கீழே பின்னால், பக்கங்கள் ஸ்டீயரிங். வரைபடத்தை இழுத்தால் 🗺️ திறக்கும்",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 மேலிருந்து விளையாடு: கீழே உள்ள வளையத்தின் அருகே விரலே ஜாய்ஸ்டிக். எங்கே இழுக்கிறாயோ அங்கே ஓடுவாய் அல்லது ஓட்டுவாய். வரைபடத்தை இழுத்தால் 🗺️ திறக்கும்",
 "📍 Point removed": "📍 புள்ளி நீக்கப்பட்டது",
 "Home": "வீடு",
 "Destination": "சேருமிடம்",
@@ -957,12 +957,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 டிராகன் இப்போது உன்னுடையது, உன்னைப் பார்க்க வந்துகொண்டே இருக்கும்! முன்னே தள்ளு, நீ பார்க்கும் திசையில் அது பறக்கும். 🔼 🔽 கூட உயரத்தை மாற்றும்",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 முன்னே தள்ளு, நீ பார்க்கும் திசையில் டிராகன் பறக்கும். ஜாய்ஸ்டிக்கைப் பக்கவாட்டில் தள்ளினால் அது திரும்பும், 🔼 🔽 உயரத்தை மாற்றும்",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ ஜாய்ஸ்டிக் முன்னால்: முழு உந்துவிசை, பின்னால்: உந்துவிசையைக் குறைத்து பிரேக், பக்கவாட்டில்: திருப்பு. போதுமான வேகத்தில் 🔼 மூக்கை உயர்த்தும், வானில் நீ பார்க்கும் திசையில் விமானம் பறக்கும்",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 துடுப்பு போட ஜாய்ஸ்டிக்கை முன்னே, திரும்ப பக்கவாட்டில் தள்ளுங்கள். ஆறு தானாகவே கயாக்கை நீரோட்டத்தின் திசையில் கொண்டு செல்லும்: நீரோட்டத்திற்கு எதிராக துடுப்பு போடுவது கடினம்",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 தள்ள ஜாய்ஸ்டிக் முன்னே, நிறுத்த பின்னே, திரும்ப பக்கவாட்டில். ⤴️ ஓலி: கைப்பிடி அல்லது விளிம்பின் மேல் தாவினால் போர்டு அதன் மீது கிரைண்ட் செய்யும்",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 சறுக்க ஜாய்ஸ்டிக் முன்னே, நிறுத்த பின்னே, திரும்ப பக்கவாட்டில். ⤴️ தாவும்: கைப்பிடியில் ஸ்கேட்கள் கிரைண்ட் செய்யும்",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 துடுப்பு போட விரும்பும் திசையில் ஜாய்ஸ்டிக்கை இழு. ஆறு கயாக்கைத் தானாகவே நீரோட்டத்துடன் கொண்டு செல்கிறது: நீரோட்டத்துக்கு எதிராகத் துடுப்பு போடுவது கடினம்",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 செல்ல விரும்பும் திசையில் ஜாய்ஸ்டிக்கை இழு; நகரும்போது பின்னால் இழுத்தால் பிரேக். ⤴️ ஓலி: கைப்பிடிச் சுவர் அல்லது விளிம்பின் மேல் குதி, பலகை அதன் மேல் சறுக்கும்",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 ஸ்கேட் செய்ய விரும்பும் திசையில் ஜாய்ஸ்டிக்கை இழு; நகரும்போது பின்னால் இழுத்தால் பிரேக். ⤴️ குதி: கைப்பிடியின் மேல் ஸ்கேட்டுகள் சறுக்கும்",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 நீ ஏறுவதற்காக ஒட்டகம் மண்டியிட்டது. ஜாய்ஸ்டிக் திசை காட்டும், ⤴️ தாழ்ந்த சுவரைத் தாண்டும். அது மெதுவாக வேகம் எடுத்து ஆடியபடி நடக்கும்",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 ஜாய்ஸ்டிக் திசை காட்டும், ⤴️ தாவும். குதிரை படிகளைத் தாண்டி, சாலை இல்லாத இடத்திலும் செல்லும்",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ ஜாய்ஸ்டிக்: முன் பின் செல்லவும் நிறுத்தவும், பக்கவாட்டில் திருப்பவும்",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ ஓட்ட விரும்பும் திசையில் ஜாய்ஸ்டிக்கை இழு: எவ்வளவு தூரம் இழுக்கிறாயோ அவ்வளவு வேகம். நகரும்போது பின்னால் இழுத்தால் பிரேக், நின்றிருந்தால் பின்னோக்கிச் செல்லும்",
 " Riding as a passenger": " பயணியாகச் செல்கிறீர்கள்",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 இந்த இருக்கையில் ஆள் இருக்கிறார், நகர இடமில்லை",
 " The rider stepped back on the deck and rides along until you get off": " ஓட்டுநர் தளத்தில் பின்னால் நகர்ந்து, நீ இறங்கும் வரை உன்னுடன் வருவார்",
@@ -3033,6 +3033,5 @@
 "Giant's shovel": "ராட்சதனின் மண்வெட்டி",
 "Spoon": "கரண்டி",
 "Old coin": "பழங்கால நாணயம்",
-"Gold nugget": "தங்கக் கட்டி",
-"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்"
+"Gold nugget": "தங்கக் கட்டி"
 }

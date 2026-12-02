@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  408: {
+  410: {
     ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
       '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
       '🎫 Табло вылетов у стоек регистрации: прямые рейсы и рейсы с пересадкой, время посадки, гейт и прибытия. Тап по рейсу покупает билет, посадка объявляется сама, тебя проводят к самолёту. На пересадке выходишь, идёшь в зал и садишься на следующий рейс. Опоздал: билет переносится на следующий. Билет переживает перезагрузку',
@@ -13,6 +13,22 @@ export const NOTES = {
       '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
       '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
       '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
+  },
+  409: {
+    ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
+      '🔦 Исправлено: машина, сдающая назад ночью, роняла кадр на ошибке фонарей заднего хода (их настройки потерялись в 378). Тест теперь проверяет, что каждая настройка, которую читает код, существует',
+      '🎪 Исправлено: у гостя сразу после входа в мир падал кадр, когда цирк спрашивал камеру, что она видит, до её первого кадра',
+      '🛡️ Главный цикл больше не умирает от ошибки одной системы: следующий кадр запрашивается всегда, а в фоне сеть работает отдельно от мира и сама лечит общее состояние'],
+    en: ['🧊 Fixed a freeze in a shared world (build 392): when another player switched to another vehicle, the game hit an error in the lamps every frame and stopped. Now a player\'s vehicle and its count are dropped together',
+      '🔦 Fixed: a car reversing at night broke the frame on an error of the reversing lamps (their settings got lost in 378). A test now checks that every setting the code reads exists',
+      '🎪 Fixed: right after joining a world a guest lost frames when the circus asked the camera what it sees before its first frame',
+      '🛡️ The main loop no longer dies from an error of one system: the next frame is always asked for, and in a background tab the network runs apart from the world and heals the shared state itself'],
+  },
+  408: {
+    ru: ['🕹️ Джойстик за рулём теперь направление: куда тянешь, туда и едешь, а чем дальше тянешь, тем быстрее. Машина сама крутит руль и жмёт педали в той же физике, что и все машины. В резком повороте сбавляет, назад на ходу тормозит, а с места сдаёт назад. Сверху (🎮) вверх на стике это вверх по экрану, в 3D направление берётся от камеры в момент, когда взялся за стик. Так же правятся мотоциклы, велосипеды, самокаты, лошади, верблюды, лодки, каяки, скейт и ролики (они разворачиваются на месте). Клавиатура осталась прежней: ↑ ↓ газ и тормоз, ← → руль',
+      '📱 Исправлено: в машине при игре сверху на телефоне кнопки 🚪 🔥 📯 📻 висели посреди правого края, а теперь стоят в нижнем углу'],
+    en: ['🕹️ The joystick at the wheel is now a direction: you drive where you pull it, and the farther you pull, the faster. The car turns the wheel and works the pedals itself in the same physics as every car. It slows for a sharp turn, pulled back on the move it brakes, and from a standstill it reverses. From above (🎮) up on the stick is up on the screen; in 3D the direction is taken from the camera at the moment you take the stick. Motorbikes, bicycles, scooters, horses, camels, boats, kayaks, the skateboard and roller skates go the same way (they turn round on the spot). The keyboard stays as it was: ↑ ↓ gas and brake, ← → the wheel',
+      '📱 Fixed: in a car playing from above on a phone the 🚪 🔥 📯 📻 buttons hung in the middle of the right edge, now they sit in the bottom corner'],
   },
   407: {
     ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',
