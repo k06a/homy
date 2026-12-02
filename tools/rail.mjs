@@ -73,11 +73,11 @@ if (cmd === 'test') {
   // worlds since RL_PASS_GW: Rail.make leaves a town out of the loop when the grade cannot reach it and plans the loop again; every plan
   // must cost the loop a town or a side of its last town, so the planning ends. It did not: with the last town left out the old plan was
   // asked again for ever (seed 5150 by the sea in the desert, region 0,0: the golden world of this seed never came back; seed 260429754
-  // in a forest, region -1,-1: Terr.at(-2160, -2736) never returned)
+  // in a forest, region -1,-1: Terr.at(-2160, -2736) never returned; seed 20261146 in a town house, region 0,-1: the game never started)
   if (X.RL_PASS_GW && GW >= X.RL_PASS_GW) {
     const reach = RL.reachW; let asks = 0, cap = 0;
     RL.reachW = function (T, N, W) { if (++asks > cap) throw new Error('asked ' + asks + ' times'); return reach.call(this, T, N, W); };
-    for (const [seed, site, biome] of [[5150, ['town', 'sea'], 'desert'], [260429754, ['forest']], [20261129, ['town']], [4242, ['town']], [99, ['town']]]) {
+    for (const [seed, site, biome] of [[5150, ['town', 'sea'], 'desert'], [260429754, ['forest']], [20261146, ['town']], [20261129, ['town']], [4242, ['town']], [99, ['town']]]) {
       const T = new X.Terr(seed, 120, 124, { site, biome, gw: GW }); RL.init(T);
       for (let rz = -1; rz <= 1; rz++) for (let rx = -1; rx <= 1; rx++) {
         const TW = RL.towns(T, rx, rz); if (!TW) continue; asks = 0; cap = TW.S.length + 4;   // a town a plan, and the four sides of the last one
