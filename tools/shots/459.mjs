@@ -1,4 +1,4 @@
-// build 449: far tiles keep coming on the move (their own hands in the workers, one clock of urgency with the columns); high over the land
+// build 459: far tiles keep coming on the move (their own hands in the workers, one clock of urgency with the columns); high over the land
 // no exact columns are made (Land.aloft)
 import { game } from './lib.mjs';
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['town'], biome: 'meadow', town: 1, relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'] };

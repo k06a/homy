@@ -12,7 +12,7 @@ export const METRICS = {
   // frames over 50 ms (three frames at 60 Hz): the hitch a player sees. Spikes (over three times the running median and 12 ms over it):
   // the jank of a scenario. When every frame gets faster the same hitches stand out more and count as more spikes, so spikes gate only
   // where the frames did not get faster ('jank': the scenario's cpu.mean is not better). Build 412 let the flight go from 12 to 30 spikes
-  // a minute with the frames 61% faster, and nothing gated; this holds it from build 442 on (a ratchet: what one PR wins, none gives back
+  // a minute with the frames 61% faster, and nothing gated; this holds it from build 459 on (a ratchet: what one PR wins, none gives back
   // unless it pays for it with faster frames)
   'slow/min': [r => r.slow == null ? null : r.slow / Math.max(.1, r.sec / 60), .3, 6, true],
   'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, 'jank'],
