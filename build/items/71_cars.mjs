@@ -31,8 +31,9 @@ const carWheels = (m, S, z, st, front) => {
   if (front) for (const s of [0, 1]) m.part({ t: 'wheel', p: [s ? m.W - 3 : 3, cy, z], walk: 1 }, () => one(s));
   else m.part({ t: 'spin', axis: 'x', p: [0, cy, z], walk: 1 }, () => { one(0); one(1); });
 };
-// a steering wheel as a part of its own, facing the driver: it turns with the steering (inst.steer)
-export const steerWheel = (m, wx, wy, wz, slot, hub) => m.part({ t: 'spin', axis: 'z', p: [wx, wy, wz + .5], steer: 1.6 }, () => {
+// a steering wheel as a part of its own, facing the driver: it turns with the steering (inst.steer); the driver's hands hold its rim
+// at ten to two and turn with it (grip, src/game/63_grip.js)
+export const steerWheel = (m, wx, wy, wz, slot, hub) => m.part({ t: 'spin', axis: 'z', p: [wx, wy, wz + .5], steer: 1.6, grip: { g: [[wx - 2.6, wy + 1.5, wz], [wx + 2.6, wy + 1.5, wz]] } }, () => {
   for (let a = -4; a < 4; a++) for (let b = -4; b < 4; b++) { const d = Math.hypot(a + .5, b + .5); if (d >= 2.4 && d < 3.6) m.set(wx + a, wy + b, wz, slot, 2); }
   m.box(wx - 2, wy - 1, wz, 4, 1, 1, slot, 3); m.box(wx - 1, wy - 3, wz, 1, 2, 1, slot, 3); m.box(wx - 1, wy - 1, wz, 2, 2, 1, hub, 4);
 });
@@ -289,6 +290,7 @@ item('boat_police', { name: 'Полицейский катер', cat: 'cars', em
   });
   // the console with its windscreen, the two seats behind it, the stern bench
   m.box(12, 3, 60, 16, 12, 8, 0); m.box(12, 15, 66, 16, 9, 1, 2); m.box(11, 15, 60, 1, 9, 7, 2); m.box(28, 15, 60, 1, 9, 7, 2); m.box(14, 14, 61, 12, 1, 4, 4, 2);
+  m.box(11, 16, 57, 2, 2, 3, 4); steerWheel(m, 12, 17, 56, 3, 4);   // the helm on its column, in front of the driver's seat
   for (const x of [8, 24]) { m.box(x, 3, 44, 8, 7, 8, 3); m.box(x, 10, 42, 8, 8, 2, 3); }
   m.box(4, 3, 12, 32, 6, 8, 3); m.box(4, 9, 10, 32, 6, 2, 3);
   // the beacon arch over the seats: a blue and a red light on top
@@ -322,7 +324,7 @@ item('motorcycle', { name: 'Мотоцикл', cat: 'cars', emoji: '🏍️', si
   for (const x of [4, 8]) rodYZ(m, x, 1, 6, 36, 19, 30, 4, 5);
   oneWheel(m, 7, 6.5, 6.4, 5, 3, 1, 2); oneWheel(m, 36, 6.5, 6.4, 5, 3, 1, 2, 1);
   // the handlebars with the lamp, the dials and two mirrors
-  m.part({ t: 'spin', axis: 'y', p: [6.5, 0, 30.5], wa: 1 }, () => {
+  m.part({ t: 'spin', axis: 'y', p: [6.5, 0, 30.5], wa: 1, grip: { g: [[1, 21.5, 29], [12, 21.5, 29]] } }, () => {
     m.box(5, 19, 30, 3, 2, 2, 7); m.box(1, 21, 29, 11, 1, 1, 4, 3); m.box(0, 21, 28, 2, 1, 2, 3); m.box(11, 21, 28, 2, 1, 2, 3);
     m.box(5, 17, 32, 3, 3, 2, 4, 3); m.box(5, 17, 34, 3, 3, 1, 5); m.box(5, 21, 31, 3, 1, 1, 5, 2);
     for (const x of [1, 11]) { m.box(x, 22, 29, 1, 2, 1, 4, 3); m.box(x - (x < 6 ? 1 : 0), 24, 29, 2, 2, 1, 4, 6); }
@@ -340,7 +342,7 @@ item('quad', { name: 'Квадроцикл', cat: 'cars', emoji: '🛞', size: [
   const qw = (z, x) => { m.cyl(5.5, x, z, 5.4, 6, 1, 4, 'x'); for (let l = 0; l < 6; l += 2) { m.cyl(5.5, x + l, z, 5.4, 1, 1, 2, 'x'); } const xo = x ? 27 : 0; m.cyl(5.5, xo, z, 2.8, 1, 2, 4, 'x'); m.cyl(5.5, xo, z, 1, 1, 2, 2, 'x'); m.set(xo, 7, z, 2, 1); m.set(xo, 3, z - 1, 2, 1); };
   m.part({ t: 'spin', axis: 'x', p: [0, 5.5, 9], walk: 1 }, () => { qw(9, 0); qw(9, 22); });
   for (const x of [0, 22]) m.part({ t: 'wheel', p: [x + 3, 5.5, 36], walk: 1 }, () => qw(36, x));   // the front pair steers
-  m.part({ t: 'spin', axis: 'y', p: [14, 0, 27.5], wa: 1 }, () => {
+  m.part({ t: 'spin', axis: 'y', p: [14, 0, 27.5], wa: 1, grip: { g: [[5.5, 21.5, 27], [22.5, 21.5, 27]] } }, () => {
     m.box(13, 17, 27, 2, 5, 2, 6); m.box(5, 21, 27, 18, 1, 1, 6, 5); m.box(4, 21, 26, 3, 1, 2, 3); m.box(21, 21, 26, 3, 1, 2, 3); m.box(12, 22, 27, 4, 2, 2, 6, 2); m.box(13, 23, 27, 2, 1, 1, 4, 3);
   });
 });
@@ -366,15 +368,15 @@ item('golf_cart', { name: 'Гольф-кар', cat: 'cars', emoji: '⛳', size: 
 item('kick_scooter', { name: 'Самокат', en: 'Kick scooter', cat: 'carts', emoji: '🛴', size: [9, 25, 24], slots: [['Настил', '#3a5fa8', 'metal'], ['Колёса', '#e8604c', 'plain'], ['Рама', '#c9ccd2', 'metal'], ['Ручки', '#2a2a30', 'plain']] }, m => {
   m.box(3, 2, 5, 3, 1, 13, 0); m.box(3, 3, 6, 3, 1, 9, 3, 2); m.box(4, 2, 17, 1, 2, 3, 2); m.box(4, 4, 1, 1, 1, 5, 2, 3); m.box(3, 2, 1, 1, 3, 1, 2); m.box(5, 2, 1, 1, 3, 1, 2);
   oneWheel(m, 3, 2.5, 2.4, 4, 1, 1, 2); oneWheel(m, 20, 2.5, 2.4, 4, 1, 1, 2, 1);
-  m.part({ t: 'spin', axis: 'y', p: [4.5, 0, 19.5], wa: 1 }, () => { for (const x of [3, 5]) m.box(x, 2, 19, 1, 4, 2, 2, 3); m.box(4, 5, 19, 1, 18, 1, 2); m.box(1, 22, 19, 7, 1, 1, 2, 5); m.box(0, 22, 19, 2, 1, 1, 3); m.box(7, 22, 19, 2, 1, 1, 3); });
+  m.part({ t: 'spin', axis: 'y', p: [4.5, 0, 19.5], wa: 1, grip: { g: [[1, 22.5, 19.5], [8, 22.5, 19.5]] } }, () => { for (const x of [3, 5]) m.box(x, 2, 19, 1, 4, 2, 2, 3); m.box(4, 5, 19, 1, 18, 1, 2); m.box(1, 22, 19, 7, 1, 1, 2, 5); m.box(0, 22, 19, 2, 1, 1, 3); m.box(7, 22, 19, 2, 1, 1, 3); });
 });
 item('escooter', { name: 'Электросамокат', cat: 'carts', emoji: '🛴', size: [10, 28, 29], slots: [['Кузов', '#63c74d', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Рама', '#2a2a30', 'metal'], ['Ручки', '#2a2a30', 'plain'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Экран', '#7fe0ff', 'glow']] }, m => {
   m.box(3, 2, 6, 4, 2, 15, 2); m.box(3, 4, 7, 4, 1, 12, 2, 2); m.box(3, 2, 6, 1, 2, 15, 0); m.box(6, 2, 6, 1, 2, 15, 0);
   m.box(4, 6, 0, 2, 1, 6, 2, 3); m.box(4, 5, 0, 2, 1, 1, 5); for (const x of [3, 6]) m.box(x, 2, 1, 1, 4, 2, 2, 3);
   oneWheel(m, 3, 3, 2.9, 4, 2, 1, 2); oneWheel(m, 25, 3, 2.9, 4, 2, 1, 2, 1);
-  m.part({ t: 'spin', axis: 'y', p: [5, 0, 24.5], wa: 1 }, () => {
+  m.part({ t: 'spin', axis: 'y', p: [5, 0, 24.5], wa: 1, grip: { g: [[1, 24.5, 22.5], [9, 24.5, 22.5]] } }, () => {
     for (const x of [3, 6]) m.box(x, 2, 24, 1, 5, 2, 2, 3); m.box(4, 6, 23, 2, 1, 4, 2, 3); m.box(4, 7, 24, 2, 17, 2, 0); m.box(4, 12, 24, 2, 1, 2, 2, 3);
-    m.box(1, 24, 24, 8, 1, 1, 2, 5); m.box(0, 24, 24, 2, 1, 1, 3); m.box(8, 24, 24, 2, 1, 1, 3); m.box(4, 24, 25, 2, 1, 1, 6); m.box(4, 19, 26, 2, 2, 1, 4);
+    m.box(4, 24, 22, 2, 1, 2, 2, 5); m.box(1, 24, 22, 8, 1, 1, 2, 5); m.box(0, 24, 22, 2, 1, 1, 3); m.box(8, 24, 22, 2, 1, 1, 3); m.box(4, 24, 25, 2, 1, 1, 6); m.box(4, 19, 26, 2, 2, 1, 4);   // the bars sit back on a short stem
   });
 });
 // a moped with a leg shield and a long saddle for two
@@ -384,7 +386,7 @@ item('scooter', { name: 'Мотороллер', en: 'Scooter', cat: 'carts', emo
   m.box(3, 14, 2, 5, 2, 13, 2); m.box(3, 16, 2, 5, 1, 4, 2, 3); m.box(4, 11, 0, 3, 2, 1, 5); m.box(2, 4, 4, 1, 2, 9, 3, 5);
   m.box(2, 6, 23, 7, 11, 1, 0); m.box(3, 5, 24, 5, 12, 2, 0, 5); m.box(4, 9, 26, 3, 2, 7, 0, 3); m.box(4, 12, 26, 3, 1, 1, 3, 5);   // the leg shield and the front mudguard
   oneWheel(m, 5, 3.7, 3.6, 4, 3, 1, 3); oneWheel(m, 31, 3.7, 3.6, 4, 3, 1, 3, 1);
-  m.part({ t: 'spin', axis: 'y', p: [5.5, 0, 25], wa: 1 }, () => {
+  m.part({ t: 'spin', axis: 'y', p: [5.5, 0, 25], wa: 1, grip: { g: [[1, 20.5, 24.5], [10, 20.5, 24.5]] } }, () => {
     m.box(5, 17, 24, 1, 3, 2, 3); m.box(1, 20, 24, 9, 1, 1, 3, 5); m.box(0, 20, 24, 2, 1, 1, 2); m.box(9, 20, 24, 2, 1, 1, 2); m.box(4, 18, 26, 3, 3, 2, 0); m.box(4, 18, 28, 3, 3, 1, 4);
     for (const x of [1, 9]) { m.box(x, 21, 24, 1, 2, 1, 3, 3); m.box(x, 23, 24, 1, 2, 1, 3, 6); }
   });
