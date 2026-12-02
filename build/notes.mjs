@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  440: {
+    ru: ['⌨️ Клавиши поменялись местами: Ctrl приседает (C тоже), Shift бежит (и двойное W). В полёте Shift по-прежнему опускает, в машине присяда и бега нет. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку'],
+    en: ['⌨️ The keys swapped: Ctrl crouches (C too), Shift runs (and W tapped twice). Flying, Shift still goes down; in a vehicle there is no crouch and no run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the tab'],
+  },
   439: {
     ru: ['🧯 Брандспойт пожарной машины: подойди к пожарке пешком и нажми 🧯 (E), рукав в руках. Держи Shift (на телефоне 💦), и вода льётся из рук туда, куда смотришь, по дуге струи, и тушит горящие деревья. Рукав лежит на земле от машины до рук и выпадает, если отойти дальше 10 метров или сесть в машину; пока он в руках, Shift льёт воду, а не приседает'],
     en: ['🧯 The fire engine’s hose: walk up to a fire engine and press 🧯 (E) to take the hose. Hold Shift (💦 on a phone) and water pours from your hands where you look, along the arc of the jet, and puts out burning trees. The hose lies on the ground from the engine to your hands and slips out if you walk further than 10 metres or get into a vehicle; while you hold it Shift pours water instead of crouching'],
