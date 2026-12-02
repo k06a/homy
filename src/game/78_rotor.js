@@ -17,19 +17,21 @@ const ROTOR = {
 };
 const Rotor = {
   m0: 0,   // the points of the body in a block before the step (Rotor.hits)
-  // a new rotorcraft state on H (hovering where it is)
-  init(H) { H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
+  // a new rotorcraft state on H (hovering where it is; put above whatever it would be in: a roof, a crown, a tower)
+  init(H) { if (Walk.w) for (let n = 0; n < 150 && this.pose(H.x, H.y, H.z, H.yaw); n++) H.y += 4;  H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
   // the ground the skids cannot go below where nothing is loaded yet (the terrain, the water)
   floor(x, z) { const T = Walk.w.T, q = T.q; T.q = 0; const h = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; return h; },
-  // the points of the body at (x, y, z) heading yaw that are in a block, as bits
+  // the points of the body at (x, y, z) heading yaw that are in a block, as bits (where the land is loaded: elsewhere only the ground counts, Rotor.floor)
   pose(x, y, z, yaw) {
     const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw), P = ROTOR.pts; let m = 0;
-    for (let i = 0; i < P.length; i++) { const [f, r, h] = P[i], px = x + s * f + c * r, pz = z + c * f - s * r; if (w.solid(Math.floor(px), Math.floor(y + h), Math.floor(pz))) m |= 1 << i; }
+    for (let i = 0; i < P.length; i++) { const [f, r, h] = P[i], px = x + s * f + c * r, pz = z + c * f - s * r; if (Town.loaded(px, pz) && w.solid(Math.floor(px), Math.floor(y + h), Math.floor(pz))) m |= 1 << i; }
     return m;
   },
   // would the body at (x, y, z) heading yaw go into a block: a point that is not in one now (H.in0: those that are, as the pose of the frame
-  // found them; whatever it is already in does not count, so a rotor caught in a crown gets out of it, as Drive.free lets a car out)
-  hits(x, y, z, yaw) { return (this.pose(x, y, z, yaw) & ~this.m0) !== 0; },
+  // found them; whatever it is already in does not count, and a move that leaves fewer points in is a way out, so a rotor caught in a
+  // crown gets out of it, as a car does, Drive.free / Pilot.touch)
+  hits(x, y, z, yaw) { const m = this.pose(x, y, z, yaw); return (m & ~this.m0) !== 0 && this.bits(m) >= this.bits(this.m0); },   // (fewer points in than before: on its way out, Pilot.touch)
+  bits(m) { let n = 0; for (; m; m &= m - 1) n++; return n; },
   // one step of the machine (dt in seconds; long frames in short steps)
   step(H, dt) {
     if (!H.in) this.init(H);
@@ -67,20 +69,21 @@ const Rotor = {
   // what the pilot sees ahead on the way to the point (as far as it takes to stop, at least 30 cells): a block anywhere from the skids
   // to the rotor (right under it: from 4 cells below the skids, it keeps that clear of roofs and walls it passes over). Returns [the height to fly at to clear it, how far it is] or null
   see(H, dx, dz, d) {
-    const w = Walk.w, vx = d > .01 ? dx / d : H.v > 4 ? H.vx / H.v : 0, vz = d > .01 ? dz / d : H.v > 4 ? H.vz / H.v : 0, far = Math.min(Math.max(60, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 30), d + 20);
+    const vx = d > .01 ? dx / d : H.v > 4 ? H.vx / H.v : 0, vz = d > .01 ? dz / d : H.v > 4 ? H.vz / H.v : 0, far = Math.min(Math.max(60, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 30), d + 20);
     if (!vx && !vz) return null;
-    for (let k = 0; k <= far; k += k ? 8 : 10) {
-      let top = -1;
-      for (const sd of [0, -14, 14]) {   // under the mast and under the tips of the rotor
-        const X = Math.floor(H.x + vx * k + vz * sd), Z = Math.floor(H.z + vz * k - vx * sd); let y = -1;
-        for (let h = k ? -3 : -6; h <= 18; h += 3) if (w.solid(X, Math.floor(H.y + h), Z)) { y = Math.floor(H.y + h); break; }
-        if (y < 0) continue;
-        let n = 0; while (n < 240 && w.solid(X, y, Z)) { y++; n++; }   // up to the top of it
-        top = Math.max(top, y);
-      }
-      if (top >= 0) return [top + 5, k];
+    let top = -1, at = 0;
+    for (let k = 0, st = Math.max(8, far / 24); k <= far; k += st) for (const sd of [0, -14, 14]) {   // under the mast and under the tips of the rotor
+      const t = this.top(H.x + vx * k + vz * sd, H.z + vz * k - vx * sd);
+      if (t > H.y - 6 && t > top) { if (top < 0) at = k; top = t; }
     }
-    return null;
+    return top < 0 ? null : [top + 5, at];
+  },
+  // the top of whatever stands at (x, z): the highest block of the column where the land is loaded (a crown, a roof, a tower), else the ground
+  top(x, z) {
+    const X = Math.floor(x), Z = Math.floor(z), g = this.floor(X, Z); if (!Town.loaded(X, Z)) return g;
+    const w = Walk.w, ch = w.col(X >> 4, Z >> 4).ch;
+    for (let cy = LNCY - 1; cy >= 0; cy--) { if (ch[cy] === 0) continue; for (let y = cy * 16 + 15; y >= cy * 16; y--) if (w.solid(X, y, Z)) return Math.max(g, y + 1); }
+    return g;
   },
   // ---- the pilot: the controls that take it to (tx, ty, tz) at up to V cells/s over the ground ----
   // It flies at the point, faster the further it is but never faster than it can still stop there (leaning back as hard as the machine
