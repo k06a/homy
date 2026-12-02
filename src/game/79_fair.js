@@ -41,7 +41,7 @@ const Fair = {
     const nv = P.nav, walk = (x, z) => { if (!nv) return true; const q = (Math.floor(z - P.oz) >> 1) * nv.W + (Math.floor(x - P.ox) >> 1); return q >= 0 && q < nv.c.length && nv.c[q] > 0; };
     if (at === 'fair') {
       // in front of the counter (the room there is kept free by the generator of the pitches, 79_fest.js)
-      const k = fs.fair[Math.floor(hash2(ag.i, D, 4301) * fs.fair.length) % fs.fair.length], n = (ag.i * 5 + D) % 3, fx = Math.sin(k.yaw), fz = Math.cos(k.yaw), sx = Math.cos(k.yaw), sz = -Math.sin(k.yaw), d = 4.8 + n * 1.4, o = (hash2(ag.i, D, 4303) - .5) * 6;
+      const k = fs.fair[Math.floor(hash2(ag.i, D, 4301) * fs.fair.length) % fs.fair.length], n = ((ag.i * 5 + D) % 3 + 3) % 3, fx = Math.sin(k.yaw), fz = Math.cos(k.yaw), sx = Math.cos(k.yaw), sz = -Math.sin(k.yaw), d = 4.8 + n * 1.4, o = (hash2(ag.i, D, 4303) - .5) * 6;
       return { x: k.x + fx * d + sx * o, z: k.z + fz * d + sz * o, nm: q.e + ' ' + loc(q.n), hr: [FAIR.open[0] + .1, FAIR.open[1]], fy: k.yaw + Math.PI, fair: k };
     }
     if (at === 'fw' && q.fw) {
