@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  439: {
+  442: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
       '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
@@ -19,6 +19,18 @@ export const NOTES = {
       '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2250 venues of 12 worlds',
       '🏠 In tiny houses the floor at the foot of the stairs is part of the room again: the kitchen-diner and the one room of a small flat go round the stairs instead of losing the strip of floor beside them. The share of houses where the critic finds a room too small fell from 25.6 % to 22.3 %',
       '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  441: {
+    ru: ['⚡ Люди, животные и машины рисуются в 2,4 раза меньшим числом вызовов отрисовки: все движущиеся части модели (руки, бёдра, голени, колёса, шатуны, двери) идут одним вызовом, каждая на своей матрице в шейдере. Колени из сборки 432 больше ничего не стоят, а сцены с людьми рисуются на 23–38% меньшим числом вызовов, чем до этой сборки'],
+    en: ['⚡ People, animals and vehicles draw in 2.4 times fewer draw calls: all the moving parts of a model (arms, thighs, shins, wheels, cranks, doors) go in one call, each on its own matrix in the shader. The knees of build 432 cost nothing now, and scenes with people draw in 23–38% fewer calls than before this build'],
+  },
+  440: {
+    ru: ['⌨️ Клавиши поменялись местами: Ctrl приседает (C тоже), Shift бежит (и двойное W). В полёте Shift по-прежнему опускает, в машине присяда и бега нет. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку'],
+    en: ['⌨️ The keys swapped: Ctrl crouches (C too), Shift runs (and W tapped twice). Flying, Shift still goes down; in a vehicle there is no crouch and no run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the tab'],
+  },
+  439: {
+    ru: ['🧯 Брандспойт пожарной машины: подойди к пожарке пешком и нажми 🧯 (E), рукав в руках. Держи Shift (на телефоне 💦), и вода льётся из рук туда, куда смотришь, по дуге струи, и тушит горящие деревья. Рукав лежит на земле от машины до рук и выпадает, если отойти дальше 10 метров или сесть в машину; пока он в руках, Shift льёт воду, а не приседает'],
+    en: ['🧯 The fire engine’s hose: walk up to a fire engine and press 🧯 (E) to take the hose. Hold Shift (💦 on a phone) and water pours from your hands where you look, along the arc of the jet, and puts out burning trees. The hose lies on the ground from the engine to your hands and slips out if you walk further than 10 metres or get into a vehicle; while you hold it Shift pours water instead of crouching'],
   },
   438: {
     ru: ['🚁 Если игрока поймал спецназ, патрульную машину больше не ждут: вертолёт поднимает его на тросе на борт, камера летит вместе с ним',

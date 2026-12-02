@@ -9,9 +9,9 @@ const side = (yaw, pitch, zoom) => `(()=>{ cam(${yaw}, ${pitch}, ${zoom}); frz(0
 export default {
   start: [...S.start, FRZ, RIDE],
   shots: [
-    { name: 'legs-bike-pedals-1', title: 'A cyclist pedals: the feet on the pedals, the knees bend and straighten as the cranks go round', steps: ['ride("bike", -.7, 150)', side('Math.PI', '-.12', '1'), 'wait:7000'] },
-    { name: 'legs-bike-pedals-2', title: 'A quarter of a turn of the cranks later', steps: ['more(13)', 'wait:6000'] },
-    { name: 'legs-bike-pedals-3', title: 'Half a turn later: the other leg pushes down', steps: ['more(13)', 'wait:6000'] },
+    { name: 'legs-bike-pedals-1', note: 1, title: 'A cyclist pedals: the feet on the pedals, the knees bend and straighten as the cranks go round', steps: ['ride("bike", -.7, 150)', side('Math.PI', '-.12', '1'), 'wait:7000'] },
+    { name: 'legs-bike-pedals-2', note: 1, title: 'A quarter of a turn of the cranks later', steps: ['more(13)', 'wait:6000'] },
+    { name: 'legs-bike-pedals-3', note: 1, title: 'Half a turn later: the other leg pushes down', steps: ['more(13)', 'wait:6000'] },
     { name: 'legs-horse-trot', title: 'A rising trot: the rider rises out of the saddle once a stride, the feet stay in the stirrups', steps: ['ride("rider", -.55, 200, 21)', side('Math.PI', '-.15', '1.3'), 'wait:7000'] },
     { name: 'legs-horse-gallop', title: 'A gallop: the rider stands in the stirrups and leans forward (the two-point seat)', steps: ['ride("rider", -1, 260, 21)', side('Math.PI', '-.15', '1.3'), 'wait:7000'] },
     { name: 'legs-riders-row', title: 'Riders of the street at rest: on a horse the feet in the stirrups, on a camel against its saddle cloth, on a bicycle on the pedals', steps: ['frz(0)', 'row(["rider", "camel", "bike"], -40, -13.5, 14, Math.PI / 2, 900, "#c9a273")', 'look(-26, GY + 4, 3, Math.PI, -.15)', 'wait:9000'] },

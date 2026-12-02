@@ -1,21 +1,17 @@
-// v439: venue floor plans (gw 60, 47_vplan.js VPLAN_GW): shops and cafés get a back of house (a stockroom, a kitchen behind the counter or
-// the pass, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room) behind a partition with doorways, the counter by
-// the staff door, tables on a grid spaced by the m² a seat of the trade, every place of a person reached by a way round the fittings
-import { game, TOWN } from './lib.mjs';
-const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
-const town = h => `(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} W.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; ${SETH} setH(${h}); G.__s=s; return s.name})()`;
-// the venue of a kind nearest to the centre of the nearest settlements whose plan passes f(pl) (47_vplan.js), the biggest first
-const pick = (kind, f) => `(()=>{const w=G.Walk.w,f=${f || '()=>1'},T=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q) T.push(q);} T.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); for(const s of T){ const P=G.Settle.plan(w,s); const vs=P.shops.filter(sh=>sh.kind==='${kind}').map(sh=>({sh,inn:sh.inn||(sh.inn=G.Venue.inner(P,sh))})).filter(o=>o.inn.plan&&f(o.inn.plan)).sort((a,b)=>(b.sh.v.x1-b.sh.v.x0)*(b.sh.v.z1-b.sh.v.z0)-(a.sh.v.x1-a.sh.v.x0)*(a.sh.v.z1-a.sh.v.z0)); if(vs.length){ G.__s=s; G.__v=vs[0]; return s.name+' '+vs.length+' '+JSON.stringify(vs[0].inn.plan.rooms.map(r=>r.t)); } } return 0})()`;
-// the camera at the cell (u, w) of the venue's frame (u along the front, w inward), dy over the floor, looking at (u2, w2)
-const at = (uw, uw2, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,sh=G.__v.sh,v=sh.v,dir=sh.dir,hz=!(dir&1),len=hz?v.x1-v.x0+1:v.z1-v.z0+1,dep=hz?v.z1-v.z0+1:v.x1-v.x0+1,mid=len>>1,e=dep-2,b=len-2,s=G.__s; const pt=(u,w)=>dir===0?[v.x0+u,v.z0+w]:dir===1?[v.x1-w,v.z0+u]:dir===2?[v.x0+u,v.z1-w]:[v.x0+w,v.z0+u]; const q=pt(${uw}), t=pt(${uw2}); p.fly=true; p.x=q[0]+.5; p.z=q[1]+.5; p.y=s.y+v.y0+${dy}; p.vy=0; p.yaw=Math.atan2(t[0]-q[0],t[1]-q[1]); p.pitch=${pitch}; return 1})()`;
-const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
-const look = [at('mid,1', 'mid,e', 11, -.42), run(90), 'wait:25000'];
+// v439: the hose of the fire engine: on foot by an engine E (🧯) takes the nozzle and Shift (💦 on a touch screen) pours water from the hands
+// towards the crosshair; the hose lies on the ground from the engine to the hands (79_arm.js)
+import { game, TOWN, LOAD } from './lib.mjs';
+import S400 from './417.mjs';
+// engine(x, z): a fire engine of the street parked there (EC); stand(x, z): the player on foot there, looking at the burning tree (TT);
+// the rest (run, aim, tree, look, cam…) as in 400.mjs
+const LIB = `window.engine = (x, z) => { const T = G.Town, W = G.Walk; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; const c = other('car_fire', x, z, Math.PI / 2, 5, '#c8281e'); window.EC = c; return c.id; };
+window.stand = (x, z) => { const W = G.Walk, p = W.p, T = W.w.T; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const g = G.Town.ground(x, z, T.at(x, z) + 20); Object.assign(p, { x, y: g == null ? Math.ceil(T.at(x, z)) : g, z, vy: 0, ground: true });
+  if (window.TT) { p.yaw = Math.atan2(TT.x - x, TT.z - z); p.pitch = -.05; } return 1; }; 1`.replace(/\n/g, ' ');
 export default {
-  start: [...game(TOWN, 20261139), town(12), 'wait:3000'],
+  start: [...S400.start, LIB],
   shots: [
-    { name: 'venue-cafe', title: 'A café: the counter runs along the side wall from the kitchen door, the tables on a grid spaced for 1.5 m² a seat, the kitchen and the toilets behind the partition', steps: [pick('cafe', 'p=>p.rooms.some(r=>r.t==="kitchen")'), ...look] },
-    { name: 'venue-grocery', title: 'A grocery: the till by the staff door, the stockroom and the staff toilet behind the partition', steps: [pick('grocery', 'p=>p.rooms.length>=2'), ...look] },
-    { name: 'venue-market', title: 'A supermarket: a stockroom and a toilet at the back, a 1.6 m aisle along the chillers', steps: [pick('market'), ...look] },
-    { name: 'venue-bakery', title: 'A bakery: the bake room with the oven behind the counter', steps: [pick('bakery', 'p=>p.rooms.some(r=>r.t==="bake")'), ...look] },
+    { name: 'fire-hose', note: 1, title: 'The hose of the fire engine: on foot by the engine, 🧯 (E) takes the nozzle and Shift (💦) pours water from the hands at the burning tree; the hose lies on the ground back to the engine', steps: [
+      '(()=>{ const t = tree().split(",").map(Number); engine(t[0] - 30, t[1] + 4); stand(t[0] - 22, t[1] - 3); run(120); G.Fire._wet = G.Fire.wet; G.Fire.wet = () => 0; aim(TT.x, Math.floor(G.Walk.w.T.at(TT.x, TT.z)) + 5, TT.z); G.Walk.act("hose"); G.Walk.keys.ShiftLeft = true; run(90); return G.Arm.hose ? "held" : "none" })()',
+      '(()=>{ const p = G.Walk.p; return cam(Math.atan2(TT.x - p.x, TT.z - p.z) - .9, -.28, .62) })()', LOAD, '(()=>{ G.Walk.keys.ShiftLeft = true; return 1 })()', 'wait:9000'] },
   ],
 };
