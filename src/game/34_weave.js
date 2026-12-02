@@ -28,6 +28,15 @@
 // is dsin / dcos / datan2 and every choice is a hash of (seed, stream, index), so every device and the Rust core get the same bits.
 // From the streets a distance field D (8-cell grid, negative inside) as in 34_vill.js: Settle.pad levels only where the town stands.
 const WEAVE_GW = 66;
+// WVS_GW: towns to the measure of real small towns (Anton 2026-12-02: "дорог больше чем машин", "куда такому маленькому городу столько
+// улиц"; a town of WEAVE_GW was 44-48 % asphalt where a small historic town is 15-25 % streets, UN-Habitat 2013): the streets as far apart
+// as a block of two rows of lots (WV_DSK: the spacing of a pattern ×, so an edge between junctions is 40-70 m as in old cores, Boeing 2019),
+// two streets alongside no closer than most of a block, the lanes of an old core narrow and without sidewalks (Street.set), the square
+// to the size of the town
+const WVS_GW = 67;
+const WV_DSK = { burg: 1.15, castrum: 1.4, medina: 1, indies: 1.6, star: 1.5, strip: 1.2, wedges: 1.5, ensanche: 1.6, loops: 1.3, ribbon: 1.3 };
+const WV_FRONT = 46;   // the farthest the middle of a lot may lie from a street (cells): a house and its front yard
+const WV_ORG = { burg: 1, medina: 1, strip: 1, loops: 1, ribbon: 1 };   // organic patterns: every street that is not a way in or out is a lane
 const WV_FS = 32, WV_G = 8, WV_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the town level and still be levelled: a village, a town, a city
 const WV_CORE = ['burg', 'castrum', 'medina', 'indies', 'star', 'strip'];
 const WV_EXT = ['wedges', 'ensanche', 'loops', 'ribbon'];
@@ -248,7 +257,8 @@ const Weave = {
     const dirAt = (x, z) => { const c = bil(FC, x, z), s2 = bil(FS, x, z); return .5 * datan2(s2, c); };
     const cmAt = (x, z) => { const v = bil(CM, x, z); return v > 1 ? 0 : v; };
     const pat = (x, z) => cmAt(x, z) > .5 ? CP : EP;
-    const dsAt = (x, z) => (CP.ds * cmAt(x, z) + EP.ds * (1 - cmAt(x, z))) * ksc;
+    const NS = (T.gw | 0) >= WVS_GW, dkC = NS ? WV_DSK[TR.core] : 1, dkE = NS ? WV_DSK[TR.ext] : 1;
+    const dsAt = (x, z) => (CP.ds * dkC * cmAt(x, z) + EP.ds * dkE * (1 - cmAt(x, z))) * ksc;
 
     // ---- the streets of the districts: hyperstreamlines of the field, spaced evenly (Jobard & Lefer 1997) ----
     // a street from (x, z) heading about a: every step follows the field (the family whose direction is nearest the heading); it stops at
@@ -262,7 +272,7 @@ const Weave = {
         if (adf(c, a) > .45) { end = 'node'; break; }
         a = c; const nx = x + dcos(a) * stp, nz = z + dsin(a) * stp;
         if (!inA(nx, nz)) { end = 'edge'; break; }
-        const dt = dsAt(nx, nz) * .5;
+        const dt = dsAt(nx, nz) * (NS ? .72 : .5);
         if (d > 30 && near(nx, nz, dt, self, a, true)) { end = 'par'; break; }
         const j = d > 16 ? near(nx, nz, 14, self) : null;
         if (j && j[2] !== last) {
@@ -313,7 +323,7 @@ const Weave = {
       }
       let p = null; if (sides[0] && sides[1]) p = rev(sides[1]).concat(sides[0].slice(2)); else p = sides[0] || (sides[1] && rev(sides[1]));
       if (!p) continue; if (ko && !jn) continue;   // a street alongside that meets nothing would be an island
-      const cm = cmAt(x, z), lv = cm > .5 && (TR.core === 'burg' || TR.core === 'medina') ? 2 : plv <= 1 && len(p) > ds * 2.2 ? 1 : 2;   // a street of the old core is a lane
+      const cm = cmAt(x, z), lv = NS ? (WV_ORG[cm > .5 ? TR.core : TR.ext] || plv > 1 || len(p) < ds * 2.2 ? 2 : 1) : cm > .5 && (TR.core === 'burg' || TR.core === 'medina') ? 2 : plv <= 1 && len(p) > ds * 2.2 ? 1 : 2;   // a street of the old core is a lane
       const q = add(p, lv, { core: cm > .5 ? 1 : 0 }); if (q) seeds(q);
     }
 
@@ -342,6 +352,13 @@ const Weave = {
     // which ends of a street meet another one (1 the start, 2 the end): a lane joined at both ends may be one-way
     for (const q of st) { q.ends = 0; for (const e of [0, 1]) { const k = e ? q.p.length - 2 : 0, j = near(q.p[k], q.p[k + 1], (q.w || 20) + 8, q.i); if (j) q.ends |= 1 << e; } }
     return { tr: TR, site: { hill: Math.round(site.hill * 100) / 100, shore: site.shore ? 1 : 0 }, cx: X, cz: Z, a0, Rc, sq, lk, st: st.map(q => ({ p: q.p, lv: q.lv, i: q.i, w: q.w, art: q.art ? 1 : 0, ring: q.ring ? 1 : 0, sqr: q.sqr ? 1 : 0, ave: q.ave ? 1 : 0, core: q.core ? 1 : 0, ends: q.ends })), G: { x0: gx0, z0: gz0, n: GN, D } };
+  },
+  // the distance of every cell of a plan mask m (S × S) to the nearest cell of the kinds `of` (chamfer 3-4 / 3, cells)
+  front(m, S, of) {
+    const D = new Float32Array(S * S), B = 1e6; for (let k = 0; k < S * S; k++) D[k] = of.includes(m[k]) ? 0 : B;
+    for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const k = z * S + x; let v = D[k]; if (x) v = Math.min(v, D[k - 1] + 1); if (z) { v = Math.min(v, D[k - S] + 1); if (x) v = Math.min(v, D[k - S - 1] + 1.414); if (x < S - 1) v = Math.min(v, D[k - S + 1] + 1.414); } D[k] = v; }
+    for (let z = S - 1; z >= 0; z--) for (let x = S - 1; x >= 0; x--) { const k = z * S + x; let v = D[k]; if (x < S - 1) v = Math.min(v, D[k + 1] + 1); if (z < S - 1) { v = Math.min(v, D[k + S] + 1); if (x < S - 1) v = Math.min(v, D[k + S + 1] + 1.414); if (x) v = Math.min(v, D[k + S - 1] + 1.414); } D[k] = v; }
+    return D;
   },
   inSq(q, x, z, m) { const u = (x - q.x) * dcos(q.a) + (z - q.z) * dsin(q.a), v = -(x - q.x) * dsin(q.a) + (z - q.z) * dcos(q.a); if (q.t === 'rect') return Math.abs(u) <= q.w / 2 + m && Math.abs(v) <= q.d / 2 + m; const t = u / (q.w / 2 + m); return Math.abs(t) < 1 && Math.abs(v) <= (q.d / 2 + m) * Math.sqrt(1 - t * t); },
 
