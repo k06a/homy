@@ -19,11 +19,11 @@ for (const f of files) {
   const ride = /Drive\.enter|\bD\.enter\(|\bW\.ride\s*=|Drive\.own\(|\bD\.own\(|\bdrive\(|\bHC\b/.test(s);
   if (joy && ride && !/\btank\b/.test(s)) bad.push(`${f}: drives with W.joy but never sets Drive.tank = 1 (the stick is a direction since build 407)`);
   // 2. a synchronous wait for the land inside one evaluate: the loop line has no await and is not the body of an until: poll
-  //    (a loop whose evaluate returns w._idle is polled from outside, between evaluates: fine)
+  //    (a loop whose evaluate returns w._idle, or that runs inside an until(...) / until: poll, is polled from outside, between evaluates: fine)
   s.split('\n').forEach((l, i) => {
     for (const m of l.matchAll(/for\s*\(\s*;\s*!\s*\w+\._idle.*?;\s*\)\s*/g)) {
       const rest = l.slice(m.index + m[0].length), body = rest[0] === '{' ? rest.slice(0, rest.indexOf('}') + 1) : rest.slice(0, rest.indexOf(';') + 1);
-      if (!/await/.test(body) && !/return\s+\w+\._idle/.test(l) && !/until:/.test(l))
+      if (!/await/.test(body) && !/return\s+\w+\._idle/.test(l) && !/until[:(]/.test(l))
         bad.push(`${f}:${i + 1}: waits for w._idle in a loop that never yields: the workers' columns cannot arrive (await between updates)`);
     }
   });
