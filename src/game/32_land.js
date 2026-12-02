@@ -72,13 +72,13 @@ const LodPool = {
     if (!this.ws) this.init();
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
-      const m = L.meta, sp = m.spawn, msg = { t: 'land', st: StShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L);
+      const m = L.meta, sp = m.spawn, msg = { t: 'land', st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L); FarShare.begin(L);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
   },
-  drop(L) { if (!L.pid || !this.ok) return; StShare.end(L); for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
+  drop(L) { if (!L.pid || !this.ok) return; StShare.end(L); FarShare.end(L); for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
   // a column of exact voxels for a worker to generate (Land.gen there, from the seed alone); false when every worker has enough columns in hand
   // p: how soon the page needs it (seconds, Land.due): a worker makes the most urgent column it holds next, before any far tile
   gen(L, cx, cz, p) {
@@ -120,6 +120,7 @@ const LodPool = {
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
+    if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
@@ -139,18 +140,19 @@ const LodPool = {
   lands: new Map(),
   gland(id) { return this.lands.get(id) || null; },
   serve(m) {
-    if (m.t === 'land') { StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
+    if (m.t === 'land') { StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : L.gsick || (!L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '');   // the blocks of the home lot are the page's (Land.lotCol)
       if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
-      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null };
+      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
-      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T) };
+      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T) };
     }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
+    if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
     if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null }; }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
@@ -158,7 +160,7 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
-    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T) };
+    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };
   },
 };
 // ---------- the settlements of a world, made once for all the threads ----------
@@ -208,6 +210,31 @@ const StShare = {
       try { w.postMessage({ t: 'st', id: L.pid, j, cells: want.slice(i, i + ST_JOB).map(c => [c[0], c[1]]) }); } catch (e) { LodPool.jobs.delete(j); }
     }
   },
+};
+// ---------- the far look of the towns, made once for all the threads (docs/WORLDGEN.md phase 6) ----------
+// The far tiles of cubes of 8 cells and more draw a town from its record (Settle.far: the surface on a 4-cell lattice, the building
+// volumes, the wall), not from its plan. A record is plain data with colours as [material, hex], so it goes between threads as it is. Like
+// the settlement cells (StShare): the record a thread makes rides to the page on its next answer, the page keeps it and sends it to the
+// other workers ('frc'). Without this every worker whose far tiles touched a town planned the whole town for them (a city: 0.6 s each).
+// A record that has not arrived when a thread needs it is made there: the order of the messages never changes the tiles (tools/farrec.test.mjs).
+const FarShare = {
+  on: true,
+  all(T) { return this.on && T._fr && T._fr.size ? [...T._fr] : null; },
+  begin(L) { L.frK = new Set(); if (this.on) { L.T._frOut = []; if (L.T._fr) for (const k of L.T._fr.keys()) L.frK.add(k); } },
+  end(L) { L.frK = null; L.T._frOut = null; },
+  take(T) { const o = T._frOut; if (!o || !o.length) return null; T._frOut = []; return o; },
+  put(T, list) { if (!list) return; const M = T._fr || (T._fr = new Map()), n = 2 * Settle.farKeep(); for (const [k, r] of list) if (!M.has(k)) M.set(k, r); for (const q of M.keys()) { if (M.size <= n) break; M.delete(q); } },
+  // records from a worker (w) or the page's own (w null): keep, pass on to the workers that do not have them
+  got(L, list, w) {
+    if (!L.frK) return; const fresh = [];
+    for (const e of list) if (!L.frK.has(e[0])) { L.frK.add(e[0]); fresh.push(e); }
+    if (!fresh.length) return;
+    if (w) this.put(L.T, fresh);
+    for (const o of LodPool.ws) if (o !== w) try { o.postMessage({ t: 'frc', id: L.pid, c: fresh }); } catch (e) {}
+  },
+  // every frame of a land that uses the pool: the page's own records go out. (Handing the towns around out ahead, one job per town, was
+  // measured and dropped: planned before the tiles asked for them, they cost more than the duplicates they saved; tools/farshare.bench.mjs)
+  tick(L) { if (L.frK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
 };
 // ---------- far tiles kept between visits ----------
 // A far tile from a worker depends only on the seed, the options of the world, the lot and the build of the game, so it is
@@ -1832,7 +1859,7 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    const par = LodPool.use(this); if (par) StShare.tick(this, px, pz);
+    const par = LodPool.use(this); if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  471: {
+    ru: ["🏙️ Дальние города теперь рисуются из лёгкой записи: поверхность города на решётке 80 см, объёмы домов и стена. Воркер, который первым построил город для дальних плиток, отдаёт запись странице, а та раздаёт её остальным воркерам. Раньше каждый воркер, чьи плитки задевали город, строил весь его план заново",
+      "📏 На 3 воркерах в сценах Антона: планов городов 14/17 → 10/12, общее время воркеров −16…22%, самый медленный воркер в пустыне 3,1–3,4 → 2,4 с. Плитки те же байт в байт",
+      "🧪 Новый тест farrec.test: плитки из записи совпадают с плитками из плана, запись из другой копии игры даёт те же плитки без единого плана; замер tools/farshare.bench.mjs"],
+    en: ["🏙️ Far towns are now drawn from a light record: the town's surface on an 80 cm lattice, the building volumes and the wall. The worker that first builds a town for the far tiles hands the record to the page, and the page passes it to the other workers. Before, every worker whose tiles touched a town planned the whole town again",
+      "📏 On 3 workers in Anton's scenes: town plans 14/17 → 10/12, the workers' total time −16…22%, the slowest worker in the desert 3.1–3.4 → 2.4 s. The tiles are the same byte for byte",
+      "🧪 New test farrec.test: tiles from a record match tiles from the plan, and a record from another copy of the game gives the same tiles without a single plan; benchmark tools/farshare.bench.mjs"],
+  },
   470: {
     ru: ["🚠 Канат кресельного подъёмника теперь тело общей рельсовой физики, как поезда и горки: привод у большого колеса держит его на мировых часах только газом и тормозом, против трения роликов и веса райдера на подъёме. Кресла на всех устройствах там же, где были, а райдер на подъёме — настоящая нагрузка",
       "🧪 Новый тест liftcab: канат на часах, нагрузка райдера (меньше сотой клетки), догоняет без перелёта, одинаково при любой частоте кадров"],
