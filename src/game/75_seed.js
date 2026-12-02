@@ -83,11 +83,15 @@
 //   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
 //   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
 // gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
-// gw 41: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
+// gw 41: the farming year (79_farm.js FARM_GW): fields are sown, grow green, ripen to gold and are harvested by a combine plot after plot,
+//   ploughed and sown again by a tractor, by the world clock; lavender is cut and flowers again, hay meadows are mown with bales left in rows
+// gw 42: the road from the home street climbs evenly to a town that stands high or near (31_terrain.js GRADE_GW): shorter flats at its ends and
+//   a steeper grade where the height asks for it, instead of a wall of up to 10 cells where the old 1-in-8 slope ran out (half the worlds)
+// gw 43: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
 //   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
 //   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
 //   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
-const GENV = { gh: 9, gl: 6, gw: 41 };
+const GENV = { gh: 9, gl: 6, gw: 43 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

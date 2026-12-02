@@ -20,6 +20,7 @@ const EVT = {
   vandal: { e: '🔨', r: 60, t: 20, call: 'police', far: 16, w: [.8, 2], n: tr('погром', 'vandalism') },   // the player wrecks somebody's house (79_law.js)
   arson: { e: '🔥', r: 70, t: 15, call: 'police', far: 24, w: [1, 2], n: tr('поджог', 'arson') },
   ufo: { e: '🛸', r: 80, t: 3, call: 'police', far: 30, w: [2.2, 2.4], n: tr('летающая тарелка', 'a flying saucer') },   // a saucer low over the roofs (79_ufo.js); ev.ph: what the caller says
+  quake: { e: '🌍', r: 400, t: 20, far: 0, w: [2.5, 1], n: tr('землетрясение', 'an earthquake') },   // the ground shakes (79_quake.js): people run into the open
   erupt: { e: '🌋', r: 900, t: 12, far: 140, w: [1.2, 2], n: tr('извержение вулкана', 'a volcano erupting') },
   noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: tr('шум', 'a noise') },
 };
