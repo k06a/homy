@@ -11,10 +11,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en, ...a) => en.replace(/\{(\d)\}/g, (m, i) => a[i]), trk: (ru, en) => en, loc: s => s, setTimeout,
-    Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'];
+    Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, StShare: { on: false, pre: null }, structuredClone, now: () => performance.now() });   // StShare: the street cells the page shares with the workers (32_land.js), not here
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_tunnel', '36_arch', '36_cult', '38_air', '38_port', '38_dock', '47_venue', '49_dwell', '73_navi'];
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, AIR_ST, AIR_SV, hash2, getWL: () => WL };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, AIR_ST, AIR_SV, AIR_K, AIR_DOOR, AIR_RL, AIR_TW, AIR_TX, DOCK_GW, DOCK_SV, DOCK_SH, DOCK_UL, DOCK_V0, DOCK_V1, DOCK_DOOR, DOCK_FL, DOCK_FT, DOCK_DY, WL0, hash2, getWL: () => WL };', ctx);
   return ctx.X;
 }
 const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`), img]));
@@ -38,7 +38,10 @@ if (cmd === 'map') {
   console.log('map', Math.round(performance.now() - t0), 'ms', 'airport', A.name, A.x, A.z, A.y, 'n', A.nx, A.nz); ppm(process.argv[3], W, W, img);
 }
 if (cmd === 'test') {
-  const X = load(); let bad = 0, n = 0, fl = 0, regs = 0, clr = 1e9; const fail = m => { bad++; console.log('FAIL', m); }; const dur = [];
+  const X = load(); let bad = 0, n = 0, fl = 0, regs = 0, clr = 1e9; const fail = m => { bad++; console.log('FAIL', m); }; const dur = [], ty = {}, lines = new Set();
+  // the stairs of a stand reach the front door of every type: its middle stands at sv (AIR_K) so that the door is at AIR_DOOR
+  { const { PLANE } = await import('../build/items/96_town.mjs'), { AIRC } = await import('../build/items/96_town_air.mjs');
+    for (const [k, P] of [['jet', PLANE], ['prop', AIRC.prop]]) { const d = X.AIR_K[k].sv + ((P.door[0] + P.door[1]) / 2 - P.D / 2) / 4; if (Math.abs(d - X.AIR_DOOR) > .01) fail(`${k}: the door at ${d}, the stairs at ${X.AIR_DOOR}`); if (P.floor !== 40) fail(`${k}: the sill is not at the top of the stairs`); } }
   for (let k = 0; k < (+process.env.N || 6); k++) {
     const seed = 20261139 + k * 7919, T = world(X, seed), t0 = performance.now(), L = airports(X, T, 2); regs += 16; n += L.length;
     const ms = performance.now() - t0;
@@ -61,8 +64,11 @@ if (cmd === 'test') {
           if (vmax > 300) fail(`seed ${seed} speed ${vmax}`); if (ymax > 1100) fail(`seed ${seed} height ${ymax}`);
           // clear of the ground in the air, away from the ends (where it climbs out of and glides into the airports)
           for (let i = 0; i < p.n; i += 4) { if (p.gnd[i] || i * .25 < p.tOff + 6 || i * .25 > p.tTd - 9) continue; T.q = 0; const g = T.nat(p.x[i], p.z[i]), c = p.y[i] - g; clr = Math.min(clr, c); if (c < 50) fail(`seed ${seed} ${A.name}: ${Math.round(c)} cells over the ground at ${i * .25} s`); }
-          const e = p.n - 1, [ex, ez] = X.Air.xz(p.B, X.AIR_ST[p.sb], X.AIR_SV); if (Math.hypot(p.x[e] - ex, p.z[e] - ez) > 1) fail(`seed ${seed} flight ends off the stand`);
-        } }
+          const e = p.n - 1, [ex, ez] = X.Air.xz(p.B, X.AIR_ST[p.sb], X.AIR_K[R.ty].sv); if (Math.hypot(p.x[e] - ex, p.z[e] - ez) > 1) fail(`seed ${seed} flight ends off the stand`);
+          if (p.ty !== R.ty) fail(`seed ${seed} the flight is not of the route's type`);
+        }
+        ty[R.ty] = (ty[R.ty] || 0) + 1; lines.add(R.al.code); if (!/^[A-Z]{2} \d{3}$/.test(X.Air.fno(R, 1, R.B))) fail('flight number ' + X.Air.fno(R, 1, R.B));
+      }
     }
     console.log('seed', seed, 'airports', L.length, Math.round(ms), 'ms', L.map(A => `${A.name}(${A.s.kind})`).join(' '));
   }
@@ -70,6 +76,7 @@ if (cmd === 'test') {
   { const a = world(X, 777), b = world(X, 777), A = airports(X, a, 2), B = []; for (let rz = 1; rz >= -2; rz--) for (let rx = 1; rx >= -2; rx--) { const q = X.Air.site(b, rx, rz); if (q) B.push(q); }
     const sig = q => `${q.key}:${q.x}:${q.z}:${q.y}:${q.nx}:${q.nz}`; if (A.map(sig).sort().join() !== B.map(sig).sort().join()) fail('not deterministic'); }
   dur.sort((a, b) => a - b);
-  console.log(bad ? `${bad} failures` : '✓', `${n} airports in ${regs} regions, ${fl} routes, flight ${Math.round(dur[0] || 0)}..${Math.round(dur[dur.length - 1] || 0)} s, lowest ${Math.round(clr)} cells over the ground`);
+  if (!ty.jet || !ty.prop) fail('both jets and turboprops fly: ' + JSON.stringify(ty)); if (lines.size < 4) fail('airlines ' + lines.size);
+  console.log(bad ? `${bad} failures` : '✓', `${n} airports in ${regs} regions, ${fl} routes (${JSON.stringify(ty)}, ${lines.size} airlines), flight ${Math.round(dur[0] || 0)}..${Math.round(dur[dur.length - 1] || 0)} s, lowest ${Math.round(clr)} cells over the ground`);
   process.exit(bad ? 1 : 0);
 }

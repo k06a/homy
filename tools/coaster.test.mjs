@@ -9,7 +9,7 @@ process.env.GW = process.env.GW || String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const X = load(), C = X.Coaster;
 X.Settle.tree = () => {};
-let fails = 0, n = 0; const bad = (...m) => { fails++; console.log('✗', ...m); };
+let fails = 0, n = 0, live = 0; const bad = (...m) => { fails++; console.log('✗', ...m); };
 for (const style of Object.keys(X.ST_STYLES)) for (const kind of [1, 2]) {
   if (!X.ST_STYLES[style].kinds[kind]) continue;
   for (let seed = 1; seed <= 5; seed++) {
@@ -18,13 +18,17 @@ for (const style of Object.keys(X.ST_STYLES)) for (const kind of [1, 2]) {
     for (const r of P.coast) {
       n++; const name = `${style} ${kind} ${seed} (${r.len}×${r.dep})`, q = C.prep(r, s.y), t = q.t;
       // 1. the run
-      let lat = 0, mono = true; for (let k = 1; k < q.n; k++) { const i = (q.i0 + k) % q.n; lat = Math.max(lat, q.V[k] * q.V[k] * Math.abs(q.K[i]) / 62); if (q.T[k] < q.T[k - 1]) mono = false; }
+      let lat = 0, mono = true; for (let k = 1; k < q.n; k++) { const i = (q.i0 + k) % q.n; lat = Math.max(lat, q.V[k] * q.V[k] * Math.abs(q.K[i]) / 49); if (q.T[k] < q.T[k - 1]) mono = false; }
       if (!(q.vmin > 1)) bad(name, 'the train stalls on the way: the slowest', q.vmin.toFixed(2), 'cells/s');
       if (!(q.vmax > 30 && q.vmax < 70)) bad(name, 'top speed', q.vmax.toFixed(1), 'cells/s');
       if (!(q.run > 12 && q.run < 60)) bad(name, 'a lap takes', q.run.toFixed(1), 's');
       if (!(lat < 2.2)) bad(name, 'side force in a turn', lat.toFixed(2), 'g');
       if (!mono) bad(name, 'the time table goes back');
       for (const S of [0, 13.7, 1e5 + .3]) { const a = C.at(q, S), b = C.at(C.prep(r, s.y), S); if (Math.abs(a.s - b.s) > 1e-6 || a.open !== b.open) bad(name, 'the place at clock', S, 'differs:', a.s, b.s); }
+      // the live run near the player (Coaster.drive): a rail body (RailPhys) the operator trims to the lap only where the track acts on it
+      // (tyres, chain, brakes, station), free by gravity, friction and the air elsewhere; it must not drift off the lap all the others see
+      { const c = { q }, S0 = 500.3; C.drive(c, 0, S0); let e = 0; for (let i = 1; i <= Math.ceil(q.P * 60); i++) { C.drive(c, 1 / 60, S0 + i / 60); e = Math.max(e, Math.abs(c.err)); }
+        if (!(e < 1)) bad(name, 'the live train drifts', e.toFixed(2), 'cells off its lap'); live = Math.max(live, e); }
       // 2. the room: the blocks of everything else (the same town drawn with the track left out) against the space of the train
       const x0 = Math.min(r.a[0], r.a[0] + r.U[0] * r.len + r.O[0] * -r.dep) - 4, x1 = Math.max(r.a[0], r.a[0] + r.U[0] * r.len + r.O[0] * -r.dep) + 4;
       const z0 = Math.min(r.a[1], r.a[1] + r.U[1] * r.len + r.O[1] * -r.dep) - 4, z1 = Math.max(r.a[1], r.a[1] + r.U[1] * r.len + r.O[1] * -r.dep) + 4;
@@ -49,5 +53,5 @@ for (const style of Object.keys(X.ST_STYLES)) for (const kind of [1, 2]) {
   }
 }
 if (!n) bad('no funfair with a roller coaster in any town');
-console.log(fails ? `✗ ${fails} failures over ${n} coasters` : `✓ ${n} coasters: they run, have room and let people in`);
+console.log(fails ? `✗ ${fails} failures over ${n} coasters` : `✓ ${n} coasters: they run, have room and let people in; live on the shared rail physics within ${live.toFixed(2)} cells of the lap`);
 process.exit(fails ? 1 : 0);

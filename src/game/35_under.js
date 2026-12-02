@@ -13,6 +13,7 @@
 // so the ground floor of a building and its stairs (Dwell.draw) are drawn over it. The far tiles and the maps never show it.
 // The police (79_law.js) follow the player under the ground only if an officer saw them go in; hidden there (or anywhere out of sight)
 // the hunt forgets one unit a minute (Law.forget).
+const UG_LADDER_GW = 66;   // the rungs of a shaft hang on a stile from the floor (before: in mid-air where the shaft opens into a tunnel or a room)
 // F: the walkway under the street (cells down from the street level); SI / SI0: the inner half width of a service tunnel (narrow streets
 // get the smaller one, so that it stays under the carriageway); CI: of a collector, under streets of a half width of CW and more;
 // SH: the clear height of a service tunnel; CH + CA: the walls of a collector and the rise of its vault; CC: the half width of its channel;
@@ -34,7 +35,7 @@ const Under = {
     const street = v => v === SM.ROAD || v === SM.LINE || v === SM.PLAZA;
     const G = Urban.keep(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]]), street);
     if (!G.length) return null;
-    const g = Urban.graph(G), U = { F, gy, E: [], N: [], C: [], M: [], B: [], Q: [], idx: new Map(), seed: P.L && P.L.seed | 0 };
+    const g = Urban.graph(G), U = { F, gy, E: [], N: [], C: [], M: [], B: [], Q: [], idx: new Map(), seed: P.L && P.L.seed | 0, lad: P.ug >= UG_LADDER_GW ? 1 : 0 };
     // the tunnels: every edge of the street net clipped to the disc of radius Rc
     const nid = new Map(), node = (k, x, z) => { if (k >= 0 && nid.has(k)) return nid.get(k); const i = U.N.length; U.N.push({ x, z, e: [] }); if (k >= 0) nid.set(k, i); return i; };
     for (const e of g.E) {
@@ -148,7 +149,7 @@ const Under = {
         if (pipe && !deep && !room) { if (pipe === 1) { put(x, F + 8, z, C.pipeW); put(x, F + 6, z, C.pipeG); } else { put(x, F + 9, z, C.cable); put(x, F + 10, z, C.cable); } }
         if (room && room.kind && !deep && !ch) this.prop(room, x, z, F, put, C);
       } else if (wt >= 0) ln(x, z, F - 4, wt, lin);
-      // the shafts: the cover in the street, the lined shaft, rungs on its outer side down to the walkway
+      // the shafts: the cover in the street, the lined shaft, rungs on its outer side down to the walkway (a ladder down to the floor of a room)
       for (const M of A.m) {
         const i = x - M.x0, j = z - M.z0; if (i < -1 || i > 4 || j < -1 || j > 4) continue;
         const inner = i >= 0 && i <= 3 && j >= 0 && j <= 3, bot = ci >= 0 ? ci : F;
@@ -157,7 +158,7 @@ const Under = {
         for (let y = Math.min(bot, F); y <= gy - 2; y++) if (y >= F) put(x, y, z, 0);
         const cor = (i === 0 || i === 3) && (j === 0 || j === 3); put(x, gy - 1, z, cor ? C.frame : (i + j) & 1 ? C.cover : C.cover2);
         const out = M.sx > 0 ? i === 3 : M.sx < 0 ? i === 0 : M.sz > 0 ? j === 3 : j === 0, mid = M.sx ? j === 1 || j === 2 : i === 1 || i === 2;
-        if (out && mid) for (let y = F + 2; y <= gy - 3; y += 3) put(x, y, z, C.rung);
+        if (out && mid) { const stile = U.lad && (M.sx ? j === 1 : i === 1); for (let y = stile ? F : F + 2; y <= gy - 3; y += stile ? 1 : 3) put(x, y, z, C.rung); }   // a steel ladder: a stile from the floor up holds every rung, also where the shaft opens into a tunnel or a utility room 16 cells high (no rung in mid-air)
       }
     }
     // 2. the basements: the stairwell of the house goes down into them (Dwell.draw); lamps under the ground floor, shelves, a boiler
