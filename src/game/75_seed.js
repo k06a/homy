@@ -148,10 +148,13 @@
 // gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
 //   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
 //   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
-// gw 67: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
+// gw 67: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
+//   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
+//   wild herds roam (72_herd.js)
+// gw 68: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
 //   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
 //   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
-const GENV = { gh: 9, gl: 8, gw: 67 };
+const GENV = { gh: 9, gl: 8, gw: 68 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

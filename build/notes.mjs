@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  463: {
+  464: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
       '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
@@ -15,6 +15,22 @@ export const NOTES = {
       '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
       '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
       '💥 The rubble of a crash or a blast no longer lands inside a vehicle or a person: on them it crumbles to dust. A bus that rams a wall now breaks more of it than a car, as ½mv² says, instead of climbing onto its own rubble, and a nose diving under the braking no longer digs away the road under the wheels', '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
+  463: {
+    ru: ['🐑 На лугах появились загоны: овчарни и загоны для коз с пастбищем, коровьи загоны, конные загоны и свинарники. Скот по местности: козы в пустыне и на холмах, овцы в снегах, свиньи и коровы в тропиках и на болотах. Забор из жердей, ворота, навес с сеном в углу и кормушка, у каждого загона свой хозяин. Зритель, парящий высоко над землёй, животных не пугает',
+      '🐕 Пастух и пастушья собака работают по-настоящему: утром пастух открывает ворота и стадо выходит на пастбище, вечером собака обегает отару по дуге, подбирает отбившихся (сначала самых дальних) и гонит всех к воротам, обходя загон по углам. Овцы только убегают от собаки и держатся вместе, никакой телепортации. Пастух закрывает ворота за последней',
+      '🚪 Ворота можно открыть самому и подержать открытыми: животные начнут по одной выходить пастись. В часы кормления хозяин наполняет кормушку, а зелёная кнопка «🌾 Покормить» у забора подзывает животных к тебе',
+      '🦌 Дикие стада по биомам: олени, лошади и бизоны на лугах и в лесах, антилопы и зебры в саванне, северные олени в снегах. Стадо пасётся и переходит между своими пастбищами по мировым часам, а если подойти или проехать рядом на машине, срывается и убегает всё вместе: тревога передаётся от соседа к соседу. Потом успокаивается и возвращается',
+      '🐟 Косяки рыб: плотва, хариус и неоны в пресной воде, скумбрия и сардины в море. Косяк вытянут по ходу движения и дышит, на остановке кружит «мельницей», при испуге сжимается в плотный шар, а перед хищником или игроком расступается «фонтаном» и смыкается за ним',
+      '🌐 В игре вдвоём стада, отары и ворота одинаковые у всех',
+      '🧪 Новый тест: 256 прогонов пастуха с собакой (овцы и козы, ворота на все четыре стороны) загоняют отару за 5 минут и выгоняют на пастбище, ни одна овца не проходит сквозь забор; дикие стада вместе убегают и возвращаются, косяки строятся правильно'],
+    en: ['🐑 Pens stand on the meadows now: sheepfolds and goat pens with a pasture, cattle paddocks, horse corrals and pigsties. The livestock follows the land: goats in the desert and on hills, sheep in the snow, pigs and cattle in the tropics and swamps. A rail fence, a gate, a shelter with hay in a corner and a trough, and every pen has its keeper. A watcher hovering high above the ground does not scare the animals',
+      '🐕 The shepherd and the herding dog really work: in the morning the shepherd opens the gate and the flock walks out to the pasture; in the evening the dog runs round the flock in a wide arc, picks up the stragglers (the furthest first) and drives them all to the gate, going round the pen by its corners. The sheep only run from the dog and keep together, nobody is teleported. The shepherd shuts the gate behind the last one',
+      '🚪 You can open the gate yourself and hold it: the animals start wandering out to graze one by one. At feeding hours the keeper fills the trough, and the green \u201c🌾 Feed\u201d button by the fence calls the animals over to you',
+      '🦌 Wild herds by biome: deer, horses and bison on meadows and in forests, antelope and zebras on the savanna, reindeer in the snow. A herd grazes and moves between its grounds by the clock of the world; come close or drive by and it bolts as one, the alarm running from neighbour to neighbour, then it calms down and comes back',
+      '🐟 Fish schools: roach, grayling and neon tetras in fresh water, mackerel and sardines in the sea. A school is drawn out along its way and breathes, mills round at a stop, packs into a tight ball when frightened and parts like a fountain round a hunter or the player, closing again behind',
+      '🌐 Playing together, herds, flocks and gates are the same for everyone',
+      '🧪 A new test: 256 runs of the shepherd and the dog (sheep and goats, the gate on every side) pen the flock within 5 minutes and drive it out to the pasture, and no sheep ever goes through the fence; wild herds flee and come back together, schools keep their shape'],
   },
   462: {
     ru: ['⚙️ В меню ☰ новая вкладка «Система»: версия и проверка обновлений, ✨ что нового, 💥 когда игра падала в последний раз, ⚠️ отчёт об ошибках и 🧾 журнал (скопировать или отправить), язык и строка об устройстве',
