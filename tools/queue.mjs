@@ -220,7 +220,14 @@ async function start(ref, sha, only = '') {
   }
   throw new Error(`the tests of ${ref} did not start`);
 }
-async function done(id, attempt = 1) { for (;;) { const r = ghTry(`repos/${REPO}/actions/runs/${id}`); if (r && r.status === 'completed' && r.run_attempt >= attempt) return r; await sleep(POLL); } }
+// The end of a run. stale(): asked at every look; when it says yes the run is of no use any more (main moved under a train: what was
+// tested is not what would land), so the run is ended and the wait throws Stale. (On 2 December 2026 a train waited an hour for runners
+// while main moved twice: twelve runners then tested a state nobody could land.)
+export class Stale extends Error {}
+export async function waitRun(get, attempt, stale, end, nap) {
+  for (;;) { const r = get(); if (r && r.status === 'completed' && r.run_attempt >= attempt) return r; if (stale && stale()) { end(); throw new Stale('main moved'); } await nap(); }
+}
+const done = (id, attempt = 1, stale = null) => waitRun(() => ghTry(`repos/${REPO}/actions/runs/${id}`), attempt, stale, () => ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/cancel`), () => sleep(POLL));
 // the tests that failed in a run: a share's log names them ("failed: a b"), in a run of chosen tests the job is the test
 function failed(id) {
   const F = new Set();
@@ -239,12 +246,12 @@ function failed(id) {
   return [...F].sort();
 }
 // run, and what failed runs once more: → { id, url, F: still failing, flaky: passed the second time }
-async function measure(ref, sha, only = '') {
+async function measure(ref, sha, only = '', stale = null) {
   const id = await start(ref, sha, only), url = `https://github.com/${REPO}/actions/runs/${id}`; console.log(`  tests of ${ref}${only ? ' (' + only + ')' : ''}: ${url}`);
-  let r = await done(id); if (r.conclusion === 'success') return { id, url, F: [], flaky: [] };
+  let r = await done(id, 1, stale); if (r.conclusion === 'success') return { id, url, F: [], flaky: [] };
   const F1 = failed(id); console.log('  failed: ' + F1.join(' ') + ' → once more');
   if (!ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/rerun-failed-jobs`)) return { id, url, F: F1, flaky: [] };
-  await sleep(20e3); r = await done(id, 2);
+  await sleep(20e3); r = await done(id, 2, stale);
   const F = r.conclusion === 'success' ? [] : failed(id);
   return { id, url, F, flaky: F1.filter(t => !F.includes(t)) };
 }
@@ -313,7 +320,9 @@ async function work() {
     // (words only, docs and *.md: nothing a test could see)
     const words = lines(git('diff', '--name-only', base, cur)).every(f => /^docs\/|\.md$/.test(f));
     if (!words && push(cur, 'queue/train', true).status) throw new Error('cannot push the train');
-    const T = words ? { url: '', F: S.red.slice(), flaky: [], words } : await measure('queue/train', cur);
+    const moved = () => { sh('git', ['fetch', '-q', 'origin', 'main']); return git('rev-parse', 'origin/main') !== base; };
+    let T; try { T = words ? { url: '', F: S.red.slice(), flaky: [], words } : await measure('queue/train', cur, '', moved); }
+    catch (e) { if (e instanceof Stale) return console.log('  main moved while the train was tested: its run is ended, the train is made again'); throw e; }
     for (const t of T.flaky) S.flaky[t] = (S.flaky[t] || 0) + 1;
     let fresh = T.F.filter(t => !S.red.includes(t));
     // before anybody is blamed: are they red on main itself, right now? (the very first train, a push to main past the queue, a test

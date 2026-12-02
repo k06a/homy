@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesOf, notesText, notesMerge, jsonMerge, gMerge, combine, setW } from './queue.mjs';
+import { notesOf, notesText, notesMerge, jsonMerge, gMerge, combine, setW, waitRun, Stale } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 
@@ -123,5 +123,17 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
     assert.ok((await combine(red, { number: 12, head: pr2, ref: 'pr2', title: 'Build 2: hdr' }, { build: false })).sha, 'red before it: not its fault');
     pass('a name one PR took away and another still uses: the second is turned away by the check of the whole source; a check red already blames nobody');
   } finally { setW(ROOT); fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// ---- 8. a train whose main moved while it was tested ----
+{
+  let n = 0, ended = 0;
+  const run = () => (++n >= 4 ? { status: 'completed', run_attempt: 1, conclusion: 'success' } : { status: n > 1 ? 'in_progress' : 'queued', run_attempt: 1 });
+  const r = await waitRun(run, 1, () => false, () => ended++, async () => {});
+  assert.equal(r.conclusion, 'success'); assert.equal(ended, 0, 'main stood still: the run is waited for to its end');
+  n = 0; let looks = 0;
+  await assert.rejects(waitRun(run, 1, () => ++looks >= 2, () => ended++, async () => {}), Stale);
+  assert.equal(ended, 1, 'main moved: the run is ended once'); assert.equal(n, 2, 'and nobody waits for it any longer');
+  n = 3; assert.equal((await waitRun(run, 1, () => true, () => ended++, async () => {})).conclusion, 'success', 'a run that is over is taken as it is, whatever main did');
+  pass('main moves while a train is tested: its run is ended and the wait gives up, so the next train is made on the new main');
 }
 console.log('queue: ok');
