@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  408: {
+    ru: ['🛏️ В спальнях снова разные кровати и покрывала: с 370-й сборки комментарий в коде «проглотил» выбор, и в каждой спальне стояла двуспальная кровать без цветного покрывала',
+      '❄️ Снег снова лежит на кронах деревьев в снежных землях (с 364-й сборки он пропал во всех мирах)',
+      '🌳 Деревья одного мира больше не прорастают в другом: второй мир за сессию и превью стартового экрана получали скелеты чужих деревьев',
+      '🌿 Лианы и плакучие ветви висят от листа своей кроны, а не из воздуха (новые миры)',
+      '🚕 Такси после перезагрузки стоит на мосту, а не в полости под ним, доезжает до конца пути и не наезжает на игрока',
+      '🪑 Мебель больше не строится за километр во время перелёта и не держит память',
+      '🧪 Починены красные тесты: настоящие ошибки в коде (выше) и тесты, отставшие от игры; в docs/ARCHITECTURE.md описано, куда встраивать новые системы и как их проверять'],
+    en: ['🛏️ Bedrooms have their own beds and bedspreads again: since build 370 a comment in the code swallowed the choice, and every bedroom had a double bed without a coloured spread',
+      '❄️ Snow lies on the tree crowns of the snowy land again (since build 364 it was gone in every world)',
+      '🌳 Trees of one world no longer grow in another: a second world in a session and the start-screen previews got the skeletons of other worlds\' trees',
+      '🌿 Lianas and weeping twigs hang from a leaf of their crown, not from the air (new worlds)',
+      '🚕 After a reload the taxi stands on a bridge deck, not in the hollow under it, reaches the end of its way and never drives over the player',
+      '🪑 Furniture is no longer built a kilometre away during a flight and no longer holds memory',
+      '🧪 Red tests fixed: real bugs in the code (above) and tests that had fallen behind the game; docs/ARCHITECTURE.md says where a new system plugs in and how it is tested'],
+  },
   407: {
     ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',
       '🧪 Сценарии производительности: ?perf=idle,night,drive,flight,tunnel,taxi,map прогоняет сценарии (покой, ночной город, езда на скорости, полёт, туннель, такси в далёкий район, большая карта) и показывает отчёт: кадры, перцентили CPU, рывки, промахи подгрузки, генерации на главном потоке, загрузку в видеокарту',
