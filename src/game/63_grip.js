@@ -1,6 +1,8 @@
 // ---------- hands on the controls: where a driver or a rider holds on ----------
 // Every vehicle and every mount says in its own model where the hands of the one who steers it go (build/items): a grip set
-//   { g: [[x, y, z], [x, y, z]] — the two points the hands hold, r: [[x, y, z], [x, y, z]] — where the reins end (a bit, a halter), n: seat }
+//   { g: [[x, y, z], [x, y, z]] — the two points the hands hold, r: [[x, y, z], [x, y, z]] — where the reins end (a bit, a halter),
+//     f: [[x, y, z], [x, y, z]] — the treads the soles stand on (the stirrups, the pegs; on a turning part the axles of the pedals, the
+//     tread anim.tread above them kept level, as pedals hang level on their spindles; 63_legs.js), n: seat }
 // in model voxels, either on a moving part (anim.grip: the rim of a steering wheel, the ends of handlebars, the handles of the oars, the
 // halter on a nodding head) or on the body itself (meta.grip, a list: the reins over the withers, a yoke on the panel). A point on a part
 // moves with the part, so the hands turn with the wheel and the bars as they steer. A unit with no reins of its own (a hay cart) takes those
@@ -17,7 +19,7 @@ const Grip = {
   // the model's +x is the left side of whoever faces +z)
   sets(it) {
     const m = it.model; if (!m) return []; if (m.grips) return m.grips;
-    const out = [], add = (k, s) => { if (!s) return; const o = x => x ? x.slice().sort((a, b) => a[0] - b[0]) : null; out.push({ k, n: s.n || 0, g: o(s.g), r: o(s.r) }); };
+    const out = [], add = (k, s) => { if (!s) return; const o = x => x ? x.slice().sort((a, b) => a[0] - b[0]) : null; out.push({ k, n: s.n || 0, g: o(s.g), r: o(s.r), f: o(s.f), tr: k >= 0 && m.parts[k].a.tread || 0 }); };
     m.parts.forEach((p, k) => { if (p.a && p.a.grip && !out.some(q => q.k >= 0 && m.parts[q.k].a === p.a)) add(k, p.a.grip); });
     for (const s of it.meta.grip || []) add(-1, s);
     return (m.grips = out);
@@ -25,24 +27,24 @@ const Grip = {
   // the matrix of a set now: the body's, or that of its part as it is posed this frame (t0 — the clock of the drawing)
   mat(u, s, t0) {
     if (s.k < 0) return u.inst.M;
-    const a = u.it.model.parts[s.k].a, i = u.inst, t = Anim.t; i.gait = u.gait || 0; i.roll = u.roll || 0;
+    const a = u.it.model.parts[s.k].a, i = u.inst, t = Anim.t; i.gait = u.gait || 0; i.roll = u.roll || 0; i.crank = u.crank || 0;
     Anim.t = (u.sc != null ? u.sc : t0) + (u.ph || 0); partState(a, i); Anim.t = t; this.P.set(_PM); return this.P;
   },
   pt(M, p, o) { o[0] = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12]; o[1] = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13]; o[2] = M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14]; return o; },
-  // where the hands of seat n of unit u hold and where its reins end, in the world, now: { g: [right, left], r: [right, left] | null } or
+  // where the hands of seat n of unit u hold, where its reins end and where the feet go, in the world, now: { g, r, f: [right, left] | null } or
   // null. The points of all the sets of the seat are taken together, the right hand gets the one furthest to −x (a pair of oars: one each)
   at(u, n, t0) {
     if (!u || !u.it || !u.inst) return null; const S = this.sets(u.it); if (!S.length) return null;
-    const W = u.gw || (u.gw = []), o = W[n] || (W[n] = { g: [[0, 0, 0], [0, 0, 0]], r: [[0, 0, 0], [0, 0, 0]], x: { g: [0, 0], r: [0, 0] }, c: { g: 0, r: 0 } }); o.c.g = o.c.r = 0;
+    const W = u.gw || (u.gw = []), o = W[n] || (W[n] = { g: [[0, 0, 0], [0, 0, 0]], r: [[0, 0, 0], [0, 0, 0]], f: [[0, 0, 0], [0, 0, 0]], x: { g: [0, 0], r: [0, 0], f: [0, 0] }, c: { g: 0, r: 0, f: 0 } }); o.c.g = o.c.r = o.c.f = 0;
     let at = null; const put = (w, s, q) => {
       if (at !== w) { Town.mat(w); at = w; } const M = this.mat(w, s, t0), X = o.x[q];
       for (const p of s[q]) { const j = !o.c[q] ? -1 : p[0] < X[0] ? 0 : p[0] > X[1] ? 1 : -2; if (j === -2) continue; if (j < 1) { X[0] = p[0]; this.pt(M, p, o[q][0]); } if (j !== 0) { X[1] = p[0]; this.pt(M, p, o[q][1]); } o.c[q]++; }
     };
-    for (const s of S) if (s.n === n) { if (s.g) put(u, s, 'g'); if (s.r) put(u, s, 'r'); }
-    if (!o.c.g) return null;
+    for (const s of S) if (s.n === n) { if (s.g) put(u, s, 'g'); if (s.r) put(u, s, 'r'); if (s.f) { put(u, s, 'f'); if (s.tr) { const h = s.tr * (u.it.model.vs || .25); o.f[0][1] += h; o.f[1][1] += h; } } }
+    if (!o.c.g && !o.c.f) return null;
     // the reins of the animal in front (a hay cart behind a horse)
     if (!o.c.r && !n && u.car && u.car.units && u.car.units.length > 1) for (const w of u.car.units) if (w !== u && w.it) for (const s of this.sets(w.it)) if (!s.n && s.r) put(w, s, 'r');
-    return { g: o.g, r: o.c.r ? o.r : null };
+    return { g: o.c.g ? o.g : null, r: o.c.r ? o.r : null, f: o.c.f ? o.f : null };
   },
   // the shoulders of a model of a person: the arm parts, [pivot, length from the shoulder to the middle of the fist] each
   arms(inst) {
@@ -56,8 +58,10 @@ const Grip = {
   // seat up. The first person view does not move the body (the eyes are where they are): its arms stretch further (inst.gs)
   hold(inst, u, n, t0, k, o) {
     const G = k > 0 && n != null ? this.at(u, n, t0) : null; inst.gw = G ? G.g : null; inst.gk = k; inst.gr = G && G.r; inst.gf = this.fr;
-    if (G && G.r && k > .5) this.reins.push(inst);
-    if (G && o && k > .5) {
+    inst.fw = G ? G.f : null; inst.fk = k;   // the feet (63_legs.js)
+    if (G && k > .5) u.tk = this.fr;   // somebody rides it: a saddle that shows only then is on (vis 'tack', Town.draw)
+    if (G && G.g && G.r && k > .5) this.reins.push(inst);
+    if (G && G.g && o && k > .5) {
       const M = (Town.mat(o), inst.M), sc = Math.hypot(M[0], M[1], M[2]), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), S = this.F; let t = 0;
       for (const [P, Lr, side] of this.arms(inst)) {
         this.pt(M, P, S); const wx = G.g[side][0] - S[0], wy = G.g[side][1] - S[1], wz = G.g[side][2] - S[2], R = GRIP_REACH * Lr * sc, al = wx * fx + wz * fz, pp = wx * wx + wy * wy + wz * wz - al * al;

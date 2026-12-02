@@ -821,28 +821,64 @@
   "far tile level 5": "68ffa4ef",
   "roads": "eed7eb77"
  },
- "{\"seed\":4242,\"type\":\"japan\",\"site\":[\"lake\",\"cliff\"],\"biome\":\"sakura\",\"gh\":9,\"gl\":8,\"gw\":56}": {
+ "{\"seed\":99,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":56}": {
+  "house": "913db68d",
+  "furniture": "bd4a2c55",
+  "terrain": "440311c9",
+  "land at home": "8fa5e6bd",
+  "land in the wild": "0a818480",
+  "far tile level 2": "966625b6",
+  "far tile level 5": "07897570",
+  "town euro": "051d401f",
+  "land in the town": "8f8b5e88",
+  "roads": "f7f0e167"
+ },
+ "{\"seed\":123456,\"type\":\"any\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":56}": {
+  "house": "f6a39191",
+  "furniture": "cb57fb64",
+  "terrain": "a3d59d89",
+  "land at home": "53c7c713",
+  "land in the wild": "9ee222c4",
+  "far tile level 2": "60a6740c",
+  "far tile level 5": "688fdd53",
+  "town rustic": "1fcee002",
+  "land in the town": "d6352b82",
+  "roads": "cbb11cf4"
+ },
+ "{\"seed\":777,\"type\":\"any\",\"site\":[\"town\",\"mount\"],\"biome\":\"meadow\",\"relief\":[\"volcano\",\"canyon\"],\"gh\":9,\"gl\":8,\"gw\":57}": {
+  "house": "9ac5b658",
+  "furniture": "ad273917",
+  "terrain": "76fa2e17",
+  "land at home": "603915e0",
+  "land in the wild": "64c080d4",
+  "far tile level 2": "3900e1bc",
+  "far tile level 5": "33ad3089",
+  "town asian": "ef5c58fa",
+  "land in the town": "86ba09f4",
+  "roads": "af488c1e"
+ },
+ "{\"seed\":4242,\"type\":\"japan\",\"site\":[\"lake\",\"cliff\"],\"biome\":\"sakura\",\"gh\":9,\"gl\":8,\"gw\":58}": {
   "house": "39a914cd",
   "furniture": "b4d41d7a",
-  "terrain": "f58fb5e7",
+  "terrain": "1290e8c0",
   "land at home": "140d3b2d",
   "land in the wild": "a6e291fd",
   "far tile level 2": "a6ba8b09",
-  "far tile level 5": "e57ce101",
-  "town asian": "97caf104",
+  "far tile level 5": "d142fbec",
+  "town asian": "a526d9b8",
   "land in the town": "616c1b16",
   "roads": "1eac5cc8"
  },
- "{\"seed\":20261204,\"type\":\"any\",\"site\":[\"cliff\",\"island\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":56}": {
+ "{\"seed\":20261204,\"type\":\"any\",\"site\":[\"cliff\",\"island\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":58}": {
   "house": "523bc611",
   "furniture": "17171f16",
-  "terrain": "3ef4f47e",
+  "terrain": "b9202672",
   "land at home": "232735a6",
-  "land in the wild": "a253ec03",
+  "land in the wild": "c0b6ae14",
   "far tile level 2": "d7cd79a2",
-  "far tile level 5": "c1b930cd",
-  "town euro": "09dbaf28",
-  "land in the town": "9fa67895",
+  "far tile level 5": "2c559c4a",
+  "town euro": "aae67a1c",
+  "land in the town": "5e82ed29",
   "roads": "ef22fb70"
  }
 }
