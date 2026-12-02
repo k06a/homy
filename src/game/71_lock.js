@@ -268,14 +268,19 @@ const Lock = {
     s.s = Math.min(l.L, s.s + s.v * dt);
   },
   // where a rider is drawn: between the tick before and this one
-  drawn(a, f) { const p = a.p || a.s, s = a.s; return p && s && p.r === s.r ? p.s + (s.s - p.s) * f : s ? s.s : 0; },
+  drawn(a, f) { const p = a.p || a.s, s = a.s; return p && s && p.r === s.r ? p.s + (s.s - p.s) * f : s ? s.s : 0; },   // (the state after the step of tick n is the moment n + 1)
   // dead reckoning: the owner's body is at sb with speed vb on the agent's way; tell everybody when the rule has it elsewhere
-  reckon(a, sb, vb, ds, dv) {
+  // x — more numbers of the rule that the owner's body decides (a side shift, a stop): sent too when one of them differs
+  reckon(a, sb, vb, ds, dv, x) {
     if (!a || !a.s || !this.mine(a) || this.re) return false;
-    const s = a.s; if (Math.abs(s.s - sb) <= (ds || 1.5) && Math.abs(s.v - vb) <= (dv || 3)) return false;
-    if (a.rk && this.n - a.rk < 4) return false; a.rk = this.n;
-    this.ev(a.id, 'at', { s: Math.round(sb * 64) / 64, v: Math.round(vb * 64) / 64 }, this.n + 1); return true;
+    const s = a.s, f = this.f * this.DT; let off = Math.abs(s.s - s.v * (this.DT - f) - sb) > (ds || 1.5) || Math.abs(s.v - vb) > (dv || 3);   // (the state after the step of tick n is the moment n + 1; the body is at n + f)
+    if (!off && x) for (const k in x) if (Math.abs((s[k] || 0) - x[k]) > .3) { off = true; break; }
+    if (!off || a.rk && this.n < a.rk) return false;   // (one correction at a time: the next is weighed once this one is in the rule)
+    const k = this.ahead(); a.rk = this.n + k;   // stamped ahead like any event (it reaches the others in time), where the body will be then
+    this.ev(a.id, 'at', Object.assign({ s: Math.round((sb + vb * (k * this.DT - f)) * 64) / 64, v: Math.round(vb * 64) / 64 }, x)); return true;
   },
-  // the `at` event of a rider
-  onAt(s, e) { if (e.k === 'at' && e.d) { s.s = +e.d.s || 0; s.v = +e.d.v || 0; return true; } return false; },
+  // how many ticks ahead an event of this device is stamped
+  ahead() { return 1 + (this.net() ? LOCK.lead : 0); },
+  // the `at` event of a rider (and the other numbers it carries)
+  onAt(s, e) { if (e.k === 'at' && e.d) { for (const k in e.d) if (typeof e.d[k] === 'number' && Number.isFinite(e.d[k])) s[k] = e.d[k]; return true; } return false; },
 };
