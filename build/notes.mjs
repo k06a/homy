@@ -2,12 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  350: {
+  352: {
     ru: ['🚕 Такси больше не роняет игру посреди поездки (ошибка «null is not an object (evaluating \'b[0]\')»): с 347-й сборки взгляд водителя на людей и животных затирал позу, по которой такси проверяет, не въехало ли в дом. Стоило кому-то оказаться рядом с дорогой, а кузову коснуться блоков, машина вместе с пассажиром улетала в никуда, и игра замирала',
       '🏠 Защита такси от въезда в дома снова работает всегда, а не только когда рядом нет людей и зверей'],
     en: ['🚕 The taxi no longer brings the game down in the middle of a ride (the error "null is not an object (evaluating \'b[0]\')"): since build 347 the driver\'s look for people and animals overwrote the pose the taxi checks against driving into houses with. Once somebody was near the way and the body touched blocks, the car and its passenger flew off into nowhere and the game froze',
       '🏠 The taxi\'s guard against driving into houses works all the time again, not only while no people or animals are near'],
   },
+  351: {
+    ru: ['💡 Фонари больше не стоят посреди перекрёстков: на улице у дома столб ставился каждые 64 клетки и мог попасть прямо в устье дороги к соседнему городу. Теперь он пропускает любую примыкающую дорогу, а в городах фонари и деревья не встают на дороги, проходящие через город',
+      '🧪 Новый тест проверяет все фонари у дома и в городах вокруг: ни один не стоит на проезжей части'],
+    en: ['💡 Street lamps no longer stand in the middle of junctions: on the home street a post came every 64 cells and could land right in the mouth of the road to the next town. Now it skips any road that meets the street, and in towns lamps and trees keep off the roads that run through',
+      '🧪 A new test checks every lamp at home and in the towns around: none stands on a carriageway'],
+  },
+  350: {
+    ru: ['📯 За рулём кнопка прыжка стала бибикалкой: держишь её, и машина гудит своим голосом. Пробел и H делают то же самое',
+      '🐎 У коня и верблюда кнопка остаётся прыжком, у быстрой машины нитро 🔥, а у неё 📯 по-прежнему рядом с 📻'],
+    en: ['📯 At the wheel the jump button is now the horn: hold it and the car honks in its own voice. Space and H do the same',
+      '🐎 A horse and a camel keep the jump, a fast car keeps its 🔥 nitro there, and its 📯 stays next to 📻 as before'] },
   349: {
     ru: ['📸 Снимки манёвров водителя на конусах переснят: каждое упражнение начинается на чистой площадке (раньше снимки 2–4 стартовали в остатках предыдущего и стояли на месте)'],
     en: ['📸 The pictures of the driver manoeuvring among cones are retaken: each exercise starts on a clean floor (shots 2–4 used to start among the leftovers of the one before and never moved)'],

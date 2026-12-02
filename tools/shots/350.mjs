@@ -1,22 +1,17 @@
-// v350: the taxi keeps its pose of the frame while the driver looks out for people (79_taxi.js, 73_pilot.js): a ride through the town with
-// people by the street goes on to the end instead of the car and its passenger turning to NaN (the b[0] error of build 348)
-import { game, TOWN, LOAD } from './lib.mjs';
-const LIB = `window.RUN = (done, max = 60) => { G.Taxi.hold = 0; const W = G.Walk, w = W.w, t0 = performance.now(); while (performance.now() - t0 < max * 1000) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); if (done()) break; } return 1; };
-window.MARK = (x, z) => { const B = G.BigMap, w = G.Walk.w; if (!B.on) B.open(); const i = G.Navi.add(w, x, z); B.edit(i); return i; };
-window.MAP = (x, z, zoom) => { const B = G.BigMap, p = G.Walk.p; if (!B.on) B.open(); B.follow = false; B.cx = (x + p.x) / 2; B.cz = (z + p.z) / 2; B.zt = zoom; B.setZ(zoom); B.moved = true; return 1; };
-window.CALL = (x, z) => { MARK(x, z); document.querySelector('#bmap [data-bm=taxi]').click(); return 1; };
-window.BOARD = () => { const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5)); p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; RUN(() => true); const s0 = T.st, f = D.find(p); G.Walk.act('ride'); RUN(() => !D.tr, 5); return JSON.stringify({ s0, f: f ? [f.u === u, f.n] : 0, in: G.Walk.ride === u, st: T.st, hold: T.hold }); };
-window.TP = z => { G.Walk.setZoom(z, true); return 1; };
-window.KEEP = () => { document.querySelectorAll('.toast-keep').forEach(e => e.remove()); const t = document.querySelector('#toast'); if (t && !t.classList.contains('hidden')) { const c = t.cloneNode(true); c.id = ''; c.classList.add('toast-keep'); t.parentNode.appendChild(c); } return 1; };
-window.TOWNAT = () => { const N = G.Town.net(), p = G.Walk.p; if (!N) return [p.x + 2400, p.z]; const dx = N.kx - p.x, dz = N.cz - p.z; return [Math.round(N.kx + dx * .8), Math.round(N.cz + dz * .8)]; };
-window.AIM = (yaw, pitch, z) => { const p = G.Walk.p; TP(z); p.yaw = yaw; p.pitch = pitch; G.Walk.tpL = null; G.Taxi.hold = 1; return 1; }; 1`.replace(/\n/g, ' ');
-const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
+// v350: at the wheel the jump button is the horn (📯, hold it; Space too); a horse or a camel keeps its jump, a fast car its nitro
+import { game, TOWN } from './lib.mjs';
+// car(kind, x, z, yaw, seed): a vehicle on the street with the player at the wheel; go(n): n frames with the gas held; cam(yaw, pitch): third person
+const LIB = `window.car = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
+window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1); };
+window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; }; 1`.replace(/\n/g, ' ');
+// the button where the jump was: what it shows and what it holds
+const BTN = `(()=>{ G.Walk.refreshActs(); const b = document.querySelector('#acts')._n[3]; return b.dataset.hold + ' ' + b.textContent; })()`;
 export default {
-  start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
   shots: [
-    { name: 'taxi-past-people', title: 'A taxi ride through the town with people by the street: the car stays on its way and the ride goes on (build 348 froze here with "null is not an object (evaluating b[0])")', steps: [
-      '(()=>{ const [x, z] = TOWNAT(); CALL(x, z); RUN(() => G.Taxi.st === 2, 120); const r = BOARD(); RUN(() => false, 25); const c = G.Taxi.car; return AIM(c.yaw + .7, -.42, 1) + " " + r + " x " + c.x.toFixed(0) + " z " + c.z.toFixed(0) })()', LOAD, 'wait:20000'] },
-    { name: 'taxi-arrived', title: 'Here we are: the ride reached the mark, the doors open at the kerb', steps: [
-      '(()=>{ RUN(() => G.Taxi.st === 4, 150); KEEP(); RUN(() => !G.Walk.ride, 8); const c = G.Taxi.car, p = G.Walk.p; return AIM(c ? Math.atan2(c.x - p.x, c.z - p.z) + .5 : p.yaw, -.5, .9) + " st " + G.Taxi.st })()', LOAD, 'wait:20000'] },
+    { name: 'horn-on-jump', title: 'At the wheel the jump button turned into the horn 📯: hold it to honk (Space and H do the same); 📻 the radio stays beside it', steps: ['car("car_mini", -40, -13.5, Math.PI / 2, 900)', 'go(40)', 'wait:3000', BTN, 'wait:300'] },
+    { name: 'horn-on-jump-held', title: 'Held down: the button lights up and the car sounds its own two notes for as long as the finger stays', steps: ['cam(Math.PI / 2 + 2.3, -.3)', '(()=>{ G.Walk.keys.horn = true; const b = document.querySelector("#acts")._n[3]; b.classList.add("down"); return G.Walk.keys.horn })()', 'go(3)', 'wait:6000'] },
   ],
 };

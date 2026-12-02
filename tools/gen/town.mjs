@@ -9,7 +9,7 @@
 import { land, seeds, many } from './lib.mjs';
 export async function run(R, W) {
   const G = W.G, SM = W.SM, base = land(W, { seed: 7, site: ['town'], biome: 'meadow' }), L = base.L;
-  const NET = new Set([SM.ROAD, SM.LINE, SM.PATH]), FOOT = new Set([SM.WALK, SM.PLAZA, SM.PATH]), CARRIAGE = new Set([SM.ROAD, SM.LINE]);
+  const NET = new Set([SM.ROAD, SM.LINE, SM.PATH]), FOOT = new Set([SM.WALK, SM.PLAZA, SM.PATH]), CARRIAGE = new Set([SM.ROAD, SM.LINE, SM.KEEP]);   // KEEP: the corridor of a road of the world through the town (35_roads.js)
   let towns = 0, blds = 0, doors = 0, walkers = 0;
   const check = (P, s, id, folk) => {
     towns++; const S = P.S, m = P.m, ox = P.ox, oz = P.oz, inP = (x, z) => x >= 0 && z >= 0 && x < S && z < S;
@@ -55,6 +55,9 @@ export async function run(R, W) {
     // 4. things outside the buildings
     const out = (what, x, z, road) => { const i = Math.floor(x) - ox, k = Math.floor(z) - oz; if (!inP(i, k)) return; const q = k * S + i; R.ok(!inner[q], () => `${id}: a ${what} at ${Math.floor(x)},${Math.floor(z)} stands inside building ${inner[q] - 1}`); if (road) R.ok(!CARRIAGE.has(m[q]), () => `${id}: a ${what} at ${Math.floor(x)},${Math.floor(z)} stands on the carriageway`); };
     for (const t of P.trees) out('tree', t.x, t.z, true);
+    // street lamps: off the carriageway of the plan and off every road of the world that runs through the town (Roads: T.rd after T.at)
+    const T = s.gx != null && P.L && P.L.T && P.L.T.at ? P.L.T : null;
+    for (const l of P.lamps || []) { out('street lamp', l[0], l[1], true); if (T && P.L.inf !== false) { T.at(l[0] + .5, l[1] + .5); const rd = T.rd; R.ok(!rd || rd === 5, () => `${id}: a street lamp at ${l[0]},${l[1]} stands on a road of the world (class ${rd})`); } }
     for (const b of P.seats) out('bench seat', b.x, b.z);
     for (const b of P.stops || []) out('bus stop', b.x, b.z);
     for (const b of P.play) out(b.k, b.x, b.z);
