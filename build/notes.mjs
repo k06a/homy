@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  405: {
+  410: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -19,6 +19,40 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
+  },
+  409: {
+    ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
+      '🔦 Исправлено: машина, сдающая назад ночью, роняла кадр на ошибке фонарей заднего хода (их настройки потерялись в 378). Тест теперь проверяет, что каждая настройка, которую читает код, существует',
+      '🎪 Исправлено: у гостя сразу после входа в мир падал кадр, когда цирк спрашивал камеру, что она видит, до её первого кадра',
+      '🛡️ Главный цикл больше не умирает от ошибки одной системы: следующий кадр запрашивается всегда, а в фоне сеть работает отдельно от мира и сама лечит общее состояние'],
+    en: ['🧊 Fixed a freeze in a shared world (build 392): when another player switched to another vehicle, the game hit an error in the lamps every frame and stopped. Now a player\'s vehicle and its count are dropped together',
+      '🔦 Fixed: a car reversing at night broke the frame on an error of the reversing lamps (their settings got lost in 378). A test now checks that every setting the code reads exists',
+      '🎪 Fixed: right after joining a world a guest lost frames when the circus asked the camera what it sees before its first frame',
+      '🛡️ The main loop no longer dies from an error of one system: the next frame is always asked for, and in a background tab the network runs apart from the world and heals the shared state itself'],
+  },
+  408: {
+    ru: ['🕹️ Джойстик за рулём теперь направление: куда тянешь, туда и едешь, а чем дальше тянешь, тем быстрее. Машина сама крутит руль и жмёт педали в той же физике, что и все машины. В резком повороте сбавляет, назад на ходу тормозит, а с места сдаёт назад. Сверху (🎮) вверх на стике это вверх по экрану, в 3D направление берётся от камеры в момент, когда взялся за стик. Так же правятся мотоциклы, велосипеды, самокаты, лошади, верблюды, лодки, каяки, скейт и ролики (они разворачиваются на месте). Клавиатура осталась прежней: ↑ ↓ газ и тормоз, ← → руль',
+      '📱 Исправлено: в машине при игре сверху на телефоне кнопки 🚪 🔥 📯 📻 висели посреди правого края, а теперь стоят в нижнем углу'],
+    en: ['🕹️ The joystick at the wheel is now a direction: you drive where you pull it, and the farther you pull, the faster. The car turns the wheel and works the pedals itself in the same physics as every car. It slows for a sharp turn, pulled back on the move it brakes, and from a standstill it reverses. From above (🎮) up on the stick is up on the screen; in 3D the direction is taken from the camera at the moment you take the stick. Motorbikes, bicycles, scooters, horses, camels, boats, kayaks, the skateboard and roller skates go the same way (they turn round on the spot). The keyboard stays as it was: ↑ ↓ gas and brake, ← → the wheel',
+      '📱 Fixed: in a car playing from above on a phone the 🚪 🔥 📯 📻 buttons hung in the middle of the right edge, now they sit in the bottom corner'],
+  },
+  407: {
+    ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',
+      '🧪 Сценарии производительности: ?perf=idle,night,drive,flight,tunnel,taxi,map прогоняет сценарии (покой, ночной город, езда на скорости, полёт, туннель, такси в далёкий район, большая карта) и показывает отчёт: кадры, перцентили CPU, рывки, промахи подгрузки, генерации на главном потоке, загрузку в видеокарту',
+      '🔒 Храповик производительности: каждый PR сравнивается с main по очереди на одной машине (tools/perf.mjs), регрессия сверх шума не мержится. Ночной прогон main пишет историю, а дашборд /perf/ показывает её по сценариям и системы сверх бюджета'],
+    en: ['📈 A profiler of the game: with ?perf in the address an overlay shows how many milliseconds of the frame each system spends (own time, mean and 95th percentile), the system budgets, the spikes and the time no system covers. The clocks put themselves on the systems by the names of their methods, so a new system shows up without touching the profiler',
+      '🧪 Performance scenarios: ?perf=idle,night,drive,flight,tunnel,taxi,map runs the scenarios (idle, night town, fast drive, flight, tunnel, a taxi to a far district, the big map) and shows the report: frames, CPU percentiles, spikes, streaming misses, generation on the main thread, uploads to the graphics card',
+      '🔒 A performance ratchet: every PR is compared with main by turns on one machine (tools/perf.mjs), and a regression past the noise does not merge. A nightly run of main keeps a history, and the /perf/ dashboard shows it per scenario with the systems over budget'],
+  },
+  406: {
+    ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
+      '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
+    en: ['🎯 The quality controller no longer spends the picture on a ceiling it cannot move. When the browser itself holds the frames at 30 (Safari in Low Power Mode, Chrome Energy Saver on battery), the game used to take that for overload and lowered the quality step by step though no frames came of it. Now a step down that buys no frames is taken back: after two such steps the quality returns and the browser\'s rate is kept as a ceiling 🔒. Once the ceiling goes (the charger is plugged in) the target is again the one chosen in Hold FPS',
+      '⏱ The frame counter in ☰ → Screen shows the CPU and the GPU time of a frame apart (where the browser has a GPU timer), so it is plain what holds the frame back: the game, the graphics card or the browser'],
+  },
+  405: {
+    ru: ['🚜 На полях работают настоящие рабочие тракторы: пашет трактор с опущенным плугом, луга на сено косит трактор с боковой косилкой, а сеет обычный трактор'],
+    en: ['🚜 Real work tractors on the fields: a tractor with its plough lowered does the ploughing, a tractor with a side mower mows the hay meadows, and an ordinary tractor sows'],
   },
   404: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',

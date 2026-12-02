@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ Ramani",
 "🎮 Playing from above": "🎮 Kucheza kutoka juu",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 Kucheza kutoka juu: ↑ mbele unakoelekea, ↓ nyuma, ← → kugeuka (WASD vivyo hivyo), kwa miguu na ukiendesha. Buruta ramani kwa kipanya au ivute mbali kwa gurudumu kufungua 🗺️",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 Kucheza kutoka juu: kidole karibu na pete ya chini ni jostiki. Kwa miguu unakimbia unakokivuta; ukiendesha juu ni mafuta, chini kurudi nyuma, pembeni usukani. Buruta ramani kufungua 🗺️",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 Kucheza kutoka juu: kidole karibu na pete ya chini ni jostiki. Unakimbia au kuendesha kule unakoivuta. Buruta ramani kufungua 🗺️",
 "📍 Point removed": "📍 Alama imeondolewa",
 "Home": "Nyumbani",
 "Destination": "Unakoenda",
@@ -976,12 +976,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 Joka sasa ni lako na litakuja kukutembelea! Sukuma mbele nalo litaruka kule unakotazama. 🔼 🔽 pia hubadilisha kimo",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 Sukuma mbele na joka litaruka kule unakotazama. Kijiti kwa pembeni hulizungusha, 🔼 🔽 hubadilisha kimo",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ Kijiti mbele: nguvu kamili, nyuma: punguza nguvu na funga breki, pembeni: geuza. Ukiwa na kasi ya kutosha, 🔼 huinua pua, na angani ndege huruka unakotazama",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Sukuma kijiti mbele kupiga kasia, pembeni kugeuka. Mto wenyewe hubeba kayaki kufuata mkondo: kupiga kasia dhidi ya mkondo ni kugumu zaidi",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Kijiti mbele kusukuma, nyuma kufunga breki, pembeni kugeuka. ⤴️ ni ollie: ruka juu ya reli au ukingo na ubao utateleza juu yake",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 Kijiti mbele kuteleza, nyuma kufunga breki, pembeni kugeuka. ⤴️ ruka: juu ya reli viatu huteleza",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Vuta jostiki kule unakotaka kupiga kasia. Mto huibeba kayaki yenyewe kufuata mkondo: kupiga kasia dhidi ya mkondo ni kugumu zaidi",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Vuta jostiki kule unakotaka kwenda; ukiivuta nyuma ukiwa unaenda, inafunga breki. ⤴️ ni ollie: ruka juu ya reli au ukingo na ubao utateleza juu yake",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 Vuta jostiki kule unakotaka kuteleza; ukiivuta nyuma ukiwa unaenda, inafunga breki. ⤴️ ruka: juu ya reli viatu vya magurudumu huteleza",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 Ngamia amepiga magoti ili upande. Kijiti cha kuongoza kinaelekeza, ⤴️ kuruka ukuta mfupi. Huanza taratibu na hutembea akiyumbayumba",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 Kijiti huongoza, ⤴️ huruka. Farasi huvuka ngazi na hupita pasipo na barabara",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Kijiti: mbele na nyuma kwa mwendo na breki, pembeni kwa usukani",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ Vuta jostiki kule unakotaka kuendesha: kadiri mbali, ndivyo kasi zaidi. Ukiivuta nyuma ukiwa unaenda inafunga breki, ukiwa umesimama inarudi nyuma",
 " Riding as a passenger": " Unasafiri kama abiria",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Kiti hiki kina mtu na hakuna pa kusogea",
 " The rider stepped back on the deck and rides along until you get off": " Mwendeshaji amesogea nyuma kwenye ubao na ataenda nawe hadi ushuke",
@@ -3049,6 +3049,5 @@
 "Giant's shovel": "Sepetu ya jitu",
 "Spoon": "Kijiko",
 "Old coin": "Sarafu ya kale",
-"Gold nugget": "Donge la dhahabu",
-"Ray-traced horizon": "Upeo kwa miale"
+"Gold nugget": "Donge la dhahabu"
 }

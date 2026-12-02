@@ -1,32 +1,27 @@
-// v405: big ships and sea ports (build/items/72_ships.mjs, src/game/38_port.js, src/game/77_ship.js): the 20 kinds side by side at sea, a
-// ferry at the pier of Havdal (seed 11: the ferry line Havdal ↔ Jodhsar), the 🛳️ button on the pier, the deck of the ferry under way.
-// The ships of a line are put at the berth by moving their clock (Ships.clock), the fleet is a row of ships lying still (a voyage of one
-// 'dock' leg), far from the lane of the line so the ferries do not sail through the picture.
-import { game, TOWN, LOAD } from './lib.mjs';
-const LIB = `{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
-window.PT = n => G.Port.around(G.Walk.w.T, 0, 0, 7).find(p => p.name === n);
-window.run = secs => { const W = G.Walk; for (let i = 0; i < 60 * secs; i++) W.update(1 / 60); return 1; };
-window.aim = (P, cu, cv, h, tu, tv, th) => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); const [x, z] = G.Port.xz(P, cu, cv), [tx, tz] = G.Port.xz(P, tu, tv); p.fly = true; p.x = x; p.z = z; p.y = h; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(h - (th || 60), Math.hypot(tx - x, tz - z)); W.night = false; run(.2); return 1; };
-window.berth = (name, left) => { const S = G.Ships, P = PT(name); for (const V of S.list) { if (V.kind !== 'line') continue; let t = 0; for (let j = 0; j < V.legs.length; j++) { const g = V.legs[j]; if (g.k === 'dock' && Math.hypot(g.b.x - P.x, g.b.z - P.z) < P.PL + 200) { const want = t + g.T - left, off = ((want - G.Wx.clock() - V.ph) % V.T + V.T) % V.T; S.clock = () => G.Wx.clock() + off; return V.q.i; } t += g.T; } } return 'no line'; };
-window.docked = name => { const P = PT(name); run(.1); return G.Town.cars.some(c => c.kind === 'ship' && c.G.kind === 'line' && Math.hypot(c.x - P.x, c.z - P.z) < P.PL + 300); };
-window.FL = new Map(); window.clrF = () => { for (const c of FL.values()) { const i = G.Town.cars.indexOf(c); if (i >= 0) G.Town.cars.splice(i, 1); } FL.clear(); return 1; };
-window.fleet = (P, ids, uc, vc, gap) => { const S = G.Ships, yaw = Math.atan2(P.ux, P.uz); let W0 = 0; for (const id of ids) W0 += G.SHIP.look(id, 0).B * 5 + gap; let v = vc - W0 / 2;
-  for (const id of ids) { const q = G.SHIP.look(id, 0), w = q.B * 5; v += w / 2; if (!FL.has(id)) { const m = S.m.get(id + '~0'); if (m && m.model) { const [x, z] = G.Port.xz(P, uc, v), b = { x, z, yaw, P: null }, Gv = { id: 'show:' + id, kind: 'home', q, legs: [{ k: 'dock', T: 1e9, b }], T: 1e9, n: 1, ends: [b], ph: 0 }, c = S.make(Gv, 0, [x, z, yaw, 0, 0, 0]); if (c) FL.set(id, c); } } v += w / 2 + gap; }
-  for (const id of ids) if (!FL.has(id) && !S.m.has(id + '~0')) S.it(id, 0);
-  return ids.every(id => FL.has(id)); };
-window.BIG = ['tanker', 'container', 'bulk', 'lng', 'cruise', 'carrier', 'ferry', 'icebreaker', 'research', 'destroyer'];
-window.SMALL = ['tug', 'trawler', 'catferry', 'river', 'paddle', 'tallship', 'superyacht', 'yacht', 'hover', 'barge'];
-window.onPier = name => { const W = G.Walk, p = W.p, P = PT(name); const [x, z] = G.Port.xz(P, 14, P.PL - 60); if (p.fly) W.act('fly'); Object.assign(p, { x, z, y: P.y, vy: 0, pitch: -.1 }); run(1); if (!W.tp) W.act('tp'); W.tpZ = 2.2; p.yaw = Math.atan2(P.ux, P.uz) - .75; p.pitch = -.18; run(.5); return !!G.Ships.near; };
-window.deck = () => { const W = G.Walk, p = W.p, c = G.Ships.trip && G.Ships.trip.c; if (!c) return 'not aboard'; W.tpZ = 3; p.yaw = c.yaw + 2.6; p.pitch = -.22; run(.2); return Math.round(c.v); }; 1`.replace(/\n/g, ' ');
-const Q = `(()=>{ G.Quality.lock = 7; G.Wx.mode = 1; G.Wx.dirty = true; return 1 })()`;   // fair weather
-const VC = 'PT("Havdal").PL + 1800';
-export default { scenes: [{ id: 'sea',
-  start: [...game({ ...TOWN, site: ['town'] }, 11, true), LIB, Q, 'wait:8000'],
-  shots: [
-    { name: 'ships-big', note: 1, title: 'The big ones side by side: a tanker, a container ship, a bulk carrier, a gas carrier with its domes, a cruise liner, a car carrier, a ferry, an icebreaker, a research vessel and a destroyer', steps: [`aim(PT("Havdal"), -1750, ${VC} - 1350, 700, -1380, ${VC} + 50)`, `until:fleet(PT("Havdal"), BIG, -1400, ${VC}, 50)`, 'run(.2)', LOAD, 'wait:15000'] },
-    { name: 'ships-small', note: 1, title: 'And the smaller ones: a tug, a trawler, a fast catamaran, a river cruiser, a paddle steamer, a tall ship, a superyacht, a yacht, a hovercraft and a barge', steps: ['clrF()', `aim(PT("Havdal"), -1660, ${VC} - 600, 300, -1380, ${VC} + 20)`, `until:fleet(PT("Havdal"), SMALL, -1400, ${VC}, 30)`, 'run(.2)', LOAD, 'wait:15000'] },
-    { name: 'ships-port', note: 2, title: 'The port of Havdal: the pier out to deep water, the ferry of the line to Jodhsar at its berth and the port’s own ship at the other side', steps: ['clrF()', 'berth("Havdal", 200)', 'aim(PT("Havdal"), 380, PT("Havdal").PL + 200, 110, 60, PT("Havdal").PL * .5, -50)', 'until:docked("Havdal")', LOAD, 'wait:15000'] },
-    { name: 'ships-board', note: 6, title: 'On the pier by the ferry: 🛳️ Board leads you up the gangway', steps: ['berth("Havdal", 45)', 'until:docked("Havdal")', 'onPier("Havdal")', LOAD, 'wait:12000'] },
-    { name: 'ships-deck', note: 5, title: 'On the deck of the ferry under way to Jodhsar: the ship carries you along as it rides the waves', steps: ['G.Walk.act("sail"); 1', 'run(12)', 'run(125)', 'deck()', LOAD, 'wait:12000'] },
-  ],
-}] };
+// v405: the work tractors of 96_work.mjs on the fields of the farming year (79_farm.js FARM_MACH): the mower on a hay meadow, the
+// plough lowered on a harvested field
+import { game, LOAD } from './lib.mjs';
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, site: ['lake'], biome: 'meadow', trees: 2, flowers: 1, pets: 0, garden: 1, fence: 1, furnish: 1, town: 0 };
+// the helpers every scene uses: the eye at (x, y, z) looking at (tx, ty, tz); the clock at hour h of world day D
+const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; W.eyeY = y; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z)); return 1; };
+  window.hourAt = (D, h) => { const L = G.Life; L.T = D * 24 + h; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; return 1; };
+  window.run = (n, f) => { for (let i = 0; i < n; i++) { W.update(1 / 30); if (f) f(); } return 1; };
+  G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); G.Fp.on = false; return 1; })()`.replace(/\n/g, ' ');
+// keep the eye where it was put while the world runs
+const hold = n => `(()=>{ const p = G.Walk.p, x = p.x, y = p.y, z = p.z, yw = p.yaw, pt = p.pitch; return run(${n}, () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = yw; p.pitch = pt; }); })()`;
+// the machine of operation op on the nearest plot of a kind ok(k), at the first daylight moment it is well inside the plot; the eye
+// behind and above it
+const mach = (op, ok, tag) => `(()=>{ const F = G.Farm, s = G.Walk.w.meta.spawn, ok = ${ok}; let b = null;
+  for (let r = 0; r < 30 && !b; r++) for (let gz = -r; gz <= r && !b; gz++) for (let gx = -r; gx <= r && !b; gx++) { if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
+    const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (k && ok(k)) b = [X, Z]; }
+  if (!b) return 'no field'; let m = null, T = 0;
+  for (let d = 60; d < 90 && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 16) continue; const q = F.machine(b[0], b[1], ${op}, d * 24); if (q && q.x > q.o.x0 + 10 && q.x < q.o.x0 + 50 && q.z > q.o.z0 + 40 && q.z < q.o.z0 + 70) { m = q; T = d * 24; } }
+  if (!m) return 'no ${tag} found'; hourAt(Math.floor(T / 24), T % 24); window.FM = m; const y = F.w.T.at(m.x, m.z); eyeAt(m.x - 12, y + 14, m.z - 22, m.x, y + 2, m.z + 4); return '${tag} at ' + [m.x, m.z].map(Math.round) + ', day ' + (T / 24).toFixed(2); })()`.replace(/\n/g, ' ');
+const W = +(process.env.SW || 1280), H = +(process.env.SH || 800), start = [...game(P, 5), HELP, LOAD, 'wait:6000'];
+const scene = (id, shots) => ({ id, w: W, h: H, dpr: 1, start, shots });
+export default { scenes: [
+  scene('tractors', [
+    { name: 'farm-mower', title: 'A tractor with a side mower mows a hay meadow, the cut grass left in windrows behind it', steps: [mach(3, 'k => k === 6', 'mower'), LOAD, 'wait:4000', hold(90), 'wait:6000'] },
+    { name: 'farm-plough', title: 'A tractor with its plough lowered turns the stubble of a harvested field', steps: [mach(1, 'k => k === 1 || k === 2 || k === 5', 'plough'), LOAD, 'wait:4000', hold(90), 'wait:6000'] },
+  ]),
+] };

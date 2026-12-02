@@ -722,7 +722,9 @@ const Cube = (() => {
 })();
 
 class Camera {
-  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0; }
+  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0;
+    this.pl = new Float32Array(24);   // the frustum planes: all zero (everything visible) until the first update, so boxVisible answers on a
+  }                                  // camera that has not looked yet (a guest's first frames, build 392: the circus asked before Walk.cam had planes)
   update(aspect) {
     this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]);

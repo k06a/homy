@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ 地图",
 "🎮 Playing from above": "🎮 俯视游玩",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 俯视游玩：↑ 朝面对的方向前进，↓ 后退，← → 转向（WASD 相同），步行和驾驶都一样。用鼠标拖动地图或用滚轮拉远即可打开 🗺️",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 俯视游玩：下方圆环处的手指就是摇杆。步行时拖向哪里就跑向哪里；驾驶时向上是油门，向下倒车，左右转向。拖动地图即可打开 🗺️",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 俯视游戏：底部圆环旁的手指就是摇杆。拖向哪里，就跑向或开向哪里。拖动地图可打开 🗺️",
 "📍 Point removed": "📍 标记已移除",
 "Home": "家",
 "Destination": "目的地",
@@ -976,12 +976,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 这条龙现在是你的了，它会常来看你！向前推，它就飞向你看的方向。🔼 🔽 也能改变高度",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 向前推，龙就飞向你看的方向。摇杆左右转向，🔼 🔽 改变高度",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ 摇杆向前：全推力，向后：减推力并刹车，左右：转向。速度够快时 🔼 抬起机头，在空中飞机会朝你看的方向飞",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 摇杆向前推是划桨，向两侧是转向。河水会自己把皮划艇往下游带：逆流划桨更费力",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 摇杆向前是蹬地，向后是刹车，向两侧是转弯。⤴️ 是豚跳：跳上栏杆或台阶边，滑板就会沿着它滑杆",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 摇杆向前是滑行，向后是刹车，向两侧是转弯。⤴️ 跳跃：在栏杆上轮滑鞋会滑杆",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 把摇杆拉向想划去的方向。河水会自己把皮划艇往下游带：逆流划船更费力",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 把摇杆拉向想滑去的方向；滑行中往回拉就是刹车。⤴️ 是豚跳：跳上栏杆或台阶边缘，滑板就会沿着它滑行",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 把摇杆拉向想滑去的方向；滑行中往回拉就是刹车。⤴️ 跳跃：在栏杆上轮滑鞋会沿着滑行",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 骆驼跪下让你骑上去。摇杆控制方向，⤴️ 跳过矮墙。它起步慢，走起来左右摇摆",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 摇杆控制方向，⤴️ 跳跃。马能跨过台阶，走到没有路的地方",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ 摇杆：前后为油门和刹车，左右为转向",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ 把摇杆拉向想开去的方向：拉得越远，开得越快。行驶中往回拉是刹车，停着时往回拉是倒车",
 " Riding as a passenger": " 作为乘客乘坐",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 这个座位有人了，也没地方可挪",
 " The rider stepped back on the deck and rides along until you get off": " 骑手退到踏板后面，和你一起骑，直到你下车",
@@ -3049,6 +3049,5 @@
 "Giant's shovel": "巨人的铁锹",
 "Spoon": "勺子",
 "Old coin": "古钱币",
-"Gold nugget": "金块",
-"Ray-traced horizon": "光线追踪地平线"
+"Gold nugget": "金块"
 }

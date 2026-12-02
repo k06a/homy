@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ Mapa",
 "🎮 Playing from above": "🎮 Jogar de cima",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 Jogar de cima: ↑ vai em frente para onde você olha, ↓ para trás, ← → viram (WASD igual), a pé e dirigindo. Arraste o mapa ou afaste com a roda para abrir 🗺️",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 Jogar de cima: um dedo junto ao anel embaixo é o joystick. A pé você corre para onde o arrasta; dirigindo, para cima acelera, para baixo dá ré, os lados viram. Arraste o mapa para abrir 🗺️",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 Jogar de cima: um dedo junto ao anel em baixo é o joystick. Corres ou conduzes para onde o arrastas. Arrasta o mapa para abrir 🗺️",
 "📍 Point removed": "📍 Ponto removido",
 "Home": "Casa",
 "Destination": "Destino",
@@ -976,12 +976,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 O dragão agora é seu e virá visitar você! Empurre para a frente e ele voa para onde você olha. 🔼 🔽 também mudam a altura",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 Empurre para a frente e o dragão voa para onde você olha. O joystick para os lados o vira, 🔼 🔽 mudam a altura",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ Joystick para frente: potência máxima, para trás: reduzir e frear, para os lados: virar. Com velocidade, 🔼 levanta o nariz, e no céu o avião voa para onde você olha",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Empurre o joystick para a frente para remar e para os lados para virar. O rio leva o caiaque rio abaixo sozinho: contra a correnteza remar é mais difícil",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Joystick para a frente para remar, para trás para frear, para os lados para virar. ⤴️ é um ollie: pule num corrimão ou borda e o skate desliza nele",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 Joystick para a frente para patinar, para trás para frear, para os lados para virar. ⤴️ pula: no corrimão os patins deslizam",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Puxa o joystick para onde queres remar. Um rio leva o caiaque rio abaixo sozinho: contra a corrente é mais difícil remar",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Puxa o joystick para onde queres ir; puxado para trás em movimento, trava. ⤴️ é um ollie: salta para um corrimão ou uma borda e o skate desliza por ela",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 Puxa o joystick para onde queres patinar; puxado para trás em movimento, trava. ⤴️ salta: num corrimão os patins deslizam",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 O camelo ajoelhou-se para você subir. O joystick dirige, ⤴️ pula um muro baixo. Demora a arrancar e anda balançando",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 O joystick guia, ⤴️ salta. O cavalo passa por cima dos degraus e vai por onde não há estrada",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Joystick: para a frente e para trás, acelerar e frear, para os lados, virar",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ Puxa o joystick para onde queres conduzir: quanto mais longe, mais rápido. Puxado para trás em andamento trava, parado faz marcha atrás",
 " Riding as a passenger": " Viajando como passageiro",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Este lugar está ocupado e não há para onde ir",
 " The rider stepped back on the deck and rides along until you get off": " O condutor recuou na plataforma e vai contigo até desceres",
@@ -3049,6 +3049,5 @@
 "Giant's shovel": "Pá de gigante",
 "Spoon": "Colher",
 "Old coin": "Moeda antiga",
-"Gold nugget": "Pepita de ouro",
-"Ray-traced horizon": "Horizonte por traçado de raios"
+"Gold nugget": "Pepita de ouro"
 }

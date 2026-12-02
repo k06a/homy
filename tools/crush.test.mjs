@@ -14,7 +14,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, out = []; G.Crash.sync = 1; G.Fp.on
   for (const [name, h, wd, dp] of [['stick 2', 2, 1, 1], ['stick 3', 3, 1, 1], ['stump 3', 3, 2, 2], ['fence 3', 3, 24, 1]]) {
     strip(); const cells = []; for (let i = 0; i < wd; i++) for (let j = 0; j < dp; j++) for (let Y = y0; Y < y0 + h; Y++) { const x = (wd > 2 ? -12 : 0) + i, z = 10 + j; w.set(x, Y, z, wood); cells.push([x, Y, z]); }
     car('car', .5, 0, 0); G.Town.place(HC, 0); HC.y = y0; HC.z = 10 - HC.len / 2 - 3; HC.v = 0; G.Town.place(HC, 0);
-    W.joy = [0, -.35]; for (let i = 0; i < 60 * 4; i++) W.update(1 / 60); W.joy = [0, 0];
+    G.Drive.tank = 1, W.joy = [0, -.35]; for (let i = 0; i < 60 * 4; i++) W.update(1 / 60); G.Drive.tank = 1, W.joy = [0, 0];
     const left = cells.filter(q => w.get(q[0], q[1], q[2])).length; out.push([name, (HC.z - HC.len / 2).toFixed(1), HC.v.toFixed(1), cells.length - left, cells.length]); HC.v = 0;
   }
   return out; })()`.replace(/\n/g, ' ');

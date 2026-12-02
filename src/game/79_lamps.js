@@ -23,7 +23,8 @@ const LAMP = {
   head: { pitch: .06, in: .8 },   // each head light throws its own beam (two pools), aimed down a little; in — cells from the side of the body to the lamp. Colour, reach and cone: per car (spec)
   // the tail lights glow red like the glowing plants of the forest: the lamps themselves bright (k: how much over their colour), and a soft
   // red light along the whole row of them on the road and on whatever is behind; braking makes both brighter and wider
-  tail: { r: 24, I: 1.15, k: 1.9 }, brake: { r: 34, I: 2.3, k: 3 },   // the glow on the road (I times the red of the car's tail lights) and how bright the lamps rev: { r: 40, cone: .75, c: [.8, .8, .78] },
+  tail: { r: 24, I: 1.15, k: 1.9 }, brake: { r: 34, I: 2.3, k: 3 },   // the glow on the road (I times the red of the car's tail lights) and how bright the lamps
+  rev: { r: 40, cone: .75, c: [.8, .8, .78] },   // the reversing lamps: a short white beam behind (it fell into the comment above in build 378: LAMP.rev was undefined)
   // the light inside: on while a door is open and for a while after somebody got in or out, then it fades (as in a real car)
   dome: { r: 14, c: [2.1, 1.8, 1.2], hold: 7, fade: 2, up: .78 },
   beacon: { r: 56, blue: [.2, .4, 2.2], red: [2, .15, .1], amber: [1.8, .9, .1], white: [1.2, 1.2, 1.3] },
