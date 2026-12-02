@@ -16,18 +16,40 @@ const Ships = {
   reset(w) { this.w = w; this.vg = new Map(); this.live = new Map(); this.scanT = 0; this.list = []; this.go = null; this.near = null; this.trip = null; },
   T() { return this.w && this.w.inf ? this.w.T : null; },
   clock() { return Wx.clock(); },
-  // the model of look n of kind id (baked when first wanted, a few tenths of a second for the biggest; the least used dropped beyond SHIP_KEEP)
+  // the model of look n of kind id, or null while it is being made: a worker bakes and meshes it (LodPool.ship, seconds for the biggest on
+  // a slow device) and the page only uploads it; without workers it is made here at once. The least used are dropped beyond SHIP_KEEP.
   it(id, n) {
-    const key = id + '~' + n; let it = this.m.get(key); if (it) { this.m.delete(key); this.m.set(key, it); return it; }
+    const key = id + '~' + n; let it = this.m.get(key);
+    if (it) { if (it.j && !LodPool.ok) this.fill(it, this.bake(id, n)); if (!it.model) return null; this.m.delete(key); this.m.set(key, it); return it; }
     if (this.m.size >= SHIP_KEEP) this.gc();
-    const q = SHIP.look(id, n), mk = SHIP.make(q), em = SHIP.K[q.i].e, b = bakeItem({ id: 'ship_' + id, meta: { name: 'Корабль', cat: 'town', emoji: em, size: mk.size, slots: mk.slots }, fn: mk.draw });
-    it = { i: -1, id: 'ship', vn: n, name: '', cat: 'town', top: 'town', cul: '', emoji: em, def: null, state: 2, meta: null, model: null, thumb: null, veh: mk.veh, q };
-    decodeItem(it, b.meta, b.chunks); it.model.own(); it.model.vs = q.vs;
-    this.m.set(key, it); return it;
+    const q = SHIP.look(id, n), em = SHIP.K[q.i].e;
+    it = { i: -1, id: 'ship', vn: n, name: '', cat: 'town', top: 'town', cul: '', emoji: em, def: null, state: 2, meta: null, model: null, thumb: null, veh: null, q, key, j: 0 };
+    this.m.set(key, it); it.j = LodPool.ship(id, n);
+    if (!it.j) this.fill(it, this.bake(id, n));
+    return it.model ? it : null;
+  },
+  // bake and mesh a ship (in a worker, or here): { meta, veh, o (the fields of its ItemModel), buf, nq }
+  bake(id, n) {
+    const q = SHIP.look(id, n), mk = SHIP.make(q), b = bakeItem({ id: 'ship_' + id, meta: { name: 'Корабль', cat: 'town', emoji: SHIP.K[q.i].e, size: mk.size, slots: mk.slots }, fn: mk.draw }), t = {};
+    decodeItem(t, b.meta, b.chunks, 1); const M = t.model, o = {};
+    for (const k of ['parts', 'cw', 'ch', 'cd', 'mask', 'hmap', 'size', 'anim', 'use', 'animT', 'see', 'slotC']) o[k] = M[k];
+    Mem.cpu -= M.bytes; return { meta: b.meta, veh: mk.veh, o, buf: M.buf, nq: M.nq };
+  },
+  // the answer of a worker to LodPool.ship: the buffers are moved, not copied
+  serve(m) { const r = this.bake(m.id, m.n); return { j: m.j, ship: 1, r, tr: [r.buf, r.o.mask.buffer, r.o.hmap.buffer, r.veh.hc.buffer] }; },
+  got(m) {
+    let it = null; for (const v of this.m.values()) if (v.j === m.j) { it = v; break; }
+    if (!it) return;   // dropped while it was being made
+    if (m.err) { Log.add('worker', 'ship: ' + m.err); this.fill(it, this.bake(it.key.split('~')[0], it.vn)); return; }
+    this.fill(it, m.r);
+  },
+  fill(it, r) {
+    const o = r.o; o.i16 = new Int16Array(r.buf); o.u8 = new Uint8Array(r.buf);
+    itemLabel(it, r.meta); it.meta = r.meta; it.model = new ItemModel(r.buf, r.nq, o); it.model.own(); it.model.vs = r.veh.vs; it.veh = r.veh; it.j = 0;
   },
   gc() {
     const used = new Set(); for (const c of Town.cars) if (c.kind === 'ship') used.add(c.it);
-    for (const [key, it] of this.m) { if (this.m.size < SHIP_KEEP) break; if (!used.has(it)) { it.model.free(); this.m.delete(key); } }
+    for (const [key, it] of this.m) { if (this.m.size < SHIP_KEEP) break; if (!used.has(it) && !it.j) { it.model.free(); this.m.delete(key); } }
   },
   // ---- voyages (cached by id) ----
   // a path through points [x, z, …], rounded at the corners (Chaikin), sampled every 16 cells: { x, z (arrays), n, len }
@@ -121,7 +143,7 @@ const Ships = {
     this.list = [...out];
   },
   make(G, i, o) {
-    const it = this.it(G.q.id, G.q.n), m = it.model, s = m.size, vs = m.vs, v = it.veh;
+    const it = this.it(G.q.id, G.q.n); if (!it) return null; const m = it.model, s = m.size, vs = m.vs, v = it.veh;
     const u = Town.make(it, defSlots(it), o[0], WL0 - v.draft, o[1], o[2]);
     Object.assign(u, { id: 'ship', kind: 'ship', mode: 'sea', units: [u], car: u, dir: 1, len: s[2] * vs, wid: s[0] * vs, off: 0, roll: 0, crew: [], occ: [], sto: [], veh: v, hc: v.hc, cw: v.cw, cd: v.cd,
       edge: true, vmax: G.q.v * 5, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, tilt: 0, bank: 0, bp: v.draft / vs, seed: 7919 * i + G.legs.length, empty: false, G, i, far: SHIP_VIS + 600, hv: 0, hornT: 0, leg: -1 });

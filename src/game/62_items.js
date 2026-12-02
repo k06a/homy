@@ -13,7 +13,7 @@ function decodeItem(it, meta, chunks, keep) {
     // the still chunks of a big model go on growing one part (its first): one draw for the whole body
     const join = p.m && !p.a && parts.length && parts[parts.length - 1].big, last = join ? parts[parts.length - 1] : null;
     const qo = last ? last.qo : new QuadBuf(), qt = last ? last.qt : new QuadBuf(), n0 = qo.n, t0 = qt.n;
-    if (n) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt);
+    if (n) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt, null, 1);
     for (const [q, k0] of [[qo, n0], [qt, t0]]) for (let i = k0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
     if (last) { total += qo.n - n0 + qt.n - t0; last.no = qo.n; last.nt = qt.n; }
     else { parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt, big: !!(p.m && !p.a) }); total += qo.n + qt.n; }

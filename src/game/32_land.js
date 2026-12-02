@@ -81,9 +81,15 @@ const LodPool = {
     m.t = 'lava'; m.j = ++this.seq; try { this.ws[0].postMessage(m); } catch (e) { return 0; } return m.j;
   },
   // the volcano is gone from around the player: the first worker lets its simulation and the memory of its kernel go
+  // a ship model (77_ship.js) baked and meshed in the least busy worker: the biggest take seconds of a slow main thread; 0 when there is no worker
+  ship(id, n) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    const j = ++this.seq; try { b.postMessage({ t: 'ship', j, id, n }); } catch (e) { return 0; } b.busy++; return j;
+  },
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.lava) { Lava.got(m); return; }
+    if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); } return; }
@@ -114,6 +120,7 @@ const LodPool = {
     if (m.t === 'drop') { this.lands.delete(m.id); this.glands.delete(m.id); this.lmsg.delete(m.id); return null; }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
+    if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };

@@ -1,6 +1,6 @@
-// The ships of the sea (build/items/72_ships.mjs), without a browser:
-//   node tools/ships.mjs test            — every kind and a few looks of each: drawn, within the limits of a model, a deck to stand on, timings
-//   node tools/ships.mjs pic out.png [kind|all] [n]   — a picture: the ship from three quarters ahead (all: a sheet of the twenty kinds)
+// The ships of the sea (build/items/72_ships.mjs), without a browser (no arguments: test):
+//   node tools/ships.test.mjs test            — every kind and a few looks of each: drawn, within the limits of a model, a deck to stand on, timings
+//   node tools/ships.test.mjs pic out.png [kind|all] [n]   — a picture: the ship from three quarters ahead (all: a sheet of the twenty kinds)
 import assert from 'node:assert';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -36,7 +36,7 @@ const render = (img, IW, IH, ox, oy, pw, ph, b, sea) => {
   });
 };
 
-const [cmd, out, kind, nn] = process.argv.slice(2);
+const [cmd = 'test', out, kind, nn] = process.argv.slice(2);
 if (cmd === 'pic') {
   const list = !kind || kind === 'all' ? SHIP.K.map(k => k.id) : kind.split(','), n = +nn || 0, cols = list.length > 1 ? 4 : 1, rows = Math.ceil(list.length / cols), pw = list.length > 1 ? 480 : 1400, ph = list.length > 1 ? 300 : 800;
   const IW = pw * cols, IH = ph * rows, img = Buffer.alloc(IW * IH * 3, 0); for (let i = 0; i < img.length; i += 3) { img[i] = 206; img[i + 1] = 222; img[i + 2] = 232; }
@@ -56,4 +56,4 @@ if (cmd === 'pic') {
     if (n === 0) { const t = performance.now(); const bk = bakeItem({ id: K.id, meta: { name: K.id, cat: 'town', size: mk.size, slots: mk.slots }, fn: mk.draw }); console.log(`${K.id.padEnd(11)} ${(q.L + ' m').padEnd(6)} vs ${String(v.vs).padEnd(4)} ${W}×${H}×${D}  draw ${Math.round(ms)} ms, bake ${Math.round(performance.now() - t)} ms, ${bk.chunks.length} chunks`); }
   }
   assert(!bad, bad + ' problems'); console.log('✓ twenty kinds of ships, each drawn within the limits with a deck to stand on');
-} else console.log('node tools/ships.mjs test | pic out.png [kind|all] [n]');
+} else console.log('node tools/ships.test.mjs test | pic out.png [kind|all] [n]');

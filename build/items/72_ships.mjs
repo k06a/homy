@@ -67,11 +67,11 @@ const shCtx = (m, q) => {
     },
     // a box in metres: x from the centreline (its middle), y over the keel, z from the stern
     box(x, y, z, w, h, d, s, sh) { const a = S.X(x - w / 2), b = S.Y(y), c = S.Z(z); S.vb(a, b, c, Math.max(1, S.X(x + w / 2) - a), Math.max(1, S.Y(y + h) - b), Math.max(1, S.Z(z + d) - c), s, sh); },
-    // only the faces of a box (a house is hollow: nobody sees inside, and it costs a fraction of the voxels)
-    skin(x, y, z, w, h, d, s, sh) {
+    // a solid block, returning its box in voxels [x, y, z, w, h, d]. Solid, not hollow: the faces inside a hollow house are meshed too,
+    // and every inner edge breaks into faces of one voxel (shaded corners do not merge, 10_vox.js greedyQuads)
+    block(x, y, z, w, h, d, s, sh) {
       const a = S.X(x - w / 2), b = S.Y(y), c = S.Z(z), W = Math.max(1, S.X(x + w / 2) - a), Hh = Math.max(1, S.Y(y + h) - b), Dd = Math.max(1, S.Z(z + d) - c);
-      S.vb(a, b, c, W, Hh, 1, s, sh); S.vb(a, b, c + Dd - 1, W, Hh, 1, s, sh); S.vb(a, b, c, 1, Hh, Dd, s, sh); S.vb(a + W - 1, b, c, 1, Hh, Dd, s, sh); S.vb(a, b + Hh - 1, c, W, 1, Dd, s, sh); S.vb(a, b, c, W, 1, Dd, s, sh);
-      return [a, b, c, W, Hh, Dd];
+      S.vb(a, b, c, W, Hh, Dd, s, sh); return [a, b, c, W, Hh, Dd];
     },
     // a cylinder (cut to the model) along y, or along z / x
     cyl(x, y, z, r, h, s, sh, axis) {
@@ -122,20 +122,21 @@ const shHull = (S, h) => {
   };
   return { dk, hw };
 };
-// draws a hull of half width hw(z, y) centred at xc (voxels), keel at y0; paints the bottom, the boot top and the topsides
+// draws a hull of half width hw(z, y) centred at xc (voxels), keel at y0; paints the bottom, the boot top and the topsides.
+// The hull is solid: a hollow one shows its inner faces to the mesher, twice the faces for nothing. Under the boot top, where only a
+// diver sees it, it goes straight down to a flat bottom: the curves of the bilge, the run and the forefoot cost half the faces of a
+// ship and are never seen from above the water
 const shHullDraw = (S, H, xc, o) => {
-  const { m } = S, L = m.D, Tv = Math.round(S.q.T * S.k), boot = Math.max(1, S.n(.6)), stripe = o.stripe, ylo = o.y0 || 0;
+  const { m } = S, L = m.D, Tv = Math.round(S.q.T * S.k), boot = Math.max(1, S.n(.6)), stripe = o.stripe, ylo = o.y0 || 0, yw = Math.max(0, Tv - boot - 1);
   const dks = [], rows = [];
-  for (let z = 0; z < L; z++) { const d = H.dk(z); dks.push(d); const r = new Float32Array(d + 1); for (let y = 0; y <= d; y++) r[y] = Math.round(H.hw(z, y, d)); rows.push(r); }
-  const at = (z, y) => z < 0 || z >= L || y < 0 || y >= rows[z].length ? 0 : rows[z][y];
+  for (let z = 0; z < L; z++) { const d = H.dk(z); dks.push(d); const r = new Float32Array(d + 1); for (let y = 0; y <= d; y++) r[y] = Math.round(H.hw(z, y, d)); for (let y = 0; y < Math.min(yw, d); y++) r[y] = r[yw]; rows.push(r); }
   for (let z = 0; z < L; z++) {
     const r = rows[z], d = dks[z];
     for (let y = 0; y <= d; y++) {
       const h = r[y]; if (h <= 0) continue;
-      const th = y === d ? h : Math.max(1, 1 + Math.max(h - at(z, y - 1), h - at(z - 1, y), h - at(z + 1, y), h - at(z, y + 1) * (y + 1 <= d ? 1 : 0)));
-      const s = y < Tv - boot ? SH.bot : y < Tv + boot ? SH.boot : stripe && y >= d - stripe[0] ? stripe[1] : SH.hull, sh = y === d ? 4 : 4;
+      const s = y < Tv - boot ? SH.bot : y < Tv + boot ? SH.boot : stripe && y >= d - stripe[0] ? stripe[1] : SH.hull;
       if (y === d) { S.vb(xc - h, ylo + y, z, 2 * h, 1, 1, o.deck != null ? o.deck : SH.deck, 4); S.vb(xc - h, ylo + y, z, 1, 1, 1, s, 5); S.vb(xc + h - 1, ylo + y, z, 1, 1, 1, s, 5); continue; }
-      const t = Math.min(h, th); S.vb(xc - h, ylo + y, z, t, 1, 1, s, sh); S.vb(xc + h - t, ylo + y, z, t, 1, 1, s, sh);
+      S.vb(xc - h, ylo + y, z, 2 * h, 1, 1, s, 4);
     }
   }
   return { dks, rows };
@@ -152,7 +153,7 @@ const shRail = (S, Hd, z0, z1, o = {}) => {
 // bridge — the top deck has the wide windows of a bridge looking forward, round — the front corners are cut
 const shHouse = (S, x, y, z, w, h, d, o = {}) => {
   const s = o.s != null ? o.s : SH.sup, tier = o.tier || 2.8, n = Math.max(1, Math.round(h / tier)), th = h / n;
-  const [a, b, c, W, Hh, Dd] = S.skin(x, y, z, w, h, d, s, 4);
+  const [a, b, c, W, Hh, Dd] = S.block(x, y, z, w, h, d, s, 4);
   if (o.round) { const r = Math.min(W, Dd) * .25; for (let i = 0; i < r; i++) { const cut = Math.round(r - Math.sqrt(r * r - (r - i) ** 2)); S.m.del(a, b, c + Dd - 1 - i, cut, Hh, 1); S.m.del(a + W - cut, b, c + Dd - 1 - i, cut, Hh, 1); S.vb(a + cut, b, c + Dd - 1 - i, 1, Hh, 1, s, 4); S.vb(a + W - cut - 1, b, c + Dd - 1 - i, 1, Hh, 1, s, 4); } }
   if (o.win === 0) return;
   const pitch = Math.max(2, S.n(o.pitch || 1.6)), ww = Math.max(1, Math.round(pitch * .7));
@@ -179,7 +180,7 @@ const shBoats = (S, x, y, z0, z1, n) => { const len = Math.min(9, (z1 - z0) / n 
 // side lights on the bridge wings: red to port (the model's +x is the port side, see 77_plane.js), green to starboard
 const shLights = (S, w, y, z) => { S.box(w / 2, y, z, .5, .5, .5, SH.red, 4); S.box(-w / 2, y, z, .5, .5, .5, SH.grn, 4); };
 // one container of 12.2 × 2.44 × 2.6 m (or 6.1 m when half), its colour from the cargo slots
-const shBox = (S, x, y, z, len, s, sh) => { const [a, b, c, W, H, D] = S.skin(x, y, z, 2.35, 2.5, len, s, sh); if (D > 4 && H > 3) for (let i = 2; i < D - 1; i += 3) { S.vb(a, b + 1, c + i, 1, H - 2, 1, s, sh - 1); S.vb(a + W - 1, b + 1, c + i, 1, H - 2, 1, s, sh - 1); } };
+const shBox = (S, x, y, z, len, s, sh) => { S.box(x, y, z, 2.44, 2.6, len, s, sh); };
 // a crane on a pedestal: its jib swung over the deck
 const shCrane = (S, x, y, z, h, jib, ang, dir) => { S.cyl(x, y, z, 1.1, h, SH.met, 5); S.box(x, y + h, z, 3, 2.2, 3, SH.band, 4); const ex = x + Math.sin(ang) * jib * dir, ez = z + Math.cos(ang) * jib; S.bar(x, y + h + 1, z, ex, y + h + jib * .5, ez, Math.max(1, S.n(.6)), SH.band, 5); S.bar(ex, y + h + jib * .5, ez, ex, y + h + jib * .2, ez, 1, SH.blk, 3); };
 
@@ -218,12 +219,12 @@ const SHIP_TOP = {
     const D = q.D, L = q.L, hz = L * .07, n = q.holds, r = q.B * .42, z0 = hz + 15, len = (L * .92 - z0) / n;
     shHouse(S, 0, D, hz, q.B * .8, 16.8, 12, { bridge: 1 }); S.box(0, D + 14, hz + 6, q.B, 2.8, 4, SH.sup, 4); shLights(S, q.B - .5, D + 15, hz + 8);
     shFunnel(S, 0, D + 16.8, hz + 1, 5, 5, 4); shMast(S, 0, D + 19, hz + 9, 5, { radar: 1 }); shMast(S, 0, D + 2, L * .96, 6);
-    for (let i = 0; i < n; i++) { const z = z0 + len * (i + .5); S.box(0, D, z - r, q.B * .9, 2.5, 2 * r, SH.hull, 3); S.ell(0, D + 2, z, r, r * .95, r, SH.sup, 4); S.ell(0, D + 2 + r * .95, z, r * .3, r * .1, r * .3, SH.band, 4); }
+    for (let i = 0; i < n; i++) { const z = z0 + len * (i + .5); S.box(0, D, z - r, q.B * .9, 2.5, 2 * r, SH.hull, 3); shDome(S, 0, D + 2, z, r, r * .95, SH.sup); S.ell(0, D + 2 + r * .95, z, r * .3, r * .1, r * .3, SH.band, 4); }
     S.box(0, D + 2.5, z0, 2, 1.2, L * .92 - z0, SH.met, 4);
   },
   carrier(S, q, R, Hd) {
     const D = q.D, L = q.L, h = q.H - D - 3, z0 = L * .03, z1 = L * .93;
-    const [a, b, c, W, Hh, Dd] = S.skin(0, D, z0, q.B * .98, h, z1 - z0, SH.hull, 4);
+    const [a, b, c, W, Hh, Dd] = S.block(0, D, z0, q.B * .98, h, z1 - z0, SH.hull, 4);
     // the bow of the box is rounded and sloped
     for (let i = 0; i < S.n(10); i++) { const cut = Math.round((i / S.n(10)) ** 2 * W * .25), dy = Math.round(i * .5); S.m.del(a, b + Hh - 1 - dy, c + Dd - 1 - i, W, dy + 1, 1); S.vb(a + cut, b, c + Dd - 1 - i, W - 2 * cut, Hh - dy, 1, SH.hull, 4); }
     S.box(0, D + h * .45, z0, q.B, h * .08, z1 - z0 - 6, SH.band, 4);
@@ -382,9 +383,11 @@ const SHIP_TOP = {
     S.box(0, D + 5.4, L * .06, .3, 2, .3, SH.met, 4); shFunnel(S, 2, D + 2.8, L * .04, .8, 2.4, .8, 1);
     S.box(0, D, L * .15, B * .92, 1.2, L * .8, SH.hull, 3);
     const z0 = S.Z(L * .16), z1 = S.Z(L * .94), w = B * .86 * k / 2;
-    for (let z = z0; z < z1; z++) { const t = Math.min(1, (z - z0) / (6 * k), (z1 - z) / (6 * k)); for (let x = -w; x < w; x += 1) { const hh = Math.round((1.2 + 2.2 * t * Math.cos(x / w * Math.PI / 2)) * k); S.vb(Math.round(S.cx + x), S.Y(D), z, 1, hh, 1, SH.c0 + 3, 3 + ((x * 7 + z * 13) & 1)); } }
+    for (let z = z0; z < z1; z++) { const t = Math.min(1, (z - z0) / (6 * k), (z1 - z) / (6 * k)); for (let x = -w; x < w; x += 1) { const hh = Math.round((1.2 + 2.2 * t * Math.cos(x / w * Math.PI / 2)) * k); S.vb(Math.round(S.cx + x), S.Y(D), z, 1, hh, 1, SH.c0 + 3, 3 + (hh & 1)); } }
   },
 };
+// a dome of radius r (metres) and height h on y, in terraces a few voxels high: each is one cylinder, whose side merges into long faces
+const shDome = (S, x, y, z, r, h, s) => { const st = Math.max(2 / S.k, h / 7); for (let a = 0; a < h; a += st) { const t = Math.min(1, (a + st / 2) / h); S.cyl(x, y + a, z, r * Math.sqrt(1 - t * t), st, s, 4); } };
 // railings round a deck of a house (metres)
 const shRailBox = (S, y, z0, z1, w) => { const s = SH.sup; S.box(w / 2 - .05, y + 1, z0, .1, .1, z1 - z0, s, 5); S.box(-w / 2 + .05, y + 1, z0, .1, .1, z1 - z0, s, 5); S.box(0, y + 1, z0, w, .1, .1, s, 5); S.box(0, y + 1, z1, w, .1, .1, s, 5); for (let z = z0; z < z1; z += 1.5) { S.box(w / 2 - .05, y, z, .1, 1, .1, s, 5); S.box(-w / 2 + .05, y, z, .1, 1, .1, s, 5); } };
 
@@ -407,7 +410,7 @@ export const SHIP = {
     const i = typeof t === 'number' ? t : SHIP_I[t], K = SHIP_K[i], R = shRng(Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(n + 7, 0x85ebca6b)), pick = a => a[Math.floor(R() * a.length)];
     const sc = .9 + R() * .2, L = Math.min(199, Math.round(K.L * sc)), B = Math.round(K.B * (.94 + R() * .12) * 10) / 10, H = Math.min(49.4, K.H * (.95 + R() * .05));
     const q = { i, id: K.id, n, L, B, D: K.D, T: K.T, H, v: K.v, pax: K.pax || 0, ice: K.ice || 0, seed: (Math.imul(i * 97 + n, 2654435761) >>> 0) };
-    q.vs = [.25, .5, 1].find(vs => L * 5 / vs <= 1000 && H * 5 / vs <= 248);
+    q.vs = [.5, 1].find(vs => L * 5 / vs <= 1000 && H * 5 / vs <= 248);
     const navy = K.id === 'destroyer', white = /cruise|ferry|catferry|river|paddle|superyacht|hover|yacht/.test(K.id), fun = pick(SH_PAL.fun);
     q.col = {
       hull: navy ? pick(SH_PAL.navy) : K.id === 'icebreaker' ? pick(['#c8281e', '#c8462a', '#d8443c']) : K.id === 'research' ? pick(['#3a5fa8', '#f4f1ea', '#c8462a']) : K.id === 'tallship' ? pick(['#2a2a30', '#1d2a55', '#5a2a1a']) : K.id === 'yacht' || K.id === 'superyacht' ? pick(SH_PAL.yacht) : K.id === 'hover' ? '#2a2a30' : white ? pick(SH_PAL.white) : pick(SH_PAL.merch),
@@ -438,11 +441,12 @@ export const SHIP = {
         for (const sx of [-1, 1]) S.box(sx * q.B * .36, q.D - 1.6, -.5, 1.2, .8, 1, SH.blk, 3);
       } else if (h.bow === 'hover') {   // a black skirt round a flat raft
         const r = 1.2, z0 = 0, z1 = q.L;
-        for (let z = z0; z < z1; z += .2) { const u = (z - z0) / (z1 - z0), w = q.B / 2 * (u > .8 ? Math.sqrt(1 - ((u - .8) / .2) ** 2) : 1); for (const sx of [-1, 1]) S.ell(sx * (w - r), r, z, r, r, .3, SH.blk); if (w > r) S.box(0, .6, z, 2 * w - r, 1.8, .2, SH.hull, 4); }
+        for (const sx of [-1, 1]) S.cyl(sx * (q.B / 2 - r), r, z0, r, z1 * .8, SH.blk, 4, 'z');   // a tube along each side (one run of faces), the bow rounded in steps
+        S.box(0, .6, z0, q.B - r, 1.8, z1 * .8, SH.hull, 4);
+        for (let z = z1 * .8; z < z1; z += .2) { const u = (z - z0) / (z1 - z0), w = q.B / 2 * Math.sqrt(1 - ((u - .8) / .2) ** 2); for (const sx of [-1, 1]) S.ell(sx * (w - r), r, z, r, r, .3, SH.blk); if (w > r) S.box(0, .6, z, 2 * w - r, 1.8, .2, SH.hull, 4); }
         S.box(0, 2.2, q.L * .02, q.B * .96, .2, q.L * .9, SH.deck, 4);
         Hd = { dks: [], rows: [] };
       } else Hd = shHullDraw(S, shHull(S, h), Math.round(S.cx), { stripe: q.stripe ? [Math.max(1, S.n(.8)), SH.boot] : null });
-      if (h.bulb) S.ell(0, q.T * .42, q.L * (1 - h.rake * (1 - h.pb) * .8) + q.T * .1, q.B * .1, q.T * .34, q.T * .7, SH.bot);
       if (Hd.dks.length && !/cruise|carrier/.test(K.id)) shRail(S, Hd, Math.round(D * .02), Math.round(D * .97), K.id === 'container' || K.id === 'tanker' || K.id === 'bulk' || K.id === 'lng' ? { s: SH.hull, solid: 0 } : {});
       SHIP_TOP[K.id](S, q, R, Hd);
       const T = shTops(m, q.vs); veh.hc = T.hc; veh.cw = T.cw; veh.cd = T.cd;
