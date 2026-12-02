@@ -2,13 +2,27 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  467: {
+  468: {
     ru: ["🏙️ Дальние города теперь рисуются из лёгкой записи: поверхность города на решётке 80 см, объёмы домов и стена. Воркер, который первым построил город для дальних плиток, отдаёт запись странице, а та раздаёт её остальным воркерам. Раньше каждый воркер, чьи плитки задевали город, строил весь его план заново",
       "📏 На 3 воркерах в сценах Антона: планов городов 14/17 → 10/12, общее время воркеров −16…22%, самый медленный воркер в пустыне 3,1–3,4 → 2,4 с. Плитки те же байт в байт",
       "🧪 Новый тест farrec.test: плитки из записи совпадают с плитками из плана, запись из другой копии игры даёт те же плитки без единого плана; замер tools/farshare.bench.mjs"],
     en: ["🏙️ Far towns are now drawn from a light record: the town's surface on an 80 cm lattice, the building volumes and the wall. The worker that first builds a town for the far tiles hands the record to the page, and the page passes it to the other workers. Before, every worker whose tiles touched a town planned the whole town again",
       "📏 On 3 workers in Anton's scenes: town plans 14/17 → 10/12, the workers' total time −16…22%, the slowest worker in the desert 3.1–3.4 → 2.4 s. The tiles are the same byte for byte",
       "🧪 New test farrec.test: tiles from a record match tiles from the plan, and a record from another copy of the game gives the same tiles without a single plan; benchmark tools/farshare.bench.mjs"],
+  },
+  467: {
+    ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
+      '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
+      '🏞️ В новых мирах поле бывает только там, где трактор правда сможет работать: не круче 3 на 10, без кромки воды, без валунов, деревьев и их крон над посевами, без нор, куч листьев и кустов. Тюк или стог на бугорке лежит целым',
+      '🐄 Водитель сигналит корове или овце на дороге, и животные теперь слышат гудок и уходят. Если кто-то топчется на месте и не уходит, машина объезжает',
+      '🛞 Подвеска качает машину вокруг её центра тяжести: трактор с плугом или косилкой сзади больше не встаёт на дыбы',
+      '🧪 Новый тест machines.test: комбайн и трактор с плугом проходят полосу, разворот и вторую полосу по физике, не отстают, не застревают, игрок садится и выходит'],
+    en: ['🚜 Combines and tractors on the fields are real vehicles now: a resident sits at the wheel, the machine drives with the shared physics of vehicles (springs, slopes, collisions) and keeps up with the schedule of its field. You can take the wheel yourself: the farmer moves over or waits beside it, then gets back in and carries on',
+      '🌾 The header of the combine hangs on a pivot and lifts over the humps of the field together with the reel, and is carried high between fields. Like a real one, the combine steers with its rear wheels: it turns round at the end of a strip onto the next one without leaving its plot',
+      '🏞️ In new worlds a field lies only where a tractor can really work it: no steeper than 3 in 10, not down to the water, no boulders, trees or tree crowns over the crops, no burrows, leaf piles or bushes. A bale or a haystack on a little bump lies whole',
+      '🐄 A driver honks at a cow or a sheep in the way, and the animals now hear the horn and move off. Someone who stays on one spot and does not go is driven round',
+      '🛞 The springs rock a vehicle about its centre of weight: a tractor with a plough or a mower behind no longer rears up',
+      '🧪 New test machines.test: the combine and the ploughing tractor drive a strip, the turn and the next strip by physics, keep up, never get stuck, the player gets in and out'],
   },
   466: {
     ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',

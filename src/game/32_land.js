@@ -771,7 +771,7 @@ class Land {
 
   // ---- column generation ----
   gen(cx, cz) {
-    const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
+    const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot; Farm.geo(T);   // (the way of the machines over the fields of this world's version)
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false, fT: Farm.T };
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
