@@ -982,6 +982,7 @@ const Settle = {
       const lx = X0 + i - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
       if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + clr;
     } }
+    if (typeof Circus !== 'undefined') Circus.keep(P, s, X0, Z0, kp);   // the ground of the travelling circus (79_circus.js)
   },
   draw(L, X0, Z0, put) {
     const T = L.T, X1 = X0 + 15, Z1 = Z0 + 15, s = this.at(T, X0, Z0);
