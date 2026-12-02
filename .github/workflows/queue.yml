@@ -16,7 +16,7 @@ permissions:
   issues: write
   actions: write              # starts the tests of a train, Pages and the release screenshots
 concurrency:
-  group: merge-queue
+  group: merge-queue        # (tools/queue.mjs holds a lock of its own too: the branch queue-lock)
   cancel-in-progress: false
 jobs:
   queue:
