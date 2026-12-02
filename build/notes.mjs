@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  466: {
+    ru: ["🏙️ Дальние города теперь рисуются из лёгкой записи: поверхность города на решётке 80 см, объёмы домов и стена. Воркер, который первым построил город для дальних плиток, отдаёт запись странице, а та раздаёт её остальным воркерам. Раньше каждый воркер, чьи плитки задевали город, строил весь его план заново",
+      "📏 На 3 воркерах в сценах Антона: планов городов 14/17 → 10/12, общее время воркеров −16…22%, самый медленный воркер в пустыне 3,1–3,4 → 2,4 с. Плитки те же байт в байт",
+      "🧪 Новый тест farrec.test: плитки из записи совпадают с плитками из плана, запись из другой копии игры даёт те же плитки без единого плана; замер tools/farshare.bench.mjs"],
+    en: ["🏙️ Far towns are now drawn from a light record: the town's surface on an 80 cm lattice, the building volumes and the wall. The worker that first builds a town for the far tiles hands the record to the page, and the page passes it to the other workers. Before, every worker whose tiles touched a town planned the whole town again",
+      "📏 On 3 workers in Anton's scenes: town plans 14/17 → 10/12, the workers' total time −16…22%, the slowest worker in the desert 3.1–3.4 → 2.4 s. The tiles are the same byte for byte",
+      "🧪 New test farrec.test: tiles from a record match tiles from the plan, and a record from another copy of the game gives the same tiles without a single plan; benchmark tools/farshare.bench.mjs"],
+  },
   465: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',

@@ -501,6 +501,16 @@ Design and migration: `docs/WORLDGEN.md`.
   (Boeing 2019), the share of bent streets, T / X junctions and dead ends, roundness of the levelled ground, and no two towns alike in
   those measures. Tests: `tools/weave.test.mjs` (the generator before `WEAVE_GW` fails it: discs, straight lines, 44 of 46 twins; the
   traditions keep their character; determinism; streets on land and in one network; the cost of a record), `tools/cone.test.mjs`.
+  Anton, 2026-12-02 18:14: "Надо генерировать ландшафт а потом в него вписывать город развивая его от центра к окраинам": the land
+  comes first and the town is fitted into it, grown in rings from its centre; what ring k builds reads only the rings inside it and the
+  land, so a far level can stop at a coarse ring and the near land refines block by block (the ring version of `Weave`, checked in
+  `tools/weave.test.mjs` when it lands).
+- **A far level reads a record of the thing, not the thing's full plan, and one thread makes it for all.** The far tiles of cubes of 8
+  cells and more draw a town from `Settle.far` (its surface on the 4-cell lattice every such tile samples, its building volumes, its
+  wall), plain data with colours as [material, hex]; a worker sends the record it made to the page, which passes it to the others
+  (`FarShare`, `src/game/32_land.js`). Before, every worker whose tiles touched a town planned the whole town (a city 0.6 s each).
+  Tests: `tools/farrec.test.mjs` (the tiles from a record are the tiles from the plan, byte for byte; a record from another copy makes
+  the same tiles with no plan), `tools/farshare.bench.mjs` (town plans and the slowest worker over Anton's two scenes).
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.

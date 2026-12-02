@@ -72,7 +72,7 @@ const Settle = {
   },
   // A cell as it was made, for another thread (StShare in 32_land.js): the site is a pure function of the seed and the cell, so a copy made
   // anywhere is the cell itself. Only its own fields: what the game hangs on it later (the plan of the town, which holds its Land) stays here.
-  copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null })) : null }; },
+  copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null, fr: null })) : null }; },
   // a land is gone (Land.free: leaving the world, a new start screen preview): the plans of its towns hold it (P.L) with all its
   // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
   forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
@@ -1057,8 +1057,9 @@ const Settle = {
   // ---- far tiles ----
   // Land.buildLod hook: recolour the surface samples that fall on streets, squares and fields
   lodSurf(L, X0, Z0, step, N, sf) {
-    const x1 = X0 + N * step, z1 = Z0 + N * step;
+    const x1 = X0 + N * step, z1 = Z0 + N * step, far = this.farOk(X0, Z0, step);
     for (const s of this.over(L.T, X0 - step, Z0 - step, x1, z1, [])) {
+      if (far) { this.farSurf(this.far(L, s), X0, Z0, step, N, sf); continue; }
       const P = this.plan(L, s), S = P.S, m = P.m;
       for (let k = 0; k < N; k++) { const lz = Math.floor(Z0 + (k - 1) * step + step / 2) - P.oz; if (lz < 0 || lz >= S) continue; for (let i = 0; i < N; i++) { const lx = Math.floor(X0 + (i - 1) * step + step / 2) - P.ox; if (lx < 0 || lx >= S) continue; const id = P.lf[m[lz * S + lx]]; if (id) sf[k * N + i] = id; } }
     }
@@ -1067,6 +1068,7 @@ const Settle = {
   // big: 0 — first-level tiles (full detail), 1 — second level (one roof box), 2 — third level (one box per volume, in the roof colour)
   lodBox(L, X0, Z0, size, big, box, qb) {
     for (const s of this.over(L.T, X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
+      if (big && this.farOn) { this.farBox(this.far(L, s), s, X0, Z0, size, big, box, qb); continue; }
       const P = this.plan(L, s), gy = s.y, st = ++this.stamp, I = P.I;
       const bx0 = Math.max(0, X0 - P.bx) >> 5, bz0 = Math.max(0, Z0 - P.bz) >> 5, bx1 = Math.max(0, X0 + size - 1 - P.bx) >> 5, bz1 = Math.max(0, Z0 + size - 1 - P.bz) >> 5;
       for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) {
@@ -1079,6 +1081,59 @@ const Settle = {
       }
       if (P.wallR && big < 2) { const R = P.wallR, stp = big ? 16 : 6, n = Math.ceil(TAU * R / stp), h = stp / 2 + 1; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R); if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; const v = P.m[(z - P.oz) * P.S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, I.wallC); } }
     }
+  },
+  // ---- the far look of a town (docs/WORLDGEN.md phase 6) ----
+  // The far levels of cubes of 8 cells and more (big) read of a town only its surface on a lattice of 4 cells, its building volumes and
+  // its wall: a record of plain data made once from the plan. A thread that makes one sends it to the page with its next answer, the page
+  // keeps it and passes it to the other workers (FarShare in 32_land.js), so a town is planned for the far tiles by one thread, not by every
+  // worker whose tiles it touches. Colours travel as [material, hex] and become ids of the land that reads them. The far tiles drawn from a
+  // record are the tiles the plan drew, byte for byte (tools/gen.test.mjs golden, far tiles; tools/farrec.test.mjs).
+  farOn: true,   // (tests: off draws the far tiles from the plans, as before)
+  farOk(X0, Z0, step) { return this.farOn && step > 4 && !(step & 7) && !(X0 & 3) && !(Z0 & 3); },   // every sample of such a tile lies on the 4-cell lattice
+  fkey(s) { return (Math.floor(s.x / ST_G) + 32768) * 65536 + (Math.floor(s.z / ST_G) + 32768); },
+  far(L, s) {
+    if (s.fr && s.fr.pal === L.pal) return s.fr;   // (not the land itself: a site outlives it in the list of plans)
+    const T = L.T, k = this.fkey(s), got = T._fr && T._fr.get(k);
+    let r = got;
+    if (!r) { r = this.farRec(L, s, this.plan(L, s)); (T._fr || (T._fr = new Map())).set(k, r); if (T._frOut) T._frOut.push([k, r]); }
+    // kept for the last towns seen (a record of a city is a few hundred KB): an older one is made or asked for again
+    const keep = this.farKeep(); this.frl.push(s); while (this.frl.length > keep) this.frl.shift().fr = null;
+    if (T._fr.size > 2 * keep) for (const q of T._fr.keys()) { if (T._fr.size <= 2 * keep) break; if (q !== k) T._fr.delete(q); }
+    return s.fr = this.farUse(L, r);
+  },
+  frl: [],
+  farKeep() { return !IN_WORKER && typeof Mem !== 'undefined' && Mem.small() ? 16 : 48; },
+  // the record of plan P: plain data, no ids of this land
+  farRec(L, s, P) {
+    const pal = [], pk = new Map(), key = id => { if (!id) return 0; let i = pk.get(id); if (i === undefined) { pal.push(L.pal[id]); pk.set(id, i = pal.length); } return i; };
+    const S = P.S, ox4 = Math.ceil(P.ox / 4) * 4, oz4 = Math.ceil(P.oz / 4) * 4, W4 = Math.floor((P.ox + S - 1 - ox4) / 4) + 1, H4 = Math.floor((P.oz + S - 1 - oz4) / 4) + 1, m4 = new Uint8Array(W4 * H4);
+    for (let j = 0; j < H4; j++) for (let i = 0; i < W4; i++) m4[j * W4 + i] = P.m[(oz4 + 4 * j - P.oz) * S + ox4 + 4 * i - P.ox];
+    const lf = Array.from(P.lf, key), bi = new Map(), B = [], V = [];
+    const vol = v => ({ lo: v.lo ? 1 : 0, y0: v.y0, h: v.h, x0: v.x0, z0: v.z0, x1: v.x1, z1: v.z1, fh: v.fh, band: v.band ? 1 : 0, gl: v.gl ? 1 : 0, acc: v.acc, ws: v.ws, wh: v.wh, wl: key(v.wl), rt: v.rt, gx: v.gx, k: v.k, cap: v.cap, o: v.o, rid: key(v.rid) });
+    const grid = [];   // [bucket key, building indices...] in the order of the plan's grid
+    for (const [g, c] of P.grid) { const l = [g]; for (const b of c.b) { let i = bi.get(b); if (i === undefined) { i = B.length; bi.set(b, i); B.push([b.x0, b.z0, b.x1, b.z1, V.length, b.vols.length]); for (const v of b.vols) V.push(vol(v)); } l.push(i); } if (l.length > 1) grid.push(l); }
+    // the wall of the second far level (the third draws none): the points that do not stand on a street
+    const w1 = []; if (P.wallR) { const R = P.wallR, stp = 16, n = Math.ceil(TAU * R / stp); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R), v = P.m[(z - P.oz) * S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; w1.push(x, z); } }
+    return { y: s.y, ox4, oz4, W4, H4, m4, lf, bx: P.bx, bz: P.bz, grid, B, V, w1, wc: key(P.I.wallC), gl: key(P.I.lodGlass), pal };
+  },
+  // a record made ready for land L: its colours as L's ids
+  farUse(L, r) {
+    const id = [0]; for (const c of r.pal) id.push(L.bid(c[0], c[1]));
+    const V = r.V.map(v => Object.assign({}, v, { wl: id[v.wl], rid: id[v.rid] })), grid = new Map(); for (const l of r.grid) grid.set(l[0], l.slice(1));
+    return { pal: L.pal, r, lf: r.lf.map(i => id[i]), V, grid, I: { lodGlass: id[r.gl] }, wc: id[r.wc], seen: new Int32Array(r.B.length), st: 0 };
+  },
+  farSurf(F, X0, Z0, step, N, sf) {
+    const r = F.r, m4 = r.m4, W4 = r.W4, H4 = r.H4, lf = F.lf;
+    for (let k = 0; k < N; k++) { const j = (Z0 + (k - 1) * step + step / 2 - r.oz4) / 4; if (j < 0 || j >= H4) continue; for (let i = 0; i < N; i++) { const q = (X0 + (i - 1) * step + step / 2 - r.ox4) / 4; if (q < 0 || q >= W4) continue; const id = lf[m4[j * W4 + q]]; if (id) sf[k * N + i] = id; } }
+  },
+  farBox(F, s, X0, Z0, size, big, box, qb) {
+    const r = F.r, gy = r.y, st = ++F.st, B = r.B, V = F.V;
+    const bx0 = Math.max(0, X0 - r.bx) >> 5, bz0 = Math.max(0, Z0 - r.bz) >> 5, bx1 = Math.max(0, X0 + size - 1 - r.bx) >> 5, bz1 = Math.max(0, Z0 + size - 1 - r.bz) >> 5;
+    for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) {
+      const g = F.grid.get(bz * 1024 + bx); if (!g) continue;
+      for (const i of g) { if (F.seen[i] === st) continue; F.seen[i] = st; const b = B[i]; if (b[2] < X0 || b[0] >= X0 + size || b[3] < Z0 || b[1] >= Z0 + size) continue; for (let n = b[4]; n < b[4] + b[5]; n++) this.lodVol(V[n], gy, X0, Z0, big, box, qb, F.I); }
+    }
+    if (big < 2) { const w = r.w1, h = 16 / 2 + 1; for (let i = 0; i < w.length; i += 2) { const x = w[i], z = w[i + 1]; if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, F.wc); } }
   },
   lodVol(v, gy, X0, Z0, big, box, qb, I) {
     if (v.lo && !big) return;   // the first far level draws the boxes of the thing instead
