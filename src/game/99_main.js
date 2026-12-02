@@ -60,7 +60,7 @@ const News = {
   },
   click(e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a === 'upd') this.update(); else if (a === 'chk') this.check(true); else if (a === 'log') this.log(); else if (a === 'lcopy') this.copy(); else if (a === 'lshare') this.share(); else if (a === 'gre') this.restart(); else this.close(); },
   // ---- the log (Log in 00_util.js): after a crash the card opens by itself with the story of the visit that broke off;
-  // from ☰ (🧾 next to the version) or the updates card it shows that crash and the current visit. Copy and share hand the text
+  // from ☰ → System (🧾 on the 💥 row) or the updates card it shows that crash and the current visit. Copy and share hand the text
   // on, so a phone with no developer tools can still send it (share as a .txt file where the browser takes files).
   log(crash) { this.lc = !!crash; this.open('log', [], BUILD.n); },
   logText() { return this.mode === 'err' ? Guard.report() : this.lc ? Log.text(Log.crash) : Log.all(); },
@@ -99,7 +99,7 @@ const News = {
     try { const f = [new File([t], name, { type: 'text/plain' })]; if (this.mode === 'err' && Guard.png) f.push(new File([Guard.png], name.replace('.txt', '.jpg'), { type: 'image/jpeg' })); if (navigator.canShare && navigator.canShare({ files: f })) d = { title: d.title, files: f }; } catch (e) {}   // (the error card adds the picture of the moment)
     try { navigator.share(d).catch(e => { if (!e || e.name !== 'AbortError') this.copy(); }); } catch (e) { this.copy(); }
   },
-  // ---- what the update checks found: the 🔄 row of ☰ → Screen and sound and the card behind it (also a tap on the version label).
+  // ---- what the update checks found: the 🔄 row of ☰ → System and the card behind it (also a tap on the version label).
   // So a device that never offers an update says why: no worker in this window, no connection, the new build not served yet, no room.
   st: { srv: 0, at: 0, err: '', sw: '', last: null },
   diag() { this.open('diag', [], BUILD.n); this.check(true); },
