@@ -7,7 +7,7 @@
 // is back in its own stall for the night.
 import fs from 'node:fs';
 import path from 'node:path';
-process.env.GW = process.env.GW || '4';
+process.env.GW = process.env.GW || String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const X = load(['77_folk', '77_folk_cars', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },

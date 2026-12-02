@@ -74,6 +74,9 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
     put('build/notes.mjs', notes({ 1: e('one') })); put('version.json', JSON.stringify({ n: 1, t: 5 })); put('index.html', 'bundle 1\n'); put('tools/shots/1.mjs', '// 1\n');
     put('i18n/de.json', J({ a: 'A' })); put('tools/test-times.json', J({ old: 5 })); put('src/game/99_main.js', main99(['Net'])); put('docs/A.md', '# doc\n\n- one\n'); put('src/game/10_x.js', 'let x = 1;\n');
     put('.github/workflows/tests.yml', 'name: tests\n');
+    // a check of the whole source, as tools/undef.test.mjs is in the real repository: a name used that nothing declares
+    put('src/game/11_str.js', 'let STR = 1;\n');
+    put('tools/undef.test.mjs', `import fs from 'node:fs'; const t = fs.readdirSync('src/game').map(f => fs.readFileSync('src/game/' + f, 'utf8')).join('\\n');\nif (/= STR\\b/.test(t) && !/let STR\\b/.test(t)) { console.log('STR is not declared'); process.exit(1); }\n`);
     const base = commit('base');
     const branch = (name, f) => { git('checkout', '-q', '-b', name, base); f(); const h = commit(name); git('checkout', '-q', 'main'); return h; };
     const build2 = who => { put('build/notes.mjs', notes({ 2: e(who + ' two'), 1: e('one') })); put('version.json', JSON.stringify({ n: 2, t: 6 })); put('index.html', `bundle 2 of ${who}\n`); put('tools/shots/2.mjs', `// shots of ${who}\n`); };
@@ -108,6 +111,17 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
     assert.equal(git('status', '--porcelain'), '', 'a refused PR leaves the copy clean'); assert.equal(git('rev-parse', 'HEAD'), main);
     assert.deepEqual(await combine(r1.sha, { number: 11, head: pr1, ref: 'pr1', title: 'again' }, { build: false }), { skip: 'everything in it is on main already' });
     pass('a workflow change and a real conflict are turned away with the files named; a PR already on main is skipped');
+    // 7. two PRs that merge as text and not as meaning: one takes a name away, the other still uses it (build 481)
+    const drop = branch('drop', () => { fs.rmSync(path.join(dir, 'src/game/11_str.js')); }), use = branch('use', () => { put('src/game/40_est.js', 'let est = STR;\n'); });
+    const r7 = await combine(main, { number: 15, head: drop, ref: 'drop', title: 'floor' }, { build: false }); assert.ok(r7.sha, JSON.stringify(r7));
+    const r8 = await combine(r7.sha, { number: 16, head: use, ref: 'use', title: 'estates' }, { build: false });
+    assert.equal(r8.eject, 'static', JSON.stringify(r8)); assert.ok(/^tools\/undef\.test\.mjs\nSTR is not declared/.test(r8.files[0]), r8.files[0]);
+    assert.equal(git('status', '--porcelain'), '', 'a refused PR leaves the copy clean'); assert.equal(git('rev-parse', 'HEAD'), r7.sha);
+    assert.ok((await combine(main, { number: 16, head: use, ref: 'use', title: 'estates' }, { build: false })).sha, 'alone it lands');
+    // a check that is red on the tip already blames no PR
+    git('checkout', '-q', '-b', 'red', r7.sha); git('merge', '-q', '--no-edit', use); const red = git('rev-parse', 'HEAD'); git('checkout', '-q', 'main');
+    assert.ok((await combine(red, { number: 12, head: pr2, ref: 'pr2', title: 'Build 2: hdr' }, { build: false })).sha, 'red before it: not its fault');
+    pass('a name one PR took away and another still uses: the second is turned away by the check of the whole source; a check red already blames nobody');
   } finally { setW(ROOT); fs.rmSync(dir, { recursive: true, force: true }); }
 }
 console.log('queue: ok');

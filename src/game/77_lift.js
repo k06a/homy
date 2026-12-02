@@ -1,8 +1,10 @@
 // ---------- chairlifts and skis on the snowy slopes (worlds since GENV.gw SKI_GW) ----------
 // The lifts are a pure function of the seed (35_ski.js: Terr.lifts, SkiGen.draw: the stations, the towers, the cable). Here the chairs go
 // round: a loop of the cable (up on the +v line, round the bull wheel at the top, down on the -v line, round the wheel at the bottom) at
-// LIFT.v, the chairs evenly spaced on it. Where every chair is follows from the world clock alone (Wx.clock), so every device of a game
-// sees the same chairs in the same places, like the trains and the roller coasters.
+// LIFT.v, the chairs evenly spaced on it. The cable is a rail body of the one rail physics (09_rphys.js, like the trains and the roller
+// coasters): the drive at the bull wheel is its agent and keeps it on the world clock (Wx.clock: where the cable is at time t, so every
+// device sees the same chairs in the same places) with throttle and brake alone, against the friction of the sheaves and the weight of a
+// rider on the way up (the empty chairs balance up and down).
 // The player gets on at the bottom: standing on the platform by the line, the usual button seats them on a chair coming round the wheel
 // (Drive.find: only there). On the way up one cannot get off (Drive.exit); the chair sets them down on the top platform by itself. There
 // a rack holds skis and snowboards (vehicles of the street, Town.cars, kind 'ski'): the usual button puts the player on them, and down
@@ -12,6 +14,8 @@
 // aprons of packed snow beside the path of the chairs (a chair sweeps 0…6 cells to either side of the middle; 35_ski.js SkiGen.draw)
 const LIFT_NEAR = 520, LIFT_FAR = 620, SKI_RACK = [['ski_pair', 8.5, 10.5], ['ski_pair', 8.5, -10.5], ['ski_pair', 8.5, -13], ['snowboard', 8.5, 13], ['snowboard', 8.5, 15]];
 TOWN_VEH.lift_chair = { pax: 1, hip: 8, hw: 3, sh: 9, seats: [[-6, 6], [6, 6]] };   // pax: a passenger seat, no horn or radio TOWN_EMO.lift_chair = '🚠';
+
+const LIFT_BODY = { a: 1.2, b: 3, mu: .002, air: 0 }, LIFT_KG = { chair: 60, cable: 1.6, rider: 80 };   // the cable (RailPhys): drive, brake, sheaves; kg a chair, a cell of cable, a rider
 
 const Lift = {
   w: null, Q: new Map(), live: new Map(), t: 0, rideT: 0,
@@ -29,6 +33,14 @@ const Lift = {
   },
   // where the k-th chair is at the clock S (an even spacing of about LIFT.gap)
   sOf(L, k, S) { const n = Math.max(4, Math.round(L.P / LIFT.gap)); return S * LIFT.v + k * L.P / n; },
+  // the cable st { s, v } over dt up to the clock S: the drive follows the plan (s = S·LIFT.v, the nearest lap of it) through RailPhys;
+  // sl: the grade it feels (a rider going up: their share of the weight of the loop times the grade of the line, else 0)
+  cable(st, L, S, dt, sl) {
+    if (!(dt > 0)) return; const n = RailPhys.steps(dt, st.v), h = dt / n;
+    for (let j = 1; j <= n; j++) { let e = (S - dt + (j - 1) * h) * LIFT.v - st.s; e -= Math.round(e / L.P) * L.P; RailPhys.follow(LIFT_BODY, st, e, LIFT.v, 0, h, sl, null, 1); }
+  },
+  // the grade a rider on the way up makes the loop feel
+  load(r, L, n) { const up = r.y1 - r.y0, M = n * LIFT_KG.chair + L.P * LIFT_KG.cable + LIFT_KG.rider; return LIFT_KG.rider / M * up / Math.hypot(r.D, up); },
   // ---- the lifts near the player: a car of chairs for each (one unit a chair), the skis of the rack at its top ----
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !Town.ready() || w.T.gw < SKI_GW) return;
@@ -53,17 +65,18 @@ const Lift = {
     const look = [['#2f6fd8', '#c9ccd2'], ['#d8443c', '#c9ccd2'], ['#f2c83a', '#3a3f46'], ['#3e8948', '#c9ccd2']][(r.seed >>> 0) % 4];
     const units = []; for (let k = 0; k < n; k++) { const sl = defSlots(it); sl[0][0] = look[0]; sl[1][0] = look[1]; const a = this.at(r, L, this.sOf(L, k, S)), u = Town.unit('lift_chair', sl, a[0], a[1], a[3], it); if (!u) return null; units.push(u); }
     const c = units[0]; c.units = units; for (const u of units) { u.car = c; u.far = 700; }
-    Object.assign(c, { kind: 'lift', mode: 'lift', lk: r.key, q, dir: 0, head: 0, tail: 0, v: LIFT.v, dist: 0, stopT: 0, honkT: 0, empty: false, far: 700, vmax: LIFT.v });
+    Object.assign(c, { kind: 'lift', mode: 'lift', lk: r.key, q, cab: { s: S * LIFT.v, v: LIFT.v }, dir: 0, head: 0, tail: 0, v: LIFT.v, dist: 0, stopT: 0, honkT: 0, empty: false, far: 700, vmax: LIFT.v });
     Town.cars.push(c); this.step(c, 0, Walk.p); return c;
   },
   // the chairs where the clock says; a little sway on the cable (the view sways with it: Drive.up); the rider set down at the top
   step(c, dt, p) {
-    const { r, L } = c.q, S = Wx.clock(), me = Walk.ride && Walk.ride.car === c ? Walk.ride : null;
+    const { r, L } = c.q, S = Wx.clock(), me = Walk.ride && Walk.ride.car === c ? Walk.ride : null, st = c.cab, n = c.units.length;
+    this.cable(st, L, S, dt, me && me.lq < L.Lc ? this.load(r, L, n) : 0);
     c.units.forEach((u, k) => {
-      const a = this.at(r, L, this.sOf(L, k, S)); u.x = a[0]; u.z = a[1]; u.y = a[2]; u.yaw = a[3]; u.lq = a[4]; u.v = LIFT.v; u.jy = 0;
+      const a = this.at(r, L, st.s + k * L.P / n); u.x = a[0]; u.z = a[1]; u.y = a[2]; u.yaw = a[3]; u.lq = a[4]; u.v = st.v; u.jy = 0;
       u.tilt = .035 * Math.sin(S * 1.3 + k * 2.1); u.bank = .045 * Math.sin(S * .9 + k * 1.7); u.bp = 0; u.bx = 0;
     });
-    c.bank = c.units[0].bank; c.dist += LIFT.v * dt;
+    c.bank = c.units[0].bank; c.v = st.v; c.dist += st.v * dt;
     if (me && me.lq > L.Lc - 7 && me.lq < L.Lc + 2) this.off(c, me, r);   // the top: get off onto the platform
   },
   off(c, u, r) {

@@ -244,13 +244,30 @@ const Occ = {
     }
     return null;
   },
+  // ---- the guard every vehicle driven by a program shares (Town.update, around the step of each one): traffic, buses, the taxi, police,
+  // works trucks, farm machines, a pet driving. A pose whose body is in blocks (the coarse test of Drive.buried, the one the player's own car
+  // drives by every frame) is never taken from a free one: the vehicle stays where it was, stopped, and its driver sees a wall there next
+  // frame (c.hit, c.bw). One that is in blocks already (blocks built round it, a step of a manoeuvre) is put out to the nearest free pose
+  // instead of driving on inside. Not the player's own vehicle (its physics does this, Drive.glide), nor what runs on rails, floats or flies ----
+  held: 0,
+  guarded(c) { return c.mode !== 'you' && !c.hid && !c.lk && c.units && !this.hull(c) && !(c.alt > 0) && c.kind !== 'dragon' && c.kind !== 'plane' && c.kind !== 'ship' && c.kind !== 'train' && c.kind !== 'coaster' && c.kind !== 'lift' && c.kind !== 'ski' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'air' && c.mode !== 'sea' && c.mode !== 'ferry' && c.mode !== 'hook' && c.mode !== 'tow'; },
+  pose(c) { return this.guarded(c) ? [c.x, c.z, c.yaw, c.y, c.tilt || 0, c.kt ? { ...c.kt } : null] : null; },
+  keep(c, q, dt) {
+    if (c.ofT > 0) c.ofT -= dt || 0;
+    if (!q || c.hid || !this.guarded(c) || c.x === q[0] && c.z === q[1] && c.yaw === q[2] || !Number.isFinite(c.x + c.z + c.yaw)) return;
+    if (!this.ready(c) || !Town.loaded(q[0], q[1]) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) return;   // (only where all its blocks are loaded: never a land made on the spot for this question)
+    const b = this.at, y = c.y, t = c.tilt; c.y = q[3]; c.tilt = q[4]; const was = this.solid(c, q[0], q[1], q[2], { soft: 1 }); c.y = y; c.tilt = t;
+    if (was) { if (!(c.ofT > 0)) { c.ofT = 2; if (this.fit(c, { R: 8, turn: 0 })) c.v = 0; } return; }   // inside before this step too: out to the nearest free pose (deterministic rings; tried again every 2 s)
+    c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.y = q[3]; c.tilt = q[4]; c.kt = q[5]; c.v = 0; c.hit = 1; c.bw = b; this.held++;
+    Town.place(c, 0);
+  },
   // ---- every overlap there is now within R of p (only where the blocks are loaded). [{ rule, what, a, b, x, z, at }]; rule is the id of
   // the law that is broken (the probe of a rule registry may use it as is) ----
   scan(p, R = Sim.R) {
     const out = [], w = Walk.w; if (!w) return out; p = p || Walk.p;
     const near = q => Math.abs(q.x - p.x) < R && Math.abs(q.z - p.z) < R && Fauna.loaded(q.x, q.z);
     const name = q => q === Walk.p ? 'player' : q.units ? (q.units[0].id + (q.mode ? ' (' + q.mode + ')' : '')) : q.it ? q.it.id : q.role ? 'person ' + (q.name || q.role) : 'person';
-    const cars = Town.cars.filter(c => near(c) && this.ready(c) && c.kind !== 'dragon' && !(c.alt > 0) && !c.hid && !c.ghost);   // (one at the edge of the loaded land: nothing can be known about it yet)
+    const cars = Town.cars.filter(c => near(c) && this.ready(c) && c.kind !== 'dragon' && !(c.alt > 0) && !c.hid);   // (a ghost too: no driver passes through blocks) (one at the edge of the loaded land: nothing can be known about it yet)
     for (const c of cars) {
       const b = this.solid(c, c.x, c.z, c.yaw, { fine: 1 }); if (b) out.push({ rule: 'occ.vehicle-block', what: 'vehicle in blocks', a: name(c), x: c.x, z: c.z, at: b });
       if (this.hull(c) && c.kind !== 'ferry' && !this.afloat(c, c.x, c.z, c.yaw)) out.push({ rule: 'occ.hull-water', what: 'hull out of open water', a: name(c), x: c.x, z: c.z });

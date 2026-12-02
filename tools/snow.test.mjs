@@ -37,7 +37,7 @@ const res = await page.evaluate(() => {
     const c = G.Town.build(kind, B.x + .5, B.z - 20, 0, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.mode = 'park'; c.v = 0; c.x = B.x + .5; c.z = B.z - 20; c.y = B.g + 1; c.yaw = 0; G.Town.place(c, 0);
     Object.assign(W.p, { x: c.x + 3, y: c.y, z: c.z, vy: 0, yaw: 0, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end();
     G.Drive.tank = 1, W.joy = [0, thr]; for (let i = 0; i < 900 && c.z < B.z + 55; i++) step(1); G.Drive.tank = 1, W.joy = [0, 0]; c.v = 0; step(30); flush(); flush();
-    const d = c.z - (B.z - 20); G.Drive.exit(true); G.Drive.end(); c.hid = 1; return d;
+    const d = c.z - (B.z - 20); G.Drive.exit(true); G.Drive.end(); c.hid = 1; Object.assign(W.p, { x: B.x + 40, y: ground(B.x + 40, B.z) + 1, z: B.z }); return d;   // (out of the strip: the player's own footprints are not what this test counts)
   };
   // cells of the strip whose ground shows the pressed colour, per row across: the widest run
   // (wmax: the widest run the most rows have: a townsman's scooter or other traffic crossing the strip leaves a slanting track of its own)
