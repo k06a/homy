@@ -32,6 +32,11 @@ const stairOf = (fh, t = 1) => { const n1 = t > 1 ? (fh - 2) >> 1 : (fh - 3) >> 
 const stairM = plan => stairOf(fhOf(plan), (plan.hm || HM_OLD).st || 1);
 const fhOf = plan => (plan.hm || HM_OLD).fh || FH;
 const planM = plan => plan.hm || HM_OLD;
+// a window n in a wall of room r; GR_LIVE — the rooms one lives in (they need daylight, 42_plan.js)
+const winOf = (r, n) => n.ax === 'x' ? (n.z === r.z0 || n.z === r.z1) && n.x < r.x1 && n.x + n.w > r.x0 + 1 : (n.x === r.x0 || n.x === r.x1) && n.z < r.z1 && n.z + n.w > r.z0 + 1;
+const GR_LIVE = { bed: 1, living: 1, dining: 1, kitchen: 1, office: 1, play: 1, gym: 1 };
+// gh 8: the widest a service room grows along its strip, in cells of HM_OLD (× k)
+const HM_MAXW = { wc: 9, bath: 15, storage: 13, laundry: 14, wardrobe: 15 };
 const ROOM = {
   living: { n: tr('Гостиная', 'Living room'), e: '🛋️', fl: [MAT.wood, '#b07a48'] },
   kitchen: { n: tr('Кухня', 'Kitchen'), e: '🍳', fl: [MAT.checker, '#e9e2d0'] },
@@ -150,7 +155,7 @@ const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col ||
 function tryPlan(P, seed, kind, ht) {
   // P.cabin — a garden house: one storey, a small living room, a kitchenette, a bedroom and a toilet.
   // P.am / P.dk / P.extra — room area and depth multipliers and extra rooms: genPlan tunes them to reach the target house area
-  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
+  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, G8 = (P.gh | 0) >= 8, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
   const M = houseM(P), k = M.k, df = Math.round(R.int(17, 22) * dk * k), db = Math.max(Math.round(R.int(18, 23) * dk * k), F > 1 && M.st ? stairOf(M.fh, M.st).sd + 1 : 0), cw = M.cw, hw = M.hw, oh = M.fh - 2;   // oh — an opening as tall as the storey
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // room programme per floor
@@ -170,12 +175,14 @@ function tryPlan(P, seed, kind, ht) {
   const order = []; for (let f = 1; f < F; f++) if (bedsOn[f]) order.push(f); order.push(0);
   const bathsOn = new Array(F).fill(0);
   for (let i = 0; i < baths; i++) bathsOn[order[i % order.length]]++;
+  if (G8) for (let f = 1; f < F; f++) if (bedsOn[f] && !bathsOn[f]) bathsOn[f] = 1;   // gh 8: every storey with bedrooms has a bathroom of its own (42_plan.js wetfloor)
   for (let f = 0; f < F; f++) {
     for (let i = 0; i < bedsOn[f]; i++) i === 0 ? add(f, 'bed', 380, 470, 14) : add(f, 'bed', 280, 350, 13);
     for (let i = 0; i < bathsOn[f]; i++) bedsOn[f] ? add(f, 'bath', 150, 200, 9) : add(f, 'wc', 70, 95, 6);
   }
   if (!cabin) {
     if (R.chance(.35)) add(0, 'dining', 260, 340, 12);
+    if (G8 && F > 1 && !prog[0].some(r => r.type === 'wc' || r.type === 'bath')) add(0, 'wc', 70, 95, 6);   // gh 8: a toilet by the living rooms (42_plan.js guestwc)
     if (R.chance(.3)) add(0, R.pick(['storage', 'laundry']), 90, 130, 7);
   }
   const fillers = R.shuffle(['office', 'play', 'gym', 'wardrobe']);
@@ -190,6 +197,7 @@ function tryPlan(P, seed, kind, ht) {
     if (f === 0) bi = rs.findIndex(r => r.type === 'living'); else rs.forEach((r, i) => { if (r.area > rs[bi].area) bi = i; });
     const r = rs.splice(bi, 1)[0]; cols[f] = r; cx = Math.max(cx, clamp(Math.round(r.area * 1.25 / (D - 1)), Math.round(17 * k), Math.round(26 * k)));
   }
+  if (hasCol && G8) cx = Math.max(cx, Math.ceil((D - 1) / 2) + 1);   // gh 8: a room through the whole depth is at most twice as long as wide (no pencil case)
   let Ws = Math.round((cabin ? 30 : 36) * k);
   for (let f = 0; f < F; f++) {
     let a = 0; for (const r of prog[f]) a += r.area;
@@ -220,21 +228,71 @@ function tryPlan(P, seed, kind, ht) {
     const used = new Set(rs.map(r => r.type));
     while (rs.length < bins.length) { const t = fl.find(t => !used.has(t)) || 'storage'; used.add(t); rs.push({ type: t, area: Math.round(260 * k * k), minW: Math.round(9 * k) }); pen += .5; }
     bins.sort((a, b) => (b.x1 - b.x0) * b.dep - (a.x1 - a.x0) * a.dep);
-    bins.forEach((bn, i) => bn.rooms.push(rs[i]));
-    for (let i = bins.length; i < rs.length; i++) {
-      let best = null, bs = -1e9;
-      for (const bn of bins) { let u = 0; for (const r of bn.rooms) u += r.area / bn.dep + 1; const s = (bn.x1 - bn.x0) - u - rs[i].area / bn.dep; if (s > bs) { bs = s; best = bn; } }
-      best.rooms.push(rs[i]);
+    // gh 8: the zones of a house. The day rooms (living, dining, kitchen) are one run along the garden, in the order living – dining – kitchen,
+    // so they open into each other; the rest fills the street side and what is left (42_plan.js kitchen, privacy)
+    const PUB = { living: 0, dining: 1, kitchen: 2 }, run = G8 && f === 0 ? rs.filter(r => r.type in PUB).sort((a, b) => PUB[a.type] - PUB[b.type]) : [];
+    // a living room through the whole depth (an end room) heads the run: the run starts at its wall, dining first
+    const head = G8 && f === 0 && hasCol && cols[0].type === 'living'; let garden = run.length > (head ? 0 : 1) ? bins.filter(bn => bn.s === 'b').sort((a, b) => (head ? (a.x0 === xa) - (b.x0 === xa) : 0) || (b.x1 - b.x0) - (a.x1 - a.x0))[0] : null;
+    if (head && garden && garden.x0 !== xa) garden = null;
+    const runW = run.reduce((a, r) => a + r.minW + 1, 0);
+    if (G8 && !head && run.length > 1 && !(garden && runW <= garden.x1 - garden.x0)) garden = bins.filter(bn => runW <= bn.x1 - bn.x0).sort((a, b) => (b.s === 'b') - (a.s === 'b') || (b.x1 - b.x0) - (a.x1 - a.x0))[0] || null;   // too narrow behind the stairs: the run looks at the street
+    if (garden && runW <= garden.x1 - garden.x0) {
+      if (!head && R.chance(.5)) run.reverse();
+      garden.rooms.push(...run); garden.run = head ? 2 : 1;
+      const rest = rs.filter(r => !run.includes(r)), free = bins.filter(bn => bn !== garden);
+      free.forEach((bn, i) => { if (rest[i]) bn.rooms.push(rest[i]); });
+      for (let i = free.length; i < rest.length; i++) {
+        let best = null, bs = -1e9;
+        for (const bn of bins) { let u = 0; for (const r of bn.rooms) u += r.area / bn.dep + 1; const s = (bn.x1 - bn.x0) - u - rest[i].area / bn.dep; if (s > bs) { bs = s; best = bn; } }
+        best.rooms.push(rest[i]);
+      }
+    } else {
+      bins.forEach((bn, i) => bn.rooms.push(rs[i]));
+      for (let i = bins.length; i < rs.length; i++) {
+        let best = null, bs = -1e9;
+        for (const bn of bins) { let u = 0; for (const r of bn.rooms) u += r.area / bn.dep + 1; const s = (bn.x1 - bn.x0) - u - rs[i].area / bn.dep; if (s > bs) { bs = s; best = bn; } }
+        best.rooms.push(rs[i]);
+      }
+    }
+    // gh 8: a bathroom, a toilet, a closet do not grow without end (a 36 m² bathroom is a waste): a bin of such rooms only gets a spare room
+    // one lives in too (a study, a playroom), which takes the rest
+    // gh 8: and a room one lives in stays between half and twice the depth of its strip wide (no pencil case either way)
+    const LIVE = GR_LIVE, capOf = (r, dep) => !G8 ? 1e9 : HM_MAXW[r.type] ? Math.round(HM_MAXW[r.type] * k) : LIVE[r.type] ? 2 * dep - 1 : 1e9, cap = r => capOf(r, r._dep || 99);
+    if (G8) for (const bn of bins) for (const r of bn.rooms) { r._dep = bn.dep - 1; if (LIVE[r.type]) r.minW = Math.max(r.minW, Math.ceil((bn.dep - 1) / 2)); }
+    if (G8) for (const bn of bins) {
+      const tot = bn.x1 - bn.x0 - bn.rooms.length; let cs = 0; for (const r of bn.rooms) cs += cap(r);
+      if (cs < tot - Math.round(10 * k)) { const t = (f ? ['office', 'play', 'gym'] : ['office', 'play', 'gym']).find(t => !rooms.some(q => q.type === t) && !bins.some(b => b.rooms.some(q => q.type === t))) || 'office'; bn.rooms.push({ type: t, area: Math.round((tot - cs) * bn.dep), minW: Math.round(9 * k) }); pen += .3; }
     }
     for (const bn of bins) {
       const n = bn.rooms.length, tot = bn.x1 - bn.x0 - n; let need = 0, wsum = 0;
       for (const r of bn.rooms) { need += r.minW; wsum += r.area; }
       if (need > tot) return null;
-      R.shuffle(bn.rooms);
+      if (bn.run) { const rn = bn.rooms.filter(r => r.type in PUB), ot = R.shuffle(bn.rooms.filter(r => !(r.type in PUB))); bn.rooms = bn.run === 2 || R.chance(.5) ? rn.concat(ot) : ot.concat(rn); }   // the run stays whole, the others at one end
+      else R.shuffle(bn.rooms);
+      // gh 8: a bathroom upstairs goes to the end of its strip that stands over a wet room of the ground floor (one stack of pipes)
+      if (G8 && f > 0) for (const t of ['bath', 'wc']) {
+        const i = bn.rooms.findIndex(r => r.type === t); if (i < 0 || bn.rooms.length < 2) continue;
+        const z0 = bn.s === 'f' ? 0 : zc, wet = floors[0].rooms.filter(q => (q.type === 'bath' || q.type === 'wc' || q.type === 'kitchen' || q.type === 'laundry') && q.z0 === z0), w = bn.rooms[i].minW + 2;
+        const over = (a, b) => wet.some(q => q.x0 < b - 1 && a < q.x1 - 1), r = bn.rooms.splice(i, 1)[0];
+        if (over(bn.x0, bn.x0 + w)) bn.rooms.unshift(r); else if (over(bn.x1 - w, bn.x1)) bn.rooms.push(r); else bn.rooms.splice(i, 0, r);
+      }
       const extra = tot - need, tgt = bn.rooms.map(r => Math.max(0, tot * r.area / wsum - r.minW)), ts = tgt.reduce((a, b) => a + b, 0) || 1;
       let given = 0, cum = 0, x = bn.x0;
+      // gh 8: the extra width is poured in by the same shares, but a capped room is full at its cap and the rest goes on to the others
+      let gw = null;
+      if (G8) {
+        gw = bn.rooms.map(() => 0); let left = extra;
+        for (let it = 0; it < 6 && left > 0; it++) {
+          const open = bn.rooms.map((r, i) => i).filter(i => r_ok(i)); if (!open.length) break;
+          const ws = open.map(i => tgt[i] + 1), sw = ws.reduce((a, b) => a + b, 0); let cum2 = 0, gv = 0;
+          open.forEach((i, j) => { cum2 += ws[j] / sw * left; const add = Math.min(Math.round(cum2) - gv, cap(bn.rooms[i]) - bn.rooms[i].minW - gw[i]); gw[i] += add; gv += add; });
+          if (!gv) { gw[open[0]] += left; gv = left; } left -= gv;
+        }
+        if (left > 0) gw[gw.length - 1] += left;
+        function r_ok(i) { return bn.rooms[i].minW + gw[i] < cap(bn.rooms[i]); }
+      }
       bn.rooms.forEach((r, i) => {
-        cum += tgt[i] / ts * extra; const g = i === n - 1 ? extra - given : Math.round(cum) - given; given += g;
+        cum += tgt[i] / ts * extra; const g = gw ? gw[i] : i === n - 1 ? extra - given : Math.round(cum) - given; given += g;
         const w = r.minW + g;
         rooms.push({ type: r.type, x0: x, x1: x + w + 1, z0: bn.s === 'f' ? 0 : zc, z1: bn.s === 'f' ? zf : D });
         x += w + 1; pen += Math.abs(w * bn.dep - r.area) / r.area;
@@ -271,7 +329,7 @@ function tryPlan(P, seed, kind, ht) {
       if (r.col) { const open = f === 0; fl.doors.push({ ax: 'z', x: r.x0 === 0 ? r.x1 : r.x0, z: zf + 1, w: open ? M.dw + 1 : M.dw, h: open ? oh : M.dh }); continue; }
       const z = r.z0 === 0 ? zf : zc;
       if (r.type === 'hall' || r.type === 'stairs') { fl.doors.push({ ax: 'x', x: r.x0 + 1, z, w: iw, h: oh }); continue; }
-      const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && R.chance(.6)));
+      const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && (R.chance(.6) || G8)));   // gh 8: the kitchen always opens wide (to the living room across the hallway)
       if (pub && iw >= 9) fl.doors.push({ ax: 'x', x: r.x0 + 2, z, w: iw - 2, h: oh });
       else { const w = Math.min(M.dw, iw), x = iw >= 9 ? (R.chance(.5) ? r.x0 + 2 : r.x1 - 1 - w) : r.x0 + 1 + ((iw - w) >> 1); fl.doors.push({ ax: 'x', x, z, w, h: M.dh }); }
     }
@@ -281,7 +339,7 @@ function tryPlan(P, seed, kind, ht) {
     for (const a of fl.rooms) for (const b of fl.rooms) {
       if (a === b || a.x1 !== b.x0 || !planAdj(a, b)) continue;
       const s = a.col ? b : b.col ? a : a;   // in depth the opening stays within the smaller of the two rooms
-      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && R.chance(.8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: oh }); a.open = b.open = 1; }   // open plan
+      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && (R.chance(.8) || G8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: oh }); a.open = b.open = 1; }   // open plan
       else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: M.dw, h: M.dh }); suite = true; }   // ensuite bathroom
     }
   });
@@ -338,7 +396,7 @@ function tryPlan(P, seed, kind, ht) {
 // Wings: rectangular extensions of the main block, one room per storey each, so that houses are L-, T- or U-shaped rather than plain boxes.
 // A back wing opens from a room at the garden side, a side wing from the end of the hallway; the bigger the house, the more wings.
 // A wing is { side: 'back' | 'left' | 'right', x0, x1, z0, z1 (wall lines, in house coordinates), F (storeys) }.
-function addWings(plan, seed, ht) {
+function addWings(plan, seed, ht, G8) {
   const M = planM(plan), k = M.k, sc = v => Math.round(v * k), R = RNG(seed ^ 0x51ed27), { W, D, F, zf, zc } = plan, fa = W * D * .04 / (k * k), wings = [], K = HTYPES[ht] || HTYPES.cottage, edge = K.edge || 0;   // corners that belong to towers
   // wg: 'none' — a plain block; 'court' — two wings at the garden side with a courtyard between them; 'low' — one-storey wings (stepped cubes)
   const court = K.wg === 'court', n = K.wg === 'none' ? 0 : court ? 2 : fa < 70 ? (R.chance(.45) ? 1 : 0) : fa < 110 ? R.pick([0, 1, 1, 1, 2]) : R.pick([1, 1, 2, 2, 3]);
@@ -356,12 +414,14 @@ function addWings(plan, seed, ht) {
         if (plan.gdoor && x0 < plan.gdoor.x + 8 && x1 > plan.gdoor.x - 3) { if (!court) continue; plan.gdoor.x = clamp((W >> 1) - 2, cw + 3, W - cw - 8); }   // the garden door moves into the courtyard
         if (wings.some(w => w.side === 'back' && x0 < w.x1 + 8 && x1 > w.x0 - 8)) continue;
         // a door on every storey: from a garden-side room that is wide enough along the shared wall
-        const doors = [], want = tall();
+        const doors = [], want = tall(), host = [];
         for (let f = 0; f < want; f++) {
           const r = plan.floors[f].rooms.find(r => r.z1 === D && r.z0 < D && r.type !== 'stairs' && Math.min(r.x1, x1) - Math.max(r.x0, x0) >= 8);
-          if (!r) break; const a = Math.max(r.x0, x0) + 1, b = Math.min(r.x1, x1) - M.dw - 1; doors.push(a + ((b - a) >> 1));
+          if (!r || (G8 && (r.type === 'bath' || r.type === 'wc'))) break;   // gh 8: nobody walks through a bathroom into a wing
+          if (G8 && r.type === 'bed' && (x1 - x0 > sc(16) || wd > sc(14))) break;   // gh 8: a big wing never hangs off a bedroom (only its bathroom or closet does)
+          const a = Math.max(r.x0, x0) + 1, b = Math.min(r.x1, x1) - M.dw - 1; doors.push(a + ((b - a) >> 1)); host.push(r.type);
         }
-        if (doors.length) { wings.push({ side, x0, x1, z0: D, z1: D + wd, F: doors.length, doors }); break; }
+        if (doors.length) { const wg = { side, x0, x1, z0: D, z1: D + wd, F: doors.length, doors }; if (G8) wg.host = host; wings.push(wg); break; }
       }
     } else {
       const left = side === 'left';
@@ -375,10 +435,15 @@ function addWings(plan, seed, ht) {
   wings.forEach((w, wi) => {
     const back = w.side === 'back', left = w.side === 'left';
     for (let f = 0; f < w.F; f++) {
-      const fl = plan.floors[f], type = types[(wi * 3 + f) % types.length], [sill, h, maxW, arch] = spec(type);
+      // gh 8: a wing room belongs to the room it opens from (42_plan.js privacy): behind a bedroom its bathroom or its dressing room,
+      // behind a day room another day room, never a bedroom one has to cross the living room to reach
+      const fl = plan.floors[f], hs = w.host && w.host[f], has = t => fl.rooms.some(r => r.type === t), day = ['dining', 'office', 'play', 'gym', 'office'].filter(t => t !== 'dining' || !has('dining'));
+      const type = !G8 || !hs ? types[(wi * 3 + f) % types.length] : hs === 'bed' ? (fl.rooms.filter(r => r.type === 'bath').length < fl.rooms.filter(r => r.type === 'bed').length ? 'bath' : 'wardrobe') : day[(wi * 3 + f) % day.length], [sill, h, maxW, arch] = spec(type);
+      // the main block loses the windows that the wing covers; gh 8: a wing stops below a storey where it would take the last window of a room
+      const kept = fl.wins.filter(n => back ? !(n.ax === 'x' && n.z === D && n.x < w.x1 + 2 && n.x + n.w > w.x0 - 2) : !(n.ax === 'z' && n.x === (left ? 0 : W) && n.z < w.z1 + 2 && n.z + n.w > w.z0 - 2));
+      if (G8 && kept.length < fl.wins.length && fl.rooms.some(r => !r.wing && GR_LIVE[r.type] && fl.wins.some(n => winOf(r, n)) && !kept.some(n => winOf(r, n)))) { w.F = f; break; }
       fl.rooms.push({ type, x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, wing: 1 });
-      // the main block loses the windows that the wing covers
-      fl.wins = fl.wins.filter(n => back ? !(n.ax === 'x' && n.z === D && n.x < w.x1 + 2 && n.x + n.w > w.x0 - 2) : !(n.ax === 'z' && n.x === (left ? 0 : W) && n.z < w.z1 + 2 && n.z + n.w > w.z0 - 2));
+      fl.wins = kept;
       fl.doors.push(back ? { ax: 'x', x: w.doors[f], z: D, w: M.dw, h: M.dh, wing: 1 } : { ax: 'z', x: left ? 0 : W, z: zf + 1, w: M.dw, h: M.dh, wing: 1 });
       // windows on the three outer walls: o — the outward direction
       const win = (ax, fixed, a0, a1, o) => { const L = a1 - a0 + 1; if (L < 5) return; const n = WP.p ? Math.max(1, Math.floor(L / Math.round(WP.p * wk))) : L >= Math.round(28 * wk) ? 2 : 1, each = Math.floor(L / n); for (let i = 0; i < n; i++) { const ww = maxW <= Math.round(3 * wk) ? Math.round(3 * wk) : clamp(each - 4, 3, maxW), a = a0 + i * each + ((each - ww) >> 1); fl.wins.push(ax === 'x' ? { ax, x: a, z: fixed, w: ww, sill, h, arch, o } : { ax, x: fixed, z: a, w: ww, sill, h, arch, o }); } };
@@ -386,6 +451,20 @@ function addWings(plan, seed, ht) {
       else { win('z', left ? w.x0 : w.x1, w.z0 + 2, w.z1 - 2, left ? -1 : 1); win('x', w.z0, w.x0 + 2, w.x1 - 2, -1); win('x', w.z1, w.x0 + 2, w.x1 - 2, 1); }
     }
     plan.area += Math.round((w.x1 - w.x0 - 1) * (w.z1 - w.z0 - 1) * .04 * w.F / (k * k));
+  });
+  if (G8) for (let i = wings.length - 1; i >= 0; i--) if (!wings[i].F) wings.splice(i, 1);
+  // gh 8: a room the wings took every window from gets one back on a stretch of its outer wall they left free (42_plan.js daylight)
+  if (G8) plan.floors.forEach((fl, f) => {
+    const cov = (ax, line, a) => wings.some(w => f < w.F && (ax === 'x' ? line === (w.side === 'back' ? D : -1) && a >= w.x0 - 1 && a <= w.x1 + 1 : (w.side === 'left' ? line === 0 : w.side === 'right' ? line === W : false) && a >= w.z0 - 1 && a <= w.z1 + 1));
+    for (const r of fl.rooms) {
+      if (r.wing || !GR_LIVE[r.type] || fl.wins.some(n => winOf(r, n))) continue;
+      let best = null;
+      for (const [ax, line, a0, a1, ok] of [['x', 0, r.x0 + 2, r.x1 - 2, r.z0 === 0], ['x', D, r.x0 + 2, r.x1 - 2, r.z1 === D], ['z', 0, r.z0 + 2, r.z1 - 2, r.x0 === 0], ['z', W, r.z0 + 2, r.z1 - 2, r.x1 === W]]) {
+        if (!ok) continue;
+        for (let a = a0; a <= a1; a++) { if (cov(ax, line, a) || (f === 0 && ax === 'x' && line === 0 && plan.door && a >= plan.door.x - 2 && a <= plan.door.x + plan.door.w + 1)) continue; let e = a; while (e < a1 && !cov(ax, line, e + 1)) e++; if (!best || e - a > best[3] - best[2]) best = [ax, line, a, e]; a = e; }
+      }
+      if (best && best[3] - best[2] >= 4) { const [sill, h, maxW, arch] = spec(r.type), L = best[3] - best[2] + 1, ww = Math.min(L - 2, maxW), a = best[2] + ((L - ww) >> 1); fl.wins.push(best[0] === 'x' ? { ax: 'x', x: a, z: best[1], w: ww, sill, h, arch } : { ax: 'z', x: best[1], z: a, w: ww, sill, h, arch }); }
+    }
   });
   plan.wings = wings;
   plan.wl = Math.max(0, ...wings.map(w => -w.x0)); plan.wr = Math.max(0, ...wings.map(w => w.x1 - W)); plan.wb = Math.max(0, ...wings.map(w => w.z1 - D));
@@ -396,9 +475,19 @@ function genPlan(P, seed, kind, hint) {
   const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint, P.gh), T = HTYPES[type];
   const gen = Q => {
     let b = null;
+    // gh 8: the candidates are finished (wings) and graded by the critic of 42_plan.js; the best house wins, not the best fit of areas only
+    if ((Q.gh | 0) >= 8) {
+      let bc = 1e9;
+      for (let i = 0; i < 40; i++) {
+        const p = tryPlan(Q, seed + i * 7919, kind, type); if (!p) continue;
+        p.wings = []; p.wl = p.wr = p.wb = 0; if (Q.wings && !p.cabin) addWings(p, seed, type, true);
+        const g = Grade.plan(p), c = p.pen + g.cost / 8; if (c < bc) { bc = c; b = p; b.grade = g.score; }
+      }
+      if (b) return b;
+    }
     for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type); if (p && (!b || p.pen < b.pen)) b = p; }
     for (let i = 40; !b && i < 300; i++) b = tryPlan(Q, seed + i * 7919, kind, type);
-    if (b) { b.wings = []; b.wl = b.wr = b.wb = 0; if (Q.wings && !b.cabin) addWings(b, seed, type); }
+    if (b) { b.wings = []; b.wl = b.wr = b.wb = 0; if (Q.wings && !b.cabin) addWings(b, seed, type, (Q.gh | 0) >= 8); }
     return b;
   };
   let best = T.vil && !P.cabin ? villaPlan(P, seed, kind, type) : null;   // a villa has a generator of its own; when its rooms do not fit, the house is an ordinary block
