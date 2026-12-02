@@ -24,7 +24,9 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || (
 // the page side: the bodies on their feet, the rules, one scene
 const PAGE = () => {
   const W = G.Walk, w = W.w, MAN = { up: 3, hh: 6 }, DOG = { up: 2, hh: 3 };
-  const prof = o => o.no ? { up: (o.no.ju || o.no.up + 1), hh: o.no.hh > 4 ? o.no.hh - 2 : Math.max(2, o.no.hh) } : o.swat ? { up: 20, hh: 6 } : o.cop ? { up: 14, hh: 6 } : o.dog ? DOG : MAN;
+  // (the police climb no more than anybody else: LAW_COP and LAW_SW in 79_law.js jump 3 cells and stand 8 high; with a reach of 14 the
+  // rules below took a ledge 10 cells over a cop's head for the floor under the cop, and a step beside it for a fall through a wall)
+  const prof = o => o.no ? { up: (o.no.ju || o.no.up + 1), hh: o.no.hh > 4 ? o.no.hh - 2 : Math.max(2, o.no.hh) } : o.cop || o.swat ? { up: 3, hh: 6 } : o.dog ? DOG : MAN;
   // who stands on their feet now (the same choice as the game makes, by what a body shows: not sitting, riding, hidden or climbing)
   const bodies = () => {
     const out = [];

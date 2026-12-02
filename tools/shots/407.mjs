@@ -1,24 +1,10 @@
-// v407: the builders' work is worked out on every device and costs the network nothing. A blast at a neighbour's house, the crew at work
-// (the same blocks on every screen), and the traffic of that repair by kind of message before and after (tools/netfix.test.mjs)
+// build 407: the profiler of the performance pipeline (src/game/98_perf.js): ?perf shows the frame per system, live; ?perf=a,b runs the
+// scripted scenarios and shows their report. In headless Chrome the numbers are those of a software renderer.
 import { game, TOWN } from './lib.mjs';
-const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
-window.till = (f, max) => { let i = 0; for (; i < (max || 300) * 10 && !f(); i++) run(.1); return i / 10; };
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.A0 = () => { const a = [...G.Lock.A.values()].find(a => a.k === 'fix' && a.s); return a ? a.s : { ph: 0, w: 0 }; }; 1`.replace(/\n/g, ' ');
-const NEAR = 'look(-60, 82, -4, 0, -.42)';
-// bytes a second of every kind of message during one repair (from the moment the truck sets out), measured by tools/netfix.test.mjs on the owner's device
-const BEFORE = { b: 712, fa: 1153, lf: 364, tr: 178, c: 97, pose: 80, Lr: 31 }, AFTER = { b: 0, fa: 1103, lf: 382, tr: 215, c: 104, pose: 85, Lr: 34 };
-const CHART = `(() => { const B = ${JSON.stringify(BEFORE)}, A = ${JSON.stringify(AFTER)}, keys = [...new Set([...Object.keys(B), ...Object.keys(A)])].sort((x, y) => (B[y] || 0) - (B[x] || 0)), max = Math.max(...Object.values(B), ...Object.values(A));
-  const name = { b: 'block edits', fa: 'animals', lf: 'townsfolk', tr: 'traffic', pose: 'players', c: 'clock', Le: 'agents (Lock)', Lr: 'clock echo', Lh: 'agent check', Lq: 'clock ask' };
-  const row = k => '<tr><td style="text-align:right;padding:2px 10px;white-space:nowrap">' + (name[k] || k) + ' <span style="opacity:.6">' + k + '</span></td><td style="width:460px"><div style="height:13px;background:#ff8a3d;width:' + ((B[k] || 0) / max * 100) + '%"></div><div style="height:13px;margin-top:2px;background:#4ad07a;width:' + ((A[k] || 0) / max * 100) + '%"></div></td><td style="padding:2px 10px;white-space:nowrap">' + (B[k] || 0) + ' → <b>' + (A[k] || 0) + '</b> B/s</td></tr>';
-  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#14161c;color:#eef;font:15px system-ui,sans-serif;padding:28px 34px';
-  d.innerHTML = '<div style="font-size:21px;font-weight:600;margin-bottom:4px">Traffic of the owner of the world while the builders mend a blasted house</div><div style="opacity:.75;margin-bottom:16px">bytes a second by kind of message, from the moment the truck sets out to its leaving, about 90 s of the world: <span style="color:#ff8a3d">■ before (build 406)</span> &nbsp; <span style="color:#4ad07a">■ now</span></div><table style="border-collapse:collapse">' + keys.map(row).join('') + '</table>';
-  document.body.appendChild(d); return 1; })()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 420; G.FIX.wait = 3; return 1 })()', NEAR, 'wait:4000'],
-  shots: [
-    { name: 'builders-local', title: 'The blasted wall during the repair: the bricks fly back into their places; in a shared world every device does this work itself, by the same rules and clock, and not one block of it travels', steps: [
-      '(()=>{ G.Boom.blast({ x: -60, y: 65, z: 29, n: 3, own: true }); run(3); G.Crash.settle(); return G.Fix.sites.length })()', 'till(() => A0().ph === 2 && A0().w > 300)', NEAR, 'wait:5000'] },
-    { name: 'repair-traffic', title: 'The traffic of a repair by kind of message: the block edits of the builders are gone, only the crash itself and a few dozen bytes of the builders’ events travel', steps: [CHART, 'wait:1500'] },
+  scenes: [
+    { id: 'perf', start: [...game({ ...TOWN }, 20261129)], shots: [
+      { name: 'perf-live', note: 1, title: '?perf: the live overlay, the systems of the frame by their own time (mean and 95th percentile ms), the budgets, the frame rate and the CPU', steps: ["G.Perf.page = 1; G.Perf.live = 1; G.Perf.begin('live'); 1", 'wait:15000'] },
+    ] },
   ],
 };
