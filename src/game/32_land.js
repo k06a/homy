@@ -993,6 +993,7 @@ class Land {
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) if (!l.rare || T.gw >= RARE_GW) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);   // (older worlds keep their land as it was)
+    for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);   // folds, paddocks, corrals and sties (79_pen.js, worlds since GENV.gw PEN_GW)
     if (T.gw >= ODDS_GW) for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);   // odds and ends of the land (33_odds.js)
     const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = Farm.on(T) ? Farm.pal(this).set : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)

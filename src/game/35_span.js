@@ -15,7 +15,7 @@
 const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COVER: 7, ROPE: 8, BASC: 9, PONT: 10, DECK: 11 };
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [];
-const SPB_GW = 67, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
+const SPB_GW = 68, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const CLIMB_GW = 46;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)

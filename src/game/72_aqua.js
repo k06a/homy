@@ -141,7 +141,23 @@ const Aqua = {
     for (const g of this.live.values()) { g.rs = this.rest(g.a); if (g.a.pred && g.rs < .5) for (const c of g.mem) if (!c.in) th.push({ x: c.x, y: c.y, z: c.z, r: g.a.pred, g }); }
     // is the player on the water? (dolphins come to look)
     const o = this._o; this.probe(p.x, p.z, o); this.afloat = o.d > 1.5 && p.y < o.wl + 5;
-    for (const g of this.live.values()) for (const c of g.mem) this.step(c, dt, p);
+    for (const g of this.live.values()) { if (g.a.sch) { let al = 0; for (const c of g.mem) al = Math.max(al, c.al); g.al = al; } for (const c of g.mem) this.step(c, dt, p); }
+  },
+  // the place of a fish in its school (a.sch), as an offset from the route: a frame turned along the way it swims,
+  // the members on an ellipse longer than wide that slowly breathes; at a stop the school mills round in a ring (all one way);
+  // in fear it draws together into a tight ball that keeps milling (the bait ball of herrings and sardines)
+  school(c, g, tm, x, z, stop, dt) {
+    const q = this._sq || (this._sq = [0, 0]); this.at(g, tm + .6, q);
+    let hx = q[0] - x, hz = q[1] - z, hl = Math.hypot(hx, hz);
+    if (hl > .05) { c.shx = hx / hl; c.shz = hz / hl; } else if (c.shx == null) { c.shx = Math.sin(c.yaw); c.shz = Math.cos(c.yaw); }
+    hx = c.shx; hz = c.shz;
+    const al = g.al || 0, ml = Math.max(stop ? 1 : 0, sstep(.25, .7, al)); c.ml = c.ml == null ? ml : c.ml + (ml - c.ml) * Math.min(1, dt * .7);
+    const br = 1 + .12 * Math.sin(tm * .9 + g.hs % 7), sq = 1 - .55 * sstep(.2, .8, al), R = c.or * sq;
+    // travelling: an ellipse along the heading
+    const fw = Math.cos(c.oa) * R * 1.55 * br, sd = Math.sin(c.oa) * R * .62 * br, tx = fw * hx + sd * hz, tz = fw * hz - sd * hx;
+    // milling: one ring, the inner ones faster (the same speed along it)
+    const rr = R * (.55 + .45 * c.df) + .4, an = c.oa + tm * c.sp * .55 / rr, mx = Math.cos(an) * rr, mz = Math.sin(an) * rr;
+    const o = this._sf || (this._sf = [0, 0]); o[0] = lerp(tx, mx, c.ml); o[1] = lerp(tz, mz, c.ml); return o;
   },
   spook(g, p) { for (const c of g.mem) { const d = Math.hypot(c.x - p.x, c.z - p.z) || 1; c.al = 1; c.ex += (c.x - p.x) / d * 6; c.ez += (c.z - p.z) / d * 6; } },
   step(c, dt, p) {
@@ -151,11 +167,17 @@ const Aqua = {
     let x = q[0], z = q[1];
     // formation: its own place around the route
     const oa = c.oa + tm * c.ow; let fx = Math.cos(oa) * c.or, fz = Math.sin(oa) * c.or;
+    if (a.sch) { const f = this.school(c, g, tm, x, z, stop, dt); fx = f[0]; fz = f[1]; }
     // reactions: the alarm, then running away or coming closer
     let thr = false; const fear = a.fear || 0;
     if (fear) for (const t of this.thr) {
       if (t.g === g) continue; const r = t.r || fear, dx = c.x - t.x, dz = c.z - t.z, d = Math.hypot(dx, dz);
-      if (d < r && Math.abs(t.y - c.y) < 12) { thr = true; const k = c.sp * 2.4 * (1.15 - d / r) * dt / (d || 1); c.ex += dx * k; c.ez += dz * k; }
+      if (d < r && Math.abs(t.y - c.y) < 12) {
+        thr = true; const k = c.sp * 2.4 * (1.15 - d / r) * dt / (d || 1); c.ex += dx * k; c.ez += dz * k;
+        if (a.sch) {   // the fountain: a school parts round the hunter, each side its own way, and closes again behind it
+          const ux = x - t.x, uz = z - t.z, ul = Math.hypot(ux, uz) || 1, sd = ux * dz - uz * dx < 0 ? 1 : -1; c.ex += -uz / ul * sd * k * d * 1.3; c.ez += ux / ul * sd * k * d * 1.3;
+        }
+      }
     }
     c.al = thr ? Math.min(1, c.al + dt * 2) : Math.max(0, c.al - dt / 14);
     if (a.cur && this.afloat && Math.hypot(p.x - x, p.z - z) < 90) {   // beside the player's boat, each at its own side

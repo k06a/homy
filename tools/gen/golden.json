@@ -998,11 +998,11 @@
  "{\"seed\":4242,\"type\":\"north\",\"site\":[\"mount\"],\"biome\":\"snow\",\"gh\":9,\"gl\":8,\"gw\":67}": {
   "house": "9491baba",
   "furniture": "2b2892e4",
-  "terrain": "ccd342ec",
+  "terrain": "c438ed2a",
   "land at home": "6f715a88",
-  "land in the wild": "8de20a6d",
+  "land in the wild": "a6e291fd",
   "far tile level 2": "7346eaf4",
-  "far tile level 5": "726ec665",
+  "far tile level 5": "717c21c5",
   "town asian": "cb5d3334",
   "land in the town": "1c1f19ff",
   "roads": "1eac5cc8"
