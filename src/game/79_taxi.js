@@ -13,7 +13,7 @@
 // it changes ('way'), the stage ('ph') and an 'at' only when its real car parts from the rule (Lock.reckon); the others draw a car of the same
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
-const TAXI = { core: .7, rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
+const TAXI = { core: .7, rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells) since GENV gw 32/33, so up to a whole lane over
 const TAXI_OFF = [-4, 4, -7, 7, -10, 10, -14, 14, -20, 20];
 const Taxi = {
@@ -128,11 +128,12 @@ const Taxi = {
   drive(c, dt) {
     if (c.lk) return this.follow(c, dt);   // another player's taxi, drawn on its Lock rider
     c.tg = 0; this.drive0(c, dt);
-    const L = c.lg, ag = c === this.car && this.ag(); if (ag && ag.s && L && L.r && ag.s.r === L.r) Lock.reckon(ag, L.s, c.v || 0, 1.5, 3, { o: TAXI_Q(c.lo || 0), h: c.tg <= 0 && Math.abs(c.v || 0) < .05 || L.rq || L.done ? 1 : 0 });   // (the rule rides on by itself; the real car tells everybody when it parts from it)
+    const L = c.lg, ag = c === this.car && this.ag(); if (ag && ag.s && L && L.r && ag.s.r === L.r) Lock.reckon(ag, L.s, c.tm ? 0 : c.v || 0, 1.5, 3, { o: TAXI_Q(c.lo || 0), h: c.tm || c.tj || c.tg <= 0 && Math.abs(c.v || 0) < .05 || L.rq || L.done ? 1 : 0 });   // (the rule rides on by itself; the real car tells everybody when it parts from it)
   },
   drive0(c, dt) {
     if (this.hold) return Town.place(c, 0);   // frozen for a picture (tools/shots/269.mjs)
     const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
+    if (c.tm || c.tj || this.facing(c, L)) return this.turn(c, L, dt);   // the way on starts the other way round: turn round first
     const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
     const rest = l.L - L.s, out = Drive.halt && Walk.ride === this.unit();
     // the ride: up to TAXI.top where the road ahead runs straight (TAXI.look cells), the town pace in bends
@@ -140,6 +141,9 @@ const Taxi = {
     // what is ahead (Town.ahead): cars and the player on the way, walls, and with the player inside the land not made yet; the taxi brakes in
     // time and waits (5 cells short of whatever stands), honking at a car or a person in the way
     const B = TAXI.brk * .7, land = L.k === 'go' && TAXI.land !== 0, nome = L.k === 'come' && rest < 40, A = o => Town.ahead(c, l, L.s, { brk: B, land, nome, gap: 5, ...o });
+    // with the player inside the land is made ahead along the way (data, as far as the car needs to stop from its top speed, plus the
+    // way it covers meanwhile): it is there before the car is, so the ride never waits for it (RIDE in 32_land.js)
+    if (land && Walk.w) Walk.w.road = { l, s: L.s, D: TAXI.top * TAXI.top / (2 * B) + AHEAD.min + (c.len || 8) + TAXI.top * LEAD.t, v: c.v || 0, t: now() };
     c.lq = [c.x, c.z, c.yaw, c.kt && { ...c.kt }, L.s, c.y, c.tilt || 0];   // the pose at the start of the frame (the guard against houses below)
     if (L.rq) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }   // looking for another way (Taxi.reroute): it waits
     let R = c.rnd, lim = A({ off: c.lo || 0 }), blk = c.blk, be = c.be;
@@ -158,11 +162,21 @@ const Taxi = {
       for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
       c.wt = 0; A({ off: c.lo || 0 });
     } else if (blk !== 'wall') c.wt = 0;
+    // a slow one ahead going the same way (a cyclist, a tractor, a car crawling along): passed on the other side as a driver does, once
+    // that side is clear as far as the taxi needs to stop from a good pace (oncoming cars there count as standing), the same shift as
+    // round a wall; back in lane only when it is behind the taxi's tail. Something coming the other way before the taxi is level: back in behind
+    const ahd = q => { const a = Navi.at(l, L.s); return (q.x - c.x) * Math.sin(a.yaw) + (q.z - c.z) * Math.cos(a.yaw); };   // how far ahead of the taxi's middle, along the way
+    if (!R && blk === 'car' && c.bo && L.k === 'go' && be < 30 && rest > 160 && (c.bo.v || 0) < V * .5 && (c.ot = (c.ot || 0) + dt) > 1.5) {
+      const q = c.bo, d = be + c.len + (q.len || 8) + 24;
+      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, d) && this.clear(c, l, L.s, o, d, c.lo || 0) && A({ off: o }) >= Math.min(V, TAXI.pass)) { R = c.rnd = { o, s: L.s + d, ov: q }; break; }
+      c.ot = 0; A({ off: c.lo || 0 });
+    } else if (blk !== 'car') c.ot = 0;
     if (R) {
       const r2 = A({ off: R.o, cars: c.pt <= 3 });   // the way it goes now: the other side
       if (c.blk === 'wall' && c.be < 12 && !R.bk) c.rnd = R = null; else lim = r2;
+      if (R && R.ov && c.blk === 'car' && c.bo !== R.ov && c.be < 40 && ahd(R.ov) > 0) c.rnd = R = null;   // met on the other side before drawing level: back in behind
       if (R && R.bk && blk && be < 16) lim = -5; else if (R) R.bk = false;
-      if (R && L.s > R.s) { if (A({ off: 0 }) > 12) c.rnd = R = null; else R.s = L.s + 6; }
+      if (R && L.s > R.s) { const q = R.ov, by = !q || q.hid || ahd(q) < -(c.len + (q.len || 6)) / 2 - 6; if (by && A({ off: 0 }) > 12) c.rnd = R = null; else R.s = L.s + 6; }
     }
     const tgo = R ? R.o : 0;
     // stuck for good (nothing to go round on either side): near the end it stops right there, further on the player is let out here
@@ -225,6 +239,23 @@ const Taxi = {
     // there: as near the end as the pace above stops it (rest ≤ .05 asks for no more speed; a last step taken back by a guard leaves the
     // car a hair short of the end, where it would have waited for good: nothing ahead, no speed asked, never quite at l.L)
     if (l.L - L.s <= .05 && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
+  },
+  // a new way (another way after a wall, a way round, the way back) that starts the other way round from where the car faces: asked once a way
+  facing(c, L) {
+    if (L.tc === L.l) return false; L.tc = L.l;
+    const a = Navi.at(L.l, Math.min(L.l.L, L.s + 6));
+    return Math.abs(_wrap(a.yaw - c.yaw)) > 1.75 && L.l.L - L.s > 40 && !c.hid && Town.loaded(c.x, c.z);
+  },
+  // turning round: a manoeuvre forward and back as it takes (Pilot.job plans it a few milliseconds a frame while the taxi stands, hybrid A*
+  // with Reeds–Shepp, a bit at a time where the street is narrow, a K-turn when nothing else fits) to a free place on the way ahead, driven
+  // through the one physics of every vehicle (Pilot.man) as the player would drive it: no ghosting through anything while it turns. Then
+  // the way is taken up again where the car got to. Other players see it wait at the start of the way meanwhile (Lock holds it)
+  turn(c, L, dt) {
+    c.tg = 0;
+    const end = () => { if (c.tg0 != null) { c.ghost = c.tg0; c.tg0 = null; } c.tm = null; c.tj = null; Kin.sync(c, false); c.lp = null; c.lo = 0; c.rnd = null; L.s = clamp(Pilot.proj(Pilot.navi(L.l), c.x, c.z, L.s, 4, 120), 0, L.l.L); c.stk = 0; c.pl = null; this.share(c, L); };
+    if (c.tj) { const M = c.tj.step(PILOT_MS); if (M === undefined) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); } c.tj = null; if (!M) return this.drive0(c, dt); c.tm = M; c.tg0 = c.ghost; c.ghost = false; }
+    if (!c.tm) { const q = Pilot.goal(c, Pilot.navi(L.l), L.s); if (!q) return this.drive0(c, dt); c.tj = Pilot.job(c, q[0], q[1], q[2], { R: 30 }); c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
+    if (Pilot.man(c, c.tm, dt)) end();
   },
   // the height and the tilt of the car on the ground under its axles
   lay(c, dt) {

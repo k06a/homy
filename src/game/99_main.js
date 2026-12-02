@@ -281,7 +281,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Occ, Ships, Port, SHIP, frame, Camera, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Occ, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
@@ -292,7 +292,23 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
-if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the most urgent column
+// (smallest p, see Land.due), far tiles after them in the order they came: a column the player is about to drive onto never waits
+// behind a batch of far tiles. Everything else is answered at once, in the order it comes.
+if (IN_WORKER) {
+  const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+  const Q = [], ch = new MessageChannel(); let on = false, seq = 0;
+  ch.port1.onmessage = () => {
+    on = false; if (!Q.length) return;
+    let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i;
+    const m = Q[b]; Q[b] = Q[Q.length - 1]; Q.pop(); one(m);
+    if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
+  };
+  globalThis.onmessage = e => {
+    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod') return one(m);
+    m.pr = m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq; Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }   // equal urgency: first come, first made
+  };
+}
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER && !store.get('nofarc', 0)) FarCache.pre();   // the list of kept far tiles, ready before the first world starts
 if (!IN_WORKER) (async () => {
