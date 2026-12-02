@@ -20,6 +20,9 @@ function vnoise(x, z, s) {
 function fbm(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { sum += a * (i >= keep ? .5 : vnoise(x, z, s + i * 17)); n += a; a *= .5; x *= 2.03; z *= 2.03; } return sum / n; }
 function ridged(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { if (i >= keep) { sum += a / 3; n += a; a *= .5; continue; } const v = 1 - Math.abs(2 * vnoise(x, z, s + i * 17) - 1); sum += a * v * v; n += a; a *= .5; x *= 2.1; z *= 2.1; } return sum / n; }
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// open water of the snow biome (b 1) is frozen over: Land.gen puts a sheet of ice on it (32_land.js, near and far), the sea sheet of
+// waves leaves it still (23_sea.js), the ice itself lives in 79_ice.js. A pool is never frozen. One rule for all of them.
+const frozen = (b, pool) => b === 1 && !pool;
 const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 // the road in front of the lot: along the x axis, endless. The home lot: x ∈ [0, lx), z ∈ [0, lz); the facade faces −z.
 // Since GENV.gw 32 (HOME_GW) the carriageway has two lanes of about 4 m (a car is 2.1 m wide), before that 2.7 m: ROAD.use(gw) sets the widths
@@ -29,20 +32,23 @@ const HOME_GW = 32;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
-const BRG_GW = 38;
+const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
+// since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
+// 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
+const GRADE_GW = 42;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
-//   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one, if its mountains are there
+//   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~9 km² of a world, tools/rare.test.mjs)
 //   a unicorn's glade (a ring of flowers) in a wood or a meadow: a cell of 0.64 km² in four
-//   a fairy ring of glowing mushrooms in a wood, three fairies over it: a cell of 0.16 km² in four
-// G — the grid, p — the chance of a cell, n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
-// The homes and their residents are there in every world; the den itself (the cave, the ring) is drawn in worlds since RARE_GW.
-const RARE_GW = 43, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
+//   three fairies over a fairy ring (one of the odds of the land, 33_odds.js; older worlds: a spot in the wood): a cell of 0.16 km² in four
+// G — the grid, p — the chance of a cell, odd — lives at a thing of this kind of the odds (Odds), n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
+// The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
+const RARE_GW = 45, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
 const RARE_LAIR = [
   { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
   { G: 4000, p: .25, sp: 'unicorn', kind: 'glade', n: 1, r: 9, st: 3, ok: T => T.m <= .3 && (T.b === 0 || T.b === 3 || T.b === 4 || T.b === 5) },   // meadows and woods: temperate, tropical, autumn, sakura
-  { G: 2000, p: .25, sp: 'fairy', kind: 'ring', n: 3, r: 7, st: 3, ok: T => T.m <= .3 && (T.f > .45 || T.b === 3 || T.b === 4 || T.b === 5 || T.b === 8) },
-];   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
+  { G: 2000, p: .25, sp: 'fairy', kind: 'ring', odd: 'fairy', n: 3, r: 7, st: 3, ok: T => T.m <= .3 && (T.f > .45 || T.b === 3 || T.b === 4 || T.b === 5 || T.b === 8) },
+];
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -584,20 +590,28 @@ class Terr {
   mkLink() {
     this.link = null; if (!Settle.on || this.noRoad) return;
     const q = this.q, hx = this.lx / 2, g0 = Math.floor(hx / ST_G); this.q = 0;
-    let best = null, bd = 3600;
+    let best = null, bd = Infinity;
     for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
       const s = Settle.cell(this, gx, gz).s; if (!s) continue;
-      const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d < bd) { bd = d; best = s; }   // a town or a city rather than a village
+      const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d >= 3600) continue;   // a town or a city rather than a village
+      let e = d; if (this.gw >= GRADE_GW) { const g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - 4); if (g > 1) e *= g * g; }   // and one the road climbs to gently
+      if (e < bd) { bd = e; best = s; }
     }
     if (best) {
-      const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1), pin = i => i < 6 ? LG : i > n - 14 ? s.y : null;
+      const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1);
+      // fa, fb — the flat steps at the street and at the town end, u — the steepest grade (cells up per 8 cells). With 6 + 14 flat steps and
+      // 1 per 8 a high or near town did not fit: the two ends pulled apart and the land between them kept a wall (half the worlds)
+      let fa = 6, fb = 14, u = 1; const dy = Math.abs(s.y - LG);
+      if (this.gw >= GRADE_GW && n - fa - fb + 2 < dy + 2) { fa = fb = 3; u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
+      const pin = i => i < fa ? LG : i > n - fb ? s.y : null;
       for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
-      // at most one cell up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
-      for (let i = 1; i <= n; i++) pr[i] = Math.min(pr[i], pr[i - 1] + 1);
-      for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + 1);
-      for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - 5), s.y - Math.max(0, n - 13 - i), WL + 3 - Math.max(0, 5 - i) * 9);
+      // at most u cells up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
+      for (let i = 1; i <= n; i++) pr[i] = Math.min(pr[i], pr[i - 1] + u);
+      for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + u);
+      for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - fa + 1) * u, s.y - Math.max(0, n - fb + 1 - i) * u, WL + 3 - Math.max(0, 5 - i) * 9);
       for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
-      for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < 3 || i > n - 10)) pr[i] = p; }
+      const ka = fa > 3 ? 3 : 1, kb = fb > 10 ? 10 : 1;   // the ends kept level after the smoothing (only the very ends when the flats are short: no kink)
+      for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < ka || i > n - kb)) pr[i] = p; }
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
       this.link = { s, x, z0, z1, n, pr, w: this.gw >= LINK_GW ? 20 : 12, sg, hs };
     }
@@ -706,14 +720,16 @@ class Terr {
   }
   // homes of wild animals: burrows, dens, caves, nests, hives, sheds... A 64×64 grid, at most one per cell, the kind depends on the habitat.
   // { key, x, z, y, kind, sp — species id, n — residents, d — entrance direction 0..3 (+x, +z, −x, −z), top — height of a nest, wx, wz — water for swimmers, seed }
-  lairs(x0, z0, x1, z1, out) {
+  lairs(x0, z0, x1, z1, out) { return this.rares(x0, z0, x1, z1, this.lairs0(x0, z0, x1, z1, out)); }
+  // the ordinary homes only (the odds of the land keep off them; the rare homes in turn keep off the odds, see rare)
+  lairs0(x0, z0, x1, z1, out) {
     const G = 64, R = 14, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.lc.get(key);
       if (l === undefined) { l = this.lair(gx, gz, key); if (this.lc.size > 4000) this.lc.clear(); this.lc.set(key, l); }
       if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
     }
-    return this.rares(x0, z0, x1, z1, out);
+    return out;
   }
   // the homes of the creatures of fairy tales: a coarse grid per kind (RARE_LAIR), keys after every key of the 64-cell grid
   rares(x0, z0, x1, z1, out) {
@@ -721,8 +737,8 @@ class Terr {
     for (let j = 0; j < RARE_LAIR.length; j++) {
       const q = RARE_LAIR[j], G2 = q.G;
       for (let gz = Math.floor((z0 - R) / G2); gz <= Math.floor((z1 + R) / G2); gz++) for (let gx = Math.floor((x0 - R) / G2); gx <= Math.floor((x1 + R) / G2); gx++) {
-        const key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768); let l = this.lc.get(key);
-        if (l === undefined) { l = this.rare(j, gx, gz, key); if (this.lc.size > 4000) this.lc.clear(); this.lc.set(key, l); }
+        const key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768), M = this.rc || (this.rc = new Map()); let l = M.get(key);   // (a cache of their own: the 64-cell homes keep theirs as it was)
+        if (l === undefined) { const q0 = this.q; this.q = 0; l = this.rare(j, gx, gz, key); this.q = q0; if (M.size > 2000) M.clear(); M.set(key, l); }   // always at full detail, whatever scale asked
         if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
       }
     }
@@ -739,20 +755,29 @@ class Terr {
   rare(j, gx, gz, key) {
     const q = RARE_LAIR[j], G = q.G, s = this.s, H = k => hash2(gx, gz, s + 900 + j * 37 + k);
     if (H(0) > q.p) return null;
+    const odds = typeof Odds !== 'undefined' && this.gw >= ODDS_GW;   // worlds with the odds and ends of the land (33_odds.js)
     for (let t = 0; t < 6; t++) {
-      const x = Math.floor((gx + .1 + H(1 + t * 2) * .8) * G), z = Math.floor((gz + .1 + H(2 + t * 2) * .8) * G);
+      let x = Math.floor((gx + .1 + H(1 + t * 2) * .8) * G), z = Math.floor((gz + .1 + H(2 + t * 2) * .8) * G), ring = null;
+      if (q.odd && odds) {   // fairies live over a fairy ring of the odds near the spot (the ring is drawn there)
+        ring = Odds.over(this, x - 120, z - 120, x + 120, z + 120, []).filter(o => o.kind === q.odd).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+        if (!ring || Math.floor(ring.x / G) !== gx || Math.floor(ring.z / G) !== gz) continue; x = ring.x; z = ring.z;   // (a ring of this cell only)
+      }
       if (x > -300 && z > ROAD.side0 - 300 && x < this.lx + 300 && z < this.lz + 300) continue;             // never by the home: a find is far away
       if (z > ROAD.side0 - 60 && z < SLOT + 60) continue;                                                  // nor by the street
       if (this.nearTown(x, z, 250)) continue;                                                                // nor in or by a town or a village
       const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || h < WL + 3 || this.deck(x, z, 16)) continue;
+      if (ring) { this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, ring.y, H); }   // (the odds chose its land)
       if (!q.ok(this)) continue;
+      if (odds && Odds.over(this, x - q.r, z - q.r, x + q.r, z + q.r, []).length) continue;               // no well or ruin inside a den
       let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const v = this.at(x + Math.cos(i * .785) * q.r * .7, z + Math.sin(i * .785) * q.r * .7); lo = Math.min(lo, v); hi = Math.max(hi, v); }
       if (hi - lo > q.st) continue;                                                                        // a ledge or a level spot, not a cliff face
       let shade = false; for (const g of this.giants(x - q.r, z - q.r, x + q.r, z + q.r, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + q.r) shade = true; if (shade) continue;
-      this.at(x, z); const y = Math.floor(h);
-      return { key, x, z, y, kind: q.kind, sp: q.sp, n: q.n, d: Math.floor(H(30) * 4), top: y, wx: 0, wz: 0, seed: (gx * 73856093) ^ (gz * 19349663) ^ s ^ (j + 1) * 83492791, b: this.b, rare: 1, r: q.r };
+      this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, Math.floor(h), H);
     }
     return null;
+  }
+  rareAt(j, q, key, gx, gz, x, z, y, H) {
+    return { key, x, z, y, kind: q.kind, sp: q.sp, n: q.n, d: Math.floor(H(30) * 4), top: y, wx: 0, wz: 0, seed: (gx * 73856093) ^ (gz * 19349663) ^ this.s ^ (j + 1) * 83492791, b: this.b, rare: 1, r: q.r };
   }
   lair(gx, gz, key) {
     const G = 64, s = this.s, H = k => hash2(gx, gz, s + 300 + k);
