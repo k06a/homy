@@ -447,6 +447,20 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
   deterministically from where it is, back to its own plan, with nothing to sync. A late joiner gets a snapshot of the touched agents
   only; a periodic state hash catches a desync. Tests: `tools/lock.test.mjs` (stamped events, rollback, hash check), and
   `tools/roadin.test.mjs` for the part that is already true of the road traffic (a vehicle the player leaves goes on by its own rules).
+- **The traffic of a road is a stream of the world clock; only a car a player touches travels over the net.** The cars of the roads
+  between towns used to be drawn from each device's own random numbers, so the owner of a world and a guest never had the same ones and
+  the motorcycle the guest rode was nowhere on the owner's screen. Car j of a lane (`Town.rdTraffic`, `src/game/74_town.js`) sets off
+  from its start at j·D seconds of `Wx.clock()`; whether it runs, its kind, seed (crew, look, colours) and its driver's pace follow from a
+  hash of the lane and j (`rdQ`, `rdCar`), and its place now from the time it takes to drive the lane bend by bend at that pace, as
+  `stepRoute` drives it (`rdAt`). A car is made once (`P.made`): at the edge of the circle as its place comes in, or anywhere in the circle
+  when the lane first comes into reach; never in sight on a lane already in reach. Rows of the net skip it (`Net.rdHot`) until a player
+  rides it or pushes it; then its rows carry `rt` −1 (on its lane) or −2 − k (come into the town, to stall k), and a device that lacks it
+  finds it in the stream by its seed (`rdFind`) and makes it where that player has it (`rdRevive`, `roadIn(c, k)`); one another player
+  rides is not made meanwhile (`rdHold`). A car held up (a queue, a bridge) is behind its place in the stream; a device that comes later
+  puts it at its place. Whoever gives a seat up to the player and gets out always has a place to wait (`Drive.aside`: beside the door,
+  else the other side, else on the road behind). Test: `tools/rdstream.test.mjs` (a device that has driven the world for 40 s and one
+  that comes in then have the same cars at their places; nothing made in sight; untouched cars not sent; a missing car brought back on
+  its lane and in the town; a car another player rides not made; a driver who gives the wheel up always stands somewhere).
 
 ## Performance
 

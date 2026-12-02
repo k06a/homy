@@ -186,6 +186,14 @@ const Drive = {
   },
   // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
   // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
+  // where somebody who gave their seat up waits: a step behind the door on their side, else on the other side, else on the road behind the
+  // vehicle (where it has just been, so there is ground). Never nowhere: a driver with no place to stand was drawn nowhere and was gone
+  // for the player (a car of the road at the edge of a bridge, build 452)
+  aside(u, a, b) {
+    const hw = (u.veh.hw || u.wid / 2) + 1.6, sd = b < 0 ? -1 : 1, at = (x, z, y) => [x, y, z, Math.atan2(u.x - x, u.z - z)];
+    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Town.ground(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
+    const t = u.car && u.car.units ? u.car.units[u.car.units.length - 1] : u, [x, z] = this.world(t, -(t.len / 2 + 2.5), 0); return at(x, z, t.y);   // (behind what it tows, if anything)
+  },
   cede(u, seat, say) {
     const o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
@@ -199,7 +207,7 @@ const Drive = {
         const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
         // they wait next to the vehicle, a step behind the door
-        { const hw = (u.veh.hw || u.wid / 2) + 1.6, [x, z] = this.world(u, a - 3.4, (b < 0 ? -1 : 1) * hw), y = Town.ground(x, z, u.y + 1); o.wp = y != null && Math.abs(y - u.y) < 5 ? [x, y, z, Math.atan2(u.x - x, u.z - z)] : null; }
+        o.wp = this.aside(u, a, b);
         if (say) toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
       } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
