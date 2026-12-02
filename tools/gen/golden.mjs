@@ -144,7 +144,7 @@ export const WORLDS = [
   // build 454: GENV gw 66 (towns grow: 34_weave.js WEAVE_GW, the manhole ladder stile 35_under.js UG_LADDER_GW; tools/weave.test.mjs)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 66 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 8, gw: 66 },
-  // build 459: GENV gw 67 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
+  // build 462: GENV gw 67 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
   { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 67 },
   { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 67 },
 ];
