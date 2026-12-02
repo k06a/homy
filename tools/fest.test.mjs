@@ -63,6 +63,8 @@ for (const o of pick) {
   for (const k of fs0.carts) for (const j of fs0.carts) if (k !== j && Math.hypot(k.x - j.x, k.z - j.z) < X.FEST.cartGap) throw new Error('two carts too close: ' + id);
   // the food: the culture's own when it has some
   for (const k of fs0.carts) { const F = FEST_FOOD[k.food]; if (!F) throw new Error('unknown food ' + k.food); if (F[5].split(',').includes(o.cu)) T.own++; else if (F[6] === '*' || F[6].split(',').includes(o.style)) T.fam++; }
+  // days before the world's first one (Folk.dayN() < 0 when the clock is set back on day 0): every resident still gets a place or none
+  for (const D of [-1, -2, -7]) for (const ag of a.A) for (const k of ['cart', 'show', 'van']) { const q = Fest.spot(P, ag, k, null, ((D % 7) + 7) % 7, D); if (q && !(Number.isFinite(q.x) && Number.isFinite(q.z) && (!q.hr || q.hr[1] > q.hr[0]))) throw new Error(`a ${k} place on day ${D} is broken: ${id}`); }
   // the carts are walls; every home still reaches the main square
   const nv = P.nav, W = nv.W;
   for (const k of fs0.carts) { const q = (Math.floor(k.z - P.oz) >> 1) * W + (Math.floor(k.x - P.ox) >> 1); if (nv.c[q]) throw new Error('a cart is not a wall for the walkers: ' + id); }
