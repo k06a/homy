@@ -14,7 +14,8 @@
 // The traffic, the navigator and the police keep using the main roads only: the junctions change heights, never the graph.
 const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COVER: 7, ROPE: 8, BASC: 9, PONT: 10, DECK: 11 };
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
-const _apN = [];
+const _apN = [], _spH = new Float32Array(39);
+const SPD_GW = 71;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
 const SPB_GW = 70, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
@@ -372,23 +373,38 @@ const Span = {
   },
   // every deck over the cells of a column (Land.gen, the "made" phase)
   draw(L, X0, Z0, put) {
-    const P = this.pal(L);
+    const P = this.pal(L), sh = L.T.gw >= SPD_GW;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
-      for (const e of D) this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, _rg[q], D);
+      for (const e of D) { const c = sh && !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, _rg[q], D, c); }
     }
+  },
+  // the deck of a road is a ramp of shaped blocks as the road on the land is (since SPD_GW): the corners of the cell are the heights of the
+  // same deck in this cell and the next ones along x, z and both (as Land.gen takes them for a road on the ground). Where the next cell has
+  // no part of this deck (its edge, the end of the bridge) the plane through the three others gives it; a corner more than half a cell off
+  // is another level and is held level. Returns the code of the shaped block (0: a whole cell) and leaves its cell in Shape.y
+  ramp(q, e) {
+    const h = _spH, y0 = e.y, at = j => { const N = _dk[q + j]; if (N) for (const o of N) if (o.r === e.r && Math.abs(o.y - y0) <= .5) return o.y; return null; };
+    let a = at(1), b = at(18), c = at(19);
+    if (a === null) a = b !== null && c !== null ? c - b + y0 : y0;
+    if (b === null) b = c !== null ? c - a + y0 : y0;
+    if (c === null) c = a + b - y0;
+    if (Math.abs(c - y0) > .5) c = y0;
+    h[19] = y0; h[20] = a; h[37] = b; h[38] = c;
+    return Shape.fit(h, 19);
   },
   // rg: another road lies on the ground of this column: nothing that stands on the ground (a pier, a tower, a post) blocks it, a bus passes
   // under (a tall pier keeps its part high over the road, a short one is left out); D: every deck over the column: where another deck or a
   // road on the land is at this deck's level (two roads meet), there is no rail, kerb beam or lamp across it
-  cell(P, put, x, z, g, wl, e, rg, D) {
+  cell(P, put, x, z, g, wl, e, rg, D, sc = -1) {
     const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
-    const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : C.w, al = Math.abs(e.l), y = Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
+    const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
     if (y <= g) return;
     const col = (y0, y1, id) => { if (rg && y0 <= g + 1) { if (y1 - g < 40) return; y0 = g + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet;
-    const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
+    if (sc > 0 && deckIn) { const p0 = put; let f = 1; put = (X, Y, Z, id) => { p0(X, Y, Z, id); if (f && Y === y - 1) { f = 0; p0(X, y, Z, Shape.id(P.L, id, sc)); } }; }   // the deck's own top, sloped, on its surface (Span.ramp)
+    const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z, sc >= 0 && cls !== 5 ? Roads.px(r, t) : 0); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
     if (r.rail && deckIn && Math.abs(al - RL_RAIL) < .5) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); for (let k = 0; k < SP_RAIL - 2; k++) put(x, y + k, z, id); if (((t % 4) + 4) % 4 < 1) put(x, y + SP_RAIL - 2, z, P.rail); put(x, y + SP_RAIL - 1, z, P.rail); } };   // a parapet, posts and a top rail
