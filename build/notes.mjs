@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  353: {
+    ru: ['🛣️ Дорога от дома к городу стала вдвое шире: две полосы примерно по 4 м, 8 м между краевыми линиями вместо 4,8 м',
+      '🏙️ Главный проспект, в который она переходит, тоже: в деревне 8 м, в городе 8 м проезжей части плюс парковочные полосы вдоль обоих тротуаров. Автобус, такси и машины жителей едут по середине своей полосы',
+      '🚦 Светофоры, стоп-линии и разметка на перекрёстке с домашней улицей стоят по новой ширине',
+      '🆕 Это работает в новых мирах: уже созданные миры сохраняют свои дороги'],
+    en: ['🛣️ The road from home to town is twice as wide: two lanes of about 4 m, 8 m between the edge lines instead of 4.8 m',
+      '🏙️ So is the main avenue it becomes: 8 m in a village, in a town 8 m of carriageway plus a parking strip along both kerbs. The bus, the taxi and the residents\' cars keep to the middle of their lane',
+      '🚦 The traffic lights, stop lines and markings at the junction with the home street follow the new width',
+      '🆕 This works in new worlds: worlds made before keep their roads'],
+  },
   352: {
     ru: ['🛣️ Домашняя улица стала шире: две полосы примерно по 4 м вместо 2,7 м, машина (2,1 м) идёт по своей полосе с запасом. Проезжая часть 8,2 м вместо 5,4 м, дальний тротуар отодвинулся вместе с ней',
       '🚕 Такси, автобусы, велосипедисты и прохожие держатся новых полос и тротуаров; разметка, мосты, паром и светофор на перекрёстке с дорогой в город сдвинуты под новую ширину',
