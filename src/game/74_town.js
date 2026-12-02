@@ -965,18 +965,10 @@ const Town = {
     // the picnic blankets with what is on them
     for (const i of Life.props) if (Math.hypot(i.x - e[0], i.z - e[2]) < 160) drawInst(i, pass);
   },
-  // leashes: a thin sagging line from the owner's hand to the dog's collar
+  // the leashes are ropes of voxels (79_leash.js); the strings of kites are thin lines
   drawLines(cam) {
     let on = false; const e = cam.eye;
-    for (const d of Life.dogs.concat(Folk.dogs)) {
-      const o = d.owner; if (!o || !d.leash || o.hide || Math.hypot(d.x - e[0], d.z - e[2]) > 110) continue;
-      if (!this.lvao) { this.lvao = gl.createVertexArray(); gl.bindVertexArray(this.lvao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); }
-      if (!on) { on = true; gl.useProgram(PFLAT.p); gl.uniformMatrix4fv(PFLAT.u.uVP, false, cam.vp); gl.uniform4f(PFLAT.u.uColor, .78, .16, .14, 1); gl.bindVertexArray(this.lvao); gl.depthMask(true); }
-      const ax = o.x + Math.cos(o.yaw) * 1.3 + Math.sin(o.yaw) * .9, ay = o.y + o.ht * .47, az = o.z - Math.sin(o.yaw) * 1.3 + Math.cos(o.yaw) * .9;
-      const bx = d.x + Math.sin(d.yaw) * 1.4, by = d.y + d.ht * .72, bz = d.z + Math.cos(d.yaw) * 1.4, mx = (ax + bx) / 2, my = Math.min(ay, by) + .25 - Math.min(.9, Math.hypot(ax - bx, az - bz) * .12), mz = (az + bz) / 2;
-      gl.uniform3f(PFLAT.u.uOff, ax, ay, az); gl.uniform3f(PFLAT.u.uSize, mx - ax, my - ay, mz - az); gl.drawArrays(gl.LINES, 0, 2);
-      gl.uniform3f(PFLAT.u.uOff, mx, my, mz); gl.uniform3f(PFLAT.u.uSize, bx - mx, by - my, bz - mz); gl.drawArrays(gl.LINES, 0, 2);
-    }
+    Leash.draw(cam);
     // the strings of kites (79_mind.js: Mind.strings, [x0, y0, z0, x1, y1, z1] each), white and slightly sagging
     for (const q of Mind.strings) {
       if (Math.hypot(q[0] - e[0], q[2] - e[2]) > 140) continue;
