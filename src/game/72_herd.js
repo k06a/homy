@@ -84,10 +84,12 @@ const Herd = {
     const near = [];
     for (let gz = Math.floor((e.z - R) / G) - 1; gz <= Math.floor((e.z + R) / G) + 1; gz++) for (let gx = Math.floor((e.x - R) / G) - 1; gx <= Math.floor((e.x + R) / G) + 1; gx++) {
       const g = this.cell(gx, gz); if (!g || this.live.has(g.id)) continue;
-      this.at(g, Life.T, o); g.dp = Math.hypot(o[0] - e.x, o[1] - e.z); if (g.dp < R && Fauna.loaded(o[0], o[1])) near.push(g);
+      this.at(g, Life.T, o); g.dp = Math.hypot(o[0] - e.x, o[1] - e.z); if (g.dp < R && this.ready(o[0], o[1], Flock.sp(g.sp).r * (.6 + Math.sqrt(g.n) * 1.1) + 2)) near.push(g);
     }
     near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.n + g.n <= HERD.MAX) this.wake(g);
   },
+  // the land is built all round the place where the herd comes to life (an animal put on a column that is not there yet would be lost)
+  ready(x, z, r) { for (let i = 0; i < 9; i++) { const a = i * TAU / 8, d = i < 8 ? r : 0; if (!Fauna.loaded(x + Math.cos(a) * d, z + Math.sin(a) * d)) return false; } return true; },
   wake(g) {
     const it = g.it; if (it.state !== 2) return;
     const o = this._o; this.at(g, Life.T, o);

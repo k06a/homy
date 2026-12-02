@@ -11,10 +11,10 @@ const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => {
   window.near = (a, s) => a.sort((u, v) => Math.hypot((u.x0 + u.x1) / 2 - s.x, (u.z0 + u.z1) / 2 - s.z) - Math.hypot((v.x0 + v.x1) / 2 - s.x, (v.z0 + v.z1) / 2 - s.z));
   G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); return 1; })()`.replace(/\n/g, ' ');
 // the nearest pen of a kind (a fold with its pasture), the eye above, between the pen and its pasture, looking across both
-const pen = (kind, D, h) => `(()=>{ const W = G.Walk, w = W.w, s = w.meta.spawn; hourAt(${D}, ${h});
-  const a = near(w.T.pens(s.x - 5000, s.z - 5000, s.x + 5000, s.z + 5000, []).filter(q => q.kind === '${kind}' && (q.kind !== 'fold' || q.px != null)), s); if (!a.length) return 'no ${kind}';
-  const q = window.PQ = a[0], cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, mx = q.px != null ? (cx + q.px) / 2 : cx, mz = q.pz != null ? (cz + q.pz) / 2 : cz, L = q.px != null ? 95 : 55;
-  const ax = q.nz, az = -q.nx; eyeAt(mx + ax * L - q.nx * 10, q.y + L * .75, mz + az * L - q.nz * 10, mx, q.y, mz); return '${kind} ' + q.sp + ' x' + q.n + ' at ' + [cx, cz].map(Math.round); })()`.replace(/\n/g, ' ');
+const pen = (kind, D, h, R = 5000) => `(()=>{ const W = G.Walk, w = W.w, s = w.meta.spawn; hourAt(${D}, ${h});
+  const a = near(w.T.pens(s.x - ${R}, s.z - ${R}, s.x + ${R}, s.z + ${R}, []).filter(q => q.kind === '${kind}' && (q.kind !== 'fold' || q.px != null)), s); if (!a.length) return 'no ${kind}'; { const g = a.filter(q => q.b === 0 || q.b === 4); if (g.length) a.splice(0, a.length, ...g); }
+  const q = window.PQ = a[0], cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, mx = q.px != null ? (cx + q.px) / 2 : cx, mz = q.pz != null ? (cz + q.pz) / 2 : cz, L = q.px != null ? 95 : 42;
+  const ax = q.nz, az = -q.nx; const ex = mx + ax * L - q.nx * 10, ez = mz + az * L - q.nz * 10; let ey = q.y + L * (q.px != null ? .75 : 1.25); for (let i = 0; i <= 8; i++) ey = Math.max(ey, w.T.at(ex + (mx - ex) * i / 8, ez + (mz - ez) * i / 8) + 14 + (8 - i) * 2); eyeAt(ex, ey, ez, mx, q.y, mz); return '${kind} ' + q.sp + ' x' + q.n + ' at ' + [cx, cz].map(Math.round); })()`.replace(/\n/g, ' ');
 // the pen comes to life once its land is built: a few seconds of the world with the eye held
 const wake = `(()=>{ hold(45); const st = [...G.Pen.live.values()].find(t => t.q.key === PQ.key); window.ST = st; if (!st) { const Pn = G.Pen, e = G.Walk.p, cx = (PQ.x0 + PQ.x1) / 2, cz = (PQ.z0 + PQ.z1) / 2; return 'not awake: on ' + Pn.on() + ', loaded ' + G.Fauna.loaded(cx, cz) + ', eye ' + Math.round(Math.hypot(cx - e.x, cz - e.z)) + ', live ' + Pn.live.size + ', lib ' + G.Lib.done + ' ' + G.Lib.loaded + '/' + G.Lib.total + ', item ' + !!G.Lib.byId[PQ.sp]; } return st.m.length + ' animals, keeper ' + !!st.man + ', dog ' + !!st.dog + ', ' + st.ph; })()`;
 // the world runs until the flock is in and the gate is shut (or 4 minutes), the eye held
@@ -51,7 +51,7 @@ export default {
     ] },
     { id: 'pens', start: [...game(P, 20261129), HELP, 'wait:3000'], shots: [
       { name: 'cattle-paddock', note: 1, title: 'A cattle paddock with its keeper', steps: [pen('paddock', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
-      { name: 'horse-corral', note: 1, title: 'A horse corral', steps: [pen('corral', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
+      { name: 'horse-corral', note: 1, title: 'A horse corral', steps: [pen('corral', 51, 11, 10000), LOAD, wake, LOAD, 'wait:20000'] },
       { name: 'pigsty', note: 1, title: 'A pigsty with a muddy floor', steps: [pen('sty', 51, 11), LOAD, wake, LOAD, 'wait:20000'] },
     ] },
     { id: 'wild', start: [...game(P, 20261129), HELP, 'wait:3000'], shots: [
