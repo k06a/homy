@@ -89,7 +89,7 @@ export const WORLDS = [
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
   { seed: 3, type: 'cottage', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
 ];
-function layers(W, spec) {
+export function layers(W, spec) {
   const out = {}, h = house(W, spec);
   out.house = worldHash(h.lot).hex(); out.furniture = instHash(h.lot).hex();
   const w = land(W, spec, h), L = w.L, T = L.T;
