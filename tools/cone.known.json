@@ -1,0 +1,17 @@
+{
+ "20261129/canyon": {
+  "nat": 130871,
+  "cells": 624,
+  "roads": 168
+ },
+ "777/volcano+canyon": {
+  "nat": 154667,
+  "cells": 700,
+  "roads": 156
+ },
+ "4242/plain": {
+  "nat": 115034,
+  "cells": 615,
+  "roads": 168
+ }
+}

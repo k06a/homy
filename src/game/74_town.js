@@ -19,13 +19,14 @@ const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], 
 const TOWN_VEH = {
   car_fire: { wr: 10, hip: 24, seats: [[11, 136], [-11, 136]] },   // hip: on the bench (it was its foot, the crew sat inside it)
   car_crane: { wr: 12, hip: 23, seats: [[11, 182], [-11, 182]] },   // the truck crane (79_arm.js): the driver works the boom from the cab
-  motorcycle: { wr: 6.4, hip: 16, seats: [[0, 17], [0, 7]], sh: 9, lean: 1 }, quad: { wr: 5.4, hip: 16, seats: [[0, 18], [0, 11]], off: { step: 3, wade: 3 } }, golf_cart: { wr: 4.4, hip: 15, seats: [[6, 25], [-6, 25]] },
-  kick_scooter: { wr: 2.4, st: 3, hip: 18, seats: [[0, 12]], stand: [[0, 5, 0]], sh: 9, lean: 1 }, scooter: { wr: 3.6, hip: 16, seats: [[0, 13], [0, 4]], sh: 9, lean: 1 }, escooter: { wr: 2.9, st: 5, hip: 20, seats: [[0, 15]], stand: [[0, 8, 0]], sh: 9, lean: 1 },
+  motorcycle: { wr: 6.4, hip: 16, seats: [[0, 17], [0, 7]], sh: 9, lean: 1, ride: 'moto' }, quad: { wr: 5.4, hip: 16, seats: [[0, 18], [0, 11]], off: { step: 3, wade: 3 }, ride: 'moto' }, golf_cart: { wr: 4.4, hip: 15, seats: [[6, 25], [-6, 25]] },
+  kick_scooter: { wr: 2.4, st: 3, hip: 18, seats: [[0, 12]], stand: [[0, 5, 0]], sh: 9, lean: 1 }, scooter: { wr: 3.6, hip: 16, seats: [[0, 13], [0, 4]], sh: 9, lean: 1, ride: 'moto' }, escooter: { wr: 2.9, st: 5, hip: 20, seats: [[0, 15]], stand: [[0, 8, 0]], sh: 9, lean: 1 },
   car_bus: { wr: BUS.wr, hip: BUS.hip, floor: BUS.floor, seats: [[20, BUS.D - 18]], stand: [] }, tractor: { wr: 13, hip: 24, seats: [[0, 17], [-18, 19]] },
   // the work vehicles of 79_till.js (build/items/96_work.mjs): the tractor moved back for its implement, the trucks with a bench for two
   tractor_plow: { wr: 13, hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
-  trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, camel: { hip: 37, seats: [[0, 16]], sway: 1 }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
+  trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]], per: .8, ride: 'gait' }, unicorn: { hip: 28, seats: [[0, 17]], per: .8, ride: 'gait' }, camel: { hip: 37, seats: [[0, 16]], sway: 1, per: 1.2, ride: 'gait' }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]], ride: 'fly' },
+  bicycle: { wr: 5.5, gear: .55, hip: 17, seats: [[0, 11], [0, 4]], sh: 9, lean: 1, ride: 'bike' },   // per: seconds per stride of an animal's legs (Drive.stride); gear: crank turns per wheel turn; ride: how its rider sits (63_legs.js)
 };
 for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 TOWN_VEH.car_tow = TOW.veh;   // the tow truck (78_hitch.js)
@@ -169,6 +170,12 @@ const Town = {
     if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park'; }
     this.place(c, 1); this.cars.push(c); return c;
   },
+  // a vehicle as a row: what brings it back after a reload (revive) or on the device of another player who takes it over (Net.give)
+  row(c) {
+    const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null;
+    return { seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '' };
+  },
   // a vehicle of the last session: one from the traffic (from its seed), on its route if it had one, or the player's own one that was being driven; the player goes back to their seat
   // keep: it is on a hitch or something is on its hitch (78_hitch.js): one of the player's own stays a vehicle. Returns it
   revive(r, p, keep) {
@@ -306,7 +313,7 @@ const Town = {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
       u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
-      if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else if (u.veh.sway) u.jy += Drive.stride(u, c.v, dt); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
+      if (u.veh.wr) Legs.roll(u, c.dist, c.v, dt); else if (u.veh.per) u.jy += Drive.stride(u, c.v, dt); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
     if (c.units.length > 1) Kin.tow(c, dt);   // a trailer swings on its hitch
   },
@@ -1059,7 +1066,7 @@ const Town = {
       else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; }
       u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
       u.y += ((ga + gb) / 2 - u.y) * k; u.tilt = (u.tilt || 0) + (Math.atan2(back ? gb - ga : ga - gb, h + hr) - (u.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); u.jy = 0;
-      if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
+      if (u.veh.wr) Legs.roll(u, c.dist, c.v, dt); else if (u.veh.per) u.jy += Drive.stride(u, c.v, dt); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
     if (kin && c.units.length > 1) Kin.tow(c, dt);
     Kin.wheels(c, dt); c.inst.wa = c.wa || 0; if (kin) c.inst.steer = Kin.hands(c);
@@ -1142,13 +1149,22 @@ const Town = {
     const y = c.y + (c.jy || 0), old = c.role === 'o' && !c.inst.legs && !c.tilt, tl = old ? -.05 - .07 * Math.min(1, c.gait) : c.tilt;
     const M = c.inst.M, s = c.it.model.size, vs = c.it.model.vs || .25, cs = Math.cos(c.yaw) * vs, sn = Math.sin(c.yaw) * vs, hx = s[0] / 2, hz = s[2] / 2, tc = tl ? Math.cos(tl) : 1, ts = tl ? Math.sin(tl) : 0;
     M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = sn * ts; M[5] = vs * tc; M[6] = cs * ts; M[7] = 0; M[8] = sn * tc; M[9] = -vs * ts; M[10] = cs * tc; M[11] = 0;
-    M[12] = c.x - (M[0] * hx + M[8] * hz); M[13] = y - M[9] * hz; M[14] = c.z - (M[2] * hx + M[10] * hz); M[15] = 1;
+    const ty = c.tp || 0;   // tp: the height of the line it tilts about (a rider leans about the hips, 63_legs.js); the feet otherwise
+    M[12] = c.x - (M[0] * hx + M[4] * ty + M[8] * hz); M[13] = y + vs * ty - (M[5] * ty + M[9] * hz); M[14] = c.z - (M[2] * hx + M[6] * ty + M[10] * hz); M[15] = 1;
     // banking in a turn (a dragon in the air): a roll around the line through the rider's seat, bp voxels above the feet and bx to the side
     // of the middle (a car on two wheels rolls about the line of its outer wheels on the ground, Drive.tip)
-    if (c.bank) { const bc = Math.cos(c.bank), bs = Math.sin(c.bank), py = c.bp || 0, px = c.bx || 0, x0 = M[0], x2 = M[2], y0 = M[4], y1 = M[5], y2 = M[6];
+    if (c.bank) { const bc = Math.cos(c.bank), bs = Math.sin(c.bank), py = c.bp || 0, px = c.bx || 0, x0 = M[0], x2 = M[2], y0 = M[4], y1 = M[5], y2 = M[6], qx = hx + px;
+      const wx = M[0] * qx + M[4] * py + M[8] * hz + M[12], wy = M[5] * py + M[9] * hz + M[13], wz = M[2] * qx + M[6] * py + M[10] * hz + M[14];   // the point of the line, which stays
       M[0] = x0 * bc + y0 * bs; M[1] = y1 * bs; M[2] = x2 * bc + y2 * bs; M[4] = y0 * bc - x0 * bs; M[5] = y1 * bc; M[6] = y2 * bc - x2 * bs;
-      M[12] = c.x + x0 * px + y0 * py - (M[0] * (hx + px) + M[4] * py + M[8] * hz); M[13] = y + y1 * py - (M[1] * (hx + px) + M[5] * py + M[9] * hz); M[14] = c.z + x2 * px + y2 * py - (M[2] * (hx + px) + M[6] * py + M[10] * hz); }
+      M[12] = wx - (M[0] * qx + M[4] * py + M[8] * hz); M[13] = wy - (M[1] * qx + M[5] * py + M[9] * hz); M[14] = wz - (M[2] * qx + M[6] * py + M[10] * hz); }
     return old;
+  },
+  // a rider in a seat sits to the way it goes (Legs.seat): the hips up out of the saddle (rising trot, two-point) and the body leaning
+  // forward about them; the feet stay where the vehicle puts them (Grip.hold, 63_legs.js) and the knees take up the rest
+  sitTo(o, c, v, t0) {
+    if (o.seat == null && o !== Walk.me && !o.gu || !o.inst.hip) { o.tp = 0; return; }
+    const S = Legs.seat(c, v.v, t0, this._seatS || (this._seatS = {})); o.tp = S.up || S.lean ? o.inst.hip : 0; if (!o.tp) return;
+    o.y += S.up * (o.it.model.vs || .25) * Math.cos(c.tilt || 0); o.tilt = (o.tilt || 0) + S.lean;
   },
   draw(cam, pass) {
     const _crewP = this._crewP || (this._crewP = [0, 0, 0]);
@@ -1158,12 +1174,12 @@ const Town = {
       if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + Math.max(c.ht, c.reach || 0) + 2, c.z + r)) return;
       const old = this.mat(c);
       if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
-      c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
+      c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; c.inst.crank = c.crank || 0; c.inst.tack = c.tk >= Grip.fr - 1 ? 1 : 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
     // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows; on a scooter the second rider
     // stands behind and leans with it): the vehicles here and those of the other players (81_net.js: Net.crewOf)
-    const aboard = (v, c) => { if (pass || v.empty || !c.crew || !c.crew.length || Math.hypot(c.x - e[0], c.z - e[2]) >= 150 + (v.kind === 'ship' ? c.len / 2 : 0)) return; for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); const q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0) + (c.veh.side ? Math.PI / 2 : 0); const tt = o.tilt; o.tilt = (c.tilt || 0) + (tt || 0); if (!c.veh.sway) { o.bank = c.bank || 0; o.bp = 0; o.bx = 0; } if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); o.tilt = tt; if (!c.veh.lean) o.bank = 0; } };   // (they ride the body on its springs and its tipping about the line of its outer wheels: Drive.body; the driver's hands on the controls, 63_grip.js)
+    const aboard = (v, c) => { if (pass || v.empty || !c.crew || !c.crew.length || Math.hypot(c.x - e[0], c.z - e[2]) >= 150 + (v.kind === 'ship' ? c.len / 2 : 0)) return; for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); const q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0) + (c.veh.side ? Math.PI / 2 : 0); const tt = o.tilt; o.tilt = (c.tilt || 0) + (tt || 0); this.sitTo(o, c, v, t0); if (!c.veh.sway) { o.bank = c.bank || 0; o.bp = 0; o.bx = 0; } if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); o.tilt = tt; o.tp = 0; if (!c.veh.lean) o.bank = 0; } };   // (they ride the body on its springs and its tipping about the line of its outer wheels: Drive.body; the driver's hands on the controls, 63_grip.js)
     // the player's own body: in the third person view, on the neighbours' screens and always as a shadow (seated in a vehicle it is drawn with the crew)
     // the player's own body in the seat, when the camera looks from outside (see the third-person view)
     const meIn = (c, v) => {
@@ -1171,10 +1187,10 @@ const Town = {
       const st = c.veh.st;   // a deck to stand on (a scooter)
       o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 18) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
       o.yaw = s > .75 || !T ? c.yaw + (c.veh.side ? Math.PI / 2 : 0) : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : c.veh.sway ? (c.y + (c.jy || 0) + (c.bp || 0) / 4 - o.y) * 4 : o.inst.hip + 18;   // (the eyes ride the body on its springs and its tipping, Drive.hold: the body turns about them)
-      const tt = o.tilt; o.tilt = (c.tilt || 0) * s;
-      const gk = clamp((s - .75) / .25, 0, 1); Grip.hold(o.inst, c, Walk.seat, t0, gk * gk * (3 - 2 * gk), o); one(o); o.bank = 0; o.tilt = tt;   // the hands go to the wheel, the bars or the reins as the player sits down (63_grip.js)
+      const tt = o.tilt; o.tilt = (c.tilt || 0) * s; if (s > .75) this.sitTo(o, c, v, t0); else o.tp = 0;
+      const gk = clamp((s - .75) / .25, 0, 1); Grip.hold(o.inst, c, Walk.seat, t0, gk * gk * (3 - 2 * gk), o); one(o); o.bank = 0; o.tilt = tt; o.tp = 0;   // the hands go to the wheel, the bars or the reins as the player sits down (63_grip.js)
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
-    if (!pass && Net.role) for (const c of Net.bodies()) { if (c.inst.hip) Grip.hold(c.inst, c.gu, c.gn, t0, c.gu ? 1 : 0, c); one(c); aboard(c.car || c, c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
+    if (!pass && Net.role) for (const c of Net.bodies()) { const y0 = c.y, l0 = c.tilt; if (c.gu) this.sitTo(c, c.gu, c.gu.car || c.gu, t0); if (c.inst.hip) Grip.hold(c.inst, c.gu, c.gn, t0, c.gu ? 1 : 0, c); one(c); c.y = y0; c.tilt = l0; c.tp = 0; aboard(c.car || c, c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
     if (Law.H) one(Law.H); for (const h of Law.air) one(h);
@@ -1277,8 +1293,7 @@ const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route', 'tow'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice(), idx = new Map();
-    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ship' || c.kind === 'train' || c.kind === 'coaster' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'fix' || c.mode === 'taxi' || c.still && c.empty || c.rdn && c.mode === 'route' || Net.pk && Walk.ride && Walk.ride.car === c) continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
-      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '' }); idx.set(c, out.length);
+    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ship' || c.kind === 'train' || c.kind === 'coaster' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'fix' || c.mode === 'taxi' || c.still && c.empty || c.rdn && c.mode === 'route' || Net.pk && Walk.ride && Walk.ride.car === c) continue; out.push(Town.row(c)); idx.set(c, out.length);
       for (const u of c.units) if (u.hk && (u.seed != null || u.own)) out.push(Hitch.row(u, idx.get(c))); }   // what is on its hitch comes right after it
     Hitch.mark(out, idx);
     return out;

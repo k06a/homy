@@ -29,7 +29,8 @@ try {
   const pool = await ev('[G.LodPool.ok, G.LodPool.ws.length, G.Walk.w.pid]'); console.log('workers', pool); assert(pool[0] && pool[1] > 0 && pool[2], 'the workers are there');
   // 1. the same columns: the worker's answers are caught before they join the land, and the page makes each column itself right then (the lava of
   //    an eruption grows meanwhile: what the page draws later is not what it would have drawn when the column joined)
-  const same = await ev(`(async () => { const w = G.Walk.w, L = G.LodPool, got = new Map(); let cur = null; G.GENW.tap = (k, ch, m) => got.set(k, { ch, ms: m.ms, page: w.gen(cur.cx, cur.cz).ch }); const g0 = w.gotGen; w.gotGen = function (J, m, wk) { if (m.bad) { w.gpend.delete(J.g); got.set(J.g, m); return; } cur = J; const r = g0.call(this, J, m, wk); if (m.bad) got.set(J.g, m); return r; };
+  //    A column the page made itself meanwhile (Land.col: anything that reads its blocks) has nothing to compare against: left to the page.
+  const same = await ev(`(async () => { const w = G.Walk.w, L = G.LodPool, got = new Map(); let cur = null; G.GENW.tap = (k, ch, m) => got.set(k, { ch, ms: m.ms, page: w.gen(cur.cx, cur.cz).ch }); const g0 = w.gotGen; w.gotGen = function (J, m, wk) { if (!m.bad && w.cols.has(J.g)) m.bad = 'the page made it meanwhile'; if (m.bad) { w.gpend.delete(J.g); got.set(J.g, m); return; } cur = J; const r = g0.call(this, J, m, wk); if (m.bad) got.set(J.g, m); return r; };
     for (let i = 0; i < 5; i++) w.bid(G.MAT.plain, '#0102' + (10 + i));   // colours only the page has: the new colours of the workers get other ids here, the columns are mapped
     const want = []; for (let cz = -180; cz <= 180; cz += 9) for (let cx = -180; cx <= 180; cx += 9) { const k = G.ckey(cx, cz); if (w.genOk(cx, cz, k)) want.push([cx, cz, k]); }
     for (const [cx, cz] of want) { while (!L.gen(w, cx, cz)) await new Promise(r => setTimeout(r, 2)); }

@@ -97,7 +97,7 @@ const LIFE_ACTS = [];
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
 function posed(a, inst, ang, t) {
-  if (a.p[1] <= inst.hip) return inst.legs === 3 ? -1.3 + ang * .4 : inst.legs === 1 || inst.legs === 6 && inst.hip < 11 ? -1.5 : inst.legs === 6 ? -1.0 : inst.legs === 2 ? -1.15 + .45 * Math.sin(TAU * t * 1.3 + (a.ph || 0)) : inst.legs === 4 ? -.55 + .2 * Math.sin(TAU * t * .45 + (a.ph || 0)) : ang;   // crouching: knees forward; sitting: legs forward; pedalling; sitting on an edge: the legs hang and swing; 6 on a chair or a bench: the feet reach the floor (a leg is one part, so a long one goes down and forward instead of sticking out level; short ones of kids stay level)
+  // (the legs are posed by 63_legs.js: Legs.mode)
   const right = !a.ph;
   switch (inst.arms) {
     case 1: return -.8 + .35 * Math.sin(TAU * t * 2.1 + (a.ph || 0) * 1.3);                                // busy hands
