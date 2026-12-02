@@ -74,3 +74,6 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
+- **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
+  `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
+  constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.

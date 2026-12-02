@@ -6,7 +6,8 @@
 // 1. every `NAME.key` read in src/game of a constant table NAME on window.G (all-caps name, data only, no functions) names a key the table
 //    has (keys assigned in the code count as defined; ALLOW lists the ones that are switches meant to be absent);
 // 2. Lamps.emit draws every combination of lamp bits (head, tail, brake, reverse, turn signals, beacons, the light inside) of a real
-//    vehicle, by night and by day, without a throw.
+//    vehicle, by night and by day, without a throw;
+// 3. a camera that has not looked yet answers boxVisible (a guest's first frames).
 import { game } from './gen/lib.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +49,16 @@ console.log(`1. ${tables} constant tables, ${reads} reads of their keys`);
     G.Town.cars = keep; N.players.clear(); N.role = null;
     console.log(`2. Lamps.emit: ${n} lamp states of a car`);
   }
+}
+// ---- 3. a camera answers before its first look ----
+// (Anton's guest device, v392: "undefined is not an object (evaluating 'i[r]')" in Camera.boxVisible ← Circus.tick ← Fest.tick: right after
+// joining, the circus asked Walk.cam what it sees before the camera had ever been updated, and its planes were made only by update)
+{
+  const C = new G.Camera(); let r;
+  try { r = C.boxVisible(-1, -1, -1, 1, 1, 1); } catch (e) { fail('a new camera: boxVisible threw ' + e.message); }
+  if (r !== true) fail('a new camera that has not looked yet must see everything (got ' + r + ')');
+  try { C.update(1.5); if (C.boxVisible(-1, -1, 5, 1, 1, 7) !== true || C.boxVisible(-1, -1, -7, 1, 1, -5) !== false) fail('after update the camera sees ahead and not behind'); } catch (e) { fail('Camera.update threw ' + e.message); }
+  console.log('3. a new camera answers boxVisible before and after its first update');
 }
 console.log(bad ? `✗ ${bad} failures` : '✓ config ok');
 process.exit(bad ? 1 : 0);
