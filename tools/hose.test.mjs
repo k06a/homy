@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import S from './shots/438.mjs';
+import S from './shots/439.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // (two steps with real frames between: the camera, where the jet leaves the hands, moves with the player only when a frame is drawn)
 const T0 = `(()=>{ G.Fp.on = false; const t = tree().split(',').map(Number); engine(t[0] - 30, t[1] + 4); stand(t[0] - 24, t[1] - 2); run(120); return 1; })()`.replace(/\n/g, ' ');
