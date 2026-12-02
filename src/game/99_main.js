@@ -305,8 +305,10 @@ if (IN_WORKER) {
     if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
   };
   globalThis.onmessage = e => {
-    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod') return one(m);
-    m.pr = m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq; Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }   // equal urgency: first come, first made
+    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st') return one(m);
+    // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
+    m.pr = m.t === 'st' ? -1 + ++seq * 1e-9 : m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq;
+    Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }
   };
 }
 // start: if the player was in a world, return them right there (a page reload loses nothing)

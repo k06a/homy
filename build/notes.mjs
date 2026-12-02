@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  427: {
+  428: {
     ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
       '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
       '🚶 Пешком тоже ровно: ноги стоят на самом склоне, камера больше не дёргается на каждой ступеньке. Прохожие, животные, скейты и такси ходят и ездят по тому же склону',
@@ -15,6 +15,14 @@ export const NOTES = {
       '❄️ On snowy roads the snow still lies in whole cubes, as before, and bridge decks are still whole cubes for now: ramps there are the next step',
       '🆕 In new worlds. Level streets and town squares stay as they were',
       '🧪 New tests: shape.test (the shapes and their faces) and ramp.test (a walker and a car on a ramp against the old staircase, the road to town with no steps)'],
+  },
+  427: {
+    ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
+      '🚇 Планировщик города быстрее: подземные ходы ищутся по сетке, а карта занятых клеток обновляется только там, где что-то поставили. Первый кусок земли у нового города 2,5 с → 1,1 с, города те же клетка в клетку',
+      '📊 В ?perf новый сценарий cold (прыжок за 12 км) и строка очередей фоновых потоков: сколько колонн и плиток ждут и сколько это длится'],
+    en: ['🏘️ New parts of the world show twice as fast: the plans of villages and towns around are now made once for all the background threads instead of by each of them. Over an unknown canyon the ground under you is ready in 1 s instead of 2, everything around in 3 s instead of 5',
+      '🚇 A faster town planner: tunnels are looked up on a grid, and the map of taken cells is updated only where something was placed. The first piece of land by a new town takes 1.1 s instead of 2.5 s; the towns are the same, cell for cell',
+      '📊 ?perf has a new cold scenario (a jump 12 km away) and a line of the background threads\' queues: how many columns and tiles wait and for how long'],
   },
   426: {
     ru: ['🚗 В общем мире у машины один хозяин: устройство того, кто за рулём. Водитель вышел, а друзья остались внутри: машина переходит к одному из них, никого не высаживает и не исчезает. Без водителя она плавно останавливается, а кнопка 🚗 внизу пересаживает пассажира за руль',
