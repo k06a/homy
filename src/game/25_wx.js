@@ -122,6 +122,21 @@ const Wx = {
     const S = WX.S, N = WX.N, ix = Math.floor((x - this.dx - this.ox) / S), iz = Math.floor((z - this.dz - this.oz) / S);
     return ix < 0 || iz < 0 || ix >= N || iz >= N ? 0 : m[(iz * N + ix) * 4 + k] / 255;
   },
+  // Whether the clouds stand between the eye (ex, ey, ez) and a point (x, y, z) that is drawn with the world: the sky draws them
+  // behind everything, so a thing high above them (an airliner on its airway, 77_airway.js) asks this first. The same slabs as the
+  // sky shader (Render, the clouds of FS_SKY): the ray climbs through the planes between them and stops at the first it meets.
+  hides(ex, ey, ez, x, y, z) {
+    if (!this.on || !this.map) return false; const dy = y - ey, hd = Math.hypot(x - ex, z - ez); if (dy <= 0 || dy < .015 * Math.hypot(hd, dy)) return false;
+    const base = Math.max(WX.H - ey, 170), hx = (x - ex) / dy, hz = (z - ez) / dy, R = WX.N * WX.S / 2;
+    for (let j = 0; j < 12; j++) {
+      const hh = base + j * WX.DH, qx = hx * hh, qz = hz * hh; if (hh >= dy || qx * qx + qz * qz > R * R) return false;
+      const r = this.at(ex + qx, ez + qz, 0), b = j > 7 ? this.at(ex + qx, ez + qz, 2) : 0;
+      let lo = j < 8 ? .1 + .125 * j : 2, lp = j < 9 ? .1 + .125 * (j - 1) : 2;
+      if (j > 7) { lo = r > .8 && b > (j - 7) * .22 ? 0 : 2; if (j > 8) lp = r > .8 && b > (j - 8) * .22 ? 0 : 2; }
+      if (r > (j > 0 ? lp : lo)) return true;
+    }
+    return false;
+  },
   // ---- every frame of the walk ----
   tick(dt, p, w, indoor) {
     if (!this.on) return;
