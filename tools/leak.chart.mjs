@@ -9,7 +9,8 @@ export const SERIES = [['js', 'JS heap', '#4e79a7'], ['ext', 'array buffers', '#
 export const compact = (all, keys = SERIES.map(s => s[0])) => Object.fromEntries(Object.entries(all).map(([k, rows]) => [k, rows.map(r => Object.fromEntries(keys.map(q => [q, Math.round((r[q] || 0) * 10) / 10])))]));
 export function chart(A, B, title = 'Memory over soak rounds', S = SERIES, labels = {}) {
   const scen = [...new Set([...Object.keys(A), ...Object.keys(B || {})])];
-  const W = 380, H = 230, P = 38, cols = Math.min(3, scen.length), rows = Math.ceil(scen.length / cols);
+  const cols = Math.min(3, scen.length), rows = Math.ceil(scen.length / cols), LW = 12 + S.length * 130 + (B ? 150 : 0);
+  const W = Math.max(380, Math.ceil((LW - 20) / cols)), H = 230, P = 38;   // the legend fits in one line above the panels
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cols * W + 20}" height="${rows * H + 70}" font-family="system-ui,sans-serif" font-size="11"><rect width="100%" height="100%" fill="#fff"/>`;
   svg += `<text x="12" y="22" font-size="15" font-weight="600">${title}</text>`;
   S.forEach(([, n, c], i) => { svg += `<rect x="${12 + i * 130}" y="32" width="14" height="3" fill="${c}"/><text x="${30 + i * 130}" y="37">${n}, MB</text>`; });
