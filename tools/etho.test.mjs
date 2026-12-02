@@ -85,7 +85,8 @@ function stage(fn) {
   const add = (id, x, z, o) => { const c = Fauna.make(it(id), x + .5, (o && o.y) || G, z + .5, 0, null, o && o.own); c.hx = c.x; c.hy = c.y; c.hz = c.z; if (o && o.grp) c.grp = o.grp; if (MOVE[id] === 'fly' && !(o && o.y)) { c.y = G + 6; c.alt = 6; } return c; };
   const p = ctx.Walk.p;
   // the frame: Fauna.update minus spawning (no library here), the player moved by the test
-  const run = (secs, each) => { const dt = 1 / 30; for (let i = 0; i < secs * 30; i++) { ctx.Anim.t += dt; Fauna.update(dt, p); Nav.crowd(dt); if (each) each(i * dt); } };
+  // then, as Town.update does, every animal on its feet goes to Nav.keep (71_nav.js), the last word against walls
+  const run = (secs, each) => { const dt = 1 / 30; for (let i = 0; i < secs * 30; i++) { ctx.Anim.t += dt; Fauna.update(dt, p); Nav.crowd(dt); for (const c of Fauna.list) if (!c.in && !c.surfer && (c.mv === 'walk' || c.mv === 'hop') && !c.frozen) Nav.mind(c, c.no, 0); Nav.keep(dt); if (each) each(i * dt); } };
   // the player walks to (x, z) at v cells a second (a jump of the player would look like a run to the animals)
   const walk = (x, z, v, each) => { const d = Math.hypot(x - p.x, z - p.z), n = Math.ceil(d / v * 30), x0 = p.x, z0 = p.z; for (let i = 1; i <= n; i++) { p.x = x0 + (x - x0) * i / n; p.z = z0 + (z - z0) * i / n; run(1 / 30, each); } };
   return { X, w, Fauna, Etho, Nav, ctx, add, run, walk, p, hour: h => { ctx.Life.h = h; ctx.Life.T = Math.floor(ctx.Life.T / 24) * 24 + h; ctx.Walk.night = h < 6 || h > 20; }, day: d => { ctx.Life.T = d * 24 + ctx.Life.h; } };
@@ -210,8 +211,13 @@ if (want('climb')) {
   ok(hs.length >= 2, 'it sat on things of several heights (sofa 2, table 4, shelf 8, fence 6)', [...tops].sort((a, b) => a - b));
   // up the tree: the squirrel and the cat
   { const S2 = stage(room), q = S2.add('squirrel', 33, -1); S2.hour(10); S2.p.x = -60; S2.p.z = 60; let cl = 0, top = 0;
-    S2.Etho.reach(q, 'tree'); S2.run(10, () => { if (q.cl) cl++; top = Math.max(top, q.y - G); });
-    ok(cl > 10 && top >= 8, 'a squirrel runs up the trunk', { cl, top }); }
+    let y0 = q.y, dy = 0, pv = ''; const mon = () => { if (q.cl) cl++; top = Math.max(top, q.y - G); if (Math.abs(q.y - y0) > dy) { dy = Math.abs(q.y - y0); if (process.env.V) console.log('   dy', dy.toFixed(2), 'at', q.x.toFixed(1), q.y.toFixed(1), q.z.toFixed(1), q.em, !!q.j, q.cl, 'from', pv); } y0 = q.y; pv = [q.x.toFixed(2), q.y.toFixed(2), q.z.toFixed(2), q.em, q.hp ? q.hp.goal + ' ' + q.hp.i + '/' + q.hp.p.length : '-', q.cl].join(' '); };
+    S2.Etho.reach(q, 'tree'); S2.run(10, mon); for (let k = 0; k < 8; k++) { S2.Etho.left = 1; S2.Etho.reach(q, k & 1 ? 'down' : 'perch'); S2.run(5, mon); }
+    ok(cl > 10 && top >= 8, 'a squirrel runs up the trunk', { cl, top });
+    // (walls.test, seed 20261129: a squirrel went from y 64 to 71 in one frame: Etho.reach let it stand on a branch under the crown with
+    // one free cell for a body two cells tall, and Nav.keep, which asks the room of the whole body, took it for one inside the leaves and
+    // put it on top of the crown. Both ask the same room now)
+    ok(dy <= 1.5, 'never more than a jump\'s step up or down in one frame', { dy: +dy.toFixed(2), top }); }
   { const S3 = stage(w => { for (let i = 0; i < 6; i++) w.fill(10 + i * 3, G, -6, 40, G + 2 + i * 3, 6, ID.stone); }), g = S3.add('goat', 2, 0); S3.hour(10); S3.p.x = -60; let top = 0, jm = 0;
     for (let k = 0; k < 6; k++) { S3.Etho.reach(g, 'perch'); S3.Etho.left = 1; S3.run(5, () => { top = Math.max(top, g.y - G); if (g.j) jm = Math.max(jm, g.j.y1 - g.j.y0); }); }
     ok(top >= 8 && jm <= 6, 'a goat climbs the rock steps', { top, jm }); }

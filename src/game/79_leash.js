@@ -59,7 +59,7 @@ const Leash = {
   find(p) {
     let best = null, bs = 1e9, look = false;
     for (const c of Fauna.list) {
-      if (!this.pet(c) || c.in || c.lw || c.lh != null || c.frozen || c.aq || c.ufo) continue;
+      if (!this.pet(c) || c.in || c.lw || c.lh != null || c.frozen || c.aq || c.ufo || c.hd) continue;
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d > LEASH.R || Math.abs(c.y - p.y) > 4) continue;
       const a = Math.abs(_wrap(Math.atan2(dx, dz) - p.yaw)), s = d * (1 + a);
       if (s < bs) { bs = s; best = c; look = a < .75 || d < 2.6; }
