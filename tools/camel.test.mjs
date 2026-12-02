@@ -92,7 +92,7 @@ try {
   assert.ok(climb.r[climb.r.length - 1][0] < .1, 'and it stands up again');
 
   // ----- the ride: between a walk and a car, it paces and sways; the rider's eyes sway with the saddle -----
-  const ride = await host.evaluate(() => { const W = G.Walk, c = W.ride.car, b = [], e = []; W.joy = [0, -1]; for (let i = 0; i < 360; i++) { step(1); if (i > 240) { b.push(c.bank); e.push(G.Walk.p.x * Math.cos(c.yaw) - G.Walk.p.z * Math.sin(c.yaw)); } } W.joy = [0, 0];
+  const ride = await host.evaluate(() => { const W = G.Walk, c = W.ride.car, b = [], e = []; G.Drive.tank = 1, W.joy = [0, -1]; for (let i = 0; i < 360; i++) { step(1); if (i > 240) { b.push(c.bank); e.push(G.Walk.p.x * Math.cos(c.yaw) - G.Walk.p.z * Math.sin(c.yaw)); } } G.Drive.tank = 1, W.joy = [0, 0];
     return { v: c.v, top: G.Vcls.get(c).top, lo: Math.min(...b), hi: Math.max(...b), gait: c.gait, sc: c.sc != null, flips: b.reduce((n, x, i) => n + (i && Math.sign(x) !== Math.sign(b[i - 1]) ? 1 : 0), 0) }; });
   console.log('ride', JSON.stringify(ride));
   assert.ok(ride.top > 31 && ride.top < 45, 'a camel is faster than a running man and slower than a car: ' + ride.top);

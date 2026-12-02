@@ -227,7 +227,18 @@ const GpuT = {
   take() { if (this.n) { this.ms = this.sum / this.n; this.sum = this.n = 0; } return this.x ? this.ms : -1; },
 };
 let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
+// The loop must outlive any error of one frame: the next frame is asked for first (a throw below used to end the loop for good, a
+// frozen picture), and each error is written to the log once a second at most instead of once per frame
+const errSeen = new Map();
+function errOnce(e) { const s = String(e && e.message), t = now(); if (t - (errSeen.get(s) || -1e9) > 1000) { if (errSeen.size > 64) errSeen.clear(); errSeen.set(s, t); console.error(e); } }
 function frame() {
+  try { frameBody(); }
+  catch (e) {
+    errOnce(e);
+    if (VR.session && VR.mode === 'xr') throw e;   // (in a headset nobody reads it: VR.raf leaves the session to show it)
+  } finally { VR.raf(frame); }   // inside an XR session the frames come from the headset
+}
+function frameBody() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   if (Perf.on) Perf.fb(t);   // the profiler (98_perf.js): one test per frame while it is off
   if (t - memT > 1000) { memT = t; Lib.trim(t / 1000); }
@@ -239,7 +250,6 @@ function frame() {
   if (Perf.on) Perf.fe();
   { const d = now() - t; fpsN++; fpsMs += d; Quality.ms += (d - Quality.ms) * .05; Quality.gpu = GpuT.x ? GpuT.ms : -1; }
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} → ${Math.round(Quality.target())}${Quality.lim ? '🔒' : ''} ${tr('к/с', 'fps')} · CPU ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')}${(g => g >= 0 ? ` · GPU ${g.toFixed(1)} ${tr('мс', 'ms')}` : '')(GpuT.take())} · Q${Quality.cur().toFixed(1)} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
-  VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // A hidden tab (the browser minimised, another app or tab in front) gets no frames, and its timers may be held back to one a second
 // or even one a minute. A shared world must go on there all the same: the owner sends what its residents, traffic and animals do,
@@ -258,8 +268,11 @@ const Bg = {
     for (const q of Mq.all) q.ping();
     if (!this.want()) return this.stop();
     const t = now(), dt = Math.min(.05, (t - this.t) / 1000); this.t = t; lastT = t; this.n++;
-    try { Walk.update(dt); Walk.meTick(dt); Anim.tick(t / 1000); Net.tick(dt); } catch (e) { console.error(e); }
+    // each part on its own: a throw in the world (Walk.update) must not stop Net.tick, which keeps the link and heals the shared state
+    // (build 392: a stale player vehicle threw in Lamps.tick every beat and Net.tick, which would have fixed it, never ran)
+    for (const f of this.parts) try { f(dt, t); } catch (e) { errOnce(e); }
   },
+  parts: [dt => Walk.update(dt), dt => Walk.meTick(dt), (dt, t) => Anim.tick(t / 1000), dt => Net.tick(dt)],
 };
 if (!IN_WORKER) { document.addEventListener('visibilitychange', () => Bg.sync()); setInterval(() => Bg.sync(), 1000); }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
@@ -268,7 +281,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { RS, Ships, Port, SHIP, frame, Camera, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
@@ -279,7 +292,23 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
-if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the most urgent column
+// (smallest p, see Land.due), far tiles after them in the order they came: a column the player is about to drive onto never waits
+// behind a batch of far tiles. Everything else is answered at once, in the order it comes.
+if (IN_WORKER) {
+  const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+  const Q = [], ch = new MessageChannel(); let on = false, seq = 0;
+  ch.port1.onmessage = () => {
+    on = false; if (!Q.length) return;
+    let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i;
+    const m = Q[b]; Q[b] = Q[Q.length - 1]; Q.pop(); one(m);
+    if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
+  };
+  globalThis.onmessage = e => {
+    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod') return one(m);
+    m.pr = m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq; Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }   // equal urgency: first come, first made
+  };
+}
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER && !store.get('nofarc', 0)) FarCache.pre();   // the list of kept far tiles, ready before the first world starts
 if (!IN_WORKER) (async () => {
