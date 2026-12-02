@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import S from './shots/371.mjs';
+import S from './shots/372.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, L = G.Lamps, out = {}; G.Fp.on = false;
   car('car', -60, -13.5, Math.PI / 2, 901); night(23); const lt = () => HC.lt | 0;

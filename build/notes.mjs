@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  371: {
+  372: {
     ru: ['🚗 Фары светят по-настоящему: ночью луч от машины ложится на дорогу, заборы и стены ступенчатыми пятнами, как весь свет этого мира. Включаются сами в сумерках, ночью, в сильный дождь и под крышей (тоннель, паркинг), днём горят только как ходовые огни',
       '🛑 Стоп-сигналы загораются при торможении и когда машина стоит с работающим мотором, задний ход зажигает белые фонари и светит на дорогу позади, у стоящей машины, которая ждёт игрока, моргает аварийка',
       '↪️ Поворотники: водители игры включают их перед поворотом со своего пути, у игрока мигают, когда руль заметно вывернут. Мигают сами фары и фонари нужной стороны жёлтым',
@@ -17,6 +17,12 @@ export const NOTES = {
       '🏃 After sunset residents go out running with a head torch: a bright dot on the forehead and a narrow beam on the pavement ahead',
       '🌐 Playing together, another player\'s car shows its head lights, brake lights and turn signals as they are on their side',
       '📱 Cheap on a phone: all moving lights go to the shader as one short list, the 8 nearest on a phone, 16 on a computer'],
+  },
+  371: {
+    ru: ['🍦 Фургон с мороженым теперь ездит в каждом городе, и там, где у улиц нет тротуаров (дворы и стоянки прямо у дороги). Причина была в генераторе маршрута: остановка искала только тротуар, а теперь берёт землю сразу за асфальтом, и дети ждут у края дороги',
+      '🧪 Тест fest.test требует фургон хотя бы в 90% городов (было 50%) и проверяет, что дети не ждут посреди дороги'],
+    en: ['🍦 The ice-cream van now tours every town, also where the streets have no sidewalk (yards and car parks right by the road). The cause was in the route generator: a stop looked only for a sidewalk; now it takes the ground just past the asphalt, and the kids wait at the edge of the road',
+      '🧪 The fest.test now wants the van in at least 90% of the towns (was 50%) and checks that no kid waits in the middle of the road'],
   },
   370: {
     ru: ['🪜 Лестницы в домах деревень и городов больше не открыты сбоку: вдоль второго марша и площадки глухое ограждение с перилами, на верхнем этаже перила вокруг всего проёма, с лестницы не выпасть',
