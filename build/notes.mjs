@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  402: {
+  403: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
       '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
@@ -17,6 +17,12 @@ export const NOTES = {
       '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
       '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
       '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  402: {
+    ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',
+      '🕗 По той же причине время суток (🌙 / 🌞) и скорость часов тоже меняет только хозяин: ночь гостя сдвигала бы погоду для всех. И 🐾 существа мира (питомцы, звери, жители, пришельцы, магия) у всех те же, что выбрал хозяин'],
+    en: ['🌦️ A shared world has one weather for everybody: guests see the same clouds, rain, thunderstorms and bolts in the same places as the owner of the world. Only the owner (admin) chooses the weather in ☰; for guests the row shows that choice with a lock 🔒. The chosen weather is now kept in the world itself, not on the device',
+      '🕗 For the same reason the time of day (🌙 / 🌞) and the pace of the clock are changed by the owner only: a guest\'s night would move the weather on for everybody. And the 🐾 creatures of the world (pets, wild animals, residents, aliens, magic) are for everybody the ones the owner chose'],
   },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
