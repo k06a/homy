@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  402: {
+  403: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -19,6 +19,12 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
+  },
+  402: {
+    ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',
+      '🕗 По той же причине время суток (🌙 / 🌞) и скорость часов тоже меняет только хозяин: ночь гостя сдвигала бы погоду для всех. И 🐾 существа мира (питомцы, звери, жители, пришельцы, магия) у всех те же, что выбрал хозяин'],
+    en: ['🌦️ A shared world has one weather for everybody: guests see the same clouds, rain, thunderstorms and bolts in the same places as the owner of the world. Only the owner (admin) chooses the weather in ☰; for guests the row shows that choice with a lock 🔒. The chosen weather is now kept in the world itself, not on the device',
+      '🕗 For the same reason the time of day (🌙 / 🌞) and the pace of the clock are changed by the owner only: a guest\'s night would move the weather on for everybody. And the 🐾 creatures of the world (pets, wild animals, residents, aliens, magic) are for everybody the ones the owner chose'],
   },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
