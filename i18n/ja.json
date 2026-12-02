@@ -330,7 +330,6 @@
 "Night": "夜",
 "Realistic light": "リアルな光",
 "Little planet": "小さな惑星",
-"Ray-traced horizon": "レイトレースの地平線",
 "🪽 Flying: 🔼 🔽": "🪽 飛行：🔼 🔽",
 "🚶 Walking": "🚶 歩行",
 "🎥 Third person will turn on after leaving VR": "🎥 三人称視点は VR 終了後にオンになります",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 留置場：{0}",
 "🚓 On the way home": "🚓 帰宅中",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ 仮釈放 {0}：歩くのは自由、掘る・建てる・爆破・塗る・置くは禁止",
+"🦮 Leash": "🦮 リード",
+"🐾 Let go": "🐾 放す",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0}にリードをつけた。お散歩だ！",
+"{0} will wait for you here": "{0}はここで待っているよ",
+"😮 The leash slipped out of your hand": "😮 リードが手から滑り落ちた",
+"🐾 {0} is off the leash": "🐾 {0}のリードを外した",
+"{0} pulls at the leash: {1} over there!": "{0}がリードを引っぱる：あそこに{1}！",
+"{0} digs in: not one step further!": "{0}が踏ん張る：もう一歩も動かない！",
 "✔️ Done": "✔️ 完了",
 "survival": "生き残り",
 "strength": "強さ",
@@ -2654,5 +2661,6 @@
 "Knitting": "編み物",
 "Walking stick": "つえ",
 "Chess board": "チェス盤",
-"Litter bag": "ごみ袋"
+"Litter bag": "ごみ袋",
+"Ray-traced horizon": "レイトレースの地平線"
 }
