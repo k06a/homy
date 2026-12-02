@@ -345,7 +345,7 @@ const Venue = {
     } else if (T.cen === 'chair') {   // the barber's chairs face the mirrors on the left wall; a waiting bench on the right
       for (let w = wall0 + 1; w + 3 <= w1L; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3, 1); spot('staff', a + 6, w + 2, 3); }
       { const v0 = fc === 2 ? wall0 + 7 : wall0, v1 = Math.min(wall1, v0 + 10); F(b - 1, 0, v0, b, 1, v1, I.floor); F(b, 2, v0, b, 4, v1, I.floor); for (let w = v0 + 1; w < v1; w += 3) spot('sit', b - 1, w, 3); }   // (VPLAN_GW: after the till by the door)
-      wallShelf(a, b, e - 1, e, pp, 8);
+      for (const [u0, u1] of pl ? runs : [[a, b]]) wallShelf(u0, u1, e - 1, e, pp, 8);   // (VPLAN_GW: the doorways in the partition and the residents' way stay free)
     } else if (T.cen === 'tank') {
       for (let w = wall0; w + 4 <= wall1; w += 6) for (const u of [a, b - 1]) if (w + 4 <= (u === a ? w1L : w1R)) { F(u, 0, w, u + 1, 2, w + 4, I.dark); F(u, 3, w, u + 1, 6, w + 4, C.tank); F(u, 7, w, u + 1, 7, w + 4, I.dark); spot('browse', u === a ? u + 3 : u - 2, w + 2, u === a ? 3 : 1); }
     } else if (wall1 - wall0 >= 4 && !(pl && pl.food && T.cen === 'table')) {   // VPLAN_GW: a dining room has its tables along the walls

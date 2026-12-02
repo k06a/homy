@@ -800,5 +800,29 @@
   "town modern": "b8d97e21",
   "land in the town": "383ede73",
   "roads": "9642ac98"
+ },
+ "{\"seed\":20261139,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":52}": {
+  "house": "389aaa1a",
+  "furniture": "ff4ba070",
+  "terrain": "85c422a7",
+  "land at home": "1ebcea4f",
+  "land in the wild": "eb568d4e",
+  "far tile level 2": "603ce8d3",
+  "far tile level 5": "f8386688",
+  "town medit": "a2d74cdc",
+  "land in the town": "c11af1fb",
+  "roads": "1cf220cc"
+ },
+ "{\"seed\":4242,\"type\":\"any\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":52}": {
+  "house": "8e8375cc",
+  "furniture": "a1c01e18",
+  "terrain": "672af81b",
+  "land at home": "99d3f218",
+  "land in the wild": "a6e291fd",
+  "far tile level 2": "810ab755",
+  "far tile level 5": "4b161975",
+  "town asian": "875a11da",
+  "land in the town": "616c1b16",
+  "roads": "1eac5cc8"
  }
 }

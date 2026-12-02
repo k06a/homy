@@ -6,7 +6,7 @@
 // rooms fill the strip beside it, and the sales floor is the full width in front of it (before, the fittings were laid as if it were not
 // there and then cut away: a café under flats lost its counter and its tables). The ways of the people (spot.via) are found on the plan
 // itself (Vplan.route) for every venue, so nobody walks through a shelf. Vplan.grade is the critic of tools/venue.test.mjs.
-const VPLAN_GW = 51;
+const VPLAN_GW = 52;
 // the trades: m — the main back room (stock, kitchen, bake, cold, disp, staff), d — the depth of the back strip in cells (20 cm),
 // k — a kitchen's share of the dining area (a full restaurant a third and more, a café a quarter, a bar less), q — m² of dining per seat
 const VP_TRADE = {
@@ -33,6 +33,9 @@ const Vplan = {
     const lr = r => { const p = inv(r[0], r[1]), q = inv(r[2], r[3]); return { u0: Math.min(p[0], q[0]), w0: Math.min(p[1], q[1]), u1: Math.max(p[0], q[0]), w1: Math.max(p[1], q[1]) }; };
     const o = lr(st.rect(st.u0 - 8, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)));
     o.ap = lr(st.rect(st.u0 - 8, st.wr - 2, st.u0 - 6, st.e));   // the way to its door: the three cells along the end of the hall away from the stairs
+    // a hall wider than the shop: its way in runs beside the side wall of the shop (the three cells inside it)
+    const v = sh.v, len = sh.dir & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, ap = o.ap;
+    if (ap.u0 < 1) { ap.u0 = 1; ap.u1 = 3; } else if (ap.u1 > len - 2) { ap.u1 = len - 2; ap.u0 = len - 4; }
     return o;
   },
   // the residents' way to their stairs stays clear: what stands in the 0.8 m in front of the hall's approach (the back line of the floor) goes
