@@ -1,7 +1,8 @@
 // The scripted performance scenarios of the game (PERF_SCEN in src/game/98_perf.js) in headless Chrome, one build or two by turns.
 //   node tools/perf.mjs [html]                         one build (default index.html): the report of each scenario
-//   node tools/perf.mjs base.html head.html            A/B: the two builds run by turns on this machine, REP turns each, then compared
-// Env: SCEN (comma list, default all), REP (turns per build, 2), SEC (seconds per scenario, the scenario's own by default), SEED,
+//   node tools/perf.mjs base.html head.html            A/B: the two builds run by turns on this machine, REP turns each, then compared;
+//                                                      a scenario with a suspicion gets more turns until TURNS settle it (perf.lib.mjs)
+// Env: SCEN (comma list, default all), REP (turns per build, 2), TURNS (turns of each build a verdict needs, 8), SEC (seconds per scenario, the scenario's own by default), SEED,
 //   NODRAW (default 1: the draws are counted but not drawn; software WebGL would take seconds per frame and hide the CPU side),
 //   PROF=1 (a CPU profile of the main thread and the workers per scenario: the top functions go into the report), OUT (tmp/perf),
 //   A / B (names of the two builds in the table), JSON=1 (print the folded result as JSON at the end),
@@ -12,18 +13,18 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fold, compare, markdown, overBudget } from './perf.lib.mjs';
+import { fold, ab, markdown, overBudget, TURNS as TURNS0 } from './perf.lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const htmls = process.argv.slice(2).filter(a => !a.startsWith('-')); if (!htmls.length) htmls.push(path.join(ROOT, 'index.html'));
 const REP = +(process.env.REP || 2), OUT = process.env.OUT || path.join(ROOT, 'tmp/perf'), NODRAW = process.env.NODRAW !== '0', SCEN = (process.env.SCEN || '').split(',').filter(Boolean);
-const SEC = +(process.env.SEC || 0), SEED = +(process.env.SEED || 0), PROF = !!process.env.PROF;
+const SEC = +(process.env.SEC || 0), SEED = +(process.env.SEED || 0), PROF = !!process.env.PROF, TURNS = +(process.env.TURNS || TURNS0);
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const topOf = prof => { if (!prof) return []; const by = new Map(), self = new Map(); for (const n of prof.nodes) by.set(n.id, n); const dt = prof.timeDeltas;
   for (let i = 0; i < prof.samples.length; i++) { const cf = by.get(prof.samples[i]).callFrame, k = `${cf.functionName || '(anon)'}:${cf.lineNumber + 1}`; self.set(k, (self.get(k) || 0) + (dt[i + 1] ?? 0) / 1000); }
   return [...self].filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => [k, +v.toFixed(1)]); };
 
-async function once(html, label) {
+async function once(html, label, scen = SCEN) {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
     args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=960,600'] });
   try {
@@ -54,7 +55,7 @@ async function once(html, label) {
     }
     if (process.env.PRE) await page.evaluate(process.env.PRE);
     const t0 = Date.now();
-    let res = await page.evaluate((names, o) => G.Perf.run(names, o), SCEN, { sec: SEC || undefined, seed: SEED || undefined });
+    let res = await page.evaluate((names, o) => G.Perf.run(names, o), scen, { sec: SEC || undefined, seed: SEED || undefined });
     if (PROF) { const pr = await page.evaluate(async () => { const o = {}; for (const k in window.__profs) o[k] = await window.__profs[k]; return o; }); for (const r of res) if (pr[r.name]) r.prof = JSON.parse(pr[r.name]); }
     const env = await page.evaluate(() => ({ build: 0, workers: G.LodPool.ws ? G.LodPool.ws.length : 0, cores: navigator.hardwareConcurrency, q: G.Quality.cur() }));
     env.build = (res.find(r => r.build) || {}).build || 0;
@@ -65,17 +66,28 @@ async function once(html, label) {
 }
 
 const labels = htmls.length > 1 ? [process.env.A || 'base', process.env.B || 'head'] : [process.env.B || 'build'];
-const runs = labels.map(() => []), all = [];
-for (let rep = 0; rep < REP; rep++) {
-  const order = htmls.map((h, i) => i); if (rep & 1) order.reverse();   // by turns: neither build always goes first
-  for (const i of order) { const r = await once(htmls[i], `${labels[i]} #${rep + 1}`); if (r) { runs[i].push(r.res); all.push(r); } }
+const all = []; let F, cmp = null, more = {}, turns = REP;
+if (htmls.length > 1) {
+  let rep = 0;
+  const turn = async scen => {   // one turn of each build; by turns: neither build always goes first
+    const order = [0, 1], out = [[], []]; if (rep & 1) order.reverse(); rep++;
+    for (const i of order) { const r = await once(htmls[i], `${labels[i]} #${rep}`, scen || SCEN); if (r) { out[i] = r.res; all.push(r); } }
+    if (scen) console.log(`(turn ${rep} of ${scen.join(', ')}: a suspicion to settle)`);
+    return out;
+  };
+  ({ F, cmp, more, turns } = await ab(turn, { rep: REP, turns: TURNS }));
+  if (!all.some(r => r.label.startsWith(labels[0]))) cmp = null;   // (the base has no Perf: nothing to compare with)
+} else {
+  const runs = [];
+  for (let rep = 0; rep < REP; rep++) { const r = await once(htmls[0], `${labels[0]} #${rep + 1}`); if (r) { runs.push(r.res); all.push(r); } }
+  F = [fold(runs)];
 }
 fs.writeFileSync(path.join(OUT, 'runs.json'), JSON.stringify(all, null, 1));
-const F = runs.map(fold), B = F[F.length - 1], cmp = F.length > 1 && runs[0].length ? compare(F[0], B) : null;
-const md = (cmp ? '' : `Build ${all[0] ? all[0].env.build : '?'}: ${REP} run(s)\n`) + markdown(B, cmp, { a: labels[0], b: labels[labels.length - 1] }) +
+const B = F[F.length - 1];
+const md = (cmp ? '' : `Build ${all[0] ? all[0].env.build : '?'}: ${REP} run(s)\n`) + markdown(B, cmp, { a: labels[0], b: labels[labels.length - 1], more, turns: TURNS }) +
   (overBudget(B).length ? '\n\nOver budget (ms/frame, budget): ' + overBudget(B).slice(0, 8).map(o => `${o[0]} ${o[1]} ${o[2].toFixed(2)} > ${o[3]}`).join(' · ') : '');
 fs.writeFileSync(path.join(OUT, 'summary.md'), md + '\n');
-fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ folded: F, cmp, labels, env: all.map(r => ({ label: r.label, ...r.env })) }, null, 1));
+fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ folded: F, cmp, labels, turns, more, env: all.map(r => ({ label: r.label, ...r.env })) }, null, 1));
 console.log('\n' + md);
 if (process.env.JSON) console.log(JSON.stringify(B));
 process.exit(cmp && cmp.verdict === 'worse' ? 3 : 0);

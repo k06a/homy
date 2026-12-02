@@ -3,23 +3,25 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  487: {
+  488: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
       "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
       "🌉 Мост не строится под водой, дороги на низкой равнине не уходят под плёнку воды, трещина разлома не заливается до краёв там, где её лишь коснулось море",
       "💧 Ручей водопада, дошедший до дороги, кончается прудом перед её насыпью: раньше дорога забирала его воду, а сухое русло шло дальше",
       "🏘️ Дорога, которая кончается у края деревни, всегда получает улицу до самого своего конца: раньше машина по маршруту могла съехать с дороги и идти сотню клеток по траве до ближайшей улицы",
       "🌱 Всё это в новых мирах (версия мира 78); миры, созданные раньше, остаются как были",
-      "🚂 Миры больше не зависают при запуске из-за железной дороги: если кольцо единственного города региона не могло пройти мимо соседней деревни, поиск кольца не кончался никогда. Теперь кольцо обходит город с другой стороны, а поиск всегда кончается (в любых мирах)",
-      "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира. В ways.test две новые проверки: улица до конца каждой дороги у деревни и конечность поиска кольца"],
+      "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира. В ways.test новые проверки: улица до конца каждой дороги у деревни, и поиск кольца железной дороги кончается в каждом регионе"],
     en: ["🛣️ Water no longer stands as a wall at a road: in cliff worlds a road under the cliff cut the edge of the plateau, the cut filled with the water of the top, and the wedge ended in a wall at the asphalt. A road under the water level is now drained and runs between banks, and its slope lets no lake out",
       "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, the basin has a dry rim, and the river leaves it as rapids",
       "🌉 No bridge is built under water, roads on low plains no longer lie under a film of water, the crack of a rift does not fill to the brim where a sea only touched it",
       "💧 The stream of a waterfall that reaches a road ends in a pond before its embankment: the road used to take its water while the dry bed ran on",
       "🏘️ A road that ends at the edge of a village always gets a street up to its very end: a car on a route could leave the road and cross a hundred cells of grass to the nearest street",
       "🌱 All of this is in new worlds (world version 78); worlds made earlier stay as they were",
-      "🚂 Worlds no longer hang at the start because of a railway: when the loop of the only town of a region could not pass a village next to it, the search for the loop never ended. The loop now goes round the other side of the town, and the search always ends (in worlds of any version)",
-      "🧪 A new test, water.test: 4.5 million columns of eight worlds and 30 streams. No water made by a cut, no hanging walls of water, no road under water; both cases are reproduced on the previous world version. Two new checks in ways.test: a street to the end of every road at a village, and a loop search that ends"],
+      "🧪 A new test, water.test: 4.5 million columns of eight worlds and 30 streams. No water made by a cut, no hanging walls of water, no road under water; both cases are reproduced on the previous world version. New checks in ways.test: a street to the end of every road at a village, and the search for a railway loop ends in every region"],
+  },
+  487: {
+    ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
+    en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
   },
   486: {
     ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
