@@ -297,7 +297,7 @@ const Town = {
     // the player on the road in this lane (on foot or flying low); a player who rides on a roof is not in the way
     if (!this.ride && !Walk.ride && p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < (c.edge ? 3 : 9) && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
     // the traffic light at the junction with the road to town
-    const N = this._net; if (N) { const d = (N.kx - c.dir * 17.5 - front) * c.dir, g = this.sigState(0); if (d > -2 && d < 90 && (g === 0 || g === 1 && d > c.v * c.v / 50)) obst(Math.max(d, 0), .3, null); }
+    const N = this._net; if (N) { const d = (N.kx - c.dir * (N.k.w + 5.5) - front) * c.dir, g = this.sigState(0); if (d > -2 && d < 90 && (g === 0 || g === 1 && d > c.v * c.v / 50)) obst(Math.max(d, 0), .3, null); }
     // something built across the lane (blocks the player put on the road): stop in front of it; a driver kept there long enough rams it (ram)
     const wd = this.wallAhead(c, dt, k => [front + c.dir * k, lane, 0, 1]); if (!c.ram) obst(wd, 3, 'wall');
     let vt = gap <= 0 ? 0 : Math.min(this.lim(c, TOWN_VL * (this.w.T.hw && !c.edge ? 1.45 : 1)), Math.sqrt(2 * 30 * gap));
@@ -516,7 +516,7 @@ const Town = {
     const mid = P.mid;
     if (rc) { let bd = 1e9; for (let i = n - 110; i < n - 40; i++) { const d = Math.hypot(px[i] - px[0], pz[i] - pz[0]); if (d < bd) { bd = d; P.loop = i; } } }   // here the loop is back at its start
     // the stop lines of the traffic light: on the street before the junction and at the end of the road from town
-    for (let i = 0; i < mid; i++) if ((px[i] - kx) * sg <= 17.5) { P.lights.push({ s: i, g: 0 }); break; }
+    for (let i = 0; i < mid; i++) if ((px[i] - kx) * sg <= N.k.w + 5.5) { P.lights.push({ s: i, g: 0 }); break; }
     for (let i = mid; i < n; i++) if (pz[i] >= ROAD.side0 - 22.5) { P.lights.push({ s: i, g: 1 }); break; }
     return P;
   },
@@ -554,7 +554,7 @@ const Town = {
     const it = this.it('traffic_light'); if (!it) return null;
     const cols = [['#ff3b30', '#4a1512'], ['#ffc400', '#4a3c10'], ['#35d04a', '#12401c']];
     const mk = (x, z, yaw, g) => ({ g, st: [0, 1, 2].map(q => { const sl = defSlots(it); for (let i = 0; i < 3; i++) sl[i][0] = cols[i][i === q ? 0 : 1]; return this.make(it, sl, x, LG, z, yaw); }) });
-    return N.lamps = [mk(N.kx - 14.5, -3.5, -Math.PI / 2, 0), mk(N.kx + 14.5, ROAD.side0 + 2.5, Math.PI / 2, 0), mk(N.kx - 14.5, ROAD.fw, Math.PI, 1)];
+    const o = N.k.w + 2.5; return N.lamps = [mk(N.kx - o, -3.5, -Math.PI / 2, 0), mk(N.kx + o, ROAD.side0 + 2.5, Math.PI / 2, 0), mk(N.kx - o, ROAD.fw, Math.PI, 1)];
   },
   // where the wheels stand at (x, z): the real ground where the world is built, otherwise what the generator will make there
   hAt(x, z, P, y) {

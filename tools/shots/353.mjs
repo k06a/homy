@@ -1,31 +1,22 @@
-// v353: a dog or a cat on the leash (79_leash.js): the green button next to the pet, a rope of 20 cm voxels that sags and pulls,
-// the dog that sniffs and tugs, the cat that digs in; townsfolk who walk their dogs keep off the walls.
-import { game, TOWN } from './lib.mjs';
-// the player's dog d; run s seconds of the game with the joystick at (jx, jz); stand somewhere; look at a point
-const PRE = `const W=G.Walk,p=W.p,w=W.w,F=G.Fauna,L=G.Leash,d=F.list.find(c=>c.it.id==='pet_dog'&&c.own),run=(s,jx,jz)=>{W.joy=[jx||0,jz||0];for(let i=0;i<s*60;i++)W.update(1/60);W.joy=[0,0]},`
-  + `stand=(x,z,yaw,pitch)=>{p.fly=false;p.x=x;p.z=z;p.vy=0;p.yaw=yaw;p.pitch=pitch;},put=(c,x,z)=>Object.assign(c,{x,z,tx:x,tz:z,go:false,wait:3,nv:null}),`
-  + `at=c=>{p.yaw=Math.atan2(c.x-p.x,c.z-p.z)},pos=c=>c&&[c.x,c.y,c.z].map(v=>+v.toFixed(1));`;
-// on the sidewalk of the home street, walking along it (+x)
-const SIDE = 'const Z=-4,X0=20;';
-// in town: the nearest town (as tools/walls.test.mjs finds it), the clock moved with the sun; the first resident who walks the dog,
-// followed by the camera (G.Who, as in tools/shots/74.mjs)
-const SETH = 'const SETH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};';
-const town = [`(()=>{const W=G.Walk,w=W.w,p=W.p,h=[p.x,p.z]; let s=null; for(let gz=-6;gz<=6;gz++) for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x-h[0],q.z-h[1])<Math.hypot(s.x-h[0],s.z-h[1]))) s=q;} W.night=false; p.fly=true; p.x=s.x+12; p.z=s.z+12; p.y=s.y+30; return s.name})()`, 'wait:16000', 'until:!!(G.Folk.P&&G.Folk.P.folk)'];
-const who = (pick, d = 13, yaw = 2.5, pitch = -.25) => [
-  `(()=>{${SETH} const F=G.Folk,P=F.P,D=F.dayN(); for(const ag of P.folk){const day=F.day(P,ag,D),V=day.V; for(let k=0;k<V.length;k++){const t=(${pick})(V[k],k,V,ag,day); if(t!=null){SETH(t); G.Who.open(P,ag); G.Who.on=false; G.Who.follow(true); G.Who.d=${d}; G.__a=ag; return ag.full+' '+t}}} return 'nobody'})()`,
-  'wait:9000', `(()=>{const c=G.Folk.act.get(G.__a.i); if(c){G.Walk.p.yaw=c.yaw+${yaw}; G.Walk.p.pitch=${pitch}} return JSON.stringify(c&&{x:c.x,z:c.z,pet:c.pet&&[c.pet.x,c.pet.z,c.pet.on]})})()`, 'wait:3000'];
+// v353: the taxi keeps its pose of the frame while the driver looks out for people (79_taxi.js, 73_pilot.js): a ride through the town with
+// people by the street goes on to the end instead of the car and its passenger turning to NaN (the b[0] error of build 348)
+import { game, TOWN, LOAD } from './lib.mjs';
+const LIB = `window.RUN = (done, max = 60) => { G.Taxi.hold = 0; const W = G.Walk, w = W.w, t0 = performance.now(); while (performance.now() - t0 < max * 1000) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); if (done()) break; } return 1; };
+window.MARK = (x, z) => { const B = G.BigMap, w = G.Walk.w; if (!B.on) B.open(); const i = G.Navi.add(w, x, z); B.edit(i); return i; };
+window.MAP = (x, z, zoom) => { const B = G.BigMap, p = G.Walk.p; if (!B.on) B.open(); B.follow = false; B.cx = (x + p.x) / 2; B.cz = (z + p.z) / 2; B.zt = zoom; B.setZ(zoom); B.moved = true; return 1; };
+window.CALL = (x, z) => { MARK(x, z); document.querySelector('#bmap [data-bm=taxi]').click(); return 1; };
+window.BOARD = () => { const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5)); p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; RUN(() => true); const s0 = T.st, f = D.find(p); G.Walk.act('ride'); RUN(() => !D.tr, 5); return JSON.stringify({ s0, f: f ? [f.u === u, f.n] : 0, in: G.Walk.ride === u, st: T.st, hold: T.hold }); };
+window.TP = z => { G.Walk.setZoom(z, true); return 1; };
+window.KEEP = () => { document.querySelectorAll('.toast-keep').forEach(e => e.remove()); const t = document.querySelector('#toast'); if (t && !t.classList.contains('hidden')) { const c = t.cloneNode(true); c.id = ''; c.classList.add('toast-keep'); t.parentNode.appendChild(c); } return 1; };
+window.TOWNAT = () => { const N = G.Town.net(), p = G.Walk.p; if (!N) return [p.x + 2400, p.z]; const dx = N.kx - p.x, dz = N.cz - p.z; return [Math.round(N.kx + dx * .8), Math.round(N.cz + dz * .8)]; };
+window.AIM = (yaw, pitch, z) => { const p = G.Walk.p; TP(z); p.yaw = yaw; p.pitch = pitch; G.Walk.tpL = null; G.Taxi.hold = 1; return 1; }; 1`.replace(/\n/g, ' ');
+const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
 export default {
-  scenes: [
-    { id: 'pet', start: [...game(TOWN, 20261129)], shots: [
-      { name: 'leash-take', title: 'Next to the dog the green button offers the leash', steps: [`(()=>{${PRE}${SIDE} G.Fp.on=true; W.setZoom(0); stand(X0,Z,Math.PI/2,-.5); put(d,X0+4.5,Z); d.yaw=-Math.PI/2; run(.4); return L.lab+' '+(W.focus()||{}).a})()`, 'wait:5000'] },
-      { name: 'leash-walk', title: 'In first person: the leash in the hand, the dog sits down for a moment', steps: [`(()=>{${PRE}${SIDE} W.act('go'); run(2.5,0,-1); put(d,p.x+5,p.z-1.5); L.set(d.lw,'sit',99); d.yaw=-Math.PI/2; at(d); p.pitch=-.42; run(.3); return JSON.stringify({p:pos(p),d:pos(d),held:L.c===d})})()`, 'wait:6000'] },
-      { name: 'leash-third', title: 'The same walk in third person: the dog trots a leash length away, the rope sags', steps: [`(()=>{${PRE}${SIDE} W.setZoom(.4); L.set(d.lw,'heel',2); p.yaw=Math.PI/2; run(1.5,0,-1); p.yaw=.35; p.pitch=-.35; run(.02); return JSON.stringify({p:pos(p),d:pos(d),m:d.lw&&d.lw.m})})()`, 'wait:7000'] },
-      { name: 'leash-tug', title: 'The dog has seen something and tugs: the rope goes taut and pulls the player along', steps: [`(()=>{${PRE} const L0=d.lw; L.set(L0,'tug',99); L0.tg={x:p.x+40,z:p.z-1,it:{meta:{}}}; run(1.2); p.yaw=.2; p.pitch=-.35; run(.02); return JSON.stringify({p:pos(p),d:pos(d),m:L0.m})})()`, 'wait:7000'] },
-      { name: 'leash-cat', title: 'A cat on the leash digs in: the player drags it along the sidewalk', steps: [`(()=>{${PRE}${SIDE} L.set(d.lw,'heel',2); L.free(0,true); put(d,X0-30,Z+3); const c=F.adopt(G.Lib.byId.pet_cat,X0+64,p.y,Z,0); stand(X0+60,Z,Math.PI/2,-.3); L.take(c,true); run(.5); L.set(c.lw,'balk',99); run(1.2,0,-1); p.yaw=.35; p.pitch=-.35; run(.02); return JSON.stringify({p:pos(p),c:pos(c),m:c.lw&&c.lw.m})})()`, 'wait:7000'] },
-    ] },
-    { id: 'folk', start: [...game(TOWN, 20261129), ...town], shots: [
-      { name: 'leash-folk', title: 'A resident walks the dog: a route clear of the walls, the dog follows in the footsteps on a short leash', steps: who('v=>v.w&&v.w.dog&&v.s-v.dep>.1?(v.dep+v.s)/2:null', 13, 2.2, -.45) },
-      { name: 'leash-folk-top', title: 'The same walk from above', steps: who('v=>v.w&&v.w.dog&&v.s-v.dep>.1?(v.dep+v.s)/2+.04:null', 26, 0, -1.1) },
-    ] },
+  start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
+  shots: [
+    { name: 'taxi-past-people', title: 'A taxi ride through the town with people by the street: the car stays on its way and the ride goes on (build 348 froze here with "null is not an object (evaluating b[0])")', steps: [
+      '(()=>{ const [x, z] = TOWNAT(); CALL(x, z); RUN(() => G.Taxi.st === 2, 120); const r = BOARD(); RUN(() => false, 25); const c = G.Taxi.car; return AIM(c.yaw + .7, -.42, 1) + " " + r + " x " + c.x.toFixed(0) + " z " + c.z.toFixed(0) })()', LOAD, 'wait:20000'] },
+    { name: 'taxi-arrived', title: 'Here we are: the ride reached the mark, the doors open at the kerb', steps: [
+      '(()=>{ RUN(() => G.Taxi.st === 4, 150); KEEP(); RUN(() => !G.Walk.ride, 8); const c = G.Taxi.car, p = G.Walk.p; return AIM(c ? Math.atan2(c.x - p.x, c.z - p.z) + .5 : p.yaw, -.5, .9) + " st " + G.Taxi.st })()', LOAD, 'wait:20000'] },
   ],
 };
