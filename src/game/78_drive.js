@@ -9,7 +9,7 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];

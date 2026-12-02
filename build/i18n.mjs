@@ -38,6 +38,7 @@ export const ITEM_EN = {
 };
 
 export const SLOT_EN = {
+  'Плуг': 'Plough', 'Лемех': 'Share', 'Косилка': 'Mower', 'Ножи': 'Blades', 'Брезент': 'Canvas', 'Кабина': 'Cab', 'Грунт': 'Earth', 'Отвал': 'Blade',
   'Металл': 'Metal', 'Золото': 'Gold', 'Глина': 'Clay', 'Бамбук': 'Bamboo', 'Солома': 'Straw',
   'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments',
   'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',

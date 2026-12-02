@@ -48,7 +48,9 @@
 //       { t: 'seg',   d: 0..3, s: 0..6 }                               — a segment of a digital clock digit HHMM (s: a,b,c,d,e,f,g); lit/unlit (glow material)
 //       { t: 'blink', period: 1, duty: 0.5 }                           — blinking (glow/screen material)
 //       { t: 'frames', n: 3, i: 0, fps: 6 }                            — a frame of a frame-by-frame animation (only its own frame is visible)
-//       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — a door leaf: opens when the player comes near; d: n — door n of a vehicle instead (opened by Drive)
+//       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — a door leaf: opens when the player comes near; d: n — door n of a vehicle instead (opened by Drive);
+//                                                                        k: 'tu' — turns by that number of the instance (0 … 1) instead: the tool of a work vehicle (src/game/79_till.js);
+//                                                                        vis: 'ld' — drawn only while the instance has that number set (the load of a dump truck)
 //       { t: 'draw',  axis: 'x', p: [x, y, z], s: [1, .3], v: [0, 1] }   — answers a tap (78_use.js): the part is squeezed along the axis towards p, from s[0] (as the catalog shows it)
 //                                                                        to s[1] (after a tap); v — the part of the way (0..1) on which it is visible at all
 //                                                                        axis 'xz' squeezes it across both horizontal axes (a parasol folding)
