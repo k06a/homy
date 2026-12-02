@@ -1,4 +1,4 @@
-// v444: the boat on its trailer (build/items/71_boat.mjs, src/game/79_slip.js) and the slipway of a rental (src/game/35_rent.js, gw 59):
+// v444: the boat on its trailer (build/items/71_boat.mjs, src/game/79_slip.js) and the slipway of a rental (src/game/35_rent.js, gw 61):
 // the models; the player's big car backs the trailer down the concrete ramp beside the kayak jetty, the boat floats off, the player
 // takes its wheel and runs out onto the lake.
 import { game, TOWN, LOAD } from './lib.mjs';

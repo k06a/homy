@@ -64,7 +64,7 @@ worst.sort((a, b) => b[0] - a[0]); for (const w of worst.slice(0, 15)) console.l
 console.log('kinds', JSON.stringify(kinds));
 console.log(`junctions ${tot.J}, ramps ${tot.ramps}: steps ${tot.step}, lost ${tot.lost}, clashes ${tot.clash}, close ${tot.close}`);
 let bad = 0;
-if (GW === LIM_GW) for (const seed in per) {
+if (GW >= LIM_GW) for (const seed in per) {   // a later gw that does not plan junctions anew (gw 57: the coarse decisions without lava) keeps the ceilings
   const lim = LIM[seed]; if (!lim) { if (per[seed].some(v => v)) { bad++; console.log(`seed ${seed}: no ceiling, faults ${per[seed]}`); } continue; }
   per[seed].forEach((v, i) => { const k = ['step', 'lost', 'clash', 'close'][i]; if (v > lim[i]) { bad++; console.log(`FAIL seed ${seed}: ${k} ${v} > ceiling ${lim[i]}`); } else if (v < lim[i]) console.log(`seed ${seed}: ${k} ${v} < ceiling ${lim[i]}, lower it in LIM`); });
 } else bad = tot.step + tot.lost + tot.clash + tot.close;

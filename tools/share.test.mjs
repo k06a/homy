@@ -76,7 +76,7 @@ try {
     const v = W.ride; r.mine = !!v && v.car.net == null && T.cars.includes(v.car) && W.seat === 1 && v.occ[1] === 'you'; r.mode = v && v.car.mode; r.near = v && Math.hypot(v.x - s[0], v.z - s[2]);
     r.free = D.wheelFree(); r.btn = !!document.querySelector('#acts [data-act=wheel], #hud [data-act=wheel]'); D.nearT = 0; run(1); r.btn = r.btn || !!document.querySelector('[data-act=wheel]');
     W.act('wheel'); for (let i = 0; i < 60 && D.tr; i++) run(1); r.wheel = W.seat === 0 && v.occ[0] === 'you' && !v.occ[1] && v.car.mode === 'you';
-    const x0 = v.x, z0 = v.z; W.joy = [0, -1]; run(60); W.joy = [0, 0]; r.moved = Math.hypot(v.x - x0, v.z - z0); window.MC = v.car;
+    const x0 = v.x, z0 = v.z; D.tank = 1; W.joy = [0, -1]; run(60); W.joy = [0, 0]; r.moved = Math.hypot(v.x - x0, v.z - z0); window.MC = v.car;
     return r;
   });
   ok(c && c.offer === 1, `beside another player's car the passenger seat is offered (seat ${c && c.offer})`);

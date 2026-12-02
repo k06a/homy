@@ -2,7 +2,7 @@
 // answer, in a fresh copy of the game (the path of a worker). For a few pinned worlds it counts the calls of the full-detail relief
 // (Terr.nat), the settlement cells looked up, the roads planned and the time, and prints where the time went (sites, look, road lines,
 // profiles, bridges, junctions, lava).
-// A ratchet: the counts may not grow past tools/cone.known.json (10% over the numbers it was set from, since a world legitimately changes a
+// Also the near ring of far tiles (see below). A ratchet: the counts may not grow past tools/cone.known.json (10% over the numbers it was set from, since a world legitimately changes a
 // little with every generator rule). Each phase of the generator migration must make them smaller; `UPDATE=1 node tools/cone.test.mjs`
 // then lowers the ceilings (it never raises one). Times are printed, not gated: they differ between machines.
 //   node tools/cone.test.mjs
@@ -29,6 +29,25 @@ for (const w of WORLDS) {
   next[key] = lim ? Object.fromEntries(Object.keys(got).map(k => [k, Math.min(lim[k], cap(got[k]))])) : Object.fromEntries(Object.keys(got).map(k => [k, cap(got[k])]));
   if (!lim) console.log(`   (no ceiling for ${key} yet: ${UPD ? 'set' : 'run with UPDATE=1 to set it'})`);
   else if (Object.keys(got).some(k => cap(got[k]) < lim[k])) console.log(`   smaller than the ceiling: UPDATE=1 lowers it`);
+}
+// The near ring of far tiles around home in a fresh copy (Anton's scene of 2026-12-02: a desert with holes 50–200 m out): the first
+// level 2 tile (51 m) pays the cone, the 9 tiles of level 4 (205 m) plan the towns they show. Gated like the first look: Terr.nat calls,
+// settlement cells, town plans; times printed.
+{
+  const { house, land } = await import('./gen/lib.mjs');
+  // and Anton's second scene: the walls of a canyon 510 m from home (cell 55, 2641 of seed 20261129), the worst case
+  for (const [spec, at] of [[{ seed: 20261202, site: ['town'], biome: 'desert' }, null], [{ seed: 20261129, site: ['town'], relief: ['canyon'] }, [55, 2641]]]) {
+  const W = await game(), L = land(W, spec, house(W, spec)).L, T = L.T, cx = at ? at[0] : T.lx / 2, cz = at ? at[1] : T.lz / 2;
+  let nat = 0; const nf = T.nat; T.nat = function (x, z) { nat++; return nf.call(this, x, z); };
+  let plans = 0; const pf = W.Settle.plan; W.Settle.plan = function (L, s) { if (!s.plan) plans++; return pf.call(this, L, s); };
+  const tile = (k, dx, dz) => { const st = 2 << k, sz = 32 * st; L.lodData(Math.floor(cx / sz) + dx, Math.floor(cz / sz) + dz, sz, st, Math.max(1, st >> 1), 0); };
+  const t1 = performance.now(); tile(2, 0, 0); const ms1 = performance.now() - t1, n1 = nat;
+  const t4 = performance.now(); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) tile(4, dx, dz); const ms4 = performance.now() - t4;
+  const got = { nat: n1, cells: T._stm ? T._stm.size : 0, plans }, key = 'ring/' + spec.seed + '/' + (spec.biome || spec.relief.join('+')), lim = known[key];
+  console.log(`${key}: first tile ${Math.round(ms1)} ms · Terr.nat ${n1} · ring of 205 m tiles ${Math.round(ms4)} ms · settlement cells ${got.cells} · town plans ${plans}`);
+  if (lim) for (const k in got) { if (got[k] > lim[k]) fail(`${key}: ${k} ${got[k]} over the ceiling ${lim[k]} (the near ring's cone grew: docs/WORLDGEN.md)`); }
+  next[key] = lim ? Object.fromEntries(Object.keys(got).map(k => [k, Math.min(lim[k], Math.ceil(got[k] * 1.1))])) : Object.fromEntries(Object.keys(got).map(k => [k, Math.ceil(got[k] * 1.1)]));
+  }
 }
 // The coarse decisions (where a town, an airport, the line of a road goes) read the land without what the finer levels add to it
 // (Terr.natC): no lava flow of a volcano is traced for them (docs/WORLDGEN.md rule 1). Its flows are traced only when the land around

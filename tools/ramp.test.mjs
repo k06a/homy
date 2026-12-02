@@ -28,7 +28,7 @@ const STRIP = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, S = G.Shape, R = {
     W.joy = [0, 0]; r.walk = { dev: +dev.toFixed(2), air: +(air / Math.max(1, n)).toFixed(2), eyeStep: +jump.toFixed(2), top: +(p.y - y0).toFixed(2) };
     /* a car up the ramp at a steady pace: the largest change of pitch in a frame, of the climb rate in a frame, frames in the air */
     const c = D.own('car', null, X + .5, y0, Z0 + 10, 0, 0); c.y = y0; p.fly = false; p.x = c.x + 2; p.z = c.z; p.y = y0; D.enter({ u: c, n: 0, now: 1 }); D.end(); run(20);
-    let dt = 0, dv = 0, cair = 0, m = 0, t0 = c.tilt || 0, y1 = c.y, v1 = 0, pk = 0; W.joy = [0, -.6];
+    let dt = 0, dv = 0, cair = 0, m = 0, t0 = c.tilt || 0, y1 = c.y, v1 = 0, pk = 0; D.tank = 1; W.joy = [0, -.6];
     run(60 * 20, () => { const vy = (c.y - y1) * 60; if (c.z > Z0 + 66 && c.z < Z0 + 174) { m++; dt = Math.max(dt, Math.abs((c.tilt || 0) - t0)); dv = Math.max(dv, Math.abs(vy - v1)); if (c.air > 0) cair++; pk = Math.max(pk, Math.abs(c.tilt || 0)); } t0 = c.tilt || 0; y1 = c.y; v1 = vy; return c.z > Z0 + 230; });
     W.joy = [0, 0]; r.car = { dTilt: +(dt * 180 / Math.PI).toFixed(2), dClimb: +dv.toFixed(2), air: cair, frames: m, tilt: +(pk * 180 / Math.PI).toFixed(1), top: +(c.y - y0).toFixed(2), z: +(c.z - Z0).toFixed(0) };
     off();

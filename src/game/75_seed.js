@@ -129,8 +129,16 @@
 //   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
 // gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
 //   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
-// gw 59: a rental by the water has a concrete slipway beside its jetty, for a boat on its trailer (35_rent.js SLIP_GW, 79_slip.js)
-const GENV = { gh: 9, gl: 8, gw: 59 };
+// gw 59: the holding cell of a police station has four times the floor of the old one and its bars are whole: a barred door in a
+//   steel frame (47_venue.js JAIL_GW)
+// gw 60: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
+//   with doorways (a stockroom, a kitchen behind the counter, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room),
+//   round the stair hall of the flats above; the café counter along a side wall from the kitchen door, tables on a grid by the m² of a seat;
+//   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
+//   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
+//   goes round its stairs too
+// gw 61: a rental by the water has a concrete slipway beside its jetty, for a boat on its trailer (35_rent.js SLIP_GW, 79_slip.js)
+const GENV = { gh: 9, gl: 8, gw: 61 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

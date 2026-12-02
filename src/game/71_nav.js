@@ -217,7 +217,8 @@ const Nav = {
     return y;
   },
   // the nearest free floor around a body that is inside the blocks: the same column when its floor only rose by a cell (one block put
-  // under somebody's feet: they stand on it), then rings around it, then the top of whatever was put there. false — nothing within 9 cells
+  // under somebody's feet: they stand on it), then rings around it that it can walk to, then the top of whatever was put there, then
+  // the nearest floor at all (tools/navkeep.test.mjs). false — nothing within 9 cells
   out(o, pf) {
     const X = Math.floor(o.x), Z = Math.floor(o.z), y = Math.round(o.y), up = this.kup(pf);
     { const f = this.stand(X, Z, y, pf, 1); if (f >= 0) { o.y = f; return true; } }
@@ -235,8 +236,10 @@ const Nav = {
       if (ff < 0 && af >= 0) { fx = ax; fz = az; ff = af; }
       if (bf >= 0) { o.x = X + bx + .5; o.z = Z + bz + .5; o.y = bf; o.nv = null; return true; }
     }
+    // none to walk to: on top of what was put inside, in the same column; only a body buried deeper than that is put on the nearest
+    // floor at all (a jump across a gap or a wall: the last resort, build 443: a resident on a pillar was put on a roof across the air)
+    { const f = this.stand(X, Z, y, pf, 24); if (f >= 0) { o.y = f; return true; } }
     if (ff >= 0) { o.x = X + fx + .5; o.z = Z + fz + .5; o.y = ff; o.nv = null; return true; }
-    const f = this.stand(X, Z, y, pf, 24); if (f >= 0) { o.y = f; return true; }
     return false;
   },
   // a wall within radius r of a body pushes it away (the walls are the columns that rise above its knees)
