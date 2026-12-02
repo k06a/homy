@@ -6,7 +6,7 @@
 //   yet (a car with the player inside never outruns the world: it brakes before the first column that is still coming in and waits there).
 // o: { brk: braking (cells/s², the speed comes from v² = 2·brk·gap), land: check the land, off: a sideways shift of the way (+ right, cells),
 //      cars: false — do not see the cars (one pushing its way), gap: cells more to keep from what stands, nome: do not stop for the player (they are where the car is going), skip: a car not to see (a trailer, the one being overtaken on purpose) }.
-// Sets c.blk ('' | 'car' | 'me' | 'wall' | 'land'), c.bo (the car in the way) and c.be (how far ahead of the front it is) for whoever wants to react (honk, go round, wait).
+// Sets c.blk ('' | 'car' | 'me' | 'wall' (a person or an animal standing in the way too) | 'life' (one on the move) | 'land'), c.bo (the car in the way) and c.be (how far ahead of the front it is) for whoever wants to react (honk, go round, wait).
 const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [3, 6] };   // lv: body heights over the ground checked for blocks (DRIVE_STEP + 1 and up; 78_drive.js loads later)
 Town.ahead = function (c, l, s, o = {}) {
   const w = Walk.w, brk = o.brk || AHEAD.brk, off = o.off || 0, v = Math.max(c.v || 0, 0), hl = (c.len || 8) / 2, hw = (c.wid || 6) / 2;
@@ -36,7 +36,11 @@ Town.ahead = function (c, l, s, o = {}) {
     }
     if (lim < 1e8) break;   // the first thing in the way is the one that counts
   }
-  // people and animals: let them go, pass only behind one that crosses (Pilot.life, 73_pilot.js)
-  const lv = Pilot.life(c, Pilot.navi(l), s, false, o.nome ? Walk.p : null); if (lv < lim) { lim = lv; c.blk = 'life'; c.bo = null; c.be = 0; }
+  // people and animals: let them go, pass only behind one that crosses (Pilot.life, 73_pilot.js), along the way as it is shifted now (going
+  // round something). One who stands in the way is gone round as a wall is, after the same short wait: a person on the kerb or a cow on the
+  // road does not hold a taxi for good. (Pilot.life names who it waits for in c.wq; c.lq is the taxi's own pose of the frame, 79_taxi.js)
+  const N = Pilot.navi(l), W = off ? { L: N.L, at: t => { const q = N.at(t); return [q[0] + Math.cos(q[2]) * off, q[1] - Math.sin(q[2]) * off, q[2]]; } } : N;
+  const lv = Pilot.life(c, W, s, false, o.nome ? Walk.p : null);
+  if (lv < lim) { const q = c.wq, still = !!q && Math.hypot(q.vx || 0, q.vz || 0) < .3; lim = lv; c.blk = still ? 'wall' : 'life'; c.bo = null; c.be = q ? Math.max(0, Math.hypot(q.x - c.x, q.z - c.z) - hl) : 0; if (still) c.bw = [Math.floor(q.x), Math.round(q.y), Math.floor(q.z), 'life']; }
   return lim;
 };

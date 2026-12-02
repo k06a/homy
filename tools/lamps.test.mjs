@@ -5,7 +5,7 @@
 //    roads of the world) and off the roads of the world themselves (a town paints its sidewalks before those corridors are kept).
 // A lamp in the middle of a T-junction (Anton, build 348) was a home street lamp right where the link road met the street.
 import { game, land, seeds, vox } from './gen/lib.mjs';
-const W = await game(), SM = W.SM, LG = W.LG, SIDE0 = -40, CAR = new Set([SM.ROAD, SM.LINE, SM.KEEP]);
+const W = await game(), SM = W.SM, LG = W.LG, CAR = new Set([SM.ROAD, SM.LINE, SM.KEEP]);
 const N = +process.env.SEEDS || 16, SITES = [['town'], ['town', 'river'], ['forest'], ['sea'], ['town', 'lake'], ['mount']], BIOMES = ['desert', 'meadow', 'snow', 'tropic', 'autumn'];
 let worlds = 0, home = 0, towns = 0, lamps = 0, bad = 0;
 const fail = m => { bad++; if (bad <= 30) console.log('✗ ' + m); };
@@ -15,7 +15,7 @@ for (const [i, seed] of seeds(N, 41).entries()) {
   let w; try { w = land(W, spec); } catch (e) { fail(`${id}: the world threw ${e.message}`); continue; }
   const L = w.L, T = L.T; worlds++;
   // 1. the home street: a lamp is a solid post from LG up at z = side0 + 3 on x ≡ 32 (mod 64)
-  const z = SIDE0 + 3, k = T.link;
+  const z = W.ROAD.side0 + 3, k = T.link;   // the far sidewalk of this world (ROAD.use: wider since gw 32)
   for (let x = -1024 + 32; x <= 1024; x += 64) {
     if (!vox(L, x, LG + 12, z) || !vox(L, x, LG + 20, z) || vox(L, x, LG + 12, z + 1)) continue;   // a thin post 12 to 20 cells up
     home++;

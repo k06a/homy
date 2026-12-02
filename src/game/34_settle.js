@@ -375,10 +375,10 @@ const Settle = {
     //     (at the gate and before the square, on both sides) and the parking places along the kerbs are used by the traffic (see Town) ---
     let aveStops = [];
     { const lk = L.T.link; if (lk && lk.s === s) {
-      const big = kind > 0, w = big ? 21 : 12, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14)); cur = 65535;   // STR: the avenue paints its own lines
+      const big = kind > 0, wide = L.T.gw >= LINK_GW, w = big ? (wide ? 31 : 21) : wide ? 20 : 12, lane = wide ? 10 : 6.5, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14)); cur = 65535;   // STR: the avenue paints its own lines
       for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; piece(c + Math.cos(a) * rr, c + Math.sin(a) * rr, c + Math.cos(b) * rr, c + Math.sin(b) * rr, 7, sw, SF, false); }
       for (let z = zo; z < c + R; z += 40) piece(c, z, c, Math.min(c + R, z + 40), w, sw, SF, false);
-      if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 12] = LINE; m[q - 12] = LINE; } }
+      if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 2 * lane - 1] = LINE; m[q - 2 * lane + 1] = LINE; } }
       const zc = zo + 70, zs = zg - 60, off = w + 2, spots = [];
       for (const z of zs - zc > 120 ? [zc, zs] : [zc]) aveStops.push([c + off, z, false, 1], [c - off, z, false, -1]);
       if (big) for (const sd of [1, -1]) for (let z = zo + 34, last = -1e9; z < zg - 24; z += 4) {
@@ -386,7 +386,7 @@ const Settle = {
         let ok = true; for (let d = -13; d <= 13 && ok; d++) { const v = m[(z + d) * S + c + sd * (w + 1)]; ok = v !== ROAD && v !== LINE && v !== PATH; }   // no side street here
         if (ok) { spots.push({ x: ox + c + sd * (w - 4.5), z: oz + z, sd }); last = z; }
       }
-      P.ave = { x: ox + c, w, rr, lane: 6.5, bay: big ? w - 5.2 : 6.5, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
+      P.ave = { x: ox + c, w, rr, lane, bay: big ? w - 5.2 : lane, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
     } }
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
