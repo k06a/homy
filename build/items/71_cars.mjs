@@ -625,7 +625,7 @@ item('car_tow', { name: 'Эвакуатор', en: 'Tow truck', cat: 'cars', emoj
 }
 // the police helicopter (src/game/79_law.js: it comes after ten patrol cars and lets a SWAT team down on ropes). 1 voxel = 5 cm: a light
 // twin-engine machine, a cabin pod with a glass nose, a tail boom with a fin and a tail rotor, skids; the rotors are parts that spin
-item('heli_police', { name: 'Полицейский вертолёт', cat: 'cars', emoji: '🚁', size: [152, 56, 180], slots: [['Корпус', '#f4f6f8', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Полоса', '#1f3a8a', 'metal'], ['Лопасти', '#2a2c30', 'metal'], ['Полозья', '#8a8f96', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Прожектор', '#fff6d0', 'glow'], ['Салон', '#2a2c30', 'fabric']] }, m => {
+item('heli_police', { real: 12.0, name: 'Полицейский вертолёт', cat: 'cars', emoji: '🚁', size: [152, 56, 180], slots: [['Корпус', '#f4f6f8', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Полоса', '#1f3a8a', 'metal'], ['Лопасти', '#2a2c30', 'metal'], ['Полозья', '#8a8f96', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Прожектор', '#fff6d0', 'glow'], ['Салон', '#2a2c30', 'fabric']] }, m => {
   const cx = 75.5, cy = 27, cz = 116, rx = 16, ry = 15, rz = 38, inE = (dx, dy, dz, k) => (dx / (rx - k)) ** 2 + (dy / (ry - k)) ** 2 + (dz / (rz - k)) ** 2 <= 1;
   // the pod: a shell two voxels thick with a flat belly; the nose and the side windows are glass, a blue band runs round it
   m.fn(58, 12, 77, 36, 31, 78, (i, j, k) => {

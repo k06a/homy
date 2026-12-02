@@ -9,7 +9,7 @@
 // A shape lives in the palette: its colour is written '#rrggbb/c' with the shape code c, so the saves, the network, the far workers and
 // every map from one palette to another carry the shape with no change (hex2rgb stops at the '/'). In the land a shaped block is
 // see-through to the light (transp 3) and not solid (Land.solid): the walkers and the wheels stand on its top through Shape.top
-// (Town.ground, Drive.floor, Walk.moveStep), everything else sees the ground cell under it as the floor, as before.
+// (Ground.at in 71_ground.js, Walk.moveStep), everything else sees the ground cell under it as the floor, as before.
 // The mesher of the land cuts the shaped blocks out of the padded chunk before the greedy mesher (JS, Rust or the worker) sees it and draws
 // them as vertices of their own (QMesh.sm, the same path as the sloped faces of far tiles).
 const SHSNOW_GW = 77;   // since SHSNOW_GW the snow on a ramp is a shaped block of snow over a whole cell of the road (Land.gen) instead of whole cells on whole cells

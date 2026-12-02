@@ -371,8 +371,8 @@ const Span = {
       if (d <= C.w + TN_M) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }
       return h;
     }
-    if (r.rtun && r.rtun[i] && r.rtun[i + 1]) { if (d <= RL_W + 1.5) { T.rtn = hr; T.rtl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; } return h; }   // a railway tunnel: the land stays, Land.gen bores it (35_track.js)
-    if (r.rail && d <= RL_W && bf < .5) { T.rrl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rrr = r; }   // the rails, also where a road crosses them (Land.gen)
+    if (r.rtun && r.rtun[i] && r.rtun[i + 1]) { if (d <= (r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W + 1.5) { T.rtn = hr; T.rtl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; } return h; }   // a railway tunnel: the land stays, Land.gen bores it (35_track.js)
+    if (r.rail && d <= (r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W && bf < .5) { T.rrl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rrr = r; }   // the rails, also where a road crosses them (Land.gen)
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
@@ -426,14 +426,14 @@ const Span = {
   // road on the land is at this deck's level (two roads meet), there is no rail, kerb beam or lamp across it
   cell(P, put, x, z, g, wl, e, rg, D, sc = -1) {
     const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
-    const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
+    const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : r.ln ? r.w : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
     if (y <= g) return;
     const col = (y0, y1, id) => { if (rg && y0 <= g + 1) { if (y1 - g < 40) return; y0 = g + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet;
     if (sc > 0 && deckIn) { const p0 = put; let f = 1; put = (X, Y, Z, id) => { p0(X, Y, Z, id); if (f && Y === y - 1) { f = 0; p0(X, y, Z, Shape.id(P.L, id, sc)); } }; }   // the deck's own top, sloped, on its surface (Span.ramp)
     const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z, sc >= 0 && cls !== 5 ? Roads.px(r, t) : 0); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
-    if (r.rail && deckIn && Math.abs(al - RL_RAIL) < .5) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
+    if (r.rail && deckIn && (r.ln ? Rail.onRail(r, e.l, t) : Math.abs(al - RL_RAIL) < .5)) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); for (let k = 0; k < SP_RAIL - 2; k++) put(x, y + k, z, id); if (((t % 4) + 4) % 4 < 1) put(x, y + SP_RAIL - 2, z, P.rail); put(x, y + SP_RAIL - 1, z, P.rail); } };   // a parapet, posts and a top rail
     switch (ty) {

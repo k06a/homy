@@ -542,6 +542,8 @@ const Roads = {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; const L = this.feet(T, N, x0, z0, x1, z1, []); T.q = q0; WL = w0; return L;
   },
+  // the heights of one road (its profile is the dear part of a road: some 10 to 20 ms; the cars far away ask a worker for it, 74_town_far.js)
+  hy(T, r) { if (r.hy) return r.hy; const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; this.prof(T, N, r); T.q = q0; WL = w0; return r.hy; },
   list(T, x0, z0, x1, z1, hy) {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0;

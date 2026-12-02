@@ -1,6 +1,6 @@
 // Shaped blocks of road ramps (src/game/10_shape.js) without a browser: node tools/shape.test.mjs
 // The height inside a shape, the fit of a cell to the heights of its corners, the faces the mesher makes (they face out, the top of a
-// ramp is one unbroken surface) and the walkable top that Town.ground / Walk read.
+// ramp is one unbroken surface) and the walkable top that Ground.at / Walk read.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

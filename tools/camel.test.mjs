@@ -130,7 +130,7 @@ try {
   for (const t = Date.now(); !(await host.evaluate(() => !G.Walk.ride && !G.Drive.tr));) {
     await host.evaluate(() => { for (let i = 0; i < 2; i++) { G.Walk.update(1 / 60); G.Net.tick(1 / 60); } }); await sleep(250);
     knelt = knelt || await guest.evaluate(() => { for (let i = 0; i < 4; i++) G.Net.tick(1 / 60); const pl = G.Net.players.get(0); return !!(pl && pl.vn === 1 && pl.vu[0].inst.act > .7); });
-    if (process.env.DBG) console.log(await host.evaluate(() => { const T = G.Drive.tr, u = G.Walk.ride; return [T && T.k, T && T.t.toFixed(2), u && (u.jy || 0).toFixed(2), u && (u.inst.act || 0).toFixed(2)].join(); }), await guest.evaluate(() => { const pl = G.Net.players.get(0), u = pl && pl.vn && pl.vu[0]; return u ? [(u.dv || 0).toFixed(2), (u.inst.act || 0).toFixed(2), (G.Town.ground(u.x, u.z, u.y + 5.8) - u.y).toFixed(2), pl.to[10].toFixed(2), u.y.toFixed(2)].join() : 'none ' + (pl && pl.to && pl.to[8]); }));
+    if (process.env.DBG) console.log(await host.evaluate(() => { const T = G.Drive.tr, u = G.Walk.ride; return [T && T.k, T && T.t.toFixed(2), u && (u.jy || 0).toFixed(2), u && (u.inst.act || 0).toFixed(2)].join(); }), await guest.evaluate(() => { const pl = G.Net.players.get(0), u = pl && pl.vn && pl.vu[0]; return u ? [(u.dv || 0).toFixed(2), (u.inst.act || 0).toFixed(2), (G.Ground.at(u.x, u.z, u.y + 5.8) - u.y).toFixed(2), pl.to[10].toFixed(2), u.y.toFixed(2)].join() : 'none ' + (pl && pl.to && pl.to[8]); }));
     if (Date.now() - t > 240000) assert.fail('the owner did not get off');
   }
   assert.ok(knelt, 'the guest sees the camel kneel to let the rider off');

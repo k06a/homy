@@ -16,7 +16,7 @@ item('arc_lamp', { name: 'Дуговой торшер', cat: 'lfloor', emoji: '�
   for (let i = 0; i <= 200; i++) { const t = i / 200 * Math.PI / 2; m.box(3, Math.round(2 + 34 * Math.sin(t)), Math.round(4 + 22 * (1 - Math.cos(t))), 2, 1, 1, 1); }
   [3.9, 3.9, 3.4, 2.6, 1.6].forEach((r, i) => m.cyl(4, 31 + i, 26, r, 1, 3, i ? 4 : 5)); m.cyl(4, 31, 26, 2.9, 1, 0); m.cyl(4, 30, 26, 1.6, 1, 0, 5);
 });
-item('lava_lamp', { name: 'Лава-лампа', cat: 'lfloor', emoji: '🧪', size: [5, 12, 5], slots: [['Корпус', '#b9bcc4', 'metal'], ['Колба', '#ff6ab0', 'glass'], ['Лава', '#ffd84a', 'glow']] }, m => {
+item('lava_lamp', { real: 0.42, name: 'Лава-лампа', cat: 'lfloor', emoji: '🧪', size: [5, 12, 5], slots: [['Корпус', '#b9bcc4', 'metal'], ['Колба', '#ff6ab0', 'glass'], ['Лава', '#ffd84a', 'glow']] }, m => {
   m.cyl(2.5, 0, 2.5, 2.4, 1, 0); m.cyl(2.5, 1, 2.5, 1.6, 2, 0, 3);
   m.cyl(2.5, 3, 2.5, 1.6, 6, 1); m.del(2, 3, 2, 1, 6, 1);
   m.cyl(2.5, 9, 2.5, 1.6, 2, 0, 3); m.set(2, 11, 2, 0, 5);

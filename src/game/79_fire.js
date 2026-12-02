@@ -100,7 +100,7 @@ const Fire = {
     for (const f of this.list) {
       if (!f.cA || f.a > f.o + 14) { f.eng = null; continue; }
       const pk = this.park(f), back = f.a > f.o + 5, s = back ? (f.a - f.o - 5) * FIRE.drive : Math.max(0, (f.cA - f.a) * FIRE.drive); if (s > 520 || Math.hypot(pk.x - p.x, pk.z - p.z) > 700) continue;
-      const gy = (x, z) => { const h = Math.floor(w.T.at(x, z)), g = Town.ground(x, z, h); return g == null ? h : g; };
+      const gy = (x, z) => { const h = Math.floor(w.T.at(x, z)), g = Ground.at(x, z, h); return g == null ? h : g; };
       if (!f.sent && Town.dispatch) f.sent = Town.dispatch(this.callOf(f)) ? 2 : 1;
       if (f.sent !== 2) {
         const it = Town.it('car_fire') || Town.it('car_van'); if (!it) continue;
@@ -129,7 +129,7 @@ const Fire = {
           if (ld) r = Nav.go(c, tx, tz, k, Nav.MAN); else { c.x += dx / d * k; c.z += dz / d * k; c.nx = dx / d; c.nz = dz / d; }   // (not loaded in detail: straight)
           if (r < 0) { if (d < 6) c.at = want; else if ((c.blk += dt) > 3) c.at = want; } else if (r > 0) c.blk = 0;   // the very spot is taken by a trunk, or no way there at all: as near as it gets
           if (c.nx != null) c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 8);
-          const g = ld ? Town.ground(c.x, c.z, c.y) : null; if (g != null) Nav.lift(c, g, dt); else c.y = gy(c.x, c.z);
+          const g = ld ? Ground.at(c.x, c.z, c.y) : null; if (g != null) Nav.lift(c, g, dt); else c.y = gy(c.x, c.z);
           c.gait += ((r > 0 ? 1 : 0) - c.gait) * Math.min(1, dt * 9); c.inst.arms = 0;
         } else if (c.at === want) { if (home) return; c.gait += (0 - c.gait) * Math.min(1, dt * 9); c.inst.arms = 1; c.jy = 0; c.yaw = _turn(c.yaw, Math.atan2(f.x - c.x, f.z - c.z), dt * 6); }   // (back at the engine: inside)
         U.push(c); if (c.at !== 2) Nav.mind(c, Nav.MAN, 0);

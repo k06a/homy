@@ -8,7 +8,7 @@ const LIB = `window.step = n => { for (let i = 0; i < n; i++) { G.Walk.update(1 
 window.oasis = () => { const W = G.Walk, p = W.p, T = W.w.T, L = T.lairs(p.x - 400, p.z - 400, p.x + 400, p.z + 400, []).filter(l => l.kind === 'oasis'); L.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); window.OA = L[0];
   W.night = false; G.Fp && (G.Fp.on = false); p.fly = true; Object.assign(p, { x: OA.x - 24, z: OA.z - 24, y: OA.y + 16, vy: 0 }); p.yaw = Math.PI / 4; p.pitch = -.42; return L.length; };
 window.camel = () => { const W = G.Walk, p = W.p, F = G.Fauna, c = F.list.filter(c => c.it.id === 'camel' && c.home === OA)[0] || F.list.find(c => c.it.id === 'camel'); window.CM = c;
-  const x = OA.x - 26, z = OA.z - 30, y = F.drop(x, OA.y + 14, z); Object.assign(c, { x, y, z, tx: x, ty: y, tz: z, hx: x, hz: z, go: false, wait: 1e9, kn: 0, yaw: Math.PI / 2 + .3 });
+  const x = OA.x - 26, z = OA.z - 30, y = G.Ground.drop(x, z, OA.y + 14, 14); Object.assign(c, { x, y, z, tx: x, ty: y, tz: z, hx: x, hz: z, go: false, wait: 1e9, kn: 0, yaw: Math.PI / 2 + .3 });
   p.fly = false; Object.assign(p, { x: c.x + Math.cos(c.yaw) * 5, z: c.z - Math.sin(c.yaw) * 5, y: c.y + .3, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z) - .35; p.pitch = -.12; return !!c; };
 window.hc = () => G.Walk.ride && G.Walk.ride.car;
 window.ride = (n, st) => { const W = G.Walk; W.joy = [st || 0, -1]; step(n); W.joy = [0, 0]; return 1; };
@@ -17,7 +17,7 @@ window.side = (a, pt, z) => { const W = G.Walk, p = W.p, c = hc() || CM; W.tp = 
 window.mid = f => { G.Walk.act('ride'); let n = 0; while (G.Drive.tr && G.Drive.tr.t < f * G.Drive.tr.T && n++ < 600) step(1); return 1; };
 window.hold = on => { clearInterval(window.hI); if (!on) return 1; const T = G.Drive.tr, t = T.t; window.hI = setInterval(() => { T.t = t - 1 / 60; }, 2); return 1; };
 window.mila = n => { const N = G.Net, W = G.Walk, p = W.p; if (!N.players.get(6)) { N.role = 'host'; N.pid = 0; N.addPlayer({ id: 6, n: 'Mila', u: 'mila', z: '🦊', me: G.Me.random(), v: [['camel', null, 37, [1]]] }); window.MX = { x: p.x + 4, z: p.z + 16, yaw: Math.PI / 2 }; }
-  const pl = N.players.get(6), F = G.Fauna; for (let i = 0; i < n; i++) { MX.x += Math.sin(MX.yaw); MX.z += Math.cos(MX.yaw); const y = F.drop(MX.x, p.y + 12, MX.z) || p.y, a = new Float32Array(14);
+  const pl = N.players.get(6), F = G.Fauna; for (let i = 0; i < n; i++) { MX.x += Math.sin(MX.yaw); MX.z += Math.cos(MX.yaw); const y = G.Ground.drop(MX.x, MX.z, p.y + 12, 14) || p.y, a = new Float32Array(14);
     a[1] = MX.x; a[2] = y + 9; a[3] = MX.z; a[4] = MX.yaw; a[6] = 0; a[7] = 1 << 3 | 64; a[8] = 1; a[9] = MX.x; a[10] = y; a[11] = MX.z; a[12] = MX.yaw; pl.vt = performance.now() - 1000 / 30; N.got(pl, a); step(2); } return pl.vn; }; 1`.replace(/\n/g, ' ');
 const MOUNT = `(()=>{ G.Walk.act('ride'); return 1 })()`;
 export default {
@@ -31,6 +31,6 @@ export default {
     { name: 'camel-sway-behind', title: '🐪 From behind: the roll of the pace', steps: ['pin(0)', 'ride(12)', 'pin(1)', 'side(3.14, -.08)', 'wait:15000'] },
     { name: 'camel-first-person', title: '👀 In first person the horizon sways with the saddle, the neck nods ahead', steps: ['pin(0)', `(()=>{ G.Walk.tp = 0; return 1 })()`, 'ride(30)', 'pin(1)', `(()=>{ G.Walk.p.yaw = hc().yaw; G.Walk.p.pitch = -.12; return 1 })()`, 'wait:15000'] },
     { name: 'camel-from-above', title: '🎮 Riding a camel in play from above on the big map', steps: ['pin(0)', `(()=>{ const B = G.BigMap; if (!B.on) G.Walk.act('bmplay'); else if (!B.play) B.setPlay(true); return 1 })()`, 'ride(60, .3)', 'wait:25000'] },
-    { name: 'camel-friend', title: '👥 Playing together: a friend rides past on a camel, swaying and in the saddle', steps: [`(()=>{ const B = G.BigMap; if (B.on) B.close(); return 1 })()`, `(()=>{ hc().v = 0; G.Drive.exit(true); return 1 })()`, 'step(20)', `(()=>{ const p = G.Walk.p; p.x -= 8; p.z -= 14; p.y = G.Fauna.drop(p.x, p.y + 12, p.z) || p.y; return 1 })()`, 'step(10)', 'mila(40)', `(()=>{ const W = G.Walk, p = W.p; W.tp = 0; p.yaw = Math.atan2(MX.x - p.x, MX.z - p.z) + .1; p.pitch = -.05; return 1 })()`, 'mila(1)', 'wait:15000'] },
+    { name: 'camel-friend', title: '👥 Playing together: a friend rides past on a camel, swaying and in the saddle', steps: [`(()=>{ const B = G.BigMap; if (B.on) B.close(); return 1 })()`, `(()=>{ hc().v = 0; G.Drive.exit(true); return 1 })()`, 'step(20)', `(()=>{ const p = G.Walk.p; p.x -= 8; p.z -= 14; p.y = G.Ground.drop(p.x, p.z, p.y + 12, 14) || p.y; return 1 })()`, 'step(10)', 'mila(40)', `(()=>{ const W = G.Walk, p = W.p; W.tp = 0; p.yaw = Math.atan2(MX.x - p.x, MX.z - p.z) + .1; p.pitch = -.05; return 1 })()`, 'mila(1)', 'wait:15000'] },
   ],
 };

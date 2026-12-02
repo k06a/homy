@@ -135,7 +135,7 @@ item('sea_turtle', { name: 'Морская черепаха', en: 'Sea turtle', 
   m.box(7, 1, 13, 3, 2, 3, 1); m.set(7, 2, 14, 2); m.set(9, 2, 14, 2); m.box(5, 0, 1, 2, 1, 2, 1); m.box(10, 0, 1, 2, 1, 2, 1);
   for (const s of [0, 1]) m.part({ t: 'swing', axis: 'z', p: [s ? 12.5 : 4.5, 1.5, 10], amp: s ? .5 : -.5, period: 2.4 }, () => { for (let r = 0; r < 4; r++) m.box(s ? 13 + r : 3 - r, 1, 9 - r, 1, 1, 3, 1, r > 2 ? 3 : 4); });
 });
-item('seal', { name: 'Тюлень', en: 'Seal', cat: 'aqua', emoji: '🦭', size: [9, 8, 24], animal: A('swim', 6, { w: 's', c: 'ct', d: [3, 25], n: [2, 4], y: 'top', o: 1.15, lag: 2, r: 5, p: [0, 5], act: ['dive', 15, 6, 3, .6], pred: 8, fear: 9, rest: [[11, 15], [22, 5]], sh: 1, k: 1 }),
+item('seal', { real: 1.7, name: 'Тюлень', en: 'Seal', cat: 'aqua', emoji: '🦭', size: [9, 8, 24], animal: A('swim', 6, { w: 's', c: 'ct', d: [3, 25], n: [2, 4], y: 'top', o: 1.15, lag: 2, r: 5, p: [0, 5], act: ['dive', 15, 6, 3, .6], pred: 8, fear: 9, rest: [[11, 15], [22, 5]], sh: 1, k: 1 }),
   slots: [['Шерсть', '#7d858c', 'fabric'], ['Брюшко', '#c9ced2', 'fabric'], ['Плавники', '#5d656c', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   fishy(m, 9, 24, 3, 3, 3.3, 3, { pw: 1.4, fl: 2, sp: 9, eye: 2, per: 1.4 });
   m.ell(4.5, 5.4, 20.5, 2.6, 2.4, 3, 0); m.set(4, 5, 23, 3); m.set(2, 6, 21, 3); m.set(6, 6, 21, 3); m.box(0, 1, 13, 2, 1, 4, 2); m.box(7, 1, 13, 2, 1, 4, 2);

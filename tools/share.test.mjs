@@ -30,7 +30,7 @@ try {
   await page.evaluate(() => {
     const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p; W.night = false; if (G.Fp) G.Fp.on = false; T.carT = 1e9; T.routeT = 1e9; N.role = 'host'; N.pid = 0;
     window.sent = []; N.cast = o => { sent.push(JSON.parse(JSON.stringify(o))); };
-    window.spot = skip => { for (let r = 10; r < 140; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null || skip && skip.some(s => Math.hypot(x - s[0], z - s[2]) < 16)) continue;
+    window.spot = skip => { for (let r = 10; r < 140; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, p.y + 2); if (y == null || skip && skip.some(s => Math.hypot(x - s[0], z - s[2]) < 16)) continue;
       const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const good = D.worldFree(c, x, z, a, 1.4) && [8, 16].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3)); T.cars.splice(T.cars.indexOf(c), 1); if (good) return [x, y, z, a]; } return null; };
     window.run = n => { for (let i = 0; i < n; i++) { W.update(1 / 30); N.tick(1 / 30); } return 1; };
     window.player = (id, n) => { N.addPlayer({ id, n, u: n, z: '', me: G.Me.random() }); return N.players.get(id); };

@@ -49,8 +49,8 @@ const STRIP = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, S = G.Shape, R = {
   for (const shaped of [0, 1]) {
     if (shaped && !S) break;
     bend(shaped); w.remesh && w.remesh(1e4); let jump = 0, n = 0, at = null;
-    for (const dr of [-5, -2.5, 0, 2.5, 5]) { let prev = null; for (let a = .05; a < Math.PI / 2 - .05; a += .1 / (R0 + dr)) { const x = CX + Math.cos(a) * (R0 + dr), z = CZ + Math.sin(a) * (R0 + dr), g = G.Town.ground(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [dr, +a.toFixed(2)]; } prev = g; } }
-    let cross = 0; for (let a = .1; a < Math.PI / 2 - .1; a += .2) { let prev = null; for (let r = R0 - 5.5; r <= R0 + 5.5; r += .1) { const x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, g = G.Town.ground(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } if (prev != null) cross = Math.max(cross, Math.abs(g - prev)); prev = g; } }
+    for (const dr of [-5, -2.5, 0, 2.5, 5]) { let prev = null; for (let a = .05; a < Math.PI / 2 - .05; a += .1 / (R0 + dr)) { const x = CX + Math.cos(a) * (R0 + dr), z = CZ + Math.sin(a) * (R0 + dr), g = G.Ground.at(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [dr, +a.toFixed(2)]; } prev = g; } }
+    let cross = 0; for (let a = .1; a < Math.PI / 2 - .1; a += .2) { let prev = null; for (let r = R0 - 5.5; r <= R0 + 5.5; r += .1) { const x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, g = G.Ground.at(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } if (prev != null) cross = Math.max(cross, Math.abs(g - prev)); prev = g; } }
     R.bend[shaped ? 'ramp' : 'stairs'] = { jump: +jump.toFixed(2), cross: +cross.toFixed(2), at, n };
   }
   console.log('STRIP ' + JSON.stringify(R)); return 1 })()`;
@@ -58,8 +58,8 @@ const STRIP = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, S = G.Shape, R = {
 const LINK = z => `(()=>{ const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: -643, z: ${z}, y: W.w.T.at(-643, ${z}) + 12, vy: 0 }); return 1 })()`;
 const SCAN = `(()=>{ const w = G.Walk.w, T = w.T, lk = T.link, R = { gw: T.gw, nshp: w.nshp || 0 }; if (!lk) { console.log('LINK none'); return 1; }
   let cells = 0, shaped = 0, jump = 0, at = null, n = 0;
-  for (let z = lk.z1 + 24; z <= -60; z++) for (let x = lk.x - lk.w + 2; x < lk.x + lk.w - 2; x++) { if (!G.Town.loaded(x, z)) continue; const g = G.Town.ground(x + .5, z + .5, T.at(x, z) + 2); if (g == null) continue; cells++; const id = w.get(x, Math.floor(g), z); if (id && w.shp && w.shp[id]) shaped++; }
-  for (const lx of [lk.x - 4.5, lk.x + 4.5]) { let prev = null; for (let z = lk.z1 + 24; z <= -60; z += .1) { if (!G.Town.loaded(lx, z)) { prev = null; continue; } const g = G.Town.ground(lx, z, T.at(lx, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [lx, +z.toFixed(1)]; } prev = g; } }
+  for (let z = lk.z1 + 24; z <= -60; z++) for (let x = lk.x - lk.w + 2; x < lk.x + lk.w - 2; x++) { if (!G.Town.loaded(x, z)) continue; const g = G.Ground.at(x + .5, z + .5, T.at(x, z) + 2); if (g == null) continue; cells++; const id = w.get(x, Math.floor(g), z); if (id && w.shp && w.shp[id]) shaped++; }
+  for (const lx of [lk.x - 4.5, lk.x + 4.5]) { let prev = null; for (let z = lk.z1 + 24; z <= -60; z += .1) { if (!G.Town.loaded(lx, z)) { prev = null; continue; } const g = G.Ground.at(lx, z, T.at(lx, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [lx, +z.toFixed(1)]; } prev = g; } }
   Object.assign(R, { cells, shaped, share: +(shaped / Math.max(1, cells)).toFixed(2), jump: +jump.toFixed(2), at, n }); console.log('LINK ' + JSON.stringify(R)); return 1 })()`;
 const steps = [...game(TOWN, 20261139), STRIP, LINK(-120), LOAD, LINK(-260), LOAD, LINK(-400), LOAD, LINK(-260), LOAD, SCAN];
 const out = execFileSync('node', ['tools/shot.mjs', ...steps], { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 40 * 60e3 });

@@ -138,8 +138,8 @@ const Fix = {
   pyaw(s) { const pk = this.park(s), P = s.rt && s.rt.pts, n = P ? P.length : 0; if (n >= 3) return Math.atan2(P[n - 2][0] - P[n - 3][0], P[n - 2][1] - P[n - 3][1]); return Math.atan2(-pk.ux, -pk.uz); },
   // a flat patch of the truck's size along (ux, uz) with nothing standing on it
   room(x, z, ux, uz) {
-    const w = Walk.w, g = Law.ground(x, z);
-    for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { const X = Math.floor(x + ux * i * 2.6 + uz * j * 3), Z = Math.floor(z + uz * i * 2.6 - ux * j * 3), h = Law.ground(X, Z, g); if (Math.abs(h - g) > 2) return false; for (let k = 0; k < 7; k++) if (w.solid(X, h + k, Z)) return false; }
+    const w = Walk.w, g = Ground.road(x, z);
+    for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { const X = Math.floor(x + ux * i * 2.6 + uz * j * 3), Z = Math.floor(z + uz * i * 2.6 - ux * j * 3), h = Ground.road(X, Z, g); if (Math.abs(h - g) > 2) return false; for (let k = 0; k < 7; k++) if (w.solid(X, h + k, Z)) return false; }
     return true;
   },
   // ---- the list of work: the difference between the world and the generator inside the site, one column a frame ----
@@ -342,7 +342,7 @@ const Fix = {
     const seed = (s.id * 2654435761) >>> 0, c = Town.build('car_works', x, z, yaw, { R: RNG(seed), seed, solo: true, col: '#f2b21b' }); if (!c) return null;
     if (c.inst.slots.length > 12) { const sl = c.inst.slots.map(q => q.slice()); sl[11][0] = '#5a3a08'; sl[12][0] = '#5a3a08'; c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl); }
     Object.assign(c, { mode: 'fix', ghost: true, v: 0, edge: false, dir: 1, empty: false, fix: s });
-    c.y = Law.ground(x, z); Town.place(c, 0); return Occ.add(c, 'must');
+    c.y = Ground.road(x, z); Town.place(c, 0); return Occ.add(c, 'must');
   },
   body(s, p) {
     const pk = this.park(s);
@@ -354,7 +354,7 @@ const Fix = {
     }
     if (!s.car) { s.car = this.truck(s, pk.x, pk.z, this.pyaw(s)); if (!s.car) return; }
     if (!s.crew && s.car.crew.length) this.out(s);
-    if (!s.crew) { s.crew = []; for (let k = 0; k < FIX.crew; k++) { const o = this.man(s, k), [x, z] = Drive.world(s.car, 0, (k - 1) * 3.2); o.x = x - Math.sin(s.car.yaw) * (s.car.len / 2 + 2); o.z = z - Math.cos(s.car.yaw) * (s.car.len / 2 + 2); o.y = Law.ground(o.x, o.z, s.car.y); o.yaw = s.car.yaw; s.crew.push(o); } }
+    if (!s.crew) { s.crew = []; for (let k = 0; k < FIX.crew; k++) { const o = this.man(s, k), [x, z] = Drive.world(s.car, 0, (k - 1) * 3.2); o.x = x - Math.sin(s.car.yaw) * (s.car.len / 2 + 2); o.z = z - Math.cos(s.car.yaw) * (s.car.len / 2 + 2); o.y = Ground.road(o.x, o.z, s.car.y); o.yaw = s.car.yaw; s.crew.push(o); } }
   },
   unbody(s) {
     const c = s.car; if (c) { const i = Town.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) Town.cars.splice(i, 1); }
@@ -363,7 +363,7 @@ const Fix = {
   // the crew gets out at the doors of the cab
   out(s) {
     const c = s.car; if (!c) return; s.crew = [];
-    for (const o of c.crew.slice()) { const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat; Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.brd = Drive.board(c, n, 'out', [x, Law.ground(x, z, c.y), z], q); Drive.through(o.brd, 0, o); /* out by the door of the seat: the one way, Drive.board */ o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
+    for (const o of c.crew.slice()) { const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat; Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.brd = Drive.board(c, n, 'out', [x, Ground.road(x, z, c.y), z], q); Drive.through(o.brd, 0, o); /* out by the door of the seat: the one way, Drive.board */ o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
     c.crew.length = 0; Sfx.play('door', c);
   },
   // and back in when the work is done; whoever is not back in time comes on board unseen
@@ -385,7 +385,7 @@ const Fix = {
     if (ld && o.blk < FIX.give) r = Nav.go(o, tx, tz, k, Nav.MAN); else { o.x += dx / d * k; o.z += dz / d * k; o.nx = dx / d; o.nz = dz / d; }
     if (r < 0 || r === 0) o.blk += dt; else if (o.blk < FIX.give) o.blk = Math.max(0, o.blk - dt);
     if (o.nx != null) o.yaw = _turn(o.yaw, Math.atan2(o.nx, o.nz), dt * 8);
-    const g = ld ? Town.ground(o.x, o.z, o.y) : null; if (g != null) Nav.lift(o, g, dt); else o.y = Law.ground(o.x, o.z, o.y);
+    const g = ld ? Ground.at(o.x, o.z, o.y) : null; if (g != null) Nav.lift(o, g, dt); else o.y = Ground.road(o.x, o.z, o.y);
     o.gait += ((r > 0 ? 1 : 0) - o.gait) * Math.min(1, dt * 9); o.inst.arms = 0;
     return r;
   },
@@ -486,7 +486,7 @@ const Fix = {
     }
     else { const D = pk.D * f, k = away ? -1 : 1; x = pk.x + pk.ux * D * k; z = pk.z + pk.uz * D * k; yaw = go || away ? Math.atan2(-pk.ux * k, -pk.uz * k) : this.pyaw(s); }
     c.yaw = dt && c.dr ? _turn(c.yaw, yaw, dt * 4) : yaw; c.dr = 1;
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, gf = Law.ground(x + fx * hl, z + fz * hl, c.y), gr = Law.ground(x - fx * hl, z - fz * hl, c.y), e = dt ? Math.min(1, dt * 10) : 1;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, gf = Ground.road(x + fx * hl, z + fz * hl, c.y), gr = Ground.road(x - fx * hl, z - fz * hl, c.y), e = dt ? Math.min(1, dt * 10) : 1;
     c.x = x; c.z = z; c.v = mv ? FIX.V : 0; c.dist += c.v * dt; c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
     if (c.instB) c.inst = s.ph >= 1 && s.ph <= 3 && Math.floor(Anim.t * 3 + s.id) % 2 ? c.instB : c.instA;
     Town.place(c, dt);

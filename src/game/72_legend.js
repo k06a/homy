@@ -202,7 +202,7 @@ const Legend = {
     const walk = a.y === 'walk' || a.y === 'hop';
     this.probe(X, Z, o); if (!this.room(a, o) || walk && !c.new && (c.ex || c.ez) && Math.abs(o.h - c.y) > 6) { c.ex *= .8; c.ez *= .8; X = q[0] + fx; Z = q[1] + fz; this.probe(X, Z, o); }   // no running off a cliff or into a lake
     const loaded = Fauna.loaded(X, Z);
-    const ground = (x, z, h) => { const y = Fauna.loaded(x, z) ? Fauna.drop(x, Math.floor(h) + 3, z) : null; return y == null ? Math.floor(h) : y; };
+    const ground = (x, z, h) => { const y = Fauna.loaded(x, z) ? Ground.drop(x, z, Math.floor(h) + 3, 14) : null; return y == null ? Math.floor(h) : y; };
     // on foot: around trunks, rocks and walls (a step aside, kept while needed)
     if (walk && loaded) {
       const blocked = (x, z, h) => { const Y = ground(x, z, h), X0 = Math.floor(x), Z0 = Math.floor(z); return w.solid(X0, Y + 2, Z0) && w.solid(X0, Y + 3, Z0); };

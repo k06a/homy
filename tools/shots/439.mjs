@@ -5,7 +5,7 @@ import S400 from './417.mjs';
 // engine(x, z): a fire engine of the street parked there (EC); stand(x, z): the player on foot there, looking at the burning tree (TT);
 // the rest (run, aim, tree, look, cam…) as in 400.mjs
 const LIB = `window.engine = (x, z) => { const T = G.Town, W = G.Walk; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; const c = other('car_fire', x, z, Math.PI / 2, 5, '#c8281e'); window.EC = c; return c.id; };
-window.stand = (x, z) => { const W = G.Walk, p = W.p, T = W.w.T; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const g = G.Town.ground(x, z, T.at(x, z) + 20); Object.assign(p, { x, y: g == null ? Math.ceil(T.at(x, z)) : g, z, vy: 0, ground: true });
+window.stand = (x, z) => { const W = G.Walk, p = W.p, T = W.w.T; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const g = G.Ground.at(x, z, T.at(x, z) + 20); Object.assign(p, { x, y: g == null ? Math.ceil(T.at(x, z)) : g, z, vy: 0, ground: true });
   if (window.TT) { p.yaw = Math.atan2(TT.x - x, TT.z - z); p.pitch = -.05; } return 1; }; 1`.replace(/\n/g, ' ');
 export default {
   start: [...S400.start, LIB],

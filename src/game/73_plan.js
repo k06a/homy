@@ -36,9 +36,8 @@ const Plan = {
         for (let d = 0; d < 4; d++) {
           const a = d === 0 ? i - 1 : d === 1 ? i + 1 : i, b = d === 2 ? j - 1 : d === 3 ? j + 1 : j; if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
           const m = a * nz + b; if (D[m] || tr[m] === h) continue; tr[m] = h;
-          const X = x0 + a, Z = z0 + b; let L = null;
-          for (let Y = h; Y >= h - 2; Y--) if (w.solid(X, Y, Z)) { L = Y + 1; break; }   // the top of the ground: a cell up, level or a cell down
-          if (L === null || L > h && w.solid(X, L, Z) || !body(X, Z, L)) continue;   // (nothing under it, two up, or no room for the body)
+          const X = x0 + a, Z = z0 + b, L = Ground.roof(w, X, Z, h, h - 2);   // the top of the ground: a cell up, level or a cell down
+          if (L < 0 || L > h && w.solid(X, L, Z) || !body(X, Z, L)) continue;   // (nothing under it, two up, or no room for the body)
           lv[m] = L; D[m] = BIG; q[qt++] = m;
         }
       }
