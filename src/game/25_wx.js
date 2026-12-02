@@ -136,6 +136,7 @@ const Wx = {
   hides(ex, ey, ez, x, y, z) {
     if (!this.on || !this.map) return false; const dy = y - ey, hd = Math.hypot(x - ex, z - ez); if (dy <= 0 || dy < .015 * Math.hypot(hd, dy)) return false;
     const base = Math.max(WX.H - ey, 170), hx = (x - ex) / dy, hz = (z - ez) / dy, R = WX.N * WX.S / 2;
+    if (dy > base && this.gloom > .5) return true;   // under a heavy grey sky (the sky shader greys the whole dome by gloom) nothing above the clouds shows
     for (let j = 0; j < 12; j++) {
       const hh = base + j * WX.DH, qx = hx * hh, qz = hz * hh; if (hh >= dy || qx * qx + qz * qz > R * R) return false;
       const r = this.at(ex + qx, ez + qz, 0), b = j > 7 ? this.at(ex + qx, ez + qz, 2) : 0;

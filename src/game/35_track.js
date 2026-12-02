@@ -30,6 +30,10 @@ const RL_CARS = 3, RL_U = 110, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_
 // the station hall (worlds since GENV.gw RL_HGW): behind the platform on the town's side, its floor level with the platform, doors onto the
 // platform and towards the town, steps down to the forecourt. RL_HL: half its length · RL_HD: its depth · RL_HT: the height of its walls ·
 // RL_HW: the half width of the bed there on the hall's side (the platform, the hall, the steps and a forecourt)
+// RL_REACH (worlds since RL_REACH_GW): the farthest a loop runs beyond the towns of its region, each ±R (cells; the most of 1296
+// loops measured was 2734). A loop that would leave that box is not built, so Rail.cand skips a region whose box misses the query and a
+// loop asks for the airports only of the regions its box meets: what one look reads of the railways is bounded (docs/WORLDGEN.md phase 5b)
+const RL_REACH = 3000, RL_REACH_GW = 61;
 const RL_HGW = 54,  /* = BLDG_HALL_GW of 79_bldg.js */ RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
@@ -40,15 +44,23 @@ const Rail = {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
     const q0 = T.q, w0 = WL; T.q = 0; const r = this.make(T, rx, rz); T.q = q0; WL = w0; M.set(k, r); return r;
   },
-  make(T, rx, rz) {
-    const N = T._rn || Roads.init(T), rc = T.gw >= RL_HGW ? RL_HRC : 0; let S = [];   // rc: a city's station stands farther out, its hall between the ring road and the track
+  // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
+  towns(T, rx, rz) {
+    const M = this.init(T).towns || (this.init(T).towns = new Map()), k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
+    const S = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
     for (let gz = rz * 4; gz < rz * 4 + 4; gz++) for (let gx = rx * 4; gx < rx * 4 + 4; gx++) {
-      if (Settle.kmax(T, gx, gz) < 1) continue; const s = Settle.cell(T, gx, gz).s; if (s && s.kind >= 1) S.push(s);
+      if (Settle.kmax(T, gx, gz) < 1) continue; const s = Settle.cell(T, gx, gz).s;
+      if (s && s.kind >= 1) { S.push(s); x0 = Math.min(x0, s.x - s.R); z0 = Math.min(z0, s.z - s.R); x1 = Math.max(x1, s.x + s.R); z1 = Math.max(z1, s.z + s.R); }
     }
-    if (!S.length) return this.why = 'towns', null;
+    const R = S.length ? { S, box: [x0 - RL_REACH, z0 - RL_REACH, x1 + RL_REACH, z1 + RL_REACH] } : null; M.set(k, R); return R;
+  },
+  make(T, rx, rz) {
+    const N = T._rn || Roads.init(T), rc = T.gw >= RL_HGW ? RL_HRC : 0, TW = this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
+    if (!TW) return this.why = 'towns', null;
+    let S = TW.S.slice(); const B = TW.box;
     S.sort((a, b) => b.R - a.R || a.gx - b.gx || a.gz - b.gz); if (S.length > 6) S.length = 6;
     const hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]]; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);
-    if (Air.ok(T)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const A = Air.site(T, rx + dx, rz + dz); if (A) O.push([A.x0 + AIR_SK - 80, A.z0 + AIR_SK - 80, A.x1 - AIR_SK + 80, A.z1 - AIR_SK + 80]); }   // the airports (38_air.js)
+    if (Air.ok(T)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (cone && ((rx + dx) * AIR_G > B[2] || (rx + dx + 1) * AIR_G < B[0] || (rz + dz) * AIR_G > B[3] || (rz + dz + 1) * AIR_G < B[1])) continue; const A = Air.site(T, rx + dx, rz + dz); if (A) O.push([A.x0 + AIR_SK - 80, A.z0 + AIR_SK - 80, A.x1 - AIR_SK + 80, A.z1 - AIR_SK + 80]); }   // the airports (38_air.js)
     const inO = (x, z, m) => O.some(o => x > o[0] - m && x < o[2] + m && z > o[1] - m && z < o[3] + m);
     // the passing points: each town on the side facing the middle; a town that would put it into another town, into the home or
     // too near the middle (the loop would pass through it) drops out, the smallest first
@@ -105,6 +117,7 @@ const Rail = {
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
       if (d > .01) { const k = d < 6 ? n : n + 1, X = new Float32Array(k), Z = new Float32Array(k); X.set(r.px.subarray(0, k - 1)); Z.set(r.pz.subarray(0, k - 1)); X[k - 1] = r.px[0]; Z[k - 1] = r.pz[0]; r.px = X; r.pz = Z; r.n = k; r.len = (k - 1) * RD_STEP; } } r.rail = 1; r.rx = rx; r.rz = rz; r.x0 -= 16; r.z0 -= 16; r.x1 += 16; r.z1 += 16;   // the bbox covers the platforms
+    if (cone && (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3])) return this.why = 'reach', null;   // beyond its box (RL_REACH)
     // the stations: the point of the line nearest to each passing point, the platform on the town's side
     r.st = []; r.wd = new Float32Array(r.n).fill(RL_W);
     for (const q of st) {
@@ -192,6 +205,7 @@ const Rail = {
   cand(T, x0, z0, x1, z1, out) {
     if (!this.ok(T)) return out;
     for (let rz = Math.floor(z0 / RL_G) - 1; rz <= Math.floor(z1 / RL_G) + 1; rz++) for (let rx = Math.floor(x0 / RL_G) - 1; rx <= Math.floor(x1 / RL_G) + 1; rx++) {
+      if (T.gw >= RL_REACH_GW) { const W = this.towns(T, rx, rz); if (!W || W.box[0] > x1 || W.box[2] < x0 || W.box[1] > z1 || W.box[3] < z0) continue; }
       const r = this.loop(T, rx, rz); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
     return out;

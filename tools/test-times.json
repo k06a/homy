@@ -1,5 +1,6 @@
 {
  "audio": 20,
+ "ball": 20,
  "boom": 82,
  "boomw": 429,
  "camel": 156,
@@ -64,6 +65,10 @@
  "seed": 0,
  "sit": 188,
  "sound": 67,
+ "sport:a": 600,
+ "sport:b": 600,
+ "sport:c": 600,
+ "sport:d": 600,
  "streets": 449,
  "taxi": 375,
  "taxi.reload": 107,

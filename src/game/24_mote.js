@@ -5,10 +5,12 @@
 // in cells, a size in cells (1/16 of a cell is the finest step) and a colour; nothing is kept from one frame to the next.
 // Motes(k, max) makes such a set of boxes with a step of 1/k cell (reaching 32000/k cells from its origin), at most max boxes: the motes
 // themselves (1/16), the contrails high up (1/4, 77_airway.js), the far look of an airliner (a set of its own, drawn with a matrix).
-const Motes = (k, max) => ({
-  k, max, n: 0, mesh: null, buf: null, i16: null, u8: null, up: -1, fr: 0, ox: 0, oy: 0, oz: 0, M: new Float32Array([1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1]),
+// part: a set kept from frame to frame and cut back now and then (cut): it takes its whole size on the graphics card once, and only
+// the boxes from the cut on are uploaded again.
+const Motes = (k, max, part) => ({
+  k, max, part, dl: 0, n: 0, mesh: null, buf: null, i16: null, u8: null, up: -1, fr: 0, ox: 0, oy: 0, oz: 0, M: new Float32Array([1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1]),
   // a new frame: the boxes of the last one are forgotten; (x, y, z) — near the eye, the origin of this frame's numbers
-  begin(x, y, z) { this.n = 0; this.fr++; this.ox = Math.floor(x); this.oy = Math.floor(y); this.oz = Math.floor(z); },
+  begin(x, y, z) { this.n = this.dl = 0; this.fr++; this.ox = Math.floor(x); this.oy = Math.floor(y); this.oz = Math.floor(z); },
   // a box from (x, y, z) of w × h × d cells; r, g, b 0…255; m — the material (MAT), 15 glows
   box(x, y, z, w, h, d, r, g, b, m) {
     if (this.n >= this.max) return; if (!this.buf) this.alloc();
@@ -22,6 +24,8 @@ const Motes = (k, max) => ({
     }
     this.n++;
   },
+  // the boxes from i on are forgotten; the earlier ones stay (part), with the origin they were put with
+  cut(i) { this.n = Math.min(this.n, i); this.dl = Math.min(this.dl, this.n); this.fr++; },
   // a cube of side s centred on (x, y, z)
   dot(x, y, z, s, r, g, b, m) { this.box(x - s / 2, y - s / 2, z - s / 2, s, s, s, r, g, b, m); },
   alloc() { this.buf = new ArrayBuffer(this.max * 24 * 16); this.i16 = new Int16Array(this.buf); this.u8 = new Uint8Array(this.buf); },
@@ -30,7 +34,11 @@ const Motes = (k, max) => ({
   draw(cam, M) {
     if (!this.n || cam.sh) return;
     if (!this.mesh) this.mesh = new Mesh();
-    if (this.up !== this.fr) { this.up = this.fr; this.mesh.upload(new Uint8Array(this.buf, 0, this.n * 24 * 16), this.n * 6); }
+    if (this.up !== this.fr) {
+      this.up = this.fr; const B = this.mesh, b = 24 * 16;
+      if (!this.part) B.upload(new Uint8Array(this.buf, 0, this.n * b), this.n * 6);
+      else { if (!B.nq) B.upload(new Uint8Array(this.buf), this.max * 6); else if (this.n > this.dl) B.sub(this.dl * b, new Uint8Array(this.buf, this.dl * b, (this.n - this.dl) * b)); this.dl = this.n; }
+    }
     if (!M) { M = this.M; M[12] = this.ox; M[13] = this.oy; M[14] = this.oz; }
     gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); this.mesh.draw(0, this.n * 6);
   },

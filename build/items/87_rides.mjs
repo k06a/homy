@@ -62,3 +62,29 @@ item('coaster_car', { name: 'Вагончик американских горо�
     m.box(5, 12, z + 10, 10, 1, 1, 3); for (const x of [5, 14]) m.box(x, 9, z + 10, 1, 3, 1, 3);   // the lap bar in front of it
   }
 });
+// ---------- skis, a snowboard and a chair of a ski lift (src/game/35_ski.js, 77_lift.js, 78_glide.js) ----------
+// Skis: a pair 1.6 m long with turned-up tips, bindings and boots in them; the poles stand in the snow beside them. Ridden facing ahead.
+item('ski_pair', { name: 'Горные лыжи', en: 'Alpine skis', cat: 'carts', emoji: '🎿', size: [10, 10, 32], slots: [['Лыжи', '#2f6fd8', 'plain'], ['Крепления', '#3a3a40', 'metal'], ['Ботинки', '#f4f1ea', 'plain'], ['Палки', '#c9ccd2', 'metal']] }, m => {
+  for (const x of [1, 7]) {
+    m.box(x, 0, 0, 2, 1, 30, 0); m.box(x, 1, 30, 2, 1, 1, 0); m.box(x, 2, 31, 2, 1, 1, 0);   // a ski, its tip turned up
+    m.box(x, 1, 12, 2, 1, 6, 1);                                                               // the binding
+    m.box(x - 1, 2, 12, 4, 3, 6, 2); m.box(x - 1, 5, 12, 4, 3, 4, 2);                          // the boot
+  }
+  for (const x of [0, 9]) { m.box(x, 0, 21, 1, 9, 1, 3); m.box(x - (x ? 0 : 0), 1, 21, 1, 1, 1, 3); }   // the poles
+});
+// a snowboard 1.5 m long with both ends turned up and two bindings across it: ridden sideways, as the skateboard
+item('snowboard', { name: 'Сноуборд', en: 'Snowboard', cat: 'carts', emoji: '🏂', size: [7, 6, 30], slots: [['Доска', '#e8862a', 'plain'], ['Рисунок', '#2a2a30', 'plain'], ['Крепления', '#3a3a40', 'metal']] }, m => {
+  m.box(0, 0, 2, 7, 1, 26, 0); for (const z of [0, 1, 28, 29]) m.box(1, z === 0 || z === 29 ? 2 : 1, z, 5, 1, 1, 0);   // the deck, the ends turned up
+  m.box(1, 1, 6, 5, 1, 18, 1);                                                                 // the print on top
+  for (const z of [8, 20]) { m.box(0, 1, z, 7, 2, 3, 2); m.box(0, 3, z, 1, 2, 3, 2); m.box(6, 3, z, 1, 2, 3, 2); }   // the bindings with their high backs
+});
+// a chair of a chairlift: a bench for two with a back, a foot rest and a safety bar, hanging on a bar from the grip on the cable (8 cells up)
+item('lift_chair', { name: 'Кресло подъёмника', en: 'Chairlift chair', cat: 'town', emoji: '🚠', size: [24, 34, 14], slots: [['Сиденье', '#2f6fd8', 'plain'], ['Рама', '#c9ccd2', 'metal'], ['Зажим', '#3a3f46', 'metal']] }, m => {
+  m.box(0, 6, 1, 24, 2, 10, 0);                                                                // the seat
+  m.box(0, 8, 0, 24, 9, 2, 0);                                                                 // the back
+  for (const x of [0, 23]) { m.box(x, 8, 2, 1, 5, 1, 1); m.box(x, 12, 2, 1, 1, 11, 1); }      // the arm rests that hold the bar
+  m.box(1, 12, 12, 22, 1, 1, 1);                                                               // the safety bar across the front
+  m.box(2, 0, 11, 20, 1, 3, 1); for (const x of [2, 21]) m.box(x, 1, 11, 1, 6, 1, 1);         // the foot rest on two struts
+  m.box(11, 17, 0, 2, 16, 2, 1); m.box(11, 8, 0, 2, 9, 1, 1);                                  // the hanger up from the back to the cable
+  m.box(9, 32, 0, 6, 2, 3, 2);                                                                 // the grip on the cable
+});

@@ -13,7 +13,7 @@
 //  4. A flight is laid out by Air.fly like any other: pushed off the pier, a taxi along the taxi line to the end of the lane, the take-off
 //     run on the water, the flight, the landing on the lane of the other dock and the taxi to its mooring. On the water the plane rides the
 //     waves (Plane.step).
-const DOCK_GW = 61, DOCK_K = 4294967296, DOCK_SV = AIR_K.sea.sv, DOCK_SH = 292, DOCK_UL = AIR_RL + 40, DOCK_V0 = -80, DOCK_V1 = DOCK_SH + 30;   // the key offset of a dock (an airport's key + DOCK_K); the mooring (v); the boardwalk (v); the rectangle
+const DOCK_GW = 64, DOCK_K = 4294967296, DOCK_SV = AIR_K.sea.sv, DOCK_SH = 292, DOCK_UL = AIR_RL + 40, DOCK_V0 = -80, DOCK_V1 = DOCK_SH + 30;   // the key offset of a dock (an airport's key + DOCK_K); the mooring (v); the boardwalk (v); the rectangle
 // the door of a moored seaplane (v), its sill and the top of its floats over the water (AIRC.sea: DOCK_SV + (door middle − D / 2) / 4, floor / 4,
 // floats[2] / 4; checked by tools/air.mjs test); the deck over the water
 const DOCK_DOOR = DOCK_SV + 15.25, DOCK_FL = 15.5, DOCK_FT = 6.5, DOCK_DY = 3;
