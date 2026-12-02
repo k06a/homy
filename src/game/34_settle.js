@@ -217,7 +217,7 @@ const Settle = {
     const disc = VD ? (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r && Vill.d(VD, ox + x, oz + z) <= -3 : (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     const onRd = VD ? (x, z) => (x - c) * (x - c) + (z - c) * (z - c) <= Re * Re && Vill.d(VD, ox + x, oz + z) <= 0 : (x, z) => disc(x, z, Re);   // a street or a path may run to the very edge of the level ground
     // every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
-    const SP = Street.set(kind);
+    const SP = Street.set(kind, (L.opt || 0).gw | 0);
     const RW = SP.slice(0, 3).map(p => p.w),
       blvd = kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
@@ -538,9 +538,13 @@ const Settle = {
       // first the lots along the streets, from the middle of the town outwards: houses stand shoulder to shoulder and make street walls
       segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
       for (const [ax, az, bx, bz, w, sw, len] of segs) { const ux = (bx - ax) / len, uz = (bz - az) / len; for (let t = len < 10 ? len / 2 : 4; t < len; t += 9) for (const sd of [1, -1]) { const o = w + sw + 16; lot(Math.round(ax + ux * t - uz * o * sd), Math.round(az + uz * t + ux * o * sd)); } }
+      // WVS_GW (34_weave.js): a house stands on a street; the inside of a block is gardens and yards, not houses lost in the grass with no
+      // street to them (a town of WEAVE_GW filled every free spot of the levelled ground)
+      const FD = WV && ((L.opt || 0).gw | 0) >= WVS_GW ? Weave.front(m, S, [ROAD, LINE, WALK, PLAZA]) : null;
       for (let ri = 0; ri < rings.length; ri++) {
         const a = rings[ri]; if (!a) continue;
         for (let i = 0; i < a.length; i += 2) {
+          if (FD && FD[a[i + 1] * S + a[i]] > WV_FRONT) continue;
           lot(a[i] + rnd.int(-2, 2), a[i + 1] + rnd.int(-2, 2));
         }
       }
@@ -1098,8 +1102,14 @@ const Street = {
   // piece), lw: lane width, cl: half the gap between the two directions, pk: the parking strip at each kerb, sw: the sidewalk, w: half the asphalt
   mk(c, n, ow, lw, cl, pk, sw) { return { c, n, ow, lw, cl, pk, sw, w: ow ? n * lw / 2 + 1.5 + pk : cl + n * lw + pk, id: 0 }; },
   // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
-  set(kind) {
+  set(kind, gw) {
     const M = (...a) => this.mk(...a);
+    // WVS_GW (34_weave.js): a town's streets to the measure of a real small town: the main street two lanes with sidewalks, a street with
+    // narrow sidewalks, the lanes of the old core with none (a lane 2.8 m each way, a one-way lane 3.8 m: still a car and a half)
+    if (kind && gw >= WVS_GW) return (this._wvs || (this._wvs = [null,
+      [M(1, 1, 0, 15, 0, 0, 8), M(1, 1, 0, 14, 0, 0, 5), M(2, 1, 0, 14, 0, 0, 0), M(3, 1, 1, 16, 0, 0, 0), M(1, 2, 1, 15, 0, 0, 5)],
+      [M(1, 1, 0, 17, 0, 0, 10), M(1, 1, 0, 15, 0, 0, 6), M(2, 1, 0, 14, 0, 0, 0), M(3, 1, 1, 16, 0, 0, 0), M(1, 2, 1, 15, 0, 0, 6)],
+    ]))[kind];
     if (!kind) return this._vln || (this._vln = [M(2, 1, 0, 18, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0)]);
     return (this._car || (this._car = [null,
       [M(1, 1, 0, 19, 0, 12, 12), M(1, 1, 0, 19, 0, 0, 10), M(2, 1, 0, 14, 0, 0, 6), M(3, 1, 1, 16, 0, 0, 6), M(1, 2, 1, 17, 0, 0, 10)],

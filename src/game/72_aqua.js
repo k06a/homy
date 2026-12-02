@@ -191,7 +191,7 @@ const Aqua = {
     if (!good()) { c.ex *= .8; c.ez *= .8; X = x + fx; Z = z + fz; this.probe(X, Z, o); if (!good()) { X = x; Z = z; this.probe(X, Z, o); } }
     if (s > 0) { const k = s * s * (3 - 2 * s), r = c.or * .6 + c.rad * (g.sh ? 1.6 : .5) * (c.ai ? 1 : 0); X = lerp(X, g.sx + Math.cos(c.oa) * r, k); Z = lerp(Z, g.sz + Math.sin(c.oa) * r, k); this.probe(X, Z, o); }
     const wl = o.wl, sea = o.w === 4 && o.d > 0, loaded = Fauna.loaded(X, Z), fh = Math.floor(o.h);
-    const ground = () => { const y = loaded ? Fauna.drop(X, fh + 4, Z) : null; return y == null ? fh : y; };
+    const ground = () => { const y = loaded ? Ground.drop(X, Z, fh + 4, 14) : null; return y == null ? fh : y; };
     // the layer
     let y, pit = 0, idle = stop || s > .6;
     let sw = 0;   // the swell a deep body does not follow (it does when it comes up for air)

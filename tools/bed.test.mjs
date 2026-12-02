@@ -1,11 +1,11 @@
 // The bed of a railway is as wide as its nearest segment makes it: node tools/bed.test.mjs
 // A line is laid by its nearest segment (Span.apply), and that segment says how wide the bed is: 8 cells of track, 22 with a platform,
 // 58 on the side of a station hall (Rail.wAt). Since GENV.gw 77 the height along the line comes from the strip between the bisectors
-// (Span.along), which may be the next segment; up to gw 77 the width came from that segment too, while the distance stayed the one to
+// (Span.along), which may be the next segment; in gw 77 to 80 the width came from that segment too, while the distance stayed the one to
 // the nearest: a point 55 cells from a hall's segment was held against the 22 cells of the platform beside it and the hill stayed, a wall
 // of land up to 10 m high across the bed by the ends of a hall (found by tools/seam.test.mjs on a border of seed 5, town + lake).
 // The check: by every station hall, each column the line's own rule calls bed (within the width of its nearest segment, a cell in from
-// the edge, no bridge, no tunnel, no other way laid nearer) stands at the height of the line. GW=77 shows the fault.
+// the edge, no bridge, no tunnel, no other way laid nearer) stands at the height of the line. GW=80 shows the fault.
 import { load } from './roads.mjs';
 import assert from 'node:assert';
 const X = load(), RL = X.Rail, G = X.ST_G, GW = +(process.env.GW || (await import('./genv.mjs')).GW);

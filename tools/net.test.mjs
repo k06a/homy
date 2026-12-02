@@ -141,7 +141,8 @@ try {
   }
 
   // ----- the same world on both sides -----
-  const sum = `(()=>{ const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
+  // (the steps and tyre tracks of the last minute lie on top of the world, 79_grass.js, and are on their way between the two: set aside)
+  const sum = `(()=>{ G.Grass.heal(); const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
     for (let cx = -3; cx <= 3; cx++) for (let cz = -3; cz <= 3; cz++) for (const a of w.col(cx, cz).ch) { if (typeof a === 'number') h = Math.imul(h ^ pk(a), 16777619); else for (let i = 0; i < 4096; i += 3) h = Math.imul(h ^ pk(a[i]), 16777619) ^ (h >>> 13); }
     return [w.seed, h, w.insts.filter(Boolean).length + (G.Walk.pending || []).length]; })()`;
   const wh = await host.evaluate(sum), wg = await guest.evaluate(sum);

@@ -70,7 +70,7 @@ const PAGE = () => {
   const setup = (back, keep) => {
     if (keep) { if (W.ride) { D.exit(true); D.end(); } H.reset(); for (const c of T.cars.slice()) if (c.own || c.slip) T.cars.splice(T.cars.indexOf(c), 1); S.boats = []; for (const i of w.insts.slice()) if (i && /^(car_xl|trailer_boat)$/.test(i.id)) w.removeInst(i); } else clear();
     const [x0, z0, dx, dz] = B, yaw = Math.atan2(-dx, -dz), p = W.p;
-    const at = k => { const x = x0 - dx * k + .5, z = z0 - dz * k + .5; return [x, T.ground(x, z, top(Math.floor(x), Math.floor(z)) + 3), z]; };
+    const at = k => { const x = x0 - dx * k + .5, z = z0 - dz * k + .5; return [x, G.Ground.at(x, z, top(Math.floor(x), Math.floor(z)) + 3), z]; };
     const it = G.Lib.byId.car_xl, cl = it.model.size[2] / 4, kc = back + TL + 1 + cl / 2, C = at(kc);
     const a = D.own('car_xl', null, C[0], C[1], C[2], yaw, 0); a.y = C[1]; T.place(a, 0); Object.assign(p, { x: C[0] + 4, y: C[1], z: C[2], vy: 0, yaw, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end(); if (keep) { a.y += 2; run(60); }   // on a slope it settles onto its wheels
     const n = ((Math.round(-yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, ti = G.Lib.byId.trailer_boat, Q = at(back + TL / 2 + .3), q0 = G.dbg.makeInst(ti, 0, 0, 0, r, null, 0, h), d = q0.d;

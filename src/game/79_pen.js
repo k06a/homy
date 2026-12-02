@@ -164,7 +164,7 @@ const Pen = {
     this.btnTick(dt, p);
   },
   // the ground at (x, z): the level floor of the pen, or the land around it (the pasture may lie well above or below the pen)
-  drop(q, x, z) { const y = Fauna.drop(x, q.y + 10, z); return y != null ? y : Fauna.drop(x, Math.ceil(this.w.T.at(x, z)) + 10, z); },
+  drop(q, x, z) { const y = Ground.drop(x, z, q.y + 10, 14); return y != null ? y : Ground.drop(x, z, Math.ceil(this.w.T.at(x, z)) + 10, 14); },
   // the land under the whole pen and its pasture is built (the columns come in one by one: an animal put on a column that is not there yet
   // would be lost, so a pen wakes only when every place an animal may stand is ready)
   ready(q) {
@@ -355,7 +355,7 @@ const Pen = {
   dogPass(st, b, x, z) { if (Flock.inPen(st.P, x, z) && !Flock.inPen(st.P, b.sx, b.sz) || st.ga < .35 && this.cross(st, b.sx, b.sz, x, z)) return null; return this.manPass(st, b, x, z); },
   // (the keeper goes through the gate as he pleases: he opens it and shuts it behind him)
   manPass(st, b, x, z) {
-    if (!Fauna.loaded(x, z)) return null; const y = b.sy != null ? b.sy : st.q.y, g = Town.ground(x, z, y); if (g == null || Math.abs(g - y) > 2) return null;
+    if (!Fauna.loaded(x, z)) return null; const y = b.sy != null ? b.sy : st.q.y, g = Ground.at(x, z, y); if (g == null || Math.abs(g - y) > 2) return null;
     return g;
   },
   // the leaf: hinged at one gate post; open, it swings out to lie along the fence

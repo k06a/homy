@@ -53,7 +53,7 @@ item('bath_mat', { name: 'Коврик для ванной', cat: 'bathacc', emo
   m.box(1, 0, 0, 18, 1, 12, 0); m.box(0, 0, 1, 20, 1, 10, 0); m.box(2, 0, 2, 16, 1, 8, 1); m.box(3, 0, 3, 14, 1, 6, 0, 5);
   for (let x = 5; x < 16; x += 3) m.box(x, 0, 5, 1, 1, 2, 1);
 });
-item('rubber_duck', { name: 'Резиновая уточка', cat: 'toys', emoji: '🦆', size: [5, 6, 7], slots: [['Уточка', '#f6d24a', 'plain'], ['Клюв', '#f28a2a', 'plain'], ['Глаза', '#1b1b1f', 'plain', 0]] }, m => {
+item('rubber_duck', { real: 0.2, name: 'Резиновая уточка', cat: 'toys', emoji: '🦆', size: [5, 6, 7], slots: [['Уточка', '#f6d24a', 'plain'], ['Клюв', '#f28a2a', 'plain'], ['Глаза', '#1b1b1f', 'plain', 0]] }, m => {
   m.part({ t: 'bob', d: [0, .5, 0], period: 1.6 }, () => {
     m.box(1, 0, 0, 3, 3, 6, 0); m.box(0, 1, 1, 5, 2, 4, 0); m.box(0, 1, 2, 1, 1, 2, 0, 3); m.box(4, 1, 2, 1, 1, 2, 0, 3); m.set(2, 3, 0, 0, 5);
     m.box(1, 3, 3, 3, 3, 3, 0); m.box(1, 3, 6, 3, 1, 1, 1); m.set(1, 4, 5, 2); m.set(3, 4, 5, 2);

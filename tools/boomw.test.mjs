@@ -28,11 +28,15 @@ const run = async core => {
     const t = performance.now(); while (performance.now() - t < 90000) { w.update(p.x, p.y, p.z, 12, w.fx, w.fz); if (w._idle) break; await new Promise(r => setTimeout(r, 4)); } return 1 })()`);
   return ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, B = G.Boom, BC = G.BoomCore; BC.use = ${core}; G.Core.verify = ${core}; G.Core.bad = 0; G.Core.why = {}; G.Core.ex = []; G.Crash.sync = true;   // gravity solved in the frame (a worker answers whenever it answers: the two pages would differ by that)
     G.Fix.on = 0;   // no repair crews: they put blocks back by their own clock, so how much a stage counts would depend on how many frames the page waited for its workers
+    // what the charges moved is the sum over their own commands (Boom.cmd), not everything in the history: the drivers held up by the rubble
+    // on the street ram their way through it (Town.ram, a command of the history per crash) for as long as a stage lasts, and how long
+    // that is depends on the page (measured: the blasts of two pages differ by 4 cells of 102 600, the ramming by 600 to 5 400)
+    const own = [], bc = B.cmd; B.cmd = function (...a) { const c = bc.apply(this, a); own.push(c); return c; }; const moved = () => own.reduce((s, c) => s + c.cells, 0);
     const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
     const st = [], cnt = () => { let n = 0; for (let x = -60; x <= 140; x++) for (let z = -100; z <= 60; z++) for (let y = 0; y < 160; y++) if (w.get(x, y, z)) n++; return n; };
-    const settle = async () => { for (let i = 0; i < 30 * 14; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 0)); } const g = performance.now(); while ((G.Crash.jobs.size || G.Crash.bat || B.q.length || G.Crash.list.length) && performance.now() - g < 60000) { step(); await new Promise(r => setTimeout(r, 2)); } st.push([G.Hist.cells, cnt()]); };
+    const settle = async () => { for (let i = 0; i < 30 * 14; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 0)); } const g = performance.now(); while ((G.Crash.jobs.size || G.Crash.bat || B.q.length || G.Crash.list.length) && performance.now() - g < 60000) { step(); await new Promise(r => setTimeout(r, 2)); } st.push([moved(), cnt(), G.Hist.cells]); };
     // tyre tracks over the lawns around the charges (79_grass.js): their plants stand up again in a chunk the moment it is first cut
     // (Land.clear), so the copy in the core and the picture for gravity have to be taken of the land as the charges will find it
     const T = G.Grass.T(); for (let x = -40; x <= 120; x++) for (let z = -80; z <= 40; z += 2) G.Grass.mark(x, gy(x, z) - 1, z, T, 0);
@@ -51,9 +55,9 @@ try {
   assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives: ' + JSON.stringify(a.why) + ' ' + JSON.stringify(a.ex));
   const b = await run(false); console.log('JS only:', JSON.stringify(b));
   assert.equal(b.n.ball + b.n.rest + b.n.snap + b.n.fling, 0, 'no kernels without them');
-  // two page loads are not the same world to the block (traffic, people and the clock differ between them, two JS-only pages differ by
-  // about as much), so the identity is checked call by call above; here the same blasts only have to do the same amount
-  for (let k = 0; k < 3; k++) assert(Math.abs(a.st[k][0] - b.st[k][0]) < a.st[k][0] * .02, 'about as many cells moved at stage ' + k);
+  // two page loads are not the same world to the block (traffic, people and the clock differ between them), so the identity is checked
+  // call by call above; here the same blasts only have to do the same amount: their own commands, within half a percent
+  for (let k = 0; k < 3; k++) assert(a.st[k][0] > 50000 && Math.abs(a.st[k][0] - b.st[k][0]) < a.st[k][0] * .005, 'the charges moved as many cells at stage ' + k + ': ' + a.st[k][0] + ' and ' + b.st[k][0]);
   assert.deepEqual([...a.errs, ...b.errs], [], 'no errors');
   console.log('boomw: ok');
 } finally { await browser.close(); }

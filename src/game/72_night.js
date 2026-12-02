@@ -37,7 +37,7 @@ const Night = {
     const G = NIGHT.fG, R = NIGHT.fR, w = this.w; let n = 0;
     for (let gz = Math.floor((p.z - R) / G); gz <= Math.floor((p.z + R) / G); gz++) for (let gx = Math.floor((p.x - R) / G); gx <= Math.floor((p.x + R) / G); gx++) {
       const c = this.flyCell(gx, gz); if (!c) continue; const dd = Math.hypot(c.x - p.x, c.z - p.z); if (dd > R) continue;
-      if (c.y == null) { if (!Fauna.loaded(c.x, c.z)) continue; const y = Fauna.drop(c.x, c.h + 10, c.z); c.y = y == null ? c.h + 1 : y; if (w.get(Math.floor(c.x), c.y - 1, Math.floor(c.z)) && w.transp[w.get(Math.floor(c.x), c.y - 1, Math.floor(c.z))] === 2) c.y += .5; }
+      if (c.y == null) { if (!Fauna.loaded(c.x, c.z)) continue; const y = Ground.drop(c.x, c.z, c.h + 10, 14); c.y = y == null ? c.h + 1 : y; if (w.get(Math.floor(c.x), c.y - 1, Math.floor(c.z)) && w.transp[w.get(Math.floor(c.x), c.y - 1, Math.floor(c.z))] === 2) c.y += .5; }
       for (let i = 0; i < c.n; i++) {
         const H = j => hash2(c.hs, i * 8 + j, 51); if (H(0) > k) continue;   // the first ones come out early, the last ones only deep in the night
         const ph = H(1) * TAU, sp = .5 + H(2) * .6, x = c.x + (H(3) - .5) * G + 1.7 * Math.sin(t * .23 * sp + ph), z = c.z + (H(4) - .5) * G + 1.7 * Math.sin(t * .19 * sp + ph * 1.7);
@@ -92,7 +92,7 @@ const Night = {
       for (let i = 0; i < c.n; i++) {
         if (hash2(c.hs, i, 53) > k) continue;
         const m = this.keep(c.id + ':' + i, 'bat'); if (!m) return;
-        this.batAt(c, i, t, o); if (c.y == null && Fauna.loaded(c.x, c.z)) { const y = Fauna.drop(c.x, c.h + 30, c.z); c.y = y == null ? c.h : Math.max(c.h, y); }
+        this.batAt(c, i, t, o); if (c.y == null && Fauna.loaded(c.x, c.z)) { const y = Ground.drop(c.x, c.z, c.h + 30, 14); c.y = y == null ? c.h : Math.max(c.h, y); }
         this.place(m, o[0], o[1] + ((c.y || c.h) - c.h), o[2], dt, 1); m.at = t + i * .37;
       }
     }

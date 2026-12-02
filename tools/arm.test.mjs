@@ -17,7 +17,7 @@ const T = `(()=>{ const W = G.Walk, A = G.Arm, w = W.w, out = {}; G.Fp.on = fals
   out.btn = W.focus().a; A.hook(); out.mode = v.mode; out.btn2 = W.focus().a;
   const x0 = v.x, z0 = v.z; aim(-34, HC.y, -30); run(600); out.moved = +Math.hypot(v.x - x0, v.z - z0).toFixed(1); out.up = +(v.y - gy).toFixed(1);
   A.drop(); run(240); out.mode2 = v.mode; out.down = +(v.y - gy).toFixed(1);
-  const g = G.Town.ground(-14, -15, 90); out.gen = A.loose(-14, g - 1, -15); aim(-14, g + 1, -15); run(300); A.hook(); out.ground = !!HC.arm.load;
+  const g = G.Ground.at(-14, -15, 90); out.gen = A.loose(-14, g - 1, -15); aim(-14, g + 1, -15); run(300); A.hook(); out.ground = !!HC.arm.load;
   const n = pile(-18, -16, 4), id0 = w.get(-17, PG, -15); aim(-16, PG + 3, -14); run(400); A.hook(); out.n = [n, HC.arm.load && HC.arm.load.n]; out.gone = w.get(-17, PG, -15);
   aim(-36, HC.y, -34); run(500); A.drop(); run(120); let k = 0; for (let x = -50; x < -25; x++) for (let z = -48; z < -22; z++) for (let y = PG - 4; y < PG + 8; y++) if (A.loose(x, y, z)) k++; out.laid = k;
   G.Build.undoLast(); out.back = w.get(-17, PG, -15) === id0;

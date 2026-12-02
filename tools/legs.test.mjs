@@ -107,7 +107,7 @@ const sets = (m, meta) => { const out = []; for (const p of m.parts) if (p.anim 
 const turn = (p, a, ang) => { if (!a || !a.crank) return [p[0], p[1] + .5, p[2]]; const c = Math.cos(ang), s = Math.sin(ang), y = p[1] - a.p[1], z = p[2] - a.p[2]; return [p[0], a.p[1] + c * y - s * z + (a.tread || 0) + .5, a.p[2] + s * y + c * z]; };
 const FEET = ['bicycle', 'horse', 'unicorn', 'camel', 'dragon', 'motorcycle', 'quad', 'scooter', 'golf_cart'];
 for (const id of FEET) {
-  const def = itemDef(id), v = VEH[id], m = new Model(id, def.meta); def.fn(m); const S = sets(m, def.meta), Wd = def.meta.size[0];
+  const def = itemDef(id), v = VEH[id], m = new Model(id, def.meta); def.fn(m); const S = sets(m, def.meta), Wd = m.S[0];
   ok(S.length, `${id}: says where the feet go`);
   for (const { s, a } of S) {
     const st = v.seats[s.n || 0]; ok(st, `${id}: seat ${s.n || 0} exists`); if (!st) continue;
