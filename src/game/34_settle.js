@@ -65,11 +65,14 @@ const Settle = {
   on: true, stamp: 0, lru: [],
   // ---- where the settlements are: at most one per ST_G cell, entirely inside it ----
   cell(T, gx, gz) {
-    const M = T._stm || (T._stm = new Map()), k = (gx + 32768) * 65536 + (gz + 32768);
+    const M = T._stm || (T._stm = new Map(StShare.pre || [])), k = (gx + 32768) * 65536 + (gz + 32768);   // pre: the cells the page sent with the land (32_land.js)
     let c = M.get(k);
-    if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); }   // cached: always computed at full detail, whatever scale asked first
+    if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); c.o = this.copy(c); if (T._stOut) T._stOut.push([k, c.o]); }   // cached: always computed at full detail, whatever scale asked first
     return c;
   },
+  // A cell as it was made, for another thread (StShare in 32_land.js): the site is a pure function of the seed and the cell, so a copy made
+  // anywhere is the cell itself. Only its own fields: what the game hangs on it later (the plan of the town, which holds its Land) stays here.
+  copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null })) : null }; },
   // a land is gone (Land.free: leaving the world, a new start screen preview): the plans of its towns hold it (P.L) with all its
   // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
   forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
@@ -415,7 +418,21 @@ const Settle = {
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
     const W1 = S + 1, sat = new Int32Array(W1 * W1), satS = new Int32Array(W1 * W1);   // sat: everything taken; satS: what a lot may face (streets, parks)
-    const resat = own => { for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } } if (!own) satS.set(sat); };
+    // resat(1) after a lot is marked: only the part of the table at and after the first changed row and column is summed again (the changes
+    // since the last sum are found against a copy of m, four cells at a time); the same table as summing all of it, a fraction of the work
+    // (a city places a hundred lots and civic buildings: whole sums of up to 1700² cells took 0.4 s of its first column)
+    const sh = new Uint8Array(S * S), m32 = m.byteOffset % 4 ? null : new Uint32Array(m.buffer, m.byteOffset, (S * S) >> 2), sh32 = new Uint32Array(sh.buffer, 0, (S * S) >> 2);
+    const resat = own => {
+      let zs = 0, xs = 0;
+      if (own && m32 && resat.done) {
+        let lo = S * S, hi = -1; for (let i = 0; i < m32.length; i++) if (m32[i] !== sh32[i]) { if (lo > i * 4) lo = i * 4; hi = i * 4 + 3; }
+        for (let i = m32.length * 4; i < S * S; i++) if (m[i] !== sh[i]) { if (lo > i) lo = i; hi = i; }
+        if (hi < 0) return;
+        zs = Math.floor(lo / S); xs = S; for (let i = lo; i <= hi && i < S * S; i++) if (m[i] !== sh[i]) { const x = i % S; if (x < xs) xs = x; if (!xs) break; }
+      }
+      for (let z = zs; z < S; z++) { let row = sat[(z + 1) * W1 + xs] - sat[z * W1 + xs]; for (let x = xs; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } }
+      sh.set(m); resat.done = 1; if (!own) satS.set(sat);
+    };
     resat();
     const cnt = (x0, z0, x1, z1, t) => { t = t || sat; if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 >= S) x1 = S - 1; if (z1 >= S) z1 = S - 1; if (x1 < x0 || z1 < z0) return 0; return t[(z1 + 1) * W1 + x1 + 1] - t[z0 * W1 + x1 + 1] - t[(z1 + 1) * W1 + x0] + t[z0 * W1 + x0]; };
     const free = (x0, z0, x1, z1) => {   // inside the town and no other lot in the way (edges are checked fully, the inside sparsely)
