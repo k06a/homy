@@ -108,7 +108,8 @@ const Fire = {
       // The crew gets out at the doors of the cab when the engine has arrived, walks through the forest to the two sides of the fire and
       // back to the engine when the fire is out. Nav finds the way between the trunks; what cannot be walked round (a ledge, a root,
       // a fallen trunk) is climbed or jumped
-      if (f.a >= f.cA + 1 && f.a < f.o + 5) f.crew.forEach((c, i) => {
+      const en0 = f.sent === 2 ? Town.calls.get('fire' + f.gx + '_' + f.gz) : null;   // the engine drives as any vehicle (Pilot): the crew gets out once it is really there
+      if (f.a >= f.cA + 1 && f.a < f.o + 5 && (!en0 || en0.cAt)) f.crew.forEach((c, i) => {
         const en = f.sent === 2 ? Town.calls.get('fire' + f.gx + '_' + f.gz) : f.eng, es = en && en.it && en.it.model.size, hl = en && en.len ? en.len / 2 : es ? es[2] / 8 : 8, hw = en && en.wid ? en.wid / 2 : es ? es[0] / 8 : 4;
         const sd = i ? 1 : -1, home = f.a >= f.o + 1, want = home ? 2 : 1, ex = pk.x - pk.ux * hl * .3 + pk.uz * (hw + 2.5) * sd, ez = pk.z - pk.uz * hl * .3 - pk.ux * (hw + 2.5) * sd;
         if (c.on !== f) {   // where to stand: at the side of the fire, and not under a tree that burns or may catch fire

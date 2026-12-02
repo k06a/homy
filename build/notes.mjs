@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  345: {
+    ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
+      '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',
+      '🌫️ Вдали от игрока, где земля не загружена, машины едут по пути упрощённо с той же скоростью педалей, а при приближении продолжают физикой с того же места, без скачков',
+      '🚒 Пожарная больше не призрак: едет по дорогам физикой, с сиреной, и расчёт выходит, только когда машина реально приехала',
+      '🪵 Одиночные палки и пеньки высотой 2-3 машины просто давят, даже трогаясь с места: они разлетаются щепками, а забор или стена по-прежнему останавливают',
+      '🛣️ Манера езды: водитель тормозит заранее перед поворотом, на свободной прямой трассе разгоняется быстрее, держит дистанцию по скорости и не едет, если впереди на тормозном пути что-то есть'],
+    en: ['🚗 One physics for every vehicle: the traffic, the buses, the cars of the home street and the fire engine now drive like the player\'s car. The driver only works the pedals and the wheel, and the same physics moves the car: the pull and the brakes of its class, the turn on the front wheels, walls, blows by ½mv² and pushes between cars',
+      '🧭 The driver keeps to the way with the wheel (pure pursuit about the rear axle), slows down before bends and stops at stops and lights with the pedals, nobody puts the car anywhere',
+      '🌫️ Far from the player, where the land is not loaded, cars go along their ways the simple way at the speed of the same pedals, and coming near they carry on with the physics from where they are, without a jump',
+      '🚒 The fire engine is no ghost any more: it drives along the roads by the physics with its siren on, and the crew gets out only once it has really arrived',
+      '🪵 Cars simply crush lone sticks and stumps 2-3 high, even pulling away from a standstill: they fly off as splinters, while a fence or a wall still stops the car',
+      '🛣️ The manner of driving: the driver brakes early before a bend, goes faster on a free straight highway, keeps a gap that grows with the speed and does not go on while something is within its stopping distance ahead'],
+  },
   344: {
     ru: ['🚆 Железная дорога рядом с развязкой больше не ставит дорогу на другую высоту: путь проходит над или под дорогой на том уровне, где её держит развязка (раньше между ними был обрыв до 24 блоков)',
       '🌉 Съезд развязки, проходящий над чужой дорогой или путями, идёт по короткому мосту, а не обрывается дырой вниз',

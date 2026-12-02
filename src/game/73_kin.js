@@ -70,6 +70,8 @@ const Kin = {
     c.yaw = Math.atan2(k.fx - k.rx, k.fz - k.rz);
     c.x = k.rx - Math.sin(c.yaw) * g.ar; c.z = k.rz - Math.cos(c.yaw) * g.ar;
   },
+  // the two axles where the car stands now: a car the physics drove (Pilot, 73_pilot.js) goes on along its way from here without a jump
+  sync(c, rev) { const g = this.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.kt = { fx: c.x + fx * g.af, fz: c.z + fz * g.af, rx: c.x + fx * g.ar, rz: c.z + fz * g.ar, ox: 0, oz: 0, rev: !!rev }; },
   // a car with its middle at s along a Navi line (73_navi.js), heading along it: its front axle on the line, the rear one trailing
   follow(c, l, s, dt) {
     const g = this.geo(c), f = s + g.af;
