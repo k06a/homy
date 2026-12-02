@@ -289,14 +289,14 @@ const Fix = {
   // device as its palette grows (Land.bid), so the same brick is 699 here and 692 there (a list hashed by ids differed now and then)
   hashL(L) { let h = 0x811c9dc5 | 0; for (let i = 0, j = 0; i < L.length; i++, j = j === 4 ? 0 : j + 1) h = Math.imul(h ^ (j === 3 ? this.bk(L[i]) : L[i]), 16777619); return h >>> 0; },
   bk(id) { let h = this.bkc[id]; if (h === undefined) { const q = Walk.w.pal[id], t = q ? q[0] + '|' + q[1] : ''; h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); this.bkc[id] = h = h >>> 0; } return h; },
-  // a list as bytes for another device: the blocks as places in a palette of names (JSON) sent with it, then the cells
-  pack(L) {
+  // a list as bytes for another device: the blocks as places in a palette of names (JSON) sent with it, then the cells (pack/unpack are the save's)
+  toBytes(L) {
     const w = Walk.w, at = new Map(), pal = [], M = new Int32Array(L);
     for (let i = 3; i < M.length; i += 5) { const id = M[i]; let k = at.get(id); if (k === undefined) { k = pal.length; pal.push(w.pal[id] || null); at.set(id, k); } M[i] = k; }
     const head = new TextEncoder().encode(JSON.stringify(pal)), n = (head.length + 3) & ~3, out = new Uint8Array(4 + n + M.byteLength);
     new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); out.set(new Uint8Array(M.buffer), 4 + n); return out;
   },
-  unpack(b) {
+  fromBytes(b) {
     try {
       const len = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(0, true), n = (len + 3) & ~3; if (4 + n > b.length) return null;
       const pal = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + len))), raw = b.slice(4 + n), M = new Int32Array(raw.buffer, 0, raw.byteLength >> 2), w = Walk.w;
@@ -318,9 +318,9 @@ const Fix = {
     if (J.h === M.d.h && J.n === M.d.n) V.job = this.view(J, M.d); else { this.miss = J; Lock.want(a.id, M.d.h); }   // (miss: what this device worked out, for the tests)
   },
   // the copy (71_lock.js): the cells only, the rest of the list follows from them
-  blob(a, h) { const S = this.sites.find(q => q.lk === a.id), J = S && S.job && S.job.h === h ? S.job : a.v && a.v.job && a.v.job.h === h ? a.v.job : this.got.get(h); return J ? this.pack(J.L) : null; },
+  blob(a, h) { const S = this.sites.find(q => q.lk === a.id), J = S && S.job && S.job.h === h ? S.job : a.v && a.v.job && a.v.job.h === h ? a.v.job : this.got.get(h); return J ? this.toBytes(J.L) : null; },
   blobIn(a, h, b) {
-    const L = this.unpack(b), d = a.s && a.s.job; if (!L || !d || d.h !== h || this.hashL(L) !== h) return;
+    const L = this.fromBytes(b), d = a.s && a.s.job; if (!L || !d || d.h !== h || this.hashL(L) !== h) return;
     const s = this.box(d.bb); this.split(s, L, d.bb); this.got.set(h, s.job); if (this.got.size > 8) this.got.delete(this.got.keys().next().value);
     if (a.v && a.v.ja === d) { a.v.mk = null; a.v.job = this.view(s.job, d); }
   },

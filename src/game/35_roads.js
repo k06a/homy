@@ -33,7 +33,6 @@ const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class 
 const RD_SEA = 700;   // MACRO_GW: the longest stretch of open sea a road crosses on a bridge (140 m)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
-  on: true,
   ok(T) { this.use(T); return this.on && T.gw >= 5 && Settle.on; },
   // the widths of the classes for the world of T (old worlds keep theirs)
   use(T) { const v = !T ? 0 : T.gw >= TRK_GW ? 2 : T.gw >= RDW_GW ? 1 : 0; if (v === RD_WV) return; RD_WV = v; const W = [RD_W0, RD_W1, RD_W2][v]; RD_CLS.forEach((c, i) => c && W[i] && Object.assign(c, W[i])); },

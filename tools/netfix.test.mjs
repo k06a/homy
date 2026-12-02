@@ -91,6 +91,16 @@ try {
   // block ids are each device's own (the palette grows in the order a device meets colours): the guest's are pushed apart from the owner's
   // here, so a list compared by ids instead of the blocks' names fails every time, not now and then (2026-12-02: 2 asks for a copy in one run of three)
   await guest.evaluate(() => { const w = G.Walk.w; for (let i = 0; i < 7; i++) w.bid(1, '#0a0b' + (10 + i)); });
+  {   // one brick that each device met at its own time: a different id on each, the same block. A list holding it hashes the same on both,
+      // and a copy of it from the owner comes out as the guest's own id for it
+    const one = p => p.evaluate(() => { const id = G.Walk.w.bid(1, '#0a0c99'), L = new Int32Array([5, 6, 7, id, 1]); return { id, h: G.Fix.hashL(L), b: [...G.Fix.toBytes(L)] }; });
+    const [o, g] = await Promise.all([one(host), one(guest)]);
+    const back = await guest.evaluate(b => { const L = G.Fix.fromBytes(new Uint8Array(b)); return L && [...L]; }, o.b);
+    console.log('a new block: id', o.id, 'on the owner,', g.id, 'on the guest; hashes', o.h, g.h, '; the copy on the guest', back);
+    assert.notStrictEqual(o.id, g.id, 'the guest numbers its blocks apart from the owner (the test needs that)');
+    assert.strictEqual(o.h, g.h, 'a list hashes the same on every device: blocks by name, not by id');
+    assert.deepStrictEqual(back, [5, 6, 7, g.id, 1], 'a copy of a list comes out in the guest\'s own ids');
+  }
   // headless pages take seconds to draw a frame: the test steps the game itself (the frames of the walk without drawing)
   for (const p of [host, guest]) await p.evaluate(() => {
     window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); G.Net.tick(1 / 30); } return G.Lock.n; };

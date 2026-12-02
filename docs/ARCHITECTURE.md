@@ -41,6 +41,9 @@ The layers of `src/game`, bottom up:
 3. **Compact rule sets, light compute.** A life is a combination of separate rule sets per aspect. Systems never read each other's
    internals; they meet at the shared hooks below.
 4. **Fix the generator, not the symptom.** A wrong house, road or car is fixed where it is made, never patched afterwards.
+5. **One name, one member.** No object literal of the game names a member twice: JavaScript keeps the last without a word, and a new
+   helper that shares a name with an old one replaces it far from where it was written (`Fix.make`, `Fix.pack`; it also hid a VR head
+   pitch number under the hands' palm table `VR.lp`). Test: `tools/dupkeys.test.mjs` (every object literal in `src/game`).
 
 ## 3. Where a new system plugs in
 
@@ -188,6 +191,9 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   The body of a Lock agent (the builders' works truck) is drawn by every device from the agent and is never also sent another way: a
   traffic row of the owner turned the guest's truck into a car of the lane and the crew vanished with it (`Net.trSkip`). A way along the
   roads travels as its corners only (`Lock.way(pts, e)`).
+  A block id is each device's own (the palette grows in the order a device meets colours, `Land.bid`): whatever is compared or sent
+  between devices names a block by its palette entry (material and colour), never by its id. The builders' list hashed by ids differed
+  now and then on the guest (`Fix.hashL` by `Fix.bk`; a copy carries a palette of names, `Fix.toBytes`/`fromBytes`).
   Test: `tools/netfix.test.mjs` (two devices, a house blasted by the owner and then by the guest: the mended blocks are the same cell by
   cell and the generator's again, both draw the parked truck and its crew at one place, not one `'b'` byte and no copy asked for while the crew works, the builders' agent under the byte budget
   of `tools/netfix.budget.json`, a ratchet that may only go down; the bytes a second of every kind of message are printed).
