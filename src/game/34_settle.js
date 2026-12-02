@@ -554,8 +554,9 @@ const Settle = {
       for (let t = 2; t <= len; t += 2) { const j = jn(t); if (j && !was) put(t - 7); else if (!j && was) put(t + 5); else if (!j && t - free > 150) put(t - 60); if (j) free = t; was = j; }
     }
     // --- street lamps ---
-    { const got = []; for (const t of stTrees) { const x = t[0], z = t[1]; if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || got.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 18) || lamps.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 6) || aveStops.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 26)) continue; got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
-    for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if (v === WALK || v === PLAZA || (!SW && v === 0)) A.lamp(ox + x, oz + z); }
+    const underRd = (x, z, pad) => typeof Roads !== 'undefined' && Roads.on && L.T && Roads.on(L.T, ox + x + .5, oz + z + .5, pad);   // a road of the world over a sidewalk (see Roads.on)
+    { const got = []; for (const t of stTrees) { const x = t[0], z = t[1]; if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || underRd(x, z, 3) || got.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 18) || lamps.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 6) || aveStops.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 26)) continue; got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
+    for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if ((v === WALK || v === PLAZA || (!SW && v === 0)) && !underRd(x, z, 2)) A.lamp(ox + x, oz + z); }
     P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
     for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
@@ -629,6 +630,7 @@ const Settle = {
       },
       bed(x, z) { box(x - 2, 0, z - 1, x + 2, 0, z + 1, I.soil); for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) if ((dx + dz) & 1) box(x + dx, 1, z + dz, x + dx, 1, z + dz, I.flowers[(dx + dz * 3 + 12) % I.flowers.length]); },
       lamp(x, z) {
+        (P.lamps || (P.lamps = [])).push([x, z]);   // every street lamp of the plan (world cells): tools/gen/town.mjs keeps them off the carriageway
         const fu = st.A && st.A.fur;   // worlds since GENV.gw 9: the street furniture of the town's culture
         if (fu) {
           const w = I.dark2, k = I.dark;

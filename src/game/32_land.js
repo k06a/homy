@@ -734,7 +734,7 @@ class Land {
     }
     // --- the street: street lamps every 64 cells ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
-      const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999) || T.road(x, z) !== 2) continue;
+      const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999) || T.road(x, z) !== 2 || T.joins(x, z)) continue;   // never in the mouth of a road that meets the street
       for (let y = LG; y < LG + 24; y++) put(x, y, z, B.metal);
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);

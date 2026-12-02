@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  351: {
+    ru: ['💡 Фонари больше не стоят посреди перекрёстков: на улице у дома столб ставился каждые 64 клетки и мог попасть прямо в устье дороги к соседнему городу. Теперь он пропускает любую примыкающую дорогу, а в городах фонари и деревья не встают на дороги, проходящие через город',
+      '🧪 Новый тест проверяет все фонари у дома и в городах вокруг: ни один не стоит на проезжей части'],
+    en: ['💡 Street lamps no longer stand in the middle of junctions: on the home street a post came every 64 cells and could land right in the mouth of the road to the next town. Now it skips any road that meets the street, and in towns lamps and trees keep off the roads that run through',
+      '🧪 A new test checks every lamp at home and in the towns around: none stands on a carriageway'],
+  },
   350: {
     ru: ['📯 За рулём кнопка прыжка стала бибикалкой: держишь её, и машина гудит своим голосом. Пробел и H делают то же самое',
       '🐎 У коня и верблюда кнопка остаётся прыжком, у быстрой машины нитро 🔥, а у неё 📯 по-прежнему рядом с 📻'],
