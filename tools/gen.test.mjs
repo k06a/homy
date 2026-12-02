@@ -1,9 +1,10 @@
 // The world generator under test: node tools/gen.test.mjs [part ...]      (no build and no browser: the game runs in a Node vm, as in a worker)
-// @parts GEN=determinism,workers,house,town,land,roads,stats,golden
+// @parts GEN=determinism,workers,house,critic,town,land,roads,stats,golden
 // The parts (each in tools/gen/<part>.mjs; GEN=<part> or the arguments pick some, nothing picks all):
 //   determinism — one seed, one world: again in a fresh copy of the game, asked in another order, after another world was made
 //   workers     — a far tile built by the worker protocol equals the one of the main thread; the Rust mesher equals the JS one byte for byte
 //   house       — every house type: every room and door can be walked to, furniture is not in walls or in itself, nothing hangs
+//   critic      — the plan critic skips tries that cannot win, and the same house plans win as when it grades every try
 //   town        — every town style and size: buildings do not overlap or stand on streets, doors face a way out, residents walk outside walls
 //   land        — the land around homes, towns and the wild: no hanging blocks, no water over air, the player stands at the spawn
 //   roads       — the road network joins every settlement
@@ -13,7 +14,7 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { game, Report } from './gen/lib.mjs';
-const ALL = ['determinism', 'workers', 'house', 'town', 'land', 'roads', 'stats', 'golden'];
+const ALL = ['determinism', 'workers', 'house', 'critic', 'town', 'land', 'roads', 'stats', 'golden'];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.GEN ? process.env.GEN.split(',') : ALL;
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gen');
 let ok = true;

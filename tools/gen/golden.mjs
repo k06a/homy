@@ -111,9 +111,11 @@ export const WORLDS = [
   // build 390: GENV gw 47 (dirt tracks and footpaths 1.5 times wider: 31_terrain.js TRK_GW, 35_roads.js RD_W2)
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 7, gw: 47 },
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
-  // build 391: GENV gw 48 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
-  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 48 },
-  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 48 },
+  // build 404: GENV gw 50 (the roads of a snowy land under a cell of fresh snow, near and in the far tiles: 31_terrain.js SNOWRD_GW)
+  { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 9, gl: 7, gw: 50 },
+  // build 408: GENV gw 51 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 51 },
+  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 51 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

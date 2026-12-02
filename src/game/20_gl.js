@@ -133,6 +133,7 @@ uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
 uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); the shape (a pair, a bar, soft); how many
+uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 uCl;   // the same lights binned on a grid of tiles over the ground (57_beam.js, Beam.tiles): the corner of the grid (x, z), 1 / the side of a tile, tiles a side (0: off, the list above is used); per tile the start and the count of its lights in uClI; uClL: four texels a light (L, D, C, S)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -178,6 +179,28 @@ float shadow(vec3 p, vec3 n, float rnd){
   if (nb < .5) return 1.;
   float pen = clamp((s.z - zb/nb)*P.y*.03, .06, .9)*.5/P.x;
   return (shTap(s.xy + r0*pen, L, z) + shTap(s.xy - r0*pen, L, z) + shTap(s.xy + r1*pen, L, z) + shTap(s.xy - r1*pen, L, z))*.25;
+}
+// one moving light on the texel sp (57_beam.js): whole bands like the rest of the light, brighter near and on the faces turned to it; a beam
+// fades out over the outer third of its cone. One under the open sky lights only what is under it too (la: the A channel of the light volume).
+// S: a pair (w 1: two lights at ±xyz, the two head lights of a car) or a bar (w 2: the nearest point of the segment ±xyz, a row of tail
+// lights); w + 4: soft — a smooth glow that fades to nothing, as the glowing plants light their ground, instead of the bands
+vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
+  vec3 d0 = L.xyz - sp, r = vec3(0.); float rr = L.w + length(S.xyz);
+  if (dot(d0, d0) >= rr*rr) return r;
+  float sw = S.w; bool soft = sw > 3.5; int sm = int((soft ? sw - 4. : sw) + .5);
+  for (int j = 0; j < 2; j++) {
+    vec3 d = d0;
+    if (sm == 1) d += j == 0 ? S.xyz : -S.xyz;
+    else if (j == 1) break;
+    else if (sm == 2) d -= S.xyz*clamp(dot(sp - L.xyz, S.xyz)/max(dot(S.xyz, S.xyz), 1e-4), -1., 1.);
+    float l2 = dot(d, d);
+    if (l2 >= L.w*L.w) continue;
+    float l = sqrt(l2); vec3 dn = d/max(l, .01);
+    float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
+    k = soft ? k*k*a : floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
+    r += C.rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*mix(1., la, C.w);
+  }
+  return r;
 }
 void main(){
   if (vWorld.y > uClipY) discard;
@@ -352,28 +375,18 @@ void main(){
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
     }
-    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): whole bands like the rest, brighter near and on the faces turned to them;
-    // a beam fades out over the outer third of its cone. One standing under the open sky lights only what is under it too (lg.a): no glow through walls.
-    // uVS: a pair (w 1: two lights at ±xyz, the two head lights of a car) or a bar (w 2: the nearest point of the segment ±xyz, a row of tail
-    // lights); w + 4: soft — a smooth glow that fades to nothing, as the glowing plants light their ground, instead of the bands
-    for (int i = 0; i < 16; i++) {
-      if (i >= uVN) break;
-      vec4 L = uVL[i], S = uVS[i], D = uVD[i]; float sw = S.w; bool soft = sw > 3.5; int sm = int((soft ? sw - 4. : sw) + .5);
-      vec3 d0 = L.xyz - sp; float rr = L.w + length(S.xyz);
-      if (dot(d0, d0) >= rr*rr) continue;
-      for (int j = 0; j < 2; j++) {
-        vec3 d = d0;
-        if (sm == 1) d += j == 0 ? S.xyz : -S.xyz;
-        else if (j == 1) break;
-        else if (sm == 2) d -= S.xyz*clamp(dot(sp - L.xyz, S.xyz)/max(dot(S.xyz, S.xyz), 1e-4), -1., 1.);
-        float l2 = dot(d, d);
-        if (l2 >= L.w*L.w) continue;
-        float l = sqrt(l2); vec3 dn = d/max(l, .01);
-        float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
-        k = soft ? k*k*a : floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
-        c += alb*uVC[i].rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*vAO*mix(1., lg.a, uVC[i].w);
+    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): the lights of the tile of the ground under this texel
+    // (any number of them over the view, a short list per tile), or the short list of the nearest that matter most
+    vec3 vl = vec3(0.);
+    if (uCl.w > 0.) {
+      ivec2 tq = ivec2(floor((sp.xz - uCl.xy)*uCl.z)); int gn = int(uCl.w);
+      if (tq.x >= 0 && tq.y >= 0 && tq.x < gn && tq.y < gn) {
+        uint h = texelFetch(uClG, tq, 0).r; int o0 = int(h >> 8u), cn = int(h & 255u);
+        for (int q = 0; q < cn; q++) { int ix = o0 + q, li = int(texelFetch(uClI, ivec2(ix & 1023, ix >> 10), 0).r);
+          vl += vlight(texelFetch(uClL, ivec2(0, li), 0), texelFetch(uClL, ivec2(1, li), 0), texelFetch(uClL, ivec2(2, li), 0), texelFetch(uClL, ivec2(3, li), 0), sp, wn, lg.a); }
       }
-    }
+    } else for (int i = 0; i < 16; i++) { if (i >= uVN) break; vl += vlight(uVL[i], uVD[i], uVC[i], uVS[i], sp, wn, lg.a); }
+    c += alb*vl*vAO;
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
       if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
@@ -817,6 +830,7 @@ const Render = {
   },
   sky(cam) {
     if (this.uw) { const c = this.uw; gl.clearColor(c[2], c[3], c[4], 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under water there is no sky: the water itself is the background (the view is scissored)
+    if (this.ug) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under a town: the dark
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
