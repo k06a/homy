@@ -34,7 +34,7 @@ try {
       T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
       Object.assign(p, { x: x + 2, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; return c;
     };
-    window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v; };
+    window.go = (n, thr, st) => { const W = G.Walk; G.Drive.tank = 1, W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); G.Drive.tank = 1, W.joy = [0, 0]; return HC.v; };
     return 1;
   });
   for (const id of ['kick_scooter', 'escooter']) {
@@ -50,9 +50,9 @@ try {
     ok(a.legs === 0 && a.arms === 4 && Math.abs(a.sy - a.deck) < 1e-9, `${id}: on the deck (legs ${a.legs}, arms ${a.arms}, feet ${a.sy} = deck ${a.deck})`);
     ok(a.sz < a.seat - 1.5, `${id}: behind the player (${a.sz.toFixed(2)} behind ${a.seat.toFixed(2)})`);
     // 2. a ride with a turn: the rider is drawn behind the player and leans with the scooter
-    await page.evaluate(() => { go(90); go(30, -1, 1); G.Walk.joy = [1, -1]; return 1; });
+    await page.evaluate(() => { go(90); go(30, -1, 1); G.Drive.tank = 1, G.Walk.joy = [1, -1]; return 1; });
     await sleep(2500);
-    const b = await page.evaluate(() => { const c = HC, o = c.crew[0], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = o.x - c.x, dz = o.z - c.z; G.Walk.joy = [0, 0]; return { v: c.v, along: dx * fx + dz * fz, side: Math.abs(dx * fz - dz * fx + (o.sy || 0) * Math.sin(c.bank || 0)),   /* aside of the deck: it leans, and the feet on it with it (Drive.body) */ dy: o.y - c.y, bank: c.bank || 0, ob: o.bank || 0 }; });
+    const b = await page.evaluate(() => { const c = HC, o = c.crew[0], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = o.x - c.x, dz = o.z - c.z; G.Drive.tank = 1, G.Walk.joy = [0, 0]; return { v: c.v, along: dx * fx + dz * fz, side: Math.abs(dx * fz - dz * fx + (o.sy || 0) * Math.sin(c.bank || 0)),   /* aside of the deck: it leans, and the feet on it with it (Drive.body) */ dy: o.y - c.y, bank: c.bank || 0, ob: o.bank || 0 }; });
     ok(Math.abs(b.v) > 3, `${id}: it rides (${b.v.toFixed(1)} cells/s)`);
     ok(b.along < -.3 && b.along > -3 && b.side < .3, `${id}: the rider is drawn behind on the deck (${b.along.toFixed(2)} along, ${b.side.toFixed(2)} aside of the leaning deck)`);
     ok(Math.abs(b.bank) > .02 && Math.abs(b.ob - b.bank) < 1e-6, `${id}: the rider leans with the scooter in the turn (bank ${b.bank.toFixed(3)}, rider ${b.ob.toFixed(3)})`);
@@ -73,7 +73,7 @@ try {
     ok(n.kept && n.gone === 0 && n.junk === 0, `${id}: a new crew keeps the units; bad entries are dropped`);
     // 4. the player asks to get off (it brakes first) and steps off: the rider takes the bar again and rides on
     const e = await page.evaluate(() => {
-      const W = G.Walk, c = HC, o = c.crew[0]; W.joy = [0, 0]; G.Drive.exit(); for (let i = 0; i < 900 && W.ride; i++) { W.update(1 / 60); if (G.Drive.tr) G.Drive.end(); if (W.ride && !G.Drive.halt) G.Drive.exit(); }   // it brakes, then the player steps off
+      const W = G.Walk, c = HC, o = c.crew[0]; G.Drive.tank = 1, W.joy = [0, 0]; G.Drive.exit(); for (let i = 0; i < 900 && W.ride; i++) { W.update(1 / 60); if (G.Drive.tr) G.Drive.end(); if (W.ride && !G.Drive.halt) G.Drive.exit(); }   // it brakes, then the player steps off
       return { off: !G.Walk.ride, seat: o.seat, occ: c.occ[0] === o, st: o.st, sto: c.sto[0] || null, back: o.back, legs: o.inst.legs, arms: o.inst.arms, mode: c.mode };
     });
     ok(e.off && e.seat === 0 && e.occ && e.st == null && !e.sto && e.back == null, `${id}: the player is off, the rider is back at the bar`);
