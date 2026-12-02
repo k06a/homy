@@ -317,6 +317,12 @@ Design and migration: `docs/WORLDGEN.md`.
   footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
   (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
   `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **A thing that reaches beyond its own chunk declares how far, and is not built when it would go farther.** A reach measured once and
+  then trusted drifts with the next rule; a reach that is part of the rule holds by construction, so a reader may skip every chunk whose
+  reach misses its question. Since gw 61 a railway loop stays within its region's towns ±R ± `RL_REACH` (`Rail.towns`,
+  `src/game/35_track.js`), `Rail.cand` skips the regions whose box misses the query and a loop asks for the airports only of the regions
+  its box meets (`RL_REACH_GW`). Tests: `tools/rail.mjs test` (no loop of 8 worlds × 3 sites ×
+  25 regions is lost to the bound; the farthest overhang is printed against it), `tools/cone.test.mjs` (the ratchet).
 - **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
   `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`

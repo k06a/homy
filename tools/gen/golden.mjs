@@ -130,6 +130,8 @@ export const WORLDS = [
   // build 442: GENV gw 60 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
   { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  // GENV gw 61 (a railway loop stays in its towns' box, RL_REACH): Anton's desert scene of 2026-12-02 (tools/cone.test.mjs ring)
+  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

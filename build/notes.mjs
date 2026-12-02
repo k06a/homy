@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  444: {
+    ru: ["🚂 Новые места мира открываются быстрее: железная дорога региона теперь обещает, что не уходит дальше 600 м от своих городов, и генератор не считает петли и аэропорты регионов, которые до вопроса не дотягиваются. Ни одна из 1036 петель восьми миров не потерялась",
+      "📏 Посёлков на первый взгляд нового места: 429/481/461 → 379/181/345, первый взгляд у вулкана ~1,0 → ~0,5 с; кольцо дальних плиток в сценах Антона (пустыня у дома, каньон в 510 м) 611/591 → 482/467",
+      "🆕 Для новых миров (версия генератора 61); старые миры не меняются",
+      "🧪 rail.test проверяет, что рамка не отнимает ни одной петли и печатает самый дальний вылет; новый эталонный мир golden: пустыня Антона"],
+    en: ["🚂 New parts of the world open faster: a region's railway now promises to stay within 600 m of its towns, so the generator skips the loops and airports of regions that cannot reach the question. None of the 1036 loops of eight worlds was lost",
+      "📏 Settlements for the first look at a new area: 429/481/461 → 379/181/345, the first look by a volcano ~1.0 → ~0.5 s; the ring of far tiles in Anton's scenes (desert by home, canyon 510 m out) 611/591 → 482/467",
+      "🆕 For new worlds (generator version 61); existing worlds stay as they are",
+      "🧪 rail.test checks that the box takes away no loop and prints the farthest overhang; a new golden world: Anton's desert"],
+  },
   443: {
     ru: ['🏢 В каждом доме живут люди: на каждом жилом этаже квартиры, в каждой квартире своя семья. Башни над подиумами и квартиры над магазинами больше не пустуют, поэтому в городе теперь в 4–5 раз больше жителей (было около 150 на город, стало 700–800), и у каждого свой план дня',
       '💼 Офисы и мастерские нанимают людей по площади своих этажей, поэтому утром весь город едет на работу, а вечером домой',
