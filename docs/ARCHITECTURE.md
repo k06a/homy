@@ -172,6 +172,16 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
+  "let players get into one car too". Its physics, its seats
+  and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
+  books for them (`Net.crewIn`, `Net.paxTick`, `src/game/81_net.js`). When that player leaves it with other players aboard, or another
+  player takes its free wheel, all of it goes over (`Net.give` / `Net.hand` → message `vh` = `Town.row` + who sits where → `Net.vhIn`):
+  nobody is thrown out, nothing is left behind, and no two devices ever drive one vehicle. Vehicles that every device makes for itself
+  or that belong to another system (route buses, taxis, trains, ferries, planes, dragons, beasts) do not go over (`Net.handy`). Any place
+  a townsperson may take is a place for a player too (the rear seat of a bicycle, the second saddle of a horse, the stern of a boat), and a
+  free wheel can be taken from a passenger seat (`Drive.wheelFree` / `Drive.wheel`, alone too). Tests: `tools/share.test.mjs` (one page,
+  both sides played), `tools/pax.test.mjs` (two browsers).
 
 ### Where water may show
 

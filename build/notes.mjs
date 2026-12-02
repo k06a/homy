@@ -2,13 +2,27 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  426: {
+  427: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
       '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
       '🧊 Фризы видны: кадр дольше 0.7 с записывается вместе с самой глубокой медленной системой (например, Walk.update › Town.update › Lamps.tick 1200 мс), а сторож в отдельном потоке замечает зависший главный поток. Если игра зависла намертво и её перезапустили, следующий запуск скажет, что она зависла и где'],
     en: ['⚠️ An error card: when something in the game breaks, a card shows what broke and the full report (build, world seed and code, where you were, the device, every error with its stack and count, freezes, the log). 📋 Copy report, 📤 Share (with a picture of the moment), 🔄 Restart (the world is saved). The ⚠️ button at the top keeps it at hand',
       '🛡️ No system can take the game down any more: every tick/update/frame of all ~76 systems runs isolated. An error is caught and reported, the rest of the frame goes on. A system that fails on every frame rests for 2 s, then twice as long, and comes back by itself once the error is gone',
       '🧊 Freezes are seen: a frame over 0.7 s is written down with the deepest slow system (e.g. Walk.update › Town.update › Lamps.tick 1200 ms), and a watchdog thread notices a hung main thread. If the game hung for good and was restarted, the next start says it froze, and where'],
+  },
+  426: {
+    ru: ['🚗 В общем мире у машины один хозяин: устройство того, кто за рулём. Водитель вышел, а друзья остались внутри: машина переходит к одному из них, никого не высаживает и не исчезает. Без водителя она плавно останавливается, а кнопка 🚗 внизу пересаживает пассажира за руль',
+      '🔑 Друг сидит пассажиром, а руль свободен: подойди к водительской двери, зелёная кнопка предложит «🚗 За руль», и машина перейдёт к тебе, а друг поедет дальше на своём месте',
+      '🚲 Вторым ездоком можно и туда, где ездят жители: на заднее сиденье велосипеда, во второе седло коня, на корму лодки',
+      '🪑 И в одиночку: с пассажирского места пустой машины кнопка 🚗 пересаживает за руль',
+      '🛠 Исправлено: когда другой игрок выходил из своей машины, у остальных мог сбиться кадр',
+      '🧪 Новый тест tools/share.test.mjs (обе стороны на одной странице) и pax.test на двух браузерах: передача машины туда и обратно, руль снаружи, парковка в конце'],
+    en: ['🚗 In a shared world a car has one home: the device of whoever is at its wheel. The driver gets out while friends stay inside: the car goes over to one of them, nobody is thrown out and nothing vanishes. With no driver it rolls to a stop, and the 🚗 button below moves the passenger over to the wheel',
+      '🔑 A friend sits in the passenger seat and the wheel is free: walk up to the driver\'s door, the green button offers "🚗 Drive", and the car comes over to you while your friend rides on in the same seat',
+      '🚲 You can ride as the second rider wherever townsfolk do: the rear seat of a bicycle, the second saddle of a horse, the stern of a boat',
+      '🪑 Alone too: from the passenger seat of an empty car the 🚗 button moves you over to the wheel',
+      '🛠 Fixed: when another player got out of their car, a frame could fail for the others',
+      '🧪 A new test, tools/share.test.mjs (both sides in one page), and pax.test on two browsers: the car handed over and back, the wheel taken from outside, parked at the end'],
   },
   425: {
     ru: ['🪟 Окна всех машин, автобусов и поездов теперь прозрачные: стекло моделей рисуется чистым, почти невидимым, с редким бликом, а не тонированным в полоску, как окно дома. У пожарной машины, автокрана, самосвала и снегоуборочного грузовика стекло лежало поверх сплошной стены кабины, и окно было картинкой: теперь оно сквозное. Новый тест windows.test проверяет так каждую машину с пассажирами',
