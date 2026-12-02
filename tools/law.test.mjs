@@ -5,7 +5,8 @@
 // player); 4. an officer has to hold on to the player for two seconds before the arrest; 5. a player who drives off is followed by the cars
 // and caught once they stop; 6. a swimmer gets a police boat that comes over the water from far away and takes them; 7. a player on a dragon
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
-// or saw the player alone near the blast; 9. so does a car blown up (not the player's own). 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
+// or saw the player alone near the blast; 9. so does a car blown up (not the player's own); 10. caught by the SWAT team, the player is flown
+// to the station in their helicopter. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -192,6 +193,26 @@ try {
     assert(r.seen, 'a car blown up in front of a witness: police ' + JSON.stringify(r)); assert.equal(r.nobody, 0, 'nobody saw: no police ' + JSON.stringify(r));
     assert.equal(r.mine, 0, 'the player\'s own car: no police ' + JSON.stringify(r));
     console.log('a car blown up: police when somebody saw it, never for the player\'s own car ' + JSON.stringify(r));
+  }
+  // 10. caught by the SWAT team (Anton): their helicopter takes the player up the rope, flies them to the station and lands there; no car,
+  // no jump. (The helicopter is put in its orbit over the player and one of its team next to them: the arrest itself is case 4)
+  {
+    await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
+      const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = L.ground(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+      const H = L.copter('orbit'); L.H = H; H.x = p.x + 40; H.z = p.z; H.y = L.ground(p.x, p.z) + 115; H.a = 0; L.swat(H, 0); const o = H.sw.pop(); o.x = p.x + 1; o.z = p.z; o.y = L.ground(o.x, o.z); L.cops.push(o);
+      window.M10 = { up: 0, inH: 0, cars: 0, land: null, sta: L.sta && [L.sta.x, L.sta.z], g0: [p.x, p.z] }; const l0 = window.L0 = L.landed; L.landed = function (h) { M10.land = [h.x, h.z, h.y - L.ground(h.x, h.z), G.Walk.p.x, G.Walk.p.z]; return l0.call(this, h); };
+      L.arrest(o); return 1 })()`);
+    const t0 = Date.now();
+    while (await ev(`(() => { const L = G.Law, p = G.Walk.p; for (let i = 0; i < 90; i++) { G.Walk.update(1 / 30); M10.up = Math.max(M10.up, p.y - L.ground(p.x, p.z)); M10.inH = M10.inH || L.inH; if (L.car && !M10.land) M10.cars++; if (L.st === 4) break; } return L.st })()`) !== 4) {
+      if (Date.now() - t0 > 900000) throw new Error('timed out: the helicopter ride ' + JSON.stringify(await ev('M10')) + ' st ' + await ev('G.Law.st') + ' H ' + await ev('G.Law.H && [G.Law.H.k, Math.round(G.Law.H.x), Math.round(G.Law.H.z), Math.round(G.Law.H.y)]'));
+      await sleep(200);
+    }
+    const r = await ev('(() => { const L = G.Law, C = L.cell(); M10.cell = C && +C.r.toFixed(1); L.landed = L0; return M10 })()');
+    assert(r.cell >= 5.5, 'the holding cell is the big one (Anton: four times the floor; the old one let the player walk 3.2 cells): ' + JSON.stringify(r));
+    assert(r.inH && r.up > 40, 'up the rope and on board, high over the ground: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no patrol car on the way: ' + JSON.stringify(r));
+    assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
+    assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
+    console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');

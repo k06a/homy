@@ -120,7 +120,9 @@
 // gw 55: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
 //   glade in a ring of flowers; fairies live over some of the fairy rings of gw 43 (33_odds.js); dragons, unicorns and fairies live only
 //   there, a rare find (in all worlds)
-const GENV = { gh: 9, gl: 8, gw: 55 };
+// gw 56: the holding cell of a police station has four times the floor of the old one and its bars are whole: a barred door in a
+//   steel frame (47_venue.js JAIL_GW)
+const GENV = { gh: 9, gl: 8, gw: 56 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

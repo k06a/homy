@@ -5,6 +5,7 @@
 // Row: e — emoji, n — name, c — sign colour, i — 7×7 pictogram (rows top-down), h — opening hours [from, to],
 // p / q — goods on the back wall / on the side walls and in the middle, pt — shelf pitch, cen — what stands in the middle,
 // ctr — the counter, back — the back wall, ext — what stands outside, w — how common, old — fits pre-industrial styles, vil — fits a village.
+const JAIL_GW = 56;   // the holding cell of a police station four times the floor, its bars whole (inner0, police; GENV.gw in 75_seed.js)
 const VEN_PAL = {
   food: ['#d8443c', '#e8a030', '#f2d24a', '#3e8948', '#3a7fa8', '#f4f1ea', '#8a5a36', '#e86a9a'], bread: ['#c98a4a', '#d9a25e', '#b8743a', '#e6c48a', '#a8642e'],
   cold: ['#f4f1ea', '#a8d8f0', '#f2d24a', '#e86a3c', '#7ac86a', '#f4f1ea'], veg: ['#d8443c', '#e8a030', '#4f9a3c', '#f2d24a', '#7a3c8a', '#8fc84a'],
@@ -233,15 +234,22 @@ const Venue = {
       }
       if (sh.kind === 'police') {
         // the duty desk and a bench for visitors in front; the office and a holding cell behind the partition
-        const lw = Math.min(16, e - 16), cu = b - 11, cw = e - 9;
+        // the holding cell: since GENV.gw JAIL_GW (Anton) four times the floor of the old one (11 × 9 cells, 2.2 × 1.8 m): the whole back of
+        // the station behind a shorter hall (partition at 13, a 2-cell walk in front of the bars), wide enough for 396 cells (22 × 18), but
+        // the office keeps a strip of one desk by the left wall (so in the smallest stations, 36 × 34, it is about 3.4 times); its bars are
+        // whole across the front: a barred door in a steel frame in the middle, shut (before: an open gap for a door)
+        const big = ((P.L.opt || 0).gw | 0) >= JAIL_GW, lw = big ? Math.min(13, e - 16) : Math.min(16, e - 16), cw = big ? lw + 3 : e - 9;
+        const cu = big ? Math.max(a + 13, b - Math.max(22, Math.ceil(396 / Math.max(1, e - cw)))) : b - 11, dm = big ? (cu + b) >> 1 : cu + 5;
         F(a + 2, 0, 8, mid - 5, 4, 9, I.dark2); F(a + 2, 5, 8, mid - 5, 5, 9, C.steel); F(a + 4, 6, 9, a + 5, 7, 9, C.screen); spot('staff', a + 6, 11, 0, [[mid, 3], [mid, 12], [a + 6, 12]]); spot('queue', a + 6, 6, 2); spot('queue', a + 10, 6, 2);
         F(b, 0, 4, b, 1, lw - 3, I.floor); for (let w = 5; w < lw - 3; w += 3) spot('sit', b, w, 3);
         F(a, 5, 3, a, 9, 6, 0, heap(C.parcel)); part(1, lw, a, b, [mid]);
-        for (let u = a + 4; u + 5 <= mid - 4; u += 9) { desk(u, lw + 4, u + 4, lw + 5, 1); F(u + 2, 0, lw + 7, u + 2, 1, lw + 7, I.w2); spot('staff', u + 2, lw + 7, 0, [[mid, 3], [mid, lw + 9], [u + 2, lw + 9]]); }
+        for (let u = a + 4; u + 5 <= (big ? cu : mid) - 4; u += 9) { desk(u, lw + 4, u + 4, lw + 5, 1); F(u + 2, 0, lw + 7, u + 2, 1, lw + 7, I.w2); spot('staff', u + 2, lw + 7, 0, big ? [[mid, 3], [mid, lw + 2], [u + 6, lw + 2], [u + 6, lw + 9], [u + 2, lw + 9]] : [[mid, 3], [mid, lw + 9], [u + 2, lw + 9]]); }   // (big: along the bars and round the desk)
         wallShelf(a, a, lw + 2, e - 1, C.parcel, 8);
         const bars = ax => ({ k: 6, id: C.steel, ax });
-        F(cu, 0, cw, cu + 3, H, cw, 0, bars(au)); F(cu + 7, 0, cw, b, H, cw, 0, bars(au)); F(cu + 4, 11, cw, cu + 6, H, cw, 0, bars(au)); F(cu - 1, 0, cw, cu - 1, H, e, 0, bars(aw));
-        F(cu + 1, 0, e, b - 1, 1, e, I.floor); spot('cell', cu + 5, e - 1, 0, [[mid, 3], [mid, cw - 2], [cu + 5, cw - 2]]);
+        if (big) { F(cu, 0, cw, b, H, cw, 0, bars(au)); for (const u of [dm - 3, dm + 3]) F(u, 0, cw, u, 11, cw, C.steel); F(dm - 3, 12, cw, dm + 3, 12, cw, C.steel); }
+        else { F(cu, 0, cw, cu + 3, H, cw, 0, bars(au)); F(cu + 7, 0, cw, b, H, cw, 0, bars(au)); F(cu + 4, 11, cw, cu + 6, H, cw, 0, bars(au)); }
+        F(cu - 1, 0, cw, cu - 1, H, e, 0, bars(aw));
+        F(cu + 1, 0, e, b - 1, 1, e, I.floor); spot('cell', dm, e - 1, 0, [[mid, 3], [mid, cw - 2], [dm, cw - 2]]);
         lamps(8); return res;
       }
       // the fire station: bays behind the gates, hoses on the wall, the crew room with lockers and a pole at the back
