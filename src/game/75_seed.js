@@ -159,7 +159,7 @@
 //   between the bisectors of its ends, so the height along the road runs on without a jump where the nearest point of the line would jump; and two roads of a settlement
 //   that leave it side by side share one profile while under SPB_M cells of verge part their asphalts (no step where a track leaves a road);
 //   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
-const GENV = { gh: 9, gl: 8, gw: 67 };
+const GENV = { gh: 9, gl: 8, gw: 70 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
