@@ -349,7 +349,8 @@ const Pen = {
   },
   inGap(st, x, z) { const P = st.P, v = (x - P.cx) * P.nx + (z - P.cz) * P.nz, u = (x - P.cx) * P.nz - (z - P.cz) * P.nx; return Math.abs(v - P.hd) < 6 && Math.abs(u) < PEN.gw + 1; },
   // the players near: me and the others (81_net.js)
-  players(p) { const out = this._pl || (this._pl = []); out.length = 0; out.push({ x: p.x, z: p.z, run: (Walk.runK || 0) > 1.2 || !!Walk.ride }); for (const pl of Net.players.values()) if (pl.c && pl.e) out.push({ x: pl.c.x, z: pl.c.z, run: 0 }); return out; },
+  // (one who hovers high over the land, a free camera or a flight, is no walker the animals look out for)
+  players(p) { const out = this._pl || (this._pl = []), T = this.w && this.w.T; out.length = 0; if (!Flock.aloft(T, p)) out.push({ x: p.x, z: p.z, run: (Walk.runK || 0) > 1.2 || !!Walk.ride }); for (const pl of Net.players.values()) if (pl.c && pl.e && !Flock.aloft(T, pl.c)) out.push({ x: pl.c.x, z: pl.c.z, run: 0 }); return out; },
   // the dog does not cut through the pen (it runs round), the keeper walks through the gate like anybody
   dogPass(st, b, x, z) { if (Flock.inPen(st.P, x, z) && !Flock.inPen(st.P, b.sx, b.sz) || st.ga < .35 && this.cross(st, b.sx, b.sz, x, z)) return null; return this.manPass(st, b, x, z); },
   // (the keeper goes through the gate as he pleases: he opens it and shuts it behind him)

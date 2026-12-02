@@ -148,6 +148,8 @@ const Flock = {
   // P: cx, cz — the middle; nx, nz — the way out through the gate (a unit vector); hw, hd — half the width (along the gate side) and half the
   // depth; gw — half the gate. The flock is brought round the pen to the front of the gate and then in: one waypoint at a time,
   // chosen by where the middle of the flock is in the frame of the pen (u across the gate, v out of it).
+  // a walker hovering high over the land (a free camera, a flight) is out of the animals' world: 3 m and more above the ground
+  aloft(T, e) { return !!T && Number.isFinite(e.y) && e.y - T.at(e.x, e.z) > 15; },
   inPen(P, x, z, pad = 0) { const dx = x - P.cx, dz = z - P.cz, v = dx * P.nx + dz * P.nz, u = dx * P.nz - dz * P.nx; return Math.abs(u) < P.hw + .5 - pad && Math.abs(v) < P.hd + .5 - pad; },   // (the middle of the fence line is the border)
   // (w — how wide the flock is across the gate: a flock wider than the gate is gathered in front of it first)
   penTo(P, x, z, out, w = 0) {

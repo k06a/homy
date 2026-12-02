@@ -138,8 +138,8 @@ const Herd = {
   // what a herd runs from: players on foot (further when they run or drive), cars that move, the alarms of other animals
   threats(p) {
     const out = this._th || (this._th = []); out.length = 0;
-    out.push({ x: p.x, z: p.z, r: 0, s: 1, run: (Walk.runK || 0) > 1.2 || !!Walk.ride });
-    for (const pl of Net.players.values()) if (pl.c && pl.e) out.push({ x: pl.c.x, z: pl.c.z, r: 0, s: 1, run: 0 });
+    const T = this.w && this.w.T; if (!Flock.aloft(T, p)) out.push({ x: p.x, z: p.z, r: 0, s: 1, run: (Walk.runK || 0) > 1.2 || !!Walk.ride });
+    for (const pl of Net.players.values()) if (pl.c && pl.e && !Flock.aloft(T, pl.c)) out.push({ x: pl.c.x, z: pl.c.z, r: 0, s: 1, run: 0 });
     for (const c of Town.cars) { const v = Math.abs(c.v || 0); if (v > 2 && !c.hide) out.push({ x: c.x, z: c.z, r: 26 + v * 2.2, s: 1 }); }
     if (typeof Etho !== 'undefined' && Array.isArray(Etho.al)) for (const a of Etho.al) if (a && Number.isFinite(a.x) && Number.isFinite(a.z)) out.push({ x: Number.isFinite(a.tx) ? a.tx : a.x, z: Number.isFinite(a.tz) ? a.tz : a.z, r: Math.max(20, a.r || 30), s: .8 });
     return out;
