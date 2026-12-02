@@ -3,10 +3,16 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   417: {
-    ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
-      '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
-    en: ['🦆 Shift now crouches, as in voxel games: while it is held the body is lower, the pace slower and you do not fall off an edge. C crouches too. In a vehicle or on a seat there is no crouch: Shift stays with the vehicle',
-      '🏃 Running moved to Ctrl or W tapped twice (as in Minecraft); the joystick past the edge of its ring and a click of the left stick still run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the game tab'],
+    ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
+      '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',
+      '🚚 Со сложенной стрелой автокран едет как обычный грузовик (24 тонны на трёх осях, разгоняется не спеша); с выдвинутой стрелой не поедет, сначала сложи её',
+      '🚒 У пожарной машины теперь выдвижная лестница из четырёх колен: 🪜 поднимает её туда, куда ты смотришь, а 💦 (удерживать) бьёт струёй из ствола на её верхушке. Прицел учитывает дугу полёта воды, струя тушит горящие деревья и машины',
+      '👨‍🚒 Вызванный пожарный расчёт сам поднимает лестницу к горящему дереву и поливает огонь сверху, пока работает'],
+    en: ['🏗️ A truck crane (catalog, cars): stop and press 🏗️ (key X). The outriggers go down, and the boom slews and rises to where you look. 🪝 takes a car on its slings, ⬇️ sets it down anywhere, even on a roof, and it lands by the same physics as every vehicle. The crane lifts up to 40 tonnes',
+      '🧱 Rubble hangs on the hook as one piece: whatever the world did not make itself (the debris of crashes and blasts, your own builds) goes up together with everything joined to it and comes down where the hook is. The roads and houses of the world stay where they are. One ↩️ undoes the lift and the drop',
+      '🚚 With the boom folded the crane drives like any truck (24 tonnes on three axles, slow to get going); with the arm out it stands, fold it first',
+      '🚒 The fire engine has a turntable ladder in four sections now: 🪜 raises it towards where you look, and 💦 held shoots a jet from the monitor at its top. The aim allows for the arc the water flies, and the jet puts out burning trees and cars',
+      '👨‍🚒 A fire brigade called to a fire raises its ladder towards the burning tree and sprays it from above while it works'],
   },
   416: {
     ru: ['🚉 Вокзалы: в новых мирах у каждой станции железной дороги рядом с платформой стоит здание вокзала. Внутри зал ожидания со скамейками спина к спине, касса, лампы под потолком и табло отправлений над дверью на платформу; снаружи часы над входом из города и ступени к площади. Стены в стиле культуры города. Раньше «вокзал» в городе был декорацией с игрушечным поездом в тупике, в новых мирах его больше нет',
