@@ -10,20 +10,20 @@ const P = (site, biome) => ({ type: 'any', site, biome, town: 1 });
 export default {
   scenes: [
     { id: 'snow', start: [...game(P(['mount', 'lake'], 'snow'), 11077), SET], shots: [
-      { name: 'cairn', title: '🪨 A cairn: flat stones piled up on a mountain pass', steps: look('cairn', 211, -224, 13, 5) },
-      { name: 'hot-spring', title: '♨️ A hot spring in the snow: turquoise water in a rim of mineral crust', steps: look('spring', -302, -337, 26, 12) },
-      { name: 'ruined-cottage', title: '🏚️ A ruined cottage: broken stone walls, the gable end and the chimney stack still standing, moss on top', steps: look('ruin', 503, -294, 34, 14) },
-      { name: 'stone-circle', title: '🗿 A stone circle with lintels and a fallen stone, an altar stone in the middle', steps: look('henge', -187, -578, 44, 16) },
-      { name: 'old-well', title: '🪣 An old well with a windlass, a bucket and a little roof', steps: look('well', 754, -526, 20, 8) },
-      { name: 'fairy-ring', title: '🍄 A fairy ring: mushrooms in a circle of darker grass', steps: look('fairy', -349, -770, 16, 8, .6, 'o => o.b !== 8') },
-      { name: 'anthill', title: '🐜 An anthill in the forest', steps: look('ants', -523, 272, 11, 10) },
-      { name: 'old-campfire', title: '🔥 An old campfire: embers in a ring of stones, logs to sit on', steps: look('camp', -933, -119, 12, 9) },
+      { name: 'cairn', note: 1, title: '🪨 A cairn: flat stones piled up on a mountain pass', steps: look('cairn', 211, -224, 13, 5) },
+      { name: 'hot-spring', note: 1, title: '♨️ A hot spring in the snow: turquoise water in a rim of mineral crust', steps: look('spring', -302, -337, 26, 12) },
+      { name: 'ruined-cottage', note: 1, title: '🏚️ A ruined cottage: broken stone walls, the gable end and the chimney stack still standing, moss on top', steps: look('ruin', 503, -294, 34, 14) },
+      { name: 'stone-circle', note: 1, title: '🗿 A stone circle with lintels and a fallen stone, an altar stone in the middle', steps: look('henge', -187, -578, 44, 16) },
+      { name: 'old-well', note: 1, title: '🪣 An old well with a windlass, a bucket and a little roof', steps: look('well', 754, -526, 20, 8) },
+      { name: 'fairy-ring', note: 1, title: '🍄 A fairy ring: mushrooms in a circle of darker grass', steps: look('fairy', -349, -770, 16, 8, .6, 'o => o.b !== 8') },
+      { name: 'anthill', note: 1, title: '🐜 An anthill in the forest', steps: look('ants', -523, 272, 11, 10) },
+      { name: 'old-campfire', note: 1, title: '🔥 An old campfire: embers in a ring of stones, logs to sit on', steps: look('camp', -933, -119, 12, 9) },
     ] },
     { id: 'sakura', start: [...game(P(['sea'], 'sakura'), 22066), SET], shots: [
-      { name: 'torii', title: '⛩️ A torii gate in the sakura land, a stone path and two stone lanterns', steps: look('torii', 39, -200, 26, 6, 0) },
+      { name: 'torii', note: 1, title: '⛩️ A torii gate in the sakura land, a stone path and two stone lanterns', steps: look('torii', 39, -200, 26, 6, 0) },
     ] },
     { id: 'beach', start: [...game(P(['sea'], 'tropic'), 7777), SET], shots: [
-      { name: 'shipwreck', title: '⚓ A shipwreck half sunk in the sand of a sea beach, its mast lying beside it', steps: look('wreck', -682, 217, 30, 14, 1.2) },
+      { name: 'shipwreck', note: 1, title: '⚓ A shipwreck half sunk in the sand of a sea beach, its mast lying beside it', steps: look('wreck', -682, 217, 30, 14, 1.2) },
     ] },
   ],
 };

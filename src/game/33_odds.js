@@ -116,7 +116,7 @@ const Odds = {
       wall: [b(MAT.stone, '#948d80'), b(MAT.stone, '#a8a194'), b(MAT.stone, '#7f786c')], beam: b(MAT.wood, '#4a3a2c'),
       ash: b(MAT.sand, '#5d5754'), coal: b(MAT.wood, '#2a211c'), ember: b(MAT.flame, '#ff6a1e'), log: b(MAT.wood, '#6b4a30'), cut: b(MAT.wood, '#c9a46a'),
       hot: b(MAT.water, '#5ccfc2'), crust: b(MAT.stone, '#d6a04a'), crust2: b(MAT.stone, '#e8dcb8'), wet: b(MAT.stone, '#4e5a50'),
-      hull: b(MAT.wood, '#8c8274'), hull2: b(MAT.wood, '#6f665a'), weed: b(MAT.leaves, '#3d6b44'),
+      hull: b(MAT.wood, '#c2b49a'), hull2: b(MAT.wood, '#a08f74'), weed: b(MAT.leaves, '#3d6b44'),
       red: b(MAT.plain, '#c8281e'), blk: b(MAT.plain, '#1f1b1b'), slab: b(MAT.stone, '#b8b2a6'), lamp: b(MAT.glow, '#ffd88a') };
   },
   // draw a thing into a column (X0..X1, Z0..Z1): put(x, y, z, id, soft), gh(x, z) — the first free cell over the ground, kp(x, z, y) — keep the cell up to y
