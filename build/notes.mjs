@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  358: {
+  359: {
     ru: ['🌇 Новый тип дома: дубайская вилла. Плоская крыша за парапетом, стеклянные стены во двор и к бассейну, на уличном фасаде резная решётка машрабия, участок обнесён глухой стеной',
       '🫖 У входа маджлис: большая гостиная для гостей со своей дверью с улицы. Вдоль стен низкие диваны, посередине ковёр, столик с кофейником даллах, фанус и уд. В семейную часть из него ведёт дверь, а не открытая стена',
       '🧹 За кухней комната помощницы с душем и прачечная. Гараж есть всегда',
@@ -16,6 +16,13 @@ export const NOTES = {
       "🏜️ In the desert and the south the seed picks these villas by itself, and the neighbours build them too. The plan critic checks the new rooms as well: the size of the majlis and of the maid's room, and that the family does not walk through the majlis",
       '🆕 This works in new worlds, old ones stay as they were'],
   },
+  358: {
+    ru: ['💡 «Кресты» в центрах городов это уличные фонари с перекладиной. Они твёрдые для всех машин, а такси теперь замечает даже столб толщиной в одну клетку: проверка кузова и взгляд вперёд идут с шагом меньше 0,7 клетки (раньше было 3 линии вдоль машины, и тонкий столб проскальзывал между ними). Замер: столб в любой из 1008 точек под кузовом ловится, было с пропусками',
+      '🚗 Машины потока тоже смотрят вперёд чаще: между точками проверки больше не помещается столб',
+      '🛟 Запасная защита: если позиция такси всё же станет не числом, оно встанет на последнее нормальное место, а в журнале 🧾 останется строка о том, как это вышло. Поиск города по такой точке больше не роняет кадр ошибкой «b[0]»'],
+    en: ['💡 The "crosses" in town centres are street lamps with a crossbar. They are solid for every vehicle, and the taxi now notices even a post one cell thin: its body test and its look ahead check points under 0.7 cells apart (it used to be 3 lines along the car, and a thin post slipped between them). Measured: a post at any of 1008 points under the body is caught, there were gaps before',
+      '🚗 Traffic looks ahead more densely too: no post fits between the points it checks any more',
+      '🛟 A fallback: should the taxi\'s position ever become not a number, it stands at its last good place, and the 🧾 log keeps a line on how it came. Looking up a town at such a point no longer fails every frame with "b[0]"'] },
   357: {
     ru: ['🦮 Собаку и кошку можно взять на поводок: подойди к своему питомцу, зелёная кнопка «На поводок» (E, в VR двойной щипок). Ещё раз — отпустить',
       '🪢 Поводок настоящий: верёвка из вокселей провисает и натягивается, тянет в обе стороны. Собака может утащить тебя к белке, а ты тащишь упрямую кошку',
