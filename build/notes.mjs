@@ -3,10 +3,20 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   415: {
-    ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
-      '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
-    en: ['🦆 Shift now crouches, as in voxel games: while it is held the body is lower, the pace slower and you do not fall off an edge. C crouches too. In a vehicle or on a seat there is no crouch: Shift stays with the vehicle',
-      '🏃 Running moved to Ctrl or W tapped twice (as in Minecraft); the joystick past the edge of its ring and a click of the left stick still run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the game tab'],
+    ru: ['🎡 Ярмарки и праздники по календарю мира: четыре праздника в году у всех (зимний, весенняя ярмарка, середина лета, ярмарка урожая) и свой День города у каждого города, не ближе трёх дней к общим праздникам',
+      '🛍️ В праздник вокруг площади встают торговые палатки с товарами сезона и продавцами, между ними гирлянды флажков, а в азиатских городах и городах Востока фонари своего региона. Место под каждую палатку генератор ищет на открытой земле площади так, чтобы перед прилавком оставалось место покупателям',
+      '👨‍👩‍👧 Жители сами идут на ярмарку по своим планам дня, встают перед прилавками и смотрят на товар; дети ходят охотнее взрослых',
+      '🎆 В День города, зимой и в середине лета в 22:00 над площадью салют: кольца, шары и ивы из искр со свистом и хлопками; горожане собираются вокруг площади, смотрят вверх и машут руками',
+      '📮 Почта: на улицах у почты, площади, остановок и парков стоят почтовые ящики цвета местной почты (красные, жёлтые, синие, зелёные по культуре города). Жители ходят бросать письма, почтальон после обхода домов вынимает письма из ящиков своего участка и несёт их на почту; тап по ящику скажет, во сколько сегодня выемка',
+      '🚐 Каждое рабочее утро почтовый фургон въезжает в город с одного конца, едет по улицам к почте, разгружает посылки и уезжает дальше с другого конца, на общей физике машин; к кому пришла посылка, приходит за ней на почту, когда фургон уже был',
+      '🧪 Новые тесты fair.test и post.test: календарь, палатки и ящики только на открытой земле и не друг на друге, люди перед прилавками, вокруг площади и у ящиков лицом к ним, почтальон обходит все свои ящики, фургон едет только по улицам, без телепортов'],
+    en: ['🎡 Fairs and holidays on the world calendar: four holidays a year for everybody (the winter festival, the spring fair, midsummer, the harvest fair) and a Town day of its own for every town, at least three days away from the others',
+      '🛍️ On a holiday market stalls stand round the square with goods of the season and their vendors, with bunting between them, or the lanterns of the region in Asian and Eastern towns. The generator finds each stall a place on the open ground of the square with room in front of the counter for the customers',
+      '👨‍👩‍👧 The residents come to the fair by their own plans for the day, stand in front of the stalls and look at the goods; children come more readily than grown-ups',
+      '🎆 On the Town day, in winter and at midsummer, fireworks over the square at 22:00: rings, balls and willows of sparks with whistles and bangs; the townsfolk gather round the square, look up and wave',
+      '📮 The post: post boxes in the colour of the local post (red, yellow, blue or green by the culture of the town) stand on the walks by the post office, the square, the bus stops and the parks. The residents go out to post letters; after the round of doors the postman empties the boxes of his round and takes the letters to the post office; tap a box to see when it is emptied today',
+      '🚐 Every working morning the post van comes in at one end of the town, drives the streets to the post office, unloads the parcels and drives on out at the other end, on the shared physics of all cars; whoever got a parcel fetches it at the post office once the van has been',
+      '🧪 New tests fair.test and post.test: the calendar, stalls and boxes only on open ground and never on each other, people in front of the counters, round the square and at the boxes facing them, the postman gets to every box of his round, the van keeps to the streets, no jumps'],
   },
   414: {
     ru: ['🎢 Американские горки на ярмарке: в городах с ярмаркой вдоль забора изнутри идёт трасса со станцией, цепным подъёмом, первым спуском, «верблюжьим горбом» и пролётом над входом (люди проходят под ним). Поезд из двух вагончиков ходит по часам мира: у всех игроков он в одном и том же месте',

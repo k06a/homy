@@ -256,6 +256,10 @@ const Folk = {
       for (const hh of P.hh) { const d = Math.hypot(hh.home.x - po.x, hh.home.z - po.z); if (d < 150 && R.chance(.4)) L.push(hh); }
       L.sort((a, b) => Math.atan2(a.home.z - po.z, a.home.x - po.x) - Math.atan2(b.home.z - po.z, b.home.x - po.x)); L.length = Math.min(L.length, 9);
       let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
+      // then the round of the post boxes (79_post.js), and the letters back to the post office
+      const B = typeof Post !== 'undefined' ? Post.round(P, ag) : [];
+      for (const b of B) { const p = Post.at(b); t += tt(pr, p); fix(p, t, t + .05, { tx: '📮 ' + tr('вынимает письма из почтового ящика', 'is emptying a post box'), pose: 1, cb: '#8a5a36' }); t += .05; pr = p; }
+      if (B.length) { t += tt(pr, po); fix(po, t, t + .35, { n: 1 }); }
     }
   },
   // the venue of one of the kinds nearest to a point
@@ -302,7 +306,7 @@ const Folk = {
       if (R() >= p) continue;
       if (r.hh) { const L = hh.mem.filter(m => r.who.includes(m.role) && (m.role !== 'k' || m.age > 9)); if (L[R.int(0, L.length - 1)] !== ag) continue; }   // an errand of the household: one of them goes
       const pl = this.spot(P, ag, tot ? 'yard' : r.at, this.R(ag.seed, 200 + n, D), wd, D); if (!pl) continue;
-      const T = pl.sh ? VENUES[pl.sh.kind].h : pl.hr || [0, 99], d = R.range(r.d[0], r.d[1]);
+      const T0 = pl.sh ? VENUES[pl.sh.kind].h : pl.hr || [0, 99], T = pl.sh && pl.hr ? [Math.max(T0[0], pl.hr[0]), Math.min(T0[1], pl.hr[1])] : T0, d = R.range(r.d[0], r.d[1]);
       W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + r.n, sit: r.sit, bag: r.bag, pose: r.pose,
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
