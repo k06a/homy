@@ -1,0 +1,59 @@
+// The drivers of the game never roll into the water or over an edge (Pilot.edge, Drive.brink): a world with a ferry, where the home street
+// ends on the quay in a turning place (Terr.rdc.term), the last stop of the bus line. Buses and cars are put on the line some way before the
+// turning place and driven through it by the one physics (the player stands at the quay, so everything there is driven, not placed); not
+// one of them may have a wheel in the water or go over the quay edge, and each must come out of the turning place on its way back.
+//   node tools/quay.test.mjs            (SEED=3 KINDS=car_bus,car_bus,car,car_van)
+import './chrome.mjs';
+import puppeteer from 'puppeteer-core';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TOWN } from './shots/lib.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SEED = +(process.env.SEED || 3), NOEDGE = !!process.env.NOEDGE, KINDS = (process.env.KINDS || 'car_bus,car_bus,car,car_van').split(',');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
+const page = await browser.newPage(); await page.setViewport({ width: 400, height: 300 });
+page.on('pageerror', e => console.log('[pageerror]', e.message));
+await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
+await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...TOWN, site: ['island'], biome: 'meadow', ferry: 1 }, SEED);
+await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(3000);
+await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(4000);
+const info = await page.evaluate(noEdge => {
+  const w = G.Walk.w, T = w.T, rc = T.rdc, N = G.Town.net(); if (!rc || !rc.term || !N || !N.bus) return { err: 'no ferry quay in this world' };
+  G.Law.harm = () => false; if (noEdge) G.Pilot.edge = () => false;   // NOEDGE=1: the drivers without the sense of the edge (does the test catch them?)
+  // the player hovers over the turning place: the land is made there and the cars in it are driven by the physics
+  const p = G.Walk.p; if (!p.fly) G.Walk.act('fly'); Object.assign(p, { x: rc.x, z: rc.z, y: G.Town.ground(rc.x, rc.z, 90) + 40 || 120, vy: 0 });
+  for (let i = 0; i < 120; i++) { G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
+  return { rc: [rc.x, rc.z, rc.R], fer: T.fer && [T.fer.xm, T.fer.e], n: N.bus.n, loop: N.bus.loop };
+}, NOEDGE);
+if (info.err) { console.log('FAIL', info.err); await browser.close(); process.exit(1); }
+console.log('quay', JSON.stringify(info));
+let bad = 0;
+for (const kind of KINDS) {
+  // the car comes into the turning place from the street (P.loop: where the line comes back to its start) and must leave it again
+  const r = await page.evaluate(kind => {
+    const w = G.Walk.w, T = w.T, rc = T.rdc, P = G.Town.net().bus, p = G.Walk.p, D = G.Drive;
+    for (let i = G.Town.cars.length - 1; i >= 0; i--) if (G.Town.cars[i].mode === 'route' && G.Town.cars[i].tq) G.Town.cars.splice(i, 1);
+    const s0 = Math.max(10, P.loop - 160), c = G.Town.addRoute(kind, P, s0, [], { solo: true, seed: 11 }); if (!c) return { err: 'no ' + kind };
+    c.tq = 1; const F = T.fer; let dq = 1e9, dev = 0, wet = 0, edge = 0, wx = null, out = false, t = 0, mx = 0, back = 0;
+    const end = Math.min(P.n - 2, P.loop + 40);   // past the start of the line again: out of the turning place
+    for (let f = 0; f < 30 * 150; f++) {
+      G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); t += 1 / 30;
+      if (G.Town.cars.indexOf(c) < 0) { out = true; break; }
+      mx = Math.max(mx, Math.hypot(c.x - rc.x, c.z - rc.z) < rc.R + 30 ? 1 : 0); if (c.mode === 'back') back++;
+      for (const u of c.units) { const s = Math.sin(u.yaw), cs = Math.cos(u.yaw), hl = u.len / 2, hw = u.wid / 2;
+        for (const [a, b] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw]]) { const qx = u.x + s * a + cs * b; dq = Math.min(dq, (qx - F.xm) * F.e);
+          if (D.wet(qx, u.y + 1, u.z + cs * a - s * b)) { wet++; if (!wx) wx = [Math.round(u.x), Math.round(u.z), +t.toFixed(1)]; } } }
+      if (D.brink(c, c.x, c.z, c.yaw)) edge++;
+      if (c.route) { const i = Math.round(c.route.s); if (i >= 0 && i < P.n) { let b = 1e9; for (let j = Math.max(0, i - 12); j < Math.min(P.n, i + 12); j++) b = Math.min(b, Math.hypot(P.x[j] - c.x, P.z[j] - c.z)); dev = Math.max(dev, b); } }
+      if (c.mode === 'route' && c.route && c.route.s > end && c.route.s < P.n - 2 && f > 30) { out = true; break; }
+    }
+    return { kind, dq: +dq.toFixed(1), dev: +dev.toFixed(1), wet, edge, wx, out, t: +t.toFixed(1), quay: mx, back, at: [Math.round(c.x), Math.round(c.z)], mode: c.mode, s: c.route && Math.round(c.route.s) };
+  }, kind);
+  const f = [r.err, r.wet && 'in the water ' + r.wet + ' frames, first at ' + JSON.stringify(r.wx), r.edge > 15 && 'over an edge ' + r.edge + ' frames', !r.out && 'did not come out of the turning place (' + r.mode + ' at ' + r.at + ', s ' + r.s + ')', !r.quay && 'never came to the quay'].filter(Boolean);
+  if (f.length) bad++;
+  console.log(`${f.length ? 'FAIL' : 'ok  '} ${kind.padEnd(10)} ${r.t} s, manoeuvre frames ${r.back}, nearest to the quay edge ${r.dq}, off the path up to ${r.dev} ${f.join(', ')}`);
+}
+await browser.close();
+console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);

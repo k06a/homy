@@ -136,7 +136,12 @@ const Pilot = {
     // the way was moved under the car (playing together, the owner's version of where it is): the old placing eases it over for a moment
     if (c.phy && Math.abs(s - c.ps) > 3) { this.off(c); c.pk = 1; return null; }
     c.phy = 1;
-    const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3, st = this.steer(c, W, s, rev, o && o.ctl), thr = this.pedals(c, vt, o && o.thr || .5);
+    const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3, st = this.steer(c, W, s, rev, o && o.ctl);
+    let thr = this.pedals(c, vt, o && o.thr || .5);
+    // the edge and the water: as far on as it takes to stop, rolling with the wheel as it is now, would a wheel be in the water or over an
+    // edge (and is not now)? Then the brake, and c.edgeT counts how long it is held there (the caller looks for another way: a manoeuvre)
+    const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(vt);
+    if (sg && this.edge(c, sg)) { thr = Math.abs(c.v) > .3 ? -sg : 0; c.edgeT = (c.edgeT || 0) + dt; } else c.edgeT = 0;
     Drive.phys(c, thr, st, dt); c.jy = 0; Town.place(c, dt);
     return (c.ps = this.proj(W, c.x, c.z, s + c.v * dt, 4, 4));
   },
@@ -217,7 +222,7 @@ const Pilot = {
       const st = this.track(c, m, M.s);
       if (vt || Math.abs(c.v) > .1) {   // (rolling on to the end of a move too: the brakes may take longer than the profile thinks)
         const d = (Math.abs(c.v) > .1 ? Math.sign(c.v) : m.dir) * (Math.abs(c.v) * .3 + c.v * c.v / K.brk + .2);
-        const blk = this.sweep(c, d, (px, pz, y1) => { const qx = px + Math.sin(y1) * g.ar, qz = pz + Math.cos(y1) * g.ar; return M.room && !Plan.free(M.room, M.dk, qx, qz, y1) && Plan.hits(M.room, M.dk, qx, qz, y1) > Plan.hits(M.room, M.dk, rx, rz, c.yaw) || !Drive.free(c, px, pz, y1); });   // (the blocks: the body as the plan drew it, a little bigger than it is; closer to them than that, never closer still)
+        const blk = this.sweep(c, d, (px, pz, y1) => { const qx = px + Math.sin(y1) * g.ar, qz = pz + Math.cos(y1) * g.ar; return M.room && !Plan.free(M.room, M.dk, qx, qz, y1) && Plan.hits(M.room, M.dk, qx, qz, y1) > Plan.hits(M.room, M.dk, rx, rz, c.yaw) || !Drive.free(c, px, pz, y1); }) || this.edge(c, Math.sign(d));   // (the blocks: the body as the plan drew it, a little bigger than it is; closer to them than that, never closer still)
         if (blk) { if (Math.abs(c.v) > .1) { c.phy = 1; return [-Math.sign(c.v), st]; } vt = 0; if ((M.bump = (M.bump || 0) + dt) > .6 && Math.abs(c.v) < .3) { if (rem > 2.5 || !M.moves[M.i + 1]) return false; M.i++; M.s = null; M.bump = 0; continue; } } else M.bump = 0;   // (near the end of a move: the next one, the other way, takes it from there)
       }
       c.phy = 1; return [this.pedals(c, vt, .5), st];
@@ -229,11 +234,19 @@ const Pilot = {
   safe(c, thr, st) {
     const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr); if (!sg) return [thr, st];
     const d = sg * (Math.abs(c.v) * .3 + c.v * c.v / Vcls.get(c).brk + .2), n0 = this.touch(c, c.x, c.z, c.yaw);
-    if (this.sweep(c, d, (px, pz, y1) => { const n1 = this.touch(c, px, pz, y1); return n1 && n1 > n0 || !Drive.free(c, px, pz, y1); })) return [Math.abs(c.v) > .3 ? -sg : 0, st];
+    if (this.sweep(c, d, (px, pz, y1) => { const n1 = this.touch(c, px, pz, y1); return n1 && n1 > n0 || !Drive.free(c, px, pz, y1); }) || this.edge(c, sg)) return [Math.abs(c.v) > .3 ? -sg : 0, st];
     const y = c.yaw, sy = Math.sin(y), cy = Math.cos(y), W = this._sw || (this._sw = { L: 1e9, x: 0, z: 0, sy: 0, cy: 0, y: 0, at(s) { return [this.x + this.sy * s, this.z + this.cy * s, this.y]; } });
     Object.assign(W, { x: c.x, z: c.z, sy, cy, y });   // (people and animals: as along a way straight on, Pilot.life)
     if (this.life(c, W, 0, sg < 0) < Math.abs(c.v) + .5) return [Math.abs(c.v) > .3 ? -sg : 0, st];
     return [thr, st];
+  },
+  // would the car, rolling on (sg: forward 1, back -1) as far as it takes to stop with its wheel as it is, come to the water or an edge
+  // (Drive.brink) where it is not at one now: at most eight poses along the way, the end always among them
+  edge(c, sg) {
+    if (!Drive.wheels(c) || Drive.brink(c, c.x, c.z, c.yaw)) return false;
+    const v = Math.abs(c.v), d = sg * (v * .3 + v * v / Vcls.get(c).brk + 1.5), wb = Kin.geo(c).wb, k = Math.tan(c.wa || 0) / wb, n = Math.min(8, Math.max(1, Math.ceil(Math.abs(d) / 2)));
+    for (let i = 1; i <= n; i++) { const e = d * i / n, y1 = c.yaw + e * k, ym = (c.yaw + y1) / 2; if (Drive.brink(c, c.x + Math.sin(ym) * e, c.z + Math.cos(ym) * e, y1)) return true; }
+    return false;
   },
   // the poses along the arc the car rolls with its wheel as it is, every cell and a half up to d (signed) on: does hit(x, z, yaw) say yes at any?
   // (the end alone misses a corner it brushes on the way, or a car it rolls past)
@@ -268,7 +281,7 @@ const Pilot = {
   // of blocks and of the others. W: a Pilot way; null: nothing free within reach
   goal(c, W, s0) {
     const r = Kin.rmin(c);
-    for (const d of [1.5, 2.2, 3, 1, 4, 5.5]) { const q = W.at(s0 + r * d + c.len / 2); if (!Drive.buried(c, q[0], q[1], q[2], 1) && Drive.free(c, q[0], q[1], q[2])) return q; }
+    for (const d of [1.5, 2.2, 3, 1, 4, 5.5]) { const q = W.at(s0 + r * d + c.len / 2); if (!Drive.buried(c, q[0], q[1], q[2], 1) && Drive.free(c, q[0], q[1], q[2]) && !Drive.brink(c, q[0], q[1], q[2])) return q; }
     return null;
   },
   // the wheel on a move of a plan (see man): the stick for the angle of the front wheels

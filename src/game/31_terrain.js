@@ -40,6 +40,10 @@ const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of t
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
 const GRADE_GW = 42;
+// since GENV.gw 56 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
+// circle of QUAY_L cells (the bus turns no tighter than Kin.rmin ≈ 41.6, tools/quay.test.mjs checks the margin) and leaves it on a bend of the same
+// radius into the lane back (Terr.rdc.L, .bx, .D). Before, the circle was 28 and the bend 14: a bus could not follow them and drove wide, at the water
+const QUAY_GW = 56, QUAY_L = 46, QUAY_W = 9;
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -436,12 +440,16 @@ class Terr {
       while (this.idist(xi, fz) < -3 && n++ < 400) xi += e; xm = xi; n = 0;
       while (this.idist(xm, fz) < this.iw + 15 && n++ < 600) xm += e; n = 0;
       while (this.idist(i0, fz) < -16 && n++ < 400) i0 -= e;
-      const cx = xm + e * 38; let slot = Math.floor((cx + e * 44) / SLOT) + (e > 0 ? 1 : -1);
+      // the turning place: a paved circle of R touching the street on the far side, its loop L (the circle the bus line drives) and, since QUAY_GW,
+      // the bend of the same radius from the loop into the lane back: centre D, and bx — how far from cx (towards town) it meets that lane
+      const q = this.gw >= QUAY_GW, L = q ? QUAY_L : 28, R = L + 8, cx = xm + e * (R + 2), zl = (ROAD.ln[1] - ROAD.ln[-1]) / (2 * L);
+      const bx = q ? 2 * L * Math.sqrt(1 - zl * zl) : 42; let slot = Math.floor((xm + e * 82) / SLOT) + (e > 0 ? 1 : -1);
       this.fer = { e, xi, xm, z: fz - .5, i0, cx, slot };
       rdk = rdk === 'track' ? 'track' : 'through';
-      this.rdc = { x: cx, z: ROAD.z1 - 35, R: 36, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - 36 - 8;
+      this.rdc = { x: cx, z: ROAD.z1 + 1 - R, R, L, bx, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - R - 8;
+      if (q) this.rdc.D = [cx + e * bx, this.rdc.z - 2 * L * zl];
       if (e > 0) { this.rdx0 = xm; this.rdi0 = Math.ceil(xm / SLOT); } else { this.rdx1 = xm; this.rdi1 = Math.floor(xm / SLOT) - 1; }
-      let hs = Math.round(cx + e * 62); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
+      let hs = Math.round(cx + e * (bx + 20)); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
       k.hs = hs;
     }
     if (rdk === 'grid' && (this.shore || this.cliff || this.fb || !this.town || this.isl)) rdk = 'through';
@@ -487,7 +495,7 @@ class Terr {
     }
     const c = this.rdc;
     if (c) {
-      const d = Math.hypot(x - c.x, z - c.z);
+      const d = c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z);
       if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
       else if (d <= c.R + 7 && !s) s = 2;
     }
@@ -502,6 +510,13 @@ class Terr {
       }
     }
     return s;
+  }
+  // the bend out of the loop of a ferry turning place (Terr.rdc.D, QUAY_GW) as a distance comparable with the one to the middle of the circle: R at
+  // the paved edge, R − QUAY_W − … inside. The bend is paved QUAY_W either side of its arc (the quarter of a circle L round D, on the side of town above D)
+  rdcBend(x, z) {
+    const c = this.rdc, D = c.D, dx = (x - D[0]) * c.side, dz = z - D[1];
+    if (dx < 0 || dz < 0) return 1e9;
+    return c.R - QUAY_W + Math.abs(Math.hypot(dx, dz) - c.L);
   }
   built(i) {
     if (i === 0) return false;
@@ -522,7 +537,7 @@ class Terr {
     if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - (this.gw >= TRK_GW ? 14 : 9.5), this.rdx1, ROAD.c + (this.gw >= TRK_GW ? 14 : 9.5))));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
     const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
-    const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
+    const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, (c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z)) - c.R - 8));
     if (this.rdk === 'grid' && z > -50 && z < this.gz + 100) {
       fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -12 * SLOT + 66, this.gz + 8, 13 * SLOT + 110, this.gz + 53)));
       const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.gridX(k)) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, k * SLOT + 66, -1, k * SLOT + 110, this.gz + 53)));

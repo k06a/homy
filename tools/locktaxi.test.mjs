@@ -94,7 +94,7 @@ try {
   const both0 = s => Promise.all([host, guest].map(p => p.evaluate(s => RUN(s), s)));
   // every tick: where the owner's car is (host) and where the guest draws it
   for (const p of [host, guest]) await p.evaluate(() => { G.Lock.trace = new Map(); G.Law.harm = () => false; window.REC = new Map(); const W0 = G.Walk.update;
-    G.Walk.update = function (dt) { W0.call(this, dt); const T = G.Taxi, c = G.Net.role === 'host' ? T.car : G.Town.cars.find(c => c.lk); const a = [...G.Lock.A.values()].find(a => a.k === 'taxi' && !a.gone);
+    G.Walk.update = function (dt) { W0.call(this, dt); const T = G.Taxi, c = G.Net.role === 'host' ? T.car : G.Town.cars.find(c => c.tlk); const a = [...G.Lock.A.values()].find(a => a.k === 'taxi' && !a.gone);
       REC.set(G.Lock.n, { c: c && !c.hid && G.Town.cars.includes(c) ? [c.x, c.z] : null, ph: a && a.s ? a.s.ph : -1, st: T.st }); if (REC.size > 8000) REC.delete(REC.keys().next().value); }; });
   await guest.evaluate(() => { window.LATE = []; const P0 = G.Lock.put; G.Lock.put = function (e, mine) { if (!mine && e && e.t) LATE.push(G.Lock.n - e.t); return P0.call(this, e, mine); }; });
   const call = await host.evaluate(() => { const p = G.Walk.p; for (const [dx, dz] of [[220, 0], [0, 220], [-220, 0], [0, -220], [160, 160]]) if (G.Taxi.call(p.x + dx, p.z + dz)) return [dx, dz, G.Taxi.st]; return null; });
@@ -104,7 +104,7 @@ try {
   for (let i = 0; i < 200 && await st() === 1; i++) {
     await both(1); await sleep(50);
     // SHOTS=dir: both screens from one spot above the coming taxi at one tick, side by side
-    if (SHOTS && !shot && await guest.evaluate(() => !!G.Town.cars.find(c => c.lk)) && await host.evaluate(() => { const c = G.Taxi.car, L = c && c.lg; return L && L.l && L.l.L - L.s > 60 && c.dist > 150; })) {
+    if (SHOTS && !shot && await guest.evaluate(() => !!G.Town.cars.find(c => c.tlk)) && await host.evaluate(() => { const c = G.Taxi.car, L = c && c.lg; return L && L.l && L.l.L - L.s > 60 && c.dist > 150; })) {
       shot = 1; const at = await host.evaluate(() => { const c = G.Taxi.car, L = c.lg, a = G.Navi.at(L.l, Math.min(L.l.L, L.s + 24)); return [a.x, a.z, c.y]; });
       const cam = at => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; G.Walk.dayT = 420; Object.assign(p, { x: at[0] - 26, y: at[2] + 26, z: at[1] - 26, vy: 0, yaw: Math.PI / 4, pitch: -.62 });
         const N = G.Net; if (!N._body) { N._body = N.body; N.body = () => null; } for (const pl of N.players.values()) N.unbody(pl); return 1; };

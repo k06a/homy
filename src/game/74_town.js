@@ -528,14 +528,24 @@ const Town = {
     const arc = (px, pz, ax, az, bx, bz, r) => { for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2, sn = Math.sin(t) * r, cs = Math.cos(t) * r; add(px - ax * r + bx * r + ax * sn - bx * cs, pz - az * r + bz * r + az * sn - bz * cs); } };
     // The street ends in a turning place on the home side (Terr.rdc.term, the quay of a ferry): the path is a closed loop. It starts on the street
     // right behind the turning place, and comes back into it at the end: a wide circle and an S-bend into the lane back (tl — those points).
-    const rc = N.term, tl = [];
-    if (rc) {
+    const rc = N.term, tl = [], bx = rc ? rc.bx || 42 : 0;
+    if (rc && rc.D) {
+      // since QUAY_GW (Terr.rdc.L, .D): the loop of radius L and the bend of the same radius back into the lane, both as wide as the longest bus turns.
+      // Drawn for sg > 0 (coming along zi towards the water, which lies on +x): the top of the circle, clockwise round to where the bend round D
+      // takes over, the bend up to the lane zo; for sg < 0 the same picture mirrored and driven the other way round
+      const L = rc.L, D = rc.D, zl = (zi - zo) * sg / (2 * L), T = 1.5 * Math.PI - Math.asin(zl), f0 = Math.asin(zl), dD = (D[0] - rc.x) * sg, Q = [[-(bx + 12), zi * (sg > 0) + zo * (sg < 0)]];
+      for (let i = 0; i <= 24; i++) { const t = T * i / 24; Q.push([L * Math.sin(t), rc.z + L * Math.cos(t)]); }
+      for (let i = 1; i <= 8; i++) { const f = f0 + (Math.PI / 2 - f0) * i / 8; Q.push([dD + L * Math.cos(f), D[1] + L * Math.sin(f)]); }
+      Q.push([-(bx + 16), zo * (sg > 0) + zi * (sg < 0)]);
+      if (sg < 0) Q.reverse();
+      for (const [x, z] of Q) tl.push(rc.x + sg * x, z);
+    } else if (rc) {
       const cx = rc.x, cz = rc.z, circ = (a, b) => { for (let i = 0; i <= 12; i++) { const t = a + (b - a) * i / 12; tl.push(cx + 28 * Math.sin(t), cz + 28 * Math.cos(t)); } };
       const bend = () => { for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; if (sg > 0) tl.push(cx - 42 + 14 * Math.cos(t), cz + 14 * Math.sin(t)); else tl.push(cx + 42 - 14 * Math.sin(t), cz + 14 * Math.cos(t)); } };
       if (sg > 0) { tl.push(cx - 40, zi); circ(0, 1.5 * Math.PI); bend(); } else { tl.push(cx + 56, zi); bend(); circ(.5 * Math.PI, TAU); }
       tl.push(cx - sg * 58, zo);
     }
-    if (rc) add(rc.x - sg * 58, zo); else add(kx + sg * N.far, zo);
+    if (rc) add(rc.x - sg * (bx + 16), zo); else add(kx + sg * N.far, zo);
     arc(kx + L, zo, -sg, 0, 0, -1, sg > 0 ? 9 : 14);
     for (const [z, dx, h, tr, lot] of bi.slice().sort((p, q) => q[0] - p[0])) { if (lot) { stall(1, z, dx, tr, 1); continue; } add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
     const rr = a.rr, t0 = Math.asin(Math.min(.8, (L + 10) / rr)); add(kx + L, N.cz + rr + 12);
@@ -543,7 +553,7 @@ const Town = {
     add(kx - L, N.cz + rr + 12);
     for (const [z, dx, h, tr, lot] of bo.slice().sort((p, q) => p[0] - q[0])) { if (lot) { stall(-1, z, dx, tr, -1); continue; } add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
     arc(kx - L, zi, 0, 1, sg, 0, sg > 0 ? 14 : 9);
-    if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * 130, zo); } else add(kx + sg * N.far, zi);
+    if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * (bx + 88), zo); } else add(kx + sg * N.far, zi);
     const P = this.pathOf(V, marks), n = P.n, px = P.x, pz = P.z; for (let i = 4; i < n - 4; i++) if (pz[i] < pz[P.mid]) P.mid = i;
     const mid = P.mid;
     if (rc) { let bd = 1e9; for (let i = n - 110; i < n - 40; i++) { const d = Math.hypot(px[i] - px[0], pz[i] - pz[0]); if (d < bd) { bd = d; P.loop = i; } } }   // here the loop is back at its start
@@ -1028,6 +1038,7 @@ const Town = {
     if ((c.pyb === 1 || c.pyb === 2) && !stand) vt = -Math.min(5, Math.sqrt(24 * Math.max(0, R.s - 4)));   // giving way: backing up to where the two can pass (pass)
     const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, P.one && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
+    if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }   // its path leads it to the water or over an edge (a bend too tight for it): a manoeuvre round it (Drive.pilotRoute)
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
     if (R.s >= P.n - 30) return false;
     if (ns == null) this.placeRoute(c, dt);

@@ -19,6 +19,9 @@ function dentModel(m, D, glass) {
   const parts = m.parts.filter(p => p.g && !(p.anim && (p.anim.t === 'spin' || p.anim.t === 'wheel')));
   if (!parts.length) return;
   const h3 = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  // a moving part (a door, a lid, a mirror) is crushed but never crushed away: one the dents would empty keeps its shape (an empty moving
+  // part is no model, bakeItem)
+  const mov = parts.filter(p => p.anim).map(p => [p, p.g.slice()]);
   D.forEach((q, qi) => {
     const n = [q[6], q[7], q[8]], mx = Math.max(Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])); if (!(mx > 0) || !(q[9] > 0)) return;
     for (let A = 0; A < 3; A++) {
@@ -26,6 +29,7 @@ function dentModel(m, D, glass) {
       push(A, n[A] > 0 ? 1 : -1, q[9] * wA, q, qi * 3 + A);
     }
   });
+  for (const [p, g0] of mov) if (!p.g.some(v => v)) p.g.set(g0);
   // one axis of one dent: A — the axis the body is crushed along, sg — which way (+1: towards +A), k0 — the depth in the middle of the patch.
   // The obstacle's face is a surface across the columns: the front of the struck part (the outermost skin in the patch) plus the depth there,
   // ragged. What of the body is in front of it goes, and the skin that was outermost is laid on that surface instead (a part that the

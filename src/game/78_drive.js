@@ -292,6 +292,25 @@ const Drive = {
     }
     return true;
   },
+  // the brink: would a vehicle on wheels at (x, z, yaw) stand with a wheel in the water or over an edge (the ground fallen away more than a
+  // metre under a corner or an end of its body)? Only where the land is made (elsewhere nothing is known). The drivers of the game never
+  // roll into either (Pilot.drive, Pilot.safe, Pilot.manIn feel along the way they take to stop)
+  brink(c, x, z, yaw) {
+    const w = Walk.w; if (!w || !this.wheels(c)) return false;
+    for (const u of c.units) {
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = Math.max(.3, u.len / 2 - .5), hw = Math.max(.2, u.wid / 2 - .5);
+      for (const [a, b] of [[hl, -hw], [hl, hw], [-hl, -hw], [-hl, hw], [hl, 0], [-hl, 0]]) {
+        const px = ux + us * a + uc * b, pz = uz + uc * a - us * b; if (!Town.loaded(px, pz)) continue;
+        const gy = uy - sl * a, X = Math.floor(px), Z = Math.floor(pz); let g = null;
+        for (let Y = Math.floor(gy) + 3; Y > gy - 5; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { g = Y; break; }
+        if (g == null) return true;
+        const id = w.get(X, g, Z); if (id && w.transp[id] === 2) return true;
+      }
+    }
+    return false;
+  },
+  // a vehicle that rolls on wheels (not a boat, a ship, a flier, a train on its rails or an animal that swims)
+  wheels(c) { const k = c.kind; return !(k === 'boat' || k === 'ferry' || k === 'ship' || k === 'dragon' || k === 'plane' || k === 'train' || c.boat || this.steed(c) || c.units[0].id === 'rowboat' || c.units[0].id === 'kayak'); },
   // where unit u of vehicle c would be with c at (x, z, yaw): along the line of the vehicle; one on a hitch (78_hitch.js) moved with it as it
   // hangs now. [x, z, the height of its middle, sin and cos of its heading, the slope along it]
   upose(c, u, x, z, yaw) {
@@ -403,7 +422,7 @@ const Drive = {
         if (!c.ghost && !k.ghost) Dent.meet(c, u, k, o);   // a blow: both bodies take a dent where they met (78_dent.js)
         const mk = Vcls.get(k).m, sh = Math.min(1.8, Math.max(.1, 2 * mc / (mc + mk))), lat = lat0 * sh, fwd = fwd0 * sh;   // equal masses: as before
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
-        if (k.ghost && k.mode !== 'taxi' || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (a taxi is never pushed into a wall: 79_taxi.js)
+        if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (nothing is pushed into a wall)
         if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && !ai && this.cool <= 0) { this.cool = 2.5; Horn.toot(k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
         k.v *= 1 - Math.min(1, dt * 4); c.v *= 1 - Math.min(1, dt * 2 * mk / (mc + mk)); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
@@ -695,10 +714,11 @@ const Drive = {
     scan((R.s | 0) - 60, (R.s | 0) + 300, 2); if (bd > 40) { scan(0, P.n, 8); scan(bi - 8, bi + 8, 1); }
     R.s = bi;
     const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]);
-    if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
+    if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22 && !c.eg) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
     // stuck, or the path it has to take runs the other way (a cul-de-sac): a manoeuvre to a free point of the path ahead (see pilot)
-    const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
-    if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
+    // (c.eg: its own path led it to the water or an edge, Pilot.edge: a bend too tight for it. A manoeuvre to a point of the path further on)
+    const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.eg || c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
+    if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; if (c.um) c.eg = 0; return u; }
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
     const d = _wrap(Math.atan2(P.x[j] - c.x, P.z[j] - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
     if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }
