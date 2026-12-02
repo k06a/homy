@@ -716,7 +716,7 @@ const Settle = {
         }
         // asian houses of several floors get an eave on every floor
         if (s.style === 'asian' && F > 1 && !dense) { v.h = fh; v.cap = 3; for (let f = 1; f < F; f++) vols.push(vol(r.x0 + 2 * f, r.z0 + 2 * f, r.x1 - 2 * f, r.z1 - 2 * f, y0 + f * fh, fh, { wl, rt: 'hip', rid, o: v.o, lift: 1, cap: f === F - 1 ? 999 : 3 })); }
-        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk); else { const d = front(v, dir, flen(v, dir) >> 1, y0 + 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); }
+        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk); else { const d = front(v, dir, flen(v, dir) >> 1, y0 + 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         const top = y0 + v.h, len = flen(v, dir), mid = len >> 1;
         if (y0) { stilts(r, y0); stairs(v, dir, y0); }
         if (shop && st.awn && !y0) { const a = front(v, dir, 2, 1), b = front(v, dir, len - 3, 3); box(a[0], 12, a[1], b[0], 12, b[1], rnd.pick(I.awn)); }
@@ -732,7 +732,7 @@ const Settle = {
           x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; const n = vols.length > 1 ? Math.min(left, rnd.int(2, 6)) : Math.max(1, left - (rnd() < .5 ? rnd.int(2, 6) : 0));
           vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 })); y += n * fh; left -= n; ins = rnd.int(3, 6);
         }
-        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); }
+        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         if (rnd() < .7) box(cx, y, cz, cx, Math.min(LIM + 8, y + rnd.int(12, 34)), cz, I.dark); else box(cx - 4, y, cz - 3, cx + 4, y + 4, cz + 3, I.dark);
         box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
       },
