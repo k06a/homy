@@ -387,6 +387,9 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   shoves a lighter one aside (`Hull.shove`).
 - **Every saucer moves by `Hover.phys`** (`src/game/78_hover.js`: a point mass with a limited thrust against linear rotor drag; the disc
   tilts towards its thrust, as a multirotor's attitude follows its acceleration), flown by its pilot (`Hover.seek`).
+- **A chairlift's cable is a rail body** of the one rail physics (`RailPhys`, `src/game/09_rphys.js`, as the trains and the roller coasters):
+  the drive at the bull wheel keeps it on the clock with throttle and brake alone (`Lift.cable`, `src/game/77_lift.js`), and a rider on
+  the way up is a load it pulls.
 - **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
   so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
 - **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
@@ -396,7 +399,8 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length).
+`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length) and
+`tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Lives are pure functions of the seed and the clock
 

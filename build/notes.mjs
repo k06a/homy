@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  470: {
+    ru: ["🚠 Канат кресельного подъёмника теперь тело общей рельсовой физики, как поезда и горки: привод у большого колеса держит его на мировых часах только газом и тормозом, против трения роликов и веса райдера на подъёме. Кресла на всех устройствах там же, где были, а райдер на подъёме — настоящая нагрузка",
+      "🧪 Новый тест liftcab: канат на часах, нагрузка райдера (меньше сотой клетки), догоняет без перелёта, одинаково при любой частоте кадров"],
+    en: ["🚠 The cable of a chairlift is now a body of the shared rail physics, like the trains and the roller coasters: the drive at the bull wheel keeps it on the world clock with throttle and brake alone, against the friction of the sheaves and the weight of a rider going up. The chairs are where they were on every device, and a rider going up is a real load",
+      "🧪 New test liftcab: the cable on the clock, a rider's load (under a hundredth of a cell), catching up without overshoot, the same at any frame rate"],
+  },
   469: {
     ru: ["🚁 Вертолёт спецназа летает по физике вертолёта: винт тянет вдоль вала, машина опускает нос, чтобы разогнаться, задирает его, чтобы затормозить, кренится в повороте и садится на землю или крышу. Пилот только работает шагом винта, ручкой и педалями и ничего не ставит на место: у полиции особые только задачи, а машины, катер и вертолёт подчиняются тем же правилам, что у всех",
       "🏢 Пилот видит, что впереди: башню, холм или дерево вертолёт перелетает сверху, сквозь них он больше не проходит",
