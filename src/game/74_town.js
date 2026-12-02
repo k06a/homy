@@ -568,11 +568,12 @@ const Town = {
   },
   // a path from its corner points V = [x, z, …]: a point per cell, corners rounded by smoothing, then exactly one cell apart again, with the speed limits.
   // marks — the numbers of the two corners where a car turns round: the end of a parking place and the end of the way back out of it
-  pathOf(V, marks) {
+  // (raw: from this point of V on the way is taken as it is, not smoothed: a lane of a town, Urban.lane, rounds its own corners)
+  pathOf(V, marks, raw) {
     const X = [], Z = [], dv = [];
     for (let i = 0; i + 3 < V.length; i += 2) { dv[i >> 1] = X.length; const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
     X.push(V[V.length - 2]); Z.push(V[V.length - 1]);
-    for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < A.length - 5; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
+    const se = raw != null ? Math.min(X.length - 5, dv[raw] + 1) : X.length - 5; for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < se; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
     const px = [X[0]], pz = [Z[0]], ov = (marks || []).map(j => dv[j]), mo = []; let need = 1;
     for (let i = 1; i < X.length; i++) { for (let j = 0; j < ov.length; j++) if (ov[j] === i) mo[j] = px.length; let ax = X[i - 1], az = Z[i - 1], d = Math.hypot(X[i] - ax, Z[i] - az); while (d >= need) { const t = need / d; ax += (X[i] - ax) * t; az += (Z[i] - az) * t; px.push(ax); pz.push(az); d -= need; need = 1; } need -= d; }
     // the speed limit: slower in the bends, and early enough to brake for them
@@ -794,15 +795,17 @@ const Town = {
       cand.push([d, q]);
     }
     cand.sort((a, b) => a[0] - b[0]);
-    for (let k = 0; k < Math.min(4, cand.length); k++) {
-      const q = cand[(k + (c.seed >>> 3)) % Math.min(4, cand.length)][1], pts = Urban.way(P, g, q.g) || Urban.way(P, g, q.g, 1), r = pts && Urban.lane(pts, null, q); if (!r) continue;
+    for (let k = 0, kn = Math.min(8, cand.length); k < kn; k++) {
+      const q = cand[(k + (c.seed >>> 3)) % kn][1], pts = Urban.way(P, g, q.g) || Urban.way(P, g, q.g, 1), r = pts && Urban.lane(pts, null, q, P); if (!r) continue;
       const V = [], i0 = n0 - 34;   // (from where it is when it turns onto this way: n0 − 34)
       V.push(P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez); for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - V[V.length - 2], r.p[i + 1] - V[V.length - 1]) > .5) V.push(r.p[i], r.p[i + 1]);
       // on, straight, past the middle of the stall: the route's point is the middle of the car, which steers by its front wheels (Kin) and
       // so needs the way under them up to the stop (a path ending in the stall stood the car half a length short of it)
       const qx = q.x + .5, qz = q.z + .5, m = V.length, fx = V[m - 2] - V[m - 4], fz = V[m - 1] - V[m - 3], fl = Math.hypot(fx, fz) || 1; V.push(qx + fx / fl * (c.len * .5 + 2), qz + fz / fl * (c.len * .5 + 2));
-      const W = this.pathOf(V); W.rd = { town: 1 }; W.vl = Math.min(P0.vl || TOWN_VL, 40);
+      const W = this.pathOf(V, null, 3); W.rd = { town: 1 }; W.vl = Math.min(P0.vl || TOWN_VL, 40);
       let sq = W.n - 2, bq = 1e9; for (let i = W.n - 1; i > W.n - 80 && i > 0; i--) { const d = Math.hypot(W.x[i] - qx, W.z[i] - qz); if (d < bq) { bq = d; sq = i; } }
+      // (the smoothed way as the car will drive it, up to the stall, its body clear of every building of the plan, as Town.wallAhead looks; else the next stall)
+      if (Urban.blocked(P, W.x, W.z, sq, c.wid / 2 - .5)) { this.roadNo = 'blocked'; continue; }
       // the people: out of the car, onto the sidewalk (a kerb bay has its point there), to the nearest door of a venue
       const a = q.pl || { x: qx, z: qz }; let sh = null, bd = 160; for (const v of P.shops) if (!v.v.y0) { const d = Math.hypot(v.x - a.x, v.z - a.z); if (d < bd) { bd = d; sh = v; } }
       const gp = [[qx, qz], [a.x, a.z]]; if (sh) gp.push([sh.x, sh.z]); const GL = [0]; let gl = 0; for (let i = 1; i < gp.length; i++) GL.push(gl += Math.hypot(gp[i][0] - gp[i - 1][0], gp[i][1] - gp[i - 1][1]));

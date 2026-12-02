@@ -307,6 +307,14 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
   to is held (`Town.held`): the lot fill puts nobody there. Where no town or stall takes it, it pulls up and waits; only a vehicle nobody
   sees may leave the world. Test: `tools/roadin.test.mjs` (a ride to the end of a road: parked on its stall, still there after the player
   gets off; a minute at the edge of a town: nothing within sight disappears).
+- **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
+  plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
+  `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
+  is a street of the net). A corner whose straight pieces would run into one moves to the end of either moved line or onto the middle
+  line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
+  Found by `tools/roadin.test.mjs` (build 451): a visitor's car stood for good at the corner of a kiosk on the square of Königsstadt, and
+  then at a lamp of that square. Tests: `tools/folk.test.mjs` (a lane round a building on the street; no point of the residents' drives
+  with a car's body on a building).
 - **Every inhabitant runs its own deterministic algorithm; the player's influence is input, not state.** Anton (2026-12-02): an untouched
   agent is a function of the seed and the world clock, the same on every device; while a player acts on it, it follows the player's
   input, and only that input goes over the network (stamped events, `Lock`, `src/game/71_lock.js`); after they part it carries on
