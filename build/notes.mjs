@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  391: {
+    ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
+      '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
+      '🎫 Табло вылетов у стоек регистрации: прямые рейсы и рейсы с пересадкой, время посадки, гейт и прибытия. Тап по рейсу покупает билет, посадка объявляется сама, тебя проводят к самолёту. На пересадке выходишь, идёшь в зал и садишься на следующий рейс. Опоздал: билет переносится на следующий. Билет переживает перезагрузку',
+      '✈️ Над облаками теперь идёт дальний трафик: лайнеры пересекают небо по прямым воздушным трассам, у каждой трассы и направления свой эшелон, так что пересекающиеся рейсы никогда не встречаются. Расписание общее для всех игроков и не зависит от перезагрузки',
+      '☁️ Инверсионные следы: две полосы от двигателей сливаются в одну, растут, сносятся ветром и тают. Во влажном воздухе тянутся через полнеба, в сухом короткие. Белые днём, розовые на закате, турбовинтовые следов не оставляют. Облака закрывают самолёты и следы над ними, ночью видны огни: красный и зелёный на крыльях, маячок и вспышки стробов'],
+    en: ['🛩️ A turboprop: short hops between neighbouring towns fly on it, long ones on the airliner. High wing, two engines with spinning propellers (they spin up at the gate and wind down after landing), a T-tail, 52 seats, a cockpit with two yokes, lights of its own',
+      '🗺️ An airline network: airports are linked by flights across several empty lands, every flight has its airline with its colours and a number like RN 417, and the aircraft type follows the distance and the size of the towns',
+      '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
+      '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
+      '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
+  },
   390: {
     ru: ['🌾 Проселочные дороги в 1,5 раза шире: 6 м вместо 4, колеи под колёсами нынешних машин, трава между ними',
       '🌉 Деревянные мосты на проселках расширились вместе с ними, а дощатые и верёвочные мостики на тропинках стали 3,3 м вместо 2,2',

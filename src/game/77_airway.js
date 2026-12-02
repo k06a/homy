@@ -17,7 +17,7 @@ const AIRWAY_SH = {
   prop: { L: 500, a: 30, b: 30, span: 536, wz: 40, wc: 84, sw: .06, wy: 24, fin: 92, fc: 84, st: 92, sc: 40, sty: 92, ex: 96, er: 15, el: 120, ey: 18, ez: 70, pr: 38 },
 };
 const Airway = {
-  s: null, sh: new Map(), on: [], trail: Motes(4, 4000), M: new Float32Array(16), sndT: 0, o: [0, 0, 0], tc: [240, 240, 245], pk: [0, 0, 0, 0], eye: [0, 0, 0],
+  s: null, sh: new Map(), on: [], trail: Motes(4, 4000), M: new Float32Array(16), sndT: 0, o: [0, 0, 0], tc: [240, 240, 245], pk: [0, 0, 0, 0], eye: [0, 0, 0], held: null,   // held: a moment of the world clock kept still (pictures, tests)
   T() { return Plane.T(); },
   // the airways of a world (their families: the direction and the offset of line 0)
   lines(T) {
@@ -55,8 +55,8 @@ const Airway = {
   frame(p, dt) {
     const Tr = this.trail; Tr.begin(p.x, p.y, p.z); this.on.length = 0; const E = this.eye; E[0] = p.x; E[1] = p.y + EYE; E[2] = p.z;
     const T = this.T(); if (!T || !Town.ready()) return;
-    const t = Wx.clock(), pl = this.find(T, p, t), am = Wx.ambient(), dc = Sky.dc, C = this.tc;
-    for (let i = 0; i < 3; i++) C[i] = Math.min(255, 212 * (am[i] * .55 + dc[i] * .6));   // ice in the sunlight: white by day, pink at sunset, grey under the moon (it shines by itself: no dark undersides)
+    const t = this.held != null ? this.held : Wx.clock(), pl = this.find(T, p, t), am = Wx.ambient(), dc = Sky.dc, C = this.tc;
+    for (let i = 0; i < 3; i++) C[i] = Math.min(255, 255 * (am[i] * .6 + dc[i] * .75));   // ice in the sunlight: white by day, pink at sunset, grey under the moon (it shines by itself: no dark undersides)
     for (const c of pl) if (c.L.ty === 'jet') this.contrail(c, p);
     if ((this.sndT -= dt) <= 0) {
       this.sndT = 2; let b = null, bd = 2600;
@@ -76,7 +76,7 @@ const Airway = {
       const d = D[b], k0 = Math.ceil((c.s - a1 * v) / d), k1 = Math.floor((c.s - a0 * v) / d);
       for (let k = k0; k <= k1; k++) {
         const sg = k * d, a = (c.s - sg) / v, hh = hash2(L.id, Math.round(sg / D[0]), 5531), lf = life * (.7 + .6 * hh); if (a > lf) continue;
-        let sz = (2 + 5 * Math.sqrt(a)) * Math.min(1, (lf - a) / (.3 * life)), st = d;
+        let sz = (3 + 7 * Math.sqrt(a)) * Math.min(1, (lf - a) / (.3 * life)), st = d;
         if (b < D.length - 1 && k & 1) { const f = clamp((A[b + 1] - a) / ((A[b + 1] - a0) * .3), 0, 1); sz *= f; st = d * (2 - f); }
         if (sz < .6) continue;
         const x = ox + L.dx * sg + wx * a, z = oz + L.dz * sg + wz * a, y = L.y + ey - .15 * a; if (this.hid(this.eye, x, y, z)) continue;   // behind a cloud
@@ -134,11 +134,11 @@ Flare.on('airway', (F, cam) => {
   for (const c of Airway.on) {
     if (Airway.hid(cam.eye, c.x, c.y, c.z)) continue;
     const K = AIRWAY_SH[c.L.ty], tx = K.span / 2, tz = K.wz - K.sw * tx - K.wc * .25, ph = hash2(c.L.id, c.n, 77);
-    let o = Airway.pt(c, tx, K.wy, tz); F.add(o[0], o[1], o[2], 1, .12, .08, 1.2);
-    o = Airway.pt(c, -tx, K.wy, tz); F.add(o[0], o[1], o[2], .15, 1, .35, 1.2);
-    o = Airway.pt(c, 0, K.b * .3, -K.L / 2); F.add(o[0], o[1], o[2], 1, 1, .95, 1);
-    B.per = 1; B.on = .1; B.day = .6; B.ph = ph; o = Airway.pt(c, 0, -K.b, 0); F.add(o[0], o[1], o[2], 1, .1, .06, 1.4, B);
-    B.per = 1.2; B.on = .035; B.day = .9;
-    for (const s of [1, -1]) { o = Airway.pt(c, s * (tx + 2), K.wy, tz - 4); B.ph = ph; F.add(o[0], o[1], o[2], 1.6, 1.6, 1.7, 1.6, B); }
+    let o = Airway.pt(c, tx, K.wy, tz); F.add(o[0], o[1], o[2], 2, .24, .16, 4);   // far up a lamp is a point: big and bright enough to be seen from the ground
+    o = Airway.pt(c, -tx, K.wy, tz); F.add(o[0], o[1], o[2], .3, 2, .7, 4);
+    o = Airway.pt(c, 0, K.b * .3, -K.L / 2); F.add(o[0], o[1], o[2], 1.6, 1.6, 1.5, 3);
+    B.per = 1; B.on = .1; B.day = .6; B.ph = ph; o = Airway.pt(c, 0, -K.b, 0); F.add(o[0], o[1], o[2], 2, .2, .12, 5, B);
+    B.per = 1.2; B.on = .05; B.day = .9;
+    for (const s of [1, -1]) { o = Airway.pt(c, s * (tx + 2), K.wy, tz - 4); B.ph = ph; F.add(o[0], o[1], o[2], 2.4, 2.4, 2.5, 6, B); }
   }
 });

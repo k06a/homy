@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
-const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, sessionStorage: stub, location: stub, addEventListener: () => 0, setInterval: () => 0, clearInterval: () => 0, setTimeout, requestAnimationFrame: () => 0, MutationObserver: stub, Image: stub, fetch: stub, performance, BUILD: { n: 0 }, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, Crash: { faces: () => new Int8Array(72) }, Flare: { on() {} }, Plane: { T: () => null }, Town: { ready: () => 1 }, Sfx: { play() {} }, Sky: { dc: [1, .9, .8] },
+const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, sessionStorage: stub, location: stub, addEventListener: () => 0, setInterval: () => 0, clearInterval: () => 0, setTimeout, requestAnimationFrame: () => 0, MutationObserver: stub, Image: stub, fetch: stub, performance, BUILD: { n: 0 }, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, Crash: { faces: () => new Int8Array(72).fill(1, 3, 6) }, Flare: { on() {} }, Plane: { T: () => null }, Town: { ready: () => 1 }, Sfx: { play() {} }, Sky: { dc: [1, .9, .8] },
   Wind: { u: new Float32Array([.6, .8, 1, 0]) }, Wx: { clock: () => 0, humid: () => 1, ambient: () => [.5, .5, .6], hides: () => false }, MAT: { glow: 15 }, EYE: 1.6 });
 const src = f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8');
 const air = src('38_air'), lines = air.split('\n').find(s => s.startsWith('const AIR_LINES')), ter = src('31_terrain'), h2 = ter.slice(ter.indexOf('function hash2'), ter.indexOf('function vnoise'));
@@ -44,7 +44,7 @@ for (let w = 0; w < 40; w++) {
 {
   const T = { s: 5 }; let c = null, e = null, t = 0;
   for (let k = 0; k < 400 && !c; k++) { e = { x: k * 3000, y: 80, z: 0 }; t = k * 37; c = Airway.find(T, e, t).find(q => q.L.ty === 'jet'); }
-  const Tr = Airway.trail, grab = () => { const out = new Set(); for (let i = 0; i < Tr.n; i++) { const s = i * 24 * 8; out.add(Tr.i16[s] + ',' + Tr.i16[s + 1] + ',' + Tr.i16[s + 2]); } return out; };
+  const Tr = Airway.trail, grab = () => { const out = new Set(); for (let i = 0; i < Tr.n; i++) { const s = i * 24 * 8, I = Tr.i16; out.add(Math.round((I[s] + I[s + 8]) / 8) + ',' + Math.round((I[s + 2] + I[s + 10]) / 8)); } return out; };   // the middle of a puff, in whole cells (it grows and sinks a little)
   ctx.Wind.u[0] = 0; ctx.Wind.u[1] = 0; Tr.begin(e.x, e.y, e.z); Airway.contrail({ ...c }, e); const A = grab();
   const c2 = { ...c, s: c.s + .05 * c.L.v }; Tr.begin(e.x, e.y, e.z); Airway.contrail(c2, e); const B = grab();
   let same = 0; for (const k of A) if (B.has(k)) same++;
