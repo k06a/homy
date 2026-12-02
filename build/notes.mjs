@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  366: {
+    ru: ['🛬 Аэропорты ночью светятся как настоящие: белые огни по краям полосы и по оси (к концу полосы красно-белые, потом красные), зелёный ряд на пороге и красный на её конце, огни подхода с бегущими к полосе вспышками, синие огни рулёжки, прожекторы перрона и мигающий маяк на вышке',
+      '🔴⚪ Глиссадные огни PAPI слева от полосы: на правильной глиссаде два красных и два белых, выше все белые, ниже все красные. Цвет зависит от того, откуда смотришь',
+      '✈️ У самолётов свои огни: красный на левом крыле, зелёный на правом, белый на хвосте, красные проблесковые маяки при работающих двигателях, белые стробы на полосе и в воздухе, посадочные фары на взлёте и заходе',
+      '✨ Общая система световых точек для всей игры: далёкий огонь виден одной яркой точкой за километр, вблизи у него мягкий ореол, днём огни бледнеют. Её же будут использовать фары машин'],
+    en: ['🛬 Airports light up at night like real ones: white edge and centreline lights (red and white towards the end, then red), a green row at the threshold and a red one at the far end, approach lights with flashers running to the runway, blue taxiway lights, apron floodlights and a flashing beacon on the tower',
+      '🔴⚪ PAPI lights left of the runway: on the glide path two red and two white, too high all white, too low all red. The colour depends on where you look from',
+      '✈️ Planes have their own lights: red on the left wing, green on the right, white at the tail, red beacons while the engines run, white strobes on the runway and in the air, landing lights on take-off and approach',
+      '✨ One system of light points for the whole game: a far lamp is one bright pixel a kilometre away, close up it has a soft halo, by day the lights fade. Car lights will use it too'],
+  },
   365: {
     ru: ['🌭 На площадях и у парков встали тележки уличной еды, и еда у каждого города своя: брецели в фахверковых городках, блинчики в Париже, такояки в Японии, шаурма в медине, пирожки в славянских городах. У тележки продавец, над ней вывеска, а жители сами приходят перекусить и стоят в очереди у прилавка',
       '🤹 Уличные артисты: мим, жонглёр, музыкант с инструментом своего края (аккордеон, скрипка, гитара), живая статуя и мастер мыльных пузырей. У каждого шляпа для монет, в конце номера поклон и аплодисменты зрителей. Нажми на артиста, и в шляпу полетит монетка',
