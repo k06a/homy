@@ -523,6 +523,9 @@ const Walk = {
       case 'h-back': HistPanel.close(); break;
       case 'taxi-x': Taxi.cancel(); break;
       case 'night': { if (!Net.admin()) { Net.owner(); break; } const n = !this.night; this.setNight(n); if (Net.role) Net.clockT = 0; toast(n ? '🌙 ' + tr('Ночь', 'Night') : '🌞 ' + tr('День', 'Day'), 1200); break; }   // the clock is the owner's: guests get the jump with it
+      case 'm-hdr':   // 🌈 light over white on an HDR screen (20_hdr.js); a screen without HDR only says so
+        if (!Hdr.can()) { toast('🌈 HDR: ' + tr('этот экран не показывает ярче белого', 'this screen shows nothing brighter than white')); break; }
+        Hdr.set(!Hdr.user); this.said('🌈 ', 'HDR', Hdr.user); this.menu(1); break;
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': if (!Wx.setMode(+b.dataset.m || 0)) Net.owner(); this.menu(1); break;   // the weather: as the world goes, or the one chosen here (by the owner of a shared world)
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
@@ -599,6 +602,7 @@ const Walk = {
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
       case 'tk': return '×' + this.tk;
+      case 'glow': return Glow.k ? '×' + Glow.k : tr('выкл', 'off');
     }
     return '';
   },
@@ -609,6 +613,7 @@ const Walk = {
       case 'bias': Quality.bias = clamp(+v || 0, -2, 2); Quality.skip = true; if (fin) store.set('qbias', Quality.bias); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
+      case 'glow': Glow.setK(GLOW.ks[v] ?? 1); if (fin) Hdr.check(); break;   // read every frame by Glow.uni: nothing to rebuild
       case 'tk': if (!Net.admin()) { Net.owner(); const r = $('[data-rng=tk]', this.hud); if (r) r.value = Math.max(0, TIME_SPEEDS.indexOf(this.tk)); break; } this.setTk(TIME_SPEEDS[v] || 1); if (Net.role) Net.clockT = 0; break;   // the pace is the owner's: guests get it with the clock
     }
     const b = $(`[data-rv="${k}"]`, this.hud); if (b) b.textContent = this.rngLabel(k);
@@ -688,7 +693,9 @@ const Walk = {
       (T === 'd' ?
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
-      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
+      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}${ic('🌈', 'HDR', 'm-hdr', Hdr.user && Hdr.can())}</div>` +
+      // ✨ how bright what shines with its own light is (19_glow.js Glow.k): bloom on an ordinary screen, light over white on an HDR one
+      sl('✨', tr('Свечение', 'Glow'), 'glow', 0, GLOW.ks.length - 1, 1, Math.max(0, GLOW.ks.indexOf(Glow.k))) +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +

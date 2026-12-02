@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  475: {
+    ru: ["🌈 Настройка HDR в ☰ → Экран и звук, ряд «Картинка»: на HDR-экране (Mac с XDR, HDR-монитор, Chrome) фары, фонари и светящиеся грибы светят ярче белого, переключатель это выключает. На обычном экране он просто скажет, что экран HDR не показывает",
+      "✨ Ползунок «Свечение» там же: одна ручка для всего, что светит само, от «выкл» (всё останавливается на белом, без ореолов и без HDR) до ×2. Работает и на обычном экране, и на HDR",
+      "💡 Свет теперь честный до конца: освещённая фарами стена или дорога отдаёт максимум белый, ярче белого бывает только сам источник света, и стоп-сигнал в 3 раза ярче своего красного проходит через ту же общую формулу света, что и всё остальное",
+      "🧪 Тест glow.test проверяет новые настройки: «выкл» не оставляет ни одного пикселя ярче белого, ×2 удваивает избыток света, HDR выключается и включается и запоминается"],
+    en: ["🌈 HDR setting in ☰ → Screen and sound, Picture row: on an HDR screen (a Mac with XDR, an HDR monitor, Chrome) head lights, lamps and glowing mushrooms shine brighter than white, and this switch turns that off. On an ordinary screen it simply says the screen shows no HDR",
+      "✨ A Glow slider next to it: one knob for everything that shines by itself, from off (everything stops at white, no halos and no HDR) to ×2. It works on an ordinary screen and on an HDR one alike",
+      "💡 Light is honest all the way now: a wall or road lit by head lights gives back at most white, only the light itself goes brighter than white, and a brake lamp at 3× its red goes through the same shared light formula as everything else",
+      "🧪 glow.test checks the new settings: off leaves not one pixel brighter than white, ×2 doubles the light over white, HDR switches off and on and is remembered"],
+  },
   474: {
     ru: ["🐕 Исправлен сбой загонов: в половине миров собака пастуха не получала окраску, и загон падал с ошибкой на каждом кадре, пока рядом летаешь. Новый тест будит настоящие загоны для любых зёрен мира"],
     en: ["🐕 Fixed a crash of the pens: in half the worlds the shepherd's dog got no coat and the pen threw an error on every frame while you flew nearby. A new test wakes real pens for any seed of the world"],
