@@ -39,8 +39,9 @@ function land(seed, wide) {
   w.set = (x, y, z, id) => { const o = w.get(x, y, z); cells.set(k(x, y, z), id); if (w._icf && (w._icf[o] | w._icf[id])) Ice.on(w, x, y, z, o, id); return true; };
   w.edits = cells; return w;
 }
+// (c.vc is the cache of Vcls.get: the same shape, hm the cable load of 78_hitch.js, so that the class comes from the test and not from CAR)
 const car = (cls, x, z) => { const id = { sedan: 'car', monster: 'car_monster', bus: 'car_bus', mini: 'car_mini', tractor: 'tractor' }[cls]; const u = { id, it: null, x, z, y: WL, yaw: 0, len: cls === 'bus' ? 60 : 22, wid: cls === 'bus' ? 12 : 10 };
-  const c = Object.assign(u, { units: [u], car: u, kind: id, v: 0, vy: 0 }); c.vc = { n: 1, cls, m: G.Vcls ? VCLS_M[cls] : 1 }; return c; };
+  const c = Object.assign(u, { units: [u], car: u, kind: id, v: 0, vy: 0 }); c.vc = { n: 1, hm: 0, cls, m: G.Vcls ? VCLS_M[cls] : 1 }; return c; };
 const VCLS_M = { sedan: 1.45, monster: 5, bus: 12, mini: .95, tractor: 4.5 };
 const fresh = (seed = 7) => { const w = land(seed, true); Walk.w = w; Life.T = 0; Life.h = 9; Ice.reset(w); return w; };
 // a dry spot of the lake: no spring under it

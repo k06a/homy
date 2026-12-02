@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  429: {
+    ru: ['🏜️ Песочный стиль домов (дубайская вилла) теперь сохраняется в коде мира: раньше по коду он открывался случайным стилем',
+      '🧪 Тесты main: ice, genw, top и seed снова зелёные; каждую ночь идёт полный прогон main, который ничто не отменяет'],
+    en: ['🏜️ The sand style of houses (the Dubai villa) is now kept in the world code: before, a code opened it with a random style',
+      '🧪 Tests of main: ice, genw, top and seed are green again; every night a whole run of main that nothing cancels'],
+  },
   428: {
     ru: ['🚨 Полиция приезжает только за стену чужого дома, пробитую машиной или взрывом, за подожжённое дерево и за машину, взорванную на глазах у прохожего',
       '🚧 Сбитые столбы, деревья, остановки и кирка у соседей не наказываются: это общее, ремонтники всё починят',
