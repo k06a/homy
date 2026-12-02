@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  481: {
+    ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",
+      "🥒 Садовые товарищества (СНТ): участки от 6 соток на гравийных проездах, сетка между соседями, дом в 5 м от улицы, грядки, теплица, сарай, туалет в глубине участка, бочка для воды. У ворот сторожка, правление, водонапорная башня, пожарный пруд, контейнерная площадка и магазин",
+      "🥕 Немецкие садовые колонии (Kleingarten) с беседками, где не живут, клубом с пивной и стоянкой у входа, и кампунги: дома на сваях среди фруктовых деревьев, молельный дом и лавка",
+      "🚪 У каждого посёлка ворота с улицы, внутри проезды, тупики не длиннее 150 м с разворотной площадкой, общие площадки у въезда: детская, бассейн, клуб, сквер, гостевая парковка. Каждый дом на одну семью, и в нём живут люди",
+      "🗺️ Где они стоят: деревня в новых мирах может целиком быть таким посёлком (примерно каждая пятая), а небольшие посёлки встают и в городах у улицы, тогда боковые проезды упираются в их забор. Размеры настоящие: участок не ужимается, чтобы влезть",
+      "🧪 Новый тест estate.test: все 8 типов строятся, размеры участков по нормам, от ворот можно дойти до каждой двери, тупики и куски заборов в пределах, улицы города остаются одной сетью. Это в новых мирах"],
+    en: ["🏘️ Estates of plots, laid out the way the brochures and the norms build them: townhouses with a parking pad at the door and a garden behind (as in Dubai and around Moscow), rear-loaded townhouses with garages on a back alley (US, British mews), terraces with front gardens and parking courts (England, the Netherlands, Germany), an American suburb of lawns and garages, a cottage village behind a solid fence with a guard",
+      "🥒 Dacha partnerships (СНТ): plots from 600 m² on gravel passages, mesh fences between neighbours, the house 5 m back from the lane, beds, a greenhouse, a shed, the privy at the back, a water barrel. At the gate a guard hut, the board, a water tower, a fire pond, a bin pad and a shop",
+      "🥕 German allotments (Kleingarten) with arbours nobody lives in, a club house with a pub and a car park at the entrance, and kampongs: houses on stilts among fruit trees, a prayer hall and a warung",
+      "🚪 Every estate has a gate from a street, lanes inside, dead ends no longer than 150 m with a turning head, and the shared things at the entrance: a playground, a pool, a club, a green, guest parking. Every house is one family’s, and people live in it",
+      "🗺️ Where they stand: a village of a new world may be one whole estate (about one in five), and small estates stand inside towns beside a street, where the side lanes now end at their fence. The sizes are real: a plot is never squeezed to fit",
+      "🧪 A new test, estate.test: all 8 kinds are built, plot sizes keep to the norms, every door can be walked to from the gate, dead ends and fence pieces stay within bounds, a town’s streets stay one network. This is in new worlds"],
+  },
   480: {
     ru: ["🌾 Трава, цветы, посевы и камыш отклоняются от идущего целым стеблем: стебель наклоняется вокруг своего основания, кубики остаются кубиками и не растягиваются. Высокие растения (подсолнух, камыш до 12 клеток) наклоняются целиком, вместе с головкой и листьями",
       "👣 Пешком тоже остаются следы: под ногами трава ложится, земля темнеет, на снегу, песке и грязи остаются отпечатки. Тропу оставляют все, кто достаточно тяжёл: ты, жители, рабочие, полиция, собаки, олени и коровы, но не кошка и не курица. В игре вдвоём твои следы видят все",

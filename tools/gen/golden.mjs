@@ -81,6 +81,9 @@ export const WORLDS = [
   { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 69 },
   // build 466: GENV gw 70 (field plots clear of rocks, trees and their crowns, lairs and water, no steeper than 0.3, the machines' way inside each plot, whole bales: 79_farm.js FARM_HL_GW, 31_terrain.js onField)
   { seed: 5, type: 'cottage', site: ['lake'], biome: 'meadow', gh: 9, gl: 8, gw: 70 },
+  // build 469: GENV gw 72 (estates: villages that are one estate, small estates inside towns, 37_estate.js)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 72 },
+  { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 72 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

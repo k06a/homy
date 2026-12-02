@@ -444,6 +444,30 @@ const Settle = {
     P.sw = SW;
     const A = this.arch(P, s, st, I, rnd), PX = { P, s, st, I, A, L };
     if (URB) Urban.zone(P, s, { c, Re, plaza });
+    // gw 72: estates (37_estate.js): townhouse communities, suburbs of detached houses, cottage villages, garden partnerships, allotments,
+    // kampongs, each laid out at once behind its own gate on the land Weave.grow kept for it (WV.est), before any lot of the town; their lanes are streets of the town (lane level, `lw`: the
+    // full width of one, or of an alley without sidewalks)
+    if (VD && typeof Estate !== 'undefined' && Estate.on(L)) {
+      const lp = al => STR ? cp(Object.assign({}, SP[2], al ? { sw: 0 } : {})) : null;
+      Estate.place(P, s, { A, st, wv: VD, resat, sf: SF,
+        lane: (ax, az, bx, bz, al) => road(ax, az, bx, bz, RW[2], al ? 0 : SW ? Math.max(0, SW - 1) : 0, ROAD, lp(al)),   // (asphalt, in a village too: the developer paves them)
+        lw: al => 2 * ((STR ? SP[2].w : RW[2]) + (al || !SW ? 0 : STR ? SP[2].sw : Math.max(0, SW - 1))) + 3,
+        clear: (x0, z0, x1, z1) => {   // the streets on the land of an estate are taken up: their asphalt, lamps, benches, trees and pieces
+          for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const q = z * S + x; m[q] = 0; if (own) own[q] = 0; }
+          const In = (x, z) => x >= x0 - 1 && x <= x1 + 1 && z >= z0 - 1 && z <= z1 + 1;
+          for (const list of [lamps, benches, stops, stTrees]) for (let i = list.length - 1; i >= 0; i--) if (In(list[i][0], list[i][1])) list.splice(i, 1);
+          P.trees = P.trees.filter(t => !In(t.x - ox, t.z - oz));
+          for (let i = segs.length - 1; i >= 0; i--) {   // a piece of street that crosses the land keeps its parts outside it (Liang–Barsky)
+            const g = segs[i], dx = g[2] - g[0], dz = g[3] - g[1]; let t0 = 0, t1 = 1, ok = true;
+            for (const [p, q] of [[-dx, g[0] - x0], [dx, x1 - g[0]], [-dz, g[1] - z0], [dz, z1 - g[1]]]) { if (p === 0) { if (q < 0) ok = false; continue; } const t = q / p; if (p < 0) { if (t > t1) ok = false; else if (t > t0) t0 = t; } else { if (t < t0) ok = false; else if (t < t1) t1 = t; } }
+            if (!ok || t1 <= t0) continue;
+            const pt = t => [g[0] + dx * t, g[1] + dz * t], parts = [];
+            if (t0 * g[6] > 3) parts.push([0, t0]); if ((1 - t1) * g[6] > 3) parts.push([t1, 1]);
+            segs.splice(i, 1, ...parts.map(([a, b]) => { const A = pt(a), B2 = pt(b), h = g.slice(); h[0] = A[0]; h[1] = A[1]; h[2] = B2[0]; h[3] = B2[1]; h[6] = Math.hypot(B2[0] - A[0], B2[1] - A[1]); return h; }));
+          }
+          for (let i = streets.length - 1; i >= 0; i--) { const g = streets[i]; if (In(g[0], g[1]) && In(g[2], g[3])) streets.splice(i, 1); }
+        } });
+    }
     // car parks beside the avenue (new towns): a supermarket behind its car park on one side, a public car park on the other. The traffic from the home
     // street turns into their places nose first and leaves them backwards (Town.path), so they are places of the avenue like the ones along the kerb
     let aveM = 0;

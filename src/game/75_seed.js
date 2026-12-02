@@ -48,7 +48,11 @@
 //   a station stands where the laid line (forecast as the generator rounds it) reaches the towns and stations beside it at the grade, and
 //   a town out of reach gets no station; the streets of a village are one net; footpaths go on into the village streets and cross roads
 //   level or with room to pass; no route crosses an island of the road net
-const GENV = { gh: 9, gl: 9, gw: 71 };
+// gw 72: estates in the residential quarters of towns and cities (37_estate.js EST_GW): townhouse communities (a drive in front, garages
+//   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
+//   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
+//   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
+const GENV = { gh: 9, gl: 9, gw: 72 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
