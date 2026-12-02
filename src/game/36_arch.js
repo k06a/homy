@@ -190,7 +190,7 @@ const Arch = {
       return { vols, G, T, top, f };
     };
     const sp = p => P.zone ? Urban.shopP(P, p) : p;   // a planned town: the quarter decides how often a ground floor is a venue (37_urban.js)
-    const home = (G, dir) => { const d = front(G, dir, flen(G, dir) >> 1, 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); };
+    const home = (G, dir) => { const d = front(G, dir, flen(G, dir) >> 1, 1), b = P.bld[P.bld.length - 1]; P.homes.push(b.hm = { x: d[0] + .5, z: d[1] + .5, b }); };   // b: the building (the flats in it: Folk.flats)
     const done = (m, dir, sk) => { const bd = build(m.vols); if (sk) H.shop(bd, m.G, dir, sk); else home(m.G, dir); return bd; };
     // the colours of one house in the theme of the town
     const cols = o => { const wl = rnd.pick(TH.walls), c = { wl, w2: rnd.pick(TH.tr), ac: rnd.pick(TH.ac), gm: o.gm && TH.gm.length ? rnd.pick(TH.gm) : 0, aw: rnd.pick(I.awn), pl: TH.pl }; if (o.tint) c.gl = rnd.pick(I.tints); if (o.wr) c.rid = wl; return c; };
