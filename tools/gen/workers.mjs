@@ -35,6 +35,38 @@ export async function run(R, W) {
       for (let cy = 0; cy < c.ch.length; cy++) { const a = c.ch[cy], b = r.ch[cy]; for (let i = 0; i < 4096; i++) if (key(L.pal, typeof a === 'number' ? a : a[i]) !== key(wpal, typeof b === 'number' ? b : b[i])) diff++; }
       n++; R.ok(!diff, () => `${id}: column ${cx},${cz} from the worker that built far tiles differs from the main thread in ${diff} cells`);
     }
+    // the worker's own job queue (onmessage in 99_main.js): every job posted is answered, the urgent first. Build 421 lost every job here
+    // (a comment swallowed the push to the queue: the page waited for far tiles forever) while the calls to serve above all passed
+    if (n < 40) {
+      K.out.length = 0; K.post({ t: 'lod', id: 1, j: 31, k: 1, tx: 2, tz: -2, f: 0 }); K.post({ t: 'gen', id: 1, j: 32, cx: 9, cz: 14, T: 0, p: 5 });
+      K.post({ t: 'st', id: 1, j: 33, cells: [[40, 40]] }); K.post({ t: 'gen', id: 1, j: 34, cx: 10, cz: 14, T: 0, p: 1 });
+      const got = K.pump().map(r => r.j);
+      R.ok([31, 32, 33, 34].every(j => got.includes(j)), () => `${id}: the worker's queue answered jobs ${got} of 31,32,33,34`);
+      R.ok(got.indexOf(33) < got.indexOf(34) && got.indexOf(34) < got.indexOf(32) && got.indexOf(32) < got.indexOf(31), () => `${id}: the worker's queue answered in the order ${got}: settlements, then columns by urgency, then far tiles`);
+    }
+    // the settlements of the region made once (StShare, 32_land.js): one worker plans the cells around in 'st' jobs, another gets them as
+    // copies ('stc') and must make the same columns as a worker that planned everything itself, colour for colour, and sooner
+    {
+      // A and Bw start with the cells the page made while it built the home (they come with 'land'); C0 starts with nothing, as before
+      const A = await game(), Bw = await game(), C0 = await game(), mst = Object.assign({}, msg, { st: W.StShare.all(L.T) });
+      R.ok(mst.st && mst.st.length > 0, `${id}: the page sends the settlement cells it has with the land`);
+      A.LodPool.serve(structuredClone(mst)); Bw.LodPool.serve(structuredClone(mst)); C0.LodPool.serve(structuredClone(msg));
+      R.ok(!Bw.StShare.take(Bw.LodPool.gland(1).T), `${id}: a worker that got the page's cells with the land plans none of them again`);
+      const cx = 37, cz = -32, gx = Math.floor(cx * 16 / 1600), gz = Math.floor(cz * 16 / 1600), cells = [];
+      for (let dz = -12; dz <= 12; dz++) for (let dx = -12; dx <= 12; dx++) cells.push([gx + dx, gz + dz]);
+      const got = [], ra = A.LodPool.serve(structuredClone({ t: 'st', id: 1, j: 9, cells })); if (ra.st) got.push(...ra.st);
+      const AM = A.LodPool.gland(1).T._stm, miss = cells.filter(([x, z]) => !AM.has((x + 32768) * 65536 + (z + 32768))).length;
+      R.ok(!miss, () => `${id}: an 'st' job of ${cells.length} cells left ${miss} unplanned`);
+      Bw.LodPool.serve(structuredClone({ t: 'stc', id: 1, c: got }));
+      let t = performance.now(); const rb = Bw.LodPool.serve(structuredClone({ t: 'gen', id: 1, j: 3, cx, cz, T: 0 })), tb = performance.now() - t;
+      t = performance.now(); const rc = C0.LodPool.serve(structuredClone({ t: 'gen', id: 1, j: 3, cx, cz, T: 0 })), tc = performance.now() - t;
+      const pb = [null, ...msg.pal], pc = [null, ...msg.pal]; if (rb.add) rb.add.forEach((p, i) => pb[rb.at + i] = p); if (rc.add) rc.add.forEach((p, i) => pc[rc.at + i] = p);
+      let diff = 0; if (!rb.bad && !rc.bad) for (let cy = 0; cy < rc.ch.length; cy++) { const a = rb.ch[cy], b = rc.ch[cy]; for (let i = 0; i < 4096; i++) if (key(pb, typeof a === 'number' ? a : a[i]) !== key(pc, typeof b === 'number' ? b : b[i])) diff++; }
+      R.ok(!rb.bad === !rc.bad && !diff, () => `${id}: a column made with the settlements of another worker differs in ${diff} cells (${rb.bad || ''} ${rc.bad || ''})`);
+      R.ok(!rc.st || rc.st.length > 50, () => `${id}: the worker that planned alone sent its cells along (${rc.st ? rc.st.length : 0})`);
+      R.ok(!rb.st || rb.st.length < 10, () => `${id}: the worker that got the cells made ${rb.st ? rb.st.length : 0} again`);
+      R.log(`${id}: first column ${tc.toFixed(0)} ms planning alone, ${tb.toFixed(0)} ms with the settlements of another worker`);
+    }
     // the Rust mesher against the JS one
     const C = W.Core; if (!R.ok(C.x, 'the Rust core did not load (wasm/homy_core.wasm)')) continue;
     C.on = true; C.verify = true; C.bad = 0; C.n = 0;
