@@ -110,6 +110,8 @@ try {
   assert.deepEqual(st.back, [0, -1], '↓: back'); assert.deepEqual(st.brake, [0, -1], '↓ while moving: brake');
   assert.deepEqual(st.dr, [-1, 1], 'a dragon: the input steers it'); assert(Math.abs(st.yaw - 1) < 1e-6 && Math.abs(st.yawK - 1) < 1e-6, 'the gaze stays along its own way, so it does not turn by itself');
   // a real drive with the arrow keys: the nearest car of the street; ↑ drives along its nose, ↑← turns it left (its yaw grows), ↓ stops it and backs up
+  // (the street fills with cars over time: wait for one rather than drive nothing)
+  await until('G.Town.cars.some(c => c.kind === "car" && c.mode !== "cop" && c.units.length === 1)', 'a car in the street');
   const drv = await ev(`(() => { const W = G.Walk, p = W.p; p.fly = false; const c = G.Town.cars.filter(c => c.kind === 'car' && c.mode !== 'cop' && c.units.length === 1).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!c) return null; p.x = c.x; p.z = c.z; p.y = c.y; G.Drive.enter({ u: c, n: 0, now: 1 }); const v = W.ride; if (!v) return null; const car = v.car || v; run(1.5);
     const out = {}; let x = car.x, z = car.z, y0 = car.yaw; W.keys = { ArrowUp: true }; run(1.5); const dx = car.x - x, dz = car.z - z; out.fwd = dx * Math.sin(y0) + dz * Math.cos(y0); out.side = Math.abs(dx * Math.cos(y0) - dz * Math.sin(y0));
     y0 = car.yaw; W.keys = { ArrowUp: true, ArrowLeft: true }; run(1); out.left = Math.atan2(Math.sin(car.yaw - y0), Math.cos(car.yaw - y0)); out.vL = car.v;

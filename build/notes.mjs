@@ -2,13 +2,71 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  428: {
+  434: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
       '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
       '🧊 Фризы видны: кадр дольше 0.7 с записывается вместе с самой глубокой медленной системой (например, Walk.update › Town.update › Lamps.tick 1200 мс), а сторож в отдельном потоке замечает зависший главный поток. Если игра зависла намертво и её перезапустили, следующий запуск скажет, что она зависла и где'],
     en: ['⚠️ An error card: when something in the game breaks, a card shows what broke and the full report (build, world seed and code, where you were, the device, every error with its stack and count, freezes, the log). 📋 Copy report, 📤 Share (with a picture of the moment), 🔄 Restart (the world is saved). The ⚠️ button at the top keeps it at hand',
       '🛡️ No system can take the game down any more: every tick/update/frame of all ~76 systems runs isolated. An error is caught and reported, the rest of the frame goes on. A system that fails on every frame rests for 2 s, then twice as long, and comes back by itself once the error is gone',
       '🧊 Freezes are seen: a frame over 0.7 s is written down with the deepest slow system (e.g. Walk.update › Town.update › Lamps.tick 1200 ms), and a watchdog thread notices a hung main thread. If the game hung for good and was restarted, the next start says it froze, and where'],
+  },
+  433: {
+    ru: ['🌋 Новые места мира открываются примерно на треть быстрее: где встанет город, аэропорт или пройдёт дорога, генератор теперь решает по земле без лавовых потоков вулканов. Раньше первая же проба места для посёлка рядом с вулканом прокладывала все его потоки лавы, даже в мирах без выбранного рельефа. Вызовов рельефа на первый взгляд почти вдвое меньше (165–280 → 105–141 тыс.), сам взгляд 1,1–1,9 → 0,85–1,1 с',
+      '🏘️ Города и дороги стоят там же: из 1489 посёлков пяти миров не сдвинулся ни один, из 2445 дорог изменилась одна. Новое правило только для новых миров (версия генератора 57)',
+      '🧪 cone.test проверяет, что места городов и линии дорог не трогают лаву, и опустил потолки конуса',
+      '🧱 Фундамент нового генератора мира: уровни (макро 20 км → регион 5 км → район 1,3 км → квартал 320 м → участок 64 м), у каждого куски фиксированного размера, объявленный отступ чтения и случайность из хэша ключа. Любой воркер считает любой кусок в любом порядке и получает те же байты. План и источники: docs/WORLDGEN.md',
+      '📏 Линейка «конуса» первой колонки: сколько рельефа, посёлков и дорог игра считает, прежде чем показать первый кусок свежего района (сейчас 135–185 тыс. вызовов рельефа и около 400 ячеек посёлков). Дальше эти числа может только уменьшать каждый этап нового генератора',
+      '🧪 Новые тесты lv.test (хэш однороден и лавинен, игрушечный генератор совпадает в любом порядке и копии, аудит ловит чтение за отступом) и cone.test (храповик конуса)',
+      '🧭 Исправлено: день жителя (поездка на поезде) зависел от того, в какой час о нём впервые спросили; теперь он считается только по номеру дня'],
+    en: ['🌋 New parts of the world open about a third faster: where a town, an airport or a road goes is now decided on the land without the lava flows of the volcanoes. Before, the very first sample of a village site near a volcano traced all its lava flows, even in worlds with no relief chosen. Almost half as many relief calls for the first look (165–280 → 105–141 thousand), the look itself 1.1–1.9 → 0.85–1.1 s',
+      '🏘️ Towns and roads stand where they stood: of 1489 settlements in five worlds none moved, of 2445 roads one changed. The rule is for new worlds only (generator version 57)',
+      '🧪 cone.test checks that town sites and road lines leave the lava alone, and the cone ceilings are lower',
+      '🧱 The foundation of the new world generator: levels (macro 20 km → region 5 km → district 1.3 km → block 320 m → lot 64 m), each in chunks of a fixed size, with a declared reading padding and randomness from a hash of the key. Any worker makes any chunk in any order and gets the same bytes. Plan and sources: docs/WORLDGEN.md',
+      '📏 A ruler for the cone of the first column: how much relief, how many settlements and roads the game computes before it shows the first piece of a fresh area (135–185 thousand relief calls and about 400 settlement cells today). From now on every stage of the new generator may only make these numbers smaller',
+      '🧪 New tests lv.test (the hash is uniform and avalanches, a toy generator agrees in any order and copy, the audit catches reads past the padding) and cone.test (the cone ratchet)',
+      '🧭 Fixed: a resident\'s day (a trip by train) depended on the hour it was first asked about; now it is computed from the day number alone'],
+  },
+  432: {
+    ru: ['🚴 Велосипедисты по-настоящему крутят педали: у людей появились колени, ступни стоят на педалях, шатуны вращаются вместе с колёсами, а каденс растёт со скоростью (около 70 об/мин в городе и до 100 на максимуме). Когда велосипедист тормозит, он перестаёт крутить, и шатуны встают горизонтально. Колёса велосипедов теперь тоже катятся',
+      '🐎 Всадники сидят по аллюру: шагом сидят в седле, на рыси привстают раз за шаг (облегчённая рысь), галопом стоят в стременах и наклоняются вперёд. Ноги стоят в стременах, колени сгибаются сами. У коня и единорога под всадником появляется седло со стременами, ноги на верблюде висят вдоль попоны, на драконе колени согнуты',
+      '🏍️ Одно правило для всех ног: мотоцикл, мопед, квадроцикл и гольф-кар говорят, куда ставить ноги, и ступни встают на подножки и на пол, у пассажира тоже. Сидящие на стульях и скамейках опускают голени к полу, а при ходьбе колено сгибается в маховой фазе шага'],
+    en: ['🚴 Cyclists really pedal now: people have knees, the feet stand on the pedals, the cranks turn with the wheels, and the cadence follows the speed (about 70 rpm in town, up to 100 at the top). When a cyclist brakes they stop pedalling and the cranks come level. Bicycle wheels roll now too',
+      '🐎 Riders sit to the gait: at a walk they sit in the saddle, at a trot they rise once a stride (the rising trot), at a gallop they stand in the stirrups and lean forward. The feet stay in the stirrups and the knees bend by themselves. A horse or a unicorn wears a saddle with stirrups while ridden, on a camel the legs hang along the saddle cloth, on a dragon the knees are bent',
+      '🏍️ One rule for all legs: a motorcycle, a moped, a quad bike and a golf cart say where the feet go, and the feet stand on the pegs and the floor, the passenger\'s too. People on chairs and benches put their shins down to the floor, and walking, the knee bends as the leg swings forward'],
+  },
+  431: {
+    ru: ['🤝 В игре вдвоём яма от динамита гостя теперь заполняется водой у всех: раньше воду считал только хозяин мира, а взрыв гостя он не замечал, и кратер оставался сухим. Теперь по сети идёт только действие игрока (заряд и снятые им блоки), а воду каждое устройство считает само тем же движком, и у всех она одна и та же. Отмена гостя убирает воду и возвращает берег у всех, повтор возвращает обратно'],
+    en: ['🤝 Playing together, a guest\'s dynamite pit now fills with water for everyone: before, only the owner of the world ran the water, and the owner\'s engine missed a guest\'s blast, so the crater stayed dry. Now only the player\'s action goes over the net (the charge and the blocks it took), every device runs the water itself with the same engine, and everyone gets the same water. A guest\'s undo takes the water away and gives the beach back for everyone, redo brings it back'],
+  },
+  430: {
+    ru: ['🛣️ Развязки теперь планируются целиком: все пересечения рядом решаются вместе, для главного перебираются типы (ромб, гантель, клеверный лист, труба) и размеры, а критик считает цену каждого варианта: насыпи, мосты, потерянные съезды, конфликты с дорогами и путями',
+      '🔀 Две дороги, что выходят из города в одну сторону, больше не лежат друг на друге: это одна трасса, а младшая уходит с неё развилкой, как съезд с шоссе, и дальше сторонится старшей (по Galin et al., 2011)',
+      '⭕ Дорога в город с кольцевой подходит к кольцу по радиусу и встречает его на круговой развязке, на одном уровне: раньше она могла ползти вдоль кольца прямо поверх него',
+      '🚆 Железная дорога рядом решает, какая из дорог идёт сверху, и две дороги одного коридора пересекают пути одинаково. Станция сдвигается вдоль пути, если на её платформу выходит дорога: у платформы дорога может пройти только поверху, а от круговой рядом ей не успеть подняться на этаж',
+      '📊 По 12 мирам: ступеньки на дорогах 41 → 2, обрывы 33 → 6, наложения дорог 2318 → 269, развязки впритык друг к другу 27 → 0. Новый тест xing.test',
+      '🆕 В новых мирах'],
+    en: ['🛣️ Interchanges are planned as a whole now: the crossings close together are decided together, the main one tries its kinds (diamond, dumbbell, partial cloverleaf, trumpet) and sizes, and a critic prices each layout: embankments, bridges, lost movements, clashes with roads and tracks',
+      '🔀 Two roads that leave a town the same way no longer lie on top of each other: they are one road, and the lesser leaves it at a fork the way an exit leaves a motorway, then keeps away from it (after Galin et al., 2011)',
+      '⭕ A road into a city with a ring comes in along a radius and meets the ring on a roundabout, level with it: before, it could crawl along the ring right on top of it',
+      '🚆 A railway close by decides which road goes over, and the two roads of one corridor cross the tracks the same way. A station slides along its line when a road would cross its platform: there a road may only go over, and from a roundabout close by it cannot climb a storey in time',
+      '📊 Over 12 worlds: steps on the roads 41 → 2, abrupt ends 33 → 6, roads overlapping 2318 → 269, interchanges crammed into each other 27 → 0. A new test, xing.test',
+      '🆕 In new worlds'],
+  },
+  429: {
+    ru: ['🏜️ Песочный стиль домов (дубайская вилла) теперь сохраняется в коде мира: раньше по коду он открывался случайным стилем',
+      '🧪 Тесты main: ice, genw, top и seed снова зелёные; каждую ночь идёт полный прогон main, который ничто не отменяет'],
+    en: ['🏜️ The sand style of houses (the Dubai villa) is now kept in the world code: before, a code opened it with a random style',
+      '🧪 Tests of main: ice, genw, top and seed are green again; every night a whole run of main that nothing cancels'],
+  },
+  428: {
+    ru: ['🚨 Полиция приезжает только за стену чужого дома, пробитую машиной или взрывом, за подожжённое дерево и за машину, взорванную на глазах у прохожего',
+      '🚧 Сбитые столбы, деревья, остановки и кирка у соседей не наказываются: это общее, ремонтники всё починят',
+      '🚓 Патрульные машины водят по той же физике, что и игрок: педали, руль, передние колёса. Твёрдые, толкают машины бампером, застряв, сдают назад и ищут объезд',
+      '🔒 После перезагрузки машина с задержанным появляется на ближайшей дороге, а не во дворе'],
+    en: ['🚨 The police come only for a house wall broken by a car or a blast, a tree set on fire, or a car blown up in front of a passer-by',
+      '🚧 Lamp posts, trees and bus stops knocked down, or a pickaxe at the neighbours\', are not punished: public things get repaired by the builders',
+      '🚓 Patrol cars drive by the same physics as the player: pedals, wheel, front wheels. They are solid, push cars with the bumper, and when stuck back up and find a way round',
+      '🔒 After a reload the car with the arrested player comes back on the nearest road, not in a yard'],
   },
   427: {
     ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
@@ -37,7 +95,8 @@ export const NOTES = {
       '🚆 Поезд в размер настоящего магистрального вагона рядом с игроком: вагон 4,3 м над рельсом (был 3,9) и 22 м длиной (был 20), салон высотой 3 м, окна выше и больше, двери 2,6 м. В вагоне 11 рядов, 88 мест; тепловоз вырос так же. Шкала размеров (scale.test) теперь не пустит вагон ниже 4,1 м'],
     en: ['🪟 The windows of every car, bus and train are clear now: the glass of a model is drawn clean, nearly invisible, with a rare glint, not tinted and streaked like the pane of a house. On the fire engine, the truck crane, the dump truck and the snow plough truck the glass lay over a solid cab wall, so the window was a picture: now it goes through. A new test, windows.test, checks this for every vehicle that carries people',
       '🚆 The train is the size of a real mainline coach beside the player: a coach is 4.3 m over the rail (was 3.9) and 22 m long (was 20), the saloon 3 m high, the windows higher and bigger, the doors 2.6 m. A coach has 11 rows, 88 seats; the loco grew the same way. The scale check (scale.test) no longer lets a coach be lower than 4.1 m'],
-  },  424: {
+  },
+  424: {
     ru: ['🌙 Ночная дорога без ступеньки: дальний уровень земли (кубы 40 и 80 см) стоял на клетку выше точных вокселей. Там, где точная земля ещё не достроилась, поперёк дороги шла ступенька, фары высвечивали её яркой полосой, а дорога за ней освещалась только вскользь. Теперь дальние кубы стоят ровно на высоте настоящей земли, а 80-сантиметровые никогда не выше её.'],
     en: ['🌙 No more step across the road at night: the far level of the land (40 and 80 cm cubes) stood one cell above the exact voxels. Where the exact land was not built yet, a step crossed the road, the head lights lit it as a bright line and the road beyond only at a graze. Now the far cubes stand at the height of the real ground, and the 80 cm ones are never above it.'],
   },
@@ -78,7 +137,8 @@ export const NOTES = {
       '🏞️ Озеро меньше ямы мелеет: вода из него перетекает в яму, и оба выравниваются на одном уровне. Море и реки бесконечные. Один шаг отмены убирает и яму, и воду, и возвращает озеро'],
     en: ['🌊 Water fills pits as volumes, not cell by cell: a crater 40 m wide by the sea fills up to the level of the sea in 3 seconds (before: 900 cells a second and at most 60 000 per pit, a big crater stayed dry). A stream pours through the breach, the basin rises layer by layer with a flat surface',
       '🏞️ A lake smaller than the pit sinks: its water runs into the pit and both settle at one level. The sea and rivers are endless. One undo step takes the pit and the water away and gives the lake back'],
-  },  416: {
+  },
+  416: {
     ru: ['🚉 Вокзалы: в новых мирах у каждой станции железной дороги рядом с платформой стоит здание вокзала. Внутри зал ожидания со скамейками спина к спине, касса, лампы под потолком и табло отправлений над дверью на платформу; снаружи часы над входом из города и ступени к площади. Стены в стиле культуры города. Раньше «вокзал» в городе был декорацией с игрушечным поездом в тупике, в новых мирах его больше нет',
       '🪟 Окна вагонов теперь сквозные. Раньше стекло лежало поверх сплошной стены, поэтому окна были тёмными и людей внутри не было видно. Теперь пассажиров видно с платформы, а из вагона видно, что проносится мимо',
       '🧳 Жители ездят на поездах по своему распорядку дня: кто-то утром уезжает в соседний город и вечером возвращается. Они проходят через вокзал на платформу, садятся в вагон и выходят на своей станции, вернувшиеся идут через зал домой. На карточке жителя видно: «уехал на поезде в …». Всё следует из сида и часов мира, у всех игроков одинаково. Игрок едет вместе с ними: садится в вагон на станции, камера сидит в вагоне и следует за его ходом',
@@ -87,7 +147,8 @@ export const NOTES = {
       '🪟 Coach windows now go through the wall. The glass used to sit on top of a solid wall, so the windows were dark and nobody could be seen inside. Now the passengers show from the platform, and from inside you see the land go by',
       '🧳 Townsfolk ride the trains as part of their day: some leave for the next town in the morning and come back in the evening. They walk through the station to the platform, get on, get off at their stop, and the ones coming home walk out through the hall. A resident\'s card says "has gone by train to …". It all follows from the seed and the world clock, the same for every player. You ride along with them: get on at a station, the camera sits in the coach and follows its motion',
       '🌙 At night the saloons are lit: faces show at the windows and pools of light fall on the platform'],
-  },  413: {
+  },
+  413: {
     ru: ['🔄 Водители умеют разворачиваться в несколько приёмов: вперёд-назад с поворотом руля, хоть по чуть-чуть, только педалями и рулём через ту же физику, что у игрока. Путь ищет гибридный A* с кривыми Ридса–Шеппа (как у роботов-парковщиков) от грубого к точному: дуги, «челнок», мелкие шаги; расчёт разложен по кадрам и не тормозит игру',
       '🛡️ На каждом шаге манёвра водитель смотрит на тормозной путь вперёд по всей дуге: если там стена, столбик или чужая машина, он тормозит и пересчитывает манёвр. Уже коснувшись чего-то, можно только отъезжать, но не вжиматься глубже',
       '🌉 Мост на изогнутом съезде: водитель больше не скатывается вниз и не проезжает мост снизу насквозь. Место для манёвра теперь считается по настоящей высоте земли (склоны и пандусы тоже пол), а не по плоскому полу',
@@ -98,7 +159,8 @@ export const NOTES = {
       '🌉 The bridge with a curved ramp: a driver no longer rolls off it and drives up through the deck from below. The room for a manoeuvre now follows the real height of the ground (slopes and ramps count as floor), not a flat floor',
       '🛤️ On dirt roads with no lanes cars keep to the middle, and an oncoming car is passed by moving over to the right on a smooth S-curve. With no room for both, one pulls into the nearest passing place or backs up to it, waits straight, and the other drives by. Backing into a place costs more, so the one nearer to a place gives way',
       '🧪 A new test course, tools/escape.mjs: 32 hard turning scenes (blind alleys, narrow streets, boxed in between parked cars, bollards, a bus and a monster truck, 10 cluttered yards, the bridge) and 6 meetings on a dirt road (a wall, a narrow lane, a passing place, a van, a bus). The old driver against four new algorithms'],
-  },  414: {
+  },
+  414: {
     ru: ['🎢 Американские горки на ярмарке: в городах с ярмаркой вдоль забора изнутри идёт трасса со станцией, цепным подъёмом, первым спуском, «верблюжьим горбом» и пролётом над входом (люди проходят под ним). Поезд из двух вагончиков ходит по часам мира: у всех игроков он в одном и том же месте',
       '🪢 Садись в свободное кресло, пока поезд стоит на станции: рама опускается, поезд сам уезжает на подъём. Скорость честная, от высоты и трения: на гребне почти стоит, внизу первого спуска около 39 км/ч, перегрузка в виражах до 1,9 g. Выйти можно только на станции',
       '🎥 Камера едет вместе с вагончиком: от первого лица и в VR взгляд наклоняется со спуском и заваливается в виражах вместе с креном, так что падение с горки чувствуется телом',
@@ -107,7 +169,8 @@ export const NOTES = {
       '🪢 Take a free seat while the train waits at the station: the lap bar comes down and the train sets off up the lift by itself. The speed is honest, from height and friction: nearly still on the crest, about 39 km/h at the foot of the first drop, up to 1.9 g in the turns. You get off only at the station',
       '🎥 The camera rides with the car: in first person and in VR the view pitches with the drop and rolls with the banking of the turns, so the fall is felt in the body',
       '🎡 The Ferris wheel stands inside the track and signs of nearby shops no longer hang over the rails: the funfair generator makes room for the cars itself. tools/coaster.test.mjs checks the run, the climbs, the g forces, the room along the whole track and the way in under the span in every town style'],
-  },  411: {
+  },
+  411: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -124,7 +187,8 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
-  },  413: {
+  },
+  413: {
     ru: ['🔄 Водители умеют разворачиваться в несколько приёмов: вперёд-назад с поворотом руля, хоть по чуть-чуть, только педалями и рулём через ту же физику, что у игрока. Путь ищет гибридный A* с кривыми Ридса–Шеппа (как у роботов-парковщиков) от грубого к точному: дуги, «челнок», мелкие шаги; расчёт разложен по кадрам и не тормозит игру',
       '🛡️ На каждом шаге манёвра водитель смотрит на тормозной путь вперёд по всей дуге: если там стена, столбик или чужая машина, он тормозит и пересчитывает манёвр. Уже коснувшись чего-то, можно только отъезжать, но не вжиматься глубже',
       '🌉 Мост на изогнутом съезде: водитель больше не скатывается вниз и не проезжает мост снизу насквозь. Место для манёвра теперь считается по настоящей высоте земли (склоны и пандусы тоже пол), а не по плоскому полу',
@@ -135,7 +199,8 @@ export const NOTES = {
       '🌉 The bridge with a curved ramp: a driver no longer rolls off it and drives up through the deck from below. The room for a manoeuvre now follows the real height of the ground (slopes and ramps count as floor), not a flat floor',
       '🛤️ On dirt roads with no lanes cars keep to the middle, and an oncoming car is passed by moving over to the right on a smooth S-curve. With no room for both, one pulls into the nearest passing place or backs up to it, waits straight, and the other drives by. Backing into a place costs more, so the one nearer to a place gives way',
       '🧪 A new test course, tools/escape.mjs: 32 hard turning scenes (blind alleys, narrow streets, boxed in between parked cars, bollards, a bus and a monster truck, 10 cluttered yards, the bridge) and 6 meetings on a dirt road (a wall, a narrow lane, a passing place, a van, a bus). The old driver against four new algorithms'],
-  },  415: {
+  },
+  415: {
     ru: ['🎡 Ярмарки и праздники по календарю мира: четыре праздника в году у всех (зимний, весенняя ярмарка, середина лета, ярмарка урожая) и свой День города у каждого города, не ближе трёх дней к общим праздникам',
       '🛍️ В праздник вокруг площади встают торговые палатки с товарами сезона и продавцами, между ними гирлянды флажков, а в азиатских городах и городах Востока фонари своего региона. Место под каждую палатку генератор ищет на открытой земле площади так, чтобы перед прилавком оставалось место покупателям',
       '👨‍👩‍👧 Жители сами идут на ярмарку по своим планам дня, встают перед прилавками и смотрят на товар; дети ходят охотнее взрослых',
@@ -150,7 +215,8 @@ export const NOTES = {
       '📮 The post: post boxes in the colour of the local post (red, yellow, blue or green by the culture of the town) stand on the walks by the post office, the square, the bus stops and the parks. The residents go out to post letters; after the round of doors the postman empties the boxes of his round and takes the letters to the post office; tap a box to see when it is emptied today',
       '🚐 Every working morning the post van comes in at one end of the town, drives the streets to the post office, unloads the parcels and drives on out at the other end, on the shared physics of all cars; whoever got a parcel fetches it at the post office once the van has been',
       '🧪 New tests fair.test and post.test: the calendar, stalls and boxes only on open ground and never on each other, people in front of the counters, round the square and at the boxes facing them, the postman gets to every box of his round, the van keeps to the streets, no jumps'],
-  },  417: {
+  },
+  417: {
     ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
       '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',
       '🚚 Со сложенной стрелой автокран едет как обычный грузовик (24 тонны на трёх осях, разгоняется не спеша); с выдвинутой стрелой не поедет, сначала сложи её',
@@ -161,7 +227,8 @@ export const NOTES = {
       '🚚 With the boom folded the crane drives like any truck (24 tonnes on three axles, slow to get going); with the arm out it stands, fold it first',
       '🚒 The fire engine has a turntable ladder in four sections now: 🪜 raises it towards where you look, and 💦 held shoots a jet from the monitor at its top. The aim allows for the arc the water flies, and the jet puts out burning trees and cars',
       '👨‍🚒 A fire brigade called to a fire raises its ladder towards the burning tree and sprays it from above while it works'],
-  },  418: {
+  },
+  418: {
     ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
       '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
     en: ['🦆 Shift now crouches, as in voxel games: while it is held the body is lower, the pace slower and you do not fall off an edge. C crouches too. In a vehicle or on a seat there is no crouch: Shift stays with the vehicle',
@@ -188,7 +255,8 @@ export const NOTES = {
       '🪟 Coach windows now go through the wall. The glass used to sit on top of a solid wall, so the windows were dark and nobody could be seen inside. Now the passengers show from the platform, and from inside you see the land go by',
       '🧳 Townsfolk ride the trains as part of their day: some leave for the next town in the morning and come back in the evening. They walk through the station to the platform, get on, get off at their stop, and the ones coming home walk out through the hall. A resident\'s card says "has gone by train to …". It all follows from the seed and the world clock, the same for every player. You ride along with them: get on at a station, the camera sits in the coach and follows its motion',
       '🌙 At night the saloons are lit: faces show at the windows and pools of light fall on the platform'],
-  },  413: {
+  },
+  413: {
     ru: ['🔄 Водители умеют разворачиваться в несколько приёмов: вперёд-назад с поворотом руля, хоть по чуть-чуть, только педалями и рулём через ту же физику, что у игрока. Путь ищет гибридный A* с кривыми Ридса–Шеппа (как у роботов-парковщиков) от грубого к точному: дуги, «челнок», мелкие шаги; расчёт разложен по кадрам и не тормозит игру',
       '🛡️ На каждом шаге манёвра водитель смотрит на тормозной путь вперёд по всей дуге: если там стена, столбик или чужая машина, он тормозит и пересчитывает манёвр. Уже коснувшись чего-то, можно только отъезжать, но не вжиматься глубже',
       '🌉 Мост на изогнутом съезде: водитель больше не скатывается вниз и не проезжает мост снизу насквозь. Место для манёвра теперь считается по настоящей высоте земли (склоны и пандусы тоже пол), а не по плоскому полу',
@@ -199,7 +267,8 @@ export const NOTES = {
       '🌉 The bridge with a curved ramp: a driver no longer rolls off it and drives up through the deck from below. The room for a manoeuvre now follows the real height of the ground (slopes and ramps count as floor), not a flat floor',
       '🛤️ On dirt roads with no lanes cars keep to the middle, and an oncoming car is passed by moving over to the right on a smooth S-curve. With no room for both, one pulls into the nearest passing place or backs up to it, waits straight, and the other drives by. Backing into a place costs more, so the one nearer to a place gives way',
       '🧪 A new test course, tools/escape.mjs: 32 hard turning scenes (blind alleys, narrow streets, boxed in between parked cars, bollards, a bus and a monster truck, 10 cluttered yards, the bridge) and 6 meetings on a dirt road (a wall, a narrow lane, a passing place, a van, a bus). The old driver against four new algorithms'],
-  },  414: {
+  },
+  414: {
     ru: ['🎢 Американские горки на ярмарке: в городах с ярмаркой вдоль забора изнутри идёт трасса со станцией, цепным подъёмом, первым спуском, «верблюжьим горбом» и пролётом над входом (люди проходят под ним). Поезд из двух вагончиков ходит по часам мира: у всех игроков он в одном и том же месте',
       '🪢 Садись в свободное кресло, пока поезд стоит на станции: рама опускается, поезд сам уезжает на подъём. Скорость честная, от высоты и трения: на гребне почти стоит, внизу первого спуска около 39 км/ч, перегрузка в виражах до 1,9 g. Выйти можно только на станции',
       '🎥 Камера едет вместе с вагончиком: от первого лица и в VR взгляд наклоняется со спуском и заваливается в виражах вместе с креном, так что падение с горки чувствуется телом',
@@ -208,7 +277,8 @@ export const NOTES = {
       '🪢 Take a free seat while the train waits at the station: the lap bar comes down and the train sets off up the lift by itself. The speed is honest, from height and friction: nearly still on the crest, about 39 km/h at the foot of the first drop, up to 1.9 g in the turns. You get off only at the station',
       '🎥 The camera rides with the car: in first person and in VR the view pitches with the drop and rolls with the banking of the turns, so the fall is felt in the body',
       '🎡 The Ferris wheel stands inside the track and signs of nearby shops no longer hang over the rails: the funfair generator makes room for the cars itself. tools/coaster.test.mjs checks the run, the climbs, the g forces, the room along the whole track and the way in under the span in every town style'],
-  },  411: {
+  },
+  411: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -225,7 +295,8 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
-  },  413: {
+  },
+  413: {
     ru: ['🔄 Водители умеют разворачиваться в несколько приёмов: вперёд-назад с поворотом руля, хоть по чуть-чуть, только педалями и рулём через ту же физику, что у игрока. Путь ищет гибридный A* с кривыми Ридса–Шеппа (как у роботов-парковщиков) от грубого к точному: дуги, «челнок», мелкие шаги; расчёт разложен по кадрам и не тормозит игру',
       '🛡️ На каждом шаге манёвра водитель смотрит на тормозной путь вперёд по всей дуге: если там стена, столбик или чужая машина, он тормозит и пересчитывает манёвр. Уже коснувшись чего-то, можно только отъезжать, но не вжиматься глубже',
       '🌉 Мост на изогнутом съезде: водитель больше не скатывается вниз и не проезжает мост снизу насквозь. Место для манёвра теперь считается по настоящей высоте земли (склоны и пандусы тоже пол), а не по плоскому полу',
@@ -236,7 +307,8 @@ export const NOTES = {
       '🌉 The bridge with a curved ramp: a driver no longer rolls off it and drives up through the deck from below. The room for a manoeuvre now follows the real height of the ground (slopes and ramps count as floor), not a flat floor',
       '🛤️ On dirt roads with no lanes cars keep to the middle, and an oncoming car is passed by moving over to the right on a smooth S-curve. With no room for both, one pulls into the nearest passing place or backs up to it, waits straight, and the other drives by. Backing into a place costs more, so the one nearer to a place gives way',
       '🧪 A new test course, tools/escape.mjs: 32 hard turning scenes (blind alleys, narrow streets, boxed in between parked cars, bollards, a bus and a monster truck, 10 cluttered yards, the bridge) and 6 meetings on a dirt road (a wall, a narrow lane, a passing place, a van, a bus). The old driver against four new algorithms'],
-  },  415: {
+  },
+  415: {
     ru: ['🎡 Ярмарки и праздники по календарю мира: четыре праздника в году у всех (зимний, весенняя ярмарка, середина лета, ярмарка урожая) и свой День города у каждого города, не ближе трёх дней к общим праздникам',
       '🛍️ В праздник вокруг площади встают торговые палатки с товарами сезона и продавцами, между ними гирлянды флажков, а в азиатских городах и городах Востока фонари своего региона. Место под каждую палатку генератор ищет на открытой земле площади так, чтобы перед прилавком оставалось место покупателям',
       '👨‍👩‍👧 Жители сами идут на ярмарку по своим планам дня, встают перед прилавками и смотрят на товар; дети ходят охотнее взрослых',
@@ -261,7 +333,8 @@ export const NOTES = {
       '🪢 Take a free seat while the train waits at the station: the lap bar comes down and the train sets off up the lift by itself. The speed is honest, from height and friction: nearly still on the crest, about 39 km/h at the foot of the first drop, up to 1.9 g in the turns. You get off only at the station',
       '🎥 The camera rides with the car: in first person and in VR the view pitches with the drop and rolls with the banking of the turns, so the fall is felt in the body',
       '🎡 The Ferris wheel stands inside the track and signs of nearby shops no longer hang over the rails: the funfair generator makes room for the cars itself. tools/coaster.test.mjs checks the run, the climbs, the g forces, the room along the whole track and the way in under the span in every town style'],
-  },  411: {
+  },
+  411: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -278,7 +351,8 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
-  },  413: {
+  },
+  413: {
     ru: ['🔄 Водители умеют разворачиваться в несколько приёмов: вперёд-назад с поворотом руля, хоть по чуть-чуть, только педалями и рулём через ту же физику, что у игрока. Путь ищет гибридный A* с кривыми Ридса–Шеппа (как у роботов-парковщиков) от грубого к точному: дуги, «челнок», мелкие шаги; расчёт разложен по кадрам и не тормозит игру',
       '🛡️ На каждом шаге манёвра водитель смотрит на тормозной путь вперёд по всей дуге: если там стена, столбик или чужая машина, он тормозит и пересчитывает манёвр. Уже коснувшись чего-то, можно только отъезжать, но не вжиматься глубже',
       '🌉 Мост на изогнутом съезде: водитель больше не скатывается вниз и не проезжает мост снизу насквозь. Место для манёвра теперь считается по настоящей высоте земли (склоны и пандусы тоже пол), а не по плоскому полу',
@@ -539,7 +613,8 @@ export const NOTES = {
       '🧲 Towing lives in the same physics as every car: its mass adds to the truck, which accelerates slower; in a bend the car on the lift swings inside and straightens out; a car facing away is lifted by its rear wheels',
       '🕳️ Out of a ditch or a pond: the winch drags the car along the bottom and up the bank to the truck, then the truck drives on and pulls it out onto the level. A car behind a high wall cannot be dragged through: the cable goes taut and holds the truck',
       '🔗 One hitch for everything that is towed: the same link will carry trailers, campers and boats on trailers. The towed car shows for other players and stays on the lift after a reload. A bus is too heavy: the lift takes up to 4.5 t'],
-  },  385: {
+  },
+  385: {
     ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
       '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
       '🚗 Один механизм для всех: машины из деталей всех классов, обвесы, трёхколёсные, монстр-траки, автобус, трактор, пожарная. Вмятина вдавливает воксели самой модели: краска остаётся, складки темнее, стекло в центре удара бьётся, а между вмятиной и салоном не открывается дыр',
@@ -550,7 +625,8 @@ export const NOTES = {
       '🚗 One mechanism for all of them: the cars from parts of every class and kit, the three-wheelers, the monster trucks, the bus, the tractor, the fire engine. The dent presses in the voxels of the model itself: the paint stays, the folds are darker, the glass in the middle of the blow shatters, and no hole opens between the dent and the cabin',
       '💾 Dents are saved with the car, seen by the other players and go away when you undo the crash. A dented car of your own stays a car until it is repaired',
       '🛠️ A car repair shop in town beats the dents out: stop in front of it and in a few seconds the body is as good as new. The fire brigade also repairs a car after putting it out'],
-  },  387: {
+  },
+  387: {
     ru: ['🎪 Бродячий цирк: шапито ездит по городам своего края, неделя в каждом. В среду приезжает, к полудню шатёр стоит, вечером премьера, дальше представления днём и вечером, в выходные три. В понедельник утром его снимают, во вторник цирк в дороге',
       '🐘 За шатром стоят цирковые фургоны и загон со слоном, зебрами, ламой и верблюдом. На манеже шпрехшталмейстер, клоун-жонглёр и лошади по кругу, играет марш',
       '👨‍👩‍👧 Жители сами выбирают представление и садятся вокруг манежа, велосипеды оставляют у входа. Тап по шатру скажет, во сколько сегодня представления',
@@ -973,14 +1049,16 @@ export const NOTES = {
     en: ['🔭 The far horizon is now always drawn by a ray, the "Ray-traced horizon" switch is gone. Measured on a Mac M5 Max at the same distance: 20 km by the ray took 8.9 ms and 155k triangles against 29.6 ms and 713k as meshes. The ray pays for the pixels of the screen, not for kilometres, so it wins more the farther you look on any graphics card, and weak devices still have the Hold FPS controller. If a graphics card cannot build the ray shader, the game draws the distance as meshes by itself, as before',
       '🗺️ The big map at middle and far scales shows the real picture from above again: with the ray on only the schematic was left there',
       '🖥️ On big sharp screens far tiles no longer push each other out: the ray texture grows to 2048, and standing still no longer reloads the horizon in circles (up to 200 tiles in 15 seconds before). Phones and tablets keep the texture at 1024 for their memory: the far rings start a little nearer there, and the page is not killed'],
-  },  296: {
+  },
+  296: {
     ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
       'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
       'Движения других игроков приходят чаще, до 12 раз в секунду, и предсказываются по скорости: чужое тело и машина друга видны там, где они сейчас, а не где были, когда ушло сообщение'],
     en: ['The way round is faster: every two seconds the game measures the delay through every invitation service and sends through the fastest ones. Reliable messages go along two paths at once and the first to arrive wins, the moves of the players go along the fastest',
       'The ping of a player is now the delay of the fastest path, and the menu of the player shows the delays of all paths',
       'The moves of the other players come more often, up to 12 times a second, and are predicted from their speed: another body and a friend\'s car are seen where they are now, not where they were when the message left'],
-  },  346: {
+  },
+  346: {
     ru: ['🛣️ Две дороги из одного города, которые уходят в одну сторону и лежат рядом внахлёст, идут на одной высоте: больше нет полосы над полосой со стенкой между ними, расходятся они плавно, не круче 1 к 10',
       '⛰️ Развязка над дорогой, идущей в тоннеле глубоко в горе, больше не роет к ней съезды сквозь скалу: верхняя дорога просто проходит над ней',
       '🚗 Тест проезда: 511 → 501 место с огрехами; точек, где две дороги внахлёст лежат на разной высоте, на двух проверочных мирах стало 28 вместо 72'],
@@ -1000,7 +1078,8 @@ export const NOTES = {
       '🚒 The fire engine is no ghost any more: it drives along the roads by the physics with its siren on, and the crew gets out only once it has really arrived',
       '🪵 Cars simply crush lone sticks and stumps 2-3 high, even pulling away from a standstill: they fly off as splinters, while a fence or a wall still stops the car',
       '🛣️ The manner of driving: the driver brakes early before a bend, goes faster on a free straight highway, keeps a gap that grows with the speed and does not go on while something is within its stopping distance ahead'],
-  },  347: {
+  },
+  347: {
     ru: ['🅿️ Водитель умеет манёвры: разворот в узкой улице в несколько приёмов, параллельная парковка, заезд задом в гараж, выезд из тупика и из зажатого кармана. Он заранее прокладывает путь вперёд и назад по дугам, которые реально дают передние колёса, и держит его рулём с точностью до пары сантиметров',
       '🐑 Людей и животных пропускает и объезжает только сзади: перед идущим не проскакивает, стоящую корову ждёт и потом аккуратно объезжает, а если кто-то шагнул на путь посреди манёвра, останавливается и ждёт',
       '🚧 Застрял (перекрытая дорога, машина или животное поперёк): ждёт по своему терпению, потом сам находит путь в объезд и возвращается на дорогу, никогда сквозь дома, машины и животных',
@@ -1252,7 +1331,8 @@ export const NOTES = {
       '🎶 The songs are not recorded, they are composed on the fly from the frequency of the station and the time in UTC: verses, choruses, a bridge, an ending. So every player on one station hears the same note at the same moment, even in different worlds. Every hour starts with the call sign and ends with the six pips of the time signal',
       '🚗 The radio of a car going by is heard outside, muffled, from the car itself. While the radio plays, the background music keeps quiet',
       '🌐 Only what a player does travels over the network: the horn pressed and let go (stamped with the shared clock, so a horn lasts as long for everybody) and the station chosen. Everything else every computer works out by itself'],
-  },  317: {
+  },
+  317: {
     ru: ['📏 Дома новых миров построены по росту человечка (1,75 м), а не «в полтора раза больше на глаз»: потолки 3,0 м вместо 3,8, двери 1,0 × 2,2 м (полотно 0,9 × 2,1 в коробке), коридор 1,6 м, спальни 16–27 м², гостиная 35–45 м². Мебель и так была настоящего размера, теперь комнаты ей под стать и с запасом на ширину человечка',
       '🪜 Лестницы пологие, как в жизни: ступень 20 см высотой и 40 см глубиной (около 27°) вместо крутой стремянки 45°',
       '🚶 Через проходную комнату всегда есть свободная дорожка от двери к двери: кровать или стол больше не перегораживают путь',
@@ -1540,7 +1620,8 @@ export const NOTES = {
       '🚗 Cars no longer turn on the spot: the body swings about the rear axle the way a real car does. The tightest turn follows from the wheelbase and the full lock of the class: a city car turns tighter than a bus, and at speed the wheel turns less',
       '🚌 Traffic, buses, the police, the taxi and the fire brigade put their front axle on their way and the rear one follows, cutting the bend inwards. The corners of the ways along the roads are rounded to a radius a car can drive',
       '🚜 A trailer hangs on the hitch: in a bend it folds about it and rolls after its own wheels, and on the straight it lines up again by itself'],
-  },  282: {
+  },
+  282: {
     ru: ['👥 Всё для игры вместе теперь в одной вкладке меню ☰ → 👥 Вместе: открыть мир для гостей или закрыть его, код приглашения с 📋 ссылкой и 🔳 QR-кодом, ваше имя и зверёк, 🎙️ микрофон и 🔊 звук других игроков, 🤝 друзья',
       '🌍 Вкладка «Мир» стала короче: в ней остались время, существа, погода и сид. Кнопка 👥 вверху экрана во время игры вместе открывает эту же вкладку, отдельной панели больше нет',
       '🧍 Сами игроки остаются в списке под миникартой: тап по игроку открывает его карточку (переместиться, путь, не слышать, отменить действия, выставить)'],
@@ -1759,7 +1840,8 @@ export const NOTES = {
       '💦 Real water runs in the fountains: a column from the spout, a veil from the rim of a bowl, arcs from the spouts, the jets of a pool rise and fall in turn, and you hear the splashing nearby',
       '🕊 Pigeons: little flocks walk and peck on squares and in parks, sit on lamps, bench backs and the head of a statue, fly up when a passer-by, the player or a car goes through them, circle and land again. Townsfolk sit on benches feeding the pigeons: crumbs fly from the hand and birds come in for the bread from all around',
       '🚶 People stroll round the squares and parks along the paths and rest by the fountain. 🌍 New worlds only'],
-  },  255: {
+  },
+  255: {
     ru: ['🚓 Погоня: если уехать от полиции на машине, полицейские садятся обратно и едут следом, по дорогам издалека и напрямик вблизи, быстрее тебя, и встают прямо за тобой. Остановишься, и через две секунды рядом с офицером ты арестован',
       '🚤 Уплыл или ушёл на лодке: из ближайшей к участку воды, соединённой с твоей, выходит полицейский катер, догоняет и забирает тебя на борт, а на берегу ждёт машина в участок',
       '🚁 Улетел на драконе или самолёте: за тобой поднимаются полицейские вертолёты и держатся сбоку и сзади; когда приземлишься, они кружат над тобой и светят прожектором ночью',
@@ -1774,10 +1856,12 @@ export const NOTES = {
       '🧨 Dynamite at somebody else\'s house brings the police only when somebody saw you set the charge, or saw you alone near the blast. Ran away and nobody saw you: nobody knows who did it',
       '🪽 Once the police look for you, flying is over: you fall to the ground and cannot take off until it is over',
       '🧱 Police officers no longer climb walls: they go round, like everybody else'],
-  },  254: {
+  },
+  254: {
     ru: ['После взрыва ничего не висит в воздухе. В двойном радиусе взрыва вещи, которые больше ничего не держит (пол, стена, потолок, стол под ними), падают на дно воронки, а стоящие машины проваливаются в неё. Люди и звери, у которых под ногами открылась яма, падают на её дно и выбираются по склону, продолжая свои дела. Отмена возвращает всё одним шагом'],
     en: ['Nothing hangs in the air after a blast. Within twice its reach, things that nothing holds any more (the floor, a wall, a ceiling, the table under them) come down to the bottom of the crater, and parked cars drop into it. People and animals with a hole opening under their feet fall to its bottom and climb out up the slope, going on with their day. Undo puts it all back in one step'],
-  },  257: {
+  },
+  257: {
     ru: ['🗺️ Большая карта теперь целиком рендер мира сверху на любом масштабе, а не схема: чем дальше отдаляешь, тем крупнее кубики, чем ближе, тем мельче, вплоть до мебели и людей. Дороги, названия городов, метки и маршрут подсвечены поверх',
       '👀 Мир строится там, куда смотрит карта, а не только вокруг тебя: перетащи карту хоть за километры, и через пару секунд там появится настоящая картинка, которая уточняется по мере загрузки. Пока она строится, на её месте видна схема',
       '🔋 Пока карта открыта, мир с его светом и тенями строится вокруг её центра, а сам ты стоишь на месте: земля под тобой остаётся загруженной'],
@@ -1808,7 +1892,8 @@ export const NOTES = {
       '🧨 Dynamite at somebody else\'s house brings the police only when somebody saw you set the charge, or saw you alone near the blast. Ran away and nobody saw you: nobody knows who did it',
       '🪽 Once the police look for you, flying is over: you fall to the ground and cannot take off until it is over',
       '🧱 Police officers no longer climb walls: they go round, like everybody else'],
-  },  254: {
+  },
+  254: {
     ru: ['После взрыва ничего не висит в воздухе. В двойном радиусе взрыва вещи, которые больше ничего не держит (пол, стена, потолок, стол под ними), падают на дно воронки, а стоящие машины проваливаются в неё. Люди и звери, у которых под ногами открылась яма, падают на её дно и выбираются по склону, продолжая свои дела. Отмена возвращает всё одним шагом'],
     en: ['Nothing hangs in the air after a blast. Within twice its reach, things that nothing holds any more (the floor, a wall, a ceiling, the table under them) come down to the bottom of the crater, and parked cars drop into it. People and animals with a hole opening under their feet fall to its bottom and climb out up the slope, going on with their day. Undo puts it all back in one step'],
   },
@@ -2109,12 +2194,14 @@ export const NOTES = {
     en: ['All the sound of the world lives in space: steps, the voices of people and animals, horns, sirens, doors, splashes, crashes, charges and the volcano sound from where they are. With headphones you hear left or right, ahead or behind, above or below; a far sound is quieter. In VR the sound turns with the head',
       'Walls muffle sound by their material: stone, brick and concrete block a lot and take the highs away, wood is softer, glass lets more through, cloth lets the loudness through but eats the ring, leaves hardly matter. An open door or a window nearby lets sound round the wall',
       'Rooms sound by their shape and finish: a stone hall echoes, a wooden room is warm and short, a room with cloth is dead, the open field has no echo. Wind and rain are heard by how closed the place is: in any house, cave or under a canopy, not only in your own house. Under water everything is dull'],
-  },  209: {
+  },
+  209: {
     ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
       'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
     en: ['The game is lighter: 822 KB instead of 867 to download. The translations into 25 languages are packed by a compressor of our own that knows a translation follows its English text line by line, and that related languages (Belarusian after Ukrainian, Portuguese after Spanish) are closer still. A small WebAssembly module unpacks it, with the same one in JavaScript for older browsers',
       'The first start is faster: the translations sit at the very end of the file, and the game starts while they are still arriving. On a slow network (2 Mbit/s) it starts a third sooner'],
-  },  210: {
+  },
+  210: {
     ru: ['Сеть дорог в новых мирах: города, городки и деревни соединены дорогами. Между большими городами идут автомагистрали по две и по три полосы в каждую сторону с разделительной, между городками дороги по одной полосе, к деревням ведут просёлки. Дороги огибают горы и воду, идут по рельефу с выемками и насыпями, через воду перекинуты мосты',
       'Вокруг больших городов кольцевая дорога, в неё впадают магистрали; каждая дорога входит в город и продолжается его улицей. Домашняя улица больше не тянется через весь мир: её концы переходят в дороги к ближайшим городам. По дорогам ездят машины',
       'Большая карта отдаляется в 8 раз дальше, чем раньше: до 26 км в поперечнике. Дороги и города нарисованы линиями и точками с названиями: вблизи видны все дороги, дальше только дороги и магистрали, ещё дальше сеть магистралей между городами. Новый масштаб появляется сразу крупными пятнами и дорисовывается на ходу',

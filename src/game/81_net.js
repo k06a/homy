@@ -110,7 +110,7 @@ const Net = {
   peers: new Map(),     // the live connections: on the owner's side by guest id, on a guest's side the single 'host'
   players: new Map(),   // the other players as this device sees them: pid → { id, n, me, e, to, c }
   knocks: new Map(), ok: new Set(), no: new Set(), nextPid: 1,
-  gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0, rl: null, viaRl: false, why: '', rlT: 0,
+  gone: new Set(), bq: [], bk: 0, sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0, rl: null, viaRl: false, why: '', rlT: 0,
   roster: new Map(),    // everybody who has ever been let into this world: uid → { u, n, me, t, ro, id (the pid while here) }; kept with the world by its owner
   logs: new Map(), logW: null,   // the owner's record of what every guest changed: uid → { list, at, cells } (see log)
   nonce: new Map(), ro: false, cr: 0, track: -1, sel: '', host: null,
@@ -469,8 +469,10 @@ const Net = {
     else if (o.t === 'b') {
       if (P.ro) return this.heal(P, bin);   // somebody who may only look: nothing changes, and their copy is put right
       const pl = this.players.get(P.pid), L = this.logFor(P.uid), e = this.logEnt(L, true); if (o.c) e.cr = 1;
-      this.blocksIn(o, bin, (x, y, z, old, id) => { const k = x + ',' + y + ',' + z, c = e.cells.get(k); if (c) c[4] = id; else { e.cells.set(k, [x, y, z, old, id]); L.cells++; } }, pl && pl.to);
-      this.logTrim(L); Save.touch(); this.cast({ t: 'b', f: P.pid, s: o.s, p: o.p }, bin); this.logUi();
+      const nk = this.nkIn(o.k); Flood.remote(P.pid, nk, () => this.blocksIn(o, bin, (x, y, z, old, id) => { const k = x + ',' + y + ',' + z, c = e.cells.get(k); if (c) c[4] = id; else { e.cells.set(k, [x, y, z, old, id]); L.cells++; } }, pl && pl.to));   // the water runs in here too (77_flood.js)
+      this.logTrim(L); Save.touch(); this.cast(nk ? { t: 'b', f: P.pid, s: o.s, p: o.p, k: nk } : { t: 'b', f: P.pid, s: o.s, p: o.p }, bin); this.logUi();
+    } else if (o.t === 'fu') {   // a guest undid or redid a command: the water of it here, and on the others' devices
+      if (P.ro) return; const k = this.nkIn(o.k); if (k <= 0) return; Flood.fu(P.pid, k, o.u ? 1 : 0); this.cast({ t: 'fu', f: P.pid, k, u: o.u ? 1 : 0 }, null, P);
     } else if (o.t === 'i') {
       const r = o.r, a = o.a; if (!Array.isArray(r) || r.length < 5) return; const i = this.find(r);
       if (P.ro && a !== 3) { if (!i) { if (a === 1) this.tx(P, { t: 'i', f: 0, a: 0, r }); } else this.tx(P, { t: 'i', f: 0, a: a ? 2 : 1, r: this.row(i) }); return; }
@@ -500,8 +502,8 @@ const Net = {
   async guestMsg(P, o, bin) {
     if (o.t === 'w') return this.welcome(o, bin);
     if (!this.inWorld || !Walk.w) return;
-    if (o.t === 'b') { if (o.f === this.pid) { if (this.foreign >= o.s) this.blocksIn(o, bin); } else { this.blocksIn(o, bin); this.foreign = this.sent; } }
-    else if (o.t === 'fw') Flood.take(o, bin);   // the owner's water, as chunk bitsets (77_flood.js)
+    if (o.t === 'b') { if (o.f === this.pid) { if (this.foreign >= o.s) Flood.remote(o.f, 0, () => this.blocksIn(o, bin)); } else { Flood.remote(o.f | 0, this.nkIn(o.k), () => this.blocksIn(o, bin)); this.foreign = this.sent; } }   // the water runs in on this device too (77_flood.js)
+    else if (o.t === 'fu') { if (o.f !== this.pid) Flood.fu(o.f | 0, this.nkIn(o.k), o.u ? 1 : 0); }
     else if (o.t === 'i') this.instIn(o);
     else if (o.t === 'c') this.clockIn(o.c);
     else if (o.t === 'rs') { this.rosterIn(o.l); this.ui(); }
@@ -584,12 +586,19 @@ const Net = {
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
-  blk(x, y, z, id) { this.bq.push(x, y, z, id); },
+  // a batch holds the edits of one command (bk: its number, Flood.nk): the other devices let the water run into its holes themselves
+  blk(x, y, z, id) { const k = Flood.nk(); if (k !== this.bk && this.bq.length) this.flush(); this.bk = k; this.bq.push(x, y, z, id); },
   flush() {
-    const q = this.bq; if (!q.length) return; this.bq = []; const [pal, buf] = this.cells(q), c = this.cr; this.cr = 0;
-    if (this.role === 'host') this.cast({ t: 'b', f: 0, s: 0, p: pal }, buf);
-    else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, c ? { t: 'b', s: ++this.sent, p: pal, c: 1 } : { t: 'b', s: ++this.sent, p: pal }, buf); }
+    const q = this.bq; if (!q.length) return; this.bq = []; const [pal, buf] = this.cells(q), c = this.cr, k = this.bk; this.cr = 0;
+    if (this.role === 'host') this.cast(k ? { t: 'b', f: 0, s: 0, p: pal, k } : { t: 'b', f: 0, s: 0, p: pal }, buf);
+    else { const P = this.peers.get('host'); if (P && P.open) { const o = { t: 'b', s: ++this.sent, p: pal }; if (c) o.c = 1; if (k) o.k = k; this.tx(P, o, buf); } }
   },
+  // this player undid (u = 1) or redid a command whose edits went out (Hist): the others take back or bring back the water they ran for it
+  fu(k, u) {
+    if (!this.role || !this.live() || !(k > 0)) return; this.flush(); const o = { t: 'fu', k, u: u ? 1 : 0 };
+    if (this.role === 'host') this.cast(Object.assign(o, { f: 0 })); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+  },
+  nkIn(k) { return Number.isSafeInteger(k) && k >= -1 ? k : 0; },
   // [x, y, z, id, ...] → the palette entries and the bytes of a 'b' message
   cells(q) {
     const w = Walk.w, n = q.length >> 2, buf = new ArrayBuffer(n * 14), pos = new Int32Array(buf, 0, n * 3), ix = new Uint16Array(buf, n * 12, n), pal = [], at = new Map();
@@ -870,7 +879,8 @@ const Net = {
       }
       U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 127 : 0; if (TILL_TOOL[U[0].id]) { const s = U[0].tl || (U[0].tl = { on: 0, k: 0, ld: 0 }); s.on = a[7] >> 16 & 1; s.ld = a[7] >> 17 & 1; }   // its lamps as the driver's device has them (79_lamps.js)
       { const c = U[0]; Kin.wheels(c, dt); c.inst.wa = c.wa || 0; c.inst.steer = Kin.geo(c).st ? Kin.hands(c) : 0; }   // the front wheels, the bars and the wheel in the hands turn as the vehicle goes (73_kin.js)
-      if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
+      if (U[0].veh.per) Drive.paced(U[0], dt);   // an animal steps here on its own clock (a camel also sways, and kneels where the pose puts it low)
+      { const c = U[0]; if (c.veh.wr) { const d = c.rx == null ? 0 : (Math.sin(c.yaw) * (c.x - c.rx) + Math.cos(c.yaw) * (c.z - c.rz)); c.rx = c.x; c.rz = c.z; c.rd = (c.rd || 0) + d; Legs.roll(c, c.rd, dt > 0 ? d / dt : 0, dt); } }   // the wheels and the pedals turn with the way it is seen to go (63_legs.js)
     }
     this.paxTick(); this.crewIn();
     for (const pl of this.players.values()) {

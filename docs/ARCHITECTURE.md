@@ -143,6 +143,20 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `tools/aim.test.mjs` (the mapping against the class physics in Node), `tools/aimplay.test.mjs` (the real game, 3D and from above).
   Tests that drive by pedal numbers set `Drive.tank`.
 
+### Bodies of riders
+
+- **Every leg bends at the knee and every rider's foot goes where the vehicle says, by one IK.** Anton (2026-12-02): "Велосипедисты должны
+  реалистично шевелить ногами и верхом на животных тоже". A person's leg is a thigh and a shin (`pplDraw`, `build/items/96_town.mjs`: the
+  thigh carries `kn`, its knee; the shin `hy`, its hip). A vehicle or a mount names the treads of its seats in its grip sets (`f` beside the
+  hands' `g`, `src/game/63_grip.js`): the pedal axles on the crank part (`crank`, with `tread` kept level), the stirrups, the pegs, the floor
+  board; `Legs.part` (`src/game/63_legs.js`) puts each foot there by analytic two-bone IK (abduction about the hip, then the law of
+  cosines, the knee forward). No special code per vehicle: the traffic, the player (third and first person), other players and townsfolk on
+  their bicycles all go through `Grip.hold`. Pedals turn with the wheels through `veh.gear` and freewheel while the rider slows down
+  (`Legs.roll`, the one place every wheeled unit rolls its wheels); an animal runs its legs on a stride clock (`veh.per`, `Drive.stride`) and
+  its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
+  points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
+  the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
+
 ### HUD
 
 - **Only what can be seen takes room.** Layout code (`Walk.layoutHud`) measures obstacles by what is visible, not by boxes: a mode that
@@ -262,9 +276,16 @@ Design and migration: `docs/WORLDGEN.md`.
 
 - **A level reads only levels above it, inside a declared padding.** A coarse decision (where a town stands, where a road goes) never
   samples a finer field than its own level (`Terr.nat` is the finest one). Breaking it made the first column of a fresh area depend on
-  400 to 570 settlement cells (1.1 to 2 s, build 423). Test today: none can catch it yet; `tools/lv.test.mjs` (padding audit and cone
-  budget) comes with phase 1 of the migration, and every new level must pass it.
-- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key, an object
+  400 to 570 settlement cells (1.1 to 2 s, build 423). A new generator layer is an `Lv.def` (`src/game/30_lv.js`) with its level and
+  its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
+  undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
+  bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
+  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
+  footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
+  (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
+  `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
+  `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
   (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
@@ -315,8 +336,19 @@ Design and migration: `docs/WORLDGEN.md`.
   endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
   one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
   `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
-  recorded as chunk bitsets (`Wet`) for undo and sent to guests as changed words (`fw`). The end state depends only on the world and the
+  recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
   opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
-  (`Crash.rc`). Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
-  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, net, determinism, a million cells in < `FLOOD.T` + 2 s),
+  (`Crash.rc`); a cell opened beside a basin while it is still filling joins it when that pour ends (`P.late`), never an air bubble
+  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
+- **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
+  2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
+  only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
+  the net: the edits travel as before (`'b'`), each batch with the number of the command that made it (`Flood.nk`, `Net.bk`); every
+  device, owner and guests alike, lets the water run into the hole itself (`Flood.remote`) and keeps it in a record of that command
+  (`Flood.ext`); an undo or a redo is one `'fu'` message and each device takes back or brings back its own water (`Flood.fu`, sent by
+  `Hist.undo`/`redo` between the water and the blocks). A liquid that follows from an edit and the world is computed on every device,
+  never computed on one and sent as a result (the blocks a blast takes and its rubble still travel as edits of its owner). Tests: `tools/floodk.test.mjs` (12: a guest's crater by a
+  lake and the owner's by the sea, the same world on both devices, undo and redo), `tools/floodnet.test.mjs` (two browsers: a guest
+  blows a crater on the beach; the same water and cells on both, undo and redo on both).
