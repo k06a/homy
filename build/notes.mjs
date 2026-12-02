@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  483: {
+    ru: ["🚤 Катер снова спускается с прицепа: кнопка 🚤 в машине пропала, когда лодки стали проверять воду под каждой клеткой корпуса. Теперь место за кормой спрашивают у самого катера, а не у коробки его длины"],
+    en: ["🚤 The motorboat launches from its trailer again: the 🚤 button in the car had gone when hulls began to check the water under every cell of the body. The place astern is now asked of the boat itself, not of a box of its length"],
+  },
+  482: {
+    ru: ["🧨 Взрыв мощности 14 на телефоне берёт разом около 145 МБ памяти вместо 235 и оставляет после себя около 55 МБ вместо 100: списки клеток теперь в плотных массивах, запись для отмены занимает 10 байт на клетку вместо 16, а шаг отмены больше не держит в памяти все клетки шара. Воронка та же, одна отмена по-прежнему возвращает всё"],
+    en: ["🧨 A power-14 blast on a phone takes about 145 MB at once instead of 235 and keeps about 55 MB instead of 100: the cell lists are packed arrays now, the undo record takes 10 bytes a cell instead of 16, and the undo step no longer holds every cell of the ball in memory. The crater is the same, and one undo still brings everything back"],
+  },
   481: {
     ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",
       "🥒 Садовые товарищества (СНТ): участки от 6 соток на гравийных проездах, сетка между соседями, дом в 5 м от улицы, грядки, теплица, сарай, туалет в глубине участка, бочка для воды. У ворот сторожка, правление, водонапорная башня, пожарный пруд, контейнерная площадка и магазин",

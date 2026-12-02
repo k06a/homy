@@ -187,12 +187,13 @@ const Crash = {
   },
   note(cells, cmd, c, x, z, fx, fz) {
     const b = this.bat || (this.bat = this.snap(cells));
-    for (let i = 0; i < cells.length; i += 4) b.hit.push(((cells[i + 1] - b.y0) * b.nz + cells[i + 2] - b.z0) * b.nx + cells[i] - b.x0);
+    const h = new Int32Array(cells.length >> 2); for (let i = 0, k = 0; i < cells.length; i += 4) h[k++] = ((cells[i + 1] - b.y0) * b.nz + cells[i + 2] - b.z0) * b.nx + cells[i] - b.x0;
+    b.hit.push(h);   // typed pieces, one a blow (a blast: a million cells; a JS array of them took 8 bytes a number and its slack)
     b.cmd = cmd; b.c = c; b.x = x; b.z = z; b.fx = fx; b.fz = fz; b.t = 0;
   },
   // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
   flush(now) {
-    const b = this.bat; if (!b) return; this.bat = null; const hit = Int32Array.from(b.hit), g = b.g; b.g = b.hit = null;
+    const b = this.bat; if (!b) return; this.bat = null; const H = b.hit, hit = H.length === 1 ? H[0] : new Int32Array(H.reduce((n, h) => n + h.length, 0)), g = b.g; if (H.length > 1) H.reduce((o, h) => (hit.set(h, o), o + h.length), 0); b.g = b.hit = null;
     if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },
@@ -216,6 +217,7 @@ const Crash = {
   collapse(b, r) {
     const cmd = b.cmd, w = b.w; if (!cmd.on || w !== Walk.w || Hist.list.indexOf(cmd) < 0 || !r.idx.length) return;
     const nx = b.nx, nz = b.nz, before = cmd.rec.length, P = []; Net.cr = 1;
+    { const rc = cmd.rec, need = rc.n + 2 * r.idx.length + 16; if (rc.a.length < need) rc.size(need); }   // room for the cells and their landings at once, not doubling on the way (a blast: a million)
     for (let c = 0; c + 1 < r.comp.length; c++) {
       const cells = [];
       for (let i = r.comp[c]; i < r.comp[c + 1]; i++) { const q = r.idx[i], X = q % nx + b.x0, Z = Math.floor(q / nx) % nz + b.z0, Y = Math.floor(q / (nx * nz)) + b.y0, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) cells.push(X, Y, Z, id); }
@@ -224,7 +226,7 @@ const Crash = {
     }
     let all = 0;
     for (let i = 0; i < P.length; i += 2) { all += P[i].length >> 2; if (this.slim(P[i])) this.topple(b, P[i]); else this.sink(b, P[i]); }
-    cmd.grow(before); Save.touch(); Walk.refreshHist();
+    cmd.grow(before); cmd.rec.pack(); Save.touch(); Walk.refreshHist();
     if (all >= 12) Evt.emit({ k: 'crash', x: b.x, z: b.z });
   },
   // a tree, a post, a chimney: tall on a narrow foot
