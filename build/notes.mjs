@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  446: {
+    ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
+      '🧭 Вода ищет путь сама: всегда занимает самое низкое свободное место рядом с собой, сначала заливает ямы и ложбины по дороге, а пруд за дамбой опускается до дна пролома. Когда пруд перестаёт отдавать воду, ручей стекает следом, склон высыхает сверху вниз, а вода остаётся только в ямах',
+      '🚫 Больше нет невидимой стены: раньше вода доходила до края загруженной земли и стояла там плоским листом с отвесной стенкой. Теперь там, где мир ещё не загружен, вода течёт дальше, а край пещеры остаётся стеной'],
+    en: ['🌊 A broken dam runs like real water: the stream goes as a front from the breach down the slope at a physical speed (faster with a higher head), instead of appearing at once as a whole layer',
+      '🧭 The water finds its way: it always takes the lowest free place next to it, fills the pits and hollows on the way first, and the pond behind the dam sinks to the floor of the breach. Once the pond stops giving, the stream runs off after it, the slope dries from the top down, and water stays only in hollows',
+      '🚫 No more invisible wall: before, the water ran up to the edge of the loaded land and stood there as a flat sheet with a sheer wall. Now where the world is not loaded yet the water runs on, and the edge of a cave stays a wall'],
+  },
   445: {
     ru: ['⚽ 50 новых занятий у жителей: футбол во дворовой коробке, в поле (ворота из рюкзаков), на футбольном поле и матч на стадионе; бадминтон в поле и во дворе, теннис, пинг-понг, пляжный волейбол, стритбол, хоккей с мячом, гандбол, регби, алтимат и фрисби, бейсбол, крикет, лапта, петанк, городки, крокет, кегли, корнхол, пенальти, броски в кольцо, слалом с мячом, спринт, эстафета, бег в мешках, салки, вышибалы, перетягивание каната, длинная скакалка, классики, турник, брусья, качели, горка и балансир. Каждый идёт по своему плану: возраст, работа, характер решают, кто придёт',
       '🎮 Каждая игра настоящая: игроки бегают, пасуют, бьют по воротам и подают по правилам своей игры, мяч летит по той же физике, что и у игрока. Фоновая игра просчитывается от сида, поэтому на всех устройствах и после перезагрузки она та же',

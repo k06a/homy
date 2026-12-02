@@ -404,17 +404,34 @@ Design and migration: `docs/WORLDGEN.md`.
 
 - **Water that settles to a known end is moved as whole volumes, coarse to fine, never cell by cell.** Anton, 2026-12-02: "water runs
   into pits slowly, it needs a better engine, a hierarchical one" (a crater 40 m wide by the sea stayed dry: 900 cells a second and a cap
-  of 60 000 cells per opening). `src/game/77_flood.js`: an opening finds its basin as a flood fill over chunks of 16³, bit-parallel
-  inside a chunk (128 words, shifts per axis) and FIFO between chunks (1M cells in ~30 ms); the source is walked as a 2D surface and is
-  endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
-  one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
-  `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
-  recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
+  of 60 000 cells per opening). `src/game/77_flood.js`: the source is walked as a 2D surface and is endless when it runs into land not
+  loaded, is not flat (a river) or is wider than `FLOOD.lake`, else it is a lake with a known area per layer; the way the water takes is
+  worked out whole before a cell is written (below); the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the
+  breach) with a floor of the whole way in `FLOOD.T` s; cells are written per chunk (one bookkeeping and one remesh per chunk, a chunk
+  all of one id becomes one number again), recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
   opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
-  (`Crash.rc`); a cell opened beside a basin while it is still filling joins it when that pour ends (`P.late`), never an air bubble
-  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  (`Crash.rc`); a cell opened beside the water while it is still running joins it when that pour ends (`P.late`), never an air bubble
+  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: source → way → front → chunks.
   Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
+- **Water finds its way lowest first, nothing it cannot see is a wall, and it arrives as a front at the speed of a stream.** Anton,
+  2026-12-02, build 445: "I broke a dam and it fills fast, but every time up to some boundary that isn't there, and it pours out of
+  order; not instantly, the water must go as a front, like a stream" (a flat sheet with a straight wall where the loaded land ended).
+  The old engine filled every empty cell below the source's level within the loaded land, treating land not loaded as a wall, and
+  wrote it layer by layer from the bottom. Now the way is an invasion: the water always takes the lowest empty cell beside what it
+  holds (a bucket queue per layer), a lake gives one cell from its top layer for each one taken and both stop level; land not loaded
+  along open ground, water lower than the source and more than `FLOOD.max` cells are outlets where the water runs on (the sea keeps
+  its path full; a lake sinks to just below the sill of the path, and then the stream runs out: every cell of the path whose best
+  way to the outlet never climbs above it is taken away again as a front, only hollows below their rim stay wet); a cave edge stays
+  a wall. The cells are then written in the order a
+  stream reaches them from the opening (a step down 1 tick, aside or up 2, ticks at 2·√(2gh), `FLOOD.v0`..`FLOOD.v1` cells/s), gated
+  by the Torricelli volume. Generalized: a liquid (or anything that spreads: fire, lava, smoke) never stops at the border of what is
+  loaded or computed, it runs on there; it fills from its lowest reachable point, and the player sees it advance from the source at a
+  physical speed, never appear at once; when its source stops giving it runs off again and leaves only what a hollow holds, never a
+  film on a slope. Tests: `tools/floodk.test.mjs` 14 (a river behind a dam on a hillside: the front is near the breach after 0.6 s,
+  the water runs down to the far end, no water stands against the unloaded edge, a hollow on the way fills to its lip, no sheet above
+  it) and 15 (a pond behind the same dam: it keeps what lies below the floor of the breach, the slope is dry at the end, the hollow
+  stays full, undo gives the world back exactly).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
   2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
