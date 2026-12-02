@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  454: {
+    ru: ['🏘️ Города больше не круги с прямыми улицами: каждый город вырастает из своей истории. Старое ядро строится по традиции своей культуры (средневековый бург с кривыми переулками вокруг рынка, римский каструм, медина с тупиками, плановая сетка вокруг площади, звезда проспектов, улица-город вдоль берега), на месте стены идёт кольцевой бульвар, а вокруг нарастают кварталы: сетка между радиальными дорогами, большая сетка-энсанче, пригород с петлями и тупиками, застройка вдоль дорог',
+      '🗺️ Улицы идут по рельефу, вдоль берега и от въездов дорог (тензорное поле, Chen 2008), поэтому на склоне они ложатся по горизонталям, у воды тянутся вдоль неё, и два города одной культуры выходят разными',
+      '⛰️ Город выравнивается только там, где он стоит: вдоль улиц и кварталов, а не диском. Его край следует за улицами и землёй',
+      '📏 Разнообразие измеряется: порядок ориентаций улиц φ (Boeing 2019), доля изогнутых улиц, Т- и Х-перекрёстки, тупики, округлость. Старый генератор: 46 из 46 городов круглые, у 44 есть близнец; новый: медиана округлости 0,8, близнецов почти нет',
+      '🏛️ Вокруг площади идёт улица, сама площадь целиком для людей: улицы, что сходятся к площади, встречаются на ней, а не обрываются у брусчатки',
+      '🪜 Исправлено: скобы лестниц в люках городского подземелья висели в воздухе там, где шахта выходит в тоннель или в высокую техническую комнату (1206 люков из 1355). Теперь у лестницы стойка от пола',
+      '🆕 В новых мирах (версия генератора 66); старые миры не меняются'],
+    en: ['🏘️ Towns are no longer circles of straight streets: every town grows from its own history. The old core follows its culture\'s tradition (a medieval burg with crooked lanes round the market, a Roman castrum, a medina with dead ends, a planned grid round the square, a star of avenues, a street town along a shore), a ring boulevard runs where the wall stood, and the quarters grow round it: grids between the radial roads, one big ensanche grid, a suburb of loops and culs-de-sac, ribbons along the roads',
+      '🗺️ Streets follow the land, the shore and the roads that come in (a tensor field, Chen 2008), so on a slope they run along the contours, by the water they follow it, and two towns of one culture come out different',
+      '⛰️ A town is levelled only where it stands: along its streets and blocks, not as a disc. Its edge follows the streets and the land',
+      '📏 Variety is measured: the order of street bearings φ (Boeing 2019), the share of bent streets, T and X junctions, dead ends, roundness. The old generator: 46 of 46 towns round, 44 with a twin; the new one: median roundness 0.8, hardly any twins',
+      '🏛️ A street runs round the square and the square itself is all for people: the streets that come to the square meet on it instead of breaking off at the paving',
+      '🪜 Fixed: the rungs of the manholes of the town underground hung in mid-air where the shaft opens into a tunnel or a tall utility room (1206 of 1355 manholes). The ladder now has a stile that stands on the floor',
+      '🆕 In new worlds (generator version 66); existing worlds stay as they are'],
+  },
   453: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',

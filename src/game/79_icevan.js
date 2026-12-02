@@ -60,19 +60,25 @@ const IceVan = {
       let dm = 1e9; for (let j = j0; j < m; j++) dm = Math.min(dm, Math.hypot(p[2 * j] - g.x, p[2 * j + 1] - g.z)); if (dm > 60) continue;
       let b = -1, bd = dm + 8; for (let j = j0; j < m; j++) { const d = Math.hypot(p[2 * j] - g.x, p[2 * j + 1] - g.z); if (d < bd) { bd = d; b = j; } else if (b >= 0 && d > dm + 8) break; }
       if (b < 0) continue; j0 = b + 1; np++;
-      const a = Math.max(0, b - 2), c = Math.min(m - 1, b + 2), dx = p[2 * c] - p[2 * a], dz = p[2 * c + 1] - p[2 * a + 1], l = Math.hypot(dx, dz) || 1, sd = Math.sign((p[2 * b] - g.x) * -dz + (p[2 * b + 1] - g.z) * dx) || 1, rx = -dz / l * sd, rz = dx / l * sd;   // the kerb: on the side the lane keeps to
-      // the kerb: the first ground past the asphalt on that side. A sidewalk, a square, a path or a lawn: the kids wait on it. A street
-      // with no sidewalk (yards and car parks right by the road, as in many small towns): they wait at the edge of the road itself
-      let kx = 0, kz = 0, ok = false;
-      for (let o = 3; o <= 60; o++) {
-        const v = mk(p[2 * b] + rx * o, p[2 * b + 1] + rz * o); if (v === SM.ROAD || v === SM.LINE) continue;
-        const on = v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.PARK, edge = v === SM.YARD || v === SM.LOT || v === SM.FIELD || v === SM.FIELD2 || v === 0 || v === 13;
-        if (edge) { let sl = false; for (let u = 1; u <= 3; u++) { const w = mk(p[2 * b] + rx * (o + u), p[2 * b + 1] + rz * (o + u)); if (w === SM.ROAD || w === SM.LINE) sl = true; } if (sl) continue; }   // a sliver between two roads
-        if (on) { kx = p[2 * b] + rx * (o + .5); kz = p[2 * b + 1] + rz * (o + .5); ok = mk(kx, kz) === v; }
-        else if (edge) for (let k = o - 2.5; k > 2 && !ok; k -= .5) { kx = p[2 * b] + rx * k; kz = p[2 * b + 1] + rz * k; ok = mk(kx, kz) === SM.ROAD; }   // on the asphalt, a step from its edge
-        break;
-      }
-      if (ok) S.push({ i: b, L: Ld[b], x: kx, z: kz, yaw: Math.atan2(dx, dz), rx, rz, nm: g.nm });
+      // the kerb by the lane point i, or null. A stop is never in a junction: where the asphalt of crossing streets runs on past the
+      // search, the van pulls over a little before or after it (the nearest point of the lane, up to 48 cells along, with a kerb)
+      const kerb = b => {
+        const a = Math.max(0, b - 2), c = Math.min(m - 1, b + 2), dx = p[2 * c] - p[2 * a], dz = p[2 * c + 1] - p[2 * a + 1], l = Math.hypot(dx, dz) || 1, sd = Math.sign((p[2 * b] - g.x) * -dz + (p[2 * b + 1] - g.z) * dx) || 1, rx = -dz / l * sd, rz = dx / l * sd;   // the kerb: on the side the lane keeps to
+        // the kerb: the first ground past the asphalt on that side. A sidewalk, a square, a path or a lawn: the kids wait on it. A street
+        // with no sidewalk (yards and car parks right by the road, as in many small towns): they wait at the edge of the road itself
+        let kx = 0, kz = 0, ok = false;
+        for (let o = 3; o <= 60; o++) {
+          const v = mk(p[2 * b] + rx * o, p[2 * b + 1] + rz * o); if (v === SM.ROAD || v === SM.LINE) continue;
+          const on = v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.PARK, edge = v === SM.YARD || v === SM.LOT || v === SM.FIELD || v === SM.FIELD2 || v === 0 || v === 13;
+          if (edge) { let sl = false; for (let u = .5; u <= 4; u += .5) { const w = mk(p[2 * b] + rx * (o + u), p[2 * b + 1] + rz * (o + u)); if (w === SM.ROAD || w === SM.LINE) sl = true; } if (sl) continue; }   // a sliver between two roads (in half cells: a diagonal sliver rounds to road between whole steps)
+          if (on) { kx = p[2 * b] + rx * (o + .5); kz = p[2 * b + 1] + rz * (o + .5); ok = mk(kx, kz) === v; }
+          else if (edge) for (let k = o - 2.5; k > 2 && !ok; k -= .5) { kx = p[2 * b] + rx * k; kz = p[2 * b + 1] + rz * k; ok = mk(kx, kz) === SM.ROAD; }   // on the asphalt, a step from its edge
+          break;
+        }
+        return ok ? { i: b, L: Ld[b], x: kx, z: kz, yaw: Math.atan2(dx, dz), rx, rz, nm: g.nm } : null;
+      };
+      let K = null; for (let d = 0; d <= 48 && !K; d += 4) for (const e of d ? [b - d, b + d] : [b]) if (!K && e >= 0 && e < m) K = kerb(e);
+      if (K) S.push(K);
     }
     if (S.length < 2) return this.no = 'kerbs ' + S.length + '/' + np + '/' + G.length, null;
     // one more stretch of the first part of the round after its end: a vehicle on a closed path wraps round a little before the end (Town.stepRoute)
