@@ -27,6 +27,7 @@ const run = async core => {
   await ev(`(async () => { const W = G.Walk, w = W.w, p = W.p; window.requestAnimationFrame = () => 0; if (!p.fly) W.act('fly'); Object.assign(p, { x: 60, y: 140, z: -60, vy: 0, pitch: -.6 });
     const t = performance.now(); while (performance.now() - t < 90000) { w.update(p.x, p.y, p.z, 12, w.fx, w.fz); if (w._idle) break; await new Promise(r => setTimeout(r, 4)); } return 1 })()`);
   return ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, B = G.Boom, BC = G.BoomCore; BC.use = ${core}; G.Core.verify = ${core}; G.Core.bad = 0; G.Core.why = {}; G.Core.ex = []; G.Crash.sync = true;   // gravity solved in the frame (a worker answers whenever it answers: the two pages would differ by that)
+    G.Fix.on = 0;   // no repair crews: they put blocks back by their own clock, so how much a stage counts would depend on how many frames the page waited for its workers
     const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
