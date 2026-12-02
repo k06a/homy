@@ -1,11 +1,11 @@
 // v444: the boat on its trailer (build/items/71_boat.mjs, src/game/79_slip.js) and the slipway of a rental (src/game/35_rent.js, gw 61):
 // the models; the player's big car backs the trailer down the concrete ramp beside the kayak jetty, the boat floats off, the player
 // takes its wheel and runs out onto the lake.
-import { game, TOWN, LOAD } from './lib.mjs';
+import { game, TOWN } from './lib.mjs';
 const SETH = `window.setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
 // hook(): the 🔗 button; go(n, thr, st): n frames with pedals and a wheel (Drive.tank); cam(yaw, pitch): the third person view;
 // ramp(): to the slipway of the rental nearest the house; place(back): the car and the trailer up the ramp facing inland, hitched;
-// down(): backs on down until 🚤 is offered; launch(): 🚤; board(): at the wheel of the boat, out onto the water; sheet(): models.
+// near(): the land round the slipway is loaded (a whole-view LOAD after the jump freezes a headless run); down(): backs on down until 🚤 is offered; launch(): 🚤; board(): at the wheel of the boat, out onto the water; sheet(): models.
 const COMMON = `${SETH}
 { const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
 G.Drive.tank = 1;
@@ -22,7 +22,8 @@ window.place = back => { const W = G.Walk, w = W.w, T = G.Town, D = G.Drive, [x0
   const ti = G.Lib.byId.trailer_boat, TL = ti.model.size[2] / 4, cl = G.Lib.byId.car_xl.model.size[2] / 4, C = at(back + TL + 1 + cl / 2);
   const a = D.own('car_xl', null, C[0], C[1], C[2], yaw, 0); a.y = C[1]; T.place(a, 0); Object.assign(p, { x: C[0] + 4, y: C[1], z: C[2], vy: 0, yaw, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
   const n = ((Math.round(-yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, Q = at(back + TL / 2 + .3), d = G.dbg.makeInst(ti, 0, 0, 0, r, null, 0, h).d;
-  w.addInst(G.dbg.makeInst(ti, Math.round(Q[0] - d[0] / 2), Math.round(Q[1]), Math.round(Q[2] - d[2] / 2), r, null, 0, h)); window.HC = a; go(5); return hook(); };
+  w.addInst(G.dbg.makeInst(ti, Math.round(Q[0] - d[0] / 2), Math.round(at(back + TL - 1)[1]), Math.round(Q[2] - d[2] / 2), r, null, 0, h)); window.HC = a; go(5); return hook(); };
+window.near = () => { const W = G.Walk, w = W.w, p = W.p, t = performance.now(); for (; performance.now() - t < 3000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); for (let a = -48; a <= 48; a += 16) for (let b = -48; b <= 48; b += 16) if (!G.Fauna.loaded(RB[0] + a, RB[1] + b)) return false; return true; };
 window.down = () => { let o = null; for (let k = 0; k < 600 && o !== 'launch'; k += 10) { go(10, .4); o = slipOffer(); } go(60); return slipOffer(); };
 window.launch = () => { if (slipOffer() !== 'launch') return 'no launch'; G.Slip.act(); go(90); window.BT = G.Town.cars.find(c => c.slip); return !!BT; };
 window.board = () => { const D = G.Drive, W = G.Walk; D.exit(true); D.end(); D.enter({ u: BT, n: 0, now: 1 }); D.end(); go(170, 1); go(160, 1, .55); return W.ride && W.ride.car === BT; };
@@ -35,8 +36,8 @@ export default { scenes: [{ id: 'lake',
   start: [...game({ ...TOWN, site: ['lake'], town: 0, pets: 0 }, 20261141), COMMON, Q, 'wait:8000'],
   shots: [
     { name: 'boat-models', note: 1, title: 'The boat trailer with its motorboat (bunks, a winch post, a light bar) and the motorboat itself: a V hull, a windscreen, a console with a wheel, seats and an outboard motor', steps: [MODELS, 'wait:4000'] },
-    { name: 'slip-ramp', note: 2, title: 'The slipway beside a kayak rental: a smooth concrete ramp into the lake. The car backs the trailer down it', steps: ['sheet()', 'ramp()', LOAD, 'place(10)', 'down()', 'setH(11)', 'go(60)', 'G.Walk.tpZ = 2.2; 1', 'cam(HC.yaw + 2.3, -.34)', 'go(2)', LOAD, 'wait:15000'] },
+    { name: 'slip-ramp', note: 2, title: 'The slipway beside a kayak rental: a smooth concrete ramp into the lake. The car backs the trailer down it', steps: ['sheet()', 'ramp()', 'until:near()', 'wait:5000', 'until:near()', 'place(10)', 'down()', 'setH(11)', 'go(60)', 'G.Walk.tpZ = 2.2; 1', 'cam(HC.yaw + 2.3, -.34)', 'go(2)', 'wait:25000'] },
     { name: 'slip-launch', note: 1, title: 'At the water 🚤 launches the boat: it slides off astern and floats, the trailer stays empty', steps: ['launch()', 'cam(HC.yaw + Math.PI + .55, -.3)', 'go(2)', 'wait:12000'] },
-    { name: 'slip-boat', note: 1, title: 'At the wheel of the boat, out on the lake under the outboard motor; brought bow first back to the trailer, ⚓ winches it up again', steps: ['board()', 'G.Walk.tpZ = 1.6; 1', 'cam(BT.yaw + Math.PI - .7, -.25)', 'go(2)', LOAD, 'wait:15000'] },
+    { name: 'slip-boat', note: 1, title: 'At the wheel of the boat, out on the lake under the outboard motor; brought bow first back to the trailer, ⚓ winches it up again', steps: ['board()', 'G.Walk.tpZ = 1.6; 1', 'cam(BT.yaw + Math.PI - .7, -.25)', 'go(2)', 'wait:20000'] },
   ],
 }] };

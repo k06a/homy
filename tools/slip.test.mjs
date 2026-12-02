@@ -38,7 +38,7 @@ const PAGE = () => {
   const run = (n, jx, jy) => { W.joy = [jx || 0, jy || 0]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; };
   const ready = (x, z) => { for (let a = -48; a <= 48; a += 16) for (let b = -48; b <= 48; b += 16) if (!G.Fauna.loaded(x + a, z + b)) return false; return true; };
   const load = (x, y, z) => { const t = performance.now(); for (; !ready(x, z) && performance.now() - t < 90000;) w.update(x, y, z, 200, w.fx, w.fz); return ready(x, z); };
-  const top = (x, z) => { let y = Math.max(Math.floor(s.y), Math.ceil(w.T.at(x, z))) + 30; for (; y > 1 && !w.get(x, y, z); y--); return y; };
+  const top = (x, z) => { let y = Math.ceil(w.T.at(x, z)) + 4; for (; y > 1 && !w.get(x, y, z); y--); return y; };   // the ground, not the leaves of a tree over it
   const wet = (x, z) => w.T.at(x, z) < w.T.wl - 1.2 && !w.T.sea;   // the lake (Boat.wet also wants the ground loaded)
   // a bank: dry ground along -dir for 80 cells (gentle, a step at most), water from the shore on along +dir, wide open
   const home = (x, z) => x > -60 && x < w.T.lx + 60 && z > G.dbg.ROAD.side0 - 60 && z < w.T.lz + 60;
@@ -72,9 +72,9 @@ const PAGE = () => {
     const [x0, z0, dx, dz] = B, yaw = Math.atan2(-dx, -dz), p = W.p;
     const at = k => { const x = x0 - dx * k + .5, z = z0 - dz * k + .5; return [x, T.ground(x, z, top(Math.floor(x), Math.floor(z)) + 3), z]; };
     const it = G.Lib.byId.car_xl, cl = it.model.size[2] / 4, kc = back + TL + 1 + cl / 2, C = at(kc);
-    const a = D.own('car_xl', null, C[0], C[1], C[2], yaw, 0); a.y = C[1]; T.place(a, 0); Object.assign(p, { x: C[0] + 4, y: C[1], z: C[2], vy: 0, yaw, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
+    const a = D.own('car_xl', null, C[0], C[1], C[2], yaw, 0); a.y = C[1]; T.place(a, 0); Object.assign(p, { x: C[0] + 4, y: C[1], z: C[2], vy: 0, yaw, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end(); if (keep) { a.y += 2; run(60); }   // on a slope it settles onto its wheels
     const n = ((Math.round(-yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, ti = G.Lib.byId.trailer_boat, Q = at(back + TL / 2 + .3), q0 = G.dbg.makeInst(ti, 0, 0, 0, r, null, 0, h), d = q0.d;
-    const i = G.dbg.makeInst(ti, Math.round(Q[0] - d[0] / 2), Math.round(Q[1]), Math.round(Q[2] - d[2] / 2), r, null, 0, h); w.addInst(i); run(5); return [a, i];
+    const i = G.dbg.makeInst(ti, Math.round(Q[0] - d[0] / 2), Math.round(at(back + TL - 1)[1]), Math.round(Q[2] - d[2] / 2), r, null, 0, h); w.addInst(i); run(5); return [a, i];   // at the height of the ground under its coupling (a slope behind a slipway)
   };
   const hitch = () => { H.ofT = 0; H.ui(1); const o = H.offer(); H.act(); return o && o.k; };
   const slip = () => { S.ofT = 0; S.tick(0, W.p); const o = S.offer(); return o && o.k; };
@@ -127,7 +127,7 @@ const PAGE = () => {
       const prof = []; let mono = true, step = 0;
       for (const e of [-4, 0, 4]) { let prev = null; for (let u = -24; u <= 12; u++) { const [h, cc] = surf(x0 + dx * u + px * e, z0 + dz * u + pz * e); prof.push(+h.toFixed(2) + (cc ? '' : '~')); if (prev != null && cc) { if (h > prev + .05) mono = false; step = Math.max(step, prev - h); } prev = cc ? h : null; } }
       // the car and the trailer up the slipway, facing inland; backed down it, the trailer goes into the water and the 🚤 button launches
-      const [a] = setup(10, 1), hk = hitch(), t = tr(a); if (!t) return { prof, fail: 'not hitched', hk };
+      const [a, ti] = setup(10, 1), hk = hitch(), t = tr(a); if (!t) return { prof, fail: 'not hitched', hk };
       const y0 = t.y, u0 = (t.x - x0) * dx + (t.z - z0) * dz, o = down(); if (o === 'launch') S.act(); run(30); const b = T.cars.find(c => c.slip);
       return { prof, mono, step: +step.toFixed(2), conc: +(conc[0] / conc[1]).toFixed(2), hk, drop: +(y0 - t.y).toFixed(1), went: +((t.x - x0) * dx + (t.z - z0) * dz - u0).toFixed(1), o, boat: !!b, wet: b ? !!G.Boat.wet(b.x, b.z) : false };
     },

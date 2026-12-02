@@ -15,7 +15,7 @@ Object.assign(Terr.prototype, {
   // the rental places whose jetty or kiosk reaches into [x0, x1] × [z0, z1]
   rents(x0, z0, x1, z1, out) {
     if (this.gw < RENT_GW) return out;
-    const G = RENT_G, R = 52, C = this.rtc || (this.rtc = new Map());
+    const G = RENT_G, R = 72, C = this.rtc || (this.rtc = new Map());
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + gz + 32768; let r = C.get(key);
       if (r === undefined) { const q = this.q; this.q = 0; try { r = this.rent(gx, gz, key); } finally { this.q = q; } if (C.size > 2000) C.clear(); C.set(key, r); }
@@ -63,6 +63,10 @@ Object.assign(Terr.prototype, {
         const vc = sg * SLIP_V, at = (k, e) => [x + dx * k + px * (vc + e), z + dz * k + pz * (vc + e)]; let ok = true;
         for (const k of [-28, -20, -12, -5]) for (const e of [-SLIP_W, 0, SLIP_W]) if (ok) { const q = at(k, e); if (!dry(q[0], q[1], WL0 - .3, WL0 + 14)) ok = false; }   // a steep bank is cut
         for (const k of [b + 6, b + 16, b + 26]) for (const e of [-SLIP_W, 0, SLIP_W]) if (ok) { const q = at(k, e); if (!wet(q[0], q[1])) ok = false; }
+        for (const g of this.giants(x - 90, z - 90, x + 90, z + 90, [])) if (ok) {   // no giant tree on it, over it or on the way down to it
+          const ox = g.x - x, oz = g.z - z, gu = ox * dx + oz * dz, gv = ox * px + oz * pz;
+          if (Math.hypot(Math.max(-64 - gu, 0, gu - b - 10), Math.max(0, Math.abs(gv - vc) - SLIP_W - 1)) < g.r + 4) ok = false;
+        }
         if (ok) { sl = vc; break; }
       }
       return { x, z, y, d, dx, dz, a: 2, b, L: b + 14, top: Math.max(WL0 + 1, y), key, seed: (gx * 83492791) ^ (gz * 19349663) ^ s, gx, gz, sl };
@@ -98,7 +102,7 @@ const RentGen = {
     const { dx, dz } = r, px = -dz, pz = dx, top = r.top, dy = top - 1, wl0 = WL;
     for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
       const ox = x - r.x, oz = z - r.z, u = ox * dx + oz * dz, v = ox * px + oz * pz, av = Math.abs(v);
-      if (r.sl && Math.abs(v - r.sl) <= SLIP_W + 1 && u >= -30 && u <= 30) { this.slip(L, r, x, z, u, Math.abs(v - r.sl), dy, put, gh, kp, I); continue; }
+      if (r.sl && Math.abs(v - r.sl) <= SLIP_W + 1 && u >= -64 && u <= 30) { this.slip(L, r, x, z, u, Math.abs(v - r.sl), dy, put, gh, kp, I); continue; }
       if (u < -13 || u > r.L + 12 || av > 14) continue;
       if (u >= -1 && av <= 14) kp(x, z, WL0 + 16);   // the water of the moorings stays open: no reeds, lilies or rocks grow there
       if (u > r.L || av > 5) continue;
@@ -135,7 +139,8 @@ const RentGen = {
     const S = (cx, cz, uc) => Math.min(Math.max(T.at(cx, cz), wl), dy + 1 - (uc + 8) / SLIP_K);   // the ground (or the water) at a corner, cut down to the slope
     hc[19] = S(x, z, u0); hc[20] = S(x + 1, z, u0 + r.dx); hc[37] = S(x, z + 1, u0 + r.dz); hc[38] = S(x + 1, z + 1, u0 + r.dx + r.dz);
     const lo = Math.min(hc[19], hc[20], hc[37], hc[38]);
-    if (u < -28 || lo < wl - 3 && g <= Math.floor(lo)) { if (u >= -28 && e <= SLIP_W) kp(x, z, WL0 + 16); return; }   // beyond its end, three cells under the water where the bed is lower (cut into a higher bed): open water, kept clear
+    if (u < -28) { kp(x, z, g + 16); return; }   // the way down to it: the ground as it is, nothing wild grows there (a car and its trailer come that way)
+    if (lo < wl - 3 && g <= Math.floor(lo)) { if (e <= SLIP_W) kp(x, z, WL0 + 16); return; }   // beyond its end, three cells under the water where the bed is lower (cut into a higher bed): open water, kept clear   // beyond its end, three cells under the water where the bed is lower (cut into a higher bed): open water, kept clear
     let c = 0, y;
     if (e > SLIP_W) y = Math.floor(lo + 1e-3); else { c = Shape.fit(hc, 19); y = Shape.y; }   // the kerb: whole cells; the ramp: solid below y, its shaped top in cell y
     kp(x, z, Math.max(g, y) + 16);   // nothing grows on it or over it
