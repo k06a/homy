@@ -21,7 +21,7 @@ const CAT_TREE = [
   ['street', '🚗', tr('Улица', 'Street'), [['cars', tr('Машины', 'Cars')], ['carts', tr('Велосипеды и повозки', 'Bikes and carts')], ['sfurn', tr('Городская среда', 'Street furniture')]]],
   ['tale', '✨', tr('Сказка', 'Fairy tale'), [['castle', tr('Замок', 'Castle')], ['magic', tr('Волшебство', 'Magic')]]],
   ['animal', '🐾', tr('Животные', 'Animals'), [['pets', tr('Домашние', 'Pets')], ['farm', tr('Ферма', 'Farm')], ['wild', tr('Дикие', 'Wild')], ['birds', tr('Птицы и насекомые', 'Birds and insects')], ['aqua', tr('Водные', 'Water animals')], ['exotic', tr('Экзотические', 'Exotic')], ['myth', tr('Сказочные', 'Fairy-tale creatures')], ['legend', tr('Легенды', 'Legends')]]],
-  ['town', '', '', [['town', '']]],
+  ['town', '', '', [['town', ''], ['art', '']]],   // art: the things found in the world (build/items/99_art.mjs, 79_art.js)
 ];
 // a picture for every shelf: the rows of the open folder read at a glance, also by those who cannot read yet
 const CAT_E = { sofa: '🛋️', seat: '💺', ltable: '☕', shelf: '🗄️', media: '📺', rug: '🧶', heat: '🔥', hall: '🧥', beds: '🛏️', bstore: '👔', mirror: '🪞', curtain: '🪟', baby: '🍼', toys: '🧸', play: '🛝',
@@ -146,7 +146,7 @@ function itemMeta(def, parts) {
   return JSON.parse(JSON.stringify(Object.assign({
     name: meta.name, en: itemEn(id, meta), cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
     slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, SLOT_EN[s[0]] || s[0]]), parts: parts || null,
-  }, meta.sit ? { sit: typeof meta.sit === 'function' ? meta.sit(meta.size[0], meta.size[1], meta.size[2]) : meta.sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {})));
+  }, meta.sit ? { sit: typeof meta.sit === 'function' ? meta.sit(meta.size[0], meta.size[1], meta.size[2]) : meta.sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.grip ? { grip: meta.grip } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {})));
 }
 // the English name of an item (meta.en or the table in build/i18n.mjs); one without a translation gets it from the id (the build warns)
 function itemEn(id, meta) { return meta && meta.en || ITEM_EN[id] || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()); }
