@@ -632,5 +632,29 @@
   "town euro": "b45aca0b",
   "land in the town": "48bc12f2",
   "roads": "28b06461"
+ },
+ "{\"seed\":20261202,\"type\":\"any\",\"site\":[\"town\"],\"biome\":\"desert\",\"gh\":9,\"gl\":9,\"gw\":77}": {
+  "house": "0b86aa46",
+  "furniture": "0c58111f",
+  "terrain": "e5408f1a",
+  "land at home": "d38ed178",
+  "land in the wild": "ae9ff2da",
+  "far tile level 2": "2accb54f",
+  "far tile level 5": "c7f9ec1a",
+  "town tropic": "68195cfa",
+  "land in the town": "006ceea9",
+  "roads": "ad2fb33a"
+ },
+ "{\"seed\":4242,\"type\":\"north\",\"site\":[\"mount\"],\"biome\":\"snow\",\"gh\":9,\"gl\":9,\"gw\":77}": {
+  "house": "5415840c",
+  "furniture": "2b2892e4",
+  "terrain": "e6fe6e88",
+  "land at home": "6f715a88",
+  "land in the wild": "8de20a6d",
+  "far tile level 2": "7346eaf4",
+  "far tile level 5": "caa0ee48",
+  "town asian": "cb5d3334",
+  "land in the town": "1c1f19ff",
+  "roads": "1eac5cc8"
  }
 }

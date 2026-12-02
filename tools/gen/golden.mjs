@@ -86,6 +86,11 @@ export const WORLDS = [
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 72 },
   // GENV gw 75 (the turning place at a ferry quay as big as a bus needs: a loop of 46 cells and the bend back into the lane, 31_terrain.js QUAY_GW)
   { seed: 3, type: 'cottage', site: ['island'], biome: 'meadow', ferry: 1, gh: 9, gl: 9, gw: 75 },
+  // build 482: GENV gw 77 (roads without steps: the height across bends, Span.along; forks on the greater road's profile, Span.sib; ramps
+  // under snow, SHSNOW_GW; markings as pixel lines, Roads.px; bridge decks as ramps, Span.ramp, SPD_GW): the desert scene of 2026-12-02
+  // again, and a snowy one for the snow on the ramps
+  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 77 },
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 9, gw: 77 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
