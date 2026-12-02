@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  451: {
+    ru: ['🧨 Исправлен вылет на iPhone от самого сильного динамита: взрыв мощности 14 разом занимал около 215 МБ при бюджете телефона 260 МБ, и Safari закрывал страницу. Теперь ➕ останавливается на мощности, которую выдержит память устройства (на телефоне 10, на компьютере все 14), и об этом говорит подсказка'],
+    en: ['🧨 Fixed the iPhone being killed by the strongest dynamite: a power-14 blast took about 215 MB at once against a phone budget of 260 MB, and Safari closed the page. Now ➕ stops at the power the device memory can take (10 on a phone, all 14 on a computer), and a hint says so'],
+  },
   450: {
     ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
       '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
