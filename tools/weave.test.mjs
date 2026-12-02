@@ -1,5 +1,5 @@
-// Towns that grow (src/game/34_weave.js, GENV.gw WEAVE_GW). Anton (2026-12-02): "города очень непродуманно и похоже друг на друга. Круг ровный с
-// прямыми линиями". The defect, as numbers (run with GW=<WEAVE_GW − 1> to see the old generator fail them):
+// Towns that grow (src/game/34_weave.js, GENV.gw WEAVE_GW). Anton (2026-12-02): the towns looked unthought-out and
+// alike, a regular circle with straight lines. The defect, as numbers (run with GW=<WEAVE_GW − 1> to see the old generator fail them):
 //   1. every town was levelled as a disc: the levelled ground of a town must follow what was built (roundness, tools/weave.lib.mjs)
 //   2. one template per town, straight lines: the streets of the towns must differ in order φ (Boeing 2019), share of bent streets,
 //      T vs X junctions, and no two towns may come out alike
@@ -8,7 +8,7 @@
 //   4. streets stay on the town's land (not over water, inside R), every street is joined to the network
 //   5. the traditions are what they say: a planned grid is ordered, a medina has dead ends and no order, a star has its avenues
 //   6. cost: the record of a city in well under the old plan's time
-// Anton (2026-12-02, City Bonnieux): "Сейчас дорог больше чем машин", "куда такому маленькому городу столько улиц". Towns to the measure
+// Anton (2026-12-02, City Bonnieux): more roads than cars, far too many streets for so small a town. Towns to the measure
 // of real small towns (WVS_GW; run with GW=<WVS_GW − 1> to see the old generator fail 7 and 8):
 //   7. asphalt (roadway and lines) is at most a quarter of the town's ground on average (it was 31 %; a small historic town is 15-25 %)
 //   8. a house stands on a street: at most 5 % of the buildings lie more than 6 m (30 cells) from a street, walk, square or path

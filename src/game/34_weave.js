@@ -28,8 +28,8 @@
 // is dsin / dcos / datan2 and every choice is a hash of (seed, stream, index), so every device and the Rust core get the same bits.
 // From the streets a distance field D (8-cell grid, negative inside) as in 34_vill.js: Settle.pad levels only where the town stands.
 const WEAVE_GW = 66;
-// WVS_GW: towns to the measure of real small towns (Anton 2026-12-02: "дорог больше чем машин", "куда такому маленькому городу столько
-// улиц"; a town of WEAVE_GW was 44-48 % asphalt where a small historic town is 15-25 % streets, UN-Habitat 2013): the streets as far apart
+// WVS_GW: towns to the measure of real small towns (Anton 2026-12-02: more roads than cars, far too many streets for a small town;
+// a town of WEAVE_GW was 44-48 % asphalt where a small historic town is 15-25 % streets, UN-Habitat 2013): the streets as far apart
 // as a block of two rows of lots (WV_DSK: the spacing of a pattern ×, so an edge between junctions is 40-70 m as in old cores, Boeing 2019),
 // two streets alongside no closer than most of a block, the lanes of an old core narrow and without sidewalks (Street.set), the square
 // to the size of the town
@@ -217,8 +217,10 @@ const Weave = {
     const sqW = TR.core === 'indies' || TR.core === 'castrum';
     // the square: a lens of the market street (burg, strip), a rectangle of a planned core (castrum, indies), a disc (medina, star; the
     // roundabout of the avenue from home)
-    const sq = lk || TR.core === 'medina' || TR.core === 'star' ? { t: 'disc', x: X, z: Z, r: Math.round(TR.core === 'star' ? 30 + hk(5, 0) * 12 : 16 + hk(5, 0) * 10), a: a0 }
-      : sqW ? { t: 'rect', x: X, z: Z, a: a0, w: Math.round(60 + hk(5, 0) * 30), d: Math.round(44 + hk(5, 1) * 26) } : { t: 'lens', x: X, z: Z, a: a0, w: Math.round(70 + hk(5, 0) * 60), d: Math.round(26 + hk(5, 1) * 16) };
+    const sq = lk || TR.core === 'medina' || TR.core === 'star' ? { t: 'disc', x: X, z: Z, r: Math.round(TR.core === 'star' ? 30 + hk(5, 0) * 12 : NS ? 24 + hk(5, 0) * 10 : 16 + hk(5, 0) * 10), a: a0 }
+      : sqW ? { t: 'rect', x: X, z: Z, a: a0, w: Math.round(60 + hk(5, 0) * 30), d: Math.round(44 + hk(5, 1) * 26) } : NS ? { t: 'lens', x: X, z: Z, a: a0, w: Math.round((96 + hk(5, 0) * 44) * (kind === 2 ? 1.15 : 1)), d: Math.round((42 + hk(5, 1) * 14) * (kind === 2 ? 1.15 : 1)) } : { t: 'lens', x: X, z: Z, a: a0, w: Math.round(70 + hk(5, 0) * 60), d: Math.round(26 + hk(5, 1) * 16) };
+    // (WVS_GW: the market street widens into a square that holds a market: three stalls with their customers on either side, 19-28 × 8-11 m;
+    //  a lens of WEAVE_GW, 5-8 m across, held a fair in too few towns once the walks along the streets were gone)
     sq.r = sq.t === 'disc' ? sq.r : Math.round(Math.max(sq.w, sq.d) / 2);
     const arts = [];
     if (lk) arts.push(add([X, Z, X, Z + R - 10], 0, { ave: 1, art: 1 }));
