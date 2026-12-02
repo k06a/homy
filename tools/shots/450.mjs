@@ -2,6 +2,7 @@
 // kayaks of a rental afloat in the open, the player stepping out of a car onto free floor. World 2771481607 (town + river, meadow): before
 // this build its rowing boat lay on the bank among the leaves of the bushes there.
 import { game, LOAD } from './lib.mjs';
+import S139 from './139.mjs';
 // at(tx, tz, d, h, a): the camera d cells away (at angle a around the target, h cells up) looks at (tx, tz); the world runs secs seconds
 const AT = (target, d, h, a, secs = 6) => `(()=>{ const W = G.Walk, w = W.w, p = W.p, [tx, tz] = (${target})(G); if (tx == null) return 0; const ty = w.T.wl; p.fly = true; W.night = false;
   const x = tx + Math.sin(${a}) * ${d}, z = tz + Math.cos(${a}) * ${d}, y = ty + ${h}; const put = () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(${h} - 2, ${d}); };
@@ -31,6 +32,22 @@ const ROAD = (d, h, secs = 4) => `(()=>{ const W = G.Walk, w = W.w, T = w.T, p =
   const ty = T.at(tx, tz), x = tx + Math.sin(a) * ${d}, z = tz + Math.cos(a) * ${d}, y = ty + ${h};
   const put = () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(${h} - 3, ${d}); };
   put(); for (let t = performance.now(); !w._idle && performance.now() - t < 20000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); for (let i = 0; i < 60 * ${secs}; i++) { W.update(1 / 60); put(); } return 1 })()`;
+// a bus at 36 cells/s rams a brick wall 4 cells high and 40 deep on a strip over the home (the wall of tools/vcls.test.mjs): it ploughs into
+// it and stops inside, its rubble crumbles on its body instead of landing in it (before, the rubble lifted it onto the wall and it drove on
+// through the top rows); a car at 48 beside it breaks a shorter hole
+const WALL = (kind, x, v) => `(()=>{ const W = G.Walk, w = W.w; G.Crash.sync = 1; G.Fp.on = false; const y0 = Math.floor(w.meta.spawn.y) + 60;
+  for (let X = ${x} - 12; X <= ${x} + 12; X++) for (let z = -40; z <= 100; z++) { w.set(X, y0 - 1, z, 1); for (let Y = y0; Y < y0 + 18; Y++) w.set(X, Y, z, 0); }
+  let wb = 1; for (let i = 1; i < w.pm.length; i++) if (w.pm[i] === 1 && !w.transp[i]) { wb = i; break; }
+  for (let X = ${x} - 10; X <= ${x} + 10; X++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(X, Y, z, wb);
+  car('${kind}', ${x}, 0, 0); const L = HC.len; HC.z = 32.5 - L / 2; HC.y = y0; G.Town.place(HC, 0); HC.v = ${v}; G.Drive.tank = 1, W.joy = [0, 0];
+  for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, ${v}); W.update(1 / 60); } HC.v = 0; HC.mode = 'park'; G.Drive.exit(true); G.Drive.end(); window._y0 = y0; return [HC.z.toFixed(1), (HC.y - y0).toFixed(1)].join(',') })()`;
+const wall = {
+  id: 'wall',
+  start: S139.start,
+  shots: [
+    { name: 'bus-in-wall', note: 6, title: 'A bus at 36 (right) and a car at 48 (left) rammed the same brick wall: the bus, with four times the energy, breaks the longer hole and stays down in it, on the road; the rubble crumbles on the bodies and lies around them', steps: [WALL('car_bus', -14, 36), WALL('car', 14, 48), 'look(0, _y0 + 26, -22, 0, -.5)', 'wait:8000'] },
+  ],
+};
 const HOME = { type: 'cottage', floors: 2, size: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1 };
 const main = {
   id: 'home',
@@ -55,4 +72,4 @@ const road = {
     { name: 'forest-road-near', note: 5, title: 'The same road from 4 m up, the land in full detail: the trees stand beside the road, nothing grows on it', steps: [ROAD(45, 22), 'wait:15000', LOAD, 'wait:10000'] },
   ],
 };
-export default { scenes: [main, lake, road] };
+export default { scenes: [main, lake, road, wall] };

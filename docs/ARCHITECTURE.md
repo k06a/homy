@@ -478,6 +478,14 @@ a place asks it:
 | a body on foot | `Occ.foot`, `Occ.onCar`, `Occ.stand` | getting out of a vehicle lands on free floor beside the door, never in a wall or another car |
 | what is wrong now | `Occ.scan(p, R)` → `[{ rule, what, a, b, x, z, at }]` | `tools/occ.test.mjs`, the console; `rule` ids: `occ.vehicle-block`, `occ.hull-water`, `occ.vehicle-vehicle`, `occ.body-block`, `occ.body-vehicle` |
 
+**Blocks that land keep it too.** The rule is symmetric: a body never goes into the blocks, and a block never comes into a body. Whatever
+writes a block into the world while bodies move asks `Occ.body(X, Y, Z)` (the vehicle whose box holds the cell, or somebody on foot)
+before it lands: the rubble of a crash and of a blast (`Crash.land`, `Boom.land`), a falling piece of a building (`Crash.put`) and a
+repair crew's block. On a body the piece crumbles to dust and its row of the command writes nothing (undo and redo stay exact). Found
+by `tools/vcls.test.mjs` (a bus breaks more than a car): a vehicle ploughing on into its own rubble had the rubble land inside its body,
+was lifted out onto the wall and drove on through its top rows. In the same blow the road under the wheels is never part of the hit
+(`Crash.scan` breaks nothing below the lowest wheel's ground, `c.sg`): a nose diving on its springs dug the floor away and sank.
+
 Walkers keep the rule while they move through `Nav` (`Nav.feet` for blocks, `Nav.crowd` between bodies, vehicles as rows of discs).
 Kinematic bodies on their own ways (trains on rails, the ferry, a fire engine on a call, planes in flight, copies of another player's
 vehicles) are placed by their scripts, and the scan still watches them.

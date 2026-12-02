@@ -11,6 +11,7 @@
 //   Occ.add(c, how)          — the only door into the street (Town.cars): a vehicle that does not fit is not made (traffic waits for its
 //                              next turn, a generator skips the place) instead of appearing in a rock;
 //   Occ.foot(x, y, z, o)     — the same for a body on foot: its column from the feet to the head is clear (Nav.MAN, Fauna c.no, the player);
+//   Occ.body(X, Y, Z)        — the body in a block cell: a block that lands (rubble, a repair) never lands inside one;
 //   Occ.scan(p, R)           — every overlap there is now around p: what tools/occ.test.mjs fails on, G.Occ.scan() in the console.
 // Generators keep the rule first: they put things only on space that is free by construction (a mooring is chosen over open water of the
 // whole hull, Terr.moor, and Land.gen keeps that water clear). The runtime checks again with the real blocks: layers, not trust.
@@ -214,6 +215,15 @@ const Occ = {
       }
     }
     return null;
+  },
+  // the body that holds block cell (X, Y, Z): a vehicle (its model column there) or somebody on foot (the cells Occ.foot keeps clear), or
+  // null. Whatever puts a block into the world while bodies move (the rubble of a crash or a blast landing, a repair crew's block) asks
+  // here first: a block never lands inside a body (it crumbles on it instead), or the body would be in the blocks
+  body(X, Y, Z) {
+    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units)   // the cell touches the body's box (the same cells Occ.solid looks at)
+      if (Y + 1 > u.y && Y < u.y + (u.ht || 4) && Math.abs(u.x - X - .5) < u.len && Math.abs(u.z - Z - .5) < u.len && this.inBox(u, u.x, u.z, u.yaw, X + .5, Z + .5, .5)) return c;
+    return this.walkers(q => { if (Math.abs(q.x - X - .5) > 1.5 || Math.abs(q.z - Z - .5) > 1.5) return false; const [hh, r] = this.size(q), Y0 = Math.floor(q.y + .01) + 1;
+      return Y >= Y0 && Y < Y0 + hh - 1 && Math.abs(q.x - X - .5) < r + .5 && Math.abs(q.z - Z - .5) < r + .5; });
   },
   // is a body on foot at (x, y, z) inside a vehicle (standing on its roof or its deck is fine)
   onCar(x, y, z, hh = Nav.MAN.hh) {
