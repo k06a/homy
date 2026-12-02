@@ -54,7 +54,7 @@ export const SLOT_EN = {
   'Клавиши': 'Keys', 'Клюв': 'Beak', 'Книга 1': 'Book 1', 'Книга 2': 'Book 2', 'Книга 3': 'Book 3', 'Книги': 'Books', 'Кнопки': 'Buttons', 'Коврик': 'Mat', 'Колба': 'Flask', 'Колесо': 'Wheel',
   'Колки': 'Tuning pegs', 'Колпак': 'Hat', 'Колёса': 'Wheels', 'Конверты': 'Envelopes', 'Конфорки': 'Burners', 'Корзина': 'Basket', 'Коробка': 'Frame', 'Коробка 1': 'Box 1',
   'Коробка 2': 'Box 2', 'Коробка 3': 'Box 3', 'Корпус': 'Body', 'Косоуры': 'Stringers', 'Кран': 'Faucet', 'Красные': 'Red', 'Красный': 'Red', 'Жёлтый': 'Yellow', 'Зелёный': 'Green', 'Крепление': 'Mount', 'Крепёж': 'Brackets',
-  'Кронштейны': 'Brackets', 'Круг': 'Ring', 'Крыша': 'Roof', 'Крышка': 'Lid', 'Крючки': 'Hooks', 'Кубок': 'Cup', 'Кузов': 'Body', 'Купол': 'Canopy', 'Куртка': 'Jacket', 'Лава': 'Lava',
+  'Кронштейны': 'Brackets', 'Круг': 'Ring', 'Крыша': 'Roof', 'Крышка': 'Lid', 'Крючки': 'Hooks', 'Кубок': 'Cup', 'Кузов': 'Body', 'Рожок': 'Cone', 'Мороженое': 'Ice cream', 'Крем': 'Cream', 'Купол': 'Canopy', 'Куртка': 'Jacket', 'Лава': 'Lava',
   'Лента': 'Belt', 'Ленты': 'Ribbons', 'Листва': 'Foliage', 'Листья': 'Leaves', 'Лицо': 'Face', 'Лопасти': 'Blades', 'Лопасти 2': 'Blades 2', 'Лопатка': 'Shovel', 'Лошадка': 'Horse',
   'Люк': 'Hatch', 'Мат': 'Mat', 'Матрас': 'Mattress', 'Маховик': 'Flywheel', 'Маятник': 'Pendulum', 'Мех': 'Fur', 'Мешок': 'Bag', 'Миска': 'Bowl', 'Мойка': 'Sink', 'Мордочка': 'Muzzle',
   'Мох': 'Moss', 'Мяч': 'Ball', 'Небо': 'Sky', 'Неон': 'Neon', 'Неон 2': 'Neon 2', 'Ножка': 'Leg', 'Ножки': 'Legs', 'Нос': 'Nose', 'Обивка': 'Upholstery', 'Обкладка': 'Padding',

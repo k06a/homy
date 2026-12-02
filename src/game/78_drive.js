@@ -9,7 +9,7 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_bus', 'tractor', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
@@ -128,6 +128,10 @@ const Drive = {
     const [a, b] = this.seatAB(u, Walk.seat), [x, z] = this.world(u, a, b);
     p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 18) / 4 - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
     if (u.veh.sway && u.bank) { const r = Math.sin(u.bank) * 18 / 4; p.x -= Math.cos(u.yaw) * r; p.z += Math.sin(u.yaw) * r; }   // on a camel the head swings with the roll about the saddle (Drive.stride)
+    else if (u.tp && u.bank) {   // a vehicle on two wheels or on its side (tip): the eyes swing about the line it rolls on
+      const sx = this.seatAB(u, Walk.seat)[1] * 4 - (u.bx || 0), sy = u.veh.hip + 18, bc = Math.cos(u.bank), bs = Math.sin(u.bank), dl = (sx * bc - sy * bs - sx) / 4, du = (sx * bs + sy * bc - sy) / 4;
+      p.x += Math.cos(u.yaw) * dl; p.z -= Math.sin(u.yaw) * dl; p.y += du;
+    }
     p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
   },
   toggle() { if (this.tr || this.halt) return; if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
@@ -151,7 +155,7 @@ const Drive = {
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
-  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus, or (a full vehicle) get out and wait
+  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
   // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
   cede(u, seat, say) {
     const o = u.occ[seat];
@@ -160,7 +164,8 @@ const Drive = {
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
       for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
       const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
-      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200); }   // a full bus: they stand up next to the seat
+      // a full bus: they stand up next to the seat; a scooter: its rider steps back on the deck and rides along behind the player
+      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(u.veh.floor == null ? (TOWN_EMO[u.id] || '🛴') + tr(' Самокатчик встал сзади и едет с тобой, пока ты не сойдёшь', ' The rider stepped back on the deck and rides along until you get off') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2600); }
       else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
         const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
@@ -410,10 +415,11 @@ const Drive = {
   // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
   phys(c, thr, st, dt) {
     const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you';
-    this.pedal(c, K, thr, dt);
+    // lying on its side the wheels touch nothing: it slides to a stop on the body, the pedals and the wheel do nothing (tip)
+    if (c.tpd) { thr = 0; st = 0; c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 26 * dt); } else this.pedal(c, K, thr, dt);
     // a bicycle (73_kin.js): the steering turns the front wheels, the car turns about its rear axle by v·tan(δ)/wb, its middle drifts inwards by β
-    const rate = Kin.drive(c, st, dt), b = c.kb, d = c.v * dt;
-    this.turn(c, st, rate, dt);
+    const rate = c.tpd ? 0 : Kin.drive(c, st, dt), b = c.kb, d = c.v * dt;
+    this.turn(c, st, rate, dt); this.tip(c, rate, dt);
     const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b);   // in steps shorter than a cell: a long frame does not jump a thin fence
     if (you || Math.abs(c.v) > 1) this.shove(c, dt, v0, !you);
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
@@ -466,6 +472,27 @@ const Drive = {
       const x = c.x - fx * (c.len / 2 + .3) + fz * c.wid * sd, z = c.z - fz * (c.len / 2 + .3) - fx * c.wid * sd, v = c.v * .55;
       for (let i = 0; i < 3; i++) Crash.dust(x - .5 + r() * .4, c.y + 1.2 + r() * .3, z - .5 + r() * .4, ids[(Math.random() * 3) | 0], fx * v - fx * 14 + r() * 3, r() * 2 + 1, fz * v - fz * 14 + r() * 3, .16 + Math.random() * .14, .8, -2);
     }
+  },
+  // ---- tipping in a turn (Kin.tip: from the geometry of the vehicle, the same rule for all of them) ----
+  // The roll about the outer contact line: the turn pushes the weight out at its height, gravity pulls it back at its distance inside the
+  // line, φ'' = (a·(h·cosφ + d·sinφ) − g·(d·cosφ − h·sinφ)) / (k² + d² + h²). Below the limit nothing happens; above it the inner wheels lift
+  // (a tuk-tuk on two wheels), easing off the wheel brings it back down with a thump, held on past the balance point (the weight over the
+  // line) it falls on its side, slides to a stop and is rocked back onto its wheels by those inside (c.tpd: the time it has lain).
+  // c.tp — the roll, c.tw — its rate, c.ts — the side that lifts (+1: the model's +x side); drawn as c.bank about the line (c.bx).
+  tip(c, rate, dt) {
+    const T = Kin.tip(c); if (!T) return;
+    let ph = c.tp || 0, om = c.tw || 0;
+    if (c.tpd) {   // on its side: lies there, then is put back on its wheels in a second and a half
+      c.tpd += dt; if (c.tpd > 3 && Math.abs(c.v) < .3) { ph = Math.max(0, ph - dt * 1.1); if (!ph) { c.tpd = 0; Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .5); } }
+    } else {
+      const a = c.v * rate;   // > 0: the turn goes towards +x, the weight is pushed to −x, the +x wheels lift
+      if (ph <= 0) c.ts = a >= 0 ? 1 : -1;
+      const al = a * c.ts, cs = Math.cos(ph), sn = Math.sin(ph), acc = (al * (T.h * cs + T.d * sn) - KIN_G * (T.d * cs - T.h * sn)) / (T.k2 + T.d * T.d + T.h * T.h);
+      if (ph > 0 || acc > 0) { om += acc * dt; ph += om * dt; }
+      if (ph <= 0) { if (om < -1.2) { Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .4); } ph = 0; om = 0; }   // back on all its wheels
+      if (ph >= 1.45) { ph = 1.45; om = 0; c.tpd = dt; Sfx.play('crash', c); c.shake = 1; if (c === (Walk.ride && Walk.ride.car)) toast(tr('💥 Перевернулись! Сейчас поставим на колёса', '💥 Tipped over! Putting it back on its wheels'), 2600); }
+    }
+    c.tp = ph; c.tw = om; c.bank = ph * (c.ts || 1); c.bx = ph ? -(c.ts || 1) * T.w * 4 : 0; c.bp = 0;
   },
   // the steering wheel or the handlebars follow the hands; a two-wheeler leans into the turn, and the view of its rider with it (see up)
   turn(c, st, rate, dt) {

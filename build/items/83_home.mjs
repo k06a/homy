@@ -17,6 +17,12 @@ export const sofa = (m, w, o = {}) => {
   if (o.tuft) for (let x = aw + 1; x < w - aw; x += 4) for (let y = 10; y < bh - 1; y += 3) m.set(x + (y % 2 && x + 2 < w - aw ? 2 : 0), y, 4, 0, 2);
 };
 I('sofa_chester', 'Диван', 'Sofa', 'sofa', '🛋️', [44, 15, 20], [K.Le('#6b3a2a'), K.C('#7a4532', 'leather'), K.N('#2e2018')], m => sofa(m, m.W, { tuft: 1, arm: 15, back: 15 }), { tag: 'classic', sit: sofaSit(), rs: SOFA_W });
+// a majlis seat of the Gulf: a low mattress on the floor along the wall, firm cushions against the wall, a woven band along its front
+I('majlis_sofa', 'Диван маджлиса', 'Majlis seat', 'sofa', '🛋️', [48, 12, 16], [K.F('#8a2f2e'), K.C('#d9b36a'), K.U('#e8d5a8', 'fabric')], m => {
+  const W = m.W, n = Math.max(1, Math.round(W / 12)), cw = W / n;
+  m.box(0, 0, 0, W, 4, 16, 0); m.box(0, 1, 15, W, 1, 1, 2); m.box(0, 3, 15, W, 1, 1, 2, 3);
+  for (let i = 0; i < n; i++) { const x = Math.round(i * cw), x1 = Math.round((i + 1) * cw); m.box(x + 1, 4, 0, x1 - x - 2, 7, 4, 1, i % 2 ? 4 : 5); m.box(x + 2, 10, 1, x1 - x - 4, 1, 2, 1, 3); m.box(x + 1, 4, 4, x1 - x - 2, 1, 11, 0, i % 2 ? 5 : 4); }
+}, { cul: 'ar', sit: W => sits(Array.from({ length: Math.max(1, W / 12 | 0) }, (_, i) => 6 + i * 12), 5, 10), rs: { w: [24, 96, 12] } });
 I('sofa_modern', 'Диван', 'Sofa', 'sofa', '🛋️', [48, 14, 20], [K.F('#8b8681'), K.C('#b9b4aa'), K.N('#1b1b1f', 'metal')], m => sofa(m, m.W, { arm: 10, back: 14, leg: 3, aw: 2 }), { tag: 'modern', sit: sofaSit(2), rs: SOFA_W });
 I('sofa_long', 'Диван', 'Sofa', 'sofa', '🛋️', [60, 16, 20], [K.F('#3a5fa8'), K.C('#8fd3e8'), K.N('#4a3324')], m => sofa(m, m.W), { tag: 'big', sit: sofaSit(), rs: SOFA_W });
 I('sofa_loft', 'Диван', 'Sofa', 'sofa', '🛋️', [40, 14, 20], [K.W('#a47b52'), K.C('#f1ece2'), K.N('#1b1b1f', 'metal')], m => { sofa(m, m.W, { aw: 0, leg: 0, back: 14 }); for (const y of [1, 4]) m.del(0, y, 1, m.W, 1, 19); m.box(0, 0, 1, m.W, 1, 19, 2); }, { tag: 'loft', sit: sofaSit(0), rs: SOFA_W });

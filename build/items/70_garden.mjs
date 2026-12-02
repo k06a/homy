@@ -197,10 +197,10 @@ item('street_lamp', { name: 'Уличный фонарь', cat: 'lout', emoji: '
   m.box(1, 44, 1, 6, 1, 6, 1); m.box(2, 45, 2, 4, 6, 4, 0); m.legs(1, 45, 1, 6, 6, 6, 1, 4, 1);
   m.box(0, 51, 0, 8, 1, 8, 1); m.box(1, 52, 1, 6, 1, 6, 1, 3); m.box(2, 53, 2, 4, 1, 4, 1); m.box(3, 54, 3, 2, 1, 2, 1, 5);
 });
-item('bicycle', { name: 'Велосипед', cat: 'carts', emoji: '🚲', size: [5, 17, 33], slots: [['Рама', '#d8443c', 'metal'], ['Колёса', '#22242a', 'plain'], ['Седло', '#3a2a1e', 'leather'], ['Детали', '#c9ccd2', 'metal']] }, m => {
+item('bicycle', { name: 'Велосипед', cat: 'carts', emoji: '🚲', size: [5, 20, 33], grip: [{ g: [[.5, 19.5, 19.5], [4.5, 19.5, 19.5]] }], slots: [['Рама', '#d8443c', 'metal'], ['Колёса', '#22242a', 'plain'], ['Седло', '#3a2a1e', 'leather'], ['Детали', '#c9ccd2', 'metal']] }, m => {
   for (const cz of [5, 27]) m.fn(2, 0, cz - 5, 1, 11, 11, (i, j, k) => { const d = Math.hypot(j - 5, k - 5); return d >= 4.5 && d < 5.5 ? [1, 4] : d < 4.5 && (j === 5 || k === 5) ? [3, d < 1 ? 3 : 5] : null; });
   line(m, 2, 1, 5, 13, 14, 11, 0); line(m, 2, 1, 13, 11, 13, 23, 0); line(m, 2, 1, 12, 23, 5, 13, 0); line(m, 2, 1, 5, 13, 5, 5, 0); line(m, 2, 1, 13, 11, 5, 5, 0);
-  line(m, 2, 1, 16, 23, 5, 27, 3, 3); m.box(0, 16, 23, 5, 1, 1, 3); m.set(0, 16, 23, 1); m.set(4, 16, 23, 1);
+  line(m, 2, 1, 16, 23, 5, 27, 3, 3); m.box(2, 17, 22, 1, 2, 1, 3); m.box(2, 19, 20, 1, 1, 3, 3); m.box(0, 19, 19, 5, 1, 1, 3); m.set(0, 19, 19, 1); m.set(4, 19, 19, 1);   // a stem and bars swept back to an upright rider's hands (grip)
   m.box(1, 15, 9, 3, 1, 4, 2); m.box(1, 5, 13, 3, 1, 1, 3, 3); m.set(1, 4, 13, 3); m.set(3, 6, 13, 3); m.box(0, 3, 12, 1, 1, 3, 1); m.box(4, 7, 12, 1, 1, 3, 1);
 });
 // a pair of wheels on one axle as a single moving part: rolls with the distance driven (inst.roll), static when placed as furniture.

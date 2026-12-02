@@ -36,7 +36,7 @@ item('ufo', { name: 'Летающая тарелка', cat: 'myth', emoji: '🛸
 
 // ---------- fairy-tale creatures ----------
 // a dragon: a long body with a spiked back, horns, big leathery wings
-item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26, 80], animal: A('fly', 15, ['mountain', 'forest', 'snow', 'desert', 'meadow'], 'magic'), slots: [['Чешуя', '#c8372d', 'plain'], ['Брюхо', '#f0c060', 'plain'], ['Крылья', '#8a2a24', 'fabric'], ['Рога и когти', '#f4efe2', 'plain'], ['Глаза', '#ffe45a', 'glow']] }, m => {
+item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26, 80], grip: [{ g: [[33.5, 20, 47], [38.5, 20, 47]], r: [[33, 19.5, 73], [39, 19.5, 73]] }], animal: A('fly', 15, ['mountain', 'forest', 'snow', 'desert', 'meadow'], 'magic'), slots: [['Чешуя', '#c8372d', 'plain'], ['Брюхо', '#f0c060', 'plain'], ['Крылья', '#8a2a24', 'fabric'], ['Рога и когти', '#f4efe2', 'plain'], ['Глаза', '#ffe45a', 'glow']] }, m => {
   m.ell(36, 10, 38, 6.5, 6, 15, 0); m.ell(36, 7, 38, 5, 3.4, 13, 1);                                            // body and belly
   for (let i = 0; i < 22; i++) { const z = 23 - i, r = Math.max(1, 5 - i * .2), y = Math.round(9 - i * .12); m.box(Math.round(36 - r), y - Math.ceil(r * .7), z, Math.round(r * 2), Math.ceil(r * 1.4), 1, 0); }   // tail
   m.box(33, 6, 0, 6, 1, 4, 3); m.box(34, 6, 4, 4, 1, 2, 3);                                                     // tail spade
@@ -56,7 +56,7 @@ item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26
   });
 });
 // a unicorn: a white horse with a rainbow mane and a golden horn
-item('unicorn', { name: 'Единорог', cat: 'myth', emoji: '🦄', size: [12, 46, 48], animal: A('walk', 9, ['meadow', 'forest'], 'magic'), slots: [['Шерсть', '#fbf7f2', 'fabric'], ['Грива', '#f77bba', 'fabric'], ['Грива 2', '#7ac8ff', 'fabric'], ['Копыта и глаза', '#3a2a4a', 'plain'], ['Рог', '#ffd84a', 'glow']] }, m => {
+item('unicorn', { name: 'Единорог', cat: 'myth', emoji: '🦄', size: [12, 46, 48], grip: [{ g: [[4, 32, 24], [8, 32, 24]], r: [[4, 30.5, 46], [8, 30.5, 46]] }], animal: A('walk', 9, ['meadow', 'forest'], 'magic'), slots: [['Шерсть', '#fbf7f2', 'fabric'], ['Грива', '#f77bba', 'fabric'], ['Грива 2', '#7ac8ff', 'fabric'], ['Копыта и глаза', '#3a2a4a', 'plain'], ['Рог', '#ffd84a', 'glow']] }, m => {
   m.box(1, 16, 2, 10, 13, 32, 0); for (const x of [1, 10]) m.del(x, 28, 2, 1, 1, 32);
   m.box(3, 22, 31, 6, 9, 5, 0); m.box(3, 26, 33, 6, 8, 5, 0); m.box(3, 30, 35, 6, 7, 4, 0); m.box(3, 31, 38, 6, 7, 5, 0); m.box(4, 29, 42, 4, 6, 6, 0);
   m.set(4, 31, 47, 3); m.set(7, 31, 47, 3); m.set(3, 35, 41, 3); m.set(8, 35, 41, 3);
