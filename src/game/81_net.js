@@ -1163,7 +1163,8 @@ const Net = {
   // of the lower player number is right, and while that player tells about an animal the others choose nothing for it (led).
   faT: 0,
   nearest(c, p) { if (!this.players.size) return p; let b = p, bd = (p.x - c.x) * (p.x - c.x) + (p.z - c.z) * (p.z - c.z); for (const pl of this.players.values()) { const q = pl.c; if (q && pl.e) { const d = (q.x - c.x) * (q.x - c.x) + (q.z - c.z) * (q.z - c.z); if (d < bd) { bd = d; b = q; } } } return b; },
-  led(c) { return this.role !== '' && c.netT > now() - 8000 && c.netF < this.pid; },
+  // (an animal on somebody's leash is led by its holder, whatever the numbers, see 79_leash.js)
+  led(c) { return this.role !== '' && c !== Leash.c && c.netT > now() - 8000 && (c.lh != null || c.netF < this.pid); },
   faId(c) { return c.home ? -(c.home.key * 16 + c.hi) - 1 : c.nid; },
   faOut(t) {
     if (t - this.faT < 300) return; this.faT = t; if (!this.players.size) return;
@@ -1172,11 +1173,11 @@ const Net = {
       if (c.aq || c.lg || c.surfer || c.frozen) continue;
       let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 260 && Math.abs(pl.to[3] - c.z) < 260) { near = true; break; }
       if (!near) { c.faS = ''; continue; }
-      if (c.netT > t - 8000 && c.netF < this.pid) continue;
-      const g = (c.go ? Math.round(c.tx) + ',' + Math.round(c.tz) : '') + (c.in ? 'i' : '') + (c.perch ? 'p' : '') + (c.run > 1 ? 'r' : '');
+      if (c !== Leash.c && c.netT > t - 8000 && (c.lh != null || c.netF < this.pid)) continue;
+      const g = (c.go ? Math.round(c.tx) + ',' + Math.round(c.tz) : '') + (c.in ? 'i' : '') + (c.perch ? 'p' : '') + (c.run > 1 ? 'r' : '') + (c === Leash.c ? 'L' + Leash.netFl(c) + ',' + Math.round(c.x) + ',' + Math.round(c.z) : '');
       if (c.faS === g && t - (c.faO || 0) < 4000) continue;
       c.faS = g; c.faO = t;
-      out.push([this.faId(c), c.it.id, q(c.x), q(c.y), q(c.z), Math.round(_ang(c.yaw) * 100) / 100, q(c.tx), q(c.ty), q(c.tz), (c.go ? 1 : 0) | (c.in ? 2 : 0) | (c.perch ? 4 : 0) | (c.goHome ? 8 : 0) | (c.run > 1 ? 16 : 0) | (c.own ? 32 : 0), q(c.alt || 0), q(Math.max(0, c.wait || 0))]);
+      out.push([this.faId(c), c.it.id, q(c.x), q(c.y), q(c.z), Math.round(_ang(c.yaw) * 100) / 100, q(c.tx), q(c.ty), q(c.tz), (c.go ? 1 : 0) | (c.in ? 2 : 0) | (c.perch ? 4 : 0) | (c.goHome ? 8 : 0) | (c.run > 1 ? 16 : 0) | (c.own ? 32 : 0) | Leash.netFl(c), q(c.alt || 0), q(Math.max(0, c.wait || 0))]);
     }
     for (let i = 0; i < out.length; i += 60) { const o = { t: 'fa', f: this.pid, r: out.slice(i, i + 60) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } }
   },
@@ -1194,11 +1195,16 @@ const Net = {
       if (nid < 0) { const k = -nid - 1, h = Fauna.homes.get(Math.floor(k / 16)); c = h && h.c[k % 16] || null; }
       else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg) by.set(k.nid, k); } c = by.get(nid) || null; }
       if (c && c.it.id !== a[1]) continue;
+      // the leash: 1024 × (holder + 1) in the flags. My own pet on my leash is mine to move; somebody else's goes by its holder's rows only
+      const hp = fl >= 1024 ? Math.floor(fl / 1024) - 1 : -1;
+      if (c && c === Leash.c) { if (hp === from && from < this.pid) Leash.free(2, true); else continue; }
+      if (c && c.lh != null && c.lh !== from) continue;
       if (!c) {
         // somebody new: a wild animal another player has near them
         const it = Lib.byId[a[1]]; if (nid <= 0 || (fl & 32) || !it || it.state !== 2 || !it.meta.animal || it.meta.animal.surf || !Fauna.on(lifeOf(it)) || Math.hypot(a[2] - p.x, a[4] - p.z) > 170 || !Fauna.loaded(a[2], a[4])) continue;
         c = Fauna.make(it, a[2], a[3], a[4], a[5], null, false); c.nid = nid; by.set(nid, c);
-      } else if (from > this.pid) continue;
+      } else if (from > this.pid && hp !== from && c.lh !== from) continue;
+      Leash.netIn(c, hp === from ? from : -1, fl);
       const d = Math.hypot(a[2] - c.x, a[3] - c.y, a[4] - c.z), inn = !!(fl & 2), per = !!(fl & 4);
       if (d > 8 || inn !== !!c.in || per !== !!c.perch) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; }
       c.tx = a[6]; c.ty = a[7]; c.tz = a[8]; c.go = !!(fl & 1); c.in = inn; c.perch = per; c.goHome = !!(fl & 8); c.run = fl & 16 ? 1.8 : 1; c.alt = a[10]; c.wait = a[11]; c.stuck = 0; c.nv = null;

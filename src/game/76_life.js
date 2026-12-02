@@ -565,7 +565,9 @@ const Life = {
     if (d.own0) { if (d.own0.re) return; d.own0 = null; }   // after a reload: waits for the one who held the leash to carry on
     const o = d.owner, f = d.fam; let sp = 3, near = .5;
     if (o && o.hide) { d.owner = null; d.leash = false; }
-    if (o) { const k = d.leash ? 3.4 : 4.5, sd = d.leash ? 1.5 : 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = d.leash ? .8 : 1.6; }
+    if (!o || !d.leash) { d.tilt = 0; d.T = null; }
+    if (o && d.leash) { Leash.follow(d, o, dt, o.gait > .3); sp = 11; near = .8; if (d.tilt) { d.gait += (0 - d.gait) * Math.min(1, dt * 9); return; } }   // on the leash: along the owner's trail, stopping to sniff (79_leash.js)
+    else if (o) { const k = 4.5, sd = 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = 1.6; }
     else if (d.wait > 0) d.wait -= dt;
     else if (Math.hypot(d.tx - d.x, d.tz - d.z) < .6) { const c = this.freeCell(f, d.hx - 12, Math.max(1, d.hz - 10), d.hx + 12, d.hz + 10, f.R, false); if (c) { d.tx = c[0]; d.tz = c[1]; } d.wait = 1 + Math.random() * 6; }
     const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);
