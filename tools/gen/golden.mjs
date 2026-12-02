@@ -147,10 +147,13 @@ export const WORLDS = [
   // build 465: GENV gw 69 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
   { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 69 },
   { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 69 },
-  // build 457: GENV gw 67 (roads without steps: the height across bends, Span.along; forks on the greater road's profile, Span.sib; ramps
-  // under snow, SHSNOW_GW; markings as pixel lines, Roads.px): Anton's desert scene again, and a snowy one for the snow on the ramps
-  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 67 },
-  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 67 },
+  // build 466: GENV gw 70 (field plots clear of rocks, trees and their crowns, lairs and water, no steeper than 0.3, the machines' way inside each plot, whole bales: 79_farm.js FARM_HL_GW, 31_terrain.js onField)
+  { seed: 5, type: 'cottage', site: ['lake'], biome: 'meadow', gh: 9, gl: 8, gw: 70 },
+  // build 468: GENV gw 71 (roads without steps: the height across bends, Span.along; forks on the greater road's profile, Span.sib; ramps
+  // under snow, SHSNOW_GW; markings as pixel lines, Roads.px; bridge decks as ramps, Span.ramp, SPD_GW): the desert scene of 2026-12-02
+  // again, and a snowy one for the snow on the ramps
+  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 71 },
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 71 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -17,7 +17,8 @@
 const KIN_R = 26;
 const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
-  // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle, st — the front wheels steer
+  // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle (rs: the other way
+  // round, see below), st — the front wheels steer
   geo(u) {
     const m = u.it.model; if (m.kin) return m.kin;
     let zf = -1e9, zr = 1e9, zs = -1e9;
@@ -25,6 +26,10 @@ const Kin = {
     const D = m.size[2], h = D / 2, st = zs > -1e9;
     if (st) zf = zs;
     if (zr > 1e8 || zf - zr < 4) { zf = D * .75; zr = D * .25; }   // no wheels of its own (a horse): as if it had them under the legs
+    // the rear wheels steer (veh.rs: a combine harvester, a forklift): the body turns about its front axle. The bicycle is the same with
+    // the two axles named by what they do: af — the axle that steers (here behind), ar — the one that only rolls, the pivot (here ahead).
+    // So the smallest circle (rmin) is that of the front axle, and the tail swings out in a turn while the nose stays on its line
+    if (u.veh && u.veh.rs) return (m.kin = { wb: (zf - zr) / 4, af: (zr - h) / 4, ar: (zf - h) / 4, st, rs: 1 });
     return (m.kin = { wb: (zf - zr) / 4, af: (zf - h) / 4, ar: (zr - h) / 4, st });
   },
   rmin(c) { const g = this.geo(c); return g.wb / Math.tan(Vcls.get(c).sa); },
@@ -77,7 +82,7 @@ const Kin = {
     const g = this.geo(c), wb = g.wb; let k = c.kt;
     const gap = k ? Math.hypot((rev ? k.rx : k.fx) - k.ox - gx, (rev ? k.rz : k.fz) - k.oz - gz) : 0, mv = Math.abs(c.v || 0) * (dt || 0) + 1;
     if (!k || !dt || gap > 3 * wb + mv + 6) {   // first placed, or put somewhere else
-      const sx = Math.sin(gyaw) * wb, sz = Math.cos(gyaw) * wb;
+      const sx = Math.sin(gyaw) * wb * (g.rs ? -1 : 1), sz = Math.cos(gyaw) * wb * (g.rs ? -1 : 1);   // (rear-wheel steering: the steering axle is behind the pivot)
       k = c.kt = rev ? { rx: gx, rz: gz, fx: gx + sx, fz: gz + sz, ox: 0, oz: 0, rev } : { fx: gx, fz: gz, rx: gx - sx, rz: gz - sz, ox: 0, oz: 0, rev };
     }
     // the other axle leads now (backing out of a parking place), or the way itself jumped (a new way from where the car stands): the car stays
@@ -86,7 +91,7 @@ const Kin = {
     const e = Math.exp(-dt * 1.6), px = gx + (k.ox *= e), pz = gz + (k.oz *= e);
     if (rev) { const dx = k.fx - px, dz = k.fz - pz, l = Math.hypot(dx, dz) || 1; k.rx = px; k.rz = pz; k.fx = px + dx / l * wb; k.fz = pz + dz / l * wb; }
     else { const dx = px - k.rx, dz = pz - k.rz, l = Math.hypot(dx, dz) || 1; k.fx = px; k.fz = pz; k.rx = px - dx / l * wb; k.rz = pz - dz / l * wb; }
-    c.yaw = Math.atan2(k.fx - k.rx, k.fz - k.rz);
+    c.yaw = g.rs ? Math.atan2(k.rx - k.fx, k.rz - k.fz) : Math.atan2(k.fx - k.rx, k.fz - k.rz);   // (the steering axle behind: it points back)
     c.x = k.rx - Math.sin(c.yaw) * g.ar; c.z = k.rz - Math.cos(c.yaw) * g.ar;
   },
   // the two axles where the car stands now: a car the physics drove (Pilot, 73_pilot.js) goes on along its way from here without a jump

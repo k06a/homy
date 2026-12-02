@@ -15,8 +15,8 @@
 const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COVER: 7, ROPE: 8, BASC: 9, PONT: 10, DECK: 11 };
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [], _spH = new Float32Array(39);
-const SPD_GW = 70;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
-const SPB_GW = 70, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
+const SPD_GW = 71;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
+const SPB_GW = 71, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const CLIMB_GW = 46;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)

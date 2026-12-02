@@ -73,8 +73,10 @@ const Till = {
     for (const c of Town.cars) {
       const D = TILL_TOOL[c.id]; if (!D) continue;
       const s = this.st(c), sp = D.k === 'dump' ? TILL.lift * 2 : TILL.lift;
+      if (c.mode === 'farm') s.on = c.fon ? 1 : 0;   // a machine of the farming year (79_farm.js): the implement down while it works a field, whose look follows the clock
       s.k = s.on ? Math.min(1, s.k + dt / sp) : Math.max(0, s.k - dt / sp);
       if (D.k === 'dump') { c.inst.tb = s.k; c.inst.ld = s.ld > 0 ? 1 : 0; } else c.inst.tu = 1 - s.k;
+      if (c.mode === 'farm') continue;
       if (c !== mine && c.heldT > t) continue;   // another player drives it: their cells come over the net
       if (D.k === 'dump') { if (c === mine) this.pour(L, c, s, dt); continue; }
       if (s.k < .9 || Math.abs(c.v || 0) < .2 || (c.jy || 0) > .4 || Math.abs(c.x - p.x) + Math.abs(c.z - p.z) > GRASS.far) { c._tl = null; continue; }

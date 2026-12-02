@@ -155,11 +155,17 @@
 // gw 69: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
 //   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
 //   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
-// gw 70: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
+// gw 70: the machines of the farming year are vehicles with a driver that never drive through anything (79_farm.js FARM_HL_GW): a plot is a
+//   field only where a tractor can work it, no steeper than 3 in 10 and nowhere under water (31_terrain.js tillable); no rocks, trees or
+//   crowns of trees, animal homes or bushes on a field (onField); the way of a machine stays inside its plot, U-turn and all (FARM_G1):
+//   shorter strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
+// gw 71: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
 //   between the bisectors of its ends, so the height along the road runs on without a jump where the nearest point of the line would jump; and two roads of a settlement
 //   that leave it side by side share one profile while under SPB_M cells of verge part their asphalts (no step where a track leaves a road);
 //   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
-const GENV = { gh: 9, gl: 8, gw: 70 };
+//   and the deck of a bridge is a ramp of shaped blocks whatever its surface (35_span.js Span.ramp, SPD_GW), as is the grass between the
+//   ruts of a track, which lies under the road's snow in winter (32_land.js)
+const GENV = { gh: 9, gl: 8, gw: 71 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

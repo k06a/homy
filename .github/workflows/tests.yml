@@ -1,18 +1,19 @@
-# The merge gate. Every pull request and every push to main builds the bundle from its sources and runs all the tests.
-# "tests ok" (the last job) is the required check: it is green only when the bundle matches its sources and every test passed.
-# Merge a PR only when "tests ok" is green on its head (docs/ARCHITECTURE.md, "Tests and the merge gate").
-# A run whose head is no longer its PR's head, or whose PR was closed, cancels itself in its first step ("stale").
+# All the tests of a state of the game. "tests ok" (the last job) is green only when the bundle matches its sources and every test passed.
+# Who runs it:
+# · the merge queue (tools/queue.mjs, queue.yml), on the train it is about to land: main plus the queued PRs. That run is the merge gate
+#   (docs/ARCHITECTURE.md §5). A push to a PR starts nothing here: its branch is not what lands, and a run per push of every open PR
+#   took all the runners (2026-12-02: trains, Pages and release screenshots waited behind them for an hour);
+# · by hand (Actions → tests → Run workflow, or the API) on any branch: with "tests", only those tests, each on a runner of its own:
+#   the quick way to check a fix; with none, everything;
+# · every night, main as a whole; and a push to main that did not come from the queue (a workflow change merged by hand).
 #
 # The tests run in 12 shares side by side (tools/test.mjs --shard i/12 splits the jobs by the CI times in tools/test-times.json,
-# browser jobs one after another and node jobs on the other cores of a runner): about 13 minutes from push to result.
-# A job per test (61 of them) made every push take 61 runners, and the Pages deploy and the release screenshots then waited.
-# Run by hand (workflow_dispatch) with "tests" to run only those tests, each on a runner of its own: the quick way to check a fix
-# on a branch. Locally the same jobs run in one go: node tools/test.mjs (a name or name:part runs only that).
+# browser jobs one after another and node jobs on the other cores of a runner): about 13 minutes.
+# Locally the same jobs run in one go: node tools/test.mjs (a name or name:part runs only that).
 name: tests
 on:
   push:
     branches: [main]
-  pull_request:
   schedule:
     - cron: '17 1 * * *'   # every night a whole run of main of its own: nothing cancels it (05:17 in Dubai)
   workflow_dispatch:
@@ -23,16 +24,13 @@ on:
         default: ''
 permissions:
   contents: read
-  actions: write          # a run of a PR head that is no longer the head cancels itself (the "stale" step)
-  pull-requests: read
+  actions: read
 concurrency:
-  # a new push to a PR cancels the run of its old head; a hand run cancels an older hand run of the same tests on the same branch;
-  # on main the runs queue (one waits, a newer one replaces it) so main always gets a whole run. Runs of a PR that is merged or
-  # closed are cancelled by cancel-stale.yml.
-  # The nightly run and a hand run of everything on main (no "tests") have groups of their own and are never cancelled: a whole run of
-  # main even when merges come faster than a run takes.
+  # a hand run cancels an older hand run of the same tests on the same branch (the queue's train is such a run: a new train replaces
+  # the old one); pushes to main queue (one waits, a newer one replaces it). The nightly run and a hand run of everything on main
+  # (no "tests") have groups of their own and are never cancelled.
   group: tests-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tests == '') && format('whole-{0}', github.run_id) || github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !(github.ref == 'refs/heads/main' && inputs.tests == '') }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && !(github.ref == 'refs/heads/main' && inputs.tests == '') }}
 env:
   SHARDS: 12
 jobs:
@@ -41,21 +39,6 @@ jobs:
     outputs:
       jobs: ${{ steps.list.outputs.jobs }}
     steps:
-      # A run of a PR head that is no longer the head, or of a PR that was closed, cancels itself at once and frees its runner. A new push
-      # cancels the old run by itself (concurrency), but not when GitHub makes no run for the new head (a PR in conflict with main):
-      # the old run then held 12 runners for nothing (#420, #465 on 2026-12-02)
-      - name: stale
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          now=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.state + " " + .head.sha') || exit 0
-          if [ "$now" != "open $SHA" ]; then
-            echo "::warning::PR #$PR is now '$now', this run tests $SHA: cancelled"
-            gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"; sleep 60; exit 1
-          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -65,28 +48,7 @@ jobs:
       - id: list
         env:
           ONLY: ${{ inputs.tests }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$BASE" ] && [ -z "$(git diff --name-only "$BASE"...HEAD | grep -vE '^docs/|\.md$')" ]; then
-            echo "only docs changed: no tests"; echo "jobs=[]" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          # A race for the build number (merge main, renumber, rebuild) changes only the release files. If an earlier head of this
-          # PR passed every test and the PR's own changes, release files aside, are the same now, that run counts: no second run.
-          if [ -n "$HEAD" ]; then
-            own() { git diff --name-only "$(git merge-base "$BASE" "$1")" "$1" | grep -vE '^(index\.html|version\.json|build/notes\.mjs|tools/shots/)' || true; }
-            for sha in $(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?branch=$HEAD_REF&event=pull_request&status=success&per_page=30" --jq '.workflow_runs[].head_sha' | awk '!s[$0]++'); do
-              [ "$sha" = "$HEAD" ] && continue
-              git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha" 2>/dev/null || continue
-              files=$( (own "$sha"; own "$HEAD") | sort -u)
-              if [ -z "$files" ] || git diff --quiet "$sha" "$HEAD" -- $files; then
-                echo "the PR's own changes passed every test at $sha: release files changed since, nothing else"
-                echo "jobs=[]" >> "$GITHUB_OUTPUT"; exit 0
-              fi
-            done
-          fi
           if [ -n "$ONLY" ]; then
             jobs=$(node tools/test.mjs --list --json $ONLY | node -e "const j=JSON.parse(require('fs').readFileSync(0)); console.log(JSON.stringify(j.map(x => ({ id: x.id, run: x.id, hud: x.id.startsWith('hud') }))))")
           else
@@ -125,21 +87,6 @@ jobs:
       matrix:
         job: ${{ fromJSON(needs.list.outputs.jobs) }}
     steps:
-      # A run of a PR head that is no longer the head, or of a PR that was closed, cancels itself at once and frees its runner. A new push
-      # cancels the old run by itself (concurrency), but not when GitHub makes no run for the new head (a PR in conflict with main):
-      # the old run then held 12 runners for nothing (#420, #465 on 2026-12-02)
-      - name: stale
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          now=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.state + " " + .head.sha') || exit 0
-          if [ "$now" != "open $SHA" ]; then
-            echo "::warning::PR #$PR is now '$now', this run tests $SHA: cancelled"
-            gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"; sleep 60; exit 1
-          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -163,8 +110,7 @@ jobs:
           CHROME: /usr/bin/google-chrome
           TEST_TIMEOUT: 1500
 
-  # the required check: green only when the bundle matches and every test job passed (or only docs changed, or the PR's own
-  # changes already passed at an earlier head)
+  # the check that sums it up: green only when the bundle matches and every test job passed
   ok:
     name: tests ok
     needs: [list, bundle, test]
