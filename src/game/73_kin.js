@@ -14,7 +14,8 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26;   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
+const KIN_R = 26;
+const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle, st — the front wheels steer
   geo(u) {
@@ -27,6 +28,24 @@ const Kin = {
     return (m.kin = { wb: (zf - zr) / 4, af: (zf - h) / 4, ar: (zr - h) / 4, st });
   },
   rmin(c) { const g = this.geo(c); return g.wb / Math.tan(Vcls.get(c).sa); },
+  // ---- how hard a turn tips a vehicle over ----
+  // In a turn the weight pushes outwards at the height of its centre (h) and the wheels hold it at the line through the outer contact
+  // points: the vehicle stays on its wheels while a·h < g·d, d — how far inside that line the weight is. With four wheels the line is the
+  // outer side (d ≈ half the track, about 1.6 × h: a car slides long before it tips). With one wheel in front (a tuk-tuk, a three-wheel
+  // saloon, a cargo trike) the line runs from that wheel to the outer rear one, and at the weight it is much nearer the middle: they tip at
+  // about half a g, as they do in life. Two wheels in front and one behind (the roadster) keep the wide side under the weight: steady.
+  // Everything follows from the model: the tracks of the two axles and where the weight is (veh.tk, veh.cg from CAR.make; a box of the
+  // model if not given). Returns { d, h, w, k2, A }: cells; w — where the line is beside the middle at the weight (the pivot of the roll);
+  // k2 — the radius of gyration² about the weight; A — the sideways acceleration (cells/s²) that lifts the inner wheels. null: it does not tip
+  // this way (two wheels lean, a horse or a camel is no box on wheels).
+  tip(u) {
+    const m = u.it.model; if (m.tip !== undefined) return m.tip;
+    const v = u.veh || {}; if (!v.wr || v.lean || v.sway || v.off) return (m.tip = null);
+    const g = this.geo(u), s = m.size, tk = v.tk || [s[0] - 8, s[0] - 8], cg = v.cg || [s[1] * .36, s[2] / 2];
+    const zc = (cg[1] - s[2] / 2) / 4, t = g.af > g.ar ? clamp((zc - g.ar) / (g.af - g.ar), 0, 1) : .5, tf = tk[0] / 8, tr = tk[1] / 8;   // half tracks, cells
+    const w = tr + (tf - tr) * t, d = w * Math.cos(Math.atan2(Math.abs(tr - tf), g.wb || 1)), h = cg[0] / 4;
+    return (m.tip = { d, h, w, k2: (s[0] * s[0] + s[1] * s[1]) / 192, A: KIN_G * d / h });
+  },
   // one step of the steering of a driven vehicle: the wheels follow the hands (all the way at a crawl, less and less above 12 cells/s, as a
   // driver turns the wheel less at speed); returns the yaw rate, c.kb — how far the middle moves off the heading (β)
   drive(c, st, dt) {
@@ -78,19 +97,29 @@ const Kin = {
     if (f <= l.L) { const a = Navi.at(l, f); this.track(c, a.x, a.z, a.yaw, false, dt); return; }
     const a = Navi.at(l, l.L), o = f - l.L; this.track(c, a.x + Math.sin(a.yaw) * o, a.z + Math.cos(a.yaw) * o, a.yaw, false, dt);   // past the end: straight on
   },
-  // what a vehicle tows (units behind it, u.off < 0: a horse box, a hay cart) hangs on the hitch at its rear bumper and turns about it: the
-  // tip of the drawbar stays on the hitch, the axle of the trailer trails it (the same tractrix), so in a bend it swings inwards and
-  // straightens out behind on its own. u.ka keeps the axle; nothing else is stored
+  // what a vehicle tows (units behind it, u.off < 0: a horse box, a hay cart, a car on the hitch of 78_hitch.js) hangs on the hitch at its
+  // rear and turns about it: the pivot (the tip of the drawbar; the lifted axle of a car on a wheel-lift) stays on the hitch, the trailing
+  // axle follows it (the same tractrix), so in a bend it swings inwards and straightens out behind on its own. u.ka keeps the axle; nothing
+  // else is stored. A unit on the hitch of 78_hitch.js (u.hk) also stands on the ground under its trailing axle and tilts up to the hitch,
+  // and one pulled backwards (hk.rv) faces the other way.
   tow(c, dt) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     for (const u of c.units) {
       if (u === c || u.off >= 0) continue;
-      const ho = u.off + u.len / 2, hx = c.x + fx * ho, hz = c.z + fz * ho;   // the hitch: where the tip of the drawbar was hooked on (Town.build)
-      const g = this.geo(u), am = (g.af + g.ar) / 2, dl = u.len / 2 - am; let k = u.ka;
+      const hk = u.hk, ho = hk ? hk.ho : u.off + u.len / 2, hx = c.x + fx * ho, hz = c.z + fz * ho;   // the hitch: where the pivot was hooked on (Town.build, Hitch.join)
+      const g = this.geo(u), am = hk ? hk.ta : (g.af + g.ar) / 2, dl = hk ? hk.hb - hk.ta : u.len / 2 - am; let k = u.ka;
       if (!k || !dt || Math.abs(Math.hypot(hx - k[0], hz - k[1]) - dl) > 3) k = u.ka = [hx - fx * dl, hz - fz * dl];
       const dx = hx - k[0], dz = hz - k[1], l = Math.hypot(dx, dz) || 1; k[0] = hx - dx / l * dl; k[1] = hz - dz / l * dl;
-      u.yaw = Math.atan2(dx, dz);
-      if (c.v < 0 || c.kt && c.kt.rev) { u.yaw = _turn(u.yaw, c.yaw, dt * 1.5); k[0] = hx - Math.sin(u.yaw) * dl; k[1] = hz - Math.cos(u.yaw) * dl; }   // pushed back it would jackknife: a driver backing up keeps it straight u.x = k[0] - Math.sin(u.yaw) * am; u.z = k[1] - Math.cos(u.yaw) * am; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+      let ax = Math.atan2(dx, dz);
+      // pushed back it would jackknife: a driver backing up keeps it straight
+      if (c.v < 0 || c.kt && c.kt.rev) { ax = _turn(ax, c.yaw, dt * 1.5); k[0] = hx - Math.sin(ax) * dl; k[1] = hz - Math.cos(ax) * dl; }
+      u.x = k[0] - Math.sin(ax) * am; u.z = k[1] - Math.cos(ax) * am; u.yaw = hk && hk.rv ? ax + Math.PI : ax; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+      if (hk) {
+        // on the ground under the trailing axle, the pivot up at the hitch (dy above the ground under the vehicle in front: the wheel-lift)
+        if (hk.dy !== hk.dyT) hk.dy = hk.dyT > hk.dy ? Math.min(hk.dyT, hk.dy + dt * 1.2) : Math.max(hk.dyT, hk.dy - dt * 1.2);
+        const gy = Town.ground(k[0], k[1], c.y + 2), y0 = gy == null ? c.y : gy, th = Math.atan2(c.y + hk.dy - y0, dl), tl = hk.rv ? th : -th, zt = hk.rv ? -am : am;
+        const y = y0 + Math.sin(tl) * zt; hk.y = !dt || hk.y == null ? y : hk.y + (y - hk.y) * Math.min(1, dt * 10); u.y = hk.y; u.tilt = tl;
+      }
     }
   },
   // the corners of a way (points [x, z]) rounded into arcs of radius R, or as much of it as the two pieces next to a corner leave room for

@@ -149,7 +149,7 @@ item('wheelbarrow', { name: 'Тачка', cat: 'yard', emoji: '🛒', size: [8, 
 });
 item('pinwheel', { name: 'Вертушка', cat: 'yard', emoji: '🎡', size: [9, 20, 3], slots: [['Лопасти', '#e8564a', 'plain'], ['Лопасти 2', '#f6d24a', 'plain'], ['Палочка', '#8a6a4a', 'wood']] }, m => {
   m.box(4, 0, 0, 1, 16, 1, 2);
-  m.part({ t: 'spin', axis: 'z', p: [4.5, 15.5, 1.5], speed: 5 }, () => {
+  m.part({ t: 'spin', axis: 'z', p: [4.5, 15.5, 1.5], speed: 5, wind: 1 }, () => {
     let pts = []; for (let dy = 1; dy <= 4; dy++) for (let dx = 0; dx < dy; dx++) pts.push([dx, dy]);
     for (let q = 0; q < 4; q++) { for (const [dx, dy] of pts) m.set(4 + dx, 15 + dy, 1, q % 2, dx === 0 || dy === 0 ? 3 : 4); pts = pts.map(([dx, dy]) => [dy, -dx]); }
     m.set(4, 15, 1, 2, 2); m.set(4, 15, 2, 2, 5);
@@ -157,7 +157,7 @@ item('pinwheel', { name: 'Вертушка', cat: 'yard', emoji: '🎡', size: [
 });
 item('flag_pole', { name: 'Флагшток', cat: 'yard', emoji: '🚩', size: [18, 60, 4], slots: [['Флагшток', '#c9ccd2', 'metal'], ['Флаг', '#3f7fc4', 'fabric'], ['Эмблема', '#f6d24a', 'fabric']] }, m => {
   m.cyl(2, 0, 2, 1.9, 2, 0, 3); m.box(1, 2, 1, 2, 56, 2, 0); m.box(1, 58, 1, 2, 2, 2, 0, 6);
-  m.part({ t: 'swing', axis: 'y', p: [3, 0, 2], amp: .18, period: 2.4 }, () => {
+  m.part({ t: 'vane', axis: 'y', p: [3, 0, 2], fl: .14 }, () => {   // the flag flies downwind (22_wind.js)
     m.box(3, 46, 1, 15, 10, 1, 1); m.box(3, 46, 1, 15, 2, 1, 2); m.cyl(10.5, 1, 52, 2.6, 1, 2, 5, 'z');
   });
 });
@@ -197,10 +197,10 @@ item('street_lamp', { name: 'Уличный фонарь', cat: 'lout', emoji: '
   m.box(1, 44, 1, 6, 1, 6, 1); m.box(2, 45, 2, 4, 6, 4, 0); m.legs(1, 45, 1, 6, 6, 6, 1, 4, 1);
   m.box(0, 51, 0, 8, 1, 8, 1); m.box(1, 52, 1, 6, 1, 6, 1, 3); m.box(2, 53, 2, 4, 1, 4, 1); m.box(3, 54, 3, 2, 1, 2, 1, 5);
 });
-item('bicycle', { name: 'Велосипед', cat: 'carts', emoji: '🚲', size: [5, 17, 33], slots: [['Рама', '#d8443c', 'metal'], ['Колёса', '#22242a', 'plain'], ['Седло', '#3a2a1e', 'leather'], ['Детали', '#c9ccd2', 'metal']] }, m => {
+item('bicycle', { name: 'Велосипед', cat: 'carts', emoji: '🚲', size: [5, 20, 33], grip: [{ g: [[.5, 19.5, 19.5], [4.5, 19.5, 19.5]] }], slots: [['Рама', '#d8443c', 'metal'], ['Колёса', '#22242a', 'plain'], ['Седло', '#3a2a1e', 'leather'], ['Детали', '#c9ccd2', 'metal']] }, m => {
   for (const cz of [5, 27]) m.fn(2, 0, cz - 5, 1, 11, 11, (i, j, k) => { const d = Math.hypot(j - 5, k - 5); return d >= 4.5 && d < 5.5 ? [1, 4] : d < 4.5 && (j === 5 || k === 5) ? [3, d < 1 ? 3 : 5] : null; });
   line(m, 2, 1, 5, 13, 14, 11, 0); line(m, 2, 1, 13, 11, 13, 23, 0); line(m, 2, 1, 12, 23, 5, 13, 0); line(m, 2, 1, 5, 13, 5, 5, 0); line(m, 2, 1, 13, 11, 5, 5, 0);
-  line(m, 2, 1, 16, 23, 5, 27, 3, 3); m.box(0, 16, 23, 5, 1, 1, 3); m.set(0, 16, 23, 1); m.set(4, 16, 23, 1);
+  line(m, 2, 1, 16, 23, 5, 27, 3, 3); m.box(2, 17, 22, 1, 2, 1, 3); m.box(2, 19, 20, 1, 1, 3, 3); m.box(0, 19, 19, 5, 1, 1, 3); m.set(0, 19, 19, 1); m.set(4, 19, 19, 1);   // a stem and bars swept back to an upright rider's hands (grip)
   m.box(1, 15, 9, 3, 1, 4, 2); m.box(1, 5, 13, 3, 1, 1, 3, 3); m.set(1, 4, 13, 3); m.set(3, 6, 13, 3); m.box(0, 3, 12, 1, 1, 3, 1); m.box(4, 7, 12, 1, 1, 3, 1);
 });
 // a pair of wheels on one axle as a single moving part: rolls with the distance driven (inst.roll), static when placed as furniture.

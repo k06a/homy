@@ -11,7 +11,7 @@ import S from './shots/139.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on = false;
   const clear = (x0, z0, x1, z1, y) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let Y = y; Y < y + 16; Y++) if (w.get(x, Y, z)) w.set(x, Y, z, 0); };
-  const y0 = Math.floor(W.w.meta.spawn.y) + 60; for (let x = -10; x <= 10; x++) for (let z = -40; z <= 420; z++) { w.set(x, y0 - 1, z, 1); for (let Y = y0; Y < y0 + 16; Y++) if (w.get(x, Y, z)) w.set(x, Y, z, 0); }
+  const y0 = Math.floor(W.w.meta.spawn.y) + 60; for (let x = -10; x <= 10; x++) for (let z = -80; z <= 420; z++) { w.set(x, y0 - 1, z, 1); for (let Y = y0; Y < y0 + 16; Y++) if (w.get(x, Y, z)) w.set(x, Y, z, 0); }
   const pull = []; for (const k of ['golf_cart', 'kick_scooter', 'bicycle', 'escooter', 'scooter', 'quad', 'car_bus', 'car_van', 'car_mini', 'car', 'car_suv', 'car_sport', 'motorcycle']) {
     car(k, .5, -30, 0); HC.y = y0; G.Town.place(HC, 0); let t = 0, t30 = null; W.joy = [0, -1];
     for (let i = 0; i < 60 * 14 && HC.z < 400; i++) { W.update(1 / 60); t += 1 / 60; if (t30 == null && HC.v >= 30) t30 = t; }
@@ -24,6 +24,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
     const c = G.Hist.at > h0 ? G.Hist.list[G.Hist.at - 1] : null, b = c ? c.rec.rows().filter(r => r[3] && !r[4]).length : 0;
     blow.push([k, G.Vcls.get(HC).cls, v, Math.round(G.Vcls.energy(HC, v)), b, (HC.z + L / 2).toFixed(1), free ? '' : 'stuck at start']); HC.v = 0; if (c) G.Build.undoLast(); }
   R.blow = blow; for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0);
+  HC.mode = "park"; HC.v = 0; G.Town.cars.splice(0);   /* the cars of the blows (the last bus too) stay parked on the way: pushing a bus aside costs speed (Drive.shove by mass) */
   const step = []; for (const h of [1, 2, 3]) {
     for (let z = 0; z <= 30; z++) for (let x = -10; x <= 10; x++) { for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0); if (z >= 10) for (let Y = y0; Y < y0 + h; Y++) w.set(x, Y, z, 1); }
     car('car', .5, -4, 0); HC.y = y0; G.Town.place(HC, 0); W.joy = [0, -.35]; for (let i = 0; i < 60 * 5; i++) { W.update(1 / 60); if (HC.v > 6) HC.v = 6; } W.joy = [0, 0];

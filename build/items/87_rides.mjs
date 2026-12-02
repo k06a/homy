@@ -1,0 +1,48 @@
+import { item } from '../dsl.mjs';
+
+// Rides of the world: what the player takes for a spin at a place made for it (src/game/77_rent.js: kayaks for rent at the water).
+// Same conventions as the vehicles of 96_town.mjs: the model faces +z (front at max z), stands on y = 0, centred on x.
+
+// ---------- a sit-on-top kayak, 3.6 m long, with a double paddle ----------
+// The hull is pointed at both ends and a little higher there (the sheer), rounded under the water; the cockpit is a well in the deck
+// with a seat. The paddle is a part that rocks about the length of the boat while it moves: one blade goes down into the water,
+// then the other (walk: 1, the stroke follows the speed).
+item('kayak', { name: 'Каяк', en: 'Kayak', cat: 'town', emoji: '🛶', size: [48, 16, 72], slots: [['Корпус', '#e8862a', 'plain'], ['Палуба', '#f2d24a', 'plain'], ['Сиденье', '#2a2a30', 'plain'], ['Весло', '#3a3a40', 'metal'], ['Лопасти', '#3a9ad8', 'plain']] }, m => {
+  const cx = 7.5, hw = k => 7.2 * Math.pow(Math.sin(Math.PI * (k + .5) / 72), .55), top = k => 6 + Math.round(2.4 * Math.pow(Math.abs(k - 34) / 37, 2.2));
+  m.fn(16, 0, 0, 16, 9, 72, (i, j, k) => {
+    const a = Math.abs(i - cx), h = hw(k), r = j === 0 ? h * .45 : j === 1 ? h * .75 : j === 2 ? h * .92 : h, t = top(k);
+    if (a > r || j > t) return null;
+    const pit = k >= 24 && k <= 42, well = pit && a < 3.4 && j >= 2;
+    if (well) return j === 2 && k >= 26 && k <= 33 ? [2, 4] : j === 2 ? [0, 2] : null;   // the seat, the floor of the well
+    if (pit && a < 4.5 && j === t) return [2, 3];                                         // the rim of the cockpit
+    if (j === t) return [1, k % 12 === 0 ? 3 : 4];                                         // the deck
+    return [0, j < 2 ? 2 : 3 + (j >> 2) % 2];                                              // the hull
+  });
+  m.box(21, 3, 30, 6, 4, 1, 2, 3);                                                         // the back rest
+  m.part({ t: 'swing', axis: 'z', p: [23.5, 12.5, 37.5], amp: .42, period: 1.25, walk: 1 }, () => {
+    m.box(3, 12, 37, 42, 1, 1, 3);
+    for (const x of [0, 45]) { m.box(x, 9, 36, 3, 7, 3, 4); m.box(x + 1, 8, 37, 1, 1, 1, 4, 3); }
+  });
+});
+
+// ---------- a skateboard (80 cm) and a pair of roller skates: the rider stands on them (src/game/78_glide.js) ----------
+// The skateboard: a deck with both ends turned up (the kicktails), two trucks, four wheels that spin with the speed. Ridden sideways.
+item('skateboard', { name: 'Скейтборд', en: 'Skateboard', cat: 'carts', emoji: '🛹', size: [6, 6, 18], slots: [['Дека', '#d8443c', 'plain'], ['Шкурка', '#2a2a30', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#f2d24a', 'plain']] }, m => {
+  m.box(0, 3, 2, 6, 1, 14, 0);                                                               // the deck
+  for (const z of [0, 1, 16, 17]) m.box(0, z === 0 || z === 17 ? 5 : 4, z, 6, 1, 1, 0, z & 1 ? 2 : 0);   // the kicktails, turned up
+  m.box(1, 4, 2, 4, 1, 14, 1);                                                               // the grip tape on top
+  for (const z of [3, 13]) {
+    m.box(2, 2, z, 2, 1, 2, 2);                                                              // a truck
+    m.part({ t: 'spin', axis: 'x', p: [0, 1, z + 1], walk: 1 }, () => { m.box(0, 0, z, 1, 2, 2, 3); m.box(5, 0, z, 1, 2, 2, 3); m.box(1, 1, z, 4, 1, 2, 2, 3); });   // the axle and its wheels
+  }
+});
+// roller skates: two boots with four wheels in a row under each, the rider's feet in them
+item('roller_skates', { name: 'Ролики', en: 'Roller skates', cat: 'carts', emoji: '🛼', size: [10, 9, 9], slots: [['Ботинки', '#f4f1ea', 'plain'], ['Колёса', '#e86a9a', 'plain'], ['Рама', '#3a3a40', 'metal'], ['Манжета', '#3a9ad8', 'plain']] }, m => {
+  for (const x of [0, 6]) {
+    m.box(x + 1, 2, 0, 2, 1, 9, 2);                                                          // the frame
+    for (const z of [0, 2, 5, 7]) m.part({ t: 'spin', axis: 'x', p: [0, 1, z + 1], walk: 1 }, () => m.box(x + 1, 0, z, 2, 2, 2, 1));   // the wheels
+    m.box(x, 3, 0, 4, 1, 9, 0, 2);                                                           // the sole
+    m.box(x, 4, 0, 4, 4, 5, 0); m.box(x, 4, 5, 4, 2, 4, 0, 1);                               // the shaft and the toe
+    m.box(x, 8, 0, 4, 1, 5, 3); m.box(x + 1, 6, 5, 2, 1, 2, 3, 2);                           // the cuff and the strap over the toe
+  }
+});

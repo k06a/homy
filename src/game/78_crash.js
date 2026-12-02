@@ -23,9 +23,9 @@ const Crash = {
   parts: [], rc: new Set(), bat: null, jobs: new Map(), cls: new Uint8Array(65536), sync: 0, PMx: new Float32Array(16),
   reset() { this.list.length = 0; this.res.clear(); this.cur = null; this.t = 0; this.n = 0; for (const p of this.parts) p.mesh.free(); this.parts.length = 0; this.rc.clear(); this.bat = null; this.jobs.clear(); this.cls.fill(0); },
   // the blocks inside the body of the vehicle at a pose: { cells: [x, y, z, id, ...], cost, hard }, or null when nothing there is in the way.
-  // hard: something there cannot be broken (furniture, water), so at most a dent
+  // hard: something there cannot be broken (furniture, water), so at most a dent; hcs: where those things are (the vehicle is dented there)
   scan(c, x, z, yaw) {
-    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), seen = new Set(), cells = []; let cost = 0, hard = false;
+    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), seen = new Set(), cells = [], hcs = []; let cost = 0, hard = false;
     for (const u of c.units) {
       const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 + .1, hw = u.wid / 2 + .1, na = Math.ceil(hl * 2), nb = Math.ceil(hw * 2), top = clamp(Math.ceil(u.ht), 4, 14);
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
@@ -36,15 +36,15 @@ const Crash = {
         if (!any) continue;
         for (let Y = by; Y < by + top; Y++) {
           const id = w.get(X, Y, Z);
-          if (!id) { if (w.occAt(X, Y, Z)) hard = true; continue; }   // furniture stays
-          if (w.transp[id] === 2 || w.plant[id] && w.rooted(X, Y, Z) || w.shroom[id] === 1 && Grass.small(w, X, Y, Z)) continue;   // grass and flowers lie down under the wheels (79_grass.js), they do not break
-          const st = CRASH_S[w.pm[id]]; if (!st) { hard = true; continue; }
+          if (!id) { if (w.occAt(X, Y, Z)) { hard = true; hcs.push(X, Y, Z, 0); } continue; }   // furniture stays (a lamp post, a bench): only the vehicle is dented
+          if (w.transp[id] === 2 || w.plant[id] || w.shroom[id] === 1 && Grass.small(w, X, Y, Z)) continue;   // plants (grass, flowers, reeds, crops) lie down under the wheels (79_grass.js), they do not break
+          const st = CRASH_S[w.pm[id]]; if (!st) { hard = true; hcs.push(X, Y, Z, id); continue; }
           if (CRASH_SOIL[w.pm[id]] && Y < by + DRIVE_STEP) continue;   // a hillside is cut down to a step the wheels then climb
           cells.push(X, Y, Z, id); cost += st;
         }
       }
     }
-    return cells.length || hard ? { cells, cost, hard } : null;
+    return cells.length || hard ? { cells, cost, hard, hcs } : null;
   },
   // a blow too weak to go through: the blocks nearest to the middle of the bumper go first, as long as the energy lasts (a round dent with
   // a ragged edge), then a share of the blocks around its rim crumbles with them. Returns the cells, in the order of scan
@@ -75,10 +75,15 @@ const Crash = {
     const sp = Math.abs(c.v), w = Walk.w, me = !!Walk.ride && (Walk.ride === c || Walk.ride.car === c); if (sp < CRASH.v1 || c.ghost || !w.inf || !w.T || Net.ro || me && Law.ro()) return 0;
     const S = this.scan(c, x, z, yaw); if (!S) return 0;
     const E = Vcls.energy(c, sp) * CRASH.K, dent = S.hard || S.cost > E; if (dent && sp < CRASH.v0) return 0;
-    const cells = dent ? this.dent(c, S, E, x, z, yaw) : S.cells; if (!cells.length) return 0;
-    const sg = Math.sign(c.v || 1);   // the way it was going
+    const cells = dent ? this.dent(c, S, E, x, z, yaw) : S.cells, sg = Math.sign(c.v || 1);   // the way it was going
+    if (!cells.length) {   // nothing gives (a lamp post, a bollard, a bench): the vehicle alone takes the blow and bounces back
+      if (!dent || !S.hcs.length) return 0;
+      c.v = -Math.sign(c.v) * Math.min(3, sp * .12); { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = Math.max(c.shake || 0, 1);
+      Dent.wall(c, S.hcs, x, z, yaw, sg, Vcls.energy(c, sp) * .8, null); return 2;
+    }
     if (dent) c.v = -Math.sign(c.v) * Math.min(3, sp * .12); else c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
     this.smash(c, cells, x, z, yaw, sg, sp, dent, dent ? E : S.cost, false);
+    Dent.wall(c, S.hcs.length ? S.cells.concat(S.hcs) : S.cells, x, z, yaw, sg, dent ? Vcls.energy(c, sp) * .8 : S.cost / CRASH.K, this.cur);   // the vehicle takes its share of the blow where it landed (78_dent.js)
     return dent ? 2 : 1;
   },
   // the blocks of a blow leave the world: one command of the history for the whole crash, the rubble flies to the ground around
@@ -327,8 +332,8 @@ const Crash = {
         Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
         this.n = tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out);
       },
-      do(w) { this.on = true; this.rec.do(w); Fix.rec(this, 0); },
-      undo(w) { this.on = false; this.rec.undo(w); Crash.cancel(this); },
+      do(w) { this.on = true; this.rec.do(w); Fix.rec(this, 0); Dent.redo(this); },
+      undo(w) { this.on = false; this.rec.undo(w); Crash.cancel(this); Dent.undo(this); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
     };
     return C;
   },

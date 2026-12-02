@@ -13,7 +13,7 @@
 // so the ground floor of a building and its stairs (Dwell.draw) are drawn over it. The far tiles and the maps never show it.
 // The police (79_law.js) follow the player under the ground only if an officer saw them go in; hidden there (or anywhere out of sight)
 // the hunt forgets one unit a minute (Law.forget).
-const UG_GW = 38;
+const UG_GW = 48;
 // F: the walkway under the street (cells down from the street level); SI / SI0: the inner half width of a service tunnel (narrow streets
 // get the smaller one, so that it stays under the carriageway); CI: of a collector, under streets of a half width of CW and more;
 // SH: the clear height of a service tunnel; CH + CA: the walls of a collector and the rise of its vault; CC: the half width of its channel;

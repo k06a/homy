@@ -9,6 +9,7 @@ const THEMES = [
   { wood: '#a9794d', wood2: '#5a3a22', a: '#5a6fa8', b: '#e2b84a', rug: '#3a4a7a', k: '#34506b' },   // classic, blue and gold
   { wood: '#c9a273', wood2: '#8a6a4a', a: '#a8708a', b: '#e8d5c8', rug: '#8a5a7a', k: '#efe6da' },   // warm wood and dusty rose
 ];
+const GLIDE_GL = 7;   // GENV.gl since which a skateboard and roller skates lie about the lot (78_glide.js)
 const BED_ACCENTS = ['#5a7fb5', '#b5705a', '#6f9a7a', '#a87fb5', '#d9a441', '#5a9aa8', '#c96a7a'];
 const THEMED_WOOD = new Set(['sofa2', 'sofa3', 'sofa_corner', 'armchair', 'bed_double', 'bed_single', 'bunk_bed', 'chair', 'dining_table', 'round_table', 'coffee_table', 'wardrobe', 'wardrobe_wide', 'nightstand', 'desk', 'bookshelf', 'side_table',
   'dresser', 'tv_stand', 'tv_console', 'console_table', 'bookcase_low', 'display_cabinet', 'vanity', 'bench_seat', 'shoe_rack', 'wall_shelf', 'pouf', 'rocking_chair', 'toy_box', 'crib', 'high_chair']);
@@ -168,7 +169,7 @@ function furnKit(w, R, L, add, S) {
       wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, 'cat', 'corner');
       lamp(rm, R.chance(.5) ? 'ceiling_fan' : 'chandelier');
     } else if (t === 'bed') {
-      const kind = bedN === 0 ? 0 : R.int(1, 2); S.acc(BED_ACCENTS[(S.seed + bedN) % BED_ACCENTS.length]); bedN++;
+      const kind = rm.bed != null ? rm.bed : bedN === 0 ? 0 : R.int(1, 2);   // rm.bed: the bed the room was planned for (49_dwell.js: 1 = a single bed) S.acc(BED_ACCENTS[(S.seed + bedN) % BED_ACCENTS.length]); bedN++;
       // bed head against a solid wall without a door, if possible not under a window
       const ks = rank(rm, blind), bid = kind === 0 ? 'bed_double' : kind === 1 ? 'bed_single' : 'bunk_bed';
       const b = wallAny(rm, bid, 'center', 0, ks, 'solid') || wallAny(rm, 'bed_single', 'center', 0, ks);
@@ -369,4 +370,5 @@ function furnishWorld(w, P) {
   g('flower_pot_big', px - 8, oz - 5, 0); g('flower_pot_big', px + 5, oz - 5, 0);
   scatter('bicycle', false); scatter('garden_gnome', false);
   if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
+  if ((P.gl | 0) >= GLIDE_GL) { scatter('skateboard', false); scatter('roller_skates', false); }   // to ride (78_glide.js), lots since GENV.gl 7
 }

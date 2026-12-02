@@ -144,7 +144,8 @@ function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : t * a.speed; break;   // walk: wheels roll with the distance driven; steer: a steering wheel; wa: handlebars, as far as the front wheel turns
+    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed; break;   // wind: the sails of a mill, a pinwheel (22_wind.js)
+    case 'vane': ang = Wind.vane(inst, a.fl || 0); break;   // turns its tail downwind: a weather vane, a flag   // walk: wheels roll with the distance driven; steer: a steering wheel; wa: handlebars, as far as the front wheel turns
     case 'wheel': {   // a steered wheel: rolls about its axle (x) and turns about its own upright (y) through p by the angle of the front wheels (73_kin.js)
       const b = inst.roll || 0, w = inst.wa || 0, cb = Math.cos(b), sb = Math.sin(b), ca = Math.cos(w), sa = Math.sin(w), L = _L, p = a.p; L.fill(0); L[15] = 1;
       L[0] = ca; L[2] = -sa; L[4] = sa * sb; L[5] = cb; L[6] = ca * sb; L[8] = sa * cb; L[9] = -sb; L[10] = ca * cb;   // Ry(w)·Rx(b), the same senses as rotL
@@ -152,12 +153,12 @@ function partState(a, inst) {
       M4.mul(_PM, inst.M, L); return 1;
     }
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
-    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
+    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) { ang = posed(a, inst, ang, t); if (inst.gw && inst.gf === Grip.fr && a.p[1] > inst.hip && Grip.arm(a, inst, ang)) return 1; } break;   // neighbours also sit, eat, wave…; a driver's arm reaches for the wheel, the bars, the reins (63_grip.js)
     case 'act': { const k = inst.act || 0; ang = k * (a.lift + a.amp * Math.sin(TAU * t / a.period)) + (a.walk ? (1 - k) * (inst.gait || 0) * a.wa * Math.sin(TAU * t / a.wp + (a.ph || 0)) : 0); break; }   // a gesture (inst.act: 0 … 1) that a rule set plays: a raised waving arm (72_legend.js); with walk it swings like an arm otherwise
-    case 'open': ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js)
+    case 'open': ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : a.k ? inst[a.k] || 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js); k: a value of its own (the wheel-lift of a tow truck, 78_hitch.js)
     case 'bob': { const k = Math.sin(TAU * t / a.period + (a.ph || 0)), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
     case 'draw': {   // a part that answers a tap (78_use.js): squeezed along an axis towards p, or shown only in a part of the way
-      const u = inst.use || 0, k = u * u * (3 - 2 * u), v = a.v; if (v && (k < v[0] || k > v[1])) return -1;
+      const u = (a.k ? inst[a.k] : inst.use) || 0, k = u * u * (3 - 2 * u), v = a.v; if (v && (k < v[0] || k > v[1])) return -1;
       const s = a.s ? a.s[0] + (a.s[1] - a.s[0]) * k : 1, L = _L, i = a.axis === 'y' ? 1 : a.axis === 'z' ? 2 : 0; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[i * 5] = s; L[12 + i] = a.p ? a.p[i] * (1 - s) : 0;
       if (a.axis === 'xz') { L[10] = s; L[14] = a.p ? a.p[2] * (1 - s) : 0; }   // both across: a parasol folding round its pole
       M4.mul(_PM, inst.M, L); return 1;

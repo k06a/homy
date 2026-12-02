@@ -485,7 +485,8 @@ const Net = {
     else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
-    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
+    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }
+    else if (o.t === 'ar') { const e = !P.ro && Art.netIn(o.e); if (e) this.cast({ t: 'ar', e }, null, P); }   // a thing taken, put down, a chest changed, a treasure dug (79_art.js)   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
@@ -519,6 +520,7 @@ const Net = {
     else if (o.t === 'gt') Grass.netIn(+o.T, o.c);
     else if (o.t === 'dy') this.boomIn(o);
     else if (o.t === 'md') Mind.netIn(o.e);
+    else if (o.t === 'ar') Art.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0);
@@ -646,7 +648,7 @@ const Net = {
   // Seated (64 in my own vehicle, 256 in the vehicle of player a[5], see paxTick) a[6] is the unit × 64 + the seat: the others put the body there.
   pose() {
     const p = Walk.p, me = Walk.me, v = Walk.ride, pax = !!(v && v.car && v.car.net != null), U = v && v.car && !pax ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
-    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64); }
+    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64) | (pax ? 0 : (v.car.lt || 0) << 9); }   // << 9: the lamps of my vehicle (79_lamps.js)
     else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
@@ -690,7 +692,7 @@ const Net = {
   // what I ride, for the others to draw: the models and colours of its units and who sits where (sent when it changes):
   // per seat 0 free, 1 somebody of this world (or me), id + 2 another player riding along (crewIn); then the townsfolk aboard, so that
   // the others see them too (the rider of a scooter standing behind me, the passengers of a bus): [place (seat n, standing ~k), kind, shape, colours, legs, arms]
-  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0, this.crewNow(u)]) : null; },
+  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0, this.crewNow(u), u.dn ? u.dn.map(q => q.slice(0, 10)) : 0, u.hk ? Math.round((u.tilt || 0) * 40) / 40 : 0]) : null; },   // (and its dents: 78_dent.js; the tilt of a unit on a hitch: 78_hitch.js)
   crewNow(u) { const out = []; for (const o of u.crew) if (o.lk && (o.seat != null || o.st != null) && out.length < 48) out.push([o.seat != null ? o.seat : ~o.st, o.lk[0], o.lk[1], o.lk[2], o.inst.legs | 0, o.inst.arms === 5 ? 0 : o.inst.arms | 0]); return out; },   // (a scare is not worth a message)
   // …and here: the people of the townsfolk list d[4] of a unit of another player's vehicle take their places in it as drawn here. The books of
   // the seats (occ, sto) stay on the driver's device (seatCode), so the people here are only pictures.
@@ -705,14 +707,14 @@ const Net = {
     u.occ = []; u.sto = [];
   },
   rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them
-    const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? e.slice(0, 3) : e));
+    const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? [e[0], e[1], e[2], e[5] || 0] : e));   // (other dents: the units are made anew)
     if (key(d) !== key(pl.vd)) pl.vu = null; else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
-    pl.vd = d;
+    pl.vd = d; if (pl.vu && d) pl.vu.forEach((v, i) => { v.tilt = d[i] && +d[i][6] || 0; });
   },
   // the units of that vehicle here: real units of the street (seats, doors, size) that only follow the poses; units[0].net = whose it is
   units(pl) {
     if (pl.vu || !pl.vd) return pl.vu; const out = [];
-    for (const d of pl.vd) { const k = String(d[0]), j = k.indexOf('~'), it = Town.it(k); if (!it) return null; const u = Town.unit(j > 0 ? k.slice(0, j) : k, Array.isArray(d[1]) ? d[1] : null, 0, 0, 0, it); u.far = 4000; u.bp = +d[2] || 0; u.fresh = 1; u.ui = out.length; this.crewOf(u, d[4]); out.push(u); }
+    for (const d of pl.vd) { const k = String(d[0]), j = k.indexOf('~'), it = Town.it(k); if (!it) return null; const u = Town.unit(j > 0 ? k.slice(0, j) : k, Array.isArray(d[1]) ? d[1] : null, 0, 0, 0, it); u.far = 4000; u.bp = +d[2] || 0; u.tilt = +d[6] || 0; u.fresh = 1; u.ui = out.length; this.crewOf(u, d[4]); Dent.setU(u, d[5]); out.push(u); }
     const c = out[0]; if (c) { Object.assign(c, { units: out, kind: c.id, mode: 'net', net: pl.id, v: 0, spd: 0, tilt: 0, empty: false }); for (const u of out) u.car = c; }
     return pl.vu = out;
   },
@@ -739,9 +741,9 @@ const Net = {
   // a body in seat n of unit u, as the people of the street sit (Town.seat, Town.draw)
   sitIn(c, u, n) {
     const st = u.veh.seats[n], hip = c.inst.hip, up = u.veh.st; c.inst.legs = up != null ? 0 : 1; c.inst.flat = false;
-    c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0;
+    c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0; c.gu = u; c.gn = n;   // gu, gn: where the hands hold (63_grip.js)
     if (u.id === 'plane') return Plane.seatOf(u, c);
-    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw; c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
+    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw + (u.veh && u.veh.side ? Math.PI / 2 : 0); c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
   },
   // the passenger's side, every frame: the seat is still there and still mine; the view rides with the unit as it is drawn now
   paxTick() {
@@ -805,7 +807,8 @@ const Net = {
         else { u.x += (x - u.x) * kv; u.y += (y - u.y) * kv; u.z += (z - u.z) * kv; u.yaw += this.ang(yaw - u.yaw) * kv; u.bank += (q[o + 4] - u.bank) * kv; }
         if (V) sp = Math.max(sp, Math.hypot(V[j], V[j + 2]));
       }
-      U[0].spd = e > 0 ? sp : 0;
+      U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 127 : 0;   // its lamps as the driver's device has them (79_lamps.js)
+      { const c = U[0]; Kin.wheels(c, dt); c.inst.wa = c.wa || 0; c.inst.steer = Kin.geo(c).st ? Kin.hands(c) : 0; }   // the front wheels, the bars and the wheel in the hands turn as the vehicle goes (73_kin.js)
       if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
     }
     this.paxTick(); this.crewIn();
@@ -813,7 +816,7 @@ const Net = {
       let a = pl.to; const c = a && this.body(pl); if (!c) continue;
       const ld = this.lead(pl); if (ld > 0) { a = a.slice(); const v = pl.pv; for (let i = 1; i < 4; i++) a[i] += v[i] * ld; }   // where the body is now (see poseV)
       c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7;
-      const u = a[7] & 320 ? this.seatOf(pl, a) : null;
+      const u = a[7] & 320 ? this.seatOf(pl, a) : null; c.gu = null;
       if (u) { this.sitIn(c, u, a[6] & 63); pl.e = 1; continue; }
       if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }
       else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; c.yaw += this.ang(a[4] - c.yaw) * k; }
@@ -1091,7 +1094,7 @@ const Net = {
   salt(seed) { return this.role && this.pid ? (seed ^ Math.imul(this.pid, 0x9e3779b1)) >>> 0 : seed; },   // every device draws the seeds of new vehicles from the same stream: they must not meet
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 320)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
-  trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; },
+  trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; const a = [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; if (c.dnS) a.push(Dent.row(c)); return a; },   // (13th: its dents, once it has had any: 78_dent.js)
   trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
@@ -1104,18 +1107,20 @@ const Net = {
       let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 500 && Math.abs(pl.to[3] - c.z) < 500) { near = true; break; }
       if (!near) { c.trS = ''; continue; }
       if (c.mineH && !(c.hail > 0)) { c.mineH = false; c.mineT = t + 1000; } const hot = c.mineH || c.mineT > t;   // (while it waits for the player who waved, whatever the frame rate)
-      const fl = c === mine ? 1 : hot ? (c.hail > 0 ? 6 : 2) : 0, g = c.mode + fl + (c.route ? c.route.at : '') + c.dir;
+      const fl = c === mine ? 1 : hot ? (c.hail > 0 ? 6 : 2) : 0, g = c.mode + fl + (c.route ? c.route.at : '') + c.dir + '/' + (c.dnS || 0);
       if (!fl && c.heldT > t) continue;                               // somebody is doing something to it right now
       if (!fl && c.netT > t - 6000 && c.netF < this.pid) continue;    // a player with a lower number tells about it
       if (c.trS === g && t - (c.trO || 0) < (hot ? 400 : 2000)) continue;
       c.trS = g; c.trO = t; out.push(this.trRow(c, fl));
     }
+    // what is on the hitch of my vehicle rides with my pose: the others take their own copy of it away (78_hitch.js)
+    if (mine) for (const u of mine.units) if (u.hk && u.seed != null && !u.own && t - (u.trO || 0) > 2000) { u.trO = t; out.push(this.trRow(u, 1)); }
     if (out.length) this.trSend(out);
   },
   trIn(rows, from) {
     const ok = [], t = now(), p = Walk.p; if (!Array.isArray(rows) || rows.length > 64 || from === this.pid || !Town.ready() || !Town.w || Town.pend) return ok;
     for (const a of rows) {
-      if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 24 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
+      if (!Array.isArray(a) || a.length !== 12 && a.length !== 13 || typeof a[1] !== 'string' || a[1].length > 24 || !a.every((v, i) => i === 1 || i === 12 && Array.isArray(v) && v.length <= 11 * 24 || Number.isFinite(v))) continue;
       ok.push(a);
       const seed = a[0] >>> 0, fl = a[11] | 0, mode = TOWN_MODES[a[7]] || 'lane'; let c = null; for (const k of Town.cars) if (k.seed === seed && !k.own) { c = k; break; }
       if (c && Walk.ride && Walk.ride.car === c) continue;   // I ride in it myself
@@ -1128,6 +1133,7 @@ const Net = {
       } else if (c.mineH || c.mineT > t) continue;   // I am doing something to it myself
       else if ((fl & 2) || from < this.pid) this.trFix(c, a, mode, false);
       else continue;
+      if (a.length === 13 && JSON.stringify(a[12]) !== JSON.stringify(Dent.row(c))) Dent.set(c, a[12]);   // its dents (78_dent.js)
       c.netT = t; c.netF = fl & 2 ? -1 : from; if (fl & 2) { c.heldT = t + 4000; if ((fl & 4) && (c.mode === 'lane' || c.mode === 'route')) { c.hail = Math.max(c.hail || 0, 1.5); c.hailT = 0; } }
     }
     return ok;
@@ -1183,6 +1189,7 @@ const Net = {
   },
   // a charge of dynamite somebody put (79_boom.js): its place, power and the time left; here it only ticks and shows, the blocks come from its owner
   // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
+  art(e) { if (!this.live()) return; const o = { t: 'ar', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },

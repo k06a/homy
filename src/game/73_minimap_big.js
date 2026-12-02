@@ -489,6 +489,7 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     C.sort((a, b) => a[2] - b[2]); this.fc = C; this.fi = 0; this.fst = [];
     const hb = w.meta.box, sp = w.meta.spawn, L = [{ e: '🏠', n: tr('Дом', 'Home'), x: hb ? (hb.x0 + hb.x1) / 2 : sp.x, z: hb ? (hb.z0 + hb.z1) / 2 : sp.z, k: 0 }];
     Navi.marks(w).forEach((m, i) => L.push({ e: NAVI_IC[m.ic], n: i === w.mark ? tr('Цель', 'Destination') : tr('Метка', 'Mark'), x: m.x, z: m.z, k: 0 }));
+    { const d = r => Math.hypot(r.x - p.x, r.z - p.z); for (const r of Rent.near(p.x, p.z, 2000).sort((a, b) => d(a) - d(b)).slice(0, 3)) L.push({ e: '🛶', n: tr('Прокат каяков', 'Kayak rental'), x: r.x, z: r.z, k: 0 }); }   // 77_rent.js
     if (Net.role) for (const pl of Net.players.values()) { const a = pl.to; if (a) L.push({ e: '👤', n: String(Net.label(pl)).replace(/<[^>]*>/g, ''), x: a[1], z: a[3], k: 0 }); }
     this.fb = L; this.fdraw();
   },

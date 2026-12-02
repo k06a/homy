@@ -37,7 +37,7 @@ const Mouse = {
     document.addEventListener('mousemove', e => {
       if (!this.on || Game.state !== 'walk') return;
       if (this.skip > 0) { this.skip--; return; }   // the first event after the lock may carry the jump of the pointer to the centre
-      const k = .002 * Walk.sens * (Walk.fov / 84), p = Walk.p;
+      const k = .002 * Walk.sens * (Walk.fov / 84) / Art.zoom, p = Walk.p;
       p.yaw -= clamp(e.movementX || 0, -400, 400) * k; p.pitch = clamp(p.pitch - clamp(e.movementY || 0, -400, 400) * k, -1.5, 1.5);
     });
     document.addEventListener('mousedown', e => { if (this.on && Game.state === 'walk') { e.preventDefault(); this.btn(e.button); } });

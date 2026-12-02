@@ -14,7 +14,7 @@
 // Only cars near the player get a body (an ordinary vehicle of 74_town.js: solid, it can be tapped; standing in its stall it can be taken).
 // A car that meets the player, somebody on foot or a car ahead waits: the clock of its driver falls behind by a few seconds (ag.lag) and
 // catches up afterwards, so the plan stays a pure function of the time and the delay never has to be stored or sent.
-const FOLK_CARS = ['car', 'car', 'car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup'];
+const FOLK_CARS = ['car', 'car', 'car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_xl', 'car_tri'];
 const LOT_YAW = [0, -Math.PI / 2, Math.PI, Math.PI / 2];   // a car in a stall stands nose in
 Object.assign(Folk, {
   cb: new Map(), h0: null,
