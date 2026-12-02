@@ -148,7 +148,7 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
 }
 
 /// The greedy mesher of item models (decodeItem in src/game/62_items.js: cars, people and the catalog put together from parts): the
-/// same loops as greedyQuads without soft blocks, over any box [x0,x1)×[y0,y1)×[z0,z1) of a w×h×d volume (index (y·d + z)·w + x).
+/// same loops as greedyQuads without soft blocks and with lin (the models of items), over any box [x0,x1)×[y0,y1)×[z0,z1) of a w×h×d volume (index (y·d + z)·w + x).
 /// Output: quads of 8 i32 as QuadBuf holds them (x, y, z, dir, w, h, id, ao | 256), opaque and transparent apart, in the order of the JS.
 /// tr: 256 bytes, the transparent ids. Returns false when a list would pass cap.
 pub unsafe fn mesh_box(data: *const u8, dims: [i32; 3], lo: [i32; 3], hi: [i32; 3], tr: *const u8, mask: *mut i32,
@@ -215,6 +215,10 @@ pub unsafe fn mesh_box(data: *const u8, dims: [i32; 3], lo: [i32; 3], hi: [i32; 
                                 for k in 0..w { if *mask.add((i + k + (j + h) * nu) as usize) != m { break 'outer; } }
                                 h += 1;
                             }
+                        } else {   // shaded along one side only: one strip where the shade is the same along u, or along v (greedyQuads with lin)
+                            let (a00, a10, a01, a11) = (ao4 & 3, ao4 >> 2 & 3, ao4 >> 4 & 3, ao4 >> 6 & 3);
+                            if a00 == a10 && a01 == a11 { while i + w < nu && *mask.add((i + w + j * nu) as usize) == m { w += 1; } }
+                            else if a00 == a01 && a10 == a11 { while j + h < nv && *mask.add((i + (j + h) * nu) as usize) == m { h += 1; } }
                         }
                         for b in 0..h { for k in 0..w { *mask.add((i + k + (j + b) * nu) as usize) = 0; } }
                         let mut p = [0i32; 3];

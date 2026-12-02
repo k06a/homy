@@ -676,7 +676,7 @@ function buildHouse(plan, P) {
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
   const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
   const SY = Math.max(GY + F * fh + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
-  const w = new World(SX, SY, SZ); w.tie = (P.gl | 0) >= 3;   // trees of the lot hang together (Sp.tie)
+  const w = new World(SX, SY, SZ); w.tie = (P.gl | 0) >= 3; w.hang = (P.gl | 0) >= 8;   // trees of the lot hang together (Sp.tie), their strands hang from a leaf (Sp.hang)
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
   const hp = (x, y, z, id) => w.put(ox + x, y, oz + z, id), hg = (x, y, z) => w.get(ox + x, y, oz + z);
