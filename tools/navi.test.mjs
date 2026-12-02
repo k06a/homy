@@ -3,13 +3,13 @@
 //   node tools/navi.test.mjs draw <dir>   — pictures (PPM) of a few routes over the town plans and the roads
 //   NAVI=<file> node tools/navi.test.mjs  — the same checks with another navigator (e.g. an old 73_navi.js, to compare)
 // A route sample is "on the network" when a road or footpath (Terr.at flags it) or a street, square or sidewalk of a settlement plan lies
-// (a park, for a walker) within 2.5 cells of it (the home street, the road to town and a road tunnel, T.tn, count as roads). Only the two ends may leave the network: from the point to the nearest road, footpath or street.
+// (a park, for a walker) within 2.5 cells of it (the home street, a dirt track's grass between the ruts too, the road to town and a road tunnel, T.tn, count as roads). Only the two ends may leave the network: from the point to the nearest road, footpath or street.
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_tunnel', '38_air', '38_port', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
-  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
+  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.ROAD = ROAD;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
 const GW = +(process.env.GW || (await import('./genv.mjs')).GW);
@@ -22,7 +22,7 @@ function world(seed, site) {
   return w;
 }
 // is (x, z) on a road, a footpath or a street: 1; 2 — only on what is the walker's (a footpath, a path of a park, a sidewalk, a park), for a
-// car; 0 — off the network. A car takes the roads of the network (not class 5, the footpaths), the home street and the road to town, the
+// car; 0 — off the network. A car on the deck of a bridge is on the road there, whatever passes under it (T.dk: a footpath under a road bridge). A car takes the roads of the network (not class 5, the footpaths), the home street and the road to town, the
 // asphalt of a plan (streets, markings, car parks, squares) and the dirt streets of a village.
 function on(w, x, z, car) {
   const T = w.T; let ped = false;
@@ -31,9 +31,11 @@ function on(w, x, z, car) {
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = Math.round(x + dx - P.ox), j = Math.round(z + dz - P.oz); if (i >= 0 && j >= 0 && i < P.S && j < P.S) { const v = P.m[j * P.S + i]; if (car ? DRV.has(v) || vil && v === SM.PATH : OKF.has(v)) return 1; if (OKF.has(v) || v === SM.WALK) ped = true; } }
   }
   const q0 = T.q; T.q = 0;
-  for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const X0 = Math.round(x + dx), Z0 = Math.round(z + dz); T.at(X0, Z0); if (T.rd === 5 && car) ped = true; else if (T.rd || T.tn || T.lk || T.road(X0, Z0)) { T.q = q0; return 1; } }   // a road of the network, the road to town, the home street
+  for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const X0 = Math.round(x + dx), Z0 = Math.round(z + dz); T.at(X0, Z0); if (car && T.dk && T.dk.some(e => e.r.cls !== 5 && e.d <= e.r.w)) { T.q = q0; return 1; } if (T.rd === 5 && car) ped = true; else if (T.rd || T.tn || T.lk || T.road(X0, Z0) || hs(T, X0, Z0)) { T.q = q0; return 1; } }   // a road of the network, the road to town, the home street
   T.q = q0; return ped ? 2 : 0;
 }
+// the home street as a whole: a dirt track there is two ruts with grass between them (Terr.road 0 on the grass), still the street
+const hs = (T, x, z) => z >= X.ROAD.z0 && z <= X.ROAD.z1 && x >= T.rdx0 && x <= T.rdx1;
 function route(w, a, b, car) {
   const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, car); let n = 0; while (!Navi.step(w, J, 1e9)) if (++n > 1e5) throw new Error('no end'); return J.out;
 }
@@ -79,11 +81,6 @@ const cmd = process.argv[2];
 let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0, cars = 0, peds = 0, pedR = 0, tr = 0, tn = 0, tp = 0, hn = 0;
 const RD_CLS_FOOT = c => X.RD_CLS[c] && X.RD_CLS[c].foot;
 const fail = m => { fails++; console.log('FAIL', m); };
-// KNOWN: the routes of the current worlds that leave the network or take a car over a footpath bridge, found when this test (pinned to
-// worlds of gw 14 until build 446) was moved to the current numbers by the generator version floor. They are a ratchet, not a pass: more
-// of them fail the run, fewer are welcome (lower the numbers); KNOWN=0 shows every one as a failure.
-const KNOWN = process.env.KNOWN === '0' ? null : { routes: 90, off: .0103 }; let known = 0;
-const route0 = fail, routeFail = m => { if (KNOWN) { known++; console.log('known', m); } else route0(m); };
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
 for (const [seed, site] of cases) {
   if (process.env.SEED && +process.env.SEED !== seed) continue;
@@ -106,14 +103,13 @@ for (const [seed, site] of cases) {
       const t0 = performance.now(), R = route(w, a, b, car); ms += performance.now() - t0; N++;
       const R2 = route(w, a, b, car); if (JSON.stringify(R.pts) !== JSON.stringify(R2.pts)) fail(`seed ${seed}: ${Q[i].what} → ${Q[j].what} differs the second time`);
       const c = check(w, R, car); samples += c.n; offs += c.bad; const share = c.n ? c.bad / c.n : 0; worstShare = Math.max(worstShare, share);
-      if (car) { cars += c.n; peds += c.ped; if (c.ped) pedR++; if (c.ped > NAVI_PED) routeFail(`seed ${seed} car: ${Q[i].what} → ${Q[j].what}: ${c.ped} of ${c.n} samples on footpaths, paths of parks or sidewalks (first at ${c.wp}), ${Math.round(R.len)} long`); }
-      if (share > .03 && c.bad > 3) routeFail(`seed ${seed} ${car ? 'car' : 'foot'}: ${Q[i].what} → ${Q[j].what}: ${c.bad} of ${c.n} samples off the roads and streets (first at ${c.worst}), ${Math.round(R.len)} long`);
+      if (car) { cars += c.n; peds += c.ped; if (c.ped) pedR++; if (c.ped > NAVI_PED) fail(`seed ${seed} car: ${Q[i].what} → ${Q[j].what}: ${c.ped} of ${c.n} samples on footpaths, paths of parks or sidewalks (first at ${c.wp}), ${Math.round(R.len)} long`); }
+      if (share > .03 && c.bad > 3) fail(`seed ${seed} ${car ? 'car' : 'foot'}: ${Q[i].what} → ${Q[j].what}: ${c.bad} of ${c.n} samples off the roads and streets (first at ${c.worst}), ${Math.round(R.len)} long`);
       if (process.env.V) console.log(i + ',' + j, car ? 'car' : 'foot', Q[i].what, '→', Q[j].what, Math.round(R.len), c.bad + '/' + c.n, c.worst, car ? 'ped ' + c.ped + ' ' + c.wp : '');
       if (cmd === 'draw' && N <= 12) { const dir = process.argv[3] || '.'; fs.mkdirSync(dir, { recursive: true }); draw(w, R, path.join(dir, `route-${N}.ppm`)); }
     }
   }
 }
 console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; ${hn} car routes from the home lot along the roads; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
-if (KNOWN) { if (known > KNOWN.routes) fail(`${known} routes off the network or a car on a footpath: more than the ${KNOWN.routes} known`); if (offs / Math.max(1, samples) > KNOWN.off) fail(`${(offs / Math.max(1, samples) * 100).toFixed(2)} % of the samples off the network: more than the known ${(KNOWN.off * 100).toFixed(2)} %`); if (known) console.log(`${known} known routes off the network (at most ${KNOWN.routes})`); }
 if (tp) fail(`${tp} edges of the town car nets on the walker's ways or through buildings`);
 process.exit(fails ? 1 : 0);

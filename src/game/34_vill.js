@@ -28,7 +28,9 @@ const VIL_TW = {
 };
 const VIL_SK = 56;    // the skirt: cells over which the land blends back from the village level
 const VIL_TOL = 10;    // how far (blocks) the land may lie from the village level and still be levelled for a house or a field
-const VIL_FS = 16, VIL_G = 8;   // the grids of the land's fit and of the distance field
+const VIL_FS = 16, VIL_G = 8;
+// VIL_NET_GW: worlds since it join the pieces of a village's streets into one net (Vill.grow)
+const VIL_NET_GW = 64;   // the grids of the land's fit and of the distance field
 const Vill = {
   force: null,   // tests: a plan type by name
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
@@ -225,6 +227,28 @@ const Vill = {
     for (const e of E) if (!e.used) {
       const o = { road: 1, to: [cx, cz], pull: 3, free: 12 }, p = trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
       if (q) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
+    }
+    // (worlds since VIL_NET_GW) a footpath of the network that ends here winds its way in to the nearest street as a lane, like a road that
+    // comes in (no houses along it): the plan levels and paints it. Before, Settle.plan drew it straight in and painted only its last run on
+    // level ground, so a path that met the village far from its streets stopped at the edge (navi.test, seed 20261129 at 605,-1090)
+    if (T.gw >= VIL_NET_GW && typeof Roads !== 'undefined' && Roads.ok(T)) for (const f of Roads.feetInto(T, s)) {
+      if (Math.hypot(f.x - cx, f.z - cz) > R + 40) continue;
+      const p = trace(f.x, f.z, Math.atan2(cz - f.z, cx - f.x), R * 1.6, { road: 1, to: [cx, cz], pull: 3, free: 12 }); add(rev(p), 2, { cin: 1, foot: 1 });
+    }
+    // (worlds since VIL_NET_GW) one street net: the pieces that touch no other street of the core's net (a road that came in, wound along
+    // another street kept 32 to 56 cells off it and stopped at the edge; an arm that met a street before its road) are joined to it by a
+    // lane from their nearest point, the shortest first, as a road network generator closes its graph (a minimum spanning join). Two pieces
+    // of Grindavík, 25 cells apart, made the navigator cross the village ground between them (navi.test, seed 20261140 at -2350,640)
+    if (T.gw >= VIL_NET_GW && st.length > 1) {
+      const up = st.map((q, i) => i), f = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+      for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const j = near(q.p[k], q.p[k + 1], q.w + 8, q.i); if (j) up[f(q.i)] = f(j[2]); }
+      for (let it = 0; it < st.length; it++) {
+        const c0 = f(0); let best = null, bd = 1e18;
+        for (const q of st) if (f(q.i) !== c0) for (let k = 0; k < q.p.length; k += 2) for (const o of st) if (f(o.i) === c0) for (let m = 0; m < o.p.length; m += 2) { const d = (q.p[k] - o.p[m]) ** 2 + (q.p[k + 1] - o.p[m + 1]) ** 2; if (d < bd) { bd = d; best = [q, k, o, m]; } }
+        if (!best) break; const [q, k, o, m] = best;
+        const p = [q.p[k], q.p[k + 1]], L = Math.sqrt(bd), n = Math.max(1, Math.ceil(L / 12)); for (let t = 1; t <= n; t++) p.push(q.p[k] + (o.p[m] - q.p[k]) * t / n, q.p[k + 1] + (o.p[m + 1] - q.p[k + 1]) * t / n);
+        const r = add(p.length >= 4 ? p : p.concat(o.p[m], o.p[m + 1]), 2, { link: 1 }); up[f(q.i)] = c0; if (r) up[r.i] = c0;
+      }
     }
 
     // ---- slots: where a house may stand, in the order the village grew (the core first) ----

@@ -24,7 +24,9 @@
 // gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
 //   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
 // gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
-const GENV = { gh: 9, gl: 8, gw: 63 };
+// gw 64: railway and road faults fixed in the generators (35_track.js RL_BAND_GW): a junction moves a track only within the band its
+//   platforms and settlements leave it
+const GENV = { gh: 9, gl: 8, gw: 64 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

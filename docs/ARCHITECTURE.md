@@ -403,6 +403,28 @@ Design and migration: `docs/WORLDGEN.md`.
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.
+- **The ways are one net that a vehicle and a walker can use as drawn: every fault a router or a train meets is fixed where the way is
+  made.** Found when the navigator and railway tests were moved from old worlds to the current ones (build 449: 89 routes off the
+  net, three track faults kept as a ratchet); since gw 64 (`RL_BAND_GW`, `RL_TWIN_GW`, `RL_PASS_GW` in `src/game/35_track.js`,
+  `VIL_NET_GW` in `34_vill.js`, `FP_X_GW` in `35_span.js`) each is a rule of its generator, and the ratchets are gone:
+  - *A junction moves a track only within the band its holds leave it* (`Rail.slack(T, R, i, dir)`): the room is measured from the
+    line's own height to the nearest hold's level ± its grade, that way; measured from the hold's height it let a road crossing pull the
+    track 0.9 cells off the level of the village Long Ashby.
+  - *One road crosses one loop one way within reach* (`Rail.twin`): when the same road crosses the same loop twice close by, a bridge at
+    one and a level crossing at the other would need the track at two heights; both are made bridges (the crossing at -3535,-4706 had the
+    road 9.6 cells over the track).
+  - *A station stands where its platform reaches its neighbours within the grade, decided before the line is laid* (`Rail.reachW`, one
+    pass, no retry): from each platform end the line is forecast with the builder's own bends (`Rail.bend`) and its neighbours where they
+    stand; a settlement or a platform at another level closer than |dy| / grade along it, or in a straight line, moves the station along
+    its platform line to the nearest place that meets every hold on both sides (East Plaza ran 0.7 cells down towards a town 9 below).
+  - *What a road is does not depend on what was asked before*: the roundabout islands of a road (`Xing.isls`) are the same before and
+    after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
+  - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net
+    are joined by lanes, shortest first (Kruskal's order); footpaths are traced in as lanes.
+  - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
+    (`Span.fx`, `Span.apply`, `Roads.walk`).
+  Tests: `tools/netfix.test.mjs` (every rule, each with the old world it caught), `tools/rail.mjs test`, `tools/navi.test.mjs`
+  (0 routes off the net, no car on a walker's way).
 
 ## Robustness
 
