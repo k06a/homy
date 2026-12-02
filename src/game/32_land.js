@@ -123,7 +123,7 @@ const LodPool = {
     if (m.t === 'land') { StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
-      let why = !L ? 'land' : L.gsick || '';
+      let why = !L ? 'land' : L.gsick || (!L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '');   // the blocks of the home lot are the page's (Land.lotCol)
       if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
       if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null };
@@ -1627,7 +1627,12 @@ class Land {
   }
   // columns a worker may generate: not the lot and the lots of the neighbours and shops along the street (their houses are built here), not under
   // a layer that changes with time (hot)
-  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !(z0 < SLOT && z0 + 15 >= 0 && (x0 < this.lot.sx && x0 + 15 >= 0 || this.T.built(Math.floor(x0 / SLOT)))) && !this.hot(cx, cz) && !this.gbad.has(k); }
+  // RULE: a column is made by a worker only when the worker has everything the column is grown from. A worker's land knows the seed and the
+  // options but not the blocks of the home lot (they are the owner's, from buildHouse or the save, never sent to the workers), so a column
+  // over any part of the lot is made here. The lot is as deep as its garden (up to ~600 cells), not one slot of the street: a back garden
+  // past SLOT made by a worker had no outbuildings, and their furniture stood in the open (Anton, 2026-12-02; tools/lotw.test.mjs)
+  lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; }
+  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz) && !(z0 < SLOT && z0 + 15 >= 0 && this.T.built(Math.floor(x0 / SLOT))) && !this.hot(cx, cz) && !this.gbad.has(k); }
   // the page draws layers over the generated land that change with time and that a worker knows nothing of: the lava of an eruption (Lava.pic)
   // and a forest fire (Fire). A column under one (or next to it: the mesher reads the border) is made here; one a worker was making when the
   // layer came over it is thrown away when it arrives (gotGen), since the layer redraws only the columns that are in the land (Lava.redraw, Fire.mark)

@@ -187,6 +187,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
+  2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
+  shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
+  blocks of the home lot, edited chunks, furniture rows); never from a device's own settings (the start screen's `P`, memory, quality,
+  the number of cores). Work handed to a worker thread is work the worker has every input for: a worker's land knows the seed and the
+  options but not the lot blocks, so a column over any part of the home lot (`Land.lotCol`, the whole lot, which is deeper than a slot
+  of the street) is made on the page, and a worker asked for one refuses it (`bad: 'lot'`). Tests: `tools/lotw.test.mjs` (every block
+  of a deep lot with outbuildings, as the owner and as a guest built from the owner's save, with the workers on; the furniture of the
+  outbuildings stands under their roofs) and `tools/genw.test.mjs` (a worker's column equals the page's, block for block).
 - **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
   "let players get into one car too". Its physics, its seats
   and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
@@ -231,7 +240,7 @@ masonry with piers in dry lands, red lacquer under sakura, bamboo in the tropics
 ground below or on a landing stage on the water. Never a check afterwards that removes or flags what is unreachable (a critic), never a
 teleport or a special button. Anton, 2026-12-02: "Со скалы за участком надо делать лестницу вниз".
 
-**How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 59, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
+**How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 60, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
 on a cliff (also on a rocky island) and one in every street slot along the cliff rim, so no lot is more than half a slot (≈ 18 m) from
 a way down. A plan is a pure function of the seed and the heights (`Terr.at`): the rim under each cell of it, flights of at most 12
 risers (one cell up, two along) between landings, at least 12 cells between two floors over each other (9 cells of headroom), the foot where
@@ -246,7 +255,7 @@ retaining wall of a town on a hill) gets its way down from the same planner (`Te
 **Test.** `node tools/descent.test.mjs`: worlds on every kind of cliff (over the sea, a lake, a river gorge, a valley, a rocky island,
 with and without neighbours, in a forest) are walked on their voxels (a step up of at most 2 cells, any step down, swimming at the water
 surface, 9 cells of headroom) from everything below the rim; every point of the rim within a slot and a half of the home must be reached
-within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=58` shows the worlds before the rule (no way down).
+within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=59` shows the worlds before the rule (no way down).
 
 ### Frame rate
 
