@@ -35,11 +35,14 @@ const Fire = {
   },
   mark(t) { const r = Math.max(5, t.H * .3) + 2; for (let cz = Math.floor(t.z - r) >> 4; cz <= Math.floor(t.z + r) >> 4; cz++) for (let cx = Math.floor(t.x - r) >> 4; cx <= Math.floor(t.x + r) >> 4; cx++) this.q.add(ckey(cx, cz)); },
   near(x, z, r) { for (const f of this.list) if (f.live && Math.hypot(f.x - x, f.z - z) < r) return f; return null; },
+  // does a fire (burning or charred, until the forest has grown back) draw trees into the box [x0, x1) × [z0, z1): its trees stand within R
+  // cells of the grid around it, their crowns reach less than a cell further
+  over(x0, z0, x1, z1) { const G = FIRE.G, R = Math.ceil(FIRE.R) + 1; for (const f of this.list) if ((f.gx - R) * G < x1 && (f.gx + R + 1) * G > x0 && (f.gz - R) * G < z1 && (f.gz + R + 1) * G > z0) return true; return false; },
   // water on the fires around a spot: how many it put out
   douse(x, z) { const gx = Math.floor(x / FIRE.G), gz = Math.floor(z / FIRE.G); let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; } return n; },
   // the water cannon reached (x, z): the fire of a burning tree within a few cells goes out (how many fires it put out)
   wet(x, z) {
-    let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(Math.floor(x / FIRE.G) - f.gx) < 4 && Math.abs(Math.floor(z / FIRE.G) - f.gz) < 4 && this.trees(f).some(t => t.s === 1 && Math.hypot(t.x - x, t.z - z) < Math.max(3, t.H * .24) + 5)) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; }
+    let n = 0; for (const f of this.list) if (f.live && Math.abs(Math.floor(x / FIRE.G) - f.gx) < 4 && Math.abs(Math.floor(z / FIRE.G) - f.gz) < 4 && this.trees(f).some(t => t.s === 1 && Math.hypot(t.x - x, t.z - z) < Math.max(3, t.H * .24) + 5)) { f.o = Math.min(f.o, f.a); if (f.a < f.cA) f.cA = 0; n++; }   // the brigade on the spot stays to see it out; one still on its way is not needed
     return n;
   },
   // the lighter: a tap on a tree sets it on fire, a tap on a burning one stamps the fire out

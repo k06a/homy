@@ -238,8 +238,9 @@ const Roads = {
       for (const j of Xing.near4(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G)) { for (const r of Xing.ramps(T, N, j)) if (r.x0 <= X0 + ST_G && r.x1 >= X0 && r.z0 <= Z0 + ST_G && r.z1 >= Z0) roads.push(r); for (const s of j.isl) isl.push(s); }
     }
     for (const r of roads) {
-      if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e = (r.rail ? RL_PW[1] + 1 : RD_CLS[r.cls].w) + RD_CLS[r.cls].sk + 3;
+      if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e0 = (r.rail ? RL_PW[1] + 1 : RD_CLS[r.cls].w) + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {
+        const e = r.ws && r.ws[i] ? Math.max(e0, r.wd[i] + RD_CLS[r.cls].sk + 3) : e0;   // (a station hall widens the bed)
         const bx0 = Math.max(0, Math.floor((Math.min(r.px[i], r.px[i + 1]) - e - X0) / RD_BK)), bx1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.px[i], r.px[i + 1]) + e - X0) / RD_BK)), bz0 = Math.max(0, Math.floor((Math.min(r.pz[i], r.pz[i + 1]) - e - Z0) / RD_BK)), bz1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.pz[i], r.pz[i + 1]) + e - Z0) / RD_BK));
         for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (bk[o] = [])).push(r, i); }
       }
@@ -259,7 +260,7 @@ const Roads = {
     for (let q = 0; q < bk.length; q += 2) {
       const r = bk[q], i = bk[q + 1]; if (r.cls === 5) continue;
       const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-      if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.wd ? r.wd[i] : RD_CLS[r.cls].w) + pad) return true;
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : RD_CLS[r.cls].w) + pad) return true;
     }
     return false;
   },
@@ -422,7 +423,7 @@ const Roads = {
           const x0 = Math.max(0, Math.floor(Math.min(ax, ax + dx) - w)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, ax + dx) + w)), z0 = Math.max(0, Math.floor(Math.min(az, az + dz) - w)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, az + dz) + w));
           for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
             const k = z * S + x; if (m[k]) continue; const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1);
-            if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= w) m[k] = v;
+            if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.ws && r.ws[i] ? Rail.wAt(r, i, x + ox, z + oz) + 3 : w)) m[k] = v;   // (a station hall: its own side only)
           }
         }
       }

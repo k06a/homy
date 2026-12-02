@@ -1,7 +1,7 @@
 // English names of the catalog items and of their recolourable parts (the Russian ones are in the item descriptions in build/items/*.mjs).
 // If a translation is missing, the build warns and takes the name from the id (for an item) or the Russian label (for a slot).
 export const ITEM_EN = {
-  car_estate: 'Estate car', car_cabrio: 'Convertible', car_sport: 'Sports car', car_suv: 'Off-roader', car_police: 'Police car', car_works: 'Works truck', car_taxi: 'Taxi', heli_police: 'Police helicopter', boat_police: 'Police boat', motorcycle: 'Motorcycle', quad: 'Quad bike', golf_cart: 'Golf cart', escooter: 'Electric scooter', car_mini: 'City car', car_van: 'Minivan', car_fire: 'Fire engine', car_pickup: 'Pickup truck', car_bus: 'Bus', traffic_light: 'Traffic light', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
+  car_estate: 'Estate car', car_cabrio: 'Convertible', car_sport: 'Sports car', car_suv: 'Off-roader', car_police: 'Police car', car_works: 'Works truck', car_taxi: 'Taxi', heli_police: 'Police helicopter', boat_police: 'Police boat', motorcycle: 'Motorcycle', quad: 'Quad bike', golf_cart: 'Golf cart', escooter: 'Electric scooter', car_mini: 'City car', car_van: 'Minivan', car_fire: 'Fire engine', car_crane: 'Truck crane', car_pickup: 'Pickup truck', car_bus: 'Bus', traffic_light: 'Traffic light', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
   sofa3: 'Sofa', armchair: 'Armchair', coffee_table: 'Coffee table', tv_stand: 'TV on stand', bookshelf: 'Bookcase', rug: 'Rug', sofa2: 'Loveseat', sofa_corner: 'Corner sofa',
   pouf: 'Pouf', floor_cushion: 'Floor cushion', piano_stool: 'Piano bench', rocking_chair: 'Rocking chair', side_table: 'Side table', console_table: 'Console table', tv_console: 'TV console',
   bookcase_low: 'Low shelving unit', display_cabinet: 'Display cabinet', fireplace: 'Fireplace', piano: 'Piano', record_player: 'Record player', tv_wall: 'Wall TV', rug_round: 'Round rug',
@@ -38,6 +38,7 @@ export const ITEM_EN = {
 };
 
 export const SLOT_EN = {
+  'Плуг': 'Plough', 'Лемех': 'Share', 'Косилка': 'Mower', 'Ножи': 'Blades', 'Брезент': 'Canvas', 'Кабина': 'Cab', 'Грунт': 'Earth', 'Отвал': 'Blade',
   'Металл': 'Metal', 'Золото': 'Gold', 'Глина': 'Clay', 'Бамбук': 'Bamboo', 'Солома': 'Straw',
   'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments',
   'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',
@@ -68,7 +69,7 @@ export const SLOT_EN = {
   'Рельсы': 'Rails', 'Решётка': 'Grate', 'Ручка': 'Handle', 'Ручки': 'Handles', 'Рыбка': 'Fish', 'Рыбки': 'Fishes', 'Рычаг': 'Lever', 'Салон': 'Interior', 'Сапоги': 'Boots',
   'Саундбар': 'Soundbar', 'Свет': 'Light', 'Свеча': 'Candle', 'Свечи': 'Candles', 'Седло': 'Saddle', 'Секундная': 'Second hand', 'Серединки': 'Centers', 'Сиденье': 'Seat', 'Сиденья': 'Seats',
   'Синие': 'Blue', 'Скат': 'Chute', 'Солнце': 'Sun', 'Ставни': 'Shutters', 'Ствол': 'Trunk', 'Стебли': 'Stems', 'Стекло': 'Glass', 'Стены': 'Walls', 'Стойка': 'Stand', 'Стойки': 'Posts',
-  'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Тент': 'Awning', 'Стулья': 'Chairs', 'Шторки': 'Shutters', 'Маячки': 'Beacons', 'Синий маячок': 'Blue beacon', 'Прожектор': 'Searchlight', 'Красный маячок': 'Red beacon', 'Лестница': 'Ladder', 'Страницы': 'Pages', 'Стрелки': 'Hands',
+  'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Тент': 'Awning', 'Стулья': 'Chairs', 'Шторки': 'Shutters', 'Маячки': 'Beacons', 'Синий маячок': 'Blue beacon', 'Прожектор': 'Searchlight', 'Красный маячок': 'Red beacon', 'Лестница': 'Ladder', 'Стрела': 'Boom', 'Страницы': 'Pages', 'Стрелки': 'Hands',
   'Ступени': 'Steps', 'Стёкла': 'Glass', 'Сумка': 'Bag', 'Суша': 'Land', 'Табличка': 'Plate', 'Ткань': 'Fabric', 'Топка': 'Firebox', 'Тосты': 'Toast', 'Тумба': 'Cabinet', 'Угли': 'Coals',
   'Узор': 'Pattern', 'Уточка': 'Duck', 'Уши и хвост': 'Ears & tail', 'Фары': 'Headlights', 'Фасад': 'Front', 'Фасады': 'Fronts', 'Фильтр': 'Filter', 'Флаг': 'Flag', 'Флагшток': 'Pole',
   'Флажок': 'Flag', 'Хвоя': 'Needles', 'Холмы': 'Hills', 'Цвет 1': 'Color 1', 'Цвет 2': 'Color 2', 'Цветок': 'Flower', 'Цветы': 'Flowers', 'Цветы 2': 'Flowers 2', 'Цепи': 'Chains',
@@ -76,7 +77,7 @@ export const SLOT_EN = {
   'Шарф': 'Scarf', 'Шары': 'Baubles', 'Шерсть': 'Fur', 'Шляпа': 'Hat', 'Шнуры': 'Cords', 'Штакетник': 'Pickets', 'Экран': 'Screen', 'Эмблема': 'Emblem', 'Этикетка': 'Label',
   'Яблоки': 'Apples', 'Ягоды': 'Berries', 'Ящик': 'Box', 'Ящики': 'Drawers',
   'Брюшко': 'Belly', 'Голова': 'Head', 'Гребешок': 'Comb', 'Клюв и лапы': 'Beak & legs', 'Копыта и нос': 'Hooves & nose', 'Попона': 'Saddle cloth', 'Крылья': 'Wings', 'Нос и вымя': 'Nose & udder',
-  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Борта': 'Hull', 'Скамьи': 'Benches', 'Вёсла': 'Oars', 'Весло': 'Paddle', 'Дека': 'Deck', 'Шкурка': 'Grip tape', 'Траки': 'Trucks', 'Ботинки': 'Boots', 'Манжета': 'Cuff', 'Палуба': 'Deck', 'Мотор': 'Motor', 'Навес': 'Canopy', 'Фонарь': 'Lantern', 'Железо': 'Iron', 'Гидрокостюм': 'Wetsuit', 'Доска': 'Board', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
+  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Борта': 'Hull', 'Скамьи': 'Benches', 'Вёсла': 'Oars', 'Весло': 'Paddle', 'Дека': 'Deck', 'Отделка': 'Trim', 'Шкурка': 'Grip tape', 'Траки': 'Trucks', 'Ботинки': 'Boots', 'Манжета': 'Cuff', 'Палуба': 'Deck', 'Мотор': 'Motor', 'Навес': 'Canopy', 'Фонарь': 'Lantern', 'Железо': 'Iron', 'Гидрокостюм': 'Wetsuit', 'Доска': 'Board', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
   'Голова и хвост': 'Head & tail', 'Грива и хвост': 'Mane & tail', 'Иголки': 'Spines', 'Клешни': 'Claws', 'Кожа': 'Skin', 'Копыта и глаза': 'Hooves & eyes', 'Лапы и нос': 'Paws & nose',
   'Морда и ноги': 'Face & legs', 'Отметины': 'Markings', 'Панцирь': 'Shell', 'Плавники': 'Fins', 'Пятачок': 'Snout', 'Спина': 'Back', 'Чешуя': 'Scales',
 };
