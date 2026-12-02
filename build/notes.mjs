@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  370: {
+    ru: ['🪜 Лестницы в домах деревень и городов больше не открыты сбоку: вдоль второго марша и площадки глухое ограждение с перилами, на верхнем этаже перила вокруг всего проёма, с лестницы не выпасть',
+      '🚪 Прямо за входной дверью больше нет стены: перегородки и лестница стоят не ближе 1,6 м от входа',
+      '🛏️ Спальни по размеру кровати: двуспальная кровать ставится только туда, где вокруг неё остаётся проход, в узкую комнату односпальная, а совсем тесная становится кабинетом. Комнаты шире 3,2 м',
+      '🧪 Новый тест проверяет каждый дом: шагающий человечек ищет, откуда можно упасть, глубину свободного места за дверью и размер спален. Старые миры не меняются'],
+    en: ['🪜 The stairs of village and town houses are no longer open at the side: a closed string with a railing runs along the second flight and its landing, and a railing goes round the whole stairwell on the top storey, so nobody falls off',
+      '🚪 No more wall right behind the front door: partitions and stairs keep 1.6 m clear of the way in',
+      '🛏️ Bedrooms to the size of their bed: a double bed goes only where there is a way round it, a narrow room gets a single bed and a cramped one becomes a study. Rooms are wider than 3.2 m',
+      '🧪 A new test checks every house: a walking person looks for a place to fall from, the clear depth behind the door and the size of the bedrooms. Old worlds stay as they were'],
+  },
   369: {
     ru: ['🙌 Руки на руле: кто ведёт машину, автобус, трактор или пожарную, держит руль двумя руками, и руки поворачиваются вместе с ним. На мотоцикле, мопеде, самокате, квадроцикле и велосипеде руки на руле и поворачиваются с ним',
       '🐎 На коне, единороге, верблюде и драконе всадник держит поводья: от рук к удилам или к недоуздку тянутся два ремня. У кучера телеги поводья идут к лошади впереди',

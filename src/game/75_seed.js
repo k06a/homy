@@ -79,7 +79,10 @@
 //   of its slot (place fr), not to the side with the most taken cells around it
 // gw 38: the island bridge deck spans the whole width of the street (no strip of bank with reeds at its ends), a level street lies exactly
 //   at LG (it was a cell lower at the ramps over deep water: holes in the asphalt) (31_terrain.js BRG_GW)
-const GENV = { gh: 9, gl: 6, gw: 38 };
+// gw 39: the insides of village and town houses to the person (49_dwell.js DW2_GW): a closed string with a railing along the open side of the
+//   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
+//   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
+const GENV = { gh: 9, gl: 6, gw: 39 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
