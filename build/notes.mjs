@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  368: {
+    ru: ['🌉 Мост на домашней улице больше не обрывается за пару шагов до асфальта: настил доходит ровно до места, где улица снова ровная. Раньше у моста через реку (в мирах до 352-й сборки) и у моста на остров между настилом и дорогой оставалась полоса берега с камышом, через которую машина не проезжала',
+      '🕳️ Ровная улица лежит точно на своей высоте: у въезда на мост к острову в асфальте были дыры на клетку вниз. Это работает в новых мирах',
+      '🚗 Никакое растение больше не стена для машины: камыш, рогоз, подсолнухи и любая трава ложатся под колёса на любой скорости, даже ползком, и потом отрастают по кубу в минуту'],
+    en: ['🌉 The bridge on the home street no longer stops a couple of steps short of the asphalt: the deck reaches exactly as far as the street dips. A river bridge (in worlds made before build 352) and an island bridge used to leave a strip of bank with reeds between the deck and the road that a car could not cross',
+      '🕳️ A level street lies exactly at its height: at the ramp of the island bridge the asphalt had holes a cell deep. This works in new worlds',
+      '🚗 No plant is a wall for a car any more: reeds, cattails, sunflowers and any grass lie down under the wheels at any speed, even at a crawl, and grow back a cube a minute'],
+  },
   367: {
     ru: ['🚗 У каждого вида машин теперь несколько обвесов (люкс, спорт, внедорожный, ретро, рабочий, эко, расписной) и детали внутри них комбинируются: 6 видов бамперов, 7 решёток, 7 видов фар и 6 фонарей, 8 дизайнов дисков, пороги и подножки, спойлеры и антикрылья, кенгурятники и лестницы, воздухозаборники и шноркели, багажники на крышу, зеркала, низкий профиль шин, запаска на двери',
       '🎨 Цвета берутся из палитры обвеса: спокойные у люкса, яркие у спорта, песочные и хаки у внедорожника, пастель у ретро; плюс двухцветная окраска низа, «под дерево» и стреловидная полоса',
