@@ -218,13 +218,14 @@ const Rail = {
     const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
     const rA = !!A.rail, R = rA ? A : B, O = rA ? B : A, iR = rA ? iA : iB, iO = rA ? iB : iA;
     const pO = O.rail ? null : X.pin(O, iO), nO = pO == null && !O.rail ? X.npin(O, iO) : null, yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
-    const rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y;
+    const nJ = O.rail ? null : X.jpin(T, O, iO, (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP);   // an interchange on the road close by holds it at its level
+    const rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y, rO = y => rch(nJ, rch(nO, y));
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // no level crossing where a train stands at a platform: there the road goes over the track
     const P = R.n - 1, atSt = R.st && R.st.some(q => { const d = Math.abs(iR - q.i); return Math.min(d, P - d) <= RL_NOX; });
     const big = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt;
-    if (!big && Math.abs(yR - fO) <= 14 && Math.abs(rch(nO, pO != null ? pO : yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
+    if (!big && Math.abs(yR - fO) <= 14 && Math.abs(pO != null ? pO - yR : rO(yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
       const y = pO != null ? pO : yR; set(y, y); j.lc = 1;
       return j;
     }
@@ -235,11 +236,19 @@ const Rail = {
       for (let q = 0; q < o.length; q += 3) d += this.yat(T, R, X.near(R, o[q + 1], o[q + 2]), 1) - this.yat(T, O, X.near(O, o[q + 1], o[q + 2]), 1);
       up = d > 0 || d === 0 && R.key > O.key; const D = Math.max(0, up ? fO + XG_CLR - yR : yR + XG_CLR - fO), sR = this.slack(T, R, iR), sO = this.slack(T, O, iO), a = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
       yr = yR + (up ? a : -a); yo = fO + (up ? a - D : D - a); }
-    else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO; }
+    else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO;
+      if (Math.abs(yr - yR) > this.slack(T, R, iR) + 2 && Math.abs(pO - yR) <= 2 && !wet && Math.abs(yR - y0n) <= 8) { set(pO, pO); j.lc = 1; return j; } }   // (the track cannot leave its platform: the road crosses it level)
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
-      if (nO) { const miss = y => Math.abs(rch(nO, y) - y), ov = miss(yR + XG_CLR), un = yR - XG_CLR >= lo ? miss(yR - XG_CLR) : 1e9; if (Math.max(ov, un) > 1) up = un < ov ? 1 : 0; }   // a road held close by (another junction): the side it can reach
       yo = up ? yR - XG_CLR : yR + XG_CLR;
+      if (nO || nJ) {   // a road held close by (a settlement, an interchange): the side it can reach, and if it reaches neither, the track
+        // moves to it (within the slack its platforms leave), as it does for a road held at a town's level
+        const opt = u => { const o = rO(u ? yR - XG_CLR : yR + XG_CLR), t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o : t) < lo ? 1e9 : 0) }; };
+        const a = opt(1), b = opt(0), m = (up ? a : b).c <= 1 ? (up ? a : b) : a.c < b.c ? a : b;
+        if (m.c < 1e9 && m.c <= Math.max(1, this.slack(T, R, iR))) { up = m.u; yo = m.o; yr = m.t; }
+        else if (Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && Math.abs(yR - y0n) <= 8) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges)
+        else if (m.c < 1e9) { up = m.u; yo = up ? yR - XG_CLR : yR + XG_CLR; }
+      }
     }
     j.ty = XG.FLY; set(yr, yo); j.up = up ? (rA ? 0 : 1) : (rA ? 1 : 0);
     if (Math.max(yr, yo) <= yg + 4) j.ty = XG.UNDER;

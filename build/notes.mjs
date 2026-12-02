@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  344: {
+  345: {
     ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
       '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',
       '🌫️ Вдали от игрока, где земля не загружена, машины едут по пути упрощённо с той же скоростью педалей, а при приближении продолжают физикой с того же места, без скачков',
@@ -16,6 +16,17 @@ export const NOTES = {
       '🪵 Cars simply crush lone sticks and stumps 2-3 high, even pulling away from a standstill: they fly off as splinters, while a fence or a wall still stops the car',
       '🛣️ The manner of driving: the driver brakes early before a bend, goes faster on a free straight highway, keeps a gap that grows with the speed and does not go on while something is within its stopping distance ahead'],
   },
+  344: {
+    ru: ['🚆 Железная дорога рядом с развязкой больше не ставит дорогу на другую высоту: путь проходит над или под дорогой на том уровне, где её держит развязка (раньше между ними был обрыв до 24 блоков)',
+      '🌉 Съезд развязки, проходящий над чужой дорогой или путями, идёт по короткому мосту, а не обрывается дырой вниз',
+      '🛣️ Пока асфальт съезда сливается с дорогой, съезд идёт вровень с ней: край дороги больше не встаёт поребриком поперёк съезда',
+      '🚦 Дорога, выходящая из города прямо у станции, пересекает пути в уровне, если подняться над ними уже некуда',
+      '🚗 Тест проезда: ещё минус пятая часть мест с огрехами (654 → 511)'],
+    en: ['🚆 A railway next to an interchange no longer puts the road at another height: the track passes over or under the road at the level the interchange holds it (there was a cliff of up to 24 blocks between them)',
+      '🌉 A ramp that passes over another road or a railway runs on a short bridge instead of breaking off in a hole',
+      '🛣️ While the asphalt of a ramp still merges with its road, the ramp stays level with it: the road edge no longer stands up as a kerb across the ramp',
+      '🚦 A road leaving a town right by its station crosses the track level when there is no room left to climb over it',
+      '🚗 The drive test: another fifth fewer places with faults (654 → 511)'] },
   343: {
     ru: ['🛣️ Дорога между двумя близкими развязками на разной высоте больше не обрывается уступом в несколько блоков: она плавно поднимается, не круче 1 к 10',
       '🌉 Там, где мост опускается к земле, дорога поднимается точно до настила: на въезде больше нет ступеньки в два блока, и за концом пролёта не появляется лишняя плита',
