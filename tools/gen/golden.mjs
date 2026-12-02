@@ -125,6 +125,8 @@ export const WORLDS = [
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
   // build 431: GENV gw 57 (town sites and road lines read the land without the lava flows: 31_terrain.js SITE_GW, Terr.natC; tools/cone.test.mjs)
   { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
+  // build 437: GENV gw 59 (field plots clear of rocks and trees, the machines' way inside each plot, whole bales: 79_farm.js FARM_HL_GW, 31_terrain.js onField)
+  { seed: 5, type: 'cottage', site: ['lake'], biome: 'meadow', gh: 9, gl: 8, gw: 59 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -82,7 +82,7 @@ const Pilot = {
       wa += C.pp * Math.atan(2 * g.wb * Math.sin(al) / D) * sg;
     }
     if (C.ff) { const j = Math.max(2, C.fj + v * .2), k = _wrap(W.at(s + sg * (j + C.fo))[2] - W.at(s + sg * C.fo)[2]) / j; wa += C.ff * Math.atan(g.wb * k); }
-    if (C.st) {
+    if (C.st && !g.rs) {   // (rear-wheel steering: the axle that steers trails, Stanley there would push it off; pursuit from the front one holds the line)
       const ax = rev ? g.ar : g.af, px = c.x + fx * ax, pz = c.z + fz * ax, sa = this.proj(W, px, pz, s + ax, 3, 3), q = W.at(sa);
       const e = (q[0] - px) * fz - (q[1] - pz) * fx, psi = _wrap(q[2] - c.yaw), ct = Math.atan(C.k * e / ((C.ks + v) * loose));
       wa += C.st * (rev ? -psi * C.hr + ct : psi + ct);
@@ -287,7 +287,7 @@ const Pilot = {
     if (G.M) { if (this.man(c, G.M, dt)) { G.M = null; G.s = this.proj(G.W, c.x, c.z, G.s + G.j, G.j + 4, 8); c.ps = G.s; G.wait = 0; } return false; }
     const K = Vcls.get(c), T = this.trait(c), rest = G.W.L - G.s, free = this.clear(c, G.W, G.s);
     let vt = rest < .3 ? 0 : Math.min(G.v, this.bend(c, G.W, G.s, 34), Math.sqrt(2 * K.brk * .45 * Math.max(0, rest)) + .3);
-    const lv = free ? this.life(c, G.W, G.s) : 0, q = c.wq, still = lv < .5 && q && Math.hypot(q.vx || 0, q.vz || 0) < .3;   // (one that stands on the way: round it after a while)
+    const lv = free ? this.life(c, G.W, G.s) : 0, q = c.wq, still = lv < .5 && this.stays(c, q, dt);   // (one that stands on the way: round it after a while)
     vt = Math.min(vt, lv);
     const ns = this.drive(c, G.W, G.s, vt, dt, G.o || PILOT_TR);
     if (ns != null) G.s = ns; else { this.speed(c, vt, dt, G.o); G.s += c.v * dt; }
@@ -329,8 +329,17 @@ const Pilot = {
   },
   // somebody stands on the way and does not go: after a moment the driver honks, sooner and more often the less patient, twice if bold
   // (the horn is heard by those in front: 79_mind.js makes each step aside in their own manner). c.hb — since when it waits (seconds)
+  // does the one it waits for (c.wq) stay where it is: it stands, or it moves about on one spot (an animal grazing, somebody pacing: they
+  // have a speed and go nowhere) for two seconds. c.wo: where it was. dt: a frame of the driver (null: only ask)
+  stays(c, q, dt) {
+    if (!q) { c.wo = null; return false; }
+    if (Math.hypot(q.vx || 0, q.vz || 0) < .3) return true;
+    const o = c.wo; if (!dt) return !!o && o.q === q && o.t > 2;
+    if (!o || o.q !== q || Math.hypot(q.x - o.x, q.z - o.z) > 2) { c.wo = { q, x: q.x, z: q.z, t: 0 }; return false; }
+    return (o.t += dt) > 2;
+  },
   honk(c, T, lim) {
-    const q = c.wq, t = now() / 1000, still = q && lim < 1 && Math.abs(c.v) < 1 && Math.hypot(q.vx || 0, q.vz || 0) < .3 && c.mode !== 'you';
+    const q = c.wq, t = now() / 1000, still = q && lim < 1 && Math.abs(c.v) < 1 && this.stays(c, q) && c.mode !== 'you';
     if (!still) { c.hb = 0; return; } if (!c.hb) c.hb = t;
     if (t - c.hb > .8 + T.patience * 3 && t > (c.hn || 0)) { c.hn = t + 5 + T.patience * 8; if (typeof Horn !== 'undefined') Horn.toot(c, T.aggr > .6 ? 2 : 1); }
   },
@@ -359,7 +368,7 @@ const Pilot = {
       }
       y0 += up;
     }
-    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
+    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0], q[1], q[2]);   // (the body moved on by the look: s is its middle, Pilot.drive)
   },
   // clear() for a way over open land (W.rough: a field, a meadow): across a wide machine the ground is not one height, so each lane of
   // the width follows its own ground, from under the middle of the vehicle (nothing stands there: it is there) to the end of the look. The
@@ -373,12 +382,12 @@ const Pilot = {
       for (let i = 0; i <= n; i++) {
         const k = -hw + 2 * hw * i / n, X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k);
         let y0 = ys[i]; if (y0 == null) { y0 = Y - 12; for (let y = Y + 8; y >= Y - 12; y--) if (w.solid(X, y, Z) && !w.solid(X, y + 1, Z) && !w.solid(X, y + 2, Z)) { y0 = y; break; } }
-        let g = null; for (let y = y0 + DRIVE_STEP; y >= y0 - 8; y--) if (w.solid(X, y, Z)) { if (w.solid(X, y + 1, Z) || w.solid(X, y + 2, Z)) { c._why = [e, k, X, y, Z, y0, 'wall']; return false; } g = y; break; }
+        let g = null; for (let y = y0 + DRIVE_STEP; y >= y0 - 8; y--) if (w.solid(X, y, Z)) { if (w.solid(X, y + 1, Z) || w.solid(X, y + 2, Z)) return false; g = y; break; }
         if (g == null) g = y0 - 8;   // a pit: Drive.free below looks at the edges
-        for (let y = g + 3; y <= g + 5; y++) if (hard(X, y, Z)) { c._why = [e, k, X, y, Z, g, 'over']; return false; }
+        for (let y = g + 3; y <= g + 5; y++) if (hard(X, y, Z)) return false;
         ys[i] = g;
       }
     }
-    const q = W.at(s + sg * Math.min(look, fw)); c._why = 'free'; return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
+    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0], q[1], q[2]);   // (the body moved on by the look: s is its middle, Pilot.drive)
   },
 };

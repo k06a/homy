@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  437: {
+    ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, уклоны, столкновения) и сама держит свой график поля, а не скользит по нему, как декорация. Можно подойти, сесть за руль (фермер выйдет и подождёт рядом), покататься, а когда выйдешь, фермер сядет обратно и вернётся к своей полосе',
+      '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, а между полями едет поднятой. У комбайна появился руль, за который держится водитель',
+      '↩️ Разворот машины теперь целиком внутри своего участка: раньше он заезжал на соседний участок и упирался в стога. Полосы стали короче, концы поля убираются на развороте',
+      '🪨 На полях больше нет валунов и деревьев посреди посевов, а тюк или стог на маленьком бугорке лежит целым (в новых мирах)',
+      '🧪 Новый тест machines.test: комбайн и трактор с плугом едут сами по физике и не отстают от графика, не заезжают в блоки, игрок садится и выходит'],
+    en: ['🚜 Combines and tractors on the fields are real vehicles now: a resident sits at the wheel, the machine drives with the shared physics of vehicles (springs, slopes, collisions) and keeps to the schedule of its field by itself instead of gliding along it like scenery. Walk up and take the wheel (the farmer gets out and waits beside it), drive around, and when you get out the farmer climbs back in and returns to their strip',
+      '🌾 The header of the combine hangs on a pivot and lifts over the humps of the field together with the reel, and is carried high between fields. The combine has a steering wheel for its driver to hold',
+      '↩️ A machine now turns round entirely inside its own plot: before, the turn went onto the next plot and ran into haystacks. The strips are shorter, the ends of the field are worked on the turn',
+      '🪨 No more boulders and trees in the middle of the crops, and a bale or a haystack on a little bump lies whole (in new worlds)',
+      '🧪 New test machines.test: the combine and the ploughing tractor drive by physics and keep up with their schedule, never get into the blocks, the player gets in and out'],
+  },
   436: {
     ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
       '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',

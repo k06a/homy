@@ -173,11 +173,12 @@ item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts',
   m.box(32, 16, 18, 60, 40, 92, 0); m.box(34, 56, 28, 56, 12, 54, 0); m.box(36, 68, 30, 52, 2, 50, 3);   // the body, the grain tank and its lid
   m.box(46, 16, 96, 32, 26, 26, 0); m.box(44, 42, 98, 36, 26, 24, 4); m.box(42, 68, 96, 40, 4, 30, 3);   // the cab over the feeder
   m.box(49, 42, 99, 26, 18, 1, 6); m.box(60, 42, 99, 2, 26, 1, 6);   // the seat back and the post of the cab
-  m.box(50, 12, 110, 24, 16, 22, 0);   // the feeder house
-  // the header hangs on the feeder and is lifted about its pin (inst.hd, Drive.lift in 78_drive.js): it floats over the humps of the
+  m.box(61, 42, 115, 2, 10, 2, 6); steerWheel(m, 62, 53, 114, 6, 2);   // the column and the wheel, within the reach of the driver (tools/grip.test.mjs)
+  // the header on its feeder is lifted about the front axle (inst.hd, Drive.lift in 78_drive.js): it floats over the humps of the
   // field, the reel goes up with it
-  const HD = { k: 'hd', axis: 'x', p: [62, 16, 112], ang: -1 };
+  const HD = { k: 'hd', axis: 'x', p: [62, 28, 96], ang: -1 };   // (about the front axle, as the feeder of a real one)
   m.part({ t: 'open', ...HD }, () => {
+    m.box(50, 12, 110, 24, 16, 22, 0);   // the feeder house
     m.box(0, 4, 128, 124, 18, 3, 0); m.box(0, 4, 131, 124, 3, 27, 0); m.box(0, 4, 128, 3, 16, 32, 0); m.box(121, 4, 128, 3, 16, 32, 0);   // the header
     m.box(3, 4, 157, 118, 1, 3, 6); for (let x = 4; x < 120; x += 4) m.box(x, 4, 159, 2, 1, 1, 6);   // the cutter bar and its teeth
   });

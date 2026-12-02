@@ -299,10 +299,11 @@ const Drive = {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
       // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht)), rb = this.rollK(c, u);
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), [hl, hw, sh, T] = this.shape(c, u), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht)), rb = this.rollK(c, u);
+      if (T && this.tool(u, T, ux, uz, uy, us, uc, sl, rb, 0) < 0) return false;
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Town.ground(px, pz, gy);
+        const a = sh + hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Town.ground(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
         const e = g == null ? 0 : g - gy; if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
@@ -318,6 +319,44 @@ const Drive = {
   // hangs now. [x, z, the height of its middle, sin and cos of its heading, the slope along it]
   // how much higher the body is a cell to the right: the roll of a vehicle on its springs on a side slope (Susp, u.bank; a two-wheeler's
   // lean is no roll of its outline). A wide machine across a hillside follows the hill under each side, as its wheels do
+  // the body of unit u as worldFree and buried look at it: [half its length, half its width, how far its middle is behind the middle of the
+  // unit, the tool]. A machine with a tool at its front or back (veh.tl: [the length of the tool, the width of the body beside it, how high
+  // its far edge may be lifted, the pin it is lifted about in cells from the middle, -1 for a tool at the back]: the header of a combine,
+  // the plough or the mower behind a tractor) has a body that ends where the tool begins: the tool is looked at by tool()
+  _sh: [0, 0, 0, null],
+  shape(c, u) {
+    const T = u === c && u.veh.tl, o = this._sh;
+    if (T) { o[0] = (u.len - T[0]) / 2 - .3; o[1] = Math.max(.2, Math.min(u.wid, T[1]) / 2 - .3); o[2] = -T[0] / 2 * (T[4] || 1); o[3] = T; }
+    else { o[0] = u.len / 2 - .3; o[1] = Math.max(.2, u.wid / 2 - .3); o[2] = 0; o[3] = null; }
+    return o;
+  },
+  // the tool in front floats over the soil on its lift, as the header of a combine follows the field: a hump under it lifts it about its pin
+  // (as far as T[2] cells at its front edge, less nearer the pin); a hump higher than that, a wall, a fence, a trunk or water stops the
+  // machine as its body would. Points along its outline and across its middle; returns how far it is lifted (the rise per cell ahead of the
+  // pin) or -1 where it cannot be. soft: leaves, glass and cloth do not count (as in buried)
+  tool(u, T, ux, uz, uy, us, uc, sl, rb, soft) {
+    const w = Walk.w, a0 = u.len / 2 - T[0], a1 = u.len / 2 - .3, hw = u.wid / 2 - .3, na = Math.max(2, Math.ceil(a1 - a0)), nb = Math.max(1, Math.ceil(hw)), kx = T[2] / (a1 - T[3]), sg = T[4] || 1;
+    let k = 0;
+    for (let i = 0; i <= na; i++) for (let j = -nb; j <= nb; j++) {
+      if (i && i < na && i !== na >> 1 && j > -nb && j < nb) continue;
+      const pa = a0 + (a1 - a0) * i / na, a = sg * pa, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), gy = uy - sl * a + rb * b, y0 = Math.floor(gy), d = pa - T[3], ym = Math.floor(gy + 1 + kx * d);
+      // the top of the soil under it, as high as it may be lifted there (it may also hang over a ditch)
+      let h = y0 - 6;
+      for (let Y = ym + 1; Y >= y0 - 6; Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) return -1; if (w.solid(X, Y, Z)) { h = Y + 1; break; } }
+      if (h > ym + 1) return -1;
+      const y1 = Math.max(h, y0); for (let Y = y1; Y < y1 + 5; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return -1;
+      if (h - 1 > gy) k = Math.max(k, (h - 1 - gy) / d);
+    }
+    return Math.min(k, kx);
+  },
+  // the tool in front of a machine follows the field under it (inst.hd: the angle it is lifted by about its pin, the header of a combine and
+  // its reel, build/items/96_town.mjs); up: carried high (a machine going from field to field)
+  lift(c, dt, up) {
+    const T = c.veh && c.veh.tl; if (!T || T[4] || !c.inst || !Walk.w) return;   // (a tool at the back rides on its hitch: 79_till.js)
+    const [ux, uz, uy, us, uc, sl] = this.upose(c, c, c.x, c.z, c.yaw), kx = T[2] / (c.len / 2 - .3 - T[3]);
+    let k = up ? kx : this.tool(c, T, ux, uz, uy, us, uc, sl, this.rollK(c, c), 1); if (k < 0) k = kx;
+    const t = Math.atan(k), h = c.inst.hd || 0; c.inst.hd = dt ? h + (t - h) * Math.min(1, dt * (t > h ? 12 : 4)) : t;   // up fast over a hump, down gently
+  },
   rollK(c, u) { return u === c && !(c.veh && c.veh.lean) ? Math.tan(clamp(c.bank || 0, -1.2, 1.2)) : 0; },
   upose(c, u, x, z, yaw) {
     if (u.hk) return [u.x + x - c.x, u.z + z - c.z, u.y, Math.sin(u.yaw), Math.cos(u.yaw), Math.tan(u.tilt || 0)];
@@ -356,10 +395,11 @@ const Drive = {
   buried(c, x, z, yaw, soft) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8), rb = this.rollK(c, u);   // the same body as worldFree
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), [hl, hw, sh, T] = this.shape(c, u), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8), rb = this.rollK(c, u);   // the same body as worldFree
+      if (T && this.tool(u, T, ux, uz, uy, us, uc, sl, rb, soft) < 0) return true;
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
+        const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
         for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return true;
       }
     }
@@ -554,6 +594,7 @@ const Drive = {
       const y1 = c.y, t1 = c.tilt, b1 = c.bank; c.y = y0; c.tilt = t0; if (!S.lean) c.bank = b0;
       if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { c.vy = Math.min(0, c.vy); c.tw = 0; c.bw = 0; }
     }
+    if (c.veh.tl) this.lift(c, dt, c.mode === 'farm' && !c.fon);
   },
   // the pedals: the pull of the class fades towards its top speed (as if through the gears), the brakes of the class, a slow roll when let go
   // Nitro (K.nos, the fast classes): while 🔥 is held with the throttle down, more pull and a higher top, and flames from the exhaust; the charge

@@ -154,7 +154,9 @@ const Nav = {
   add(o, r, fix, mv) { const B = this.bodies, e = B[this.bn] || (B[this.bn] = {}); this.bn++; e.o = o; e.x = o.x; e.z = o.z; e.y = o.y; e.r = r; e.fix = fix; e.mv = mv; e.car = 0; },
   crowd(dt) {
     const B = this.bodies; B.length = this.bn; this.bn = 0; this.left = NAV_PER; this.fms = 0; if (!(dt > 0)) return; this.t += dt;
-    for (const e of B) { const o = e.o; if (!e.fix) { if (o._lx != null) { o.vx = (e.x - o._lx) / dt; o.vz = (e.z - o._lz) / dt; if (Math.abs(o.vx) > 40 || Math.abs(o.vz) > 40) o.vx = o.vz = 0; } o._lx = e.x; o._lz = e.z; o.jam = Math.max(0, (o.jam || 0) - dt * .5); } }
+    // how fast each one goes (all of them: one that stands now — a grazing cow, a fixed body — must not keep the speed it last walked with,
+    // the drivers would wait for it to pass forever, Pilot.life)
+    for (const e of B) { const o = e.o; if (o._lx != null) { o.vx = (e.x - o._lx) / dt; o.vz = (e.z - o._lz) / dt; if (Math.abs(o.vx) > 40 || Math.abs(o.vz) > 40) o.vx = o.vz = 0; } o._lx = e.x; o._lz = e.z; if (!e.fix) o.jam = Math.max(0, (o.jam || 0) - dt * .5); }
     B.sort((a, b) => a.x - b.x);
     for (let i = 0; i < B.length; i++) {
       const a = B[i];

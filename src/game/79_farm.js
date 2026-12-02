@@ -17,14 +17,20 @@
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM_GW = 41, FARM_HL_GW = 59;   // (since gw 56 the headlands of a plot are free of bales and stacks, and the plots of rocks and trees: 31_terrain.js onField)
-const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 16, pre: .03, post: .03, catch: .4 };
+const FARM_GW = 41, FARM_HL_GW = 59;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
+const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 15.5, pre: .03, post: .03, catch: .4 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
+// the way of the machine over a plot (Farm.g): its middle goes up the first strip from z0 + A, S1 cells, round a U-turn of 15.5 and down the
+// second strip; a cell is worked when the middle of the tool (cut cells ahead of the middle of the machine) is over it, H days a plot.
+// Since FARM_HL_GW the whole machine stays inside its plot, U-turn and all (the combine is 40 cells long and 31 wide: the turn reaches
+// 31 cells past the end of a strip), and the ends of the plot are worked on the turns; before, the turn went 16 cells into the next plot
+const FARM_G0 = { A: 0, S1: FARM.S1, LEN: FARM.LEN, H: FARM.H, cut: 0 }, FARM_G1 = { A: 31, S1: 45, LEN: 90 + FARM.TURN, H: .04, cut: 16 };
 const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
 const Farm = {
-  T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, seen: new Set(), said: '', chk: 0, n: 0,
-  reset(w) { this.w = w; this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
+  T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: false, g: FARM_G0, seen: new Set(), said: '', chk: 0, n: 0,
+  reset(w) { this.w = w; if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
   on(T) { return T.gw >= FARM_GW; },
+  geo(T) { this.hl = T.gw >= FARM_HL_GW; this.g = this.hl ? FARM_G1 : FARM_G0; },
   // the plot of cell (x, z) into o: its grid place and its corner (inside the balk)
   plot(x, z, o) { const gz = Math.floor(z / 112), sh = (gz & 1) * 32, gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
   kind(gx, gz, s) { return 1 + Math.floor(hash2(gx, gz, s + 141) * 6); },   // as Terr.crop picks it
@@ -35,14 +41,14 @@ const Farm = {
   },
   // how far along its way the machine is when it passes cell (x, z) of the plot: 0 … 1
   pass(x, z, o) {
-    const f = clamp((z - o.z0) / FARM.S1, 0, 1);
-    return (x - o.x0 < 31 ? f * FARM.S1 : FARM.S1 + FARM.TURN + (1 - f) * FARM.S1) / FARM.LEN;
+    const g = this.g, e = z - o.z0 - g.A;
+    return (x - o.x0 < 31 ? clamp(e - g.cut, 0, g.S1) : g.S1 + FARM.TURN + clamp(g.S1 - e - g.cut, 0, g.S1)) / g.LEN;
   },
   // the state of cell (x, z) at world time T (hours) into _fp: k kind, st stage, g 0…1 within the stage, u day of the cycle.
   // Stages: 0 ripe and standing, 1 stubble (mown), 2 ploughed, 3 sown, 4 growing, 5 ripening
   at(x, z, s, T) {
     const o = this.plot(x, z, _fp), k = o.k = this.kind(o.gx, o.gz, s), F = FARM, L = F.L;
-    const u = o.u = ((T / 24 - this.start(o.gx, o.gz, s, k)) % L + L) % L, d = F.H * this.pass(x, z, o);
+    const u = o.u = ((T / 24 - this.start(o.gx, o.gz, s, k)) % L + L) % L, d = this.g.H * this.pass(x, z, o);
     o.g = 0;
     if (u < d) o.st = 0;
     else if (k === 4 || k === 6) { if (u < F.grow) { o.st = 1; o.g = (u - d) / (F.grow - d); } else { o.st = 4; o.g = (u - F.grow) / (L - F.grow); } }   // cut, then grown again
@@ -117,28 +123,29 @@ const Farm = {
   },
   // the bales and stacks of a plot: kind 6 a hay meadow, else straw on stubble. Draws the part over cell (x, z) and says if there was one.
   // Round bales (1.4 m across, 1.2 m wide) lie one in a 12 × 16 square, their axis along x or z; a stack (3.2 m across, 3.4 m high on
-  // a pole) stands one in a 20 × 27 square (since FARM_HL_GW not on the headlands, where the machines turn: bales in rows 2 to 4, stacks in 1 and 2). Whether they are there goes by the day of the plot's cycle, so each is whole or not at all.
+  // a pole) stands one in a 20 × 27 square. Whether they are there goes by the day of the plot's cycle, so each is whole or not at all.
   hay(L, x, z, h, put, k) {
+    const hl = L.T.gw >= FARM_HL_GW;
     const s = L.T.s, o = this.at(x, z, s, this.T), X = x - o.x0, Z = z - o.z0, gx = o.gx, gz = o.gz, P = this.pal(L);
     if (X < 0 || Z < 0 || X >= 60 || Z >= 108) return false;
     const stack = k === 6 && this.stacks(gx, gz, s);
     if (stack) {
-      const hl = L.T.gw >= FARM_HL_GW, i = Math.floor(X / 20), j = Math.floor(Z / 27), H1 = hash2(gx * 8 + i, gz * 8 + j, s + 927); if (j > (hl ? 2 : 3) || hl && j < 1 || H1 > .6) return false;   // (the headlands: rows 1 and 2 only)
-      const cx = o.x0 + i * 20 + 8 + Math.floor(H1 * 7) % 4, cz = o.z0 + j * 27 + (hl ? 13 : 11) + Math.floor(H1 * 31) % 5, R = 7.5 + H1 * 2.5, d = Math.hypot(x - cx, z - cz); if (d > R) return false;
+      const i = Math.floor(X / 20), j = Math.floor(Z / 27), H1 = hash2(gx * 8 + i, gz * 8 + j, s + 927); if (j > 3 || H1 > .6) return false;
+      const cx = o.x0 + i * 20 + 8 + Math.floor(H1 * 7) % 4, cz = o.z0 + j * 27 + 11 + Math.floor(H1 * 31) % 5, R = 7.5 + H1 * 2.5, d = Math.hypot(x - cx, z - cz); if (d > R) return false;
       const u = o.u; if (u < FARM.H + FARM.dry || u >= FARM.grow + (FARM.L - FARM.grow) * 2 / 3) return false;   // till the grass is two thirds grown (a step of code())
       if (!this.fits(L.T, cx, cz, Math.ceil(R), Math.ceil(R), k)) return false;
       const Hs = 14 + H1 * 6, n = Math.max(1, Math.round(Hs * Math.pow(1 - Math.pow(d / R, 2.2), .55)));
-      for (let y = 0; y < n; y++) put(x, h + y, z, y > n - 3 || y > Hs * .55 && hash2(x, z + y, 929) < .35 ? P.old : P.stack, true);   // weathered on the top
+      for (let y = 0; y < n; y++) put(x, h + y, z, y > n - 3 || y > Hs * .55 && hash2(x, z + y, 929) < .35 ? P.old : P.stack, !hl);   // weathered on the top
       if (d < .8) for (let y = 0; y < 4; y++) put(x, h + n + y, z, P.pole, true);
       return true;
     }
-    const hl = L.T.gw >= FARM_HL_GW, i = Math.floor(X / 12), j = Math.floor(Z / 16), H1 = hash2(gx * 8 + i, gz * 8 + j, s + 931); if (j > (hl ? 4 : 5) || hl && j < 2 || H1 > (hl ? .7 : .5)) return false;   // (the headlands: rows 2 to 4 only, a little denser)
+    const i = Math.floor(X / 12), j = Math.floor(Z / 16), H1 = hash2(gx * 8 + i, gz * 8 + j, s + 931); if (j > 5 || H1 > .5) return false;
     const ax = hash2(gx, gz + j, s + 933) < .5, cx = o.x0 + i * 12 + 5 + Math.floor(H1 * 11) % 3, cz = o.z0 + j * 16 + 7 + Math.floor(H1 * 23) % 3;
     const a = ax ? x - cx : z - cz, b = ax ? z - cz : x - cx; if (a < -3 || a > 2 || b < -3 || b > 3) return false;   // a along the axis, b across
     if (this.hayStep(k, o.u) !== 1 || o.u >= FARM.grow || !this.fits(L.T, cx, cz, 3, 3, k)) return false;
     const film = k === 6 && hash2(gx, gz, s + 935) < FARM.wrap, end = a === -3 || a === 2;
     const body = film ? P.film : k === 6 ? P.hay : P.straw2, rim = film ? P.filmE : k === 6 ? P.hayE : P.strawE;
-    for (let y = 0; y <= 6; y++) { const q = b * b + (y - 3) * (y - 3); if (q > 11.5) continue; put(x, h + y, z, end && Math.round(Math.sqrt(q)) & 1 ? rim : body, true); }   // the rolled layers show on the ends
+    for (let y = 0; y <= 6; y++) { const q = b * b + (y - 3) * (y - 3); if (q > 11.5) continue; put(x, h + y, z, end && Math.round(Math.sqrt(q)) & 1 ? rim : body, !hl); }   // the rolled layers show on the ends (a bale is whole: since FARM_HL_GW it presses a bump of the soil under it in)
     return true;
   },
   // is the hay of a meadow plot built into stacks (else rolled into bales)?
@@ -185,15 +192,15 @@ const Farm = {
   // driver of the game is. The player may take the wheel: the driver gets out and waits, and takes the machine back to its way after.
   plan(bx, bz, op) {
     const key = bx + ':' + bz + ':' + op; if (this.plans.has(key)) return this.plans.get(key);
-    const F = FARM, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;
+    const F = FARM, G = this.g, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;
     const add = g => { g.s0 = s; s += g.L; segs.push(g); };
     for (let j = 0; j < 12; j++) {
       const r = Math.floor(j / 4), c = r & 1 ? 3 - (j & 3) : j & 3, px = bx * 4 + c, pz = bz * 3 + r; if (!ok(this.field(px, pz))) continue;
-      const o = this.plot(px * 64 + 40 - (pz & 1) * 32, pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0, 0];
+      const o = this.plot(px * 64 + 40 - (pz & 1) * 32, pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0 + G.A, 0];
       if (last) for (const g of this.dubins(last, A, F.RT)) add(g);
       f.push({ j, s, o });
-      add({ x: A[0], z: A[1], y: 0, k: 0, L: F.S1, on: 1 }); add({ x: A[0], z: o.z0 + F.S1, y: 0, k: 1, R: 15.5, L: F.TURN, on: 1 }); add({ x: o.x0 + 46.5, z: o.z0 + F.S1, y: Math.PI, k: 0, L: F.S1, on: 1 });
-      last = [o.x0 + 46.5, o.z0, Math.PI];
+      add({ x: A[0], z: A[1], y: 0, k: 0, L: G.S1, on: 1 }); add({ x: A[0], z: A[1] + G.S1, y: 0, k: 1, R: 15.5, L: F.TURN, on: 1 }); add({ x: o.x0 + 46.5, z: A[1] + G.S1, y: Math.PI, k: 0, L: G.S1, on: 1 });
+      last = [o.x0 + 46.5, A[1], Math.PI];
     }
     const P = f.length ? { W: this.way(segs, s), f, bx, bz, op } : null; this.plans.set(key, P); return P;
   },
@@ -226,14 +233,14 @@ const Farm = {
   // where the machine of plan P is meant to be at world time T (hours): s along its way, v its pace (cells a second of the clock), on —
   // working a field, n — the number of the cycle (a machine is one per cycle); null outside its window
   sOf(P, T) {
-    const F = FARM, L = F.L, f = P.f, m = f.length, base = this.base(P.bx, P.bz, P.op), day = T / 24;
+    const F = FARM, G = this.g, L = F.L, f = P.f, m = f.length, base = this.base(P.bx, P.bz, P.op), day = T / 24;
     let u = ((day - base) % L + L) % L, n = Math.floor((day - base) / L); if (u > L - F.pre) { u -= L; n++; }
     const t = i => f[i].j * F.gap, ps = 1 / (24 * HOUR_S);
-    if (u < t(0) - F.pre || u > t(m - 1) + F.H + F.post) return null;
+    if (u < t(0) - F.pre || u > t(m - 1) + G.H + F.post) return null;
     if (u < t(0)) return { s: 0, v: 0, on: 0, n };
     for (let i = 0; i < m; i++) {
-      if (u < t(i) + F.H) return { s: f[i].s + (u - t(i)) / F.H * F.LEN, v: F.LEN / F.H * ps, on: 1, n };
-      if (i + 1 < m && u < t(i + 1)) { const D = t(i + 1) - t(i) - F.H, C = f[i + 1].s - f[i].s - F.LEN; return { s: f[i].s + F.LEN + (u - t(i) - F.H) / D * C, v: C / D * ps, on: 0, n }; }
+      if (u < t(i) + G.H) return { s: f[i].s + (u - t(i)) / G.H * G.LEN, v: G.LEN / G.H * ps, on: 1, n };
+      if (i + 1 < m && u < t(i + 1)) { const D = t(i + 1) - t(i) - G.H, C = f[i + 1].s - f[i].s - G.LEN; return { s: f[i].s + G.LEN + (u - t(i) - G.H) / D * C, v: C / D * ps, on: 0, n }; }
     }
     return { s: P.W.L, v: 0, on: 0, n };
   },
@@ -241,7 +248,7 @@ const Farm = {
   crew(key) {
     const k = key.split(':'), bx = +k[1], bz = +k[2], op = +k[3], n = +k[4], P = this.plan(bx, bz, op); if (!P) return null;
     const F = FARM, d0 = this.base(bx, bz, op) + n * F.L;
-    return { bx, bz, op, t0: (d0 + P.f[0].j * F.gap - F.pre) * 24, t1: (d0 + P.f[P.f.length - 1].j * F.gap + F.H + F.post) * 24 };
+    return { bx, bz, op, t0: (d0 + P.f[0].j * F.gap - F.pre) * 24, t1: (d0 + P.f[P.f.length - 1].j * F.gap + this.g.H + F.post) * 24 };
   },
   // the machine of a block at time T for operation op: where it is meant to be, or null (the tests and the shots ask this)
   machine(gx, gz, op, T) {
@@ -264,10 +271,12 @@ const Farm = {
   },
   // a machine further away: on the clock, its front axle on the way (the rear one trailing), on the ground
   put(c, W, s, dt) {
-    const g = Kin.geo(c), a = W.at(s + g.af); Kin.track(c, a[0], a[1], a[2], false, dt);
+    const g = Kin.geo(c), a = W.at(s + (g.rs ? g.ar : g.af)); Kin.track(c, a[0], a[1], a[2], !!g.rs, dt);   // (rear-wheel steering: the front axle is the pivot, the rear one trails it)
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, T = this.w.T;
     const gy = (x, z) => { const h = Math.ceil(Math.max(T.at(x, z), WL)); return Town.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(c.x + fx * hl, c.z + fz * hl), gr = gy(c.x - fx * hl, c.z - fz * hl), e = dt ? Math.min(1, dt * 10) : 1;
-    c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); c.dist += Math.abs(c.v) * dt;
+    const hw = c.wid * .35, gL = gy(c.x - fz * hw, c.z + fx * hw), gR = gy(c.x + fz * hw, c.z - fx * hw), k = dt ? Math.min(1, dt * 6) : 1;   // (and across: a wide machine on a side slope leans with it, so the physics takes it over as it stands, Pilot.near)
+    c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * k; c.bank = (c.bank || 0) + (clamp(Math.atan2(gR - gL, hw * 2), -.45, .45) - (c.bank || 0)) * k; c.dist += Math.abs(c.v) * dt;
+    if (c.veh.tl && Town.loaded(c.x, c.z)) Drive.lift(c, dt, !c.fon);
     Town.place(c, dt);
   },
   // a new machine with its driver where the clock has it

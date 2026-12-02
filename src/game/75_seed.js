@@ -129,9 +129,9 @@
 //   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
 // gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
 //   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
-// gw 59: field plots are clear of rocks and trees (31_terrain.js onField), and the round bales and haystacks of a plot keep off the headlands
-//   at its two ends (79_farm.js FARM_HL_GW), where the combine and the tractors turn: the machines of the farming year are vehicles with a
-//   driver that never drive through anything
+// gw 59: the machines of the farming year are vehicles with a driver that never drive through anything: field plots are clear of rocks and
+//   trees (31_terrain.js onField), and the way of a machine stays inside its plot, U-turn and all (79_farm.js FARM_HL_GW, FARM_G1): shorter
+//   strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
 const GENV = { gh: 9, gl: 8, gw: 59 };
 const Seed = {
   VER: 1,

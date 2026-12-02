@@ -36,7 +36,7 @@ const VCLS = {
   dump:    { top: 40, acc: 8, brk: 42, m: 12, sa: .55 },     // a dump truck (79_till.js), empty; the snowplough is the same truck
   bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .7 },      // a 12 m bus turns sharper than a car (its wheelbase is 7 m)
   tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75, sa: .7 },
-  combine: { top: 16, acc: 4, brk: 30, m: 14, p: .8, sa: .9 },     // a combine harvester (79_farm.js): 14 t, its steered wheels turn far, so it turns inside a strip of 31 cells
+  combine: { top: 16, acc: 4, brk: 30, m: 14, p: .8, sa: 1 },      // a combine harvester (79_farm.js): 14 t, its steered rear wheels turn as far as 57°, so it turns round inside a plot onto the next strip of 31 cells
   moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
   moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7, sa: .7 },
   escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66, sa: .75 },

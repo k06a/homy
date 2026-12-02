@@ -1,0 +1,85 @@
+// The machines of the farming year are vehicles with a driver (src/game/79_farm.js), in headless Chrome: node tools/machines.test.mjs
+//   HTML=/path/to/index.html node tools/machines.test.mjs   — against another build;  OPS=0,1 — which machines (0 combine, 1 plough, 2 seeder, 3 mower)
+// For each machine, at a moment its field is being worked near the start of the world:
+//  (the land around its way loads first with the clock held and no machine made, as the player would find it on arrival)
+//  1. it is a vehicle of the street (Town.cars) with a resident at the wheel, of its kind, with the key of its job
+//  2. 50 s near the player: it drives with the shared physics of vehicles (Pilot, Drive), keeps up with the clock of its field (a lag of a few
+//     cells at most on average, never far behind), never stands still long while it should be working, and is never inside the blocks
+//  3. the combine's header follows the field (Drive.lift: lifted over a hump, never through the soil)
+//  4. the player takes the wheel: the farmer moves over to the other seat or gets out and waits, the machine is the player's; let go, the farmer gets back in and takes it on
+//     along its way
+import './chrome.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SEED = +(process.env.SEED || 5), OPS = (process.env.OPS || '0,1').split(',').map(Number), SECS = +(process.env.SECS || 50);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fail = 0; const check = (what, ok, info) => { console.log((ok ? '✓ ' : '✗ ') + what + (ok ? '' : ' ' + JSON.stringify(info))); if (!ok) fail++; };
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
+const page = await browser.newPage(); await page.setViewport({ width: 400, height: 300 }); page.on('pageerror', e => console.log('page error:', e.message));
+await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')));
+const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+await until('!!(window.G && G.UIStart && G.UIStart.demo && G.Lib)', 'the page'); await sleep(3000);
+await page.evaluate(seed => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, { type: 'cottage', floors: 1, site: ['lake'], town: 0, biome: 'meadow', fence: 0, trees: 2, pets: 0 }); G.UIStart.setSeed(seed); }, SEED);
+await until('G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library'); await sleep(3000);
+await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(3000);
+
+for (const op of OPS) {
+  const name = ['combine', 'plough', 'seeder', 'mower'][op];
+  // a block near the start whose machine is at work in the first part of a plot by day; the player hovers beside it, out of its way
+  const at = await page.evaluate(op => {
+    const W = G.Walk, F = G.Farm, s = W.w.meta.spawn, ok = op === 3 ? k => k === 4 || k === 6 : k => k && k !== 4 && k !== 6;
+    window.hourAt = T => { const L = G.Life, h = T % 24; L.T = T; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; };
+    let m = null, T = 0;
+    for (let r = 0; r < 30 && !m; r++) for (let gz = -r; gz <= r && !m; gz++) for (let gx = -r; gx <= r && !m; gx++) {
+      if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
+      const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (!k || !ok(k)) continue;
+      for (let d = 60; d < 60 + G.FARM.L && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 17) continue; const q = F.machine(X, Z, op, d * 24); if (q && q.on && q.z > q.o.z0 + 20 && q.z < q.o.z0 + 40 && q.x < q.o.x0 + 30) { m = q; T = d * 24; } }
+    }
+    if (!m) return null;
+    hourAt(T); const p = W.p; p.fly = true; p.x = m.x - 20; p.z = m.z + 30; p.y = W.w.T.at(p.x, p.z) + 25; window.FT = T; window.FM = m;
+    return { x: m.x, z: m.z, T };
+  }, op);
+  check(`${name}: a field at work near the start`, !!at, at); if (!at) continue;
+  // the land around its way loads (the clock held)
+  await page.evaluate(async op => { G.FARM.see0 = G.FARM.see; G.FARM.see = 0; const P = G.Farm.plan(FM.o.gx >> 2, Math.floor(FM.o.gz / 3), op); for (let i = 0; i < 9000; i++) { hourAt(FT); G.Walk.update(1 / 30); if (i % 40 === 0) await new Promise(r => setTimeout(r, 20)); let all = i > 200; for (let k = -2; k <= 12 && all; k++) { const a = P.W.at(FM.s + k * 10); if (!G.Town.loaded(a[0], a[1])) all = false; } if (all) break; } G.FARM.see = G.FARM.see0; for (let i = 0; i < 60; i++) { hourAt(FT); G.Walk.update(1 / 30); } }, op);   // (the machine is made on loaded land: none while it loads, so it never plans round land that is not there yet)
+  const car = await page.evaluate(op => {
+    const c = [...G.Farm.cars.values()].find(c => c.fp.op === op); if (!c) return null; const d = c.units[0].occ[0];
+    return { kind: c.kind, mode: c.mode, fk: c.fk, inTown: G.Town.cars.includes(c), driver: !!(d && typeof d === 'object' && d.inst), crew: c.crew.length };
+  }, op);
+  check(`${name}: a vehicle of the street with a resident at the wheel`, car && car.inTown && car.mode === 'farm' && car.driver && /^farm:/.test(car.fk) && car.kind === ['combine', 'tractor_plow', 'tractor', 'tractor_mower'][op], car);
+  if (!car) continue;
+  const run = await page.evaluate(async (op, SECS) => {
+    const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, px = p.x, py = p.y, pz = p.z; let n = 0, phy = 0, lagS = 0, lagM = 0, still = 0, stillM = 0, bur = 0, hd = 0, moved = 0, lx = null, lz = null;
+    for (let i = 0; i < SECS * 30; i++) {
+      p.x = px; p.y = py; p.z = pz; p.vy = 0; W.update(1 / 30); if (i % 60 === 0) await new Promise(r => setTimeout(r, 10));
+      const c = [...F.cars.values()].find(c => c.fp.op === op); if (!c) continue; n++;
+      const q = F.sOf(c.fp, F.T), lag = q && c.fg ? q.s - c.fg.s : 0; lagS += Math.abs(lag); lagM = Math.max(lagM, lag); if (c.phy) phy++;
+      if (q && q.v > .5 && Math.abs(c.v) < .2) { still++; stillM = Math.max(stillM, still); } else still = 0;
+      if (i % 15 === 0 && D.buried(c, c.x, c.z, c.yaw, 1)) bur++;
+      if (lx != null) moved += Math.hypot(c.x - lx, c.z - lz); lx = c.x; lz = c.z; hd = Math.max(hd, c.inst.hd || 0);
+    }
+    return { n, phy: +(phy / Math.max(1, n)).toFixed(2), lag: +(lagS / Math.max(1, n)).toFixed(2), lagMax: +lagM.toFixed(1), still: +(stillM / 30).toFixed(1), bur, hd: +hd.toFixed(4), moved: Math.round(moved) };
+  }, op, SECS);
+  check(`${name}: ${SECS} s driven by the shared physics, keeping up with its field`, run.n > SECS * 25 && run.phy > .9 && run.lag < 4 && run.lagMax < 20 && run.still < 6 && run.moved > SECS * 1.2, run);
+  check(`${name}: never inside the blocks`, !run.bur, run);
+  if (op === 0) check(`${name}: the header stays down or lifts over a hump, no further than its lift`, run.hd >= 0 && run.hd <= Math.atan(5 / (20 - .3 - 4)) + 1e-3, run);
+  // the player takes the wheel and lets go
+  const swap = await page.evaluate(async op => {
+    const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, c = [...F.cars.values()].find(c => c.fp.op === op), o = c.units[0].occ[0];
+    p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + 2;
+    D.enter({ u: c.units[0], n: 0, now: 1 }); const u = c.units[0], r = { mine: W.ride && W.ride.car === c, mode: c.mode, out: (u.out || []).includes(o) || u.occ.indexOf(o) > 0 };
+    for (let i = 0; i < 60; i++) W.update(1 / 30);
+    D.leave(W.ride, W.seat); r.back = c.mode; r.again = c.units[0].occ[0] === o; let lx = c.x, lz = c.z, mv = 0;
+    for (let i = 0; i < 300; i++) { W.update(1 / 30); mv += Math.hypot(c.x - lx, c.z - lz); lx = c.x; lz = c.z; if (i % 60 === 0) await new Promise(r => setTimeout(r, 10)); }
+    r.on = +mv.toFixed(1); r.mode2 = c.mode; return r;
+  }, op);
+  check(`${name}: the player takes the wheel, the farmer moves over or waits outside`, swap.mine && swap.mode === 'you' && swap.out, swap);
+  check(`${name}: let go, the farmer gets back in and drives on`, swap.back === 'farm' && swap.again && swap.on > 3 && swap.mode2 === 'farm', swap);
+  await page.evaluate(() => { for (const c of [...G.Farm.cars.values()]) { const i = G.Town.cars.indexOf(c); if (i >= 0) G.Town.cars.splice(i, 1); } G.Farm.cars.clear(); });
+}
+await browser.close();
+console.log(fail ? `\n${fail} failed` : '\nall passed');
+process.exit(fail ? 1 : 0);
