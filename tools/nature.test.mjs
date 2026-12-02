@@ -1,6 +1,6 @@
 // The life of nature (fireflies, bats, owls, the rainbow, nests, pollination, fields, wind, earthquakes) without a browser:
 // node tools/nature.test.mjs [part ...]      (the game runs in a Node vm as in a worker, see tools/gen/load.mjs; no build needed)
-// @parts NAT=night,bow,nest,farm,bloom,quake
+// @parts NAT=night,bow,nest,farm,hay,bloom,quake
 // Every system is a generator: who is where and what happens is a function of the seed and of the clock. The parts check that
 //   night — the same cells give the same fireflies, bats and owls in a fresh copy of the game, asked in another order; fireflies live
 //           only in warm biomes and never over open water; bats keep to their hunting ground and come out only at dusk; owls sit only
@@ -12,6 +12,9 @@
 //            ripening, a meadow ripe → mown → grown again), the same in every copy; the machine of the block is over a cell at the very
 //            moment it changes; the generated column shows it: golden ears when ripe, none on stubble (bales and straw instead), bare
 //            ploughed soil; and the page gets the same column from a worker for the same clock
+//   hay    — a mown meadow: windrows first, then round bales (some wrapped) or haystacks on a pole, each whole, the stacks until the
+//            grass is two thirds grown again; straw rolled on a harvested field and gone before the plough; a column made twice within
+//            one step of code() is the same (the picture is a function of the stage and its step, never of the minute)
 //   bloom  — pollination: a field plot near wild hives is pollinated better than one far from any, the same in every copy; a ripe
 //            sunflower field with poor pollination shows more empty heads; a bee leaves the hole of its hive, reaches its target at a
 //            bee's pace and comes back
@@ -21,7 +24,7 @@
 //   bow    — a rainbow may stand only while the sun is out over the eye and lower than 42°, never at night, under a deck, in a snowfall
 import { game } from './gen/load.mjs';
 import { land, house, seeds, Report } from './gen/lib.mjs';
-const ALL = ['night', 'bow', 'nest', 'farm', 'bloom', 'quake'];
+const ALL = ['night', 'bow', 'nest', 'farm', 'hay', 'bloom', 'quake'];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.NAT ? process.env.NAT.split(',') : ALL;
 // a land with the night module pointed at it (the modules only read w.T and the seed)
 const world = (W, spec) => { const h = land(W, spec), w = { T: h.L.T, seed: spec.seed, inf: true }; return { ...h, w }; };
@@ -144,13 +147,50 @@ const PARTS = {
       const c = cells.find(([x, z, k]) => k === 1 || k === 5); if (!c) continue; const [x, z] = c, cx = x >> 4, cz = z >> 4, P = F.pal(L), FF = L.ffx();
       const when = st => { for (let t = 24 * 50; t < 24 * (50 + FA.L); t += .5) { const o = F.at(x, z, s, t); if (o.st === st && (st !== 5 || o.g > .9)) return t; } return null; };
       const count = (t, ids) => { F.T = t; const col = L.gen(cx, cz); let n = 0; for (const ch of col.ch) if (typeof ch !== 'number') for (let i = 0; i < 4096; i++) if (ids.has(ch[i])) n++; return n; };
-      const ears = new Set([FF.ear, FF.rear]), stub = new Set([P.bale, P.straw, P.stub]), crop = new Set([FF.ear, FF.rear, FF.wheat, FF.rye, P.young, P.young2]);
+      const ears = new Set([FF.ear, FF.rear]), stub = new Set([P.straw2, P.strawE, P.straw, P.stub]), crop = new Set([FF.ear, FF.rear, FF.wheat, FF.rye, P.young, P.young2]);
       const tr = when(5), ts = when(1), tp = when(2);
       if (tr != null) R.ok(count(tr, ears) > 20, `seed ${seed}: a ripe field has no ears`);
       if (ts != null) { R.ok(count(ts, ears) === 0 || F.at(x, z, s, ts).st !== 1, `seed ${seed}: ears stand on the stubble`); R.ok(count(ts, stub) > 20, `seed ${seed}: the stubble has no straw and no bales`); }
       if (tp != null) R.ok(count(tp, crop) < 10, `seed ${seed}: plants stand on a ploughed field`);
     }
     R.log(`${found} field cells, ${plots} harvests watched`); R.ok(found > 40 && plots > 10, `too few fields: ${found} cells, ${plots} harvests`);
+  },
+  async hay(R) {
+    const A = await game(), F = A.Farm, FA = A.FARM, ROLL = 222; let meadows = 0, stacks = 0, rolls = 0, whole = 0, parts = 0, same = 0;
+    for (const seed of seeds(3, 47)) {
+      const spec = { seed, site: [], biome: 'meadow', trees: 1 }, a = world(A, spec), L = a.L, T = L.T, s = T.s; F.reset(a.w);
+      const P = F.pal(L), FF = L.ffx(), plots = [];
+      for (let gz = -14; gz <= 14; gz++) for (let gx = -24; gx <= 24; gx++) { const k = F.field(gx, gz); if (k === 6 && plots.filter(p => p.k === 6).length < 5 || (k === 1 || k === 5) && plots.filter(p => p.k !== 6).length < 2) plots.push({ gx, gz, k }); }
+      R.ok(plots.some(p => p.k === 6), `seed ${seed}: no hay meadow found`);
+      for (const p of plots) {
+        const o = F.plot(p.gx * 64 + 40 - (p.gz & 1) * 32, p.gz * 112 + 50, {}), x0 = o.x0, z0 = o.z0, d0 = F.start(p.gx, p.gz, s, p.k), at = u => 24 * (d0 + 7 * FA.L + u);
+        const cols = []; for (let cz = z0 >> 4; cz <= (z0 + 107) >> 4; cz++) for (let cx = x0 >> 4; cx <= (x0 + 59) >> 4; cx++) cols.push([cx, cz]);
+        const count = (u, ids) => {   // the blocks of the plot itself (a column may reach into the next plot)
+          F.T = at(u); const n = ids.map(() => 0);
+          for (const [cx, cz] of cols) for (const ch of L.gen(cx, cz).ch) if (typeof ch !== 'number') for (let i = 0; i < 4096; i++) {
+            const j = ids.indexOf(ch[i]), x = cx * 16 + (i & 15), z = cz * 16 + (i >> 4 & 15); if (j >= 0 && x >= x0 && x < x0 + 60 && z >= z0 && z < z0 + 108) n[j]++; }
+          return n; };
+        const H = FA.H, G = FA.grow, Lc = FA.L, sum = a => a.reduce((x, y) => x + y, 0);
+        if (p.k === 6) {
+          meadows++; const ids = [P.swath, P.hay, P.hayE, P.film, P.filmE, P.stack, P.old, P.pole];
+          const w = count(H + .15, ids), b = count(H + FA.dry + .3, ids), m = count(G + (Lc - G) * .5, ids), e = count(G + (Lc - G) * .8, ids);
+          R.ok(w[0] > 40 && !sum(w.slice(1)), `seed ${seed} plot ${p.gx},${p.gz}: no windrows after the mowing (${w})`);
+          const st = b[5] + b[6], rl = b[1] + b[2] + b[3] + b[4];
+          R.ok(!b[0] && (st > 300 && b[7] > 0 || rl > 0), `seed ${seed} plot ${p.gx},${p.gz}: the hay is not rolled nor stacked (${b})`);
+          if (st) { stacks++; R.ok(m[5] + m[6] === st && !sum(e), `seed ${seed} plot ${p.gx},${p.gz}: the stacks are not kept till two thirds of the growth (${st}, ${m}, ${e})`); }
+          else { rolls++; R.ok(!sum(m) && !sum(e), `seed ${seed} plot ${p.gx},${p.gz}: bales lie on the grown meadow`); if (rl % ROLL) { parts++; R.log(`  meadow ${seed} ${p.gx},${p.gz}: ${rl} bale blocks = ${(rl / ROLL).toFixed(2)} bales`); } else whole++; }
+        } else {
+          const ids = [P.straw2, P.strawE], l = count(H + FA.roll + .2, ids), g = count(FA.plough + .005, ids);
+          R.ok(sum(l) > 0 && !sum(g), `seed ${seed} plot ${p.gx},${p.gz}: straw bales ${sum(l)} on the stubble, ${sum(g)} at the plough`); if (sum(l) % ROLL) { parts++; R.log(`  stubble ${seed} ${p.gx},${p.gz}: ${sum(l)} straw blocks = ${(sum(l) / ROLL).toFixed(2)} bales`); } else whole++;
+        }
+        // one column made twice within one step of every cell's code is the same
+        const [cx, cz] = cols[Math.floor(cols.length / 2)], codes = t => { let v = ''; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) v += F.code(cx * 16 + x, cz * 16 + z, s, t) + ','; return v; };
+        const pic = t => { F.T = t; let h = 0; for (const ch of L.gen(cx, cz).ch) if (typeof ch === 'number') h = (h * 31 + ch) | 0; else for (let i = 0; i < 4096; i++) h = (h * 31 + ch[i]) | 0; return h; };
+        for (let u = 0; u < Lc; u += .37) { const t1 = at(u), t2 = t1 + .3; if (codes(t1) !== codes(t2)) continue; same++; R.ok(pic(t1) === pic(t2), () => `seed ${seed} plot ${p.gx},${p.gz}: column ${cx},${cz} changed within one step at day ${u.toFixed(2)} of the cycle`); }
+      }
+    }
+    R.log(`${meadows} meadows (${stacks} with stacks, ${rolls} with bales), ${whole} plots with whole bales only, ${parts} with a bale cut by a road or the edge, ${same} pairs of moments compared`);
+    R.ok(meadows >= 6 && stacks && rolls && !parts && same > 50, 'too few hay meadows, stacks or bales, or a bale is cut');
   },
   async bloom(R) {
     const A = await game(), B = await game(), Bl = A.Bloom, F = A.Farm; let near = [], far = [], bees = 0;

@@ -511,7 +511,7 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod && Farm.on(this.T) ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (since gw 35 at its stage of the farming year, 79_farm.js)
+    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod && Farm.on(this.T) ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (since FARM_GW at its stage of the farming year, 79_farm.js)
     this._u = u; return s;
   }
   // The ground of a far cube in the colour most of its area has: fields are smaller than the coarse cubes (from 32 m on;
