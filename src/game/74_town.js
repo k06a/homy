@@ -1180,6 +1180,7 @@ const Town = {
     } finally { w.veh = 0; }
     Hitch.tick(dt);   // the winch cables drag what hangs on them (78_hitch.js)
     Slip.tick(dt, p);   // the boats off their trailers (79_slip.js)
+    for (const c of this.cars) { Occ.keep(c, c.oq, dt); c.oq = Occ.pose(c); }   // no driver takes its vehicle into blocks, whoever moved it this frame (71_occ.js)
     if (ride) {
       const [nx, nz] = Drive.world(ride, rl[0], rl[1]), moved = Math.hypot(nx - p.x, nz - p.z);
       { const h = this.topU(ride, nx, nz); if (h) p.y += ride.y + h - ry0; }   // up and down with it first (a ship heaving on the waves, a car on its springs)

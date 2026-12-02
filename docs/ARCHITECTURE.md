@@ -635,6 +635,16 @@ by `tools/vcls.test.mjs` (a bus breaks more than a car): a vehicle ploughing on 
 was lifted out onto the wall and drove on through its top rows. In the same blow the road under the wheels is never part of the hit
 (`Crash.scan` breaks nothing below the lowest wheel's ground, `c.sg`): a nose diving on its springs dug the floor away and sank.
 
+**Every driver keeps it, not only the player.** Vehicles driven by a program (traffic, buses, the taxi, police, works trucks, farm
+machines, a pet at the wheel) move by their own rules, but none of them may take a pose whose body is in blocks. One guard does it for
+all of them, whoever moved the vehicle this frame (its driver, a shove, a winch): `Occ.keep` at the end of `Town.update` compares each
+vehicle with its pose of the last frame and, when the new body is in blocks (`Occ.solid`, the same whole-outline test the player's car
+drives by, `Drive.buried`), puts it back, stopped, with `c.hit`/`c.bw` for its driver to see a wall; one that was inside already is put
+out to the nearest free pose (`Occ.fit`). No driver has a narrower body of its own (the taxi once checked the middle 70 % of its width
+and went into the girders of a truss bridge going round a car), and `ghost` no longer means "through blocks": it only spares a car the
+dents and the crash rules. `Occ.scan` (and so `tools/occ.test.mjs`) looks at every vehicle, ghosts included; `tools/truss.test.mjs`
+drives a taxi round a broken-down car on truss bridges.
+
 Walkers keep the rule while they move through `Nav` (`Nav.feet` for blocks, `Nav.crowd` between bodies, vehicles as rows of discs).
 Kinematic bodies on their own ways (trains on rails, the ferry, a fire engine on a call, planes in flight, copies of another player's
 vehicles) are placed by their scripts, and the scan still watches them.
