@@ -110,6 +110,7 @@ const Pilot = {
   off(c) { if (c.phy) { c.phy = 0; Kin.sync(c, c.v < -.1); } },
   // one step of the driver (see the top of the file)
   drive(c, W, s, vt, dt, o) {
+    c.lw = W; c.ls = s;   // the way ahead: where the turn signals look (79_lamps.js)
     if (c.pk > 0) c.pk -= dt;
     if (!dt || !this.near(c)) { this.off(c); return null; }
     // the way was moved under the car (playing together, the owner's version of where it is): the old placing eases it over for a moment

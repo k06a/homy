@@ -109,7 +109,10 @@ const carDraw = (m, S) => {
   if (!S.open) m.box(cx - 2, top - 5, zfy(top - 4) - 2, 4, 2, 1, 9, 2);              // the rear-view mirror
   m.box(cx + sx - 1, hip + 7, zd - 2, 2, 2, 2, 9, 3);                                  // the steering column
   // ---- the outside ----
-  const yl = Math.max(H0 + 5, nose - 6), fill = (x0, x1, y0, y1, front, slot, shade) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const xx of x * 2 + 1 === W ? [x] : [x, W - 1 - x]) carFace(m, xx, y, front, slot, shade); };
+  // the lamps of the right side (low x: the driver sits on the left, high x) are slots of their own, so a turn signal blinks the lamps of one
+  // side (src/game/79_lamps.js); they come after the beacons: right head lights, right tail lights, reversing lamps, a lamp on the roof (carLamps)
+  const LS = carLamps(S), RS = { 4: LS, 5: LS + 1 };
+  const yl = Math.max(H0 + 5, nose - 6), fill = (x0, x1, y0, y1, front, slot, shade) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const xx of x * 2 + 1 === W ? [x] : [x, W - 1 - x]) carFace(m, xx, y, front, xx * 2 + 1 < W && RS[slot] != null ? RS[slot] : slot, shade); };
   const dot = (x, y, front, slot, shade) => { fill(x - 1, x + 1, y - 1, y + 1, front, slot, shade); fill(x - 2, x - 2, y, y, front, slot, shade); fill(x + 2, x + 2, y, y, front, slot, shade); fill(x, x, y - 2, y - 2, front, slot, shade); fill(x, x, y + 2, y + 2, front, slot, shade); };
   // the grille first (the lights sit on top of its ends): 0 a dark mouth with a chrome bar, 1 two nostrils, 2 a clean nose with a chrome line, 3 a tall chrome grid
   if (S.g === 0) { fill(cx - 8, cx - 1, yl, yl + 2, 1, 7, 3); fill(cx - 8, cx - 1, yl + 1, yl + 1, 1, 10, 4); }
@@ -132,7 +135,7 @@ const carDraw = (m, S) => {
   else if (S.t === 1) fill(3, 5, yt - 1, yt + 4, 0, 5, 4);
   else if (S.t === 2) { fill(4, cx - 1, yt + 2, yt + 3, 0, 5, 4); fill(4, 7, yt, yt + 1, 0, 5, 3); }
   else { fill(4, 6, yt, yt + 2, 0, 5, 4); fill(8, 10, yt, yt + 2, 0, 5, 2); }
-  fill(11, 12, yt, yt, 0, 10, 6);                                                      // reversing lamps
+  fill(11, 12, yt, yt, 0, LS + 2, 6);                                                  // reversing lamps
   m.box(cx - 11, H0 - 2, 1, 2, 2, 2, 10, 3); if (S.twin) m.box(cx + 9, H0 - 2, 1, 2, 2, 2, 10, 3);   // the exhaust
   // sides: a stripe, door handles, the fuel cap, wipers on the windscreen
   if (S.s === 3) for (let z = 2; z < L - 2; z++) { carSide(m, z, H0 + 6, 8, 4); carSide(m, z, H0 + 7, 8, 5); }
@@ -151,12 +154,12 @@ const carDraw = (m, S) => {
     case 2: bars(); m.box(cx - 7, top + 2, r0 + 1, 14, 3, Math.min(26, r1 - r0 - 2), 7, 3); m.box(cx - 6, top + 5, r0 + 2, 12, 1, Math.min(26, r1 - r0 - 2) - 3, 7, 4); m.box(cx - 2, top + 3, r0 + 1, 4, 1, 1, 10, 4); break;   // a roof box
     case 3: m.box(cx - 6, top - 1, Math.max(r0, S.rows[0] - 4), 12, 2, Math.max(2, Math.min(r1, S.rows[0] + 5) - Math.max(r0, S.rows[0] - 4) + 1), 1, 3); break;   // a glass sunroof
     case 4: bars(); m.box(cx - 8, top + 2, r0 + 2, 9, 4, 12, 8, 3); m.box(cx - 8, top + 4, r0 + 2, 9, 1, 12, 10, 3); m.box(cx + 2, top + 2, r0 + 3, 7, 3, 9, 6, 4); if (r1 - r0 > 26) m.box(cx - 5, top + 2, r0 + 16, 11, 3, 7, 9, 5); break;   // luggage on a rack
-    case 5: m.box(cx - 5, top + 1, S.rows[0] - 2, 10, 1, 4, 7, 2); m.box(cx - 4, top + 2, S.rows[0] - 1, 8, 3, 2, 4, 5); m.box(cx - 1, top + 3, S.rows[0] - 1, 2, 1, 2, 7, 2); break;   // a taxi lamp
+    case 5: m.box(cx - 5, top + 1, S.rows[0] - 2, 10, 1, 4, 7, 2); m.box(cx - 4, top + 2, S.rows[0] - 1, 8, 3, 2, LS + 3, 5); m.box(cx - 1, top + 3, S.rows[0] - 1, 2, 1, 2, 7, 2); break;   // a taxi lamp
     case 6: { bars(); const a = Math.max(1, r0 - 6), b = Math.min(L - 2, r1 + 8); for (let z = a; z <= b; z++) { const e = Math.min(z - a, b - z), w = e < 1 ? 2 : e < 3 ? 4 : 6; m.box(cx + 2 - w / 2, top + 2, z, w, 1, 1, 8, Math.abs(z - (a + b) / 2) < 2 ? 2 : 5); } m.box(cx + 1, top + 3, a + 4, 1, 2, 3, 8, 3); break; }   // a surfboard
     case 7: if (zr > 8) { for (const x of [5, W - 7]) m.box(x, belt - S.ht, 2, 2, 3, 2, 0, 3); m.box(3, belt - S.ht + 3, 1, W - 6, 1, 5, 7, 3); } else m.box(gx0 + 1, top + 1, zry(top) - 1, gx1 - gx0 - 1, 1, 3, 7, 3); break;   // a wing
-    case 9: for (const x of [5, W - 7]) m.box(x, belt, zr - 5, 2, 9, 2, 10, 4); m.box(5, belt + 9, zr - 5, W - 10, 2, 2, 10, 4); for (const x of [8, cx - 2, W - 12]) m.box(x, belt + 11, zr - 5, 4, 3, 2, 4, 4); break;   // a roll bar with lamps over the bed
+    case 9: for (const x of [5, W - 7]) m.box(x, belt, zr - 5, 2, 9, 2, 10, 4); m.box(5, belt + 9, zr - 5, W - 10, 2, 2, 10, 4); for (const x of [8, cx - 2, W - 12]) m.box(x, belt + 11, zr - 5, 4, 3, 2, LS + 3, 4); break;   // a roll bar with lamps over the bed
     case 11: { const z0 = S.rows[0] - 4; m.box(cx - 10, top + 1, z0, 20, 1, 5, 7, 3); m.box(cx - 9, top + 2, z0, 9, 3, 5, 11, 4); m.box(cx, top + 2, z0, 9, 3, 5, 12, 4); m.box(cx - 1, top + 2, z0 + 1, 2, 3, 3, 10, 4); break; }   // a police light bar: blue and red (slots 11 and 12)
-    case 10: m.box(cx - 9, top + 1, r1 - 2, 18, 3, 2, 7, 3); for (const x of [cx - 8, cx - 3, cx + 1, cx + 5]) m.box(x, top + 1, r1, 3, 2, 1, 4, 5); break;   // a row of lamps
+    case 10: m.box(cx - 9, top + 1, r1 - 2, 18, 3, 2, 7, 3); for (const x of [cx - 8, cx - 3, cx + 1, cx + 5]) m.box(x, top + 1, r1, 3, 2, 1, LS + 3, 5); break;   // a row of lamps
   }
   carWheels(m, S, S.za, S.r); carWheels(m, S, S.zb, S.r, 1);
   // the doors: cut out of the finished body with their glass and mirrors, hinged at the front edge
@@ -167,6 +170,10 @@ const carDraw = (m, S) => {
 };
 const CAR_SLOTS = [['Кузов', '#d8443c', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'],
   ['Сиденья', '#34343c', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal'], ['Панель', '#22242a', 'plain'], ['Детали', '#e9ecef', 'metal']];
+// the lamps that are not painted in the editor (0: hidden): the right head lights and tail lights (the left ones are slots 4 and 5), the
+// reversing lamps (plain and pale until a gear is put in reverse, src/game/79_lamps.js) and a lamp on the roof (a taxi sign, a roll bar)
+const CAR_LAMPS = [['Фары', '#fff2c0', 'glow', 0], ['Стоп-сигналы', '#ff3a2a', 'glow', 0], ['Фары', '#dfe3e8', 'plain', 0], ['Фары', '#fff2c0', 'glow', 0]];
+const carLamps = S => S.x === 11 ? 13 : 11;   // the first of them: after the slots of the body and the beacons of a police light bar
 export const CAR = {
   slots: CAR_SLOTS,
   // body types by class. L length, bw width of the body, H0 clearance, hip — where the hips of those inside are (the belt line is 10 above, so heads show
@@ -232,8 +239,9 @@ export const CAR = {
     const seats = []; for (const z of S.rows) seats.push([S.sx, z], [-S.sx, z]);
     const xh = S.open ? 0 : [0, 1, 6, 0, 6, 5, 5, 1, 0, 0, 4, 5][S.x] || 0, H = (S.open ? S.belt + 10 : S.x === 9 ? Math.max(S.top + 1, S.belt + 14) : S.top + 1) + xh;
     const veh = { wr: S.wr, hip: S.hip, seats }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }
-    if (S.x === 11) return { size: [S.W, H, S.L], veh, slots: CAR_SLOTS.concat([['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow']]), draw: m => carDraw(m, S), S };
-    return { size: [S.W, H, S.L], veh, slots: B.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s) : CAR_SLOTS, draw: m => carDraw(m, S), S };
+    const lamps = CAR_LAMPS.slice(0, S.open || ![5, 9, 10].includes(S.x) ? 3 : 4);
+    if (S.x === 11) return { size: [S.W, H, S.L], veh, slots: CAR_SLOTS.concat([['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow']], lamps), draw: m => carDraw(m, S), S };
+    return { size: [S.W, H, S.L], veh, slots: (B.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s) : CAR_SLOTS).concat(lamps), draw: m => carDraw(m, S), S };
   },
 };
 const carItem = (id, name, emoji, col, more) => {

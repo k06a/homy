@@ -908,7 +908,7 @@ const Town = {
       const sg = c.v < 0 ? -1 : 1, fx = Math.sin(u.yaw) * sg, fz = Math.cos(u.yaw) * sg, need = (u.x - p.x) * fx + (u.z - p.z) * fz + u.len / 2 + PW + .02;
       if (need > 0 && need < 3) Walk.shift(fx * need, fz * need);
     }
-    Drive.tick(dt, p); this.meet(p);
+    Drive.tick(dt, p); this.meet(p); Lamps.tick(dt);   // head lights, brake lights, turn signals (79_lamps.js)
     this.carT -= dt;
     if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(e); }
     this.rdT += dt; if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
@@ -934,6 +934,7 @@ const Town = {
       if (c.bank) { const bc = Math.cos(c.bank), bs = Math.sin(c.bank), py = c.bp || 0, x0 = M[0], x2 = M[2], y0 = M[4], y1 = M[5], y2 = M[6];
         M[0] = x0 * bc + y0 * bs; M[1] = y1 * bs; M[2] = x2 * bc + y2 * bs; M[4] = y0 * bc - x0 * bs; M[5] = y1 * bc; M[6] = y2 * bc - x2 * bs;
         M[12] = c.x + y0 * py - (M[0] * hx + M[4] * py + M[8] * hz); M[13] = y + y1 * py - (M[1] * hx + M[5] * py + M[9] * hz); M[14] = c.z + y2 * py - (M[2] * hx + M[6] * py + M[10] * hz); }
+      if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
       c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
