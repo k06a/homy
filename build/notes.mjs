@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  437: {
+    ru: ['⌨️ Клавиши поменялись местами: Ctrl приседает (C тоже), Shift бежит (и двойное W). В полёте Shift по-прежнему опускает, в машине присяда и бега нет. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку'],
+    en: ['⌨️ The keys swapped: Ctrl crouches (C too), Shift runs (and W tapped twice). Flying, Shift still goes down; in a vehicle there is no crouch and no run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the tab'],
+  },
   436: {
     ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
       '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',
