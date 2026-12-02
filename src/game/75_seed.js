@@ -90,7 +90,11 @@
 // gw 43: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
 // gl 7: a skateboard and roller skates lie about the lot, to ride (45_furnish.js GLIDE_GL, 78_glide.js)
-const GENV = { gh: 9, gl: 7, gw: 43 };
+// gw 44: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
+//   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
+//   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
+//   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
+const GENV = { gh: 9, gl: 7, gw: 44 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
