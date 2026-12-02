@@ -90,6 +90,8 @@
 // gw 43: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
 // gl 7: a skateboard and roller skates lie about the lot, to ride (45_furnish.js GLIDE_GL, 78_glide.js)
+//   (gl 7 also: a lot made before it tries the spots of its bicycle with the old bars swept back in build 369, so that its bicycle stays where
+//   it stood: 45_furnish.js BIKE_GL)
 // gw 44: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
 //   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
 //   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
@@ -106,7 +108,10 @@
 //   bays, confluences and on islands, no road over open sea (31_terrgeo.js MACRO_GW)
 // gw 50: the roads, streets and pavements of a snowy land lie under a cell of fresh snow, near and from afar; a snowplough clears it and
 //   leaves banks on the verge, and the snow comes back with the world clock (31_terrain.js SNOWRD_GW, 32_land.js, 79_till.js)
-const GENV = { gh: 9, gl: 7, gw: 50 };
+// gl 8: the strands of a lot's trees hang from a leaf, as below
+// gw 51: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
+//   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
+const GENV = { gh: 9, gl: 8, gw: 51 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
