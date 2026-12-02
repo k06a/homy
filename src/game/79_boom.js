@@ -34,7 +34,7 @@ const BoomCore = {
     const a8 = v => (v + 7) & ~7, oO = a8(n * 4), oD = a8(oO + n * 4), oQ = oD + D.length * 8192, oB = oQ + O.length * 8192, oR = oB + n * 512, oX = a8(oR + n * 512), oG = oX + cap * 16;
     const base = x.wk_reserve(oG + gN); if (!base) return false;
     Core.views(); const B = Core.buf;
-    if (!this.mt) { const S = new Float64Array(B, x.wk_strength(), 64), K = new Uint8Array(B, x.wk_cls(), 64); for (let m = 0; m < 64; m++) { S[m] = CRASH_S[m] || 1.2; K[m] = CRASH_S[m] && !CRASH_SOIL[m] ? FALL_L[m] : 255; } this.mt = 1; }
+    if (!this.mt) { const S = new Float64Array(B, x.wk_strength(), 64), K = new Uint8Array(B, x.wk_cls(), 64); for (let m = 0; m < 64; m++) { S[m] = CRASH_S[m] || 1.2; K[m] = fallCls(m); } this.mt = 1; }
     new Int32Array(B, base, n).set(slot); new Int32Array(B, base + oO, n).set(occ);
     const d = new Uint16Array(B, base + oD, D.length * 4096); for (let k = 0; k < D.length; k++) d.set(D[k], k << 12);
     const q = new Uint16Array(B, base + oQ, O.length * 4096); for (let k = 0; k < O.length; k++) q.set(O[k], k << 12);
@@ -138,7 +138,7 @@ const Boom = {
           for (let cy = Math.max(0, (d.y - e) >> 4); cy <= Math.min(LNCY - 1, (d.y + e) >> 4); cy++) if (!(col.mod & 1 << cy)) Grass.lift(w, col, cy);
         }
       }
-      if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0]); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, Math.min(r.x0 + 1, ax - F), Math.max(0, r.y0 + 1), Math.min(r.z0 + 1, az - F), Math.max(r.x0 + r.nx - 2, bx + F), Math.max(r.y1, by + 3), Math.max(r.z0 + r.nz - 2, bz + F), cap, r.nx * r.nyA * r.nz)); }
+      if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0], Math.max(...C.map(d => BOOM.R(d.n)))); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, Math.min(r.x0 + 1, ax - F), Math.max(0, r.y0 + 1), Math.min(r.z0 + 1, az - F), Math.max(r.x0 + r.nx - 2, bx + F), Math.max(r.y1, by + 3), Math.max(r.z0 + r.nz - 2, bz + F), cap, r.nx * r.nyA * r.nz)); }
       else if (own) BoomCore.stage(w, ax - F, Math.max(1, ay), az - F, bx + F, by + 3, bz + F, cap, 0);   // one charge: the picture for gravity stays in JS, after the furniture it blew away is gone
       // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)
       let I = null; if (w && C.length > 1) { const m = 2 * Math.max(...C.map(d => BOOM.R(d.n))) + 1; I = w.insts.filter(i => { if (!i || !i.it || !i.it.model) return false; const b = Cmd.ibox(i); return b[3] >= ax - m && b[0] <= bx + m && b[5] >= az - m && b[2] <= bz + m && b[4] >= ay - m && b[1] <= by + m; }); }
@@ -179,10 +179,10 @@ const Boom = {
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
     if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
-    Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
+    Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null; Crash.wait.add(cmd);
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
-    if (n0) { if (Crash.bat && !Crash.fits(Crash.bat, cells)) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0); }   // one picture for the charges of this frame (blasts)
+    if (n0) { if (Crash.bat && !Crash.fits(Crash.bat, cells)) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0, R); }   // one picture for the charges of this frame (blasts)
     Flood.cur = cmd; try { w.clear(cells); } finally { Flood.cur = null; }   // the water that runs in belongs to this command (77_flood.js)
     let fl = cells.concat(loose); const nf = fl.length >> 2;
     if (nf > BOOM.fly) { const k = BOOM.fly / nf, o = []; for (let i = 0; i < fl.length; i += 4) if (hash2(fl[i] * 3 + fl[i + 2], fl[i + 1], sd + 5) < k) o.push(fl[i], fl[i + 1], fl[i + 2], fl[i + 3]); fl = o; }   // a huge blast: most of it is dust, a share is thrown
@@ -192,17 +192,22 @@ const Boom = {
     cmd.grow(0); Build.push(cmd);
   },
   // the cells a charge at d of reach R tears out (the JS twin of BoomCore.ball): soft things give way a little further out, stone and
-  // concrete a little nearer; the edge is ragged
+  // concrete a little nearer; the edge is ragged by a smooth noise (rag), bumps a quarter of the reach across, so the rim is solid rock
+  // with lumps, not a sponge of single cubes (a hash per cell did that: at power 14 some 17 000 cubes were left touching the rock at an
+  // edge or a corner only, as if they hung in the air; Anton, build 462)
   scan(w, d, R, E, sd) {
     const cells = [], cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
       const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
-      if (Math.sqrt(r2) / R + (hash2(x + y * 57, z, sd) - .5) * .16 + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06 > 1) continue;
+      const b = Math.sqrt(r2) / R + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06; if (b > 1.16 || b > .84 && b + this.rag(x, y, z, R, sd) > 1) continue;
       cells.push(x, y, z, id);
     }
     return cells;
   },
+  // how much further out (> 0: nearer in) the edge of the ball is at a cell, in shares of the reach: |rag| <= .15 (scan short-cuts on it);
+  // three value noises over the planes of the axes (31_terrain.js vnoise; the core has the same, wasm/src/noise.rs), bit for bit the same everywhere
+  rag(x, y, z, R, sd) { const s = Math.max(3, R * .25); return ((vnoise(x / s, z / s, sd) + vnoise(x / s, y / s, sd + 7) + vnoise(z / s, y / s, sd + 13)) / 3 - .5) * .3; },
   // ---- after a blast nothing hangs in the air ----
   // Within twice the reach of the blast, a moment after it (when the gravity kernel has answered and the rubble has landed), and twice
   // more after that: things put into the world that were held before (by the floor, a wall, a ceiling, the table under them) and now
