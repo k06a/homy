@@ -21,9 +21,9 @@ const OUT = `(()=>{ const T = G.Town, W = G.Walk, w = W.w, p = W.p, D = G.Drive,
 const SPOT = `(()=>{ const T = G.Walk.w.T, p = G.Walk.p, R = G.Roads; let best = null, bn = 0; G.Fp.on = false;
   const towns = G.Settle.over(T, p.x - 5000, p.z - 5000, p.x + 5000, p.z + 5000, []);
   for (let r = 600; r <= 4000; r += 40) for (let k = 0, n = Math.ceil(r / 10); k < n; k++) { const a = k * 2 * Math.PI / n, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
-    const bk = R.near(T, x, z); if (!bk) continue; let cls = 9;
-    for (let q = 0; q < bk.length; q += 2) { const s = bk[q], i = bk[q + 1], ax = s.px[i], az = s.pz[i], dx = s.px[i + 1] - ax, dz = s.pz[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (s.cls < 5 && Math.hypot(x - ax - dx * t, z - az - dz * t) <= 3) cls = Math.min(cls, s.cls); }
-    if (cls > 2 || towns.some(t => Math.hypot(t.x - x, t.z - z) < (t.R || 100) + 250)) continue;
+    const bk = R.near(T, x, z); if (!bk) continue; let cls = 9, span = 0;
+    for (let q = 0; q < bk.length; q += 2) { const s = bk[q], i = bk[q + 1], ax = s.px[i], az = s.pz[i], dx = s.px[i + 1] - ax, dz = s.pz[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (s.cls < 5 && Math.hypot(x - ax - dx * t, z - az - dz * t) <= 3) { cls = Math.min(cls, s.cls); for (let k = Math.max(0, i - 8); k <= Math.min(s.n - 1, i + 9); k++) if (s.br && s.br[k] || s.tn && s.tn[k]) span = 1; } }   // (not on or beside a bridge or a tunnel: the picture is of a road on the ground)
+    if (cls > 2 || span || towns.some(t => Math.hypot(t.x - x, t.z - z) < (t.R || 100) + 250)) continue;
     const m = T.smalls(x - 25, z - 25, x + 25, z + 25, []).length; if (m > bn) { bn = m; best = [x, z]; } }
   G._spot = best; return best ? best.join(',') + ' ' + bn : 0 })()`;
 // the camera d cells back along the road from the spot, h cells over the road, looking at the spot; the own body hidden (Fp off)
