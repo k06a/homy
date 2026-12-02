@@ -31,6 +31,7 @@ const URB_MUST = {
 };
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
 const URB_V = [28, 21, 11, 5];
+const URB_HW = 5;   // half the width of a car (1.8 m) with a hand's breadth to spare, in cells of 20 cm: Urban.hits
 const URB_FW = [[0, 1], [-1, 0], [0, -1], [1, 0]];   // where the nose of a car in a stall of a car park points, by lot.dir (yaw 0, -90°, 180°, 90°)   // how fast a car goes, cells a second: a broad street, a street, a lane, in and out of a stall
 
 const Urban = {
@@ -219,7 +220,7 @@ const Urban = {
   drive(P, a, b) {
     const net = this.net(P), key = a.id * 4096 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
     r = null;
-    if (a.g && b.g && a !== b) { const pts = this.way(P, a.g, b.g) || (a.kerb || b.kerb ? this.way(P, a.g, b.g, 1) : null); if (pts) r = this.lane(pts, a, b); }   // (a bay in a dead end: turned round)
+    if (a.g && b.g && a !== b) { const pts = this.way(P, a.g, b.g) || (a.kerb || b.kerb ? this.way(P, a.g, b.g, 1) : null); if (pts) r = this.lane(pts, a, b, P); }   // (a bay in a dead end: turned round)
     if (net.rc.size > 500) net.rc.delete(net.rc.keys().next().value);
     net.rc.set(key, r); return r;
   },
@@ -255,21 +256,66 @@ const Urban = {
       return pts;
     }
   },
-  // the middle line of a way → what a car really drives: out of stall a backwards, the right-hand lane with rounded corners, into stall b
-  lane(pts, a, b) {
+  // how many points of a car's body (URB_HW to either side) on the piece a→b of a way moved o to its right (d: its direction) stand on what
+  // a car cannot drive through: a building, a yard, a park, water
+  // what a car cannot drive through on the plan, a cell each (made once a plan): buildings, yards, parks, water, and what stands on a
+  // street or a square: lamps, benches, bus stops, tree trunks (a square counts as a street of the net, and its lamps stand where a lane may run)
+  obst(P) {
+    if (P._ob) return P._ob;
+    const m = P.m, S = P.S, ob = P._ob = new Uint8Array(S * S);
+    for (let i = 0; i < S * S; i++) { const v = m[i]; if (v === SM.BLD || v === SM.YARD || v === SM.PARK || v === SM.WATER) ob[i] = 1; }
+    const disc = (x, z, r) => { const cx = Math.round(x - P.ox), cz = Math.round(z - P.oz); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = cx + i, b = cz + j; if (i * i + j * j <= r * r + 1 && a >= 0 && b >= 0 && a < S && b < S) ob[b * S + a] = 1; } };
+    for (const l of P.lamps || []) disc(l[0], l[1], 1);
+    for (const q of P.seats || []) disc(q.x, q.z, 2);
+    for (const q of P.stops || []) disc(q.x, q.z, 3);
+    for (const t of P.trees || []) disc(t.x, t.z, 1);
+    return ob;
+  },
+  // how many points of a path (arrays x, z of n points, as Town.pathOf makes) have a body hw wide on what a car cannot drive through
+  blocked(P, X, Z, n, hw) {
+    const ob = this.obst(P), S = P.S; let k = 0;
+    for (let i = 1; i < n; i++) { const dx = X[i] - X[i - 1], dz = Z[i] - Z[i - 1], l = Math.hypot(dx, dz) || 1; for (let w = -hw; w <= hw; w += 1) {
+      const ci = Math.round(X[i] - dz / l * w - P.ox), cj = Math.round(Z[i] + dx / l * w - P.oz); if (ci < 0 || cj < 0 || ci >= S || cj >= S) continue;
+      if (ob[cj * S + ci]) { k++; break; } } }
+    return k;
+  },
+  // the same for a straight piece from point a to point b ([x, z])
+  seg(P, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return this.hits(P, a, b, [dx / l, dz / l], 0); },
+  hits(P, a, b, d, o) {
+    const ob = this.obst(P), S = P.S, nx = -d[1], nz = d[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let k = 0;
+    for (let t = 0; t <= L; t += 1) for (let w = -URB_HW; w <= URB_HW; w += 1) {
+      const i = Math.round(a[0] + d[0] * t + nx * (o + w) - P.ox), j = Math.round(a[1] + d[1] * t + nz * (o + w) - P.oz); if (i < 0 || j < 0 || i >= S || j >= S) continue;
+      if (ob[j * S + i]) k++;
+    }
+    return k;
+  },
+  // the middle line of a way → what a car really drives: out of stall a backwards, the right-hand lane with rounded corners, into stall b;
+  // P (the plan): no piece of the lane runs a car's half width from a building, a yard, a park or water (it keeps nearer the middle there)
+  lane(pts, a, b, P) {
     // drop points that sit on top of each other
     const C = [pts[0].slice()]; for (let i = 1; i < pts.length; i++) { const p = C[C.length - 1], q = pts[i]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 1.5 || i === pts.length - 1) C.push(q.slice()); else if (q[2] < p[2]) { p[2] = q[2]; p[3] = q[3]; } }
     if (C.length > 2 && Math.hypot(C[C.length - 1][0] - C[C.length - 2][0], C[C.length - 1][1] - C[C.length - 2][1]) < 1.5) C.splice(C.length - 2, 1);
     if (C.length < 2 || Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]) < .5) { if (!a) return null; const e = C[C.length - 1]; C.length = 0; C.push([a.x + .5, a.z + .5, 5], e); if (Math.hypot(e[0] - C[0][0], e[1] - C[0][1]) < .5) return null; }
     // the lane: a street with lanes (C[i][3], a profile) keeps to the kerb lane or, on two lanes each way, now and then to the inner one (by the drive)
-    const n = C.length, r = hash2(a ? a.id : 7, b ? b.id : 11, 4099), off = q => q[3] ? Street.lane(q[3], r) : Math.max(0, Math.min(q[2] / 2, q[2] - 4.4)), dir = [], O = [];
+    const n = C.length, r = hash2(a ? a.id : 7, b ? b.id : 11, 4099), off = q => q[3] ? Street.lane(q[3], r) : Math.max(0, Math.min(q[2] / 2, q[2] - 4.4)), dir = [], O = [], K = [];
     for (let i = 0; i + 1 < n; i++) { const dx = C[i + 1][0] - C[i][0], dz = C[i + 1][1] - C[i][1], l = Math.hypot(dx, dz) || 1; dir.push([dx / l, dz / l, off(C[i]), C[i][3] ? Street.v(C[i][3]) : URB_V[C[i][2] >= 8 ? 0 : C[i][2] >= 5 ? 1 : 2]]); }
+    // a street with something built on it after its lanes were laid out (a kiosk in the middle of a square, build 452: a visitor's car
+    // stood against its corner for good): that piece of the lane moves over towards the middle line until the car's body clears it, past
+    // the middle when it must (round a kiosk that stands in the right half of a square)
+    if (P) for (let i = 0; i < dir.length; i++) { const d = dir[i]; let best = d[2], bn = 1e9; for (let o = d[2]; o >= -d[2]; o -= 1) { const k = this.hits(P, C[i], C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; } d[2] = best; }
     // the lane: every piece moved to its right; at a corner the two moved lines meet
     for (let i = 0; i < n; i++) {
       const p = C[i], d0 = dir[Math.max(0, i - 1)], d1 = dir[Math.min(n - 2, i)];
       if (i === 0 || i === n - 1 || Math.abs(d0[0] * d1[1] - d0[1] * d1[0]) < .05) { const d = i === 0 ? d1 : d0, o = i === 0 || i === n - 1 ? d[2] : (d0[2] + d1[2]) / 2; O.push([p[0] - d[1] * o, p[1] + d[0] * o]); continue; }
       const ax = p[0] - d0[1] * d0[2], az = p[1] + d0[0] * d0[2], bx = p[0] - d1[1] * d1[2], bz = p[1] + d1[0] * d1[2], den = d0[0] * d1[1] - d0[1] * d1[0], t = ((bx - ax) * d1[1] - (bz - az) * d1[0]) / den;
-      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(d0[2], d1[2])) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets of gw 21 meet further from the middle
+      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(Math.abs(d0[2]), Math.abs(d1[2]))) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets of gw 21 meet further from the middle
+      K[i] = [[ax, az], [bx, bz], [p[0], p[1]]];
+    }
+    // (with the plan: a corner whose straight pieces to the corners before and after would run a car into something built moves to the end
+    // of either moved line, or onto the middle line: the moved lines of two pieces that keep to different sides meet far off)
+    if (P) for (let i = 1; i < n - 1; i++) {
+      const bad = q => this.seg(P, O[i - 1], q) + this.seg(P, q, O[i + 1]); let b0 = bad(O[i]); if (!b0) continue;
+      for (const q of K[i] || [[C[i][0], C[i][1]]]) { const k = bad(q); if (k < b0) { b0 = k; O[i] = q; if (!k) break; } }
     }
     const out = [], sp = [], add = (x, z, v) => { const k = out.length; if (k && Math.hypot(x - out[k - 2], z - out[k - 1]) < .05) return; out.push(x, z); sp.push(v); };
     const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };

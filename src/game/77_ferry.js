@@ -30,6 +30,10 @@ const Ferry = {
   make(F) {
     const u = Town.unit('ferry', null, this.xAt(F, this.at(this.hour()).k), F.z, F.e * Math.PI / 2); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'ferry', edge: true, vmax: 14, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'ferry', dir: F.e, tilt: 0, y: LG - 5, seed: 1, empty: false });
+    // its hull: the deck level with the quays at rest; as fast and as quick as the crossing of the timetable asks (a smooth start and stop:
+    // the top speed 1.5 D / T, the hardest pull 6 D / T²), with thrusters at both ends to hold it at the quay
+    const T = this.w.T, D = Math.abs(this.xAt(F, 1) - this.xAt(F, 0)), Tc = FERRY_CYC * HOUR_S / 4; T.at(u.x, F.z);
+    u.H = Hull.make({ len: FERRY_LEN, wid: u.wid, vmax: 1.5 * D / Tc, acc: 6 * D / (Tc * Tc), draft: Math.max(.3, T.wl - (LG - 5)), turn: .3, side: 6, both: 1 });   // double-ended: it never turns round u.wl = T.wl;
     Town.cars.push(u); return u;
   },
   // the two ferrymen and the way between the wheel (at the mainland quay) and the door of their house
@@ -78,11 +82,13 @@ const Ferry = {
     if (q.st === 'off') return tr('⛴️ Ночью паром не ходит. Первый рейс в {0}', '⛴️ No ferry at night. The first one leaves at {0}', t);
     return q.st === here ? tr('⛴️ Паром у причала, заходите на палубу. Отходим в {0}', '⛴️ The ferry is in, step aboard. We leave at {0}', t) : tr('⛴️ Паром на том берегу. Отсюда отходит в {0}', '⛴️ The ferry is across the water. It leaves from here at {0}', t);
   },
-  // one step of the ferry itself (from Town.update, so that whoever stands on the deck is carried along)
+  // one step of the ferry itself (from Town.update, so that whoever stands on the deck is carried along): the ferryman at the helm keeps the
+  // timetable (the plan: where at(h) puts it along the crossing) through the one physics of a hull (77_hull.js)
   step(c, dt, p) {
-    const F = this.plan(); if (!F) return; const h = this.hour(), q = this.at(h), x = this.xAt(F, q.k), dx = x - c.x;
-    c.v = dt > 0 ? clamp(dx * F.e / dt, -30, 30) : 0; c.x = x; c.z = F.z; c.y = LG - 5; c.dist += Math.abs(dx);
-    c.jy = q.st === 'to' || q.st === 'back' ? .05 * Math.sin(Render.time * 1.3) : 0;
+    const F = this.plan(); if (!F) return; const h = this.hour(), q = this.at(h);
+    const ref = Helm.ref((t, o) => { o[0] = this.xAt(F, this.at(h + t / HOUR_S).k); o[1] = F.z; o[2] = F.e * Math.PI / 2; return o; }, 0, this._ref || (this._ref = {}));
+    if (dt > 0 && Hull.near(c, p)) Hull.phys(c, Helm.follow(c, ref, null), dt, null); else Helm.keep(c, ref);
+    Hull.float(c, dt); c.jy = 0;
     Town.place(c, dt);
     if (q.st !== this.st) {
       const was = this.st; this.st = q.st;
@@ -113,15 +119,9 @@ const Boat = {
   w: null, c: null, pos: null, pend: 0,
   reset(w) { this.w = w; this.c = null; this.pos = null; this.pend = 0; },
   home() { const b = this.w.T.moor(); return b ? [b.x, b.z, b.yaw] : null; },   // in the berth of the boathouse, or moored beside the boardwalk (Terr.moor)
-  // the water level at a point where a hull can float (0 — land or shallows, a rock, a pile or not loaded yet)
-  wet(x, z) {
-    const w = this.w; if (!Fauna.loaded(x, z)) return 0; const h = w.T.at(x, z), wl = w.T.wl, X = Math.floor(x), Z = Math.floor(z);
-    return h < wl - 1 && !w.solid(X, wl - 1, Z) && !w.solid(X, wl, Z) && !w.solid(X, wl + 1, Z) ? wl : 0;   // reeds and water lilies do not stop a boat
-  },
+  wet(x, z) { return Hull.wet(x, z); },   // where a hull can float (77_hull.js)
   cur(x, z) { return this.w.T.current(x, z, this._cur || (this._cur = [0, 0])); },   // the current of a river here (31_terrgeo.js)
-  // may the hull lie at (x, z) heading yaw: open water under every column of the hull, no rock, pile or bank in it, no other vessel and
-  // nobody in the way (Occ.free: the one test of every body, 71_occ.js). The water level, or 0
-  free(c, x, z, yaw) { return Occ.free(c, x, z, yaw) ? this.w.T.wl : 0; },
+  free(c, x, z, yaw) { return Hull.free(c, x, z, yaw); },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     if (this.c && Town.cars.indexOf(this.c) < 0) this.c = null;
@@ -133,27 +133,18 @@ const Boat = {
     this.c = u;
     if (this.pend) { this.pend = 0; Drive.enter({ u, n: 0 }); }   // the player was at the oars in the last session
   },
-  // one step (from Drive.step): rowing while the player sits at the oars, otherwise the boat drifts to a stop
-  // c.v is the speed through the water; a river adds its current (cur) to the way over the ground while somebody sits in the boat
-  // (a boat nobody sits in is moored or pulled up where it was left). R: the pull of the oars or the paddle, the drag of the water,
-  // how fast it turns, how fast it backs (veh.row; the rowing boat: BOAT_ROW)
+  // one step (from Drive.step): rowing while the player sits at the oars, otherwise the boat drifts to a stop. The one physics of every
+  // hull (Hull.phys, 77_hull.js) with the oars as its controls: both pull ahead or back (thr), one against the other turns it on the spot
+  // (tw); the pull, the drag of the water, the turn and the astern speed of the blades are veh.row (the rowing boat: BOAT_ROW). A river
+  // adds its current to the way over the ground while somebody sits in the boat (a boat nobody sits in is moored or pulled up)
   step(c, dt, p) {
-    const you = c.mode === 'you', st = you ? Drive.in[0] : 0, thr = you ? Drive.in[1] : 0, R = c.veh.row || BOAT_ROW; if (!you) c.mode = 'park';
-    c.v = clamp(c.v + (thr * R[0] - c.v * R[1]) * dt, -R[3], c.vmax); if (!thr && Math.abs(c.v) < .15) c.v = 0;
-    const F = you || c.crew.length ? this.cur(c.x, c.z) : BOAT_STILL, fx = F[0] * dt, fz = F[1] * dt;
-    const ny = c.yaw - st * R[2] * (c.v < -.3 ? -1 : 1) * dt, d = c.v * dt, nx = c.x + Math.sin(ny) * d + fx, nz = c.z + Math.cos(ny) * d + fz;
-    let wl = (d || fx || fz || ny !== c.yaw) ? this.free(c, nx, nz, ny) : this.wet(c.x, c.z);
-    if (wl) { c.x = nx; c.z = nz; c.yaw = ny; }
-    else if ((d || fx || fz) && (wl = this.free(c, c.x + Math.sin(c.yaw) * d + fx, c.z + Math.cos(c.yaw) * d + fz, c.yaw))) { c.x += Math.sin(c.yaw) * d + fx; c.z += Math.cos(c.yaw) * d + fz; }
-    else if (d && (wl = this.free(c, c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d, c.yaw))) { c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; }   // the current pushes it onto the bank: it stays there, the paddle still moves it
-    else { c.v *= -.2; wl = this.wet(c.x, c.z); }
-    c.drift = Math.hypot(F[0], F[1]);
-    if (wl) {   // the floor planks lie just above the water; on a swell the hull rises with it and pitches along the slope under bow and stern
-      const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = c.len * .4, hb = Sea.h(c.x + s * L, c.z + k * L), hs = Sea.h(c.x - s * L, c.z - k * L), e = dt ? Math.min(1, dt * 8) : 1;
-      let top = Sea.lift(c.x, c.z); for (const [a, b] of [[L, 0], [-L, 0], [L * .5, 2], [L * .5, -2], [-L * .5, 2], [-L * .5, -2]]) top = Math.max(top, Sea.lift(c.x + s * a + k * b, c.z + k * a - s * b));   // no column of water stands higher than the floor planks
-      c.y += (wl - .45 + top - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(hs - hb, L * 2), -.4, .4) - (c.tilt || 0)) * e;
-    }
-    c.dist += d; c.jy = .04 * Math.sin(Render.time * 1.7 + 1);
+    const you = c.mode === 'you', st = you ? Drive.in[0] : 0, thr = you ? Drive.in[1] : 0; if (!you) c.mode = 'park';
+    if (!c.H) c.H = Hull.make({ len: c.len, wid: c.wid, vmax: c.vmax, row: c.veh.row || BOAT_ROW, draft: .45, fb: 0 });
+    const I = this._I || (this._I = { thr: 0, rud: 0, tw: 0, side: 0 }); I.thr = thr; I.tw = -st * (c.v < -.3 ? -1 : 1);
+    const F = you || c.crew.length ? this.cur(c.x, c.z) : null;
+    Hull.phys(c, I, dt, F); c.drift = F ? Math.hypot(F[0], F[1]) : 0;
+    if (c.wl) Hull.float(c, dt);   // the floor planks lie just above the water; on a swell the hull rises with it and pitches along it
+    c.jy = .04 * Math.sin(Render.time * 1.7 + 1);
     Town.place(c, dt); if (you && Math.abs(st) > .2) c.gait = Math.max(c.gait, .6);   // the oars work in a turn on the spot too
   },
 };

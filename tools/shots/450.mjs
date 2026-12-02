@@ -1,75 +1,51 @@
-// v450: nothing is inside anything (src/game/71_occ.js): the home's rowing boat moored over open water for its whole hull (Terr.moor),
-// kayaks of a rental afloat in the open, the player stepping out of a car onto free floor. World 2771481607 (town + river, meadow): before
-// this build its rowing boat lay on the bank among the leaves of the bushes there.
-import { game, LOAD } from './lib.mjs';
-import S139 from './139.mjs';
-// at(tx, tz, d, h, a): the camera d cells away (at angle a around the target, h cells up) looks at (tx, tz); the world runs secs seconds
-const AT = (target, d, h, a, secs = 6) => `(()=>{ const W = G.Walk, w = W.w, p = W.p, [tx, tz] = (${target})(G); if (tx == null) return 0; const ty = w.T.wl; p.fly = true; W.night = false;
-  const x = tx + Math.sin(${a}) * ${d}, z = tz + Math.cos(${a}) * ${d}, y = ty + ${h}; const put = () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(${h} - 2, ${d}); };
-  put(); for (let t = performance.now(); !w._idle && performance.now() - t < 20000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); for (let i = 0; i < 60 * ${secs}; i++) { W.update(1 / 60); put(); } return 1 })()`;
-const BOAT = `G => { const m = G.Walk.w.T.moor(); return m ? [m.x, m.z] : [] }`;
-const RENT = `G => { const p = G.Walk.p, r = G.Rent.near(p.x, p.z, 1500).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return r ? [r.x + r.dx * (r.b + 9), r.z + r.dz * (r.b + 9)] : [] }`;
-// a car parked against the house wall; the player gets in and out at the side of the wall: out onto free floor round the car, not into the wall
-const OUT = `(()=>{ const T = G.Town, W = G.Walk, w = W.w, p = W.p, D = G.Drive, R = G.dbg.ROAD, z = R.ln[1], x = w.T.lx / 2 + 30, g = T.ground(x, z, w.meta.spawn.y + 2); W.night = false; if (p.fly) W.act('fly');
-  const c = T.build('car', x, z, Math.PI / 2, { solo: 1, seed: 4242 }); c.y = g; c.mode = 'park'; c.v = 0; c.empty = true; T.place(c, 0); G.Occ.add(c, 'fit');
-  const B = G.Occ.box(c.units[0]), wz = Math.floor(c.z + Math.max(-B[2], B[3]) + .6), st = w.bid(G.MAT.stone, '#9a9a9a'); for (let a = -12; a <= 12; a++) for (let y = g; y < g + 12; y++) w.set(Math.floor(c.x) + a, y, wz, st);   // a wall right at the driver's door, a touch off the body
-  Object.assign(p, { x: c.x, y: g, z: c.z - 5 }); D.enter({ u: c, n: 0, now: 1 }); D.exit(1); c.mode = 'park'; c.v = 0; for (let i = 0; i < 30; i++) W.update(1 / 60);
-  if (!W.tp) W.act('tp'); p.yaw = Math.atan2(c.x - p.x, c.z - p.z) + .5; p.pitch = -.3; return [p.x - c.x, p.z - c.z].map(v => v.toFixed(1)).join(',') })()`;
-// a road through a forest seen from along it, from afar and from up close: no trunk, bush or fallen tree on it at any distance (Terr.clear).
-// The spot: a point of a small road (class 1 or 2) 600..4000 cells from home, well away from every town and village, with the most wild
-// trees within 25 cells; the camera looks along the road
-const SPOT = `(()=>{ const T = G.Walk.w.T, p = G.Walk.p, R = G.Roads; let best = null, bn = 0; G.Fp.on = false;
-  const towns = G.Settle.over(T, p.x - 5000, p.z - 5000, p.x + 5000, p.z + 5000, []);
-  for (let r = 600; r <= 4000; r += 40) for (let k = 0, n = Math.ceil(r / 10); k < n; k++) { const a = k * 2 * Math.PI / n, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
-    const bk = R.near(T, x, z); if (!bk) continue; let cls = 9;
-    for (let q = 0; q < bk.length; q += 2) { const s = bk[q], i = bk[q + 1], ax = s.px[i], az = s.pz[i], dx = s.px[i + 1] - ax, dz = s.pz[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (s.cls < 5 && Math.hypot(x - ax - dx * t, z - az - dz * t) <= 3) cls = Math.min(cls, s.cls); }
-    if (cls > 2 || towns.some(t => Math.hypot(t.x - x, t.z - z) < (t.R || 100) + 250)) continue;
-    const m = T.smalls(x - 25, z - 25, x + 25, z + 25, []).length; if (m > bn) { bn = m; best = [x, z]; } }
-  G._spot = best; return best ? best.join(',') + ' ' + bn : 0 })()`;
-// the camera d cells back along the road from the spot, h cells over the road, looking at the spot; the own body hidden (Fp off)
-const ROAD = (d, h, secs = 4) => `(()=>{ const W = G.Walk, w = W.w, T = w.T, p = W.p, [tx, tz] = G._spot; p.fly = true; W.night = false; G.Fp.on = false; if (W.tp) W.act('tp');
-  let a = 0, best = -1; for (let k = 0; k < 72; k++) { const b = k * Math.PI / 36; let n = 0; for (let r = 4; r <= 60; r += 4) if (G.Roads.on(T, tx + Math.sin(b) * r, tz + Math.cos(b) * r, 0)) n++; if (n > best) { best = n; a = b; } }   // the way the road runs from the spot
-  const ty = T.at(tx, tz), x = tx + Math.sin(a) * ${d}, z = tz + Math.cos(a) * ${d}, y = ty + ${h};
-  const put = () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(${h} - 3, ${d}); };
-  put(); for (let t = performance.now(); !w._idle && performance.now() - t < 20000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); for (let i = 0; i < 60 * ${secs}; i++) { W.update(1 / 60); put(); } return 1 })()`;
-// a bus at 36 cells/s rams a brick wall 4 cells high and 40 deep on a strip over the home (the wall of tools/vcls.test.mjs): it ploughs into
-// it and stops inside, its rubble crumbles on its body instead of landing in it (before, the rubble lifted it onto the wall and it drove on
-// through the top rows); a car at 48 beside it breaks a shorter hole
-const WALL = (kind, x, v) => `(()=>{ const W = G.Walk, w = W.w; G.Crash.sync = 1; G.Fp.on = false; const y0 = Math.floor(w.meta.spawn.y) + 60;
-  for (let X = ${x} - 12; X <= ${x} + 12; X++) for (let z = -40; z <= 100; z++) { w.set(X, y0 - 1, z, 1); for (let Y = y0; Y < y0 + 18; Y++) w.set(X, Y, z, 0); }
-  let wb = 1; for (let i = 1; i < w.pm.length; i++) if (w.pm[i] === 1 && !w.transp[i]) { wb = i; break; }
-  for (let X = ${x} - 10; X <= ${x} + 10; X++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(X, Y, z, wb);
-  car('${kind}', ${x}, 0, 0); const L = HC.len; HC.z = 32.5 - L / 2; HC.y = y0; G.Town.place(HC, 0); HC.v = ${v}; G.Drive.tank = 1, W.joy = [0, 0];
-  for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, ${v}); W.update(1 / 60); } HC.v = 0; HC.mode = 'park'; G.Drive.exit(true); G.Drive.end(); window._y0 = y0; return [HC.z.toFixed(1), (HC.y - y0).toFixed(1)].join(',') })()`;
-const wall = {
-  id: 'wall',
-  start: S139.start,
+// v450: the turboprop (AIRC.prop in build/items/96_town_air.mjs), the airline network with its departures board and tickets with a
+// transfer (src/game/77_plane.js, 38_air.js), and the long-haul airliners on the airways high over the clouds with their contrails
+// (src/game/77_airway.js).
+import { game, TOWN, LOAD } from './lib.mjs';
+// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
+// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). on(u, v, yaw): the player on foot at (u, v).
+// gate(): a turboprop of AP's timetable at its stand, boarding for a while yet. flying(): one of them in the air, seen from beside.
+// sky(ty, side, back, up, dp, hmin): the world clock of the airways held still; the camera `side` cells off the airway of the nearest
+// plane of type ty (in air of humidity hmin or more), `back` cells behind it, `up` cells over the ground, looking at it (dp: tilted up).
+const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
+  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
+  window.AP = best;
+  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
+    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
+  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
+  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
+  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
+  window.props = () => G.Town.cars.filter(c => c.kind === 'plane' && c.it.id === 'plane_prop' && c.q);
+  window.propR = () => { if (window.PR) return PR; const T = G.Walk.w.T; for (let r = 0; r <= 4; r++) for (let rx = -r; rx <= r; rx++) for (let rz = -r; rz <= r; rz++) { if (Math.max(Math.abs(rx), Math.abs(rz)) !== r) continue;
+    const A = G.Air.site(T, rx, rz); if (A) for (let k = 0; k < 4; k++) { const R = G.Air.route(T, A, k); if (R && R.ty === 'prop') { window.AP = A; return (window.PR = R); } } } return null; };
+  window.gate = () => { const R = propR(); if (!R) return 'no turboprop route'; cam(0, 200, 120, 0, 0, 0); const n = tk(30 * 1500, () => props().some(c => c.R === R && c.q.gate === AP && c.q.left > 50)); const c = props().find(c => c.R === R && c.q.gate === AP && c.q.left > 50); if (!c) return 'no turboprop at the gate';
+    const U = G.Plane.stand(R, AP); cam(U + 95, 190, 38, U, 272, 6); tk(2); return AP.name + ' ' + n; };
+  window.flying = () => { const R = propR(), ok = c => c.R === R && !c.q.gate && c.y - AP.y > 60 && c.v > 150; tk(30 * 1500, () => props().some(ok)); const c = props().find(ok); if (!c) return 'none in the air';
+    const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); const f = () => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); Object.assign(p, { x: c.x + k * 120 + s * 40, z: c.z - s * 120 + k * 40, y: c.y + 12, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -.1; };
+    f(); tk(1); f(); return Math.round(c.y - AP.y); };
+  window.sky = (ty, side, back, up, dp, hmin) => { const A = G.Airway, W = G.Walk, p = W.p, T = W.w.T; W.night = false; G.Plane.hide(); if (W.tp) W.act('tp'); W.setZoom(0, true); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
+    A.held = null; const t = G.Wx.clock(); A.held = t; const x0 = p.x, z0 = p.z;
+    for (let k = 0; k < 900; k++) { const a = k * 2.4, r = 400 * Math.sqrt(k), e = { x: x0 + r * Math.cos(a), z: z0 + r * Math.sin(a) };
+      for (const c of A.find(T, e, t)) {
+        if (c.L.ty !== ty || G.Wx.humid(c.x, c.z) < (hmin || 0)) continue;
+        const L = c.L, x = c.x - L.dz * side - L.dx * back, z = c.z + L.dx * side - L.dz * back; T.q = 0; const y = Math.max(T.at(x, z), 40) + up;
+        A.pk[0] = x; A.pk[1] = z; if (A.hid([x, y + 1.6, z], c.x, c.y, c.z)) continue;
+        Object.assign(p, { x, z, y, vy: 0 }); p.yaw = Math.atan2(c.x - x, c.z - z); p.pitch = Math.atan2(c.y - y, Math.hypot(c.x - x, c.z - z)) + (dp || 0); tk(3);
+        return [L.ty, Math.round(Math.hypot(c.x - x, c.y - y, c.z - z)), +G.Wx.humid(c.x, c.z).toFixed(2)]; } }
+    return 'none'; };
+  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
+const SETH = h => `(()=>{ const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < ${h} && d < 1e5) d++; W.dayT = d; L.T += ${h} - h0; L.h = ${h}; return 1 })()`;
+// the departures board at the check-in desks, once the network around has been looked up
+const BOARD = `(()=>{ on(30, 380, G.Air.yaw(AP, 0, -1)); tk(30 * 40); G.Plane.board(); tp(true); G.Walk.p.pitch = -.15; tk(30 * 4); return document.querySelectorAll('#fly .yr').length; })()`;
+export default {
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, SETH(12), 'wait:8000'],
   shots: [
-    { name: 'bus-in-wall', note: 6, title: 'A bus at 36 (right) and a car at 48 (left) rammed the same brick wall: the bus, with four times the energy, breaks the longer hole and stays down in it, on the road; the rubble crumbles on the bodies and lies around them', steps: [WALL('car_bus', -14, 36), WALL('car', 14, 48), 'look(0, _y0 + 26, -22, 0, -.5)', 'wait:8000'] },
+    { name: 'prop-gate', note: 1, title: 'The turboprop at its stand: the high wing, the two engines with their propellers, the T-tail, the stairs at the front door', steps: ['gate()', LOAD, 'wait:12000'] },
+    { name: 'prop-flight', note: 1, title: 'A turboprop of the timetable climbing out, its propellers a blur', steps: ['flying()', 'G.Airway.held = null; 1', 'wait:10000'] },
+    { name: 'tickets-board', note: 3, title: 'The departures board at the check-in desks: direct flights and flights with a transfer, boarding, gate and arrival', steps: [BOARD, 'wait:10000'] },
+    { name: 'airway-contrail', note: 4, title: 'A long-haul airliner high over the clouds on its airway, its contrail across the sky', steps: [`sky('jet', 600, 1100, 380, .1, .4)`, LOAD, 'wait:12000'] },
+    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
+    { name: 'airway-sunset', note: 5, title: 'At sunset the contrails turn pink', steps: [SETH(20.8), `sky('jet', 900, 1500, 300, .02, .4)`, LOAD, 'wait:12000'] },
+    { name: 'airway-night', note: 5, title: 'At night: the red and green lights at the wing tips, the beacon and the strobes', steps: [SETH(23.5), `(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 300, 100, 300, 0, 0); G.Walk.night = true; G.Walk.setZoom(-.5, true); tk(3); return r })()`, 'wait:12000'] },
   ],
 };
-const HOME = { type: 'cottage', floors: 2, size: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1 };
-const main = {
-  id: 'home',
-  start: [...game({ type: 'cottage', floors: 2, size: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town', 'river'], biome: 'meadow', town: 1, pets: 1 }, 2771481607), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
-  shots: [
-    { name: 'boat-moored', note: 2, title: 'The rowing boat of a house with no boathouse: moored beside the end of the boardwalk where open water lies under its whole hull (before, it lay on the bank among the bushes)', steps: [AT(BOAT, 34, 22, 'Math.PI * .75'), 'wait:15000', LOAD, 'wait:15000'] },
-    { name: 'out-of-car', note: 4, title: 'Getting out of a car parked tight against a wall: the player steps out onto free floor round the car, not into the wall', steps: [OUT, 'wait:15000'] },
-  ],
-};
-const lake = {
-  id: 'lake',
-  start: [...game({ ...HOME, site: ['lake', 'mount'] }, 90210), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
-  shots: [
-    { name: 'kayaks-afloat', note: 3, title: 'The kayaks of a rental: each lies on open water from bow to stern, nothing in any hull, paddles apart', steps: [AT(RENT, 36, 20, 'Math.PI * .25'), 'wait:15000', LOAD, 'wait:15000'] },
-  ],
-};
-const road = {
-  id: 'road',
-  start: [...game({ ...HOME, site: ['forest'], biome: 'snow' }, 99), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000', SPOT],
-  shots: [
-    { name: 'forest-road-far', note: 5, title: 'A road through a snowy forest from 24 m up, looking along it into the far land: the road is clear (before, trees stood in the middle of a road in the far land and were cut away only up close)', steps: [ROAD(140, 120), 'wait:15000', LOAD, 'wait:15000'] },
-    { name: 'forest-road-near', note: 5, title: 'The same road from 4 m up, the land in full detail: the trees stand beside the road, nothing grows on it', steps: [ROAD(45, 22), 'wait:15000', LOAD, 'wait:10000'] },
-  ],
-};
-export default { scenes: [main, lake, road, wall] };

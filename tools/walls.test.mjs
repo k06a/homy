@@ -54,6 +54,7 @@ const PAGE = () => {
   window.T = {
     home: { x: W.p.x, z: W.p.z, y: W.p.y },
     town() { let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind >= 1 && (!s || Math.hypot(q.x - this.home.x, q.z - this.home.z) < Math.hypot(s.x - this.home.x, s.z - this.home.z))) s = q; } return s; },
+    n(k) { return bodies().filter(([q, o]) => (!k || q === k) && loaded(o.x, o.z)).length; },
     at(x, z, y, h) { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y + 30; W.night = false; SETH(h); this.last = new Map(); return 1; },
     // n frames of 1/30 s; edits — build walls across walkers and put blocks inside standing people now and then
     run(n, edits) {
@@ -98,6 +99,7 @@ const PAGE = () => {
   return 1;
 };
 
+const fails = [];
 const tot = { frames: 0, seen: 0, inside: 0, through: 0, spawn: 0, walls: 0, drops: 0, ms: 0, keepMs: 0 }, ex = [];
 for (const seed of SEEDS) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
@@ -112,7 +114,11 @@ for (const seed of SEEDS) {
   const places = [['home street', null], ...(s ? [['town ' + s.name, s]] : [])];
   for (const [name, q] of places) for (const h of HOURS) {
     await page.evaluate((q, h) => q ? T.at(q.x + 12, q.z + 12, q.y, h) : T.at(T.home.x, T.home.z, T.home.y, h), q, h);
-    await sleep(5000);   // the columns around load, the residents get their bodies
+    // the columns around load and the residents get their bodies: wait for them (a fixed 5 s left the first hour of every town far from
+    // home with nobody in it, so it tested nothing; on a slower machine bodies were there and one went through a wall, build 452)
+    let nb = 0, ti = 0; for (; ti < 90 && (nb = await page.evaluate(k => T.n(k), q ? 'townsfolk' : null)) < 4; ti++) { await sleep(1000); await page.evaluate(() => T.run(30)); }
+    if (process.env.DBG) console.log("bodies", nb, "after", ti, "s,", await page.evaluate(() => [G.Folk.list.length, G.Folk.list.filter(c => c.ag).length, G.Life.vis.length, Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), G.Life.h.toFixed(2)]));
+    if (q && nb < 4) fails.push(`${seed} ${name} ${h} h: only ${nb} townsfolk on their feet in a town after ${ti} s`);
     await page.evaluate(() => T.run(30));   // settle (not counted)
     const r0 = await page.evaluate(n => T.run(n, false), Math.round(SEC * 30));   // the world as it is
     const r = await page.evaluate(n => T.run(n, true), Math.round(SEC * 30));     // and edited under their feet
@@ -127,6 +133,7 @@ for (const seed of SEEDS) {
 await browser.close();
 console.log(`\nall: ${tot.seen} body-frames over ${tot.frames} frames, ${tot.walls} walls built across walkers, ${tot.drops} blocks put inside people; inside ${tot.inside}, through ${tot.through}, spawn ${tot.spawn}; keeping them out costs ${(tot.keepMs / Math.max(1, tot.frames)).toFixed(3)} ms per frame`);
 for (const e of ex.slice(0, 30)) console.log('  ' + e);
-if (tot.inside || tot.through || tot.spawn) { console.log('FAIL'); process.exit(1); }
+for (const f of fails) console.log('FAIL ' + f);
+if (tot.inside || tot.through || tot.spawn || fails.length) { console.log('FAIL'); process.exit(1); }
 if (tot.seen < 2000) { console.log('FAIL: too few bodies were seen to tell'); process.exit(1); }
 console.log('OK');

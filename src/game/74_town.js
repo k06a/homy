@@ -465,19 +465,21 @@ const Town = {
     const R = RNG(seed), c = this.build(carPick(R), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
     c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); return Occ.add(c, 'skip');   // a place that is taken (a block, another car, somebody standing there) stays empty
   },
+  // a stall a visitor from the road is driving to (roadIn): nobody else is put there meanwhile
+  held(q) { return !!(q && q.vc && this.cars.includes(q.vc)); },
   lots(p) {
     const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
     const s = Settle.at(w.T, p.x, p.z);
     const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + Sim.r(260) ? Settle.plan(w, s) : null, nr = Sim.r(300), cap = Sim.E ? 60 : 18, urb = P && P.zones && lifeOn(w.opt, 'people');   // a planned town: the residents park their own cars, strangers get the few stalls left to them (q.vis, 77_folk_cars.js)
     if (P && !(urb && !P.own)) for (const lot of P.parking) {
       if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < nr;
-      if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < cap && !(urb && !q.vis) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
+      if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < cap && !(urb && !q.vis) && !this.held(q) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
       lot.seen = near;
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
     // the bays along the kerbs of the streets with a parking strip (worlds since GENV.gw 17): fuller at night, when people are home
     // (since build 443 most of them belong to the residents of a planned town, whose cars stand there by their own plans: only the rest is strangers')
-    if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { if (b.st && !b.st.vis && urb && P.own) return; const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
+    if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { if (b.st && !b.st.vis && urb && P.own) return; if (this.held(b.st)) return; const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
     // the shops of the home street
     if (Math.abs(p.z) < Sim.r(330)) for (let i = Math.floor((p.x - nr) / SLOT); i <= Math.floor((p.x + nr) / SLOT); i++) {
       const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < nr - 10;
@@ -566,11 +568,12 @@ const Town = {
   },
   // a path from its corner points V = [x, z, …]: a point per cell, corners rounded by smoothing, then exactly one cell apart again, with the speed limits.
   // marks — the numbers of the two corners where a car turns round: the end of a parking place and the end of the way back out of it
-  pathOf(V, marks) {
+  // (raw: from this point of V on the way is taken as it is, not smoothed: a lane of a town, Urban.lane, rounds its own corners)
+  pathOf(V, marks, raw) {
     const X = [], Z = [], dv = [];
     for (let i = 0; i + 3 < V.length; i += 2) { dv[i >> 1] = X.length; const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
     X.push(V[V.length - 2]); Z.push(V[V.length - 1]);
-    for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < A.length - 5; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
+    const se = raw != null ? Math.min(X.length - 5, dv[raw] + 1) : X.length - 5; for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < se; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
     const px = [X[0]], pz = [Z[0]], ov = (marks || []).map(j => dv[j]), mo = []; let need = 1;
     for (let i = 1; i < X.length; i++) { for (let j = 0; j < ov.length; j++) if (ov[j] === i) mo[j] = px.length; let ax = X[i - 1], az = Z[i - 1], d = Math.hypot(X[i] - ax, Z[i] - az); while (d >= need) { const t = need / d; ax += (X[i] - ax) * t; az += (Z[i] - az) * t; px.push(ax); pz.push(az); d -= need; need = 1; } need -= d; }
     // the speed limit: slower in the bends, and early enough to brake for them
@@ -769,6 +772,47 @@ const Town = {
   rdIn(c) {
     const r = c.route && c.route.path.rd, T = this.w.T; if (!r || !r.home || c.route.path !== (r.tp && r.tp[4]) || c.units.length > 1) return false;
     const dir = -r.home; c.mode = 'lane'; c.route = null; c.rdn = 0; c.goal = null; c.dir = dir; c.z = TOWN_LANE[dir]; c.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.x = (r.home > 0 ? T.rdx1 : T.rdx0) - r.home * 6; c.y = LG; c.stuck = 0; c.rev = 0; this.place(c, 1); return true;
+  },
+  // is a vehicle of the road before anybody's eyes? (the player rides it, or it is near enough to be seen)
+  seen(c, p) { return !!(Walk.ride && Walk.ride.car === c) || Math.hypot(c.x - p.x, c.z - p.z) < Sim.r(320); },
+  // A vehicle of a road between towns comes to the town at its end (the road ends at the edge of the town). Anton, 2026-12-02: a
+  // motorcyclist who had given him a ride vanished with his motorcycle there the moment he got off ("каждый обитатель может куда угодно
+  // отправиться и детерминистично действовать"). In a planned town (37_urban.js) it drives on along the streets to a stall left to
+  // strangers (q.vis, 77_folk_cars.js), parks, and its people walk to the nearest door (afoot). The way: the rest of the road, then the
+  // lane of the town from the street the road meets (Urban.gate) to the stall, as for the cars of the residents (Urban.way, Urban.lane).
+  // False — no planned town there, no free stall or no way (it pulls up at the end of the road and waits).
+  roadIn(c) {
+    const w = this.w, R = c.route, P0 = R.path, n0 = P0.n, ex = P0.x[n0 - 1], ez = P0.z[n0 - 1]; if (c.units.length > 1) return this.roadNo = 'tow', false;
+    const s = Settle.at(w.T, ex, ez), P = s && Settle.plan(w, s); if (!P || !P.zones) return this.roadNo = 'no planned town', false;
+    const net = Urban.net(P); if (!net || !net.E.length) return this.roadNo = 'no streets', false;
+    const hx = ex - P0.x[n0 - 8], hz = ez - P0.z[n0 - 8], hl = Math.hypot(hx, hz) || 1, g = Urban.gate(P, net, ex, ez, hx / hl, hz / hl); if (!g) return this.roadNo = 'no gate', false;
+    // the stalls left to strangers (all of them when nobody of the town has a car yet), free of cars, nearest first
+    const L = P.lots || P.parking.concat(Urban.kerbs(P)), cand = [];
+    for (const lot of L) for (const q of lot.stalls) {
+      if (!q.g || P.lots && !q.vis || this.held(q)) continue;
+      const qx = q.x + .5, qz = q.z + .5, d = Math.hypot(qx - ex, qz - ez);
+      if (this.cars.some(k => k.units.some(u => Math.abs(u.x - qx) < 4 && Math.abs(u.z - qz) < 4))) continue;
+      cand.push([d, q]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (let k = 0, kn = Math.min(8, cand.length); k < kn; k++) {
+      const q = cand[(k + (c.seed >>> 3)) % kn][1], pts = Urban.way(P, g, q.g) || Urban.way(P, g, q.g, 1), r = pts && Urban.lane(pts, null, q, P); if (!r) continue;
+      const V = [], i0 = n0 - 34;   // (from where it is when it turns onto this way: n0 − 34)
+      V.push(P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez); for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - V[V.length - 2], r.p[i + 1] - V[V.length - 1]) > .5) V.push(r.p[i], r.p[i + 1]);
+      // on, straight, past the middle of the stall: the route's point is the middle of the car, which steers by its front wheels (Kin) and
+      // so needs the way under them up to the stop (a path ending in the stall stood the car half a length short of it)
+      const qx = q.x + .5, qz = q.z + .5, m = V.length, fx = V[m - 2] - V[m - 4], fz = V[m - 1] - V[m - 3], fl = Math.hypot(fx, fz) || 1; V.push(qx + fx / fl * (c.len * .5 + 2), qz + fz / fl * (c.len * .5 + 2));
+      const W = this.pathOf(V, null, 3); W.rd = { town: 1 }; W.vl = Math.min(P0.vl || TOWN_VL, 40);
+      let sq = W.n - 2, bq = 1e9; for (let i = W.n - 1; i > W.n - 80 && i > 0; i--) { const d = Math.hypot(W.x[i] - qx, W.z[i] - qz); if (d < bq) { bq = d; sq = i; } }
+      // (the smoothed way as the car will drive it, up to the stall, its body clear of every building of the plan, as Town.wallAhead looks; else the next stall)
+      if (Urban.blocked(P, W.x, W.z, sq, c.wid / 2 - .5)) { this.roadNo = 'blocked'; continue; }
+      // the people: out of the car, onto the sidewalk (a kerb bay has its point there), to the nearest door of a venue
+      const a = q.pl || { x: qx, z: qz }; let sh = null, bd = 160; for (const v of P.shops) if (!v.v.y0) { const d = Math.hypot(v.x - a.x, v.z - a.z); if (d < bd) { bd = d; sh = v; } }
+      const gp = [[qx, qz], [a.x, a.z]]; if (sh) gp.push([sh.x, sh.z]); const GL = [0]; let gl = 0; for (let i = 1; i < gp.length; i++) GL.push(gl += Math.hypot(gp[i][0] - gp[i - 1][0], gp[i][1] - gp[i - 1][1]));
+      c.goal = { pts: gp, L: GL, len: gl, sh, bag: 0 }; q.vc = c;
+      return { path: W, s: 0, stops: [{ s: sq, t: 1e9, park: { car: c }, visit: 1 }], i: 0, wait: 0, at: 0, visit: q };
+    }
+    return this.roadNo = cand.length ? 'no way to ' + cand.length + ' stalls' : 'no free stall', false;
   },
   stopName(n) { return n === 'home' ? tr('Дом', 'Home') : n === 'gate' ? tr('Городские ворота', 'Town gate') : tr('Центральная площадь', 'Central square'); },
   // a bus at a stop: some passengers get off, some get on; a car at its parking place: everybody goes about their business
@@ -1041,7 +1085,12 @@ const Town = {
     const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, P.one && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
-    if (R.s >= P.n - 30) return false;
+    // the end of a road between towns, at the edge of the town it leads to: a vehicle seen there drives on into the town as a visitor
+    // (roadIn), or pulls up and waits; one nobody sees is let go (it is made again from the same seed when it comes into sight)
+    // (worked out a little before the end, taken at the end itself: the road keeps its own heights up to the town)
+    if (c.rdn && !R.visit && !R.tried && R.s > P.n - 100 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c))) R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); }
+    if (R.next && R.s >= P.n - 34) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; return true; }
+    if (R.s >= P.n - 30 && !R.visit) { if (!c.rdn || !this.seen(c, p)) return false; R.s = P.n - 30; c.v = 0; }   // nobody vanishes before the eyes
     if (ns == null) this.placeRoute(c, dt);
     this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); if (c.gone && Math.hypot(c.x - p.x, c.z - p.z) > 60) return false; this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
     return true;
@@ -1203,7 +1252,7 @@ const Town = {
       aboard(v, c);
       // whoever gave their seat to the player waits where they got out
       if (!pass && c.out) for (const o of c.out) if (o.wp) { if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; } o.inst.legs = 0; o.inst.arms = 0; o.gait = 0; o.x = o.wp[0]; o.y = o.wp[1]; o.z = o.wp[2]; o.yaw = o.wp[3]; one(o); }
-      if (!pass && v.empty && c === v && v.route && v.route.trip && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
+      if (!pass && v.empty && c === v && v.route && (v.route.trip || v.route.visit) && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
       if (meOn && Walk.ride === c) meIn(c, v);
     }
     Anim.t = t0;
