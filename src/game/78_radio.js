@@ -332,6 +332,7 @@ const Horn = {
   },
   // a short honk of a driver of the traffic (or the player's tap): n toots
   toot(c, n, at, len) {
+    if (typeof Etho !== 'undefined') c.tootT = Etho.t;   // (heard by the animals near it: they get out of its way, 72_etho.js)
     const sp = this.spec(c); n = n || 2; if (sp.k === 'bell') return Sfx.play('bell', at || c); if (sp.k === 'horse') return Sfx.animal('horse', at || c); if (sp.k === 'dragon') return Sfx.animal('dragon', at || c);
     Sfx.from(at || c, sp.ref, () => { const t = Sfx.ctx.currentTime + (Sfx.t0 || 0); for (let i = 0; i < n; i++) this.voice(sp, Sfx.dst || Sfx.bus(Sfx.ctx), t + i * .3).stop(t + i * .3 + (len || (i === n - 1 ? .26 : .14))); });
   },

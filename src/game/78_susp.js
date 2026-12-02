@@ -30,13 +30,15 @@ const Susp = {
   geo(c) {
     const u = c, m = u.it.model; if (m.susp) return m.susp;
     const k = Kin.geo(u), v = u.veh || {}, s = m.size, wr = (v.wr || 6.5) / 4, lean = !!v.lean;
-    const af = k.wb > 1 ? k.af : u.len * .35, ar = k.wb > 1 ? k.ar : -u.len * .35;
+    const af = k.wb > 1 ? Math.max(k.af, k.ar) : u.len * .35, ar = k.wb > 1 ? Math.min(k.af, k.ar) : -u.len * .35;   // (the axles where they are: rear-wheel steering names them by their job, Kin.geo)
     // the half tracks of the two axles (veh.tk from CAR.make, voxels: one wheel in front has none), else the body less the tyres
     const t0 = Math.max(.5, u.wid / 2 - 1.2), tk = v.tk ? [v.tk[0] / 8, v.tk[1] / 8] : [t0, t0], bf = lean ? 0 : tk[0], br = lean ? 0 : tk[1];
     // the weight on each wheel: as near to an axle as the weight is (veh.cg: its height and where along, voxels; else 0.4 of the body's
     // height, in the middle), so the springs hold the body level at rest
-    const zc = v.cg ? (v.cg[1] - s[2] / 2) / 4 : 0, wf = clamp((zc - ar) / (af - ar), .15, .85) / 2, h = v.cg ? v.cg[0] / 4 : s[1] / 4 * SUSP.h, bm = Math.max(.5, (bf + br) / 2);
-    return (m.susp = { A: [af, af, ar, ar], B: [-bf, bf, -br, br], W: [wf, wf, .5 - wf, .5 - wf], h, fp: clamp(Math.round(wr * 1.6), 2, 6), Ip: Math.max(1, ((af - ar) / 2) ** 2 * 1.1), Ir: Math.max(.5, bm * bm * 1.1), lean });
+    // The weight is always between the axles (at least .15 of the wheelbase in from either): a model whose middle is behind its rear axle
+    // (a tractor with the plough on its hitch, 96_work.mjs) is no wheelie at rest. The body turns about the weight (zc), not about its middle
+    const k0 = af - ar > .5 ? clamp(((v.cg ? (v.cg[1] - s[2] / 2) / 4 : 0) - ar) / (af - ar), .15, .85) : .5, zc = af - ar > .5 ? ar + k0 * (af - ar) : 0, wf = k0 / 2, h = v.cg ? v.cg[0] / 4 : s[1] / 4 * SUSP.h, bm = Math.max(.5, (bf + br) / 2);
+    return (m.susp = { A: [af, af, ar, ar], B: [-bf, bf, -br, br], W: [wf, wf, .5 - wf, .5 - wf], zc, h, fp: clamp(Math.round(wr * 1.6), 2, 6), Ip: Math.max(1, ((af - ar) / 2) ** 2 * 1.1), Ir: Math.max(.5, bm * bm * 1.1), lean });
   },
   // the smoothed ground under one wheel at (x, z): the heights of the columns along the heading over the footprint, weighted to its
   // middle; null if nothing under the wheel (a void, water, or the wheel inside a wall)
@@ -59,10 +61,12 @@ const Susp = {
   // one frame: G (the ground under the wheels now) and the motion of the car (ax: how fast it speeds up along its heading, al: sideways
   // towards the inside of the turn). Moves c.y, c.vy, c.tilt, c.tw, c.bank, c.bw; returns the hardest blow of a spring this frame (cells/s)
   step(c, S, G, ax, al, dt) {
-    const P = SUSP, nr = S.lean || c.tp > 0, vg = Math.abs(c.v || 0) + 4, g = P.g, K = P.w * P.w / 4, C = 2 * P.z * P.w / 4, n = P.n, h = dt / n, G0 = c.sg || (c.sg = G.slice()), A = S.A, B = S.B;
+    const P = SUSP, nr = S.lean || c.tp > 0, vg = Math.abs(c.v || 0) + 4, g = P.g, K = P.w * P.w / 4, C = 2 * P.z * P.w / 4, n = P.n, h = dt / n, G0 = c.sg || (c.sg = G.slice()), B = S.B;
     // a jump of the ground (a vehicle put somewhere else, a world loaded under it): no speed is taken from it
     for (let i = 0; i < 4; i++) if (G[i] != null && (G0[i] == null || Math.abs(G[i] - G0[i]) > 6)) G0[i] = G[i];
-    let y = c.y, vy = c.vy || 0, p = c.tilt || 0, pw = c.tw || 0, r = nr ? 0 : c.bank || 0, rw = nr ? 0 : c.bw || 0, hit = 0, touch = 0;
+    // (worked out at the weight, zc along from the middle: the arms of the wheels from there, its height and speed; c.y is the middle's)
+    const zc = S.zc || 0, A = zc ? S.zA || (S.zA = S.A.map(a => a - zc)) : S.A;
+    let p = c.tilt || 0, pw = c.tw || 0, y = c.y - zc * Math.tan(p), vy = (c.vy || 0) - zc * (1 + Math.tan(p) ** 2) * pw, r = nr ? 0 : c.bank || 0, rw = nr ? 0 : c.bw || 0, hit = 0, touch = 0;
     for (let s = 1; s <= n; s++) {
       const f = s / n; let fy = -g, fp = -ax * S.h / S.Ip, fr = nr ? 0 : al * S.h / S.Ir * (1 / P.rk);
       const tp = Math.tan(p), tr = Math.tan(r), cp = 1 + tp * tp, cr = 1 + tr * tr;
@@ -97,7 +101,7 @@ const Susp = {
     if (touch) { const m = P.max + Math.abs(Math.atan2(((G[2] ?? G[0] ?? 0) + (G[3] ?? G[1] ?? 0)) / 2 - ((G[0] ?? G[2] ?? 0) + (G[1] ?? G[3] ?? 0)) / 2, A[0] - A[2])); if (Math.abs(p) > m) { p = Math.sign(p) * m; pw *= .5; } const mr = P.max + Math.abs(gr); if (Math.abs(r) > mr) { r = Math.sign(r) * mr; rw *= .5; } }
     else { pw *= 1 - Math.min(1, dt * .4); rw *= 1 - Math.min(1, dt * .4); }
     c.air = touch ? 0 : (c.air || 0) + dt;
-    c.y = y; c.vy = Math.max(-90, vy); c.tilt = clamp(p, -1.2, 1.2); c.tw = pw; if (!nr) { c.bank = clamp(r, -1.4, 1.4); c.bw = rw; }
+    p = clamp(p, -1.2, 1.2); c.y = y + zc * Math.tan(p); c.vy = Math.max(-90, vy + zc * (1 + Math.tan(p) ** 2) * pw); c.tilt = p; c.tw = pw; if (!nr) { c.bank = clamp(r, -1.4, 1.4); c.bw = rw; }
     return hit;
   },
 };

@@ -189,8 +189,8 @@ const Etho = {
     if (e.cars !== 'ignore' && c.mv !== 'fly') {
       const cars = Town.cars || [];
       for (const v of cars) for (const u of v.units || []) {
-        const sp = u._ev || 0; if (sp < 1.5) continue; const d = Math.hypot(u.x - c.x, u.z - c.z); if (d > 60) continue;
-        const f = Math.max(6, e.fid * .6) * (1 + sp / 8); if (d < f * 2) see(d / f, u.x, u.z, u, 'car');
+        const sp = u._ev || 0, loud = v.tootT > this.t - 2.5 && v.tootT <= this.t; if (sp < 1.5 && !loud) continue; const d = Math.hypot(u.x - c.x, u.z - c.z); if (d > 60) continue;   // (loud: it honked, Horn.toot — a machine that stands and hoots at a cow in its way)
+        const f = Math.max(loud ? 24 : 6, e.fid * .6) * (1 + sp / 8); if (d < f * 2) see(d / f, u.x, u.z, u, 'car');
       }
       const R = Walk.ride; if (R && R.x != null) { const d = Math.hypot(R.x - c.x, R.z - c.z), f = Math.max(6, e.fid * .7) * (1 + this.pv / 8); if (d < f * 2) see(d / f, R.x, R.z, R, 'car'); }
     }
