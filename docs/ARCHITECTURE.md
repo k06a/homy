@@ -534,6 +534,12 @@ Design and migration: `docs/WORLDGEN.md`.
   2 to 9 s on a software GPU, two players never got a direct link in time and the world clock and the horn ran late (lockfix and pax
   red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
   a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
+- **What one action of the player costs in memory is bounded by the device, not by the size of the action.** A blast's work grows
+  with the cube of its reach: on an iPhone (Mem.budget 260 MB) one charge of power 14 took about 215 MB at once and the page was killed
+  (Anton, build 448). Every action whose cost grows without bound (a blast, a flood, a fill, a big paste) has a measured estimate of its
+  memory (`BOOM.mb(n)`), and the device offers it only up to `BOOM.mem` of `Mem.budget` (`Boom.top()`: ➕ stops there with a toast;
+  a power saved on a computer is held down by `Boom.cur()`). Computers keep every power. Test: `tools/boommem.test.mjs` (as a phone: ➕
+  stops at the top it can afford, that blast fits its share, the estimate is honest within 25%, the next power would not fit).
 
 ## Liquids in the voxel world
 
