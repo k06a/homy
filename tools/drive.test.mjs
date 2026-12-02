@@ -13,10 +13,11 @@ const SEEDS = (process.env.SEEDS || '20261129,7,5150,4242,123456,99').split(',')
 const SITES = [['town'], ['river', 'mount'], ['town', 'river'], ['lake', 'forest']];
 const P0 = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', biome: 'meadow', town: 2, pets: 0 };
 // the probe, run in the page
-const PROBE = (RAD, V) => {
+const PROBE = (RAD, V, ALL) => {
   const { Roads, Span, Xing, RD_CLS, BRT_NAME, XG_NAME } = G, w = G.Walk.w, T = w.T, N = T._rn || Roads.init(T);
   const HC = 17, CLIMB = .26;   // a bus is 16 cells high (3.2 m, build/scale.mjs) and a little air over it; a car climbs a slope of 1 in 4
   const roads = Roads.list(T, -RAD, -RAD, RAD, RAD, 1).filter(r => r.cls !== 5), jobs = [];
+  if (ALL) for (const r of roads) jobs.push({ r, f0: 0, f1: r.n - 1, what: 'road cls ' + r.cls });
   for (const r of roads) for (const sp of r.sp || []) jobs.push({ r, f0: sp.i0 - 3, f1: sp.i1 + 3, what: BRT_NAME[sp.ty] + (r.fo && r.fo[(sp.i0 + sp.i1) >> 1] ? ' over a road' : '') });
   for (const { j } of Xing.find(T, 0, 0, RAD)) {
     const nm = XG_NAME[j.ty];
@@ -80,7 +81,7 @@ try {
     await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(3000);
     await page.evaluate('window.requestAnimationFrame = () => 0; 1');   // no more frames: only the probe runs
     const gw = await page.evaluate('G.Walk.w.T.gw');
-    const res = await page.evaluate(`(${PROBE})(${RAD}, ${process.env.V ? 1 : 0})`);
+    const res = await page.evaluate(`(${PROBE})(${RAD}, ${process.env.V ? 1 : 0}, ${process.env.ALL ? 1 : 0})`);
     let n = 0; for (const k in res.cnt) { all[k] = (all[k] || 0) + res.cnt[k]; n += res.cnt[k]; } for (const k in res.kinds) kinds[k] = (kinds[k] || 0) + res.kinds[k]; faults += n;
     console.log(`seed ${seed} ${site.join('+')} gw ${gw}: ${res.jobs} runs, ${res.cells} cells, ${n} with faults (${Math.round((performance.now() - t0) / 1000)} s)`);
     for (const o of res.out) console.log('  ' + o);

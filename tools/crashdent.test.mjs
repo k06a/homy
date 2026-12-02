@@ -1,7 +1,7 @@
 // Dents of the vehicles in a real game, headless: node tools/crashdent.test.mjs
 // On a clean strip above the world: 1) every class of vehicle driven into a brick wall gets a dent at its front, deeper at a higher speed;
 // 2) backing into the wall dents the back; 3) a lamp post (it does not break) goes deeper than the wall at the same speed; 4) a car driven into the side of another
-// dents its own front and the other's side; 5) a three-wheeler that tips over lies on its side with that side and the roof edge pushed in;
+// dents its own front and the other's side; 5) a three-wheeler that tips over lands on its side (78_roll.js) with that side and the roof edge pushed in;
 // 6) an undo of the crash takes the dent back; 7) the dents are in the saved row and come back with it; 8) the row of the traffic for the
 // other players carries them; 9) standing at a repair shop beats them out; 10) a far vehicle drops its dented model and gets it back near.
 import assert from 'node:assert';
@@ -16,7 +16,7 @@ const T = `(()=>{ const R = {}, W = G.Walk, D = u => u.dn || [], last = u => D(u
   strip(); lamp(2, 40); drv('car', .5, 10, 0, 9); run(34, 70); idle(10); R.post34 = Math.max(0, ...D(HC.units[0]).map(q => q[9]));
   strip(); wall(-14, 14, -20, -17, 8); drv('car_van', .5, 10, 0, 3); HC.v = -14; W.joy = [0, 1]; for (let i = 0; i < 70; i++) W.update(1 / 60); W.joy = [0, 0]; idle(10); R.rear = D(HC.units[0]).map(q => q.slice(6, 10));
   strip(); window.K = park('car', .5, 30, Math.PI / 2, 21); drv('car_pickup', .5, 0, 0, 5); run(32, 70); idle(30); R.tbone = { me: D(HC.units[0]).map(q => q.slice(6, 10)), it: D(K.units[0]).map(q => q.slice(6, 10)) };
-  strip(); drv('car_tri', .5, -30, 0, 13); { HC.v = 38; let k = 0; for (; k < 400 && !HC.tpd; k++) { W.joy = [1, k < 30 ? -1 : 0]; W.update(1 / 60); } W.joy = [0, 0]; R.tip = { t: !!HC.tpd, d: D(HC.units[0]).map(q => q.slice(6, 10)) }; idle(300); }
+  strip(); drv('car_tri', .5, -30, 0, 13); { HC.v = 38; let k = 0; let t = 0; for (; k < 400 && !HC.tpd; k++) { W.joy = [1, k < 30 ? -1 : 0]; W.update(1 / 60); } t = !!HC.tpd; W.joy = [0, 0]; for (let i = 0; i < 90 && HC.rl; i++) W.update(1 / 60); R.tip = { t, d: D(HC.units[0]).map(q => q.slice(6, 10)) }; idle(300); }
   // undo: the dent of a crash goes with it
   strip(); wall(-14, 14, 40, 43, 8); drv('car', .5, 10, 0, 9); run(30, 70); idle(10); const n0 = D(HC.units[0]).length; G.Build.undoLast(); idle(5); R.undo = [n0, D(HC.units[0]).length]; G.Build.redo(); idle(5); R.redo = D(HC.units[0]).length;
   // kept: the row of the store, and a vehicle revived from it
