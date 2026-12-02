@@ -8,7 +8,9 @@
 // 10. the speed: a basin of 1M cells fills in under FLOOD.T + 2 s of game time, a frame of work stays in budget;
 // 11. the shades of one sea (ids by depth) are one body poured in its deep shade; a drained lake gets each cell's shade back on undo;
 // 12. playing together only the edits travel: a guest's crater and the owner's flood the same on both devices, undo and redo too;
-// 13. a cell opened beside a basin while it fills runs in too (no air bubble under the water).
+// 13. a cell opened beside a basin while it fills runs in too (no air bubble under the water);
+// 14. a dam broken on a hillside: the water runs down as a front, fills a hollow, runs off the edge; no wall at land not loaded;
+// 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -159,21 +161,61 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
 { // 13. a cell opened beside a basin that is filling (rubble taken away, a second blow of the pickaxe) runs in too: its neighbour
   // is still air when it opens, the water reaches it later (before: it stayed an air bubble under the sea, tools/floodnet.test.mjs)
   const w = new Land(0, 64, 0, 64); fresh(w); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 40, 0, 64, W);
-  dig(w, pit(w, 24, 40, 12, 44, 8, 30)); let k = 0; while (Flood.busy() && !(Flood.ps[0].st === 3 && Flood.ps[0].rl < 14) && k++ < 600) Flood.update(1 / 60);
+  dig(w, pit(w, 24, 40, 12, 44, 8, 30)); let k = 0; while (Flood.busy() && !(Flood.ps[0].st === 3 && Flood.ps[0].wn > 0 && Flood.ps[0].wn < Flood.ps[0].n / 8) && k++ < 600) Flood.update(1 / 60);
   assert.equal(Flood.ps[0] && Flood.ps[0].st, 3, 'pouring'); assert.equal(w.get(40, 13, 20), S);
   dig(w, [[40, 13, 20, S], [41, 13, 20, S]]); run([1 / 60]);   // a pocket in the wall of the pit, low down, while the water is still below it
   assert.equal(w.get(40, 13, 20), W, 'the cell opened beside the rising water is wet'); assert.equal(w.get(41, 13, 20), W, 'and the one behind it');
   assert.equal(truth(w, 40, 0, 64, 0, 64), 0, 'no air bubble under the sea');
   console.log('late openings: ok');
 }
+{ // 14. a dam broken on a hillside (Anton, build 445: "it fills fast, but every time up to some boundary that is not there"; a flat
+  // sheet stood over the valley with a straight wall at the edge of the land loaded). An endless river behind a dam at 40, the valley
+  // below falls away to the edge of the land loaded, with a hollow on the way: the water runs down the slope, fills the hollow to its
+  // rim and runs on off the edge; it never stands against land not loaded, never above the ground of the slope but for the stream
+  const w = new Land(0, 128, 0, 32); fresh(w); const g = x => x < 24 ? 30 : Math.max(4, 30 - ((x - 24) >> 2));   // the ground: flat behind the dam, then down 1 in 4
+  for (let x = 0; x < 128; x++) w.box(x, x + 1, 0, g(x), 0, 32, S);
+  w.box(0, 128, 0, 46, 0, 4, S); w.box(0, 128, 0, 46, 28, 32, S);   // the valley between two banks higher than the river
+  w.box(0, 20, 30, 40, 4, 28, W); w.box(20, 24, 30, 44, 4, 28, S);   // the river (it runs off the box at x 0: endless) and the dam
+  w.box(60, 72, g(60) - 6, g(60), 8, 24, 0);   // a hollow 6 deep in the slope
+  dig(w, pit(w, 20, 24, 30, 44, 12, 20));   // the breach, 8 wide
+  const t0 = run([1 / 60], .6), far0 = (() => { let m = 0; for (let x = 24; x < 128; x++) if (w.count(W, x, x + 1, 0, 44, 0, 32)) m = x; return m; })();
+  assert(far0 < 100, 'not at once: the front is at x ' + far0 + ' after ' + t0.toFixed(1) + ' s');
+  const t = run([1 / 60], 120); assert(!Flood.busy(), 'the water stops (or runs on as a stream): ' + t.toFixed(1));
+  let wall = 0, sheet = 0; for (let z = 0; z < 32; z++) { for (let y = g(127) + 1; y < 44; y++) if (w.get(127, y, z) === W) wall++; for (let x = 76; x < 128; x++) for (let y = g(x) + 1; y < 44; y++) if (w.get(x, y, z) === W) sheet++; }
+  assert.equal(wall, 0, 'no water standing against the land not loaded');
+  assert(sheet < 2 * 52 * 2, 'below the hollow only a stream runs on the slope, no sheet over the valley: ' + sheet);
+  assert.equal(w.count(0, 60, 72, g(60) - 6, g(72) + 1, 8, 24), 0, 'the hollow on the way is full up to its rim (the ground where the slope goes on down)'); { const n = w.count(W, 60, 72, g(72) + 1, 44, 8, 24); assert(n <= 24, 'above the rim only the stream that comes down into it: ' + n); }
+  assert(w.count(W, 124, 128, 0, 44, 0, 32) > 0, 'the stream reaches the edge and runs off there');
+  console.log('dam: ok', { front_x: far0, game_s: +t.toFixed(1), sheet });
+}
+{ // 15. a pond (not endless) behind a dam on the same hillside (build 448: after the pond had run out its stream stood on the slope for
+  // good, a film of water across the steps of the beach): the pond sinks to the floor of the breach, the stream runs down to the edge,
+  // and once the pond stops giving the slope runs dry again from the top; only what stands in a hollow below its rim stays
+  const w = new Land(0, 128, 0, 32); fresh(w); const g = x => x < 24 ? 30 : Math.max(4, 30 - ((x - 24) >> 2));
+  for (let x = 0; x < 128; x++) w.box(x, x + 1, 0, g(x), 0, 32, S);
+  w.box(0, 128, 0, 46, 0, 4, S); w.box(0, 128, 0, 46, 28, 32, S); w.box(0, 4, 0, 46, 0, 32, S);   // banks, and a wall at x 0: a pond
+  w.box(4, 20, 30, 40, 4, 28, W); w.box(20, 24, 30, 44, 4, 28, S);   // the pond (16 × 24 × 10) and the dam
+  w.box(60, 72, g(60) - 6, g(60), 8, 24, 0);   // a hollow 6 deep in the slope
+  const h0 = w.hash(), c = dig(w, pit(w, 20, 24, 34, 44, 12, 20));   // the breach, 8 wide, its floor at 34
+  const t0 = run([1 / 60], .6); let far0 = 0; for (let x = 24; x < 128; x++) if (w.count(W, x, x + 1, 0, 44, 0, 32)) far0 = x;
+  assert(far0 > 28 && far0 < 100, 'a front: at x ' + far0 + ' after ' + t0.toFixed(1) + ' s');
+  const t = run([1 / 60], 120); assert(!Flood.busy(), 'the pond stops giving and the slope dries: ' + t.toFixed(1));
+  assert.equal(w.count(W, 4, 20, 30, 34, 4, 28), 16 * 24 * 4, 'the pond keeps what lies below the floor of the breach');
+  assert.equal(w.count(W, 4, 20, 34, 46, 4, 28), 0, 'and nothing above it');
+  let film = 0; for (let x = 24; x < 128; x++) for (let z = 0; z < 32; z++) for (let y = g(x); y < 46; y++) if (w.get(x, y, z) === W && !(x >= 60 && x < 72 && z >= 8 && z < 24 && y < g(72))) film++;
+  assert.equal(film, 0, 'no water left standing on the slope (it runs off once the pond stops giving)');
+  assert.equal(w.count(0, 60, 72, g(60) - 6, g(72), 8, 24), 0, 'the hollow on the way stays full up to its rim');
+  Flood.mute++; c.wet.undo(w); c.undo(w); Flood.mute--; assert.equal(w.hash(), h0, 'undo gives the pond, the dam and the dry slope back exactly');
+  console.log('pond: ok', { front_x: far0, game_s: +t.toFixed(1) });
+}
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);
   w.box(24, 124, 8, 108, 14, 114, 0); w.box(24, 124, 8, 108, 14, 114, S); const cells = pit(w, 24, 124, 8, 108, 14, 114);
   const t0 = performance.now(); dig(w, cells); const td = performance.now() - t0;
-  let worst = 0, sum = 0, t = 0; while (Flood.busy() && t < 30) { const a = performance.now(); Flood.update(1 / 60); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); t += 1 / 60; }
+  let worst = 0, sum = 0, t = 0, tw = -1; while (Flood.busy() && t < 120) { if (tw < 0 && Flood.ps[0] && Flood.ps[0].wn) tw = t; const a = performance.now(); Flood.update(1 / 60); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); t += 1 / 60; }
   assert(!Flood.busy()); assert.equal(w.count(W, 24, 124, 8, 108, 14, 114), 1e6, 'a million cells of water');
   assert(t < FLOOD.T + 2, 'game seconds: ' + t.toFixed(2)); assert(worst < 60, 'a frame of work: ' + worst.toFixed(1) + ' ms');
-  console.log('million: ok', { game_s: +t.toFixed(2), work_ms: Math.round(sum), worst_ms: +worst.toFixed(1), dig_ms: Math.round(td) });
+  console.log('million: ok', { game_s: +t.toFixed(2), first_water_s: +tw.toFixed(2), work_ms: Math.round(sum), worst_ms: +worst.toFixed(1), dig_ms: Math.round(td) });
 }
 { // 11. shades of one body: the sea is drawn darker with depth (ids by depth, one family): one pour, filled with the deep shade;
   // a lake of two shades drains and undo gives every cell its own shade back

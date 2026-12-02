@@ -108,6 +108,8 @@ export const WORLDS = [
   // build 389: GENV gw 46 (no road steeper than a car climbs, crests and dips rounded to a vertical curve: 35_span.js CLIMB_GW, Span.vc)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 9, gl: 7, gw: 46 },
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 46 },
+  // build 445: GENV gw 62 (sports grounds: yards of blocks, beach volleyball courts, the stadium track, meadows for games: 79_sport.js SPORT_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 62 },
   // build 390: GENV gw 47 (dirt tracks and footpaths 1.5 times wider: 31_terrain.js TRK_GW, 35_roads.js RD_W2)
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 7, gw: 47 },
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
@@ -125,9 +127,18 @@ export const WORLDS = [
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
   // build 431: GENV gw 57 (town sites and road lines read the land without the lava flows: 31_terrain.js SITE_GW, Terr.natC; tools/cone.test.mjs)
   { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
-  // build 436: GENV gw 59 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
-  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 59 },
-  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 59 },
+  // GENV gw 59 (the police holding cell four times the floor: 47_venue.js JAIL_GW)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 59 },
+  // build 442: GENV gw 60 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  // GENV gw 61 (a railway loop stays in its towns' box, RL_REACH): Anton's desert scene of 2026-12-02 (tools/cone.test.mjs ring)
+  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
+  // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
+  // build 449: GENV gw 64 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
+  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 64 },
+  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 64 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -56,7 +56,7 @@ const Law = {
   reset(w) {
     for (const c of this.cars) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); }
     for (const E of this.rem.values()) for (const o of E.m.values()) this.unRem(o);
-    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.gc = new Map(); this.rem = new Map(); this.rh = []; this.rp = [];
+    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.lift = null; this.inH = 0; this.up = 0; this.gc = new Map(); this.rem = new Map(); this.rh = []; this.rp = [];
     this.R = RNG(((w && w.seed | 0) ^ 0x1a77) >>> 0); this.ui();
   },
   // ---- what the rest of the game asks ----
@@ -182,7 +182,10 @@ const Law = {
     const S = this.sta; if (!S) return null; if (S.cell) return S.cell;
     const inn = S.sh.inn || (S.sh.inn = Venue.inner(S.P, S.sh)), q = inn.spots.cell[0]; if (!q) return null;
     const v = q.via[q.via.length - 1], dx = v[0] - q.x, dz = v[1] - q.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;   // u: from the back wall to the bars
-    return S.cell = { x: q.x + ux * 3.5, z: q.z + uz * 3.5, ux, uz, bx: q.x, bz: q.z, y: S.sh.y, r: 3.2 };
+    // the middle of the cell and how far one may walk from it: from the depth between the back wall and the bars (q to the last point of
+    // its way, just outside them: 10 cells in the small cell of old worlds, 17 to 30 since JAIL_GW)
+    const D = Math.max(10, d), m = (D - 3) / 2;
+    return S.cell = { x: q.x + ux * m, z: q.z + uz * m, ux, uz, bx: q.x, bz: q.z, y: S.sh.y, r: Math.max(3.2, m - 1.2) };
   },
   // ---- the cars ----
   // the floor under (x, z) at about the height y: a roof, a bridge or the land; never below the land (a car that arrives from the unbuilt far
@@ -544,7 +547,17 @@ const Law = {
       if (!H.to) { let x = 0, z = 0, n = 0; for (const o of this.cops) if (o.swat) { x += o.x; z += o.z; n++; } H.to = n ? [x / n, z / n] : [H.x, H.z]; }
       const g = this.ground(H.to[0], H.to[1]); this.fly(H, H.to[0], g + LAW.hRope, H.to[1], LAW.hV * .6, dt);
       for (let i = H.sw.length - 1; i >= 0; i--) { const o = H.sw[i]; o.up = 1; o.x = H.x + o.rx; o.z = H.z + o.rz; o.inst.arms = 5; o.y += LAW.rope * dt; if (o.y > H.y + 1) H.sw.splice(i, 1); }
-      if (!H.sw.length && (!this.cops.some(o => o.swat) || H.t > 40)) { this.cops = this.cops.filter(o => !o.swat); this.away(H); }
+      if (H === this.lift) this.liftUp(H, p, dt);
+      if (!H.sw.length && (!this.cops.some(o => o.swat) || H.t > 40) && (H !== this.lift || this.inH)) { this.cops = this.cops.filter(o => !o.swat); if (H === this.lift) this.toStation(H); else this.away(H); }
+    } else if (H.k === 'go' || H.k === 'land') {   // with the player on board: to the station at cruise height, then straight down onto its yard
+      this.ride(H, p); const S = this.sta, T = H.pad || (H.k === 'land' ? H.pad = this.pad(S) : S ? [S.x, S.z] : this.gate()), g = this.ground(T[0], T[1]);   // (the pad is looked for once the land round the station is loaded)
+      if (H.k === 'go') { if (this.fly(H, T[0], Math.max(g, this.ground(H.x, H.z)) + LAW.hUp * 1.2, T[1], LAW.hV, dt) < 40) { H.k = 'land'; H.t = 0; } }
+      else {
+        const d = Math.hypot(T[0] - H.x, T[1] - H.z);
+        if (d >= 3) this.fly(H, T[0], g + 30, T[1], LAW.hV * .3, dt);
+        else { H.v = 0; H.y = Math.max(g, H.y - LAW.hVy * .5 * dt); H.tilt *= .9; H.bank *= .9; }   // below the 30 cells fly keeps over the ground: only right over the pad
+        if (H.y <= g + .05 && !this.fade) { Sfx.play('door', H); this.fadeTo(() => this.landed(H)); }
+      }
     } else if (H.k === 'leave') {
       if (this.fly(H, H.to[0], this.ground(H.to[0], H.to[1]) + LAW.hUp * 1.5, H.to[1], LAW.hV, dt) < 30 || Math.hypot(H.x - p.x, H.z - p.z) > LAW.far + 250) { this.H = null; this.cops = this.cops.filter(o => !o.swat); }
     }
@@ -565,14 +578,56 @@ const Law = {
     if (Math.hypot(tx - o.x, tz - o.z) < 1.5 || H.t > 30) { this.cops.splice(i, 1); o.back = 0; H.sw.push(o); return; }
     this.chase(o, tx, tz, dt, LAW.srun * .7);
   },
+  // ---- taken by the helicopter (Anton): no car and no jump, the player goes up the rope, flies along and lands at the station ----
+  // the place of the player on board: at the right door, on the cabin floor
+  seatH(H) { const cs = Math.cos(H.yaw), sn = Math.sin(H.yaw); return [H.x + cs * 4.2 + sn * .5, H.y + 2, H.z - sn * 4.2 + cs * .5]; },
+  // hovering over the player: after the handcuffs (1.8 s) up the rope with the team, into the cabin
+  liftUp(H, p, dt) {
+    if (this.inH) return this.ride(H, p);
+    const d = Math.hypot(H.x - p.x, H.z - p.z); if (!this.up) { H.to = [p.x, p.z]; if (this.t < 1.8 || d > 4 || H.y > this.ground(H.x, H.z) + LAW.hRope + 3) return; }
+    if (!this.up) { this.up = 1; if (this.by) this.by.back = 1; this.by = null; this.cuff = true; }
+    const [x, y, z] = this.seatH(H); p.x += (x - p.x) * Math.min(1, dt * 4); p.z += (z - p.z) * Math.min(1, dt * 4); p.vy = 0; p.y = Math.min(y, p.y + LAW.rope * dt);
+    if (p.y >= y - .01) { this.inH = 1; this.up = 0; Sfx.play('door', H); }
+  },
+  // on board: the player goes where the helicopter goes (the camera too), turned the way it flies
+  ride(H, p) { const [x, y, z] = this.seatH(H); p.x = x; p.y = y; p.z = z; p.vy = 0; Walk.fvy = 0; if (p.fly) { p.fly = false; Walk.syncButtons(); } },
+  // where the helicopter sets down at the station: the nearest open ground to the point in front of its door (a street, a square, a yard)
+  // with room for the rotor: flat within 9 cells, nothing over it for 30 cells, at the level of the street at its door; none within 48 cells: in front of the door
+  pad(S) {
+    if (!S) return this.gate();
+    // top(x, z): the first free cell over the land there (a street or a square may lie on blocks over the terrain); a roof would be higher
+    const w = Walk.w, top = (x, z) => { const X = Math.floor(x), Z = Math.floor(z); let y = Math.floor(this.ground(x, z)) - 2; for (let k = 0; k < 10 && w.get(X, y, Z); k++) y++; return w.get(X, y, Z) ? 1e9 : y; };
+    const gS = top(S.x, S.z), open = (x, z) => {
+      const g = top(x, z); if (Math.abs(g - gS) > 2) return false;   // the level of the street at the door: not a roof, not a pit
+      for (let dz = -9; dz <= 9; dz += 3) for (let dx = -9; dx <= 9; dx += 3) {
+        const X = x + dx, Z = z + dz, h = top(X, Z); if (Math.abs(h - g) > 1.5) return false;
+        for (let y = h; y < h + 30; y += 2) if (w.get(Math.floor(X), y, Math.floor(Z))) return false;
+      }
+      return true;
+    };
+    for (let r = 0; r <= 48; r += 3) for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < n; k++) { const a = k / n * Math.PI * 2, x = S.x + Math.sin(a) * r, z = S.z + Math.cos(a) * r; if (open(x, z)) return [x, z]; }
+    return [S.x, S.z];
+  },
+  toStation(H) {
+    H.k = 'go'; H.t = 0; H.pad = null; this.st = 3; this.t = 0; const S = this.sta;
+    toast(S ? tr('🚁 Летим в полицейский участок: {0}', '🚁 Flying to the police station: {0}', S.name) : tr('🚁 Участка поблизости нет: вертолёт отвезёт вас домой', '🚁 No police station nearby: the helicopter takes you home'), 3600); this.ui();
+  },
+  // down at the station: a patrol car of the station will take the player home after the cell (as after a boat, ashore); no station: home
+  landed(H) {
+    this.lift = null; this.inH = 0; const p = Walk.p, S = this.sta; this.away(H);
+    if (!S) { this.st = 6; this.t = LAW.parole; this.cuff = false; p.y = this.ground(p.x, p.z) + 1; toast(tr('🕊️ Вы дома. Условно-досрочное: 3 минуты', '🕊️ You are home. Parole: 3 minutes'), 3600); return this.ui(); }
+    const c = this.make('car_police', S.x, S.z, Math.atan2(S.dx || 0, S.dz || 1)); if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }
+    c.y = this.ground(S.x, S.z); Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c; this.st = 3; this.jail();
+  },
   // the ropes and, by night, the cone of the searchlight (drawn after the glass, 74_town.js drawLines)
   lines(cam) {
-    const H = this.H, lit = Walk.night ? (H ? [H, ...this.air] : this.air).filter(h => h.k === 'orbit') : [], ropes = H ? H.sw.length : 0; if (!lit.length && !ropes) return;
+    const H = this.H, lit = Walk.night ? (H ? [H, ...this.air] : this.air).filter(h => h.k === 'orbit') : [], up = H && H === this.lift && this.up, ropes = H ? H.sw.length + (up ? 1 : 0) : 0; if (!lit.length && !ropes) return;
     if (!this.lb) { this.lva = gl.createVertexArray(); gl.bindVertexArray(this.lva); this.lb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.lb); gl.bufferData(gl.ARRAY_BUFFER, 4 * 3 * 64, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); }
     const v = this.lv || (this.lv = new Float32Array(3 * 64)); let n = 0;
     gl.useProgram(PFLAT.p); const u = PFLAT.u; gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3f(u.uOff, 0, 0, 0); gl.uniform3f(u.uSize, 1, 1, 1); gl.bindVertexArray(this.lva); gl.bindBuffer(gl.ARRAY_BUFFER, this.lb);
     if (ropes) {   // from the door sill to the hands
       for (const o of H.sw) { v.set([H.x + o.rx, H.y + 9, H.z + o.rz, o.x, o.y + o.ht + .6, o.z], n * 3); n += 2; }
+      if (up) { const p = Walk.p, [x, , z] = this.seatH(H); v.set([x, H.y + 9, z, p.x, p.y + 7, p.z], n * 3); n += 2; }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, v, 0, n * 3); gl.uniform4f(u.uColor, .1, .09, .08, 1); gl.drawArrays(gl.LINES, 0, n);
     }
     for (const H of lit) {   // a cone of light from under the nose to a spot round the player, added to whatever is behind it
@@ -591,7 +646,7 @@ const Law = {
   // all the officers walk back to their cars, and the cars go (keep: the car that takes the player)
   home(keep) {
     for (const o of this.cops) o.back = o.cop === keep && keep || o === this.by && this.st === 2 ? 0 : 1;
-    const H = this.H; if (H) { if (H.k === 'in') this.away(H); else if (H.k !== 'leave' && H.k !== 'pick') { H.k = 'pick'; H.t = 0; H.to = null; for (const o of H.sw) o.up = 1; } }
+    const H = this.H; if (H && H !== this.lift) { if (H.k === 'in') this.away(H); else if (H.k !== 'leave' && H.k !== 'pick') { H.k = 'pick'; H.t = 0; H.to = null; for (const o of H.sw) o.up = 1; } }
     for (const h of this.air) if (h.k !== 'leave') this.away(h);
     for (const c of this.cars) if (c !== keep) { if (c.lg && c.lg.k === 'chase' && !c.lg.done && !this.cops.some(o => o.cop === c)) this.gone(c); else if (!c.lg || (c.lg.k === 'come' || c.lg.k === 'chase') && c.lg.done) c.wait = 0; }
   },
@@ -607,8 +662,9 @@ const Law = {
   },
   // ---- caught ----
   arrest(cop) {
-    const p = Walk.p; let c = cop.cop || this.cars.reduce((b, q) => q.boat ? b : !b || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? q : b, null);
-    if (!c) { this.send(); c = this.cars[this.cars.length - 1]; }   // (after a reload the helicopter's team may be alone: a car comes from the station)
+    const p = Walk.p, H = this.H, air = !!(cop.swat && H && (H.k === 'orbit' || H.k === 'rope'));   // Anton: caught by the SWAT team: their helicopter takes the player
+    let c = air ? null : cop.cop || this.cars.reduce((b, q) => q.boat ? b : !b || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? q : b, null);
+    if (!c && !air) { this.send(); c = this.cars[this.cars.length - 1]; }   // (after a reload the helicopter's team may be alone: a car comes from the station)
     if (Walk.ride) Drive.exit(true); if (Sit.on) Sit.end(); if (p.fly) { p.fly = false; Walk.syncButtons(); }
     this.st = 2; this.t = 0; this.cuff = true; this.by = cop; this.car = c; Build.select(null); Walk.setMode('look');
     for (const d of Boom.list.slice()) if (d.own) { Boom.list.splice(Boom.list.indexOf(d), 1); Boom.unbody(d); }   // the charges are taken away
@@ -616,11 +672,15 @@ const Law = {
     Sfx.play('click', p); Sfx.play('click', p);
     toast(tr('🚔 Попались! Руки за спину', '🚔 Got you! Hands behind your back'), 3000);
     Under.taken(cop);   // under the ground: up the nearest shaft into the street first (35_under.js)
-    this.home(c); this.ui(); Save.touch();
+    this.lift = air ? H : null; this.inH = 0;
+    this.home(c);
+    if (air) { H.k = 'pick'; H.t = 0; H.to = [p.x, p.z]; for (const o of this.cops) if (o.swat) o.back = 1; toast(tr('🚁 Вертолёт спецназа заберёт вас в участок', '🚁 The SWAT helicopter will fly you to the station'), 3200); }
+    this.ui(); Save.touch();
   },
   // the car of the officer who caught the player comes up to them and stops with its back door at them
   caught(dt, p) {
     this.t += dt; const c = this.car, cop = this.by;
+    if (this.lift) return;   // the helicopter takes them (heliTick)
     if (cop) { cop.yaw = _turn(cop.yaw, Math.atan2(p.x - cop.x, p.z - cop.z), dt * 8); cop.gait = 0; cop.inst.arms = 4; }
     if (this.t < 1.8 || !c || c.lg && (c.lg.k === 'fetch' || c.lg.k === 'near' && !c.lg.done)) return;
     const u = c.units[0], [a, b] = Drive.seatAB(u, 2); let dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1;
@@ -659,12 +719,12 @@ const Law = {
   jail(t) {
     const C = this.cell(), p = Walk.p; this.let = 1; Drive.exit(true); this.let = 0;
     if (!C) { this.st = 5; Drive.enter({ u: this.car.units[0], n: 2, now: 1 }); this.road(this.car, 'home', ...this.gate(), LAW.ride); return this.ui(); }
-    const x = C.x + C.ux * 2.4, z = C.z + C.uz * 2.4, y = Town.ground(x, z, C.y + 2); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
+    const x = C.x + C.ux * (C.r - .8), z = C.z + C.uz * (C.r - .8), y = Town.ground(x, z, C.y + 2); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
     this.st = 4; this.t = t != null ? t : LAW.cell; this.talkT = 3; this.talkN = 0; this.cuff = false;
     // the other inmates: three on the bench at the back wall, facing the newcomer at the bars
     const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 6 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
     this.ins = [];
-    for (const k of [-3.3, 0, 3.3]) {
+    for (const k of [-1, 0, 1].map(i => i * Math.min(6, C.r + .1))) {   // (3.3 apart in the small cell of old worlds)
       const o = Life.person(R, R.chance(.15) ? 'o' : 'a', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) continue;
       o.inst.slots[2][0] = '#e8742c'; o.inst.slots[3][0] = '#e8742c'; instColors(o.inst); o.name = R.pick(TOWN_NAMES[o.sex]);
       put(o, C.bx + vx * k - C.ux * .5, C.bz + vz * k - C.uz * .5, 1, Math.atan2(C.ux, C.uz));

@@ -21,7 +21,9 @@ Object.assign(Folk, {
   // ---- 1. who has a car ----
   carPop(P, s, A, HH) {
     Urban.net(P);
-    for (const lot of P.parking) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
+    // the bays along the kerbs are the residents' too (most of a town's cars sleep there, build 443); a few are left to strangers
+    const LOTS = P.lots = P.parking.concat(Urban.kerbs(P));
+    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
     const free = (lot, x, z) => { let b = null, bd = 1e9; for (const q of lot.stalls) if (!q.vis && !q.own && !q.job) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } return b; };
     const L = [];
     for (const hh of HH) {
@@ -33,16 +35,16 @@ Object.assign(Folk, {
     const own = [];
     for (const [, hh, drv, far] of L) {
       // the stall by the home: the nearest car park that is not a shop's and has room (the business quarter and the centre keep half for those who come)
-      let best = null, bd = 220; for (const lot of P.parking) { if (!lot.ok || lot.ave || lot.shop) continue; const cap = P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue; const d = Math.hypot(lot.x - hh.home.x, lot.z - hh.home.z); if (d < bd) { bd = d; best = lot; } }
+      let best = null, bd = 220; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.shop) continue; const cap = lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue; const d = Math.hypot(lot.x - hh.home.x, lot.z - hh.home.z); if (d < bd) { bd = d; best = lot; } }
       const st = best && free(best, hh.home.x, hh.home.z); if (!st) continue;
       st.own = hh; best.nOwn++; hh.car = { st, drv, seed: (hh.seed ^ 0x0ca75eed) >>> 0, kind: FOLK_CARS[(hh.seed >>> 5) % FOLK_CARS.length] }; own.push(drv);
       // a stall at work
       const J = drv.job; if (J.k !== 'staff' || far <= 110) continue;
-      let b2 = null, d2 = 170; for (const lot of P.parking) { if (!lot.ok || lot.ave || lot.nUse - lot.nOwn - lot.nJob <= (lot.shop ? 2 : 1)) continue; const d = Math.hypot(lot.x - J.sh.x, lot.z - J.sh.z); if (d < d2) { d2 = d; b2 = lot; } }
+      let b2 = null, d2 = 170; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.nUse - lot.nOwn - lot.nJob <= (lot.shop ? 2 : 1)) continue; const d = Math.hypot(lot.x - J.sh.x, lot.z - J.sh.z); if (d < d2) { d2 = d; b2 = lot; } }
       const q = b2 && free(b2, J.sh.x, J.sh.z); if (q) { q.job = drv; b2.nJob++; J.st = q; }
     }
-    for (const lot of P.parking) lot.pool = lot.ok && !lot.ave ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
-    P.pools = P.parking.filter(l => l.pool.length); P.own = own; P.poolD = null;
+    for (const lot of LOTS) lot.pool = lot.ok && !lot.ave ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
+    P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null;
   },
   // the car park for somebody who drives to a place (null — none near)
   lotOf(P, pl) {
@@ -51,7 +53,7 @@ Object.assign(Folk, {
     return pl._lot = b;
   },
   // where one stands to get into the car of a stall: between it and the next one
-  stallPl(q) { if (q.pl) return q.pl; const hz = q.lot.dir & 1 ? 0 : 1; return q.pl = { x: q.x + .5 + (hz ? 5.5 : 0), z: q.z + .5 + (hz ? 0 : 5.5), snap: 1, nm: '🅿️' }; },
+  stallPl(q) { if (q.pl) return q.pl; /* (a kerb bay has its own: Urban.kerbs) */ const hz = q.lot.dir & 1 ? 0 : 1; return q.pl = { x: q.x + .5 + (hz ? 5.5 : 0), z: q.z + .5 + (hz ? 0 : 5.5), snap: 1, nm: '🅿️' }; },
 
   // ---- 2. which legs of the day are driven ----
   carDay(P, ag, V) {
@@ -119,7 +121,7 @@ Object.assign(Folk, {
   // o.x, o.z, o.yaw, o.mv — it drives, o.rev — backwards; null — far from the point `p`; undefined — a way is not computed yet
   carAt(P, ag, D, h, p, o) {
     const hs = ag.hh.car.st, day = this.day(P, ag, D), V = day.V;
-    const park = q => { o.x = q.x + .5; o.z = q.z + .5; o.yaw = LOT_YAW[q.lot.dir & 3]; o.mv = 0; o.rev = false; return o; };
+    const park = q => { o.x = q.x + .5; o.z = q.z + .5; o.yaw = q.kerb ? q.yaw : LOT_YAW[q.lot.dir & 3]; o.mv = 0; o.rev = false; return o; };
     for (let j = V.length - 1; j >= 0; j--) {   // the last driven leg that has begun (a driver who runs late has not left yet: look at the leg before)
       const c = V[j].car; if (!c || V[j].dep > h) continue;
       if (!c.b || (!c.a && !c.pv.car.b)) this.pool(P, D);
@@ -147,7 +149,7 @@ Object.assign(Folk, {
       if (c && (c.mode !== 'park' || !c.empty || Town.cars.indexOf(c) < 0)) { if (c.mode !== 'park' || !c.empty) { c.still = 0; c.res = null; ag.noCar = D; } cb.delete(ag.i); c = null; }   // the player took it: it is the player's now, the owner does without one today
       if (ag.noCar === D) continue;
       const st = this.carAt(P, ag, D, h - (ag.lag || 0), p, o); if (st === undefined) continue;
-      if (!st || Math.hypot(st.x - p.x, st.z - p.z) > Sim.r(c ? 335 : 300)) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
+      if (!st || Math.hypot(st.x - p.x, st.z - p.z) > Sim.r(FOLK_CAR_R[c ? 1 : 0])) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
       if (!c) { if (made >= (Sim.E ? 6 : 2)) continue; made++; c = this.carBody(ag, st, y); if (!c) continue; cb.set(ag.i, c); }
       c.resMv = st.mv;
       if (st.mv) {
