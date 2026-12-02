@@ -1,6 +1,6 @@
 // ---------- shaped blocks: sloped road surfaces ----------
 // A road climbs one cell in four or five cells at most (Span.ease, SP_CLIMB), so cut into whole cells it was a staircase of 20 cm steps.
-// Since GENV.gw SHAPE_GW the top cell of a road is a shaped block instead: it fills its cell up to a sloped top, each of its four corners
+// The top cell of a road is a shaped block instead: it fills its cell up to a sloped top, each of its four corners
 // standing 0..4 quarters of a cell high (5 cm, the voxel of the models). The top is two flat triangles cut along the diagonal from the
 // corner (x 0, z 0) to (x 1, z 1), the same cut for the picture and for the feet and wheels. Neighbouring road cells take their corners
 // from the same heights of the land, so a ramp is one unbroken surface of small flat facets: voxels to the eye, a slope under the wheels.
@@ -12,7 +12,7 @@
 // (Town.ground, Drive.floor, Walk.moveStep), everything else sees the ground cell under it as the floor, as before.
 // The mesher of the land cuts the shaped blocks out of the padded chunk before the greedy mesher (JS, Rust or the worker) sees it and draws
 // them as vertices of their own (QMesh.sm, the same path as the sloped faces of far tiles).
-const SHAPE_GW = 58, SHSNOW_GW = 71;   // since SHSNOW_GW the snow on a ramp is a shaped block of snow over it (Land.gen) instead of whole cells on whole cells
+const SHSNOW_GW = 77;   // since SHSNOW_GW the snow on a ramp is a shaped block of snow over a whole cell of the road (Land.gen) instead of whole cells on whole cells
 // the corners of each code: a (x 0, z 0), b (x 1, z 0), c (x 0, z 1), d (x 1, z 1), in quarters of a cell
 const SHC = new Uint8Array(625 * 4);
 for (let i = 0; i < 625; i++) { SHC[i * 4] = i % 5; SHC[i * 4 + 1] = (i / 5 | 0) % 5; SHC[i * 4 + 2] = (i / 25 | 0) % 5; SHC[i * 4 + 3] = i / 125 | 0; }
@@ -56,19 +56,19 @@ const Shape = {
   // how high the shaped block in cell Y lifts a foot at (x, z) (0 when there is none)
   lift(w, x, Y, z) { const t = this.top(w, x, Y, z); return t == null ? 0 : t - Y; },
   // ---- the mesher ----
-  // The faces of the shaped blocks inside the padded copy P of a chunk (18×20×18 cells, its own cells 1..16 × 3..18 × 1..16), as
+  // The faces of the shaped blocks inside the padded copy P of a chunk (18×PADY×18 cells, its own cells 1..16 × PADB..PADB+15 × 1..16), as
   // vertices (16 bytes, four per face, like quadsToVerts with scale 4: positions in quarters of a cell, ax/ay/az added). Then every shaped
   // block of P is cleared, so the greedy mesher draws the faces of their neighbours as if the cell were open. → Uint8Array or null.
   _b: new ArrayBuffer(64 * 1024), _v: null, _i16: null, _u8: null, n: 0,
   cut(L, P, ax, ay, az) {
     const shp = L.shp, tr = L.transp; let list = null;
-    for (let i = 0; i < P.length; i++) { const id = P[i]; if (id && shp[id]) (list || (list = [])).push(i); }
+    for (let i = (PADB - 3) * 324; i < P.length; i++) { const id = P[i]; if (id && shp[id]) (list || (list = [])).push(i); }   // (the rows further down are only there for the roots of stems)
     if (!list) return null;
     this.n = 0;
     const full = j => { const id = P[j]; return id && !tr[id]; };
     for (const i of list) {
       const px = i % 18, pz = (i / 18 | 0) % 18, py = i / 324 | 0;
-      if (px < 1 || px > 16 || pz < 1 || pz > 16 || py < 3 || py > 18) continue;
+      if (px < 1 || px > 16 || pz < 1 || pz > 16 || py < PADB || py > PADB + 15) continue;
       const id = P[i], c = shp[id], o = c * 4, a = SHC[o], b = SHC[o + 1], cc = SHC[o + 2], d = SHC[o + 3], X = (px + ax) * 4, Y = (py + ay) * 4, Z = (pz + az) * 4;
       // the top: (0, 0) (0, 1) (1, 1) (1, 0) is counter-clockwise seen from above, the triangles 0 1 2 and 0 2 3 share the diagonal 0..2
       if (!full(i + 324)) this.face(L, id, a === b && b === cc && cc === d ? 2 : 6, X, Y + a, Z, X, Y + cc, Z + 4, X + 4, Y + d, Z + 4, X + 4, Y + b, Z);

@@ -6,8 +6,9 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ctx = vm.createContext({ Math, console });
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/game/10_shape.js'), 'utf8') + '\n;globalThis.X = { Shape, SHC, SHAPE_GW };', ctx);
+const core = fs.readFileSync(path.join(ROOT, 'src/game/09_core.js'), 'utf8').match(/const PADB = (\d+), PADY = 16 \+ PADB \+ 1/), PADB = +core[1], PADY = 16 + PADB + 1;   // the padded chunk copy (09_core.js)
+const ctx = vm.createContext({ Math, console, PADB, PADY });
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/game/10_shape.js'), 'utf8') + '\n;globalThis.X = { Shape, SHC };', ctx);
 const { Shape, SHC } = ctx.X;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
@@ -30,11 +31,11 @@ const fit = (a, b, c, d) => { hf[q] = a; hf[q + 1] = b; hf[q + 18] = c; hf[q + 1
 
 // 3. the mesher: a ramp of 12 cells rising 3 cells along x over a solid floor, with walls of the land beside it
 const L = { shp: new Uint16Array(65536), transp: new Uint8Array(65536), pal: [null, [0, '#4b4d52']], bid(m, h) { this.pal.push([m, h]); const id = this.pal.length - 1, s = h.indexOf('/'); if (s > 0) { this.shp[id] = +h.slice(s + 1); this.transp[id] = 3; } return id; }, _fill(id, u8, b) { u8[b + 8] = 75; u8[b + 9] = 77; u8[b + 10] = 82; u8[b + 13] = 0; u8[b + 14] = 255; u8[b + 15] = 0; } };
-const P = new Uint16Array(18 * 20 * 18), at = (x, y, z) => (y * 18 + z) * 18 + x, H = x => 6 + x / 4;   // the road height at x (cells of the pad)
+const P = new Uint16Array(18 * PADY * 18), at = (x, y, z) => (y * 18 + z) * 18 + x, H = x => PADB + 3 + x / 4;   // the road height at x (cells of the pad)
 const top = new Map();   // the corner heights each cell gives (the surface must be one piece)
 for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) {
   const road = z >= 5 && z <= 12;
-  if (!road) { for (let y = 0; y < 14; y++) P[at(x, y, z)] = 1; continue; }   // the cut the road runs in
+  if (!road) { for (let y = 0; y < PADB + 11; y++) P[at(x, y, z)] = 1; continue; }   // the cut the road runs in
   const g = new Float32Array(18 * 18); g[19] = H(x); g[20] = H(x + 1); g[37] = H(x); g[38] = H(x + 1);
   const c = Shape.fit(g, 19), y = Shape.y;
   for (let Y = 0; Y < y; Y++) P[at(x, Y, z)] = 1;
@@ -61,7 +62,7 @@ ok(tops > 0, 'tops are drawn');
 console.log('faces: ' + tops + ' tops, ' + sides + ' sides for ' + top.size + ' cells');
 
 // 4. the walkable top: continuous along the ramp, the same cut as the picture
-const W = { nshp: 1, shp: L.shp, get(x, y, z) { return x >= 0 && x < 18 && z >= 0 && z < 18 && y >= 0 && y < 20 ? this.blk[at(x, y, z)] : 0; }, blk: new Uint16Array(18 * 20 * 18) };
+const W = { nshp: 1, shp: L.shp, get(x, y, z) { return x >= 0 && x < 18 && z >= 0 && z < 18 && y >= 0 && y < PADY ? this.blk[at(x, y, z)] : 0; }, blk: new Uint16Array(18 * PADY * 18) };
 for (let z = 5; z <= 12; z++) for (let x = 0; x < 18; x++) { const g = new Float32Array(18 * 18); g[19] = H(x); g[20] = H(x + 1); g[37] = H(x); g[38] = H(x + 1); const c = Shape.fit(g, 19); if (c) W.blk[at(x, Shape.y, z)] = Shape.id(L, 1, c); }
 let jump = 0, prev = null;
 for (let x = 1; x < 16.9; x += .05) {

@@ -1,6 +1,6 @@
-// ---------- regional cultures of the towns (worlds made since GENV.gw 9) ----------
+// ---------- regional cultures of the towns ----------
 // The 18 town characters of 36_arch.js used to be drawn town by town at random, so a fjord harbour could stand next to a medina and
-// every town of one character looked the same. Since gw 9 the world is cut into culture regions, and a town is built in three levels:
+// every town of one character looked the same. Now the world is cut into culture regions, and a town is built in three levels:
 //   region  — a coarse jittered lattice of RG×RG settlement cells; every region has its own taste: a ranking of the cultures that fit
 //             each biome, so the towns of one region and one climate share a culture, and a town near a border may take the neighbour's;
 //   culture — one of CULT (about 45): a family (the 9 styles of 34_settle.js that the rest of the game knows), a base character of

@@ -4,6 +4,7 @@
  "boom": 82,
  "boomw": 429,
  "camel": 156,
+ "climb": 240,
  "cold": 60,
  "cones": 215,
  "copy": 84,
@@ -52,6 +53,7 @@
  "music": 1,
  "navi": 362,
  "net": 420,
+ "ways": 200,
  "netlaw:direct": 204,
  "netlaw:relay": 324,
  "pax": 653,
@@ -76,6 +78,7 @@
  "taxi.reload": 107,
  "top": 13,
  "traffic": 391,
+ "truss": 120,
  "undo": 265,
  "unpack": 38,
  "update": 291,
@@ -85,5 +88,6 @@
  "voice": 306,
  "walls": 180,
  "way": 8,
- "wx": 0
+ "wx": 0,
+ "trample": 40
 }
