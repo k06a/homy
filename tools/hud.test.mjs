@@ -104,21 +104,32 @@ try {
       const langs = (w * h < 200000 || w === 430 ? 'en zh hi es ar fr bn pt ru uk be id ur de ja mr te tr ta vi ko fa it sw pa th fil' : 'en ru de ta').split(' ');
       const res = await ev(`(() => { const out = [], W = G.Walk;
         for (const l of ${JSON.stringify(langs)}) { G.I18N.set(l, true);
-          for (const tab of ['w', 'n', 'c', 'd', '?']) { W.mtab = tab === '?' ? 'w' : tab; W.helpOn = tab === '?'; W.menu(1);
+          for (const tab of ['w', 'n', 'c', 'd', 's', '?']) { W.mtab = tab === '?' ? 'w' : tab; W.helpOn = tab === '?'; W.menu(1);
             const m = W.hud.querySelector('#menu'), M = m.getBoundingClientRect(), o = [];
             if (M.left < 0 || M.right > innerWidth + .5) o.push('panel ' + Math.round(M.left) + '..' + Math.round(M.right));
             for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
             const x = m.querySelector('[data-act=m-exit]'), r = x.getBoundingClientRect(), t = m.querySelector('.mtiles'), all = [...m.querySelectorAll('button')];
-            out.push({ l, tab, bad: o, st: { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.mtabs button').length, scroll: m.scrollHeight > m.clientHeight + 1 || m.querySelector('.mbody').scrollHeight > m.querySelector('.mbody').clientHeight + 1, top: Math.round(M.top), tabsSeen: [...m.querySelectorAll('.mtabs button, .mt')].every(b => { const q = b.getBoundingClientRect(); return q.top >= M.top && q.bottom <= r.bottom + 400 && q.bottom <= innerHeight; }) } });
+            out.push({ l, tab, bad: o, photo: !!m.querySelector('[data-act=clean]'), acts: tab === '?' ? [] : [...m.querySelectorAll('.mbody [data-act], .mbody select')].map(b => b.dataset.act || b.className), st: { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.mtabs button').length, scroll: m.scrollHeight > m.clientHeight + 1 || m.querySelector('.mbody').scrollHeight > m.querySelector('.mbody').clientHeight + 1, top: Math.round(M.top), tabsSeen: [...m.querySelectorAll('.mtabs button, .mt')].every(b => { const q = b.getBoundingClientRect(); return q.top >= M.top && q.bottom <= r.bottom + 400 && q.bottom <= innerHeight; }) } });
           } }
         return out; })()`);
-      assert.equal(res.length, langs.length * 5);
+      assert.equal(res.length, langs.length * 6);
       // (the help text is the one thing that may scroll, inside its own body: Exit and the tabs stay put)
+      // every control has one home (Anton 2026-12-02: "поставь там где-то система и там про версию и краши"): the game itself (version,
+      // what is new, crashes and the log, language) lives on ⚙️ System, nothing hides the interface from ☰, and no control is on two tabs
+      for (const l of langs) {
+        const T = Object.fromEntries(res.filter(r => r.l === l).map(r => [r.tab, r.acts]));
+        for (const a of ['m-ver', 'm-new', 'm-log', 'langsel']) assert.ok(T.s.includes(a) && ['w', 'n', 'c', 'd'].every(k => !T[k].includes(a)), `${w}×${h}, ${l}: ${a} is on the System tab only ` + JSON.stringify(T));
+        const seen = {}; for (const k of ['w', 'n', 'c', 'd', 's']) for (const a of new Set(T[k])) { assert.ok(!seen[a] || a.startsWith('net'), `${w}×${h}, ${l}: ${a} is on tab ${seen[a]} and on tab ${k}`); seen[a] = k; }
+        assert.ok(!res.some(r => r.l === l && r.photo), `${w}×${h}, ${l}: no photo mode in ☰`);
+      }
+      // the 📱 line names the graphics chip in a few words, whatever the browser reports
+      assert.deepEqual(await ev(`['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)', 'Apple GPU', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002206) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'Adreno (TM) 740'].map(r => G.Walk.gpuName(r))`),
+        ['Vulkan 1.3.0', 'Apple M5 Max', 'Apple GPU', 'NVIDIA GeForce RTX 3080', 'Adreno (TM) 740'], 'the GPU name of the System tab');
       for (const { l, tab, bad, st } of res) {
         assert.deepEqual(bad, [], `${w}×${h}, ${l}, tab ${tab}: the menu does not fit`);
         // the structure: actions as tiles on top, the way out is the last thing in the menu, at its bottom edge and in sight without scrolling
         assert.ok(st.last && st.seen && st.bottom >= 0 && st.bottom <= 20 && st.h >= 44, `${w}×${h}, ${l}: Exit is the last button, at the bottom of the menu and in sight ` + JSON.stringify(st));
-        assert.ok(st.first && st.tiles === 4 && st.secs === 4, `${w}×${h}, ${l}: four action tiles on top, four sections of settings (👥 playing together among them) ` + JSON.stringify(st));
+        assert.ok(st.first && st.tiles === 3 && st.secs === 5, `${w}×${h}, ${l}: three action tiles on top (no 📷 photo), five sections of settings (👥 playing together and ⚙️ System among them) ` + JSON.stringify(st));
         assert.ok((tab === '?' || !st.scroll) && st.tabsSeen && st.top >= 0, `${w}×${h}, ${l}: the whole menu is in sight, nothing scrolls (tab ${tab}) ` + JSON.stringify(st));
       }
     }
