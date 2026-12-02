@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  378: {
+    ru: ['💡 У машины теперь два луча: каждая фара светит своим пятном на дорогу, ночью перед машиной два световых пятна, а не одно',
+      '🔴 Задние огни ночью горят как светящиеся растения в лесу: сами фонари ярко-красные, а по дороге и всему сзади разливается мягкое красное сияние вдоль всего ряда фонарей. На тормозе ярче и шире',
+      '🚪 Свет в салоне: когда кто-то садится в машину или выходит из неё, внутри загорается тёплый плафон и освещает сиденья и людей сквозь окна, а через несколько секунд плавно гаснет. Работает для всех: для тебя, пассажиров, жителей и ремонтников, и виден другим игрокам',
+      '✨ Движущиеся огни стали гибче: один источник в шейдере может быть парой фар или целой полосой фонарей, с мягким свечением без ступенек, так что на телефоне это стоит столько же'],
+    en: ['💡 A car has two beams now: each head light throws its own pool onto the road, so at night there are two pools of light ahead of a car, not one',
+      '🔴 At night the tail lights glow like the glowing plants of the forest: the lamps burn a bright deep red and a soft red glow spreads over the road and everything behind along the whole row of them. Brighter and wider on the brake',
+      '🚪 The light inside: when somebody gets into a car or out of it, a warm dome light comes on, lights the seats and the people through the windows, and fades a few seconds later. It works for everybody, you, passengers, residents and repair crews, and other players see it',
+      '✨ Moving lights are more flexible: one light of the shader can be a pair of head lights or a whole row of lamps, with a smooth glow instead of steps, so on a phone it costs the same'],
+  },
   377: {
     ru: ['🌙 Ночью мир живёт своей жизнью: над тёплыми лугами у воды вспыхивают волнами светлячки, в сумерках над охотничьими угодьями кружат летучие мыши, совы сидят на макушках высоких деревьев, ухают, перелетают и пикируют за мышами',
       '🪺 На деревьях появились гнёзда птиц, на берегах тихой воды утиные. Яйца откладываются, насиживаются и вылупляются по мировым часам: за минуты до вылупления яйцо качается, птенцы растут и разевают клювы, когда родитель прилетает с едой, потом улетают. Подойди к гнезду, и увидишь, сколько осталось ждать',
