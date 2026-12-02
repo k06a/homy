@@ -52,7 +52,9 @@
 //   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
 //   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
 //   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
-const GENV = { gh: 9, gl: 9, gw: 72 };
+// gw 73: the drove way of a fold (79_pen.js PEN_WAY_GW): from the gate to the pasture the land stays open (no tree, bush, rock or fallen
+//   trunk on the way, the trees further back from the fence) and the way is trodden bare; a pasture only where the way to it can be walked
+const GENV = { gh: 9, gl: 9, gw: 73 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

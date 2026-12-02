@@ -84,6 +84,9 @@ export const WORLDS = [
   // build 469: GENV gw 72 (estates: villages that are one estate, small estates inside towns, 37_estate.js)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 72 },
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 72 },
+  // GENV gw 73 (the drove way of a fold: the way from the gate to the pasture is kept open and trodden, 79_pen.js)
+  { seed: 3575991462, type: 'cottage', site: ['forest'], biome: 'snow', gh: 9, gl: 9, gw: 73 },
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 73 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
