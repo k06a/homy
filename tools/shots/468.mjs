@@ -38,13 +38,14 @@ const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
 const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${x}, z: c.z + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: 0, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
 // the same course seen from the side: the camera level with the vehicle, d cells to its right, looking at it
 const SIDE = (name, t, d, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${d}, z: c.z, y: c.y + ${h}, vy: 0, yaw: -Math.PI / 2, pitch: -.12 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.12; } return r.out + ' ' + (c.z - ESC.oz).toFixed(0) + ' y ' + (c.y - ESC.y0).toFixed(1) })()`;
-// the taxi waiting at the kerb (TAXI first): the player walks up to it on the far side from the driver and gets in; held half way, the door
-// on the player's side open (Drive.door: the side they come from), seen from behind the player (third person)
+// the taxi waiting at the kerb (TAXI first): a player at its back door on the side away from the driver gets the back seat of that side
+// (Taxi.seat) and the door that opens is that one (Drive.door with where they stand); the door is held open, the camera a little further
+// out on that side looking at it
 const DOOR = `(()=>{ const W = G.Walk, p = W.p, D = G.Drive, c = G.Taxi.car; if (!c) return 'no taxi'; const u = c.units[0], sd = -Math.sign(u.veh.seats[0][0]) || -1;
-  if (p.fly) W.act('fly'); const [x, z] = D.world(u, -4, sd * (u.wid / 2 + 3)); Object.assign(p, { x, z, y: G.Town.ground(x, z, c.y + 2), vy: 0, yaw: Math.atan2(c.x - x, c.z - z), pitch: -.2 });
-  const n = D.find(p); if (!n) return 'nothing to get into'; D.enter(n); for (let i = 0; i < 12; i++) W.update(1 / 30); const T = D.tr; if (!T) return 'no climb';
-  T.T *= 1e6; T.t *= 1e6; if (!W.tp) W.act('tp'); for (let i = 0; i < 30; i++) W.update(1 / 60);
-  return 'seat ' + n.n + ' door ' + T.d + ' side ' + sd })()`.replace(/\n/g, ' ');
+  const [x, z] = D.world(u, -3, sd * (u.wid / 2 + 3)), n = G.Taxi.seat(u, { x, z }), d = D.door(u, n, [x, 0, z]); if (d < 0) return 'no door';
+  u.inst.dr = [0, 0, 0, 0]; u.inst.dr[d] = 1; ${cam0} const [cx, cz] = D.world(u, -14, sd * (u.wid / 2 + 22));
+  Object.assign(p, { x: cx, z: cz, y: c.y + 9, vy: 0, yaw: Math.atan2(c.x - cx, c.z - cz), pitch: -.3 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.3; u.inst.dr[d] = 1; }
+  return 'seat ' + n + ' door ' + d + ' side ' + sd })()`.replace(/\n/g, ' ');
 const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
 export default {
   scenes: [
@@ -54,7 +55,7 @@ export default {
     ] },
     { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
       { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
-      { name: 'taxi-door', note: 10, title: '🚪 Getting into the taxi from the side away from the driver: the back seat on that side, and the door that opens is the one the player climbs in through', steps: [TAXI, DOOR, 'wait:20000'] },
+      { name: 'taxi-door', note: 10, title: '🚪 Standing at the taxi on the side away from the driver: the back seat of that side is yours, and the door that opens is the one by you', steps: [TAXI, DOOR, 'wait:20000'] },
     ] },
     { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
       { name: 'hail-stop', note: 8, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
