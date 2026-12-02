@@ -22,7 +22,14 @@ function ridged(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 // the road in front of the lot: along the x axis, endless. The home lot: x ∈ [0, lx), z ∈ [0, lz); the facade faces −z.
-const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1 };
+// Since GENV.gw 32 (HOME_GW) the carriageway has two lanes of about 4 m (a car is 2.1 m wide), before that 2.7 m: ROAD.use(gw) sets the widths
+// of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
+// ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
+const HOME_GW = 32;
+const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
+  use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
+    this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
+    this.ln[1] = v ? (z1 + c) / 2 : -13.5; this.ln[-1] = v ? (z0 + c) / 2 : -27.5; this.ed[1] = z1 + .1; this.ed[-1] = z0 + .9; } };
 const SLOT = 176;   // step of the lots along the street
 // zebra crossings: one at every border between street slots (x ≡ 0 mod SLOT), 10 cells wide
 const crossAt = x => { const m = ((x % SLOT) + SLOT) % SLOT; return m < 5 || m >= SLOT - 5; };
@@ -63,7 +70,7 @@ const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
 class Terr {
   constructor(seed, lx, lz, opt) {
-    opt = opt || {};
+    opt = opt || {}; ROAD.use(opt.gw | 0);
     this.s = seed | 0; this.lx = lx; this.lz = lz;
     // site — the water beyond the garden ('river' | 'lake' | 'sea' | ''), street / cliff / wood — the other location features
     const ss = siteSet(opt.site, seed); this.site = ss.wat; this.street = ss.town; this.cliff = ss.cliff; this.wood = ss.forest;
@@ -264,7 +271,8 @@ class Terr {
   // is the street a bridge at x (over the water around the island)
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
-  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(-20)) < 36; if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
+  // since HOME_GW the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
+  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = this.gw >= HOME_GW ? 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2 : 36)); if (!this.isl || this.fer) return false; const d = this.idist(x, ROAD.c); return d > -8 && d < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) {
     if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x), c = this.cs[x < this.lx / 2 ? 0 : 1];
@@ -399,14 +407,14 @@ class Terr {
     // two quays, z — the line the ferry sails along, i0 — where the lane of the island ends, cx — the middle of the turning place, slot — the lot of
     // the ferrymen's house (always built).
     if (this.isl && !this.cliff && k && Math.abs(k.x - hx) > this.lx / 2 + this.iw + 260 && (ferry == null ? v(34) < .5 : ferry)) {
-      const e = -k.sg, fz = -20; let xi = hx, xm, i0 = hx, n = 0;
+      const e = -k.sg, fz = Math.round(ROAD.c + .5); let xi = hx, xm, i0 = hx, n = 0;
       while (this.idist(xi, fz) < -3 && n++ < 400) xi += e; xm = xi; n = 0;
       while (this.idist(xm, fz) < this.iw + 15 && n++ < 600) xm += e; n = 0;
       while (this.idist(i0, fz) < -16 && n++ < 400) i0 -= e;
       const cx = xm + e * 38; let slot = Math.floor((cx + e * 44) / SLOT) + (e > 0 ? 1 : -1);
       this.fer = { e, xi, xm, z: fz - .5, i0, cx, slot };
       rdk = rdk === 'track' ? 'track' : 'through';
-      this.rdc = { x: cx, z: -42, R: 36, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - 36 - 8;
+      this.rdc = { x: cx, z: ROAD.z1 - 35, R: 36, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - 36 - 8;
       if (e > 0) { this.rdx0 = xm; this.rdi0 = Math.ceil(xm / SLOT); } else { this.rdx1 = xm; this.rdi1 = Math.floor(xm / SLOT) - 1; }
       let hs = Math.round(cx + e * 62); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
       k.hs = hs;
@@ -440,11 +448,11 @@ class Terr {
     let s = 0;
     const F = this.fer;
     if (z >= ROAD.side0 && z <= ROAD.side1 && (x >= this.rdx0 && x <= this.rdx1 || F && (x - F.i0) * F.e >= 0 && (x - F.xi) * F.e <= 0)) {
-      if (this.trk(x) && !this.brg(x)) s = z >= -27 && z <= -14 && (z >= -18 && z <= -16 || z >= -25 && z <= -23 || hash2(x, z, 5) < .3) ? 5 : 0;   // two ruts with grass between
-      else if (this.hw) s = z === ROAD.z0 || z === ROAD.z1 || (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // a highway: shoulders instead of sidewalks, solid edge lines, no crossings
+      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5; s = d >= -6 && d <= 7 && (d >= 3 && d <= 5 || d >= -4 && d <= -2 || hash2(x, z, 5) < .3) ? 5 : 0; }   // two ruts with grass between
+      else if (this.hw) s = z === ROAD.z0 || z === ROAD.z1 || Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // a highway: shoulders instead of sidewalks, solid edge lines, no crossings
       else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
       else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
-      else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
+      else s = Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
     }
     const c = this.rdc;
     if (c) {
@@ -478,9 +486,9 @@ class Terr {
   }
   // flatness: 1 — a level area at LG (lot, road, town)
   flatAt(x, z) {
-    let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
+    let fl = 1 - sstep(0, 70, dRect(x, z, -20, ROAD.side0 - 4, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
-    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, -30, this.rdx1, -11)));   // a track is narrow: the trees stand right at it
+    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - 9.5, this.rdx1, ROAD.c + 9.5)));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
     const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
     const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
