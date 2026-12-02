@@ -7,6 +7,7 @@
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
 // or saw the player alone near the blast; 9. so does a car blown up (not the player's own); 10. caught by the SWAT team, the player is flown
 // to the station in their helicopter. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
+// @parts LAW=a,b,c
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -35,6 +36,8 @@ try {
     window.dig = (x, z, h) => { const g = Math.floor(T.at(x, z)), c = []; for (let y = g + 1; y < g + (h || 5); y++) if (w.get(x, y, z)) c.push([x, y, z, 0]); if (!c.length) return 0; W.setMode('del'); G.Build.setBlocks(c); W.setMode('look'); return c.length; };
     window.called = () => L.st || (L.alarm ? 1 : 0);
     return 1; })()`);
+  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10 (each its own job)
+  if (on('a')) {
   // 1. the own lot
   {
     const n = await ev('(() => { const T = G.Walk.w.T; let n = 0; for (let x = 0; x < T.lx; x += 5) for (let z = 0; z < T.lz; z += 5) n += dig(x, z) ? 1 : 0; return n })()');
@@ -48,8 +51,10 @@ try {
     }
     console.log(`own lot: ${n} pickaxe holes and 8 blasts, no police`);
   }
-  // 2. the neighbours' house
+  }
   let b;
+  if (on('a')) {
+  // 2. the neighbours' house
   {
     // a wall of the house itself (from z 32 on; posts of a porch in front of it are not walls)
     b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
@@ -126,11 +131,14 @@ try {
     assert(mine.own.includes('law') && mine.law === 3 && mine.now === 3, 'the police are the player\'s own: ' + JSON.stringify(mine));
     console.log('reload: handcuffed, the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were; an old save too');
   }
+  }
+  if (on('b')) {
   // 5. the chase by car: the officers get back in, the car follows the player at the wheel, they are caught once they stop
   {
     const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w);
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
-      let chase = 0, best = 1e9; for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { G.Drive.tank = 1, W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
+      let chase = 0, best = 1e9; const wet = () => { const R = W.ride && W.ride.car || c; for (let d = 0; d <= 60; d += 10) { const x = R.x + Math.sin(R.yaw) * d, z = R.z + Math.cos(R.yaw) * d; if (w.T.at(x, z) < w.T.wl + .5) return true; } return false; };   // (it brakes before the water: a chase by car, not by boat)
+      for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { const R = W.ride && W.ride.car || c; G.Drive.tank = 1, W.joy = [0, !wet() ? -1 : R.v > .5 ? 1 : 0]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
       G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
     // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile); up to
     // 400 s of the world: since the continents (gw 48) the station may be 3000 cells away by road
@@ -161,6 +169,10 @@ try {
     assert.equal(r.m, 'air', 'flying: ' + JSON.stringify(r)); assert(r.n >= 1 && r.d < 150, 'a helicopter keeps close: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no cars after a dragon');
     console.log(`on a dragon: ${r.n} helicopter(s), the nearest within ${r.d} cells`);
   }
+  }
+  if (on('c')) {
+    if (!b) { b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
+      for (let x = -30; x > -170; x--) for (let z = 31; z < 60; z++) { const g = Math.floor(T.at(x, z)); let wall = true; for (let y = g + 1; y < g + 4 && wall; y++) if (!ok(x, y, z)) wall = false; if (wall) return [x, z]; } return null })()`); assert(b, 'a neighbours\' house'); }
   // 8. dynamite: who saw what (the people around are stubbed: L.folks)
   {
     const r = await ev(`(() => { const W = G.Walk, w = W.w, L = G.Law, p = W.p, f0 = L.folks, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } W.keys = {};
@@ -213,6 +225,7 @@ try {
     assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
     assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
     console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
+  }
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');
