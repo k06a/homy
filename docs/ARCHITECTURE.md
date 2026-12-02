@@ -933,7 +933,7 @@ Design and migration: `docs/WORLDGEN.md`.
     cannot be served turns to its next side (four at most), then the region has no loop. A loop that waits for "no change" with nothing
     that must change is a world that never comes up: the one town of a region was left out, the next pass found no town, kept the last
     line and asked again for ever (seed 20261146, Gordane: the start screen stayed for 25 minutes; fixed in build 487).
-    `tools/ways.test.mjs` (`ends`) counts the passes of every region of four worlds, `tools/rail.mjs test` walks the world it hung on.
+    `tools/ways.test.mjs` (`passes`) counts the passes of every region of four worlds, `tools/rail.mjs test` walks the world it hung on.
   - *A road that ends at a village has a street up to its very end, whichever plan drew the village* (`Vill.grow`, `VIL_IN_GW`, gw 82):
     an arm of the main street sent to a road may stop where it meets another street, and a way in traced from the rim may find no first
     step; after every plan type has drawn its streets, a lane winds from the nearest street to each road end that none reaches (Porto
