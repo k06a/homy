@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  462: {
+  463: {
     ru: ['🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно',
       '🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика',
       '❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним',
@@ -11,6 +11,12 @@ export const NOTES = {
       '🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them',
       '❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it',
       '〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged'] },
+  462: {
+    ru: ['⚙️ В меню ☰ новая вкладка «Система»: версия и проверка обновлений, ✨ что нового, 💥 когда игра падала в последний раз, ⚠️ отчёт об ошибках и 🧾 журнал (скопировать или отправить), язык и строка об устройстве',
+      '📷 Плитка «Фото» убрана из меню (на компьютере интерфейс по-прежнему прячет клавиша H); язык и версия переехали из «Экран и звук» в «Систему», каждая кнопка теперь живёт на одной вкладке своего хозяина'],
+    en: ['⚙️ The ☰ menu has a new System tab: the version and the update check, ✨ what is new, 💥 when the game last crashed, ⚠️ the error report and 🧾 the log (copy or share), the language and a line about the device',
+      '📷 The Photo tile is gone from the menu (on a computer the H key still hides the interface); language and version moved from Screen and sound to System, so every button now lives on the one tab of its owner'],
+  },
   461: {
     ru: ['🧨 Динамит снова доходит до мощности 14 на телефонах: ограничение по памяти из сборки 459 снято. Вместо него тест держит, сколько памяти разом берёт самый сильный взрыв, и это число может только уменьшаться'],
     en: ['🧨 Dynamite reaches power 14 on phones again: the memory cap of build 459 is gone. Instead a test holds how much memory the strongest blast takes at once, and that number may only go down'],
