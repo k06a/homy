@@ -571,6 +571,7 @@ const Xing = {
   // the junctions of two roads (the same objects whichever of the two asks)
   pair(T, N, A, B) {
     if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (35_track.js)
+    if (A.trb != null && B.trb != null) return [];   // two pieces of trunk lines (35_track_trunk.js): they meet end to end at a joint, they never cross
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); M.set(k, L); return L;   // planned by nodes (Xplan below)

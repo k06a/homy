@@ -33,7 +33,7 @@ const LN_LC = RL_CARS * RL_U + (RL_CARS - 1) * RL_GAP;   // the coaches of a tra
 const LN_LOOP = .3, LN_G2 = 600;   // the share of regions with 3+ towns that keep a loop; the traffic (gravity model) over which a line is doubled
 const LN_ST = 300;   // half the straight piece of a station on a line
 const LN_BL = 1500, LN_SGO = 15;   // the longest block between two signals (300 m), how long before its departure a train gets the road (s)
-const TR_E = 500;   // a trunk line (35_track_trunk.js) runs straight and level this far on either side of a joint: a train is longer than a joint is sharp
+const TR_E = 1100;   // a trunk line (35_track_trunk.js) runs straight and level this far on either side of a joint: a train is over the joint on a straight, and where the line ends at a joint a terminus yard has its room there (Rail.yU is 1092)
 Object.assign(Rail, {
   // ---- lanes: where each track lies across the line ----
   turn(f) { f = clamp(f, 0, 1); return f < .5 ? 2 * f * f : 1 - 2 * (1 - f) * (1 - f); },   // the two arcs of a turnout, 0..1
@@ -95,12 +95,7 @@ Object.assign(Rail, {
     const ex = (Z.x - A.x) / Lz, ez = (Z.z - A.z) / Lz;
     const mid = S.filter(s => s !== A && s !== Z).map(s => ({ s, f: ((s.x - A.x) * ex + (s.z - A.z) * ez) / Lz, l: (s.z - A.z) * ex - (s.x - A.x) * ez }))
       .filter(o => o.f > .15 && o.f < .85 && Math.abs(o.l) < .3 * Lz).sort((a, b) => a.f - b.f);
-    // a line does not wind from town to town: the town that makes the sharpest turn drops out until no turn is over 55° (three at most)
-    for (;;) {
-      const W = [A, ...mid.map(o => o.s), Z]; let wi = -1, wa = 0;
-      for (let k = 1; k + 1 < W.length; k++) { const a1 = Math.atan2(W[k].z - W[k - 1].z, W[k].x - W[k - 1].x), a2 = Math.atan2(W[k + 1].z - W[k].z, W[k + 1].x - W[k].x); let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d; if (d > wa) { wa = d; wi = k - 1; } }
-      if (wi >= 0 && (mid.length > 3 || wa > .96)) mid.splice(wi, 1); else break;
-    }
+    this.unwind(A, mid, Z);
     // double track: the traffic between the towns of the line (a gravity model: the people of two towns over their distance squared)
     const pop = s => (s.kind === 2 ? 3 : 1) * s.R * s.R / 1e4, stns = [A, ...mid.map(o => o.s), Z];
     let g = 0; for (let a = 0; a < stns.length; a++) for (let b = a + 1; b < stns.length; b++) { const d = Math.hypot(stns[b].x - stns[a].x, stns[b].z - stns[a].z) / 1000; g += pop(stns[a]) * pop(stns[b]) / Math.max(1, d * d); }
@@ -121,6 +116,16 @@ Object.assign(Rail, {
     }
     if (!yA) return this.why = 'ln-yard', null;
     return this.lay(T, N, 'ln' + Roads.key(rx, rz), { rx, rz, tk, h, g, ends: [{ q: yA }, { q: yZ }], mid, O, ring, B: cone ? B : null, own: [A, Z] });
+  },
+  // a line does not wind from town to town: of the towns between A and Z (mid: [{ s }] in their order along the way) the one that makes
+  // the sharpest turn drops out until no turn is over 55° (three at most)
+  unwind(A, mid, Z) {
+    for (;;) {
+      const W = [A, ...mid.map(o => o.s), Z]; let wi = -1, wa = 0;
+      for (let k = 1; k + 1 < W.length; k++) { const a1 = Math.atan2(W[k].z - W[k - 1].z, W[k].x - W[k - 1].x), a2 = Math.atan2(W[k + 1].z - W[k].z, W[k + 1].x - W[k].x); let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d; if (d > wa) { wa = d; wi = k - 1; } }
+      if (wi >= 0 && (mid.length > 3 || wa > .96)) mid.splice(wi, 1); else break;
+    }
+    return mid;
   },
   // a terminus of town E whose line leaves towards (nx, nz): the town lies on the P side of the track: seen along the yard's direction
   // (from its buffers to its throat), its left (−dz, dx) times sP points to the town. c: the middle of the platform
@@ -146,15 +151,15 @@ Object.assign(Rail, {
   lay(T, N, key, o) {
     const { tk, h, ends, mid, O, ring } = o, inO = (x, z, m) => O.some(b => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m);
     // the control polygon: end 0 (a yard: buffers → throat, straight), the stations between, end 1 (throat → buffers)
-    const U = this.yU({ tk }), Ue = ends.map(e => e.q ? U : 0), Ee = ends.map(e => e.q ? U : TR_E), P = [], strt = new Set();
+    const U = this.yU({ tk }), Ue = ends.map(e => e.q || e.dead ? U : 0), Ee = ends.map(e => e.q ? U : TR_E), P = [], strt = new Set();
     const yard = (q, rev) => { const p = u => [q.c[0] + q.ux * (u - LN_UC), q.c[1] + q.uz * (u - LN_UC)], pts = [p(0), p(U), p(U + 80)]; if (rev) pts.reverse(); for (const x of pts) P.push(x); strt.add(P.length - 3); strt.add(P.length - 2); };
     // (yard Z: the u axis runs from its buffers towards the line, i.e. against A → Z)
-    // a joint: three points in a row (the curve that follows leaves the line only past the second); beside a yard on the same straight
-    // (the stub of a trunk line that ends where the land does) the joint is one more point of that straight
-    const joint = (e, k) => { const j = e.j, d = k ? -1 : 1, pts = e.stub ? [[j.x, j.z]] : [[j.x, j.z], [j.x + d * TR_E, j.z], [j.x + d * 2 * TR_E, j.z]]; if (k) pts.reverse(); const n0 = P.length; for (const x of pts) P.push(x); if (e.stub) strt.add(k ? n0 - 1 : n0); else { strt.add(n0); strt.add(n0 + 1); } };
+    // a joint: three points in a row, so the curve that follows leaves the line only past TR_E (the rounding cuts a corner from the
+    // middle of the piece before it). A joint the line ends at (dead: no piece beyond) is laid the same, its yard on that straight
+    const joint = (e, k) => { const j = e.j, d = k ? -1 : 1, pts = [[j.x, j.z], [j.x + d * TR_E, j.z], [j.x + d * (TR_E + 100), j.z]]; if (k) pts.reverse(); const n0 = P.length; for (const x of pts) P.push(x); strt.add(n0); strt.add(n0 + 1); };
     if (ends[0].q) yard(ends[0].q, false); else joint(ends[0], 0);
     // a town between: passed on the side that faces the way from the stop before to the stop after, the platform along that way
-    const zq = ends[1].q, zj = ends[1].j, zt = zq ? [zq.c[0] + zq.ux * (U - LN_UC), zq.c[1] + zq.uz * (U - LN_UC)] : [zj.x - (ends[1].stub ? 0 : 2 * TR_E), zj.z];
+    const zq = ends[1].q, zj = ends[1].j, zt = zq ? [zq.c[0] + zq.ux * (U - LN_UC), zq.c[1] + zq.uz * (U - LN_UC)] : [zj.x - (TR_E + 100), zj.z];
     for (let k = 0; k < mid.length; k++) {
       const m = mid[k], s = m.s, pv = P[P.length - 1], nx0 = k + 1 < mid.length ? mid[k + 1].s : { x: zt[0], z: zt[1] };
       let dx = nx0.x - pv[0], dz = nx0.z - pv[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
@@ -175,20 +180,20 @@ Object.assign(Rail, {
     const r = Roads.mk(key, 7, V, null, null, false); if (r.len < Ue[0] + Ue[1] + 400) return this.why = 'ln-short2', null;
     if (ends[0].j || ends[1].j) this.even(r, V);
     r.rail = 1; r.ln = 1; r.tk = tk; r.h = h; r.sP = [ends[0].q ? ends[0].q.sP : h, ends[1].q ? ends[1].q.sP : -h]; r.yd = Ue; r.rx = o.rx; r.rz = o.rz; r.g = o.g;
-    if (ends[0].j || ends[1].j) { r.jn = [ends[0].j ? 1 : 0, ends[1].j ? 1 : 0]; r.jy = [ends[0].j ? ends[0].j.y : 0, ends[1].j ? ends[1].j.y : 0]; }
+    if (ends[0].j || ends[1].j) { r.jn = ends.map(e => e.j && !e.dead ? 1 : 0); r.jd = ends.map(e => e.dead ? 1 : 0); r.jy = ends.map(e => e.j ? e.j.y : 0); }   // jn: the trains run on over this end, jd: the line ends at a joint
     const m2 = tk === 2 ? LN_D / 2 : 0, B = o.B; r.w = RL_W + m2; r.x0 -= 16 + m2; r.z0 -= 16 + m2; r.x1 += 16 + m2; r.z1 += 16 + m2;
     if (B && (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3])) return this.why = 'reach', null;
     // the stations: the termini at the middle of their platforms, the towns between at the point nearest their passing point
     const n = r.n, L = (n - 1) * RD_STEP; r.st = [];
-    const tm = e => { const q = ends[e].q, E = q.E; return { i: (e ? L - LN_UC : LN_UC) / RD_STEP, s: E, side: q.sP, off: LN_D / 2, term: 1, e, y: E.y, name: E.name }; };
-    if (ends[0].q) r.st.push(tm(0));
+    const tm = e => { const q = ends[e].q, E = q ? q.E : ends[e].s; return { i: (e ? L - LN_UC : LN_UC) / RD_STEP, s: E, side: r.sP[e], off: LN_D / 2, term: 1, e, y: E.y, name: E.name }; };   // (a dead joint: the halt ends[e].s where the line ends)
+    if (ends[0].q || ends[0].dead) r.st.push(tm(0));
     for (const m of mid) {
       if (!m.w) continue; let bi = 0, bq = 1e18; for (let i = 0; i < n; i++) { const d = (r.px[i] - m.w.x) ** 2 + (r.pz[i] - m.w.z) ** 2; if (d < bq) { bq = d; bi = i; } }
       const i1 = Math.min(n - 1, bi + 1), side = (r.px[i1] - r.px[bi]) * (m.s.z - r.pz[bi]) - (r.pz[i1] - r.pz[bi]) * (m.s.x - r.px[bi]) < 0 ? -1 : 1;
       if (bi * RD_STEP < Ee[0] + RL_PL * RD_STEP + 200 || L - bi * RD_STEP < Ee[1] + RL_PL * RD_STEP + 200) continue;   // too near a yard
       r.st.push({ i: bi, s: m.s, side, off: m2, two: tk === 2 ? 1 : 0, y: m.s.y, name: m.s.name });
     }
-    if (ends[1].q) r.st.push(tm(1));
+    if (ends[1].q || ends[1].dead) r.st.push(tm(1));
     r.st.sort((a, b) => a.i - b.i);
     for (let k = 1; k < r.st.length; k++) if ((r.st[k].i - r.st[k - 1].i) * RD_STEP < 2 * RL_PL * RD_STEP + 300 && !r.st[k].term) r.st.splice(k--, 1);
     // each platform within the grade of the line from the one before and from the far end (a level yard at each end, the platforms
@@ -339,7 +344,7 @@ Object.assign(Rail, {
   // Trains j = 0 … m−1 run the same plan P/m apart; a single line has one (one train working), a double line as many as its termini
   // allow: the next train may arrive only after the last has left (the section is clear: fixed block).
   lnTT(r) {
-    if (r.tt) return r.tt; if (r.jn) return this.trTT(r);   // a piece of a trunk line: trains run through (35_track_trunk.js)
+    if (r.tt) return r.tt; if (r.jn && (r.jn[0] || r.jn[1])) return r.tt = this.trTT(r);   // a piece of a trunk line: trains run through (35_track_trunk.js)
     const L = (r.n - 1) * RD_STEP, ns = r.st.length, tk2 = r.tk === 2, U = RL_U, G = RL_GAP, LEN = RL_LEN, LC = LN_LC;
     const sA = r.st[0].i * RD_STEP, sZ = r.st[ns - 1].i * RD_STEP, dep = tk2 ? 'X' : 'P';
     const cA = sA - LC / 2, cZ = sZ - LC / 2;   // the coaches at each terminus: on the middle of the platform
@@ -370,12 +375,14 @@ Object.assign(Rail, {
         const D = Math.abs(to - B.ls), d = to >= B.ls ? 1 : -1, tr = me.runT(D, V, A); RC = mv === 'T' ? RR : RC || RR;
         B.ev.push({ t0: B.t, t1: B.t + tr, mv, d, ls0: B.ls, ls1: to, D, V, A, cp: mv === 'T' ? 1 : 0, le: B.le, cm: B.cm, k: kk, R: RR, RC, ps: B.ps }); B.t += tr; B.ls = to; B.R = RR; if (mv === 'T') B.cm = B.cmOf();
       },
-      // a part of a run (a train that comes in or goes out over a joint at speed): of the run of D cells, standstill to standstill, that
-      // starts at lv, the part from tq seconds in, dur seconds long, which brings the loco's end to `to` (xo: it leaves over a joint)
-      part(lv, D, tq, dur, to, V, A, RR, xo) {
-        const d = to >= B.ls ? 1 : -1; B.ev.push({ t0: B.t, t1: B.t + dur, mv: 'T', d, ls0: lv, a0: B.ls, ls1: to, D, V, A, tq, xo: xo ? 1 : 0, cp: 1, le: B.le, cm: B.cm, k: -1, R: RR, RC: RR, ps: B.ps });
-        B.t += dur; B.ls = to; B.R = RR; B.cm = B.cmOf();
+      // a stretch at a steady acceleration ac from the speed v0, dist cells on the way RR goes (the runs of a trunk line, 35_track_trunk.js:
+      // its trains pass a joint at speed, so their runs are not from standstill to standstill). x: it comes in (1) or goes out (2) over a joint
+      uni(dist, v0, ac, RR, x) {
+        const d = RR.d, dur = ac ? (Math.sqrt(Math.max(0, v0 * v0 + 2 * ac * dist)) - v0) / ac : dist / v0, to = B.ls + d * dist;
+        B.ev.push({ t0: B.t, t1: B.t + dur, mv: 'T', u: 1, d, ls0: B.ls, ls1: to, v0, ac, x: x || 0, cp: 1, le: B.le, cm: B.cm, k: -1, R: RR, RC: RR, ps: B.ps }); B.t += dur; B.ls = to; B.R = RR; B.cm = B.cmOf();
       },
+      // nowhere: between two trains of a trunk line this one is on another piece
+      gap(dur) { B.ev.push({ t0: B.t, t1: B.t + dur, mv: null, off: 1, d: B.R.d, ls0: B.ls, ls1: B.ls, cp: 1, le: B.le, cm: B.cm, k: -1, R: B.R, RC: B.R, ps: B.ps }); B.t += dur; },
       // a terminus: the passengers get out, the loco runs round (forward into the headshunt, back along Q past its train beyond the
       // throat, forward along P (a double line: through the crossover) onto the tail of its train), couples; the passengers get in
       runRound(e, kk) {
@@ -391,39 +398,48 @@ Object.assign(Rail, {
   },
   // train j of line r at world clock S: { s (the loco's end at +s), v, a (signed: + towards s = L), d, k, left (s until it moves on), mv,
   // cp, le, cm (the coaches' −s end), R, RC, g (the phase) }
+  // the plan of train j of line r at clock S: [the time within its period, its phases, the period, which round it is on]. The trains of
+  // a line share one plan, P / m apart; each train of a trunk line has its own (tt.tr: one a way, 35_track_trunk.js)
+  lt(r, j, S) { const tt = this.tt(r), o = tt.tr ? tt.tr[j] : null, P = o ? o.P : tt.P, u = S + (o ? o.ph : tt.ph + j * tt.P / tt.m); return [(u % P + P) % P, o ? o.ev : tt.ev, P, Math.floor(u / P)]; },
   lnAt(r, j, S) {
-    const tt = this.lnTT(r), t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P, E = tt.ev;
+    const [t, E, P] = this.lt(r, j, S);
     let lo = 0, hi = E.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (E[m].t0 <= t) lo = m; else hi = m - 1; }
     const g = E[lo]; let s = g.ls0, v = 0, a = 0;
-    if (g.mv) { const u = t - g.t0 + (g.tq || 0), [x, w] = this.runS(g.D, u, g.V, g.A); s = g.ls0 + g.d * x; v = g.d * w; a = g.d * this.runA(g.D, u, g.V, g.A); }
+    if (g.u) { const u = t - g.t0; s = g.ls0 + g.d * (g.v0 * u + g.ac * u * u / 2); v = g.d * (g.v0 + g.ac * u); a = g.d * g.ac; }
+    else if (g.mv) { const u = t - g.t0, [x, w] = this.runS(g.D, u, g.V, g.A); s = g.ls0 + g.d * x; v = g.d * w; a = g.d * this.runA(g.D, u, g.V, g.A); }
     const cm = g.cp && g.mv === 'T' ? (g.le > 0 ? s - RL_U - RL_GAP - LN_LC : s + RL_GAP) : g.cm;
-    let left = 0; if (!g.mv) for (let i = lo, n = 0; n < E.length && E[i].mv !== 'T'; i = (i + 1) % E.length, n++) left = E[i].t1 - t + (i < lo ? tt.P : 0);
-    return { s, v, a, d: g.d, k: g.k, left, mv: g.mv, cp: g.cp, le: g.le, cm, R: g.R, RC: g.RC, g, t, off: g.off };   // (off: between two trains of a trunk line this one is nowhere)
+    let left = 0; if (!g.mv) for (let i = lo, n = 0; n < E.length && E[i].mv !== 'T'; i = (i + 1) % E.length, n++) left = E[i].t1 - t + (i < lo ? P : 0);
+    return { s, v, a, d: g.d, k: g.k, left, mv: g.mv, cp: g.cp, le: g.le, cm, R: g.R, RC: g.RC, g, t, off: g.off };   // (off: this train of a trunk line is on another piece now)
   },
   // the stretch [lo, hi] a train covers (the loco and the coaches, wherever each is)
   span(q) { const lo = Math.min(q.s - RL_U, q.cm), hi = Math.max(q.s, q.cm + LN_LC); return [lo, hi]; },
-  // when train 0 of line r covers point s within the period: [[from, to], …] (the level crossings)
-  lnOcc(r, s) {
-    const tt = this.lnTT(r), C = tt.occ || (tt.occ = new Map()), key = Math.round(s); if (C.has(key)) return C.get(key);
+  // when a train with the plan E (of train 0 when none is given) covers point s of line r within its period: [[from, to], …] (the level crossings)
+  lnOcc(r, s, E) {
+    const tt = this.lnTT(r); E = E || tt.ev; const C = E.occ || (E.occ = new Map()), key = Math.round(s); if (C.has(key)) return C.get(key);
     const out = [], M = 6;
-    for (const g of tt.ev) {
+    for (const g of E) {
       if (g.off) continue;
       if (g.mv !== 'T') { const lo = Math.min(g.ls0 - RL_U, g.cm), hi = Math.max(g.ls0, g.cm + LN_LC); if (s >= lo - M && s <= hi + M) out.push([g.t0, g.t1]); continue; }
-      // (a part of a run: ls0 is where the whole run starts, a0 where this part does; a train that leaves over a joint still covers
-      // the last of the piece for a moment after its plan has gone on to the next piece)
-      const oh = g.le > 0 ? 0 : RL_LEN - RL_U, a = s - M - oh, b = s + M - oh + RL_LEN, r0 = g.a0 != null ? g.a0 : g.ls0, xt = g.xo ? RL_LEN + 2 * M : 0;
-      const x0 = Math.min(r0, g.ls1) - (g.d < 0 ? xt : 0), x1 = Math.max(r0, g.ls1) + (g.d > 0 ? xt : 0), lo = Math.max(a, x0), hi = Math.min(b, x1); if (lo > hi) continue;
-      const when = x => { const u = g.d * (x - g.ls1); return u > 0 ? g.t1 + u / g.V : g.t0 + this.runTo(g.D, Math.abs(x - g.ls0), g.V, g.A) - (g.tq || 0); }, tA = when(lo), tB = when(hi);
+      // the loco's end is at [a, b] while the train covers s. A run over a joint (g.x): the plan holds the train only while that end
+      // is on this piece, but its loco is in before it (going −s) and its tail is still here after it (the steady speed it passes at)
+      const oh = g.le > 0 ? 0 : RL_LEN - RL_U, a = s - M - oh, b = s + M - oh + RL_LEN, xi = g.x === 1 ? RL_U + 2 * M : 0, xo = g.x === 2 ? RL_LEN + 2 * M : 0;
+      const x0 = Math.min(g.ls0, g.ls1) - (g.d < 0 ? xo : xi), x1 = Math.max(g.ls0, g.ls1) + (g.d > 0 ? xo : xi), lo = Math.max(a, x0), hi = Math.min(b, x1); if (lo > hi) continue;
+      const when = x => {
+        const u = g.d * (x - g.ls0), D = Math.abs(g.ls1 - g.ls0);
+        if (!g.u) return g.t0 + this.runTo(g.D, clamp(u, 0, g.D), g.V, g.A);
+        if (u < 0) return g.t0 + u / g.v0; if (u > D) return g.t1 + (u - D) / (g.v0 + g.ac * (g.t1 - g.t0));
+        return g.t0 + (g.ac ? (Math.sqrt(Math.max(0, g.v0 * g.v0 + 2 * g.ac * u)) - g.v0) / g.ac : u / g.v0);
+      }, tA = when(lo), tB = when(hi);
       out.push([Math.min(tA, tB), Math.max(tA, tB)]);
     }
     out.sort((a, b) => a[0] - b[0]); const J = []; for (const w of out) { const l = J[J.length - 1]; if (l && w[0] <= l[1] + .01) l[1] = Math.max(l[1], w[1]); else J.push(w.slice()); }
     C.set(key, J); return J;
   },
   lnXstate(r, s, S) {
-    const tt = this.lnTT(r), J = this.lnOcc(r, s), mod = v => (v % tt.P + tt.P) % tt.P; let on = false, k = 0, nx = 1e9;
+    const tt = this.lnTT(r); let on = false, k = 0, nx = 1e9;
     for (let j = 0; j < tt.m; j++) {
-      const t = mod(S + tt.ph + j * tt.P / tt.m);
-      for (const [ta, tb] of J) {
+      const [t, E, P] = this.lt(r, j, S), mod = v => (v % P + P) % P;
+      for (const [ta, tb] of this.lnOcc(r, s, E)) {
         const d1 = mod(ta - t), occ = mod(t - ta) <= tb - ta, d2 = mod(t - tb);
         if (!occ) nx = Math.min(nx, d1);
         if (occ) { on = true; k = 1; }
@@ -435,18 +451,19 @@ Object.assign(Rail, {
   },
   // the side of the platform a train going d finds at station q (+: the +l side of the line)
   pside(r, q, d) { return q.two ? (this.main(r, d) > 0 ? 1 : -1) : q.side; },
-  // the stops of train 0 within the period: [{ k, ta (it stands there from), td (it leaves at), d (the way it goes on), to (the next stop) }]
-  stops(r) {
-    const tt = r.ln ? this.lnTT(r) : this.tt(r); if (tt.stops) return tt.stops; const S = [];
+  // the stops of train j within its period: [{ k, ta (it stands there from), td (it leaves at), d (the way it goes on), to (the next
+  // stop; -1: on another piece of a trunk line) }]
+  stops(r, j = 0) {
+    const tt = r.ln ? this.lnTT(r) : this.tt(r), E = tt.tr ? tt.tr[j].ev : tt.ev, C = E || tt; if (C.stops) return C.stops; const S = [];
     if (r.ln) {
-      let cur = null;
-      for (const g of tt.ev) { if (g.k < 0) { cur = null; continue; } if (cur && cur.k === g.k) { cur.td = g.t1; continue; } cur = { k: g.k, ta: g.t0, td: g.t1 }; S.push(cur); }
-      if (S.length > 1 && S[0].k === S[S.length - 1].k && S[0].ta < .01) { const z = S.pop(); S[0].ta = z.ta - tt.P; }   // (the stop at A runs over the end of the period)
-      for (let i = 0; i < S.length; i++) { S[i].to = S[(i + 1) % S.length].k; const td = ((S[i].td % tt.P) + tt.P) % tt.P, g = tt.ev.find(g => g.mv === 'T' && g.t0 >= td - .01) || tt.ev.find(g => g.mv === 'T'); S[i].d = g ? g.d : 1; }
+      const P = tt.tr ? tt.tr[j].P : tt.P; let cur = null;
+      for (const g of E) { if (g.k < 0) { cur = null; continue; } if (cur && cur.k === g.k) { cur.td = g.t1; continue; } cur = { k: g.k, ta: g.t0, td: g.t1 }; S.push(cur); }
+      if (S.length > 1 && S[0].k === S[S.length - 1].k && S[0].ta < .01) { const z = S.pop(); S[0].ta = z.ta - P; }   // (the stop at A runs over the end of the period)
+      for (let i = 0; i < S.length; i++) { S[i].to = tt.tr && i + 1 === S.length ? -1 : S[(i + 1) % S.length].k; const td = ((S[i].td % P) + P) % P, g = E.find(g => g.mv === 'T' && g.t0 >= td - .01) || E.find(g => g.mv === 'T'); S[i].d = g ? g.d : 1; }
     } else {
       const ns = r.st.length; for (const g of tt.seg) S.push({ k: g.k, ta: g.t0 - RL_DW, td: g.t0, d: 1, to: (g.k + 1) % ns });
     }
-    return tt.stops = S;
+    return C.stops = S;
   },
 });
 // ---- block signals (worlds since LN_GW, loops and lines alike) ----
@@ -462,7 +479,7 @@ Object.assign(Rail, {
     const L = (r.n - 1) * RD_STEP, h = r.h || 1, PL = RL_LEN / 2 + 24;   // (a train stands with its head RL_LEN / 2 past the middle of the platform)
     for (const d of r.ln ? [1, -1] : [1]) {
       const B = [], o = -d * h * (Math.abs(this.main(r, d)) + RL_W + 3);
-      if (r.ln) B.push({ s: d > 0 ? r.yd[0] : L - r.yd[1], st: 1, y: 1 });
+      if (r.ln) { const y = r.yd[d > 0 ? 0 : 1] ? 1 : 0; B.push({ s: d > 0 ? r.yd[0] : L - r.yd[1], st: y, y }); }   // (the throat of a yard: a starting signal; the joint of a trunk line: a block signal)
       for (const q of r.st) if (!q.term) B.push({ s: r.ln ? q.i * RD_STEP + d * PL : ((q.i * RD_STEP + PL) % L + L) % L, st: 1 });
       B.sort((x, y) => d * (x.s - y.s)); const end = r.ln ? (d > 0 ? L - r.yd[1] : r.yd[0]) : null, F = [];
       for (let k = 0; k < B.length; k++) {
@@ -478,7 +495,7 @@ Object.assign(Rail, {
   occ(r, a, b, d, S) {
     const tt = this.tt(r), L = tt.L, lo = Math.min(a, b), hi = Math.max(a, b);
     for (let j = 0; j < tt.m; j++) {
-      const q = this.at(r, j, S); if (!q) continue;
+      const q = this.at(r, j, S); if (!q || q.off) continue;
       if (r.ln) { if (r.tk === 2 && q.R.d !== d && q.RC.d !== d) continue; const [x, y] = this.span(q); if (y >= lo && x <= hi) return true; continue; }
       const x = q.s - RL_LEN, y = q.s; for (const k of [-L, 0, L]) if (y + k >= lo && x + k <= hi) return true;
     }
@@ -490,7 +507,7 @@ Object.assign(Rail, {
     if (g.st) {   // a train standing behind a starting signal: red until it is due to leave
       const tt = this.tt(r), L = tt.L;
       for (let j = 0; j < tt.m; j++) {
-        const q = this.at(r, j, S); if (!q || (r.ln ? q.mv === 'T' : q.k < 0) || q.left <= LN_SGO) continue;
+        const q = this.at(r, j, S); if (!q || q.off || (r.ln ? q.mv === 'T' : q.k < 0) || q.left <= LN_SGO) continue;
         if (r.ln && r.tk === 2 && !g.y && q.R.d !== g.d) continue;   // (the other track of a double line; a yard has one train)
         let u; if (r.ln) { const [x, y] = this.span(q); u = g.d > 0 ? g.s - y : x - g.s; } else u = ((g.s - q.s) % L + L) % L;
         if (u >= -2 && u < 400) return 0;
@@ -539,7 +556,7 @@ Object.assign(Rail, {
   drawL(L, P, r, l, t, x, z, h, put) {
     if (this.onRail(r, l, t)) put(x, h, z, P.rail);
     const Lr = (r.n - 1) * RD_STEP, ue = Math.min(t, Lr - t);
-    if (ue <= LN_UB && ue >= LN_UB - 3 && Math.abs(l) <= RL_RAIL + 2.5) { for (let y = h; y < h + 5; y++) put(x, y, z, y === h + 3 ? P.bufw : P.buf); return; }   // the buffer stop
+    if (ue <= LN_UB && ue >= LN_UB - 3 && Math.abs(l) <= RL_RAIL + 2.5 && r.yd[t < Lr / 2 ? 0 : 1]) { for (let y = h; y < h + 5; y++) put(x, y, z, y === h + 3 ? P.bufw : P.buf); return; }   // the buffer stop
     const q = this.station(r, t); if (!q) return; const a = this.pAcross(q, l); if (a < RL_PW[0]) return;
     const u = t - q.i * RD_STEP;
     if (a > RL_PW[1]) { if (q.hall && (l > 0 ? 1 : -1) === q.side) this.hall(L, P, x, z, h, u - q.hu, a, q, put); return; }
