@@ -582,7 +582,7 @@ uniform vec4 uOccP;   // the map in play mode: the player in pixels (x, y), the 
 // are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
 uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
 float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }
-// What is over white (19_glow.js, 20_hdr.js): uBloom — the bloom, uGlow: x — its strength, z — the top of the HDR range (E).
+// What is over white (19_glow.js, 20_hdr.js): uBloom — the bloom with its mip levels, uGlow: x — its strength, z — the top of the HDR range (E), w — the levels.
 // o — the picture for an ordinary screen (the tone curve: up to white as it was, over it the hue washed towards white), o2 — the
 // codes of the HDR picture (value / E, in the same whole steps)
 uniform sampler2D uBloom; uniform vec4 uGlow;
@@ -614,7 +614,10 @@ void main(){
       c += uRay.rgb*(s/16.)*(dist/176.)*(.3 + .7*cs*cs*cs*cs)*(1. + 4.*clamp((tr - 2.)/6., 0., 1.));   // looking towards the sun the air is brightest
     }
   }
-  c += texture(uBloom, (vec2(p) + .5)/uRes).rgb*uGlow.x;
+  if (uGlow.x > 0.) { vec2 uv = (vec2(p) + .5)/uRes; vec3 b = vec3(0.);   // the bloom: its mip levels summed, each as a tent of four bilinear taps
+    for (int i = 0; i < 6; i++) { if (float(i) >= uGlow.w) break; vec2 t = .5/vec2(textureSize(uBloom, i)); float l = float(i);
+      b += textureLod(uBloom, uv - t, l).rgb + textureLod(uBloom, uv + t, l).rgb + textureLod(uBloom, uv + vec2(t.x, -t.y), l).rgb + textureLod(uBloom, uv + vec2(-t.x, t.y), l).rgb; }
+    c += b*.25*uGlow.x; }
   float pk = max(c.r, max(c.g, c.b)); vec3 hc = pk > uGlow.z ? c*(uGlow.z/pk) : c;
   o2 = vec4(floor(hc*uLevels + th)/uLevels/uGlow.z, 1.);
   c = floor(tone(c)*uLevels + th)/uLevels;
@@ -830,7 +833,7 @@ const Render = {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
     Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
-    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, Glare.tex()); gl.uniform1i(u.uBloom, 13); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGlow, Glare.gain(), hl ? 1 : 0, GLOW.E, 0);
+    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, Glare.tex()); gl.uniform1i(u.uBloom, 13); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGlow, Glare.gain(), hl ? 1 : 0, GLOW.E, Glare.levels());
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (hl) Hdr.present(rt);   // the HDR twin to its canvas (20_hdr.js); the usual picture still goes to the WebGL canvas below
     if (this.present) return this.present(rt);

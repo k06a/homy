@@ -1,10 +1,11 @@
 // ---------- what is brighter than white: the bloom on an ordinary screen, the light itself on an HDR one ----------
 // The picture before the post pass keeps the lights of 19_glow.js over white (a float target). Two ways to show them:
-// Glare (bloom) — what is over white spills into its surroundings the way it does in an eye or a lens. Jimenez, "Next Generation Post
-//   Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014): a chain of half-size targets, each made by a 13-tap filter
-//   (four 2×2 boxes around the centre one, weighted .5 / .125), the first with a soft-knee threshold and a Karis average (each box
-//   weighted by 1 / (1 + its brightness): one bright pixel cannot flicker the whole halo), then back up with a 3×3 tent, each level
-//   added onto the larger one. It runs at the low resolution of the picture, so it costs little and comes out in pixels like
+// Glare (bloom) — what is over white spills into its surroundings the way it does in an eye or a lens. The prefilter of Jimenez,
+//   "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014): one draw to half size with a 13-tap filter
+//   (four 2×2 boxes around the centre one, weighted .5 / .125), a soft-knee threshold and a Karis average (each box weighted by
+//   1 / (1 + its brightness): one bright pixel cannot flicker the whole halo). The wider levels are the texture's own mip chain
+//   (generateMipmap: no draw calls), and the post pass sums them, each read with four bilinear taps half a texel apart (a tent),
+//   the "mip bloom" of many engines. One draw in all; it runs at the low resolution of the picture and comes out in pixels like
 //   everything else (the post pass dithers it into the same 48 levels).
 // Hdr — on a screen that can show more than white (matchMedia '(dynamic-range: high)'), a WebGPU canvas over the WebGL one in
 //   'extended' tone mapping (rgba16float, Chrome 129+: developer.chrome.com/blog/new-in-webgpu-129) shows the values themselves.
@@ -35,61 +36,39 @@ void main(){
   float w0 = .5*kw(b0), w1 = .125*kw(b1), w2 = .125*kw(b2), w3 = .125*kw(b3), w4 = .125*kw(b4);
   o = vec4((b0*w0 + b1*w1 + b2*w2 + b3*w3 + b4*w4)/(w0 + w1 + w2 + w3 + w4), 1.);
 }`;
-const FS_BUP = `#version 300 es
-precision highp float;
-uniform sampler2D uT; uniform vec2 uPx, uDst; out vec4 o;
-void main(){
-  vec2 uv = gl_FragCoord.xy/uDst, d = uPx;
-  vec3 s = texture(uT, uv).rgb*4.
-    + (texture(uT, uv + vec2(-d.x, 0.)).rgb + texture(uT, uv + vec2(d.x, 0.)).rgb + texture(uT, uv + vec2(0., -d.y)).rgb + texture(uT, uv + vec2(0., d.y)).rgb)*2.
-    + texture(uT, uv - d).rgb + texture(uT, uv + d).rgb + texture(uT, uv + vec2(d.x, -d.y)).rgb + texture(uT, uv + vec2(-d.x, d.y)).rgb;
-  o = vec4(s/16., 1.);
-}`;
 const Glare = {
-  P: null, U: null, mips: [], w: 0, h: 0, k: 0, black: null,
-  // the bloom of this frame (a texture of half the picture's size) or a black one
-  tex() { return this.live() ? this.mips[0].t : this.blk(); },
-  live() { return Glow.ok && this.k > 0 && this.mips.length > 0; },
+  P: null, t: null, f: null, w: 0, h: 0, n: 0, k: 0, black: null,
+  // the bloom of this frame (half the picture's size, with its mip levels) or a black one
+  tex() { return this.live() ? this.t : this.blk(); },
+  live() { return Glow.ok && this.k > 0 && this.n > 0; },
   blk() { if (!this.black) { const t = this.black = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } return this.black; },
   size(w, h) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h;
-    for (const m of this.mips) { gl.deleteFramebuffer(m.f); gl.deleteTexture(m.t); } this.mips = [];
-    let mw = w, mh = h, bytes = 0;
-    for (let i = 0; i < GLOW.mips; i++) {
-      mw = Math.ceil(mw / 2); mh = Math.ceil(mh / 2); if (mw < 2 || mh < 2) break;
-      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, mw, mh, 0, gl.RGBA, gl.HALF_FLOAT, null);
-      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-      const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-      this.mips.push({ t, f, w: mw, h: mh }); bytes += mw * mh * 8;
-    }
-    Mem.setTex('bloom', bytes);
+    if (this.t) { gl.deleteFramebuffer(this.f); gl.deleteTexture(this.t); }
+    const bw = Math.ceil(w / 2), bh = Math.ceil(h / 2); let n = 1, bytes = 0;
+    while (n < GLOW.mips && Math.min(bw, bh) >> n >= 2) n++;
+    const t = this.t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, gl.RGBA16F, bw, bh);
+    for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    const f = this.f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    for (let i = 0; i < n; i++) bytes += (bw >> i) * (bh >> i) * 8;
+    this.n = n; this.bw = bw; this.bh = bh; Mem.setTex('bloom', bytes);
   },
-  // src — the picture before the post pass (rt.col: linear filtering is used, so it is switched on for these draws only)
+  // rt.col (the picture before the post pass, linear filtering for this draw only) → what is over white at half size → its mip levels
   run(rt, k) {
     this.k = k; if (!Glow.ok || k <= 0) return;
-    this.size(rt.w, rt.h); const M = this.mips; if (!M.length) return;
-    const P = this.P || (this.P = compile(VS_FS, FS_BDOWN)), U = this.U || (this.U = compile(VS_FS, FS_BUP));
+    this.size(rt.w, rt.h);
+    const P = this.P || (this.P = compile(VS_FS, FS_BDOWN));
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
-    gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0);
-    let src = rt.col, sw = rt.w, sh = rt.h;
-    gl.bindTexture(gl.TEXTURE_2D, src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    for (let i = 0; i < M.length; i++) {
-      const m = M[i]; gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.w, m.h);
-      gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform2f(P.u.uPx, 1 / sw, 1 / sh); gl.uniform1f(P.u.uFirst, i ? 0 : 1);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (!i) { gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
-      src = m.t; sw = m.w; sh = m.h;
-    }
-    gl.useProgram(U.p); gl.uniform1i(U.u.uT, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-    for (let i = M.length - 1; i > 0; i--) {
-      const s = M[i], d = M[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h);
-      gl.bindTexture(gl.TEXTURE_2D, s.t); gl.uniform2f(U.u.uPx, 1 / s.w, 1 / s.h); gl.uniform2f(U.u.uDst, d.w, d.h);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    gl.disable(gl.BLEND);
+    gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform2f(P.u.uPx, 1 / rt.w, 1 / rt.h); gl.uniform1f(P.u.uFirst, 1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.f); gl.viewport(0, 0, this.bw, this.bh);
+    gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindTexture(gl.TEXTURE_2D, this.t); gl.generateMipmap(gl.TEXTURE_2D);
   },
-  // how strong the sum of the levels is laid over the picture
-  gain() { return this.live() ? this.k / this.mips.length : 0; },
+  // how strong the sum of the levels is laid over the picture, and how many levels
+  gain() { return this.live() ? this.k / this.n : 0; },
+  levels() { return this.live() ? this.n : 0; },
 };
 
 const HDR_WGSL = `
