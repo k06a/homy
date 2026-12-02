@@ -8,17 +8,17 @@
 // front of the crossing like at a red light (Train.stop from Town.stepRoute) and go on when the arms are up again.
 // Every vehicle of a train is two half models back to back (build/items/96_train.mjs, TRAIN: a model is at most 12.5 m, a coach is 20 m):
 // the front half faces ahead, the back half is turned round (u.flip), both on one rigid chord of the loop. The places of a half coach follow
-// from its body: 10 rows of 2 + 2 seats facing its outer end, the middles at x 10, 22, 46, 58 of the 68 wide body, cushions 2 voxels behind
-// each row line; 6 standing places in its vestibule. So a coach seats 80 and has 12 standing places.
-TOWN_VEH.train_loco = { wr: 5, hip: 26, floor: 16, hw: 9.6, seats: [[-16, 176]] };
+// from its body (96_train.mjs TRAIN): 11 rows of 2 + 2 seats facing its outer end, the middles at x 10, 22, 46, 58 of the 68 wide body,
+// cushions 2 voxels behind each row line; 6 standing places in its vestibule. So a coach seats 88 and has 12 standing places.
+TOWN_VEH.train_loco = { wr: 5, hip: 26, floor: 16, hw: 9.6, seats: [[-16, 196]] };
 TOWN_VEH.train_car = { wr: 5, hip: 26, floor: 16, hw: 9.6, seats: [], stand: [] };
 TOWN_EMO.train_loco = '🚆'; TOWN_EMO.train_car = '🚃';
 (() => {
-  const v = TOWN_VEH.train_car; for (let z = 6; z <= 150; z += 16) for (const x of [10, 22, 46, 58]) v.seats.push([x - 34, z + 6]);
-  for (const z of [177, 187]) for (const x of [-15, 0, 15]) v.stand.push([x, z, 0]);
+  const v = TOWN_VEH.train_car; for (let z = 6; z <= 166; z += 16) for (const x of [10, 22, 46, 58]) v.seats.push([x - 34, z + 6]);
+  for (const z of [197, 207]) for (const x of [-15, 0, 15]) v.stand.push([x, z, 0]);
 })();
 const TRAIN_LOOK = [['#c8281e', '#2f6f4f'], ['#1f4e8c', '#d9dce2'], ['#e2b84a', '#3a5fa8'], ['#2a6a3a', '#e9ecef'], ['#d8443c', '#f4f1ea'], ['#5c3a8a', '#c9ccd2']];   // loco, carriages: one livery a loop
-const TRAIN_DOOR = 20.5, TRAIN_WALK = 4.5;   // the door of a half coach (cells from its middle towards its outer end), the pace on foot (cells a second)
+const TRAIN_DOOR = 23, TRAIN_WALK = 4.5;   // the door of a half coach (cells from its middle towards its outer end), the pace on foot (cells a second)
 const Train = {
   w: null, L: [], scanT: 0, walk: [], gates: new Map(), xs: [], crowd: new Map(), bellT: 0, clackT: 0,
   reset(w) { this.w = w; this.L = []; this.scanT = 0; this.walk = []; this.gates = new Map(); this.xs = []; this.crowd = new Map(); },

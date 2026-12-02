@@ -129,7 +129,7 @@ const Perf = {
       const t0 = now(), sec = o.sec || S.sec; this.drive = S.step ? t => S.step(st, (t - t0) / 1000) : null;
       this.begin(n); await this.sleep(sec * 1000);
       if (S.wait) await this.until(() => S.wait(st), 60000);
-      const r = this.end(); this.drive = null; if (S.done) S.done(st); r.note = st && st.note || '';
+      const r = this.end(); this.drive = null; if (S.done) S.done(st); r.note = st && st.note || ''; if (S.extra) Object.assign(r, S.extra(st)); if (S.fill) r.fill = 1;
       out.push(r); this.say(this.line(r));
     }
     this.put(home.x, home.y, home.z, home.yaw, 0); W.night = false;
@@ -143,11 +143,17 @@ const Perf = {
     if (!this.out) { this.out = document.createElement('div'); this.out.style.cssText = 'position:fixed;left:0;top:0;right:0;max-height:70vh;overflow:auto;z-index:99999;background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 monospace;padding:6px;white-space:pre-wrap;pointer-events:auto;-webkit-user-select:text;user-select:text'; document.body.appendChild(this.out); }
     this.out.innerHTML = '<button id="perfcp" style="float:right">📋</button>' + esc(this.log.join('\n')); $('#perfcp', this.out).onclick = () => { try { navigator.clipboard.writeText(this.log.join('\n') + '\n' + JSON.stringify(this.last || null)); } catch (e) {} };
   },
+  // the world being made in the workers: how many there are, what waits (columns asked, columns out, far tiles to hand out, far tiles out),
+  // how long a job takes from the page's question to the answer (p50 / p95 ms over the last second), what the workers spent in all so far
+  poolLine(r) {
+    const w = Walk.w, P = LodPool, g = r.pool.gen, s = r.pool.send; if (!w) return '';
+    return `workers ${P.ok ? P.ws.length : 0} · columns wait ${w.gneed ? w.gneed.size : 0} out ${w.gpend.size} ${g.n ? g.p50 + '/' + g.p95 + ' ms' : ''} · far tiles todo ${w.ltodo.length} out ${w.lpend.size} ${s.n ? s.p50 + '/' + s.p95 + ' ms' : ''} · made ${w.genN} cols ${(w.genMs / 1000).toFixed(1)} s, ${P.cnt} tiles ${(P.ms / 1000).toFixed(1)} s`;
+  },
   // live: the last second, per system
   overlay() {
     const c = this.cur, t = now(); if (t - (this.lt || 0) < 1000 || !c || c.cpu.length < 3) return;   // 3: a software renderer (headless, old phones) makes a few frames a second this.lt = t;
     const r = this.end(); this.begin('live'); this.log = []; this.page = 1;
-    this.say(`${r.fps} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} ms · dark ${r.dark} · ${r.draws} draws · up ${r.upMB} MB/s · miss ${(r.miss * 100).toFixed(0)}%` + (GpuT.x ? ` · GPU ${GpuT.ms.toFixed(1)} ms` : '') + '\n' +
+    this.say(`${r.fps} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} ms · dark ${r.dark} · ${r.draws} draws · up ${r.upMB} MB/s · miss ${(r.miss * 100).toFixed(0)}%` + (GpuT.x ? ` · GPU ${GpuT.ms.toFixed(1)} ms` : '') + '\n' + this.poolLine(r) + '\n' +
       Object.entries(r.sys).sort((a, b) => b[1].mean - a[1].mean).slice(0, 14).map(([k, v]) => `${k.padEnd(22)} ${v.mean.toFixed(2).padStart(6)} ${String(v.p95 != null ? v.p95.toFixed(2) : '').padStart(6)}${v.budget != null && v.mean > v.budget ? '  ⚠️ > ' + v.budget : ''}`).join('\n'));
   },
 };
@@ -192,6 +198,23 @@ const PERF_SCEN = {
       return { L0, note: `to ${best[1].name || 'a town'} ${Math.round(best[0])} cells away` };
     },
     done(s) { Law.harm = s.L0; if (Walk.ride) { Drive.exit(true); Drive.end(); } Taxi.cancel(); } },
+  // A fresh part of the world (Anton, 2026-12-02: "долго жду и ничего нет", a guest over a canyon): the camera jumps 12 km away, 24 m over
+  // the land, looking down, and stands. Measured: seconds until the tile under it has exact voxels (near), until the 3×3 around has them
+  // (view) and until the land has nothing left to make (all), and the time the workers spent on columns and far tiles. Nothing here asks the
+  // terrain on the main thread (Perf.ground would plan the region here): the height comes from the first column that arrives.
+  // fill: the world fills in while it is measured, so a faster build draws more (draws, triangles, uploads do not gate here)
+  cold: { sec: 4, fill: 1, async setup(h, o) {
+      const d = 60000, a = ((o && o.seed || PERF_SEED) % 628) / 100, x = Math.round(h.x + Math.cos(a) * d), z = Math.round(h.z + Math.sin(a) * d);
+      Perf.put(x, LG + 120, z, a, -.6); const w = Walk.w, P = LodPool, t0 = now(), s = { t0, x, z, ms0: P.ms, n0: P.cnt, g0: w.genMs, gn0: w.genN, near: 0, view: 0, all: 0 };
+      s.tick = () => { const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE), t = (now() - t0) / 1000;
+        if (!s.near && w.fineReady(tx, tz)) s.near = t;
+        if (!s.view) { let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (!w.fineReady(tx + i, tz + j)) { ok = false; break; } if (ok) s.view = t; }
+        if (!s.all && s.view && w._idle && !w.lpend.size && !w.gpend.size) s.all = t; };
+      return s;
+    },
+    step(s) { s.tick(); const p = Walk.p; p.x = s.x; p.z = s.z; p.vy = 0; },
+    wait(s) { s.tick(); return s.all > 0; },
+    extra(s) { const P = LodPool; return { ready: { near: +s.near.toFixed(2), view: +s.view.toFixed(2), all: +s.all.toFixed(2) }, work: { lodMs: Math.round(P.ms - s.ms0), lodN: P.cnt - s.n0, genMs: Math.round(Walk.w.genMs - s.g0), genN: Walk.w.genN - s.gn0 } }; } },
   // the big map dragged one screen a second at a middle zoom (see tools/map.prof.mjs for the full set)
   map: { sec: 8, async setup(h) { Perf.put(h.x, h.y + 4, h.z, h.yaw, 0); const B = BigMap; if (!B.on) B.toggle(); B.follow = false; B.cx = h.x; B.cz = h.z; B.zt = 8; B.setZ(8); B.moved = true; await Perf.sleep(8000); return {}; },
     step(s, t) { const B = BigMap; if (s.lt != null) { B.cx += B.vw / B.k * B.z * (t - s.lt); B.moved = true; } s.lt = t; }, done() { if (BigMap.on) BigMap.toggle(); } },

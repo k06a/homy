@@ -253,6 +253,7 @@ void main(){
   else if (m == 6) c *= .92 + .12*n1;
   else if (m == 7) { c *= .94 + .05*n1; if (mod(ab.x + ab.y, 7.) < 1.) c *= 1.14; }
   else if (m == 8) { al = .26; if (mod(ab.x - ab.y, 13.) < 2.) { c = mix(c, vec3(1.), .5); al = .42; } }
+  else if (m == 26) { al = .09; if (mod(ab.x - ab.y, 37.) < 1.) { c = mix(c, vec3(1.), .4); al = .2; } }   // the clear glass of a model (MAT_CLEAR)
   else if (m == 9) { // water
     float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7);
     c *= .92 + .07*floor(wv + .5); al = .66;
