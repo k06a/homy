@@ -90,5 +90,6 @@
  "way": 8,
  "wx": 0,
  "trample": 50,
- "perfgate": 115
+ "perfgate": 115,
+ "water": 125
 }

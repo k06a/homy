@@ -715,19 +715,53 @@
   "land in the town": "d6b4fe3c",
   "roads": "cbb11cf4"
  },
- "{\"seed\":3575991462,\"type\":\"cottage\",\"site\":[\"forest\"],\"biome\":\"snow\",\"gh\":9,\"gl\":9,\"gw\":81}": {
+ "{\"seed\":5,\"type\":\"cottage\",\"site\":[\"town\",\"lake\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":81}": {
+  "house": "b8b06e0d",
+  "furniture": "b55b5709",
+  "terrain": "c7f0b02d",
+  "land at home": "7a27439e",
+  "land in the wild": "8eb9fc87",
+  "far tile level 2": "b304ce68",
+  "far tile level 5": "5c59051e",
+  "town nordic": "949d90a8",
+  "land in the town": "6006729b",
+  "roads": "b6879e8a"
+ },
+ "{\"seed\":7919914,\"type\":\"any\",\"site\":[\"cliff\",\"mount\"],\"biome\":\"desert\",\"relief\":[\"cave\"],\"gh\":9,\"gl\":9,\"gw\":82}": {
+  "house": "e8b74138",
+  "furniture": "6d1aa48d",
+  "terrain": "1223dd09",
+  "land at home": "2d04d8dc",
+  "land in the wild": "60d62f1c",
+  "far tile level 2": "e2ab281f",
+  "far tile level 5": "eb9bd936",
+  "town euro": "6031ceb6",
+  "land in the town": "578da8c7",
+  "roads": "aeca851a"
+ },
+ "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"cliff\",\"sea\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":82}": {
+  "house": "30790b41",
+  "furniture": "8382e06b",
+  "terrain": "e3eeed00",
+  "land at home": "d5619f7b",
+  "land in the wild": "5e226715",
+  "far tile level 2": "f6b6bf56",
+  "far tile level 5": "711f1da7",
+  "roads": "eed7eb77"
+ },
+ "{\"seed\":3575991462,\"type\":\"cottage\",\"site\":[\"forest\"],\"biome\":\"snow\",\"gh\":9,\"gl\":9,\"gw\":83}": {
   "house": "f806ae73",
   "furniture": "068e0767",
-  "terrain": "afbebfa4",
+  "terrain": "9c637ff5",
   "land at home": "19c66ead",
   "land in the wild": "abcc95ac",
   "far tile level 2": "c18a1e92",
-  "far tile level 5": "b85911ae",
+  "far tile level 5": "17a185ba",
   "town nordic": "a31fa4dd",
   "land in the town": "32746e74",
   "roads": "86d87698"
  },
- "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":81}": {
+ "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":83}": {
   "house": "bc6bfc0c",
   "furniture": "7aadd437",
   "terrain": "95c5315c",
