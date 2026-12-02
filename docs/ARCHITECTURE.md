@@ -557,8 +557,8 @@ Design and migration: `docs/WORLDGEN.md`.
 
 ## Liquids in the voxel world
 
-- **Water that settles to a known end is moved as whole volumes, coarse to fine, never cell by cell.** Anton, 2026-12-02: "water runs
-  into pits slowly, it needs a better engine, a hierarchical one" (a crater 40 m wide by the sea stayed dry: 900 cells a second and a cap
+- **Water that settles to a known end is moved as whole volumes, coarse to fine, never cell by cell.** Anton, 2026-12-02, reported that water
+  runs into pits slowly and asked for a better, hierarchical engine (a crater 40 m wide by the sea stayed dry: 900 cells a second and a cap
   of 60 000 cells per opening). `src/game/77_flood.js`: the source is walked as a 2D surface and is endless when it runs into land not
   loaded, is not flat (a river) or is wider than `FLOOD.lake`, else it is a lake with a known area per layer; the way the water takes is
   worked out whole before a cell is written (below); the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the
@@ -570,8 +570,8 @@ Design and migration: `docs/WORLDGEN.md`.
   Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
 - **Water finds its way lowest first, nothing it cannot see is a wall, and it arrives as a front at the speed of a stream.** Anton,
-  2026-12-02, build 445: "I broke a dam and it fills fast, but every time up to some boundary that isn't there, and it pours out of
-  order; not instantly, the water must go as a front, like a stream" (a flat sheet with a straight wall where the loaded land ended).
+  2026-12-02, build 445, reported that a broken dam fills fast but up to a boundary that is not there and out of order, and asked that
+  the water go as a front like a stream, not at once (a flat sheet with a straight wall where the loaded land ended).
   The old engine filled every empty cell below the source's level within the loaded land, treating land not loaded as a wall, and
   wrote it layer by layer from the bottom. Now the way is an invasion: the water always takes the lowest empty cell beside what it
   holds (a bucket queue per layer), a lake gives one cell from its top layer for each one taken and both stop level; land not loaded
@@ -579,7 +579,7 @@ Design and migration: `docs/WORLDGEN.md`.
   its path full; a lake sinks to just below the sill of the path, and then the stream runs out: every cell of the path whose best
   way to the outlet never climbs above it is taken away again as a front, only hollows below their rim stay wet); a cave edge stays
   a wall. The sea is the lowest water there is and never runs off: it fills every cell joined to it below its level, whatever is
-  loaded (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?": a crater at the edge of the loaded land, or by a
+  loaded (Anton, build 451, reported that the sea did not flow in and suspected the edge of the territory: a crater at the edge of the loaded land, or by a
   cell of swell, counted as a runoff and stayed half dry). A cell where rubble is about to land is on the way like any empty cell (the
   writer leaves it to the rubble), so the way does not depend on which device simulates the rubble (floodnet: 650 cells apart).
   Tests: `tools/floodk.test.mjs` 16, 17, `tools/floodnet.test.mjs`. The cells are then written in the order a
@@ -605,8 +605,25 @@ Design and migration: `docs/WORLDGEN.md`.
   and it settles leftovers once, after everything has run. Tests: `tools/floodk.test.mjs` 16 (dug edge), 17 (rubble cells fill after
   the rubble), 18 (a river with an upper and a lower reach: the crater fills to the lower level), 19 (a cave pocket next to a wide lake),
   20, 21 (a cell emptied later, two pours one above another), 22 (a shell of our own water round an empty cell).
+- **Water never hangs in the air, and a small volume moves as itself: it keeps its cells.** Anton, 2026-12-02, asked that cubes of
+  water fall too instead of hanging in the air (a block of water built in the air stayed there; a cube on a post knocked away came down
+  one cell). Two regimes by size, one engine (`src/game/77_flood.js`, 5. drops): a body of at most `DRIP.small` cells is not a lake to
+  pour from, each of its cells is a drop: it falls as a body falls (9.8 m/s², a cell is 20 cm), else steps down aside to one of the 8
+  cells around and below (a corner only past an open side), else, standing on water, goes to the lowest empty cell beside that water
+  below itself (a stack spreads into a puddle, a pit fills from its floor), else it rests; every move goes strictly down, so it always
+  ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it. A big body keeps
+  the pour (above). Water put by an edit (`Land.set` → `Flood.hang`) is looked at once the whole edit is in; what stood over or beside
+  a cell a drop left follows (a few cubes as drops, a body as a pour). A small water on the way of a pour (a puddle, what drops left of
+  a pocket) is passable like the pour's own water. The record of a command keeps the net change of each cell (what it held before, what
+  it holds now), never the path, so undo and redo do not depend on the order of the moves. Generalized: a quantity that is conserved is
+  moved, not created at the target and forgotten at the source; small amounts are simulated as themselves, large ones as a whole, and
+  the switch between the two is by measured size, never by who made them; a history stores net change, not the path taken.
+  Tests: `tools/floodk.test.mjs` 23 (one cube falls and stays one, stays on flat ground, runs over a ledge, 27 cells fall into a pit and
+  cover its floor, a cube in a piece of furniture is not copied, two cubes at different heights are no river, undo and redo across a
+  chunk border), 24 (a puddle in the mouth of a cave is no wall) and 12 (a block of 96 cells built in the air by a guest: the same cells
+  on both devices at other frame times, undo and redo; it caught an uneven heap of cubes read as a river that made water from nothing).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
-  2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
+  2026-12-02, reported that water runs slowly into a huge dynamite pit (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
   the net: the edits travel as before (`'b'`), each batch with the number of the command that made it (`Flood.nk`, `Net.bk`); every
   device, owner and guests alike, lets the water run into the hole itself (`Flood.remote`) and keeps it in a record of that command

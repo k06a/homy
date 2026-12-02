@@ -4,11 +4,13 @@
 export const NOTES = {
   468: {
     ru: ['💧 Воронка у широкой мелкой реки теперь заполняется водой до уровня реки целиком: раньше на большой карте оставалось больше миллиона сухих клеток. Причины были в самом движке воды: раскопанный край загруженной земли считался местом, куда вода утекает; маленький карман воды в пещере тоже считался стоком; вода, уже налитая этим же взрывом через другой пролом, запирала пустые клетки; дно озера, которое опустилось, пока текла другая струя, оставалось сухим',
-      '🧱 Клетки, куда падали обломки, заполняются водой, когда обломки легли',
-      '🧪 Тесты floodk 16-22 ловят каждую из причин'],
+      '🧊 Кубики воды больше не висят в воздухе: вода, поставленная в воздух или оставшаяся без опоры, падает с ускорением 9,8 м/с², скатывается с уступов и растекается лужей. Объём сохраняется: 27 кубиков в воздухе станут лужей из 27 кубиков, а в яме лягут слоем на дно. Малый объём воды движется кубик за кубиком, большой водоём по-прежнему льётся потоком',
+      '🧱 Клетки, куда падали обломки, заполняются водой, когда обломки легли. Лужа на пути потока больше не стена: вода проходит сквозь неё',
+      '🧪 Тесты floodk 16-24 ловят каждую из причин'],
     en: ['💧 A crater by a wide shallow river now fills all the way to the river\'s level: on a big map over a million cells stayed dry before. The causes were in the water engine itself: the dug edge of the loaded land counted as a place the water runs off to; a small pocket of water in a cave counted as a runoff too; water this same blast had already let in through another breach closed off empty cells; the bed of a lake that sank while another stream still ran stayed dry',
-      '🧱 The cells the rubble was falling into fill with water once the rubble has landed',
-      '🧪 Tests floodk 16-22 catch each of these causes'],
+      '🧊 Cubes of water no longer hang in the air: water put in the air or left without support falls at 9.8 m/s², runs off ledges and spreads into a puddle. The volume is kept: 27 cubes in the air become a puddle of 27 cubes, and in a pit they cover its floor. A small volume of water moves cube by cube, a big body still pours as a stream',
+      '🧱 The cells the rubble was falling into fill with water once the rubble has landed. A puddle on the way of a stream is no wall any more: the water runs through it',
+      '🧪 Tests floodk 16-24 catch each of these causes'],
   },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',

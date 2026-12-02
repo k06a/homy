@@ -17,6 +17,8 @@
 // 20. a cell emptied again after the water was offered it (a block stood there) fills: no bubble;
 // 21. two pours at once (a river and a pond above it): no dry cells under the river's level when both have settled;
 // 22. water another pour of the same command let in first is no wall: the empty cells it closed in fill;
+// 24. a small water on the way of a pour (a puddle, a few drops) is no wall: the water runs through it;
+// 23. water never hangs in the air: a block of water put over a hole falls as one body and keeps its volume, runs over a ledge, stays on flat ground;
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -45,7 +47,7 @@ class Land {
   col(cx, cz) { return this.cols.get(ckey(cx, cz)); }
   get(x, y, z) { const c = this.col(x >> 4, z >> 4); if (!c || y < 0 || y >= LSY) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
   put(x, y, z, id) { const c = this.col(x >> 4, z >> 4); this.arr(c, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
-  set(x, y, z, id) { this.put(x, y, z, id); const cm = this.col(x >> 4, z >> 4); cm.mod |= 1 << (y >> 4); const D = this.dev; if (!id) (D ? D.F : Flood).near(this, x, y, z); if (D && !D.Net.mute) D.out.push([x, y, z, id, D.F.nk ? D.F.nk() : 0]); return true; }   // dev: a device of a game together (12)
+  set(x, y, z, id) { this.put(x, y, z, id); const cm = this.col(x >> 4, z >> 4); cm.mod |= 1 << (y >> 4); const D = this.dev; if (!id) (D ? D.F : Flood).near(this, x, y, z); else if (this.pm[id] === MAT.water) (D ? D.F : Flood).hang(this, x, y, z); if (D && !D.Net.mute) D.out.push([x, y, z, id, D.F.nk ? D.F.nk() : 0]); return true; }   // dev: a device of a game together (12)
   occAt(x, y, z) { const c = this.col(x >> 4, z >> 4), o = c && c.occ && c.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   furn(x, y, z) { const c = this.col(x >> 4, z >> 4); c.occ = c.occ || []; (c.occ[y >> 4] = c.occ[y >> 4] || new Uint8Array(4096))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 1; }
   modMark() {} modEdit() {}
@@ -163,6 +165,21 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
     assert.equal(A.w.hash(), h1, name + ': redo'); assert.equal(B.w.hash(), h1, name + ': the redo on the other device too');
     assert(c.nk > 0, name + ': the command has its number for the net');
     console.log('together: ok', name, { cells: n });
+  }
+  { // a block of water built in the air by a guest falls on both devices to the same cells, whatever their frame times (drops, 23.)
+    const mkw = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 10, 0, 64, S); w.box(36, 64, 6, 10, 0, 64, 0); w.box(30, 33, 10, 12, 28, 31, S); return w; };   // a ledge and a rock under the block
+    const cellsOf = w => { const a = []; for (let y = 0; y < 40; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) if (w.get(x, y, z) === W) a.push(x + ',' + y + ',' + z); return a.join(' '); };
+    const host = device('host', 0).on(mkw()), guest = device('guest', 3).on(mkw()), blk = [];
+    for (let y = 20; y < 24; y++) for (let z = 27; z < 31; z++) for (let x = 31; x < 37; x++) blk.push([x, y, z]);
+    const h0 = cellsOf(guest.w), c = { cells: blk.length, do: w => blk.forEach(([x, y, z]) => w.set(x, y, z, W)), undo: w => blk.forEach(([x, y, z]) => w.set(x, y, z, 0)) };
+    guest.F.cur = c; try { c.do(guest.w); } finally { guest.F.cur = null; } guest.H.push(c); deliver(guest, host);
+    const dts = [1 / 60, 1 / 20, 1 / 144, 1 / 9, 1 / 30]; let i = 0, t = 0; while (guest.F.busy() && t < 60) { guest.F.update(1 / 60); t += 1 / 60; } t = 0; while (host.F.busy() && t < 60) { const dt = dts[i++ % dts.length]; host.F.update(dt); t += dt; }
+    assert(!guest.F.busy() && !host.F.busy(), 'the drops come to rest'); const g1 = cellsOf(guest.w);
+    assert.equal(g1.split(' ').length, blk.length, 'the block keeps its ' + blk.length + ' cells'); assert.equal(cellsOf(host.w), g1, 'the same cells of water on both devices, at other frame times');
+    assert.equal(guest.w.count(W, 0, 64, 13, 40, 0, 64), 0, 'nothing is left in the air (a cube may lie on the rock)');
+    guest.H.undo(guest.w); deliver(guest, host); assert.equal(cellsOf(guest.w), h0, 'undo takes the water back'); assert.equal(cellsOf(host.w), h0, 'on the other device too');
+    guest.H.redo(guest.w); deliver(guest, host); assert.equal(cellsOf(guest.w), g1, 'redo brings the puddle back'); assert.equal(cellsOf(host.w), g1, 'on the other device too');
+    console.log('together: ok a block of water in the air', { cells: blk.length });
   }
 }
 { // 13. a cell opened beside a basin that is filling (rubble taken away, a second blow of the pickaxe) runs in too: its neighbour
@@ -287,6 +304,39 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(rcw, 0, 'the cell of the rubble is left to it'); assert.equal(w.count(0, 48, 56, 20, 30, 20, 28), 0, 'the pocket behind it fills');
   for (let i = 0; i < 4; i++) Flood.update(1 / 60); run([1 / 60]); assert.equal(w.get(44, 22, 24), W, 'the rubble went elsewhere (turned to dust): once the water has settled the cell fills too, no bubble (build 457: single dry cells along the wall of a big crater)');
   console.log('rubble on the way: ok');
+}
+{ // 23. water never hangs in the air (build 468, cubes of water built in the air stayed there): a block of water put over a hole falls,
+  // keeps its volume and settles at the lowest place; one on a ledge runs over the edge; one on flat ground stays; undo gives the world back
+  const put = (w, cells) => { const c = { cells: cells.length, do: w => cells.forEach(([x, y, z]) => w.set(x, y, z, W)), undo: w => cells.forEach(([x, y, z]) => w.put(x, y, z, 0)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length; return c; };
+  const all = w => w.count(W, 0, 64, 0, 40, 0, 64), land = () => { const w = new Land(0, 64, 0, 64); fresh(w); w.box(0, 64, 0, 10, 0, 64, S); w.box(36, 64, 6, 10, 0, 64, 0); w.box(44, 49, 4, 6, 44, 49, 0); return w; };
+  // the ground is at y 10 for x < 36 and at y 6 beyond (a ledge), with a pit 5 × 2 × 5 at x 44..48, z 44..48 down to y 4
+  const snap = w => { const a = new Uint16Array(64 * 40 * 64); let i = 0; for (let y = 0; y < 40; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) a[i++] = w.get(x, y, z); return a; };
+  let w = land(); const h0 = snap(w), c = put(w, [[20, 16, 20]]); run([1 / 60]);
+  assert.equal(all(w), 1, 'one cube stays one cube'); assert.equal(w.get(20, 10, 20), W, 'it fell onto the ground under it');
+  Flood.mute++; c.wet.undo(w); c.undo(w); Flood.mute--; assert.deepEqual(snap(w), h0, 'undo: the world as it was');
+  w = land(); put(w, [[10, 10, 10]]); run([1 / 60]); assert.equal(w.get(10, 10, 10), W, 'a cube on flat ground stays where it was put'); assert.equal(all(w), 1);
+  w = land(); put(w, [[35, 10, 20]]); run([1 / 60]); assert.equal(all(w), 1, 'a cube on the ledge keeps its volume'); assert.equal(w.count(W, 0, 64, 7, 40, 0, 64), 0, 'it ran over the edge down to the lower ground');
+  w = land(); const cube = []; for (let y = 20; y < 23; y++) for (let z = 45; z < 48; z++) for (let x = 45; x < 48; x++) cube.push([x, y, z]); put(w, cube); run([1 / 60]);
+  assert.equal(all(w), 27, 'a block of 27 cells of water falls as one body and keeps its volume'); assert.equal(w.count(W, 44, 49, 4, 5, 44, 49), 25, 'the floor of the pit is full');
+  assert.equal(w.count(W, 0, 64, 7, 40, 0, 64), 0, 'nothing is left in the air');
+  w = land(); w.put(35, 10, 30, W); w.box(36, 37, 6, 10, 30, 31, S); run([1 / 60]); assert.equal(w.get(35, 10, 30), W, 'a cube against a step stays');
+  dig(w, [[36, 9, 30, S]]); run([1 / 60]); assert.equal(w.get(35, 10, 30), 0, 'a hole dug beside and under it: it runs over the edge into it'); assert.equal(all(w), 1); assert.equal(w.count(W, 0, 64, 7, 40, 0, 64), 0, 'and on down to the lower ground');
+  // undo across a chunk border (y 16): a cell a drop only passed through must not come back as water
+  w = land(); { const h = snap(w), c2 = put(w, [[20, 16, 20], [21, 17, 20]]); run([1 / 60]); assert.equal(all(w), 2); assert.equal(w.count(W, 0, 64, 11, 40, 0, 64), 0, 'both fell');
+    const h1 = snap(w); Flood.mute++; c2.wet.undo(w); c2.undo(w); Flood.mute--; assert.deepEqual(snap(w), h, 'undo of two drops across a chunk border: the world as it was');
+    Flood.mute++; c2.do(w); c2.wet.do(w); Flood.mute--; assert.deepEqual(snap(w), h1, 'redo: the two cubes lie on the ground again'); }
+  w = land(); w.furn(12, 15, 12); put(w, [[12, 15, 12]]); run([1 / 60]); assert.equal(all(w), 1, 'a cube held in a piece of furniture is not copied'); assert.equal(w.get(12, 15, 12), W, 'it stays there');
+  // a cube on a post beside a cube lying three cells lower is no river: the hole dug beside it lets one cube fall, not an endless stream
+  w = land(); w.box(14, 15, 10, 13, 14, 15, S); w.put(14, 13, 14, W); w.put(13, 10, 14, W); w.put(15, 13, 14, S); dig(w, [[15, 13, 14, S]]); run([1 / 60]);
+  assert.equal(all(w), 2, 'two cubes stay two cubes'); assert.equal(w.count(W, 0, 64, 11, 40, 0, 64), 0, 'the one on the post fell');
+  console.log('hanging water: ok');
+}
+{ // 24. a small water on the way is no wall (a puddle in the mouth of a cave, what drops left of a pocket): the sea runs through it
+  const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);
+  w.box(48, 56, 20, 30, 20, 28, 0); w.box(44, 48, 22, 23, 24, 25, 0); w.put(45, 22, 24, W);   // a cave, a tunnel one cell wide to it, a cube of water standing in the tunnel
+  dig(w, pit(w, 32, 44, 20, 44, 20, 28)); run([1 / 60]);
+  assert(!Flood.busy()); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'the cave behind the puddle fills up to the sea');
+  console.log('puddle on the way: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);

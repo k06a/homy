@@ -1,8 +1,7 @@
 // ---------- water runs into what is opened next to it ----------
 // The water of the world is blocks (the sea, lakes, rivers, waterfalls). When a cell next to water becomes empty (dynamite, the pickaxe, a
 // crash, a collapse, a broken dam), the water runs in. Not cell by cell at the speed of a frame, but the way water finds its way
-// (build 406, Anton: "a hierarchical engine"; build 448, Anton: "it fills up to a boundary that isn't there, and not in order; not
-// instantly, the water must go as a front, like a stream"):
+// (build 406: a hierarchical engine; build 448: no boundary that isn't there, in order, as a front like a stream, not at once):
 //   1. the source: its surface is walked in 2D (one layer, then columns down). A surface that runs off to land not loaded, that is not
 //      flat (a river) or wider than FLOOD.lake is endless (the sea); else it is a lake with a known area per layer;
 //   2. the way (invasion, lowest first): from the opening the water always takes the lowest empty cell next to what it holds (a queue
@@ -18,6 +17,8 @@
 //      runs out of it. Cells are written chunk by chunk (one bookkeeping and one remesh per chunk; a chunk all of water is one number);
 //   4. the stream runs out: a lake that runs off sinks to just below the sill of its way; then the water on the way that does not stand
 //      in a hollow (its best way to where the water runs off never climbs above it) is taken away as a front from the opening down.
+//   5. drops: a body of at most DRIP.small cells (a few cubes built in the air, a cube whose post was knocked away) is no lake to pour
+//      from: each cell falls as itself, runs off ledges and spreads into a puddle; the number of cells never changes (see 5. below).
 // Water never climbs above its source: a pit above the surface stays dry. One rule and the world as it is: nothing random, the order
 // of the cells is the order of the invasion and the front, the same water everywhere and whatever the frame times. The water that ran
 // in (and the lake that ran out) belongs to the command that opened the way (c.wet, chunk bitsets): one undo step takes it away
@@ -27,6 +28,9 @@
 // every device, the owner's and the guests', lets the water run into the hole with this same engine and keeps it in a record of that
 // command (ext: the commands of the others). An undo or a redo is one 'fu' message: each device takes back or brings back its own water.
 const FLOOD = { min: 900, T: 20, cd: 3, max: 1 << 22, up: LSY, ms: 4, lake: 1 << 21, v0: 8, v1: 40, wide: 1 << 15 };   // cells a second at least, the longest pour in seconds, Torricelli factor (cells), the most cells one pour works out (past it the water runs on), how far above the opening its surface is looked for, ms of work a frame, the widest lake surface (cells), the speed of the front in cells a second (slowest, fastest), the cells of lower water that make it a body the water runs off into
+// drops: a body of water of at most `small` cells falls cell by cell; `bfs`: the most cells looked through for a lower place beside the water
+// a drop lands on (a bigger body takes the drop in: its level would rise by less than a cell); hz: ticks a second; ms: work per frame
+const DRIP = { small: 512, bfs: 4096, hz: 30, max: 1 << 16, ms: 3, g: 49, vt: 90 };   // g: cells/s² (9.8 m/s², a cell is 20 cm); vt: the fastest fall, cells/s
 const FBIT = new Uint32Array(128).fill(0xffffffff);   // all the cells of a chunk
 
 // The cells a command changed with the water, as chunks: per chunk of 16³ a bitset of the cells written and the ids before (a) and
@@ -47,10 +51,10 @@ class Wet {
 }
 
 const Flood = {
-  w: null, n: 0, ps: [], rq: [], wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
+  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, dm: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
   ext: new Map(), xw: null, seq: Date.now() % 1e9, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
-  reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; },
-  busy() { return this.ps.length > 0; },
+  reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; this.hq = []; this.dr = []; this.dk.clear(); this.dt = 0; },
+  busy() { return this.ps.length > 0 || this.hq.length > 0 || this.dr.length > 0 || this.rq.length > 0 && !(Crash.rc && Crash.rc.size); },
   water(w, id) { return id && w.pm[id] === MAT.water; },
   // one body of water: the shades of the sea (by depth) are one family, so are those of lakes (Land.B.sea / B.lake, w.wave 12..15 /
   // 8..11); any other water is its own. The water poured is the deep shade of its family (a pit has steep sides, no shallow band)
@@ -67,11 +71,32 @@ const Flood = {
       if (!this.water(w, id)) continue;
       const f = this.fam(w, id); let t = Y; while (t < Y + FLOOD.up && this.same(w, f, this.peek(w, X, t + 1, Z))) t++;   // the surface of that water: everything below it fills
       if (y > t) continue;
-      return this.open(w, x, y, z, t + 1, f, this.deep(w, f, id), c === undefined ? this.who() : c, X, Z);
+      const cc = c === undefined ? this.who() : c;
+      // the regime goes by the size of that water: a few cubes are no source to pour from, they move as drops (5.) and keep their number
+      if (!this.ps.some(P => P.f === f && P.L === t + 1 && P.c === cc) && !this.more(w, X, Y, Z, DRIP.small)) { for (let v = Y; v <= t && v < Y + DRIP.small; v++) this.drip(X, v, Z, cc); return; }
+      return this.open(w, x, y, z, t + 1, f, this.deep(w, f, id), cc, X, Z);
+    }
+    // the cell above is empty and water stands beside that one: it runs over the edge and down into this cell (down first, then a step
+    // aside and down: water never stands on a ledge over a hole)
+    if (y + 1 < LSY && this.peek(w, x, y + 1, z) === 0 && !w.occAt(x, y + 1, z)) for (let k = 1; k < 5; k++) {
+      const X = x + (k === 1) - (k === 2), Z = z + (k === 3) - (k === 4); if (this.water(w, this.peek(w, X, y + 1, Z))) return this.near(w, x, y + 1, z, c);
     }
     // no water beside it yet, but a basin that is filling right now is: the cell waits for the end of that pour and then runs in as
     // an opening of its own (else a cell opened next to the rising water mid-pour stayed an air bubble under it)
     for (const P of this.ps) { if (P.st < 1 || y >= P.L) continue; for (let k = 0; k < 6; k++) if (this.has(P, x + (k === 0) - (k === 1), y + (k === 2) - (k === 3), z + (k === 4) - (k === 5))) { (P.late || (P.late = [])).push(x, y, z); return; } }
+  },
+  // a cell of water was put (Land.set: a block of water built, painted, or come over the net): water never hangs in the air. In the next
+  // update, once the whole edit is in, a cell with an empty one under it, or with an empty one beside it and under that, becomes a drop
+  // (5. below); the cells over it follow as it leaves (a block of water put cell by cell falls as one body)
+  hang(w, x, y, z) { if (this.mute || w !== Walk.w || !w.inf) return; this.hq.push(x, y, z, this.who()); },
+  fall(w) {
+    const q = this.hq; this.hq = []; if (!w || !w.inf) return;
+    const free = (X, Y, Z) => Y > 0 && this.live(w, X, Z) && this.peek(w, X, Y, Z) === 0 && !w.occAt(X, Y, Z);
+    for (let j = 0; j < q.length; j += 4) {
+      const x = q[j], y = q[j + 1], z = q[j + 2], c = q[j + 3]; if (!this.water(w, this.peek(w, x, y, z))) continue;
+      if (free(x, y - 1, z)) { this.drip(x, y, z, c); continue; }
+      for (let k = 0; k < 4; k++) { const X = x + (k === 0) - (k === 1), Z = z + (k === 2) - (k === 3); if (free(X, y, Z) && free(X, y - 1, Z)) { this.drip(x, y, z, c); break; } }
+    }
   },
   // the command a change belongs to: the one being done, else the last of the history (0: nobody's)
   who() { return this.cur === 0 ? null : this.cur || (Hist.at ? Hist.list[Hist.at - 1] : null); },
@@ -117,7 +142,7 @@ const Flood = {
     this.ps.push(P); this.n = this.ps.length; return P;
   },
   // the commands undone take their water along, and what was still to run in for them is forgotten
-  cancel(c) { for (let i = this.ps.length - 1; i >= 0; i--) if (this.ps[i].c === c) this.ps.splice(i, 1); this.n = this.ps.length; if (this.rq.length) { const q = []; for (let j = 0; j < this.rq.length; j += 4) if (this.rq[j + 3] !== c) q.push(this.rq[j], this.rq[j + 1], this.rq[j + 2], this.rq[j + 3]); this.rq = q; } },
+  cancel(c) { for (let i = this.ps.length - 1; i >= 0; i--) if (this.ps[i].c === c) this.ps.splice(i, 1); if (this.dr.some(d => d.c === c)) { this.dr = this.dr.filter(d => d.c !== c); this.dk = new Set(this.dr.map(d => this.key(d.x, d.y, d.z))); } this.hq = this.hq.filter((v, j, q) => q[j - j % 4 + 3] !== c); this.n = this.ps.length + this.dr.length; if (this.rq.length) { const q = []; for (let j = 0; j < this.rq.length; j += 4) if (this.rq[j + 3] !== c) q.push(this.rq[j], this.rq[j + 1], this.rq[j + 2], this.rq[j + 3]); this.rq = q; } },
 
   // ---- the cells: per chunk of 16³ the cells the water was offered (bits) and the cells it took (F); word j = y·8 + z/2, bit = (z & 1)·16 + x
   at(P, cx, cy, cz) {
@@ -174,6 +199,22 @@ const Flood = {
     for (const k of seen) W.set(k, big);
     return big;
   },
+  // a cell of the lake the pour comes from (a lake that is not endless knows its columns)
+  src(P, x, y, z) {
+    const C = P.lake && P.lake.cols; if (!C) return false;
+    if (!P.lk) { P.lk = new Map(); for (let i = 0; i < C.length; i += 3) P.lk.set(C[i] * 65536 + C[i + 1], C[i + 2]); }
+    const b = P.lk.get(x * 65536 + z); return b !== undefined && y >= b;
+  },
+  // more than n cells of water joined to (x, y, z), or water that goes on into land not loaded (a body that is no puddle of drops)
+  more(w, x, y, z, n) {
+    const seen = new Set([this.key(x, y, z)]), q = [x, y, z];
+    for (let h = 0; h < q.length; h += 3) for (let d = 0; d < 6; d++) {
+      const X = q[h] + (d === 0) - (d === 1), Y = q[h + 1] + (d === 2) - (d === 3), Z = q[h + 2] + (d === 4) - (d === 5); if (Y < 0 || Y >= LSY) continue;
+      if (!this.live(w, X, Z)) return true;
+      const k = this.key(X, Y, Z); if (seen.has(k) || !this.water(w, this.peek(w, X, Y, Z)) || this.dk.has(k)) continue; seen.add(k); q.push(X, Y, Z); if (seen.size > n) return true;
+    }
+    return false;
+  },
   // nothing solid above (x, y, z) in its column, and that ground is as the world made it: the open land goes on past the edge of what is
   // loaded (cached per column: the highest solid cell, -2 when the ground there was dug). A pit, a crater, a trench at the edge is not
   // open land: the ground beyond is as high as this column was before, a wall (build 457: a crater by a big lake at the edge of the land
@@ -219,7 +260,7 @@ const Flood = {
         const a = c.ch[Y >> 4], u = typeof a === 'number' ? a : a[i];
         if (u === 0) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 0); if (Y < P.bl) P.bl = Y; }   // (a cell where rubble is about to land is on the way all the same, as it is on every device: the writer leaves it to the rubble)
         else if (this.water(w, u)) {
-          if (this.ours(P, X, Y, Z)) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 3); if (Y < P.bl) P.bl = Y; }   // let in by another pour of this command (a cave pocket the crater opened, build 457): through it, to the empty cells it closed in
+          if (this.ours(P, X, Y, Z) || !this.wide(P, X, Y, Z) && !this.src(P, X, Y, Z)) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 3); if (Y < P.bl) P.bl = Y; }   // let in by another pour of this command (a cave pocket the crater opened, build 457), or a small water on the way (a puddle, what is left of a pocket: no body to run off into): through it, to the empty cells it closed in
           else if (run && this.lower(P, X, Y, Z)) this.push(P, X, Math.max(Y, P.top.get(X * 65536 + Z) + 1), Z, 1);   // lower water takes it over its surface (by its bed it is full already: there the two just meet)
         }
       }
@@ -239,8 +280,9 @@ const Flood = {
   lake(P, end) {
     const w = P.w, y = P.L - 1, f = P.f, cap = FLOOD.lake;
     if (!P.lake) {
-      P.st = 1; P.lake = { seen: new Map(), q: [P.wx, P.wz], qh: 0, cols: [] }; P.sArea = new Int32Array(LSY + 1); P.end = false;
-      if (this.water(w, this.peek(w, P.wx, P.L, P.wz))) P.end = true;   // water stands over it (it runs from higher up)
+      P.st = 1; P.lake = { seen: new Map(), q: [P.wx, P.wz], qh: 0, cols: [] }; P.sk = null;
+      if (P.seeds.length <= 192) { P.sk = new Set(); for (let i = 0; i < P.seeds.length; i += 3) P.sk.add(this.key(P.seeds[i], P.seeds[i + 1], P.seeds[i + 2])); } P.sArea = new Int32Array(LSY + 1); P.end = false;
+      if (this.water(w, this.peek(w, P.wx, P.L, P.wz)) && !this.dk.has(this.key(P.wx, P.L, P.wz))) P.end = true;   // water stands over it (it runs from higher up; a drop falling onto it does not)
       else this.mark(P.lake, P.wx, P.wz);
     }
     const S = P.lake; let k = 0;
@@ -252,9 +294,11 @@ const Flood = {
         if (!this.live(w, X, Z)) { P.end = true; break; }   // it goes on into land not loaded: the sea
         if (this.has(P, X, y, Z)) continue;   // the basin itself (with its stream)
         const u = this.peek(w, X, y, Z);
-        if (this.same(w, f, u)) { if (this.water(w, this.peek(w, X, y + 1, Z))) { P.end = true; break; } if (this.mark(S, X, Z)) S.q.push(X, Z); continue; }   // higher water next to it: a river
+        if (this.dk.size && this.dk.has(this.key(X, y, Z))) continue;   // a drop falling by is no part of it (5.)
+        if (this.same(w, f, u)) { if (this.water(w, this.peek(w, X, y + 1, Z)) && !this.dk.has(this.key(X, y + 1, Z))) { P.end = true; break; } if (this.mark(S, X, Z)) S.q.push(X, Z); continue; }   // higher water next to it: a river
         if (this.water(w, u)) { P.end = true; break; }   // another water: taken as endless
-        if (u === 0) { let d = y - 1; while (d > y - 8 && d > 0 && this.peek(w, X, d, Z) === 0 && !this.has(P, X, d, Z)) d--; if (this.water(w, this.peek(w, X, d, Z)) && !this.has(P, X, d, Z)) { P.end = true; break; } }   // the surface steps down: it runs on (a river)
+        if (u === 0 && P.sk && P.sk.has(this.key(X, y, Z))) continue;   // the opening itself (a cell a drop left) is no step of the surface
+        if (u === 0) { let d = y - 1; while (d > y - 8 && d > 0 && this.peek(w, X, d, Z) === 0 && !this.has(P, X, d, Z)) d--; if (this.water(w, this.peek(w, X, d, Z)) && !this.has(P, X, d, Z) && !this.dk.has(this.key(X, d, Z)) && (d < y - 1 ? this.more(w, X, d, Z, DRIP.small) : this.wide(P, X, d, Z))) { P.end = true; break; } }   // (a drop falling by it is no river)   // the surface steps down to water that goes on: it runs on (a river; a top layer only partly full, one cell over the water of the same body, is none, nor are a few drops lying lower)
       }
       if (S.cols.length / 3 > cap) P.end = true;   // so wide that its level would not move
       if (++k === 512) { k = 0; if (now() > end) return false; }
@@ -404,17 +448,111 @@ const Flood = {
   wget(P, x, y, z) { const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e || !e.W) return false; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); if (!(e.W[i >> 5] & b)) return false; e.W[i >> 5] &= ~b; return true; },   // (and takes it off)
   // the cells opened beside the basin while it filled: those still empty run in now, for the same command
   later(w, P) { const L = P.late; P.late = null; for (let i = 0; i < L.length; i += 3) if (this.peek(w, L[i], L[i + 1], L[i + 2]) === 0) this.near(w, L[i], L[i + 1], L[i + 2], P.c); },
+  // ---- 5. drops: a small body of water falls cell by cell and keeps its volume ----
+  // A body of at most DRIP.small cells (a few cubes built in the air, a cube on a post knocked away, a bucket's worth) is not a lake to
+  // pour from: each of its cells is a drop. Every tick, lowest first, a drop falls if it can (as a body falls: 9.8 m/s²), else down aside
+  // to one of the 8 cells around and below (a corner only past an open side), else, standing on water, to the lowest empty cell beside
+  // that water and below the drop (the water levels: a stack spreads into a puddle, a pit fills from the floor), else it rests. Each move
+  // goes strictly down, so it always ends. A drop that lands on a body too big to look through (the sea, a lake) is taken in by it.
+  // Whatever stood over a drop that left, or beside it, runs after it (near). Moves are recorded with the command (undo, redo).
+  small(P) {
+    const C = P.lake.cols, w = P.w, y1 = P.L - 1, q = [];
+    for (let i = 0; i < C.length; i += 3) for (let y = C[i + 2]; y <= y1; y++) if (this.same(w, P.f, this.peek(w, C[i], y, C[i + 1]))) q.push(C[i], y, C[i + 1]);
+    for (let i = 0; i < q.length; i += 3) this.drip(q[i], q[i + 1], q[i + 2], P.c);
+  },
+  drip(x, y, z, c) { const k = this.key(x, y, z); if (this.dk.has(k) || this.dr.length >= DRIP.max) return; this.dk.add(k); this.dr.push({ x, y, z, c, a: 0, v: 0, f: 0, w: 0 }); this.n = this.ps.length + this.dr.length; },
+  // one cell from `from` to `to`, recorded with the command c (0: nobody's); false when it could not be written (furniture, rubble).
+  // The record keeps the net change of a cell (what it held before the command, what it holds now), one entry per cell: a cell a drop
+  // only passed through is in no entry, so undo and redo do not depend on the order the entries were made in
+  put1(w, x, y, z, from, to, c) {
+    const r = c ? c.wet || (c.wet = new Wet()) : null, cx = x >> 4, cy = y >> 4, cz = z >> 4, i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), j = i >> 5, b = 1 << (i & 31), M = this.dm;
+    M[j] = b; const wp = this.wp; this.wp = { c };
+    const n = this.wr(w, cx, cy, cz, M, 0, 128, from, to, null); this.wp = wp; M[j] = 0; if (!n) return false;   // (the whole mask: a chunk all air again is one number again)
+    if (r) {
+      let o = from; const l = r.m.get(ckey(cx, cz) * 32 + cy);
+      if (l) for (const e of l) if (e.b === from && e.bits[j] & b) { o = e.a; e.bits[j] &= ~b; r.n--; break; }
+      if (o !== to) { r.ent(cx, cy, cz, o, to).bits[j] |= b; r.n++; }
+    }
+    return true;
+  },
+  free(w, x, y, z) { return y > 0 && y < LSY && this.live(w, x, z) && this.peek(w, x, y, z) === 0 && !w.occAt(x, y, z) && !(Crash.rc && Crash.rc.size && Crash.rc.has(this.key(x, y, z))); },
+  // where a drop at (x, y, z) standing on water goes: the lowest empty cell below y beside the water it stands on (null: none; -1: too big)
+  low(w, x, y, z) {
+    const seen = new Set(), q = [x, y - 1, z], k0 = this.key(x, y - 1, z); seen.add(k0); let best = null;
+    for (let h = 0; h < q.length; h += 3) {
+      if (seen.size > DRIP.bfs) return -1;
+      const X = q[h], Y = q[h + 1], Z = q[h + 2];
+      for (let d = 0; d < 6; d++) {
+        const a = X + (d === 0) - (d === 1), b = Y + (d === 2) - (d === 3), e = Z + (d === 4) - (d === 5); if (b >= y || b < 1) continue;
+        const kk = this.key(a, b, e); if (seen.has(kk)) continue; seen.add(kk);
+        if (this.free(w, a, b, e)) { if (!best || b < best[1]) best = [a, b, e]; }
+        else if (this.water(w, this.peek(w, a, b, e)) && !this.dk.has(kk)) q.push(a, b, e);
+      }
+    }
+    return best;
+  },
+  drips(w, dt) {
+    if (!w || !w.inf) { this.dr = []; this.dk.clear(); return; }
+    this.dt = Math.min(this.dt + dt, 4 / DRIP.hz); const end = now() + DRIP.ms;
+    while (this.dt >= 1 / DRIP.hz && this.dr.length && now() < end) { this.dt -= 1 / DRIP.hz; this.tick(w); }
+  },
+  tick(w) {
+    const D = this.dr.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x), keep = [], wake = [];
+    for (const d of D) {
+      let { x, y, z } = d; const k0 = this.key(x, y, z), id = this.peek(w, x, y, z);
+      if (!this.water(w, id)) { this.dk.delete(k0); continue; }   // taken away meanwhile
+      let to = null;
+      if (this.free(w, x, y - 1, z)) {   // it falls: 9.8 m/s² (49 cells/s², a cell is 20 cm), at most DRIP.vt
+        d.v = Math.min(DRIP.vt, (d.v || 0) + DRIP.g / DRIP.hz); d.f = (d.f || 0) + d.v / DRIP.hz;
+        if (d.f < 1) { keep.push(d); continue; }
+        let Y = y; while (d.f >= 1 && this.free(w, x, Y - 1, z)) { Y--; d.f--; } to = [x, Y, z];
+      } else {
+        d.v = 0; d.f = 0; if (d.w) { d.w--; keep.push(d); continue; }   // on the ground it runs at DRIP.hz / 2 cells a second
+      }
+      if (!to) {
+        d.w = 1; const r = (x * 7 + z * 13 + y * 3 + d.a) & 7;
+        for (let n = 0; n < 8 && !to; n++) {
+          const m = (n + r) & 7, dx = [1, -1, 0, 0, 1, 1, -1, -1][m], dz = [0, 0, 1, -1, 1, -1, 1, -1][m];
+          if (!this.free(w, x + dx, y, z + dz) || !this.free(w, x + dx, y - 1, z + dz)) continue;
+          if (dx && dz && !this.free(w, x + dx, y, z) && !this.free(w, x, y, z + dz)) continue;   // a corner only past an open side
+          to = [x + dx, y - 1, z + dz];
+        }
+      }
+      if (!to && this.water(w, this.peek(w, x, y - 1, z))) {
+        if (this.dk.has(this.key(x, y - 1, z))) { d.a++; keep.push(d); continue; }   // the drop under it is still falling: it follows
+        const b = this.low(w, x, y, z);
+        if (b === -1) { this.dk.delete(k0); if (this.put1(w, x, y, z, id, 0, d.c)) wake.push(x, y, z, d.c); continue; }   // into a big body: taken in
+        to = b;
+      }
+      if (!to) { this.dk.delete(k0); continue; }   // it rests
+      if (!this.put1(w, to[0], to[1], to[2], 0, id, d.c)) { this.dk.delete(k0); continue; }
+      if (!this.put1(w, x, y, z, id, 0, d.c)) { this.put1(w, to[0], to[1], to[2], id, 0, d.c); this.dk.delete(k0); continue; }   // held where it is (in a plant, a piece of furniture): it stays
+      this.dk.delete(k0); wake.push(x, y, z, d.c);
+      d.x = to[0]; d.y = to[1]; d.z = to[2]; d.a++; const k1 = this.key(d.x, d.y, d.z); if (!this.dk.has(k1)) { this.dk.add(k1); keep.push(d); }
+    }
+    this.dr = keep;
+    // the cells a drop left: the water over it or beside it follows (near: a few cubes as drops, a body as a pour)
+    for (let j = 0; j < wake.length; j += 4) {
+      const x = wake[j], y = wake[j + 1], z = wake[j + 2], c = wake[j + 3]; if (this.peek(w, x, y, z) !== 0) continue;
+      this.rq.push(x, y, z, c);   // looked at again once all the water has settled (a pour running now may pass it by)
+      this.near(w, x, y, z, c);
+    }
+    this.n = this.ps.length + this.dr.length;
+  },
   update(dt) {
-    if (!this.ps.length && !this.rq.length) return; const w = this.w; if (w !== Walk.w) return this.reset(); if (Crash.hold) return;
+    if (this.hq.length) this.fall(Walk.w);
+    if (this.dr.length) this.drips(Walk.w, dt); else this.dt = 0;
+    if (!this.ps.length && !this.rq.length) { this.n = this.dr.length; return; } const w = this.w || (this.w = Walk.w); if (w !== Walk.w) return this.reset(); if (Crash.hold) return;
     const end = now() + FLOOD.ms;
     for (let i = 0; i < this.ps.length; i++) {
       const P = this.ps[i];
       if (P.st < 2 && (now() > end || !this.lake(P, end))) continue;   // the time of this frame is used up: on in the next one
+      if (P.st === 2 && !P.end && P.NS <= DRIP.small && !P.B) { this.small(P); this.ps.splice(i--, 1); continue; }   // a few cubes of water: they fall as drops
       if (P.st === 2 && (now() > end || !this.invade(P, end))) continue;
       if (P.st === 3) { if (!this.flow(P, Math.min(dt, .1))) continue; if (P.dry) { P.st = 4; P.fq = null; } else { this.done(w, P, i--); continue; } }
       if (P.st === 4 && now() <= end && this.dry(P, Math.min(dt, .1))) this.done(w, P, i--);
     }
-    if (!this.ps.length && this.rq.length) this.recheck(w);
-    this.n = this.ps.length;
+    if (!this.ps.length && !this.dr.length && this.rq.length) this.recheck(w);   // once the pours and the drops have all settled
+    this.n = this.ps.length + this.dr.length;
   },
 };
