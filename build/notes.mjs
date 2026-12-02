@@ -7,11 +7,13 @@ export const NOTES = {
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
       '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
       '🚗 Машины потока, припаркованные, такси, полиция, ремонтники и твоя машина после перезагрузки появляются только на свободном месте: если место занято, машина встаёт на ближайшее свободное или не появляется сейчас. Выходя из машины, ты встаёшь на свободный пол у двери',
+      '🌲 Деревья, кусты и упавшие стволы больше не растут на дорогах и тропинках в новых мирах. Раньше вблизи ствол на дороге срезался, а издалека дерево стояло посреди асфальта: теперь генератор просто не сажает их туда, и дорога чистая на любом расстоянии',
       '🧪 Новые тесты: стоянки лодок во многих мирах проверяются по настоящим моделям и блокам, а живые миры гоняются без экрана и падают на любом пересечении тел. Это в новых мирах'],
     en: ['🪨 Nothing appears inside anything any more: a boat does not show up on a rock or in the ice, a car does not appear in a wall or in another car, nobody steps out of a car into a fence. One rule of the physics for every body: cars, boats, people, animals and you',
       '🚣 The home’s boat, where there is no boathouse, is now moored beside the boardwalk where open water lies under its whole hull, and the generator keeps that place clear: no boulders, no reeds, no ice. No such water (a frozen river): no boat',
       '🛶 Kayak rentals are no longer put on frozen rivers: in the cold lands the kayaks used to lie in the ice',
       '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
+      '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
       '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
   },
   391: {

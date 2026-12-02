@@ -229,7 +229,7 @@ const Occ = {
     const out = [], w = Walk.w; if (!w) return out; p = p || Walk.p;
     const near = q => Math.abs(q.x - p.x) < R && Math.abs(q.z - p.z) < R && Fauna.loaded(q.x, q.z);
     const name = q => q === Walk.p ? 'player' : q.units ? (q.units[0].id + (q.mode ? ' (' + q.mode + ')' : '')) : q.it ? q.it.id : q.role ? 'person ' + (q.name || q.role) : 'person';
-    const cars = Town.cars.filter(c => near(c) && c.kind !== 'dragon' && !(c.alt > 0) && !c.hid && !c.ghost);
+    const cars = Town.cars.filter(c => near(c) && this.ready(c) && c.kind !== 'dragon' && !(c.alt > 0) && !c.hid && !c.ghost);   // (one at the edge of the loaded land: nothing can be known about it yet)
     for (const c of cars) {
       const b = this.solid(c, c.x, c.z, c.yaw, { fine: 1 }); if (b) out.push({ rule: 'occ.vehicle-block', what: 'vehicle in blocks', a: name(c), x: c.x, z: c.z, at: b });
       if (this.hull(c) && c.kind !== 'ferry' && !this.afloat(c, c.x, c.z, c.yaw)) out.push({ rule: 'occ.hull-water', what: 'hull out of open water', a: name(c), x: c.x, z: c.z });

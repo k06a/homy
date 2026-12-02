@@ -1117,8 +1117,12 @@ class Land {
   lodTrees(X0, Z0, size, step, hs, N, hstep, qb, what) {
     const n = size / step, hk = step / hstep, wmin = step * step >> 1, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
     let j0 = NY, j1 = -1;
+    // the roads are kept clear here too, as up close (_kp): a cube column on a road or a path takes no tree below the height of a bus
+    // (asked once per column, when a tree first reaches it; worlds since CLEAR_GW, whose generators already keep trunks off the roads)
+    const T = this.T, kp = T.gw >= CLEAR_GW && Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx >= size || lz < 0 || lz >= size || y < 0 || y >= LSY) return;
+      if (kp) { const o = (lz >> sh) * n + (lx >> sh); let v = kp[o]; if (v < 0) v = kp[o] = Roads.on(T, X0 + (lx >> sh << sh) + step / 2, Z0 + (lz >> sh << sh) + step / 2, step / 2, true) ? hs[((lz >> sh) * hk + 1) * N + (lx >> sh) * hk + 1] + KEEP : 0; if (y < v) return; }
       const j = y >> sh, c = (j * n + (lz >> sh)) * n + (lx >> sh); if (j < j0) j0 = j; if (j > j1) j1 = j;
       if (soft) { if (lc[c] < 65535) lc[c]++; li[c] = id; return; }
       const sx = lx & step - 1, sz = lz & step - 1, o = c * 4;

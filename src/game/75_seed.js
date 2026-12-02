@@ -104,6 +104,7 @@
 //   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
 // gw 49: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
 //   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
+//   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
 const GENV = { gh: 9, gl: 7, gw: 49 };
 const Seed = {
   VER: 1,
