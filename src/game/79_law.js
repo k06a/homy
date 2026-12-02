@@ -406,9 +406,9 @@ const Law = {
     if (this.pursue(dt, p, m)) return;
     if (!Under.blind()) for (const c of this.cars) if (!c.hid && !(c.lg && c.lg.k === 'leave')) near = Math.min(near, Math.hypot(p.x - c.x, p.z - c.z) * LAW.see / LAW.see2);   // a car, a boat or a helicopter sees further (never under the ground)
     if (!Under.blind()) for (const h of this.H ? [this.H, ...this.air] : this.air) if (h.k !== 'leave') near = Math.min(near, Math.hypot(p.x - h.x, p.z - h.z) * LAW.see / LAW.see2);
-    // hiding starts only once the hunt has got there (an officer out, a car at the place of the call or on the chase, a helicopter over it):
-    // a car still on its way from a far station has not looked for anybody yet, so it is not given up on the way (law.test case 3)
-    const there = this.cops.some(o => !o.back) || this.cars.some(c => !c.hid && c.lg && (c.lg.k === 'chase' || c.lg.k === 'come' && c.lg.done)) || [this.H, ...this.air].some(h => h && (h.k === 'orbit' || h.k === 'rope'));
+    // hiding starts only once the hunt has got there (an officer out, a car at the end of its way to the call or after the player, a
+    // helicopter over them): a car still on its way has not looked for anybody yet, so it is not given up on the way (law.test cases 3, 5)
+    const there = this.cops.some(o => !o.back) || this.cars.some(c => !c.hid && c.lg && (c.lg.k === 'chase' || c.lg.k === 'come') && c.lg.done) || [this.H, ...this.air].some(h => h && (h.k === 'orbit' || h.k === 'rope'));
     this.lost = near < LAW.see || !there ? 0 : this.lost + dt;
     if (stuck && (this.megaT -= dt) <= 0) { this.megaT = 14; toast(tr('📢 «Спускайтесь! Вы окружены!»', '📢 “Come down! You are surrounded!”'), 2400); }
     // every minute a wave from the station, one car more than the last (up to LAW.wave), while fewer than LAW.max are out; after the tenth car the helicopter too

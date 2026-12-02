@@ -131,8 +131,9 @@ try {
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
       let chase = 0, best = 1e9; for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { G.Drive.tank = 1, W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
       G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
-    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile)
-    for (let k = 0; k < 75 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
+    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile); up to
+    // 400 s of the world: since the continents (gw 48) the station may be 3000 cells away by road
+    for (let k = 0; k < 200 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
     Object.assign(r, await ev(`(() => { const L = G.Law; return { m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
     assert(r.far > 300, 'the player drove off: ' + JSON.stringify(r)); assert(r.chase, 'a car follows them'); assert.equal(r.st, 2, 'caught after they stop: ' + JSON.stringify(r));
     console.log(`drove ${r.far} cells away: followed and caught (a car came within ${r.best})`);
