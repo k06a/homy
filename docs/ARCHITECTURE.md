@@ -417,6 +417,16 @@ Design and migration: `docs/WORLDGEN.md`.
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
+- **Towns grow; they are never a disc or a template.** Anton, 2026-12-02: "города очень непродуманно и похоже друг на друга. Круг ровный
+  с прямыми линиями" ("I mean the streets"). A town's streets and the ground it levels come from its history, its culture's planning
+  tradition and its place: an old core (burg, castrum, medina, planned grid, star of avenues, street town), the line of its wall, the
+  extensions that grew round it, streets traced through a tensor field of the land, the shore and the roads that come in (Chen et al.
+  2008, Parish & Müller 2001, Weber et al. 2009); the ground is levelled along the streets and their blocks only (`Weave`,
+  `src/game/34_weave.js`, `WEAVE_GW`). The record is a level-B record of one settlement: plain data, read radius R + `ST_SK`, the land
+  read on a 32-cell grid of `Terr.natC` on the disc the town may cover. Variety is measured, never judged by eye: orientation order φ
+  (Boeing 2019), the share of bent streets, T / X junctions and dead ends, roundness of the levelled ground, and no two towns alike in
+  those measures. Tests: `tools/weave.test.mjs` (the generator before `WEAVE_GW` fails it: discs, straight lines, 44 of 46 twins; the
+  traditions keep their character; determinism; streets on land and in one network; the cost of a record), `tools/cone.test.mjs`.
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.
