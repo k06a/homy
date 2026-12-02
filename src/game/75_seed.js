@@ -72,7 +72,9 @@
 // gh 8 · gw 34: house plans graded by the critic of 42_plan.js (entry, landing, reach, privacy, room size by furniture, shape, daylight, wet rooms):
 //   the day rooms are one run that opens into each other, a toilet by them, a bathroom on every sleeping storey, no wing room one reaches
 //   through a bedroom, no pencil-case rooms; villa roof terraces have rails on every open edge; the neighbours build the same way (PLAN_GW)
-const GENV = { gh: 8, gl: 6, gw: 34 };
+// gw 35: towns have an underground (35_under.js): collectors and service tunnels under the streets, chambers and utility rooms where they meet,
+//   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
+const GENV = { gh: 8, gl: 6, gw: 35 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

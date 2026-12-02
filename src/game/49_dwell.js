@@ -92,7 +92,7 @@ const Dwell = {
       rooms.push({ i, y: lv[i].y, rs });
     }
     const L = P.L, I = P.I, ids = Dwell.pal(L);
-    return b.dw = { base, dir, fh, len, dep, e, mid, mr, pt, rect, st, n, s0, cuts, rooms, sd, tread: s0 || hash2(sd, 3, 5) < .5 ? I.floor : ids.stone, rail: I.dark, part: ids.wall, door: pt(mid, 0), sb };
+    return b.dw = { bm: P.ug && st && !base.y0 && fh >= 13 && Under.own(P, base.x0, base.z0, base.x1, base.z1) ? 1 : 0, base, dir, fh, len, dep, e, mid, mr, pt, rect, st, n, s0, cuts, rooms, sd, tread: s0 || hash2(sd, 3, 5) < .5 ? I.floor : ids.stone, rail: I.dark, part: ids.wall, door: pt(mid, 0), sb };
   },
   // gw 20: the fittings of a shop stay out of the stair hall behind it (and out of the way to its doorway); Venue.inner hook
   clip(P, sh, inn) {
@@ -115,21 +115,21 @@ const Dwell = {
       for (let z = za; z <= zb; z++) for (let x = xa; x <= xb; x++) for (let y = y0; y <= y1; y++) put(x, Y + y, z, id);
     };
     const r = d.rect(1, 1, d.len - 2, e); if (r[2] < X0 || r[0] > X1 || r[3] < Z0 || r[1] > Z1) return;
-    const sb = d.sb == null ? d.s0 : d.sb;
-    for (let i = sb; i < d.n; i++) {
+    const sb = d.sb == null ? d.s0 : d.sb, lo = d.bm ? -1 : sb;   // bm: the stairs start in the basement (35_under.js, worlds since GENV.gw UG_GW)
+    for (let i = lo; i < d.n; i++) {
       // partitions: a wall across the storey with a doorway 5 cells wide (2.2 m high) one cell from the front wall
       fp = pt; if (i >= d.s0) for (const c of d.cuts) { F(i, c, 0, 1, c, fh - 2, e, d.part); F(i, c, 0, 2, c, 10, 6, 0); }
       if (!st) continue;
       fp = st.pt || pt;
       const { h1, L, SW, u0, uE, wr, ins } = st, se = st.e, wa = se - SW + 1, wv = se - SW, wb = se - 2 * SW;
-      if (i < d.s0) {
+      if (i < d.s0 && i >= 0) {
         // gw 20: the stair hall behind a shop: walls round the foot of the stairs, a doorway from the shop towards the first flight
         const ue = uE + (ins ? 2 : 0), we = se + (ins ? 2 : 0);
         const ul = Math.max(1, u0 - 5); F(i, ul, 0, wr - 2, ue, fh - 2, wr - 2, d.part); if (u0 - 5 >= 1) F(i, ul, 0, wr - 2, ul, fh - 2, we, d.part);
         if (ins) { F(i, ue, 0, wr - 2, ue, fh - 2, we, d.part); F(i, ul, 0, we, ue, fh - 2, we, d.part); }
         if (u0 - 5 >= 3) F(i, u0 - 5, 0, Math.max(wr - 1, se - 3), u0 - 5, 10, se, 0); else F(i, u0 - 4, 0, wr - 2, u0 - 1, 10, wr - 2, 0);   // in the side wall, or in the front one when the stairs come close to the end wall
       }
-      if (i > sb) {
+      if (i > lo) {
         // the hole in this floor over the stairs below, and a railing around it (on the open sides of a stairwell inside a tower too)
         F(i, u0, -1, wr + 1, uE, -1, wv - 1, 0); F(i, u0, -1, wv + 1, uE, -1, se, 0); F(i, u0 + h1, -1, wv, uE, -1, wv, 0);
         const rl = (u, w) => F(i, u, (u + w) % 2 ? 3 : 0, w, u, 3, w, d.rail);
