@@ -42,7 +42,7 @@ export default {
       out('pitch', 'A town football pitch: futsal goals of 3 × 2 m; the field itself waits for bigger town blocks', .9, .4),
       out('basket', 'A basketball court: hoops at 3 m with a 1.8 × 1 m board; the court itself waits for bigger town blocks', .9, .4),
       out('tennis', 'A tennis court: the net at 1 m; the court itself waits for bigger town blocks', .9, .4),
-      inn('cinema', 'Inside the cinema: rows every 1 m and seats 0.6 m wide, the way people sit', '(a,b,mid,e)=>[mid,3,0,1,-.12]'),
+      inn('cinema', 'Inside the cinema: rows every 1 m and seats 0.6 m wide, the way people sit', '(a,b,mid,e)=>[mid,e-3,0,-1,-.12]'),
       inn('pool', 'A 25 m pool with 2.5 m lanes', '(a,b,mid,e)=>[mid,3,0,1,-.25]'),
       inn('bowling', 'A bowling alley deep enough for 18.3 m lanes and the approach', '(a,b,mid,e)=>[mid,3,0,1,-.15]'),
     ] },
