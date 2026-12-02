@@ -4,9 +4,9 @@
 //!   rest — where a block thrown out comes to rest (Crash.rest): down its column, rolling off into lower neighbours
 //!   fling — where every block a charge tears out flies to (Boom.fling): its aim from the centre, four tries, rest for each
 //! JS copies the chunks of the box in (a uniform chunk is only its id) and keeps the twins of both loops as the reference and
-//! the fallback; tools/boomw.test.mjs checks that both give the same bytes. The cut of a blast is ragged by hash2 and a square
+//! the fallback; tools/boomw.test.mjs checks that both give the same bytes. The cut of a blast is ragged by value noise (vnoise) and a square
 //! root: both are exact in IEEE doubles, so every device gets the same cells.
-use crate::noise::hash2;
+use crate::noise::{hash2, vnoise};
 
 /// a box of chunks: slot = ((cy - cy0) * ncz + cz - cz0) * ncx + cx - cx0
 pub struct Stage<'a> {
@@ -50,12 +50,19 @@ pub fn ball(st: &Stage, x: i32, y: i32, z: i32, r: f64, sd: i32, ly: i32, transp
             if r2 > lim { continue; }
             let c = st.cell(xx, yy, zz); if gone[c >> 3] & (1 << (c & 7)) != 0 { continue; }
             let id = st.get(xx, yy, zz) as usize; if id == 0 || transp[id] == 2 { continue; }
-            if sqrt(r2) / r + (hash2(xx.wrapping_add(yy.wrapping_mul(57)), zz, sd) - 0.5) * 0.16 + (strength[mat[id] as usize & 63] - 1.5) * 0.06 > 1.0 { continue; }
+            let b = sqrt(r2) / r + (strength[mat[id] as usize & 63] - 1.5) * 0.06; if b > 1.16 || b > 0.84 && b + rag(xx, yy, zz, r, sd) > 1.0 { continue; }
             gone[c >> 3] |= 1 << (c & 7);
             out[n] = xx; out[n + 1] = yy; out[n + 2] = zz; out[n + 3] = id as i32; n += 4;
         } }
     }
     n / 4
+}
+
+/// Boom.rag: how much further out the edge of the ball is at a cell (shares of the reach, |rag| <= .15): three value noises over the
+/// planes of the axes, bumps a quarter of the reach across (a hash per cell left a sponge of lone cubes on the rim)
+#[inline] fn rag(x: i32, y: i32, z: i32, r: f64, sd: i32) -> f64 {
+    let s = if r * 0.25 > 3.0 { r * 0.25 } else { 3.0 }; let (fx, fy, fz) = (x as f64 / s, y as f64 / s, z as f64 / s);
+    ((vnoise(fx, fz, sd) + vnoise(fx, fy, sd.wrapping_add(7)) + vnoise(fz, fy, sd.wrapping_add(13))) / 3.0 - 0.5) * 0.3
 }
 
 /// Crash.snap over the region (x0, y0, z0) of nx × nya × nz cells, y1 its highest layer: g gets the class of every block (0 air,
