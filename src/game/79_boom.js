@@ -146,11 +146,14 @@ const Boom = {
     if (!w) return;
     if (!I) I = w.insts;   // the things put into the world that may be near (blasts gives the few round its charges)
     const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), loose = [];
-    // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt
+    // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt. A car destroyed by the
+    // player's charge (by: that charge; a burning car that goes off carries the charge that lit it) is a crime if somebody saw (79_law.js car)
+    const by = d.own && !Net.ro ? d.car ? d.by || null : d : null;
     for (const c of Town.cars.slice()) {
       if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
       const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
-      if (loss > .01) this.hurt(c, loss, cmd, loose, cx, cz);
+      if (loss > .01 && this.hurt(c, loss, cmd, loose, cx, cz) && by) Law.car(c, by, d.x, d.z);
+      if (by && c.burn && !c.burn.by) c.burn.by = by;   // set on fire by the player's charge: if it goes off, it is theirs too
     }
     // the vehicles around are put back where they stood by an undo, whatever moved them since (they fall into the crater: Drive.step, after)
     if (cmd) for (const c of Town.cars) if (Math.hypot(c.x - cx, c.z - cz) < R * 2 + (c.len || 8) / 2) { const y0 = c.y; cmd.ops.push({ do: () => {}, undo: () => { c.y = y0; c.vy = 0; Town.place(c, 0); } }); }
@@ -350,11 +353,12 @@ const Boom = {
   // in time, otherwise it goes off by itself. More than 60 % (less than 40 % of it left): it goes off at once, and all of its blocks lie
   // scattered around; nothing burns after that.
   hurt(c, loss, cmd, loose, cx, cz) {
-    const d0 = c.dmg || 0, d1 = Math.min(1, d0 + loss), wreck = d1 >= BOOM.wreck; if (d1 <= d0) return;
+    const d0 = c.dmg || 0, d1 = Math.min(1, d0 + loss), wreck = d1 >= BOOM.wreck; if (d1 <= d0) return false;
     if (cmd) { this.carCells(c, (x, y, z, id, h) => { if (h >= d0 && (wreck || h < d1)) loose.push(x, y, z, id); }); }
     const was = c.burn; c.dmg = d1;
     if (wreck) { this.unburn(c); this.drop(c); } else if (d1 >= BOOM.fire && !c.burn) this.ignite(c); this.tint(c);
     if (cmd) cmd.ops.push({ do: () => { c.dmg = d1; if (wreck) { this.unburn(c); this.drop(c); } this.tint(c); }, undo: () => { c.dmg = d0; if (!was) this.unburn(c); if (wreck && Town.cars.indexOf(c) < 0) { Town.cars.push(c); this.gone.delete(c); } this.tint(c); } });
+    return wreck;   // destroyed by this blow
   },
   gone: new Set(),
   drop(c) { this.gone.add(c); if (Walk.ride && (Walk.ride === c || Walk.ride.car === c)) Drive.exit(true); const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); },
@@ -393,7 +397,7 @@ const Boom = {
       if ((b.fT = (b.fT || 0) - dt) <= 0) { b.fT = .07; const r = () => Math.random() - .5, h = c.ht || 6, s = (c.len || 8) * .4; for (let i = 0; i < 3; i++) Crash.dust(c.x + r() * s, c.y + h * (.5 + Math.random() * .4), c.z + r() * s, fl[i], r() * 2, 4 + Math.random() * 4, r() * 2, .5 + Math.random() * .6, i === 2 ? 1.2 : .7, i === 2 ? -3 : -1.5); }
       if (!b.cA && !b.asked && b.a > 6) { b.asked = 1; if (b.ev && !b.ev.called) Evt.call('fire', b.ev, null); }   // nobody of the street phoned: a passer-by does
       if (b.cA && b.a >= b.cA + BOOM.fix) { this.unburn(c); c.dmg = 0; this.tint(c); toast(tr('🚒 Пожарные потушили машину и починили её', '🚒 The fire brigade put the car out and repaired it'), 3000); Sfx.play('ok'); continue; }
-      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); this.blasts([{ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c }]); }
+      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); this.blasts([{ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c, by: b.by || null }]); }
     }
   },
   // what everybody sees and hears: the flash, the fireball, the smoke, the thump; whoever is near is thrown up, animals bolt, people run
