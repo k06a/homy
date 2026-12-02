@@ -800,5 +800,15 @@
   "town modern": "b8d97e21",
   "land in the town": "383ede73",
   "roads": "9642ac98"
+ },
+ "{\"seed\":11,\"type\":\"any\",\"site\":[\"town\",\"sea\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":52}": {
+  "house": "01db806b",
+  "furniture": "51fb3da6",
+  "terrain": "448ad659",
+  "land at home": "e8c869fd",
+  "land in the wild": "c77c66b9",
+  "far tile level 2": "83e32d82",
+  "far tile level 5": "b1f5e6e3",
+  "roads": "94c6b97e"
  }
 }

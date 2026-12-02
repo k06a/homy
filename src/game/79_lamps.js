@@ -58,11 +58,11 @@ const Lamps = {
     if (Net.role) for (const pl of Net.players.values()) if (pl.vn && pl.vu[0]) this.dome(pl.vu[0], dt);   // another player's vehicle: the light inside fades here
   },
   // the engine runs: somebody drives it (a parked car, one its people left, a ferry or a train carry no lamps of their own)
-  engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && !(c.empty && c.still) && c.kind !== 'plane'; },
+  engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && c.mode !== 'sea' && !(c.empty && c.still) && c.kind !== 'plane'; },
   // under a roof (a tunnel, a car park, a garage): solid blocks over the car, not leaves; looked at twice a second
   roof(c, w) {
     if ((c.rfT = (c.rfT || 0) - 1) > 0) return c.rf; c.rfT = 30;
-    if (!w || !w.get) return c.rf = false;
+    if (!w || !w.get || w.cols && !w.cols.has(ckey(Math.floor(c.x) >> 4, Math.floor(c.z) >> 4))) return c.rf = false;   // land not made there yet: never made just for this (a car far ahead)
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), y0 = Math.floor(c.y + (c.ht || 6) + 1); let n = 0;
     for (const k of [-.3, 0, .3]) { const X = Math.floor(c.x + fx * c.len * k), Z = Math.floor(c.z + fz * c.len * k); for (let Y = y0; Y < y0 + 36; Y++) { const id = w.get(X, Y, Z); if (id && !w.soft[id] && w.transp[id] !== 2) { n++; break; } } }
     return c.rf = n >= 2;
