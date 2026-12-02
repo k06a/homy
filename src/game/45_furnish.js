@@ -168,7 +168,7 @@ function furnKit(w, R, L, add, S) {
       wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, 'cat', 'corner');
       lamp(rm, R.chance(.5) ? 'ceiling_fan' : 'chandelier');
     } else if (t === 'bed') {
-      const kind = bedN === 0 ? 0 : R.int(1, 2); S.acc(BED_ACCENTS[(S.seed + bedN) % BED_ACCENTS.length]); bedN++;
+      const kind = rm.bed != null ? rm.bed : bedN === 0 ? 0 : R.int(1, 2);   // rm.bed: the bed the room was planned for (49_dwell.js: 1 = a single bed) S.acc(BED_ACCENTS[(S.seed + bedN) % BED_ACCENTS.length]); bedN++;
       // bed head against a solid wall without a door, if possible not under a window
       const ks = rank(rm, blind), bid = kind === 0 ? 'bed_double' : kind === 1 ? 'bed_single' : 'bunk_bed';
       const b = wallAny(rm, bid, 'center', 0, ks, 'solid') || wallAny(rm, 'bed_single', 'center', 0, ks);

@@ -85,6 +85,9 @@ export const WORLDS = [
   // build 368: GENV gw 38 (the island bridge deck over the whole width of the street, a level street exactly at LG: 31_terrain.js BRG_GW)
   { seed: 5, type: 'any', site: ['island'], biome: 'meadow', gh: 9, gl: 6, gw: 38 },
   { seed: 123, type: 'any', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 38 },
+  // build 370: GENV gw 39 (house insides to the person: stair strings and railings, the way in through the door, bedrooms the size of their bed: 49_dwell.js DW2_GW)
+  { seed: 20261139, type: 'cottage', site: ['forest'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
+  { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
