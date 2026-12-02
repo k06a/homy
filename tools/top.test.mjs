@@ -54,6 +54,10 @@ try {
     assert(r.right[0] < -.8 && r.right[1] < .05 && r.right[2] < -.8, '→ turns the body to its right where it stands (it faces the turn): ' + JSON.stringify(r));
     assert(r.left[0] > 1.2 && r.left[1] < .05, '← turns it back to its left: ' + JSON.stringify(r));
     assert(r.back < .05, '↓ walks backwards, the body keeps facing ahead: ' + JSON.stringify(r)); }
+  // close in a body seen from straight above does not show where it faces: a small arrow sits just ahead of it and turns with it
+  { const r = await ev(`(() => { const B = G.BigMap, W = G.Walk, p = W.p, e = document.querySelector('#bmap .bmp'), z = B.z; B.z = 1; B.lsig = ''; B.over(W.w, p); const o = [e.classList.contains('hidden'), e.classList.contains('near'), /translateY\\(-/.test(e.style.transform)];
+      const r0 = e.getBoundingClientRect(), a = B.at(p.x, p.z); o.push(Math.hypot(r0.x + r0.width / 2 - a[0] - B.el.getBoundingClientRect().x, r0.y + r0.height / 2 - a[1] - B.el.getBoundingClientRect().y)); B.z = z; B.lsig = ''; return o })()`);
+    console.log('mark', JSON.stringify(r)); assert(!r[0] && r[1] && r[2] && r[3] > 10, 'close in: a small arrow ahead of the body: ' + JSON.stringify(r)); }
   { const r = await walk({ KeyA: true, KeyW: true }, .5, 2); assert(r.turn > 1 && r.fwd > 2, 'A with W: forward, turning left: ' + JSON.stringify(r)); }
   { const r = await ev(`(() => { const W = G.Walk, p = W.p; p.yaw = 2; const x = p.x, z = p.z; W.joy[0] = .7; W.joy[1] = .7; run(1); W.joy[0] = W.joy[1] = 0; return [p.x - x, p.z - z, p.yaw] })()`); assert(r[0] > 8 && r[1] > 8 && Math.abs(r[0] - r[1]) < Math.max(r[0], r[1]) * .25, 'the stick on foot: dragged down-right, it runs down-right on the screen: ' + r); assert(Math.abs(r[2] - Math.PI / 4) < .1, 'facing that way: ' + r[2]); }
   // the map just to look at (👁) does not walk: the first move switches it to play from above
