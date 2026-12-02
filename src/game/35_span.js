@@ -15,7 +15,7 @@
 const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COVER: 7, ROPE: 8, BASC: 9, PONT: 10, DECK: 11 };
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [], _spH = new Float32Array(39);
-const SPD_GW = 71;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
+const SPD_GW = 70;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
 const SPB_GW = 70, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
@@ -300,7 +300,7 @@ const Span = {
     for (let a = 1; a < m; a++) { const e = P[a]; let b = a; while (b > 0 && P[b - 1].s < e.s) { P[b] = P[b - 1]; b--; } P[b] = e; }   // the farthest first
     for (let k = 0; k < m; k++) {
       const e = P[k]; let i = e.i, t = e.t;
-      if (T.gw >= SPB_GW) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend)
+      const br = e.r.br; if (T.gw >= SPB_GW && !(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
       h = this.lay(T, x, z, e.r, i, t, e.d, h); e.r = null;
     }
     if (T.tn && dk) T.tn = 0;   // a deck over the point wins over a tunnel under it

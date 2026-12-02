@@ -772,7 +772,7 @@ class Land {
       } else if (_rd[q] && (T.gw >= 15 ? _rg[q] : !_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone; if (_rd[q] !== 5) _rc[k * 16 + i] = 1;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
-      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
+      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; if (rk === 4 && T.gw >= SPD_GW) { _rc[k * 16 + i] = 1; rd = 1; } }   // the grass between the ruts of a track is part of the road since SPD_GW: a ramp, and under the same cell of snow as the ruts in winter (no stairs up the middle of a track)
       if (snr && rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
     }
@@ -782,15 +782,16 @@ class Land {
     _sc.fill(0); _ss.fill(0); const sram = T.gw >= SHSNOW_GW;
     if (T.gw >= SHAPE_GW) for (let o = 0; o < 256; o++) {
       // (a road under snow (gw 50) kept whole cells before SHSNOW_GW: its snow was a whole cell too, and a winter world had no ramps. Since then
-      // the snow on a ramp is a shaped block of snow one cell over the shaped road, with the same corners: its top is the road's top a cell
-      // higher, as the whole snow cell is over a level road, and the snowplough that pushes it off shows the ramp under it)
+      // the snow on a ramp is a shaped block of snow one cell over the road, with the ramp's corners: its top is the road's top a cell higher,
+      // as the whole snow cell is over a level road. The road under it is a whole cell, so the snow lies on something solid (no shaped block
+      // on a shaped block: a wheel, a walker and Town.ground stand on the snow); the snowplough that pushes it off cuts the road to the ramp, 79_till.js)
       const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow && snow[o] && !sram) continue;
       let lo = _hf[q], hi = lo; for (const j of [-19, -18, -17, -1, 1, 17, 18, 19]) { const v = _hf[q + j]; if (v < lo) lo = v; else if (v > hi) hi = v; } if (hi - lo < .03) continue;   // level here (a town pad, the flat ends of the road to town)
       // a corner more than half a cell off this one is another level (the bank under a bridge, the land under the edge of a deck, a cliff
       // beside the road; a road climbs a quarter of a cell at most, a third along a diagonal): no slope that way
       const hc = _shc, h0 = _hf[q]; hc[19] = h0; for (const [j, k] of [[1, 20], [18, 37], [19, 38]]) hc[k] = Math.abs(_hf[q + j] - h0) > .5 ? h0 : _hf[q + j];
       const c = Shape.fit(hc, 19), y = Shape.y; _hs[q] = y; if (y < hmin) hmin = y; if (y + 1 > top) top = y + 1;
-      if (c) { _sc[o] = Shape.id(this, surf[o], c); if (snow && snow[o]) { _ss[o] = Shape.id(this, B.snow, c); if (y + 2 > top) top = y + 2; } }
+      if (c) { _sc[o] = Shape.id(this, surf[o], c); if (snow && snow[o]) { _sc[o] = surf[o]; _ss[o] = Shape.id(this, B.snow, c); if (y + 2 > top) top = y + 2; } }
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
