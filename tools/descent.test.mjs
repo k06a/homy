@@ -6,7 +6,7 @@
 // a cell, down any height) from everything below the rim; every point of the rim near a lot must be reached, within MAX_WALK cells.
 // Also checked: the stairs are the same twice (a fresh copy of the game), and each stair is inside the land the rule asks for.
 //   SEEDS=n       — how many seeds per kind of cliff (default 3)
-//   GW=n          — build the worlds with this generator version (the test of an old world: GW=57 shows the cliffs with no way down)
+//   GW=n          — build the worlds with this generator version (the test of an old world: GW=58 shows the cliffs with no way down)
 //   VIEW=dir      — pictures (PPM/PNG) of every stair
 // @parts DESCENT=a,b
 import assert from 'node:assert';

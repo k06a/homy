@@ -1,27 +1,17 @@
-// v435: a stair down the cliff behind the lot (35_stair.js, GENV.gw 58): beside the lookout deck of a house on a cliff, and one in every
-// street slot along the rim. Three worlds: a sakura cliff over a lake by a mountain (timber, red lacquer), a desert cliff over a valley
-// (masonry), a rocky island (timber down to a landing stage on the water).
-// sv(i, d, up, du): the camera d cells out from the i-th stair (the home's first), up cells over its middle, du along the face;
-// top1(i): over the top landing, looking down the stair
-import { game, TOWN, view } from './lib.mjs';
-const LIB = `window.stairs = () => G.Walk.w.T.stairs(-700, -700, 900, 900, []).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
-window.sv = (i, d, up, du = 0) => { const s = stairs()[i], cx = s.x + s.e * (17 + du), cz = s.z + 5, cy = (s.y0 + s.yb) / 2, x = cx + s.e * du * .3, z = cz + d, y = Math.max(cy + up, G.Walk.w.T.at(x, z) + 6); return [x, z, y, Math.atan2(cx - x, cz - z), Math.atan2(cy - y, d)]; };
-window.top1 = i => { const s = stairs()[i], x = s.x + s.e * 2, z = s.zt - 2, y = s.y0 + 14, tx = s.x + s.e * 18, tz = s.z + 8, ty = s.yb; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))]; };
-window.dayLight = () => { G.Wx.take(1); G.Walk.dayT = 600; G.Fp.on = false; G.Quality.lock = 7; return 1; }; 1`.replace(/\n/g, ' ');
-const P = (site, biome) => ({ ...TOWN, site, biome, town: site.includes('town') ? 2 : 0, outs: [] });
+// v435: road ramps instead of staircases (10_shape.js, gw 58): the top cell of a road that climbs is a shaped block whose corners follow
+// the height of the road in quarters of a cell. The link road from the home street of seed 20261139 climbs 44 cells to the town along
+// x = -643 (lanes x -652..-634, from z -45 to -455).
+import { game, TOWN, LOAD } from './lib.mjs';
+// the camera at (x, z) dy cells over the land, looking at (tx, tz) tdy cells over the land, in the morning
+const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const y=T.at(${x},${z})+${dy}, ty=T.at(${tx},${tz})+${tdy}; Object.assign(p,{x:${x},y,z:${z},vy:0,yaw:Math.atan2(${tx}-(${x}),${tz}-(${z})),pitch:Math.atan2(ty-y,Math.hypot(${tx}-(${x}),${tz}-(${z})))}); return 1 })()`;
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
+// the player's car on the right lane of the link road going up, seen from behind (third person)
+const CAR = `(()=>{ const W=G.Walk,p=W.p,D=G.Drive,T=W.w.T; G.Town.carT=1e9; if(p.fly) W.act('fly'); const x=-647.5,z=-120,y=G.Town.ground(x,z,T.at(x,z)+2); const c=D.own('car',null,x,y,z,Math.PI,0); c.y=y; Object.assign(p,{x:x+3,y,z,vy:0,ground:true}); D.enter({u:c,n:0,now:1}); D.end(); W.joy=[0,-.5]; for(let i=0;i<60*2.5;i++) W.update(1/60); W.joy=[0,-.25]; if(!W.tp) W.act('tp'); p.yaw=Math.PI; p.pitch=-.12; return 'car at '+c.z.toFixed(0)+' tilt '+(c.tilt*180/Math.PI).toFixed(1) })()`;
 export default {
-  scenes: [
-    { id: 'sakura', start: [...game(P(['cliff', 'lake', 'mount'], 'sakura'), 20261202), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-sakura', note: 1, title: 'A house on a sakura cliff over a lake: a stair now runs down the face beside the lookout deck, flights in turns with landings, red lacquered rails', steps: view('G => sv(0, 78, 10)', 0, 20000, true) },
-      { name: 'stair-sakura-top', note: 1, title: 'From the top landing at the edge of the garden: the first flight goes down along the face', steps: view('G => top1(0)', 0, 15000, true) },
-      { name: 'stair-sakura-foot', note: 1, title: 'From the shore at its foot: the way back up to the house', steps: view('G => sv(0, 34, -10)', 0, 15000, true) },
-    ] },
-    { id: 'desert', start: [...game(P(['cliff', 'town'], 'desert'), 20261203), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-desert', note: 2, title: 'A desert cliff over a valley: masonry stairs with parapets and piers, cut into the rock where the face stands out', steps: view('G => sv(0, 70, 8)', 0, 20000, true) },
-      { name: 'stair-desert-street', note: 2, title: 'Along a street on the cliff every slot has its own way down, so no lot is more than half a slot from one', steps: view('G => sv(1, 150, 40)', 0, 20000, true) },
-    ] },
-    { id: 'island', start: [...game(P(['cliff', 'island'], 'meadow'), 20261204), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-island', note: 3, title: 'A rocky island: the stair ends on a landing stage on the water, so a swimmer or a boat can come up to the house', steps: view('G => sv(0, 72, 6)', 0, 20000, true) },
-    ] },
+  start: game(TOWN, 20261139),
+  shots: [
+    { name: 'ramp-road', title: 'The road to town climbs as one smooth slope: no more stairs across the lanes', steps: [AIM(-647, -140, 9, -647, -260, 4), ...SETTLE] },
+    { name: 'ramp-side', title: 'Close to the ground: the slope is made of small flat facets, a step of 5 cm at most', steps: [AIM(-628, -185, 6, -643, -232, 0), ...SETTLE] },
+    { name: 'ramp-car', title: 'A car drives up on the springs without bumping over steps', steps: [CAR, ...SETTLE] },
   ],
 };

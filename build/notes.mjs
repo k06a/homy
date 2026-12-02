@@ -2,15 +2,29 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  435: {
+  436: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
-      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 58); старые миры не меняются',
+      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 59); старые миры не меняются',
       '🧪 Новый тест descent.test: миры на всех видах скал проходятся пешком по вокселям (шаг вверх не больше 2 блоков, вплавь по воде), и до каждой точки края скалы рядом с участками можно дойти снизу. На старых мирах тест находит 267 точек без спуска'],
     en: ['🪜 A stair down the cliff: a house on a cliff now has a stair beside its lookout deck down the rock face to the shore, the water or the valley. Flights run along the face in turns with landings, at most 12 steps a flight, with headroom over every step. Where the rock stands out the steps are cut into it, over the drop they stand on posts',
       '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
-      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 58); old worlds stay as they are',
+      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 59); old worlds stay as they are',
       '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
+  435: {
+    ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
+      '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
+      '🚶 Пешком тоже ровно: ноги стоят на самом склоне, камера больше не дёргается на каждой ступеньке. Прохожие, животные, скейты и такси ходят и ездят по тому же склону',
+      '❄️ На заснеженных дорогах снег пока лежит целыми кубами, как раньше, и настилы мостов тоже пока из целых кубов: рампы там будут следующим шагом',
+      '🆕 В новых мирах. Ровные улицы и площади городов остаются как были',
+      '🧪 Новые тесты shape.test (формы и их грани) и ramp.test (пешеход и машина на рампе против старой лестницы, дорога к городу без ступенек)'],
+    en: ['🛣️ Roads that climb are no longer staircases: the top cube of a road is now a sloped wedge or a half cube whose corners follow the height of the road in 5 cm steps. A climb looks like one even slope of small facets, still made of voxels',
+      '🚗 Wheels roll up the slope instead of bumping from step to step: on the test climb the vertical jolts are 4 times smaller, and the car tilts evenly with the road',
+      '🚶 On foot it is smooth too: the feet stand on the slope itself and the camera no longer jerks at every step. Passers-by, animals, skateboards and taxis walk and drive on the same slope',
+      '❄️ On snowy roads the snow still lies in whole cubes, as before, and bridge decks are still whole cubes for now: ramps there are the next step',
+      '🆕 In new worlds. Level streets and town squares stay as they were',
+      '🧪 New tests: shape.test (the shapes and their faces) and ramp.test (a walker and a car on a ramp against the old staircase, the road to town with no steps)'],
   },
   434: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',

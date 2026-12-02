@@ -231,7 +231,7 @@ masonry with piers in dry lands, red lacquer under sakura, bamboo in the tropics
 ground below or on a landing stage on the water. Never a check afterwards that removes or flags what is unreachable (a critic), never a
 teleport or a special button. Anton, 2026-12-02: "Со скалы за участком надо делать лестницу вниз".
 
-**How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 58, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
+**How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 59, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
 on a cliff (also on a rocky island) and one in every street slot along the cliff rim, so no lot is more than half a slot (≈ 18 m) from
 a way down. A plan is a pure function of the seed and the heights (`Terr.at`): the rim under each cell of it, flights of at most 12
 risers (one cell up, two along) between landings, at least 12 cells between two floors over each other (9 cells of headroom), the foot where
@@ -246,7 +246,7 @@ retaining wall of a town on a hill) gets its way down from the same planner (`Te
 **Test.** `node tools/descent.test.mjs`: worlds on every kind of cliff (over the sea, a lake, a river gorge, a valley, a rocky island,
 with and without neighbours, in a forest) are walked on their voxels (a step up of at most 2 cells, any step down, swimming at the water
 surface, 9 cells of headroom) from everything below the rim; every point of the rim within a slot and a half of the home must be reached
-within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=57` shows the worlds before the rule (no way down).
+within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=58` shows the worlds before the rule (no way down).
 
 ### Frame rate
 
