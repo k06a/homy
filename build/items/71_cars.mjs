@@ -327,7 +327,7 @@ const monsterDraw = (m, S, M, o, body) => {
     carRim(m, cy, outer, z, S.r, rr); m.cyl(cy, outer, z, 1.6, 1, 10, 6, 'x');
   };
   m.part({ t: 'spin', axis: 'x', p: [0, cy, za], walk: 1 }, () => { tyre(0, 0, za); tyre(W - tw, W - 1, za); });
-  for (const s of [0, 1]) m.part({ t: 'wheel', p: [s ? W - tw / 2 : tw / 2, cy, zb], walk: 1 }, () => tyre(s ? W - tw : 0, s ? W - 1 : 0, zb));
+  for (const s of [0, 1]) m.part({ t: 'wheel', p: [s ? W - tw / 2 : tw / 2, cy, zb], walk: 1, tw }, () => tyre(s ? W - tw : 0, s ? W - 1 : 0, zb));
   // the body: drawn on its own, every part of it moved onto the chassis (the doors keep opening about their hinges)
   for (let i = 0; i < body.parts.length; i++) {
     const g = body.parts[i].g, a = body.parts[i].anim; if (!g) continue;
