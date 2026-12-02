@@ -173,15 +173,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### Input
 
-- **On foot the keys mean what a player of voxel games expects; one key has one meaning per context, decided in one table.** Anton,
-  2026-12-02: "Почему шифт не делает присед?" and "В машине присед не нужен". On foot Shift crouches (C too) and Ctrl or W tapped twice
-  runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive, Plane: down);
-  a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays). Every context reads the held keys
-  through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding is a row of that table and of its
-  test. A key the browser keeps for itself is not a held key of the game where it can bite: Ctrl + a game key is held back with
-  `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes while Ctrl is held. The help line in
-  ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then real key events in the page: a crouch
-  that stops at the edge of a platform, a run with Ctrl and with W twice, Shift in flight).
+- **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: "Почему шифт не
+  делает присед?", "В машине присед не нужен", then "Сделай Ctrl присесть а Shift бежать". On foot Ctrl crouches (C too) and Shift or W
+  tapped twice runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive,
+  Plane: down); a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays), then Shift does not run.
+  Every context reads the held keys through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding
+  or a swap is a row of that table and of its test. A key the browser keeps for itself is not a held key of the game where it can bite:
+  Ctrl + a game key is held back with `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes
+  while Ctrl is held. The help line in ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then
+  real key events in the page: a crouch that stops at the edge of a platform, a run with Shift and with W twice, Shift in flight).
 
 ### Playing together
 
