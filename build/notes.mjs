@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  436: {
+  437: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
       '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
@@ -19,6 +19,14 @@ export const NOTES = {
       '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2250 venues of 12 worlds',
       '🏠 In tiny houses the floor at the foot of the stairs is part of the room again: the kitchen-diner and the one room of a small flat go round the stairs instead of losing the strip of floor beside them. The share of houses where the critic finds a room too small fell from 25.6 % to 22.3 %',
       '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  436: {
+    ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
+      '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',
+      '🧪 Тест развязок xing держит потолки и для мира 57'],
+    en: ['🛣️ The roads around a settlement are now worked out from the cells between it and its neighbours only, not from every cell around the neighbours. The first look at a new area needs 20–25% fewer settlements (567 → 429 by the canyon); the world is the same byte for byte',
+      '📏 Two of Anton\'s scenes are now the speed benchmark: the desert by home and the canyon walls 510 m out. The cone ruler measures the ring of far tiles there',
+      '🧪 The junction test xing keeps its ceilings for worlds of version 57 too'],
   },
   435: {
     ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',

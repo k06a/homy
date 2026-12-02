@@ -1,4 +1,4 @@
-// v436: venue floor plans (gw 59, 47_vplan.js VPLAN_GW): shops and cafés get a back of house (a stockroom, a kitchen behind the counter or
+// v437: venue floor plans (gw 59, 47_vplan.js VPLAN_GW): shops and cafés get a back of house (a stockroom, a kitchen behind the counter or
 // the pass, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room) behind a partition with doorways, the counter by
 // the staff door, tables on a grid spaced by the m² a seat of the trade, every place of a person reached by a way round the fittings
 import { game, TOWN } from './lib.mjs';
