@@ -631,7 +631,7 @@ class Land {
       let s, u, rk;
       const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
-      else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > -20 ? x === lk.x - 15 || x === lk.x - 16 : z < -21 && (x === lk.x + 15 || x === lk.x + 16))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
+      else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > ROAD.c + .5 ? x === lk.x - 15 || x === lk.x - 16 : z < ROAD.c - .5 && (x === lk.x + 15 || x === lk.x + 16))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
       else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
@@ -744,7 +744,7 @@ class Land {
       for (let x = X0; x <= X1; x++) { if (!T.brg(x)) continue;
         for (let z = Math.max(Z0, ROAD.side0 - 1); z <= Math.min(Z1, ROAD.side1 + 1); z++) {
           const q = (z - Z0 + 1) * 18 + x - X0 + 1; if (_fl[q]) continue;
-          const rail = z < ROAD.side0 || z > ROAD.side1, rs = rail ? 3 : T.road(x, z), pile = (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || z === -21 || z === -20);
+          const rail = z < ROAD.side0 || z > ROAD.side1, rs = rail ? 3 : T.road(x, z), pile = (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || Math.abs(z - ROAD.c) < 1);
           put(x, LG - 1, z, rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 4 ? B.line : B.curb); put(x, LG - 2, z, B.stone); put(x, LG - 3, z, B.stone);
           for (let y = LG; y < LG + 12; y++) put(x, y, z, 0);
           _kp[(z - Z0) << 4 | x - X0] = LG + KEEP;   // reeds from the water below do not grow through the deck
