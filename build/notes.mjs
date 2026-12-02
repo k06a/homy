@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  454: {
+    ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
+      '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],
+    en: ['🌊 The sea fills a crater by the shore all the way again: in build 448 the edge of the loaded land and a swell by the shore counted as places the water runs off to, so the crater stayed half dry with the sea standing as a wall. Now the sea runs off nowhere and fills everything joined to it below its level',
+      '🤝 Playing together, the water in a guest\'s crater is the same for everyone again: the cells the rubble flies to no longer stop the water'],
+  },
   453: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',

@@ -481,7 +481,11 @@ Design and migration: `docs/WORLDGEN.md`.
   along open ground, water lower than the source and more than `FLOOD.max` cells are outlets where the water runs on (the sea keeps
   its path full; a lake sinks to just below the sill of the path, and then the stream runs out: every cell of the path whose best
   way to the outlet never climbs above it is taken away again as a front, only hollows below their rim stay wet); a cave edge stays
-  a wall. The cells are then written in the order a
+  a wall. The sea is the lowest water there is and never runs off: it fills every cell joined to it below its level, whatever is
+  loaded (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?": a crater at the edge of the loaded land, or by a
+  cell of swell, counted as a runoff and stayed half dry). A cell where rubble is about to land is on the way like any empty cell (the
+  writer leaves it to the rubble), so the way does not depend on which device simulates the rubble (floodnet: 650 cells apart).
+  Tests: `tools/floodk.test.mjs` 16, 17, `tools/floodnet.test.mjs`. The cells are then written in the order a
   stream reaches them from the opening (a step down 1 tick, aside or up 2, ticks at 2·√(2gh), `FLOOD.v0`..`FLOOD.v1` cells/s), gated
   by the Torricelli volume. Generalized: a liquid (or anything that spreads: fire, lava, smoke) never stops at the border of what is
   loaded or computed, it runs on there; it fills from its lowest reachable point, and the player sees it advance from the source at a
