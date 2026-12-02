@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  402: {
+    ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',
+      '🕗 По той же причине время суток (🌙 / 🌞) и скорость часов тоже меняет только хозяин: ночь гостя сдвигала бы погоду для всех. И 🐾 существа мира (питомцы, звери, жители, пришельцы, магия) у всех те же, что выбрал хозяин'],
+    en: ['🌦️ A shared world has one weather for everybody: guests see the same clouds, rain, thunderstorms and bolts in the same places as the owner of the world. Only the owner (admin) chooses the weather in ☰; for guests the row shows that choice with a lock 🔒. The chosen weather is now kept in the world itself, not on the device',
+      '🕗 For the same reason the time of day (🌙 / 🌞) and the pace of the clock are changed by the owner only: a guest\'s night would move the weather on for everybody. And the 🐾 creatures of the world (pets, wild animals, residents, aliens, magic) are for everybody the ones the owner chose'],
+  },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
     en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
