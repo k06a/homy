@@ -1,2 +1,2 @@
-{ "movers.debt": 16, "movers.namechecks": 137,
-  "split.enter": 8, "split.ground": 11, "split.free": 7, "split.sit": 3, "split.path": 3, "split.row": 4, "split.harm": 3, "split.scan": 15, "split.gravity": 10 }
+{ "movers.debt": 15, "movers.namechecks": 137,
+  "split.enter": 8, "split.ground": 11, "split.free": 7, "split.sit": 3, "split.path": 3, "split.row": 4, "split.harm": 3, "split.scan": 17, "split.gravity": 10 }
