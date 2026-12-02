@@ -691,6 +691,14 @@ Design and migration: `docs/WORLDGEN.md`.
   steep step fails), `tools/navi.test.mjs` (outside the towns that grew: no route off the net, no car on a walker's way; inside a grown
   town, where a road is not always met by a street yet, the routes that cross the bare plan are counted by the one ratchet left,
   `TOWNS`, until the towns' own rule closes it).
+- **A thread is counted at what it measurably holds, and lives in its page's memory class.** How many workers a device gets follows
+  the cores and the memory a worker really costs (its heap, buffers and thread after the `cold` scenario, measured in Chromium), never a
+  guess: counted as 400 MB, a worker never reached a phone, which then made every column, far tile and town plan on its main thread. A
+  worker takes its page's budget with the land, so the caches of a small device are small there too and its tiles stay the same bytes;
+  a page that died for memory starts with a smaller budget and so with fewer workers. Before an optimisation is built, its gain is
+  measured: a generator-only worker script would have saved ~8 MB of a worker's 29–40 MB. Tests: `tools/wcount.test.mjs` (the table of
+  devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
+  times with an iPhone's profile).
 
 ## Robustness
 
