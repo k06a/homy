@@ -8,7 +8,8 @@
 //      cars: false — do not see the cars (one pushing its way), gap: cells more to keep from what stands, nome: do not stop for the player (they are where the car is going), skip: a car not to see (a trailer, the one being overtaken on purpose) }.
 // Sets c.blk ('' | 'car' | 'me' | 'wall' | 'land'), c.bo (the car in the way) and c.be (how far ahead of the front it is) for whoever wants to react (honk, go round, wait).
 const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [3, 6] };   // lv: body heights over the ground checked for blocks (DRIVE_STEP + 1 and up; 78_drive.js loads later)
-Town.ahead = function (c, l, s, o = {}) {
+Town.ahead = function (c, l, s, o = {}) { const w = Walk.w, v0 = w && w.veh; if (w) w.veh = 1; try { return Town.ahead1(c, l, s, o); } finally { if (w) w.veh = v0; } };   // a small mushroom in the way is no wall (Land.solid)
+Town.ahead1 = function (c, l, s, o = {}) {
   const w = Walk.w, brk = o.brk || AHEAD.brk, off = o.off || 0, v = Math.max(c.v || 0, 0), hl = (c.len || 8) / 2, hw = (c.wid || 6) / 2;
   const look = Math.min(l.L - s, v * v / (2 * brk) + AHEAD.min + hl);
   c.blk = ''; c.bo = null; c.be = 0; if (!w || look <= hl) return 1e9;
