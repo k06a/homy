@@ -297,7 +297,8 @@ class Land {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
-    this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
@@ -313,7 +314,8 @@ class Land {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.col(x >> 4, z >> 4)), cy = y >> 4;
       if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
-      this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 0; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
+      const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
+      if (this._icf && this._icf[o]) Ice.on(this, x, y, z, o, 0);
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
       Flood.near(this, x, y, z);
