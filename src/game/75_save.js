@@ -3,6 +3,9 @@
 // and so is everything that lives and moves (Ent, 71_ent.js): a small record '<id>.e' next to the world.
 const DB = {
   p: null,
+  // w: what each record written or weighed in this visit takes, bytes (bytesOf below) by its key. Measured in put, the one door every
+  // world comes in by (autosave, a guest's copy, a clone, an imported file), so the size the player is shown needs no care from a writer
+  w: {},
   open() {
     return this.p || (this.p = new Promise((res, rej) => {
       const r = indexedDB.open('hsh', 1);   // storage names keep the old 'hsh' (Home Sweet Home) prefix, so existing saves stay
@@ -17,10 +20,26 @@ const DB = {
     s.persisted().then(p => p || s.persist()).catch(() => {});
   },
   async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('worlds', mode), q = fn(t.objectStore('worlds')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
-  put(id, v) { return this.tx('readwrite', s => s.put(v, id)); },
+  put(id, v) { const n = bytesOf(v); return this.tx('readwrite', s => s.put(v, id)).then(r => { this.w[id] = n; return r; }); },
   get(id) { return this.tx('readonly', s => s.get(id)); },
-  del(id) { return this.tx('readwrite', s => s.delete(id)); },
+  del(id) { delete this.w[id]; return this.tx('readwrite', s => s.delete(id)); },
 };
+// How much a stored record weighs, bytes: its data as they are (arrays of numbers by their bytes, text as UTF-8, a number 8, names of
+// fields included). The storage of a browser keeps about that much per record; a file exported with 📤 is smaller, it is gzipped.
+function bytesOf(v) {
+  if (v == null) return 0;
+  const t = typeof v;
+  if (t === 'number') return 8;
+  if (t === 'string') { let n = 0; for (let i = 0; i < v.length; i++) { const c = v.charCodeAt(i); n += c < 0x80 ? 1 : c < 0x800 ? 2 : (c & 0xf800) === 0xd800 ? 2 : 3; } return n; }
+  if (t === 'boolean') return 1;
+  if (t !== 'object') return 0;
+  if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) return v.byteLength;
+  let n = 0;
+  if (Array.isArray(v) || v instanceof Set) { for (const x of v) n += bytesOf(x); return n; }
+  if (v instanceof Map) { for (const [k, x] of v) n += bytesOf(k) + bytesOf(x); return n; }
+  for (const k in v) n += bytesOf(k) + bytesOf(v[k]);
+  return n;
+}
 // RLE for Uint16Array: pairs (length, value)
 function rle16(a) { const out = []; let i = 0; const n = a.length; while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; } return new Uint16Array(out); }
 function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; } }
@@ -38,6 +57,28 @@ const Save = {
   // cp: while visiting somebody else's world (Net, as a guest) its local copy is kept among my worlds under this id (see visit / mirror)
   cp: null, cpK: '', cpName: '', cpT: 0,
   list() { return store.get('worlds', []); },
+  // ---- how much a saved world weighs ----
+  // A row of the list keeps the weight of its two records: sz, the world, and se, those who live in it ('<id>.e'). Fresh numbers come
+  // from DB.w (what this visit wrote), the row's own serve after a reload.
+  wt(id, e) { const o = {}, a = DB.w[id], b = DB.w[id + '.e']; if (a != null) o.sz = a; else if (e && e.sz != null) o.sz = e.sz; if (b != null) o.se = b; else if (e && e.se != null) o.se = e.se; return o; },
+  size(id) { const o = this.wt(id, this.list().find(e => e.id === id)); return (o.sz || 0) + (o.se || 0); },
+  // the size as the player reads it, in the units of every other count of bytes in the game (fmtBytes, 00_util.js); '' for nothing known
+  fmt(n) { return n > 0 ? fmtBytes(n) : ''; },
+  // worlds saved before sizes were kept (and any row that lost its numbers) are weighed from their records, one at a time; the rows keep
+  // their order and dates. Called when the list is drawn; resolves true when a row got its size
+  async weigh() {
+    if (this.weighing) return false; this.weighing = true; let any = false;
+    try {
+      for (const e of this.list()) {
+        if (e.sz != null) continue;
+        let sz = 0, se = 0; try { sz = bytesOf(await DB.get(e.id)); se = bytesOf(await DB.get(e.id + '.e')); } catch (x) { console.error(x); continue; }
+        const l = this.list(), r = l.find(x => x.id === e.id); if (!r) continue;   // the list is read again: a save may have moved it meanwhile
+        if (DB.w[e.id] == null) DB.w[e.id] = sz; if (DB.w[e.id + '.e'] == null && se) DB.w[e.id + '.e'] = se;
+        Object.assign(r, { sz, se }, this.wt(e.id)); store.set('worlds', l); any = true;
+      }
+    } finally { this.weighing = false; }
+    return any;
+  },
   nid() { return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); },
   has() { return this.list().length > 0; },
   touch() { this.dirty = true; this.t = now(); },
@@ -101,7 +142,7 @@ const Save = {
   },
   index(patch, id) {
     id = id || this.id; if (!id) return;
-    const l = this.list(), i = l.findIndex(e => e.id === id), e = Object.assign(i >= 0 ? l[i] : { id, name: id === this.cp ? this.cpName : this.name }, patch, { t: Date.now() });
+    const l = this.list(), i = l.findIndex(e => e.id === id), e = Object.assign(i >= 0 ? l[i] : { id, name: id === this.cp ? this.cpName : this.name }, patch, { t: Date.now() }); Object.assign(e, this.wt(id));
     if (i >= 0) l.splice(i, 1); l.unshift(e); store.set('worlds', l);
   },
   now() {
@@ -111,7 +152,8 @@ const Save = {
     if (this.dirty) this.own(this.id);
     this.dirty = false; this.pos(); this.ent();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
-    const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0, code: data.code }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
+    const id = this.id; // (a save written on the way out lands after the list of worlds is drawn: the row is drawn again with what the world weighs now)
+    DB.put(id, data).then(() => { this.index({ seed: w.seed >>> 0, code: data.code }, id); if (Game.state !== 'walk') UIStart.refresh(); }, e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
     if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
   },
   // world thumbnail for the list: a frame from the screen
@@ -158,7 +200,7 @@ const Save = {
       const ent = await DB.get(id + '.e').catch(() => null), e = this.list().find(x => x.id === id) || { name: tr('Мир', 'World') }, nid = this.nid();
       await DB.put(nid, d); if (ent) await DB.put(nid + '.e', ent);
       const pl = store.get('pl.' + id); if (pl) store.set('pl.' + nid, pl);
-      const l = this.list(), c = { id: nid, name: tr('{0} (копия)', '{0} (copy)', e.name), t: Date.now(), seed: e.seed, code: e.code, thumb: e.thumb };
+      const l = this.list(), c = { id: nid, name: tr('{0} (копия)', '{0} (copy)', e.name), t: Date.now(), seed: e.seed, code: e.code, thumb: e.thumb, ...this.wt(nid) };
       for (const k in c) if (c[k] == null) delete c[k];
       l.unshift(c); store.set('worlds', l);
       toast(tr('🧬 Мир склонирован', '🧬 World cloned')); return nid;
@@ -220,7 +262,7 @@ const Save = {
       if (o.hsh > FILE_VER || o.data.v > 2) throw new Error(tr('файл из более новой версии игры, обновите игру', 'the file comes from a newer version of the game, update the game'));
       const id = this.nid();
       await DB.put(id, o.data); if (o.pl) store.set('pl.' + id, o.pl);
-      const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now(), seed: o.data.seed >>> 0, code: o.data.code || undefined }); store.set('worlds', l);
+      const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now(), seed: o.data.seed >>> 0, code: o.data.code || undefined, ...this.wt(id) }); store.set('worlds', l);
       toast(tr('📥 Мир импортирован', '📥 World imported')); return id;
     } catch (e) { console.error(e); toast(tr('⚠️ Не получилось импортировать: ', '⚠️ Import failed: ') + (e && e.message || e), 5000); return null; }
   },
@@ -234,7 +276,7 @@ const Save = {
       const d = { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lot: { sx: s.sx, sy: s.sy, sz: s.sz, pal: s.pal, blk: rle16(lot.blk), meta: lot.meta }, chunks: [], insts: (s.insts || []).map(i => [i[0], i[1], i[2] + ly, i[3], i[4], i[5], i[6], i[7]]) };
       const id = 'old' + Date.now().toString(36); await DB.put(id, d);
       if (s.player) store.set('pl.' + id, { x: s.player.x, y: s.player.y + ly, z: s.player.z, yaw: s.player.yaw, pitch: s.player.pitch });
-      const l = this.list(); l.unshift({ id, name: tr('🏡 Мой дом', '🏡 My home'), t: Date.now() }); store.set('worlds', l); store.del('save'); w.free();
+      const l = this.list(); l.unshift({ id, name: tr('🏡 Мой дом', '🏡 My home'), t: Date.now(), ...this.wt(id) }); store.set('worlds', l); store.del('save'); w.free();
     } catch (e) { console.error('legacy save', e); }
   },
 };
@@ -242,10 +284,12 @@ const Save = {
 // ---------- list of worlds: the home side of the start screen (90_ui_start.js) ----------
 const Worlds = {
   open() { UIStart.mode(true); },
+  // the weight of a row's world after its date (nothing until it is known: an old world is weighed once the list shows, Save.weigh)
+  size(e) { const s = Save.fmt(Save.size(e.id)); return s ? ` · <span class="wsz" title="${tr('Размер сохранения', 'Size of the save')}">${s}</span>` : ''; },
   date(t) { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; },
   // a row is chosen with a tap (the preview shows that world); the chosen row carries its actions, opening is the big button under the list
   html(sel) {
-    return Save.list().map(e => `<div class="wrow${e.id === sel ? ' on' : ''}" data-id="${e.id}"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${this.date(e.t)}</small></div>
+    return Save.list().map(e => `<div class="wrow${e.id === sel ? ' on' : ''}" data-id="${e.id}"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${this.date(e.t)}${this.size(e)}</small></div>
       ${e.id === sel ? `<div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="clone" data-id="${e.id}" title="${tr('Клонировать мир', 'Clone the world')}">🧬</button><button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>` : ''}</div>`).join('');
   },
   async act(a, id) {

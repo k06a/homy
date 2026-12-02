@@ -44,6 +44,9 @@ const Grass = {
   part: new Float32Array(GRASS.np * 4), hist: [],
   reset(w) { this.L = w && w.cols ? w : null; this.cells = new Map(); this.byCol = new Map(); this.bare = new Set(); this.tint = new Map(); this.sm = new Map(); this.pend = []; this.out = []; this.fT = this.sT = this.gT = 0; this.part.fill(0); this.hist = []; },
   key(x, z) { return (x + 16777216) * 33554432 + (z + 16777216); },
+  // every mark runs out at once: the land is again what the generator and the edits made of it (the world clock far ahead does the same
+  // one mark at a time). For whoever compares the land with the generator: a mark is not a change of the world, it lies on top of it
+  heal() { for (const r of [...this.cells.values()]) { this.unshow(r); this.drop(r); } this.pend = []; },
   T() { return Life.T; },
   // how many steps of regrowth a record has had: c + age plant cells of it stand (c: 0 a rut, GRASS.under under a body)
   age(r, T) { return T > r.t ? Math.floor((T - r.t) / GRASS.grow + 1e-9) : 0; },
@@ -214,7 +217,8 @@ const Grass = {
     const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), dir = v < 0 ? -1 : 1, hl = (u.len || 8) / 2, hw = (u.wid || 6) / 2, by = Math.floor(u.y + .5);
     for (const a of [hl - .4, hl + .6, hl + 1.6 + Math.min(3, Math.abs(v) * .08)]) for (let b = -hw + .3; b <= hw - .3 + 1e-6; b += .9) {
       const X = Math.floor(u.x + fx * a * dir + fz * b), Z = Math.floor(u.z + fz * a * dir - fx * b);
-      for (let Y = by; Y < by + 4; Y++) { const id = L.peek(X, Y, Z); if (id && L.shroom[id] === 1) this.knock(L, X, Y, Z, T, src, u, v); }
+      if (!L.cols.has(ckey(X >> 4, Z >> 4))) continue;   // land not made there yet: a look ahead never makes it (a column in the frame is a stall)
+      for (let Y = by; Y < by + 4; Y++) { const id = L.get(X, Y, Z); if (id && L.shroom[id] === 1) this.knock(L, X, Y, Z, T, src, u, v); }
     }
   },
   // where the tyres of a unit touch the ground, in cells from its middle: [across (+ right), along (+ ahead)]; null — no wheels (a horse)

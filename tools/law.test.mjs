@@ -136,7 +136,7 @@ try {
   // 5. the chase by car: the officers get back in, the car follows the player at the wheel, they are caught once they stop
   {
     const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w);
-      const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
+      const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, G.Ground.road(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
       let chase = 0, best = 1e9; const wet = () => { const R = W.ride && W.ride.car || c; for (let d = 0; d <= 60; d += 10) { const x = R.x + Math.sin(R.yaw) * d, z = R.z + Math.cos(R.yaw) * d; if (w.T.at(x, z) < w.T.wl + .5) return true; } return false; };   // (it brakes before the water: a chase by car, not by boat)
       for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { const R = W.ride && W.ride.car || c; G.Drive.tank = 1, W.joy = [0, !wet() ? -1 : R.v > .5 ? 1 : 0]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
       G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
@@ -164,7 +164,7 @@ try {
     const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); p.fly = false; p.x = 60; p.z = -3; p.y = gy(60, -3) + 1; run(1);
       const b = G.Fauna.make(G.Lib.byId.dragon, p.x + 2, p.y + 12, p.z + 9, 2.4), u = G.Drive.mount(b); G.Drive.enter({ u, n: 0, now: 1 }); run(1);
       W.keys = { KeyW: true }; p.pitch = .5; run(4); L.wanted(); L.next = 1; let d = 1e9; const tr = [];   // (tr: where the first helicopter was every 5 s, for a failure)
-      for (let i = 0; i < 40 * 30; i++) { W.keys = { KeyW: true }; p.yaw += .006; p.pitch = p.y - L.ground(p.x, p.z) < 70 ? .15 : -.05; W.update(1 / 30); if (i > 30 * 30) for (const h of L.air) d = Math.min(d, Math.hypot(h.x - p.x, h.z - p.z)); const h = L.air[0]; if (h && i % 150 === 0) tr.push([Math.round(h.x - p.x), Math.round(h.y - p.y), Math.round(h.z - p.z), Math.round(h.v), +(h.blk || 0).toFixed(1)]); }
+      for (let i = 0; i < 40 * 30; i++) { W.keys = { KeyW: true }; p.yaw += .006; p.pitch = p.y - G.Ground.road(p.x, p.z) < 70 ? .15 : -.05; W.update(1 / 30); if (i > 30 * 30) for (const h of L.air) d = Math.min(d, Math.hypot(h.x - p.x, h.z - p.z)); const h = L.air[0]; if (h && i % 150 === 0) tr.push([Math.round(h.x - p.x), Math.round(h.y - p.y), Math.round(h.z - p.z), Math.round(h.v), +(h.blk || 0).toFixed(1)]); }
       W.keys = {}; return { m: L.m, n: L.air.length, d: Math.round(d), cars: L.cars.length, tr } })()`);
     assert.equal(r.m, 'air', 'flying: ' + JSON.stringify(r)); assert(r.n >= 1 && r.d < 150, 'a helicopter keeps close: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no cars after a dragon');
     console.log(`on a dragon: ${r.n} helicopter(s), the nearest within ${r.d} cells`);
@@ -190,7 +190,7 @@ try {
   // around: nothing; the player's own car is theirs to blow up
   {
     const r = await ev(`(() => { const W = G.Walk, w = W.w, L = G.Law, p = W.p, f0 = L.folks, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } W.keys = {};
-      const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z);
+      const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = G.Ground.road(x, z);
       const one = (k, wit0, mine) => { L.reset(w); G.Evt.reset(); let wit = wit0; L.folks = (a, b, r) => wit.filter(c => Math.hypot(c.x - a, c.z - b) < r);
         const TC = G.Town.cars, away = TC.filter(o => Math.hypot(o.x - x, o.z - z) < 80); for (const o of away) TC.splice(TC.indexOf(o), 1);   // passing traffic stays out of it
         const h0 = G.Hist.at, c = mine ? G.Drive.own('car', null, x, y, z, Math.PI / 2, 0) : G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
@@ -210,12 +210,12 @@ try {
   // no jump. (The helicopter is put in its orbit over the player and one of its team next to them: the arrest itself is case 4)
   {
     await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
-      const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = L.ground(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
-      const H = L.copter('orbit'); L.H = H; H.x = p.x + 40; H.z = p.z; H.y = L.ground(p.x, p.z) + 115; H.a = 0; L.swat(H, 0); const o = H.sw.pop(); o.x = p.x + 1; o.z = p.z; o.y = L.ground(o.x, o.z); L.cops.push(o);
-      window.M10 = { up: 0, inH: 0, cars: 0, land: null, sta: L.sta && [L.sta.x, L.sta.z], g0: [p.x, p.z] }; const l0 = window.L0 = L.landed; L.landed = function (h) { M10.land = [h.x, h.z, h.y - L.ground(h.x, h.z), G.Walk.p.x, G.Walk.p.z]; return l0.call(this, h); };
+      const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+      const H = L.copter('orbit'); L.H = H; H.x = p.x + 40; H.z = p.z; H.y = G.Ground.road(p.x, p.z) + 115; H.a = 0; L.swat(H, 0); const o = H.sw.pop(); o.x = p.x + 1; o.z = p.z; o.y = G.Ground.road(o.x, o.z); L.cops.push(o);
+      window.M10 = { up: 0, inH: 0, cars: 0, land: null, sta: L.sta && [L.sta.x, L.sta.z], g0: [p.x, p.z] }; const l0 = window.L0 = L.landed; L.landed = function (h) { M10.land = [h.x, h.z, h.y - G.Ground.road(h.x, h.z), G.Walk.p.x, G.Walk.p.z]; return l0.call(this, h); };
       L.arrest(o); return 1 })()`);
     const t0 = Date.now();
-    while (await ev(`(() => { const L = G.Law, p = G.Walk.p; for (let i = 0; i < 90; i++) { G.Walk.update(1 / 30); M10.up = Math.max(M10.up, p.y - L.ground(p.x, p.z)); M10.inH = M10.inH || L.inH; if (L.car && !M10.land) M10.cars++; if (L.st === 4) break; } return L.st })()`) !== 4) {
+    while (await ev(`(() => { const L = G.Law, p = G.Walk.p; for (let i = 0; i < 90; i++) { G.Walk.update(1 / 30); M10.up = Math.max(M10.up, p.y - G.Ground.road(p.x, p.z)); M10.inH = M10.inH || L.inH; if (L.car && !M10.land) M10.cars++; if (L.st === 4) break; } return L.st })()`) !== 4) {
       if (Date.now() - t0 > 900000) throw new Error('timed out: the helicopter ride ' + JSON.stringify(await ev('M10')) + ' st ' + await ev('G.Law.st') + ' H ' + await ev('G.Law.H && [G.Law.H.k, Math.round(G.Law.H.x), Math.round(G.Law.H.z), Math.round(G.Law.H.y)]'));
       await sleep(200);
     }

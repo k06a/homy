@@ -383,9 +383,10 @@ const Pilot = {
       const q = W.at(s + sg * e), nx = Math.cos(q[2]), nz = -Math.sin(q[2]);
       for (let i = 0; i <= n; i++) {
         const k = -hw + 2 * hw * i / n, X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k);
-        let y0 = ys[i]; if (y0 == null) { y0 = Y - 12; for (let y = Y + 8; y >= Y - 12; y--) if (w.solid(X, y, Z) && !w.solid(X, y + 1, Z) && !w.solid(X, y + 2, Z)) { y0 = y; break; } }
-        let g = null; for (let y = y0 + DRIVE_STEP; y >= y0 - 8; y--) if (w.solid(X, y, Z)) { if (w.solid(X, y + 1, Z) || w.solid(X, y + 2, Z)) return false; g = y; break; }
-        if (g == null) g = y0 - 8;   // a pit: Drive.free below looks at the edges
+        let y0 = ys[i]; if (y0 == null) { const f = Ground.cell(w, X, Z, Y + 9, Y - 11, 2); y0 = f < 0 ? Y - 12 : f - 1; }
+        let g = Ground.roof(w, X, Z, y0 + DRIVE_STEP, y0 - 8) - 1;
+        if (g < -1) g = y0 - 8;   // a pit: Drive.free below looks at the edges
+        else if (w.solid(X, g + 1, Z) || w.solid(X, g + 2, Z)) return false;
         for (let y = g + 3; y <= g + 5; y++) if (hard(X, y, Z)) return false;
         ys[i] = g;
       }

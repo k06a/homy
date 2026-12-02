@@ -64,7 +64,7 @@ const Lamps = {
     if ((c.rfT = (c.rfT || 0) - 1) > 0) return c.rf; c.rfT = 30;
     if (!w || !w.get || w.cols && !w.cols.has(ckey(Math.floor(c.x) >> 4, Math.floor(c.z) >> 4))) return c.rf = false;   // land not made there yet: never made just for this (a car far ahead)
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), y0 = Math.floor(c.y + (c.ht || 6) + 1); let n = 0;
-    for (const k of [-.3, 0, .3]) { const X = Math.floor(c.x + fx * c.len * k), Z = Math.floor(c.z + fz * c.len * k); if (!w.has(X, Z)) continue; for (let Y = y0; Y < y0 + 36; Y++) { const id = w.get(X, Y, Z); if (id && !w.soft[id] && w.transp[id] !== 2) { n++; break; } } }
+    for (const k of [-.3, 0, .3]) { const X = Math.floor(c.x + fx * c.len * k), Z = Math.floor(c.z + fz * c.len * k); if (w.cols && !w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y0; Y < y0 + 36; Y++) { const id = w.get(X, Y, Z); if (id && !w.soft[id] && w.transp[id] !== 2) { n++; break; } } }
     return c.rf = n >= 2;
   },
   state(c, dt, w) {

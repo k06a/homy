@@ -7,16 +7,26 @@
 //   4. streets stay on the town's land (not over water, inside R), every street is joined to the network
 //   5. the traditions are what they say: a planned grid is ordered, a medina has dead ends and no order, a star has its avenues
 //   6. cost: the record of a city in well under the old plan's time
+// Anton (2026-12-02, City Bonnieux): more roads than cars, far too many streets for so small a town. Towns to the measure
+// of real small towns (WVS_GW; run with GW=<WVS_GW − 1> to see the old generator fail 7 and 8):
+//   7. asphalt (roadway and lines) is at most a quarter of the town's ground on average (it was 31 %; a small historic town is 15-25 %)
+//   8. a house stands on a street: at most 5 % of the buildings lie more than 6 m (30 cells) from a street, walk, square or path
+//   9. the street networks measure like real cities of the same tradition (Boeing 2019, tools/weave.real.mjs): mean degree inside the
+//      range of the group, dead ends no more than in any of the 100 cities, planned towns more four-way and of a higher degree than grown ones
+//  10. every road that comes in reaches a street of its town (seed 20261129 at WEAVE_GW: 13 of 31 roads stopped 130-544 cells short, so the
+//      cars of Urban.gate found no street and dead-ended; run with GW=<WVS_GW − 1> to see it)
 //   node tools/weave.test.mjs            (about 2 min; FULL=1 every culture × kind × 3 seeds)
 import { load as loadCity, fakeLand, town } from './city.mjs';
 import { load as loadWorld } from './roads.mjs';
 import { towns } from './weave.mjs';
-import { stats, roundness, fromSegs } from './weave.lib.mjs';
+import { stats, roundness, fromSegs, graph, phiFloor } from './weave.lib.mjs';
+import { REAL, range } from './weave.real.mjs';
 import fs from 'node:fs';
 
-const WGW = +fs.readFileSync(new URL('../src/game/34_weave.js', import.meta.url), 'utf8').match(/WEAVE_GW = (\d+)/)[1];   // the gate, read from the source
+const SRC = fs.readFileSync(new URL('../src/game/34_weave.js', import.meta.url), 'utf8');
+const WGW = +SRC.match(/WEAVE_GW = (\d+)/)[1], SGW = +SRC.match(/WVS_GW = (\d+)/)[1];   // the gates, read from the source
 
-const GW = +(process.env.GW || WGW), FULL = !!process.env.FULL;
+const GW = +(process.env.GW || Math.max(WGW, SGW)), FULL = !!process.env.FULL;
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = (c, m) => { if (!c) fail(m); };
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }, mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
@@ -34,6 +44,15 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) **
     const m = stats(st, { edge: (x, z) => s.wv ? X.Vill.d(s.wv, x, z) > -40 : Math.hypot(x - s.x, z - s.z) > s.R - 60 });
     m.round = s.wv ? roundness((x, z) => X.Vill.d(s.wv, x, z) <= 0, s.x, s.z, s.R) : 1;   // before WEAVE_GW the town was levelled as a disc (Settle.pad)
     m.id = `${cu} k${kind} s${seed}` + (s.wv ? ` ${s.wv.tr.core}+${s.wv.tr.ext}` : ` ${s.layout}`); F.push(m);
+    // 7: the share of the town's ground under asphalt; 8: how far each building lies from the way in front of it
+    const SM = X.SM, c = {}; let tot = 0;
+    for (let z = 0; z < P.S; z += 2) for (let x = 0; x < P.S; x += 2) { const v = P.m[z * P.S + x], inT = s.wv ? X.Vill.d(s.wv, P.ox + x, P.oz + z) <= 0 : Math.hypot(x - s.R, z - s.R) < s.R - 10; if (!inT && !v) continue; tot++; c[v] = (c[v] || 0) + 1; }
+    m.asph = ((c[SM.ROAD] || 0) + (c[SM.LINE] || 0)) / (tot || 1);
+    const D = X.Weave.front(P.m, P.S, [SM.ROAD, SM.LINE, SM.WALK, SM.PLAZA, SM.PATH]), at = (x, z) => { const u = x - P.ox, w = z - P.oz; return u >= 0 && w >= 0 && u < P.S && w < P.S ? D[w * P.S + u] : 1e9; };
+    m.nb = P.bld.length; m.far = 0;
+    for (const b of P.bld) { let d = 1e9; for (let x = b.x0; x <= b.x1; x++) d = Math.min(d, at(x, b.z0), at(x, b.z1)); for (let z = b.z0; z <= b.z1; z++) d = Math.min(d, at(b.x0, z), at(b.x1, z)); if (d > 30) m.far++; }
+    // 9: the graph of the streets (crossings, T-ends and dead ends as nodes)
+    if (s.wv) { m.g = graph(s.wv.st, { edge: (x, z) => X.Vill.d(s.wv, x, z) > -40 }); m.grp = s.wv.tr.core === 'medina' ? 'medina' : s.wv.tr.core === 'burg' || s.wv.tr.core === 'strip' ? 'organic' : 'planned'; }
   }
   const ms = (performance.now() - t0) / F.length;
   const R = F.map(m => m.round), P = F.map(m => m.phi), Bn = F.map(m => m.bent);
@@ -49,11 +68,26 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) **
   const vec = m => [m.phi, m.bent, m.T, m.X, m.dead, m.round];
   let twins = 0; for (let i = 0; i < F.length; i++) { let bd = 9; for (let j = 0; j < F.length; j++) if (i !== j) bd = Math.min(bd, Math.hypot(...vec(F[i]).map((v, k) => v - vec(F[j])[k]))); if (bd < .03) { twins++; if (twins < 4) console.log('  twin:', F[i].id); } }
   ok(twins <= F.length * .1, `2: ${twins} of ${F.length} towns have a twin (measures within 0.03)`);
+  // 7, 8
+  const A = F.map(m => m.asph), nb = F.reduce((t, m) => t + m.nb, 0), far = F.reduce((t, m) => t + m.far, 0);
+  console.log(`asphalt: mean ${(mean(A) * 100).toFixed(1)} % max ${(Math.max(...A) * 100).toFixed(0)} % · buildings ${nb}, ${far} (${(far / nb * 100).toFixed(1)} %) farther than 6 m from a street`);
+  for (const m of F) if (m.asph > .33) console.log('  asphalt:', m.id, (m.asph * 100).toFixed(0), '%');
+  ok(mean(A) <= .25, `7: more roads than town: asphalt is ${(mean(A) * 100).toFixed(1)} % of the towns' ground on average (must be ≤ 25 %)`);
+  ok(A.filter(a => a > .33).length <= F.length * .05, `7: ${A.filter(a => a > .33).length} of ${F.length} towns are more than a third asphalt`);
+  ok(far <= nb * .05, `8: ${far} of ${nb} buildings stand off the streets (> 6 m, must be ≤ 5 %)`);
+  // 9
+  const G = F.filter(m => m.g), deMax = Math.max(...Object.values(REAL).map(r => r.de)), gm = (g, k) => mean(G.filter(m => m.grp === g).map(m => m.g[k]));
+  for (const g of ['organic', 'medina', 'planned']) if (G.some(m => m.grp === g)) {
+    const [lo, hi] = range(g, 'k'); console.log(`  ${g}: k ${gm(g, 'k').toFixed(2)} (real ${lo}-${hi}) · dead ${gm(g, 'de').toFixed(2)} · 4-way ${gm(g, 'w4').toFixed(2)}`);
+    ok(gm(g, 'k') >= lo - .15 && gm(g, 'k') <= hi + .15, `9: ${g} towns: mean degree ${gm(g, 'k').toFixed(2)} outside the real ${lo}-${hi}`);
+    ok(gm(g, 'de') <= deMax + .05, `9: ${g} towns: ${(gm(g, 'de') * 100).toFixed(0)} % dead ends, more than any real city (${(deMax * 100).toFixed(0)} %)`);
+  }
+  if (G.length) ok(gm('planned', 'w4') > gm('organic', 'w4') && gm('planned', 'k') > gm('organic', 'k'), `9: planned towns are not more four-way and connected than grown ones`);
 }
 
 if (GW >= WGW) {
   // ---- 3, 4, 6: the record on real land ----
-  const X = loadWorld(); let n = 0, tt = 0; const seeds = FULL ? [20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261139, 20261201];
+  const X = loadWorld(); let n = 0, tt = 0, ends = 0, short = 0; const seeds = FULL ? [20261129, 20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261129, 20261139, 20261201];
   for (const seed of seeds) {
     const { T, out } = towns(X, seed, GW, 3), { T: T2, out: out2 } = towns(X, seed, GW, 3);
     for (let i = 0; i < out.length; i++) {
@@ -72,9 +106,11 @@ if (GW >= WGW) {
       const dseg = (x, z, g) => { const dx = g[2] - g[0], dz = g[3] - g[1], ll = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g[0]) * dx + (z - g[1]) * dz) / ll)); return Math.hypot(x - g[0] - dx * t, z - g[1] - dz * t); };
       V.st.forEach((q, i) => { for (let k = 0; k < q.p.length; k += 2) for (const g of seg) if (g[4] !== i && dseg(q.p[k], q.p[k + 1], g) < 14) par[f(i)] = f(g[4]); });
       const comp = new Set(V.st.map((_, i) => f(i))).size; ok(comp === 1, `4: ${id}: the streets fall into ${comp} separate networks`);
+      // 10: the roads in end on a street
+      for (const e of X.Roads.into(T, s)) { let bd = 1e9; for (const g of seg) bd = Math.min(bd, dseg(e.x, e.z, g)); ends++; if (bd > 20) { short++; fail(`10: ${id}: a road (class ${e.cls}) ends ${bd.toFixed(0)} cells short of the town's streets`); } }
     }
   }
-  console.log(`records: ${n} towns on real land, ${(tt / n).toFixed(0)} ms each`);
+  console.log(`records: ${n} towns on real land, ${(tt / n).toFixed(0)} ms each · ${ends} roads in, ${short} short of a street`);
   ok(tt / n < 150, `6: a town's record takes ${(tt / n).toFixed(0)} ms (must be < 150)`);
 
   // ---- 5: the traditions (flat land, a city) ----
@@ -82,7 +118,9 @@ if (GW >= WGW) {
   const one = (core, ext, seed) => { X.Weave.force = { core, ext, wall: false }; const s = { gx: 0, gz: 0, x: 5000, z: 5000, y: 70, R: 600, kind: 2, cu: 'fachwerk', style: 'euro', seed, geo: 'plain' }; const V = X.Weave.make(T, s); X.Weave.force = null; return { V, m: stats(V.st, { edge: (x, z) => X.Vill.d(V, x, z) > -40 || Math.hypot(x - s.x, z - s.z) > s.R - 60 }) }; };
   for (const seed of [1, 2, 3]) {
     const g = one('indies', 'ensanche', seed); ok(g.m.phi > .8 && g.m.bent < .2, `5: a planned grid is not ordered (φ ${g.m.phi.toFixed(2)}, bent ${g.m.bent.toFixed(2)})`);
-    const md = one('medina', 'loops', seed); ok(md.m.phi < .35 && md.m.dead > .05 && md.m.T > .6, `5: a medina is too ordered or has no dead ends (φ ${md.m.phi.toFixed(2)}, dead ${md.m.dead.toFixed(2)}, T ${md.m.T.toFixed(2)})`);
+    // (no order: within 0.14 of what streets drawn at random show at this size, phiFloor; the limit was 0.35 for every size, which is
+    // that for the 35 streets of a medina before WVS_GW and below the floor itself for the 20-25 streets of one since)
+    const md = one('medina', 'loops', seed); ok(md.m.phi < phiFloor(md.m.n) + .14 && md.m.dead > .05 && md.m.T > .6, `5: a medina is too ordered or has no dead ends (φ ${md.m.phi.toFixed(2)} of ${md.m.n} streets, at most ${(phiFloor(md.m.n) + .14).toFixed(2)}; dead ${md.m.dead.toFixed(2)}, T ${md.m.T.toFixed(2)})`);
     const sr = one('star', 'wedges', seed); ok(sr.V.st.filter(q => q.art).length >= 5, `5: a star has ${sr.V.st.filter(q => q.art).length} avenues`);
     const bg = one('burg', 'ribbon', seed); ok(bg.m.bent > .4 && bg.m.T > bg.m.X, `5: a burg is straight or crosses more than it meets (bent ${bg.m.bent.toFixed(2)}, T ${bg.m.T.toFixed(2)}, X ${bg.m.X.toFixed(2)})`);
   }

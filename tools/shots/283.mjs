@@ -6,7 +6,7 @@ const LIB = S157.start.find(s => s.startsWith('window.row'));
 const LOCK = `window.lock = a => { for (const c of G.Town.cars) { c.wa = a; G.Town.place(c, 0); } return G.Town.cars.length; }; 1`;
 // tow(kind, seed): a vehicle with a trailer behind, the player at the wheel (seeds are tried until the trailer comes)
 const TOW = `window.tow = (kind, x, z, yaw) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  let c = null; for (let s = 1; s < 400 && !(c && c.units.length > 1); s++) c = T.build(kind, x, z, yaw, { seed: s * 7919 }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  let c = null; for (let s = 1; s < 400 && !(c && c.units.length > 1); s++) c = T.build(kind, x, z, yaw, { seed: s * 7919 }); T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
   Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.units.length; }; 1`.replace(/\n/g, ' ');
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, LOCK, TOW, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],

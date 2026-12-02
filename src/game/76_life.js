@@ -216,14 +216,12 @@ const Life = {
   },
   // ---- the walking grid of a lot: the height of the floor under the feet in every cell (−1: no way), built a few rows per frame ----
   feet(f, X, Z) {
-    const w = this.w;
-    for (let Y = f.y0 + 3; Y >= f.y0 - 4; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { for (let k = 1; k < 8; k++) if (w.solid(X, Y + k, Z)) return -1; return Y; }
-    return -1;
+    const w = this.w, Y = Ground.cell(w, X, Z, f.y0 + 3, f.y0 - 4); return Y < 0 || !Ground.room(w, X, Y, Z, 8) ? -1 : Y;
   },
   buildGrid(f, ms) {
     const w = this.w, t0 = now();
     if (!w.hasBox(f.gx, f.gz, f.gx + f.gw - 1, f.gz + f.gd - 1)) return;   // its land is not all loaded yet: a grid is read from the blocks, never a reason to make them (32_land.js col)
-    if (!f.hh) { const y = Town.ground(f.door.x, f.door.z, LG + 2); if (y == null) return; f.y0 = y; f.hh = new Int16Array(f.gw * f.gd); f.ok = new Uint8Array(f.gw * f.gd); f.prev = new Int32Array(f.gw * f.gd); }
+    if (!f.hh) { const y = Ground.at(f.door.x, f.door.z, LG + 2); if (y == null) return; f.y0 = y; f.hh = new Int16Array(f.gw * f.gd); f.ok = new Uint8Array(f.gw * f.gd); f.prev = new Int32Array(f.gw * f.gd); }
     for (const n = f.gw * f.gd; f.row < n; f.row++) {
       if (!(f.row & 15) && now() - t0 > ms) return;
       f.hh[f.row] = this.feet(f, f.gx + f.row % f.gw, f.gz + Math.floor(f.row / f.gw));
@@ -240,7 +238,7 @@ const Life = {
     for (const a of f.mem) { const r = this.saved.get(f.i * 16 + a.n); if (!r) { this.settle(a); continue; } this.saved.delete(f.i * 16 + a.n); a.x = r.x; a.y = r.y; a.z = r.z; a.yaw = r.yaw; a.hide = !!(r.fl & 1); a.re = r; a.reT = 0; }
     if (f.dog) {
       const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6], d = f.dog, r = this.saved.get(f.i * 16 + 15); d.hx = c[0]; d.hz = c[1];
-      if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; d.own0 = r.fl & 4 ? f.mem[r.ld] || null : null; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; }
+      if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; d.own0 = r.fl & 4 ? f.mem[r.ld] || null : null; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Ground.at(d.x, d.z, f.y0 + 1) || f.y0; }
       this.dogs.push(d);
     }
   },
@@ -478,9 +476,9 @@ const Life = {
   // ---- living: one step of a person ----
   // a new family member starts right in the middle of the day: at the place of the first thing to do
   settle(a) {
-    const f = a.fam, y = Town.ground(f.entry[0], f.entry[1], f.y0 + 1); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;
+    const f = a.fam, y = Ground.at(f.entry[0], f.entry[1], f.y0 + 1); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;
     this.plan(a); const s = a.steps[0];
-    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; this.next(a); }
+    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Ground.at(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; this.next(a); }
   },
   finish(a) { a.jog = 0; const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
   end(a, s) { const i = a.inst; i.legs = 0; i.arms = 0; a.tilt = 0; a.jump = 0; a.jy = 0; a.hide = false; if (s.t === 'do') { this.drop(a); if (s.back) { a.x = s.back[0]; a.z = s.back[1]; a.y = s.back[2]; } } },
@@ -579,7 +577,7 @@ const Life = {
     return true;
   },
   // the floor under the feet: from the lot's grid, on the street from the world (only where it is loaded in detail)
-  floor(a) { const L = this.lotAt(a.x, a.z); if (L) { const h = L.hh[this.cell(L, a.x, a.z)]; if (h >= 0) return h; } return Town.loaded(a.x, a.z) ? Town.ground(a.x, a.z, a.y) : null; },
+  floor(a) { const L = this.lotAt(a.x, a.z); if (L) { const h = L.hh[this.cell(L, a.x, a.z)]; if (h >= 0) return h; } return Town.loaded(a.x, a.z) ? Ground.at(a.x, a.z, a.y) : null; },
   // the dog: trots after its owner (on the leash or playing), otherwise potters around the yard
   stepDog(d, dt) {
     if (d.own0) { if (d.own0.re) return; d.own0 = null; }   // after a reload: waits for the one who held the leash to carry on

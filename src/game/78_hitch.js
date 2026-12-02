@@ -47,7 +47,7 @@ const Hitch = {
     const i = a.units.indexOf(b); if (i < 1 || !b.hk) return false;
     a.units.splice(i, 1); a.vc = null; this.ends(a); if (a.inst) a.inst.lift = 0;
     b.hk = null; b.off = 0; b.car = b; b.units = [b]; b.ka = null; b.kt = null; b.tilt = 0; b.v = 0; b.dist = b.dist || 0;
-    const y = Town.ground(b.x, b.z, b.y + 2); if (y != null) b.y = y;
+    const y = Ground.at(b.x, b.z, b.y + 2); if (y != null) b.y = y;
     b.mode = b.occ[0] && b.occ[0] !== 'you' ? 'back' : 'park'; b.stuck = 0; b.rev = 0; b.lost = 0; b.empty = !b.occ[0];
     Town.cars.push(b); Town.place(b, 0); Net.touch(b);
     if (b.own && !b.occ.includes('you')) Drive.park(b);   // an own trailer (or a car let down off the lift) left behind is furniture again, unless the player sits in it
@@ -78,7 +78,7 @@ const Hitch = {
     let gf = null, gr = null;
     for (let i = -na; i <= na; i++) for (const j of [-1, 0, 1]) {
       if (j === 0 && i % 2) continue;
-      const a = hl * i / na, px = x + s * a + cs * hw * j, pz = z + cs * a - s * hw * j, g = Drive.bed(px, pz, b.y + HITCH.climb + 1);
+      const a = hl * i / na, px = x + s * a + cs * hw * j, pz = z + cs * a - s * hw * j, g = Ground.drop(px, pz, b.y + HITCH.climb + 1, 72);
       if (g == null || g > b.y + HITCH.climb) return null;
       const X = Math.floor(px), Z = Math.floor(pz); for (let k = 1; k < top; k++) if (w.solid(X, g + k, Z) && !CRASH_DUST[w.pm[w.get(X, g + k, Z)]]) return null;
       if (i === na) gf = Math.max(gf == null ? -1e9 : gf, g); if (i === -na) gr = Math.max(gr == null ? -1e9 : gr, g);
@@ -147,7 +147,7 @@ const Hitch = {
       return best;
     }
     // a trailer standing behind: its drawbar within reach of the ball
-    const P = [a.x + Math.sin(a.yaw) * this.spot(a), a.z + Math.cos(a.yaw) * this.spot(a)], gy = Town.ground(P[0], P[1], a.y + 2), py = gy == null ? a.y : gy;   // the ground under the ball: on a slope the car's middle stands higher or lower than the coupling it meets
+    const P = [a.x + Math.sin(a.yaw) * this.spot(a), a.z + Math.cos(a.yaw) * this.spot(a)], gy = Ground.at(P[0], P[1], a.y + 2), py = gy == null ? a.y : gy;   // the ground under the ball: on a slope the car's middle stands higher or lower than the coupling it meets
     for (const b of Town.cars) if (b !== a && b.veh.tr && b.units.length === 1 && !b.occ[0]) {
       const H = this.hook(b, 1); if (Math.hypot(H[0] - P[0], H[1] - P[1]) < HITCH.ball && Math.min(Math.abs(b.y - py), Math.abs(b.y - a.y)) < 3) return { k: 'ball', b };
     }
