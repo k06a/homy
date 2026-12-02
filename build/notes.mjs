@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ["💾 У каждого сохранённого мира теперь виден размер: в списке миров рядом с датой и в меню ☰ → 🌍 «Мир» в строке «Копия мира». Это вес данных мира в хранилище браузера (сам мир и все, кто в нём живёт); файл экспорта 📤 меньше, он сжат. Миры из прошлых версий взвешиваются сами, когда открывается список"],
+    en: ["💾 Every saved world now shows its size: in the list of worlds next to the date, and in ☰ → 🌍 World on the “World copy” row. It is the weight of the world's data in the browser storage (the world itself and everybody who lives in it); a file exported with 📤 is smaller, it is gzipped. Worlds from earlier versions are weighed by themselves when the list opens"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",

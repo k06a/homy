@@ -685,7 +685,7 @@ const Walk = {
         `<div class="mrow mw${adm ? '' : ' lk'}"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}${lock}</div>` +
         `<div class="mrow mw${adm ? '' : ' lk'}"><i>🌦️</i><span>${tr('Погода', 'Weather')}</span>${WX_UI.map((q, i) => `<button class="btn sm${Wx.mode === i ? ' on' : ''}" data-act="m-wx" data-m="${i}" title="${q[1]}">${q[0]}</button>`).join('')}${lock}</div>` +
         `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` +
-        (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
+        (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><b class="msz" title="${tr('Размер сохранения', 'Size of the save')}">${Save.fmt(Save.size(Save.id))}</b><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
       (T === 'n' ? (Net.tabH = Net.tab()) : '') +
       (T === 'c' ?
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
