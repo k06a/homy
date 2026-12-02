@@ -202,6 +202,19 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   free wheel can be taken from a passenger seat (`Drive.wheelFree` / `Drive.wheel`, alone too). Tests: `tools/share.test.mjs` (one page,
   both sides played), `tools/pax.test.mjs` (two browsers).
 
+### What the world mends by itself
+
+- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: "the builders should mend only the shared
+  infrastructure, roads, poles, stops and houses, not fill pits on a beach". A cell is theirs when its generated block is not nature's
+  (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds such a thing up: under a road, a
+  street or a lot (`Fix.paved`), or below a built block of the generated column (`Fix.roof`). Nature's ground anywhere else (a pit
+  on a beach, a crater in a meadow) stays as the player left it, and nature's blocks lying there are not carried off; a site whose
+  list comes out empty sends no truck. The player's own lot is never theirs. One predicate says it: `Fix.mends(x, y, z, id)` (and
+  `Fix.clears` for fallen blocks); the work list, the tests and any system that asks what of the shared world was damaged use it,
+  never their own copy (the police judge offences by their own narrower rules: a house wall, a tree set on fire, a car blown up). Test: `tools/fixnat.test.mjs` (the rule on single cells, a
+  pit blown in the wild with a town around it: empty list, no truck, the pit stays; a blast on the road: the road and its bed come
+  back, the wild ground beside it does not).
+
 ### Where water may show
 
 **Rule.** Moving water shows only where the column over the still water is open. A wave never rises through a solid voxel (a pier deck or

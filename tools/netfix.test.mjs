@@ -88,6 +88,9 @@ try {
   await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world');
   await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
   await until(guest, 'G.Lock.synced', 'the guest has the world clock');
+  // block ids are each device's own (the palette grows in the order a device meets colours): the guest's are pushed apart from the owner's
+  // here, so a list compared by ids instead of the blocks' names fails every time, not now and then (2026-12-02: 2 asks for a copy in one run of three)
+  await guest.evaluate(() => { const w = G.Walk.w; for (let i = 0; i < 7; i++) w.bid(1, '#0a0b' + (10 + i)); });
   // headless pages take seconds to draw a frame: the test steps the game itself (the frames of the walk without drawing)
   for (const p of [host, guest]) await p.evaluate(() => {
     window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); G.Net.tick(1 / 30); } return G.Lock.n; };
@@ -97,10 +100,11 @@ try {
       for (let y = b[4] - 2; y <= b[5] + 2; y++) for (let z = b[2] - 2; z <= b[3] + 2; z++) for (let x = b[0] - 2; x <= b[1] + 2; x++) {
         const u = w.get(x, y, z); h = Math.imul(h ^ u, 16777619); n++;
         const g = F.gen(x >> 4, z >> 4)[y >> 4], v = typeof g === 'number' ? g : g[(y & 15) << 8 | (z & 15) << 4 | (x & 15)];
-        if (v && u !== v && !F.plant(v) && !F.own(x, z) && !w.occAt(x, y, z)) holes++;
+        if (u !== v && F.mends(x, y, z, v) && !w.occAt(x, y, z)) holes++;   // (what the builders mend: Fix.mends)
       }
       return { h: h >>> 0, holes, n };
     };
+    { const sp = G.Fix.split; G.Fix.split = function (s, L, bb) { G.Fix.lastL = L; return sp.call(this, s, L, bb); }; }   // (the last list, to show how two lists differ)
     G.Law.harm = () => false; G.FIX.wait = 3; const p = G.Walk.p; Object.assign(p, { x: -60, y: 82, z: -4, fly: true });
   });
   const both = s => Promise.all([host, guest].map(p => p.evaluate(s => RUN(s), s)));
@@ -132,6 +136,15 @@ try {
     const asks = (dh.Lj ? dh.Lj.no + dh.Lj.ni : 0) + (dg.Lj ? dg.Lj.no + dg.Lj.ni : 0);
     const r = { name, damage: dmg, phases: [...phs], bb, owner: A, guest: B, b: (dh.b ? dh.b.o : 0) + (dg.b ? dg.b.o : 0), le: (eh.Le ? eh.Le.o : 0) + (eg.Le ? eg.Le.o : 0), asks, sec };
     console.log(name, JSON.stringify(r));
+    if (asks && !forget) {   // which cells the two devices saw differently
+      const own = await host.evaluate(() => G.Fix.lastL ? [...G.Fix.lastL] : []);
+      const mine = await guest.evaluate(() => G.Fix.miss ? [...G.Fix.miss.L] : []);
+      const set = L => { const m = new Map(); for (let i = 0; i < L.length; i += 5) m.set(L.slice(i, i + 3).join(','), L.slice(i + 3, i + 5).join('/')); return m; };
+      const A1 = set(own), B1 = set(mine), d = [];
+      for (const [k, v] of A1) if (B1.get(k) !== v) d.push('owner ' + k + ' ' + v + ' guest ' + B1.get(k));
+      for (const [k, v] of B1) if (!A1.has(k)) d.push('guest only ' + k + ' ' + v);
+      console.log(name, 'lists', own.length / 5, mine.length / 5, 'differ in', d.length, d.slice(0, 30));
+    }
     const check = (ok, msg) => { if (!ok) { fails.push(name + ': ' + msg); console.log('✗ ' + name + ': ' + msg); } };
     check(phs.has(2) && bb, 'the crew worked (phases ' + [...phs] + ')');
     check(!seen.taken, `the works truck stays the builders' on both screens (another device's traffic rows took it over: ${seen.taken})`);
@@ -148,8 +161,8 @@ try {
   };
   await sleep(2000);
   await repair(host, 'owner blasts');
-  await repair(guest, 'guest blasts');
-  await repair(host, 'owner blasts, the guest has to ask for a copy', true);
+  if (!process.env.ONLY) await repair(guest, 'guest blasts');
+  if (!process.env.ONLY) await repair(host, 'owner blasts, the guest has to ask for a copy', true);
   assert.deepStrictEqual(fails, [], fails.join('\n'));
   console.log('ok');
 } finally { await browser.close(); server.close(); }
