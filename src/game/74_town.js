@@ -432,7 +432,10 @@ const Town = {
   shoo(c, dt, p, a) {
     if (!a) { c.shooT = 0; return; }
     if ((c.shooT = (c.shooT || 0) + dt) < 1.6) return; c.shooT = 0;
-    const u = c.units[0]; Fauna.shoo(a, u.x, u.z, u.yaw);
+    // off the way where the animal stands (square to it there, to the side it is on), not square to the vehicle: in a loop or a bend the
+    // side of the vehicle points across the way further on, and the animal ran back onto it (a bus waited minutes at a ferry turning place)
+    const u = c.units[0], P = c.route && c.route.path, W = P && Pilot.arr(P), q = W && W.at(Pilot.proj(W, a.x, a.z, c.route.s + 10, 10, 70));
+    if (q) Fauna.shoo(a, q[0], q[1], q[2]); else Fauna.shoo(a, u.x, u.z, u.yaw);
     if (c.kind === 'rider' || c.kind === 'wagon') Sfx.animal('horse', c); else Horn.toot(c);
   },
   // ---- everybody who has a body, for Nav.crowd: walkers give way to each other, to those who stand or sit, to the player and to vehicles ----
@@ -1076,10 +1079,11 @@ const Town = {
     const wd = this.wallAhead(c, dt, k => { const j = Math.min(P.n - 2, s0 + k), dx = P.x[j + 1] - P.x[j], dz = P.z[j + 1] - P.z[j], l = Math.hypot(dx, dz) || 1; return [P.x[j], P.z[j], -dz / l, dx / l]; });
     if (!c.ram && wd - 3 < lim) { lim = Math.max(0, wd - 3); why = 'wall'; }
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
-    // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf); on a road between towns a long straight
+    // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf), and as slow as this car needs to turn
+    // its wheels far enough for them (Pilot.lock: a long bus far slower than a car in a tight loop); on a road between towns a long straight
     // ahead lets the driver go a fifth over the limit, as far as the car and the driver's own pace allow
     const si = Math.min(P.n - 1, R.s | 0); let open = !!P.rd; for (let j = si; open && j < Math.min(P.n - 1, si + 60 + c.v * 2.5); j += 4) if (P.vm[j] < 55) open = false;
-    let vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, (P.vl || TOWN_VL) * (open ? 1.2 : 1)), P.vm[si], Math.sqrt(24 * lim));
+    let vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, (P.vl || TOWN_VL) * (open ? 1.2 : 1)), P.vm[si], Pilot.lock(c, W, R.s), Math.sqrt(24 * lim));
     const stand = st && st.s - R.s < .6 && c.v < 4;
     if (stand) {   // standing at the stop
       vt = 0; c.v = 0; if (!R.at) { R.at = 1; R.wait = 0; this.arrive(c, st, p); }

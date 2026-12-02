@@ -33,30 +33,36 @@ const info = await page.evaluate(noEdge => {
 }, NOEDGE);
 if (info.err) { console.log('FAIL', info.err); await browser.close(); process.exit(1); }
 console.log('quay', JSON.stringify(info));
+// the land of the whole turning place loaded (the generator runs in workers, between the frames of the page): before it is, every car there
+// is placed on its way, not driven, and the test would look at the placing instead of the driver
+await page.waitForFunction(() => { const P = G.Town.net().bus; for (let i = P.loop - 450; i < Math.min(P.n, P.loop + 40); i += 5) if (!G.Town.loaded(P.x[i], P.z[i])) return false; return true; }, { timeout: 120000, polling: 500 });
 let bad = 0;
 if (info.rc[3] && !(info.rmin + 3 <= info.rc[3])) { bad++; console.log(`FAIL the loop of the turning place (${info.rc[3]}) is tighter than the bus turns (${info.rmin}) and a margin of 3`); }
 for (const kind of KINDS) {
-  // the car comes into the turning place from the street (P.loop: where the line comes back to its start) and must leave it again
+  // the car comes into the turning place from the street (P.loop: where the line comes back to its start, after the loop) and must leave it again
   const r = await page.evaluate(kind => {
     const w = G.Walk.w, T = w.T, rc = T.rdc, P = G.Town.net().bus, p = G.Walk.p, D = G.Drive;
-    for (let i = G.Town.cars.length - 1; i >= 0; i--) if (G.Town.cars[i].mode === 'route' && G.Town.cars[i].tq) G.Town.cars.splice(i, 1);
-    const s0 = Math.max(10, P.loop - 160), c = G.Town.addRoute(kind, P, s0, [], { solo: true, seed: 11 }); if (!c) return { err: 'no ' + kind };
-    c.tq = 1; const F = T.fer; let dq = 1e9, dev = 0, wet = 0, edge = 0, wx = null, out = false, t = 0, mx = 0, back = 0;
+    for (let i = G.Town.cars.length - 1; i >= 0; i--) if (G.Town.cars[i].tq) G.Town.cars.splice(i, 1);   // (the one before, whatever it is doing)
+    let s0 = P.loop; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) > rc.R) s0--; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) < rc.R + 40) s0--;   // the whole turning place, from where the line comes near it
+    s0 = Math.max(10, s0 - 40); const c = G.Town.addRoute(kind, P, s0, [], { solo: true, seed: 11 }); if (!c) return { err: 'no ' + kind };
+    c.tq = 1; const F = T.fer; let inq = 0, onp = 0, wr = 0, ls = s0, dq = 1e9, dev = 0, wet = 0, edge = 0, wx = null, out = false, t = 0, mx = 0, back = 0;
     const end = Math.min(P.n - 2, P.loop + 40);   // past the start of the line again: out of the turning place
     for (let f = 0; f < 30 * 150; f++) {
       G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); t += 1 / 30;
       if (G.Town.cars.indexOf(c) < 0) { out = true; break; }
-      mx = Math.max(mx, Math.hypot(c.x - rc.x, c.z - rc.z) < rc.R + 30 ? 1 : 0); if (c.mode === 'back') back++;
+      mx = Math.max(mx, Math.hypot(c.x - rc.x, c.z - rc.z) < rc.R + 30 ? 1 : 0); if (Math.hypot(c.x - rc.x, c.z - rc.z) < rc.R) { inq++; if (c.phy) onp++; } if (c.mode === 'back') back++;
       for (const u of c.units) { const s = Math.sin(u.yaw), cs = Math.cos(u.yaw), hl = u.len / 2, hw = u.wid / 2;
         for (const [a, b] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw]]) { const qx = u.x + s * a + cs * b; dq = Math.min(dq, (qx - F.xm) * F.e);
           if (D.wet(qx, u.y + 1, u.z + cs * a - s * b)) { wet++; if (!wx) wx = [Math.round(u.x), Math.round(u.z), +t.toFixed(1)]; } } }
       if (D.brink(c, c.x, c.z, c.yaw)) edge++;
       if (c.route) { const i = Math.round(c.route.s); if (i >= 0 && i < P.n) { let b = 1e9; for (let j = Math.max(0, i - 12); j < Math.min(P.n, i + 12); j++) b = Math.min(b, Math.hypot(P.x[j] - c.x, P.z[j] - c.z)); dev = Math.max(dev, b); } }
-      if (c.mode === 'route' && c.route && c.route.s > end && c.route.s < P.n - 2 && f > 30) { out = true; break; }
+      // out: past the start of the line again (at P.loop + 2 the route of a closed line starts its next round from 0)
+      if (c.route) { if (c.route.s < ls - 200) wr = 1; ls = c.route.s; }
+      if (c.mode === 'route' && c.route && (wr ? c.route.s > end - P.loop : c.route.s > end && c.route.s < P.n - 2) && f > 30) { out = true; break; }
     }
-    return { kind, dq: +dq.toFixed(1), dev: +dev.toFixed(1), wet, edge, wx, out, t: +t.toFixed(1), quay: mx, back, at: [Math.round(c.x), Math.round(c.z)], mode: c.mode, s: c.route && Math.round(c.route.s) };
+    return { kind, phy: inq ? onp / inq : 0, dq: +dq.toFixed(1), dev: +dev.toFixed(1), wet, edge, wx, out, t: +t.toFixed(1), quay: mx, back, at: [Math.round(c.x), Math.round(c.z)], mode: c.mode, dbw: c.wq ? 'waits for ' + (c.wq === G.Walk.p ? 'the player' : c.wq.sp != null ? 'an animal' : 'somebody') + ' ' + Math.round(Math.hypot(c.wq.x - c.x, c.wq.z - c.z)) + ' away' : '', v: c.v, s: c.route && Math.round(c.route.s) };
   }, kind);
-  const f = [r.err, r.wet && 'in the water ' + r.wet + ' frames, first at ' + JSON.stringify(r.wx), r.edge > 15 && 'over an edge ' + r.edge + ' frames', r.dq < 0 && 'the body over the quay edge by ' + -r.dq, r.dev > 8 && 'could not keep to its path (off by ' + r.dev + ')', !r.out && 'did not come out of the turning place (' + r.mode + ' at ' + r.at + ', s ' + r.s + ')', !r.quay && 'never came to the quay'].filter(Boolean);
+  const f = [r.err, !r.err && r.phy < .9 && 'driven by the physics only ' + Math.round(r.phy * 100) + '% of its time in the turning place (the test would see the placing, not the driver)', r.wet && 'in the water ' + r.wet + ' frames, first at ' + JSON.stringify(r.wx), r.edge > 15 && 'over an edge ' + r.edge + ' frames', r.dq < 0 && 'the body over the quay edge by ' + -r.dq, r.dev > 8 && 'could not keep to its path (off by ' + r.dev + ')', !r.out && 'did not come out of the turning place (' + r.mode + ' at ' + r.at + ', s ' + r.s + ', v ' + (r.v || 0).toFixed(1) + (r.dbw ? ', ' + r.dbw : '') + ')', !r.quay && 'never came to the quay'].filter(Boolean);
   if (f.length) bad++;
   console.log(`${f.length ? 'FAIL' : 'ok  '} ${kind.padEnd(10)} ${r.t} s, manoeuvre frames ${r.back}, nearest to the quay edge ${r.dq}, off the path up to ${r.dev} ${f.join(', ')}`);
 }

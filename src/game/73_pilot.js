@@ -366,10 +366,24 @@ const Pilot = {
     if (!still) { c.hb = 0; return; } if (!c.hb) c.hb = t;
     if (t - c.hb > .8 + T.patience * 3 && t > (c.hn || 0)) { c.hn = t + 5 + T.patience * 8; if (typeof Horn !== 'undefined') Horn.toot(c, T.aggr > .6 ? 2 : 1); }
   },
-  // the speed a bend ahead allows (A: how hard the tyres may be pushed sideways, cells/s²), braking for it in time with the brakes of the class
+  // the speed a bend ahead allows (A: how hard the tyres may be pushed sideways, cells/s²), braking for it in time with the brakes of the class;
+  // never faster than the wheels can still turn for it (lock)
   bend(c, W, s, A) {
     const K = Vcls.get(c), T = Kin.tip(c), y0 = W.at(s)[2], a = Math.min(A || 30, T ? T.A * .7 : 1e9) * (.8 + this.trait(c).aggr * .4); let v = 1e9;   // (a bold driver takes the bend harder; nobody takes it near tipping over: Kin.tip)
     for (const j of [6, 14, 26, 44]) { const dy = Math.abs(_wrap(W.at(s + j)[2] - y0)); if (dy < .02) continue; v = Math.min(v, Math.sqrt(a * j / dy + K.brk * .6 * j)); }
+    return Math.min(v, this.lock(c, W, s));
+  },
+  // The wheels turn less at speed (Kin.drive: full lock / (1 + (v - 12) / 22) past 12 cells/s), so a bend tighter than that lock allows is
+  // taken slower: at most 12 + 22·(lock / δ − 1), δ = atan(wb·κ) the angle the bend needs (a twentieth of the lock kept for corrections), braking
+  // for it in time. How tight a bend is, is the way's own business; how fast this car may take it, the car's: a bus in a turning place it
+  // can just keep to drives it at a crawl, not at the 30 cells/s the street allows a car there (it ran wide over the quay)
+  lock(c, W, s) {
+    const K = Vcls.get(c), g = Kin.geo(c); let v = 1e9, j0 = 0, y0 = W.at(s)[2];
+    for (const j of [6, 14, 26, 44]) {   // (bend by bend: over the whole look an S would cancel out)
+      const y1 = W.at(s + j)[2], dy = Math.abs(_wrap(y1 - y0)) / (j - j0); y0 = y1;
+      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > K.sa * .95 ? 4 : 12 + 22 * (K.sa * .95 / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * .6 * j0)); }
+      j0 = j;
+    }
     return v;
   },
   // nothing in the way a stopping distance ahead along the way (behind, backing up): blocks at body height over the ground the car is on
