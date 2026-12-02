@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  390: {
+    ru: ['🌾 Проселочные дороги в 1,5 раза шире: 6 м вместо 4, колеи под колёсами нынешних машин, трава между ними',
+      '🌉 Деревянные мосты на проселках расширились вместе с ними, а дощатые и верёвочные мостики на тропинках стали 3,3 м вместо 2,2',
+      '🚶 Тропинки 2,4 м вместо 1,6, проселок у дома 4,4 м вместо 2,8',
+      '🆕 Это работает в новых мирах: уже созданные миры сохраняют свои дороги'],
+    en: ['🌾 Dirt tracks are 1.5 times wider: 6 m instead of 4, the ruts under the wheels of today\'s cars, grass between them',
+      '🌉 Wooden bridges on the tracks grew with them, and the plank and rope footbridges on the paths are 3.3 m instead of 2.2',
+      '🚶 Footpaths are 2.4 m instead of 1.6, the dirt track past the home 4.4 m instead of 2.8',
+      '🆕 This works in new worlds: worlds made before keep their roads'],
+  },
   389: {
     ru: ['🚙 У машин появилась подвеска: над каждым колесом пружина и амортизатор. При разгоне нос чуть поднимается, при торможении клюёт, на вилянии и в поворотах кузов заметно кренится наружу, на кочках покачивается. Это одна физика для всех: игрока, такси, полиции и водителей потока',
       '🦘 Прыжки: на скорости через гребень горки машина взлетает и приземляется на пружины. Ступенька в 1-2 куба на скорости подбрасывает машину, а не ломается. Чем больше колесо, тем большую ступеньку оно сглаживает',
