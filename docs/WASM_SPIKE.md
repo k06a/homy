@@ -135,7 +135,7 @@ node /tmp/b/bench.js; jsc /tmp/b/bench.js             # V8 and JavaScriptCore; b
 MINIFY=0 … then node tools/wasm/profile.mjs <html>    # CPU profile; CORE=1 for the Rust mesher; node tools/wasm/top.mjs <file>
 ```
 
-## 8. Meshing and voxel physics: what is left to port (build 396, 2026-12-02)
+## 8. Meshing and voxel physics: what is left to port (build 392, 2026-12-02)
 
 Anton's rule for every performance port: measure it, merge only a win of tens of percent, bring everything else as numbers.
 Tools: `tools/wasm/town.prof.mjs` (CPU of the walk's frames without drawing: a town at rest `town`, 40 cars `traffic`, a taxi ride
