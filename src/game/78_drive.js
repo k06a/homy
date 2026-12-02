@@ -716,7 +716,7 @@ const Drive = {
   // buttons), and leaves again after a while. dr: { tame, t — seconds until the next visit, sl — its colours, row — where the save left it }.
   tame(c) {
     this.dr = { tame: 1, t: 0, sl: c.inst.slots ? JSON.stringify(c.inst.slots) : '' };
-    const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1);
+    const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1); Fauna.leave(c);   // a dragon from its hoard leaves it with the player
     const d = this.dragon(c.x, c.y, c.z, c.yaw); if (d) d.met = 1;
     Sfx.animal('dragon', c); Save.touch();
     toast(tr('🐉 Дракон: «Р-р-рау! Ты коснулся меня и приручил. Теперь я твой: буду прилетать в гости. Садись верхом, полетаем!» 🔥', '🐉 Dragon: “Rooaar! You touched me, so you tamed me. I am yours now: I will come to visit. Climb on my back and we will fly!” 🔥'), 6500);
@@ -725,7 +725,7 @@ const Drive = {
   // already has a dragon, or it was settled from the catalog) carries them and goes back to its own life when they get off (u.fa, see leave)
   saddle(c) {
     const i = Fauna.list.indexOf(c), sl = c.inst.slots || null; let u;
-    if (!c.own && !c.home && !this.dr.tame) { this.dr = { tame: 1, t: 0, sl: sl ? JSON.stringify(sl) : '' }; u = this.dragon(c.x, c.y, c.z, c.yaw); if (!u) { this.dr = { tame: 0, t: 0 }; return null; } }
+    if (!c.own && !this.dr.tame) { this.dr = { tame: 1, t: 0, sl: sl ? JSON.stringify(sl) : '' }; u = this.dragon(c.x, c.y, c.z, c.yaw); if (!u) { this.dr = { tame: 0, t: 0 }; return null; } Fauna.leave(c); }
     else { u = this.dragon(c.x, c.y, c.z, c.yaw, sl || 1); if (!u) return null; u.fa = c; }
     if (i >= 0) Fauna.list.splice(i, 1); u.v = 0; Save.touch(); return u;
   },

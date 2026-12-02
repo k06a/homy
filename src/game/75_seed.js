@@ -117,7 +117,10 @@
 //   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
 // gw 54: a station on a railway loop gets a station hall beside its platform (35_track.js RL_HGW): a waiting hall with doors to the
 //   platform and to the town, benches, a ticket office and a departure board; the city stations stand farther out from the ring road
-const GENV = { gh: 9, gl: 8, gw: 54 };
+// gw 55: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
+//   glade in a ring of flowers; fairies live over some of the fairy rings of gw 43 (33_odds.js); dragons, unicorns and fairies live only
+//   there, a rare find (in all worlds)
+const GENV = { gh: 9, gl: 8, gw: 55 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
