@@ -764,8 +764,9 @@ class Land {
     if (T.gw >= SHAPE_GW) for (let o = 0; o < 256; o++) {
       const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow && snow[o]) continue;   // a road under snow (gw 50) keeps whole cells: its snow is a whole cell too
       let lo = _hf[q], hi = lo; for (const j of [-19, -18, -17, -1, 1, 17, 18, 19]) { const v = _hf[q + j]; if (v < lo) lo = v; else if (v > hi) hi = v; } if (hi - lo < .03) continue;   // level here (a town pad, the flat ends of the road to town)
-      // a corner more than a cell off this one is another level (the bank under a bridge, a cliff beside the road): no slope that way
-      const hc = _shc, h0 = _hf[q]; hc[19] = h0; for (const [j, k] of [[1, 20], [18, 37], [19, 38]]) hc[k] = Math.abs(_hf[q + j] - h0) > 1 ? h0 : _hf[q + j];
+      // a corner more than half a cell off this one is another level (the bank under a bridge, the land under the edge of a deck, a cliff
+      // beside the road; a road climbs a quarter of a cell at most, a third along a diagonal): no slope that way
+      const hc = _shc, h0 = _hf[q]; hc[19] = h0; for (const [j, k] of [[1, 20], [18, 37], [19, 38]]) hc[k] = Math.abs(_hf[q + j] - h0) > .5 ? h0 : _hf[q + j];
       const c = Shape.fit(hc, 19), y = Shape.y; _hs[q] = y; if (y < hmin) hmin = y; if (y + 1 > top) top = y + 1;
       if (c) _sc[o] = Shape.id(this, surf[o], c);
     }
