@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  476: {
+    ru: ["🛣️ Машины на трассах теперь одни и те же у хозяина мира и у гостя: каждая машина полосы выезжает по мировым часам, а её вид, люди в ней и темп водителя следуют из сида мира. По сети из этого не идёт ничего",
+      "🏍️ Машина, в которой едет игрок или которую он толкнул, идёт по сети, пока он с ней; потом каждое устройство ведёт её дальше само. Мотоцикл, на котором едет гость, хозяин видит один раз, вместе с гостем, без второй пустой копии. Машина, заехавшая в город, у всех едет к одной и той же стоянке",
+      "🚗 Машин на дорогах столько, сколько на настоящих в этот час: утренний пик в 8, вечерний в 17, ночью почти пусто. По дороге в одну полосу в каждую сторону в час пик идёт до 380 машин в час, по правой полосе дороги 2+2 до 900",
+      "🙋 Водитель, уступивший вам руль, всегда ждёт рядом. Если у машины с обеих сторон нет земли (край моста), он стоит на дороге позади неё, а не пропадает"],
+    en: ["🛣️ The cars on the roads between towns are now the same for the owner of a world and for a guest: every car of a lane sets off by the world clock, and its look, the people in it and its driver’s pace follow from the seed of the world. None of that travels over the network",
+      "🏍️ A car a player rides or has pushed travels over the network while they are with it; after that every device drives it on by itself. The owner sees the motorcycle a guest rides once, with the guest on it, and no second empty copy. A car that has come into a town drives to the same stall for everybody",
+      "🚗 The roads carry as many cars as real ones do at that hour: a morning peak at 8, an evening one at 17, next to nobody at night. A road of one lane each way carries up to 380 cars an hour at the peak, the right lane of a 2+2 road up to 900",
+      "🙋 A driver who lets you take the wheel always waits nearby. With no ground on either side of the vehicle (the edge of a bridge) they stand on the road behind it instead of being gone"],
+  },
   475: {
     ru: ["🌈 Настройка HDR в ☰ → Экран и звук, ряд «Картинка»: на HDR-экране (Mac с XDR, HDR-монитор, Chrome) фары, фонари и светящиеся грибы светят ярче белого, переключатель это выключает. На обычном экране он просто скажет, что экран HDR не показывает",
       "✨ Ползунок «Свечение» там же: одна ручка для всего, что светит само, от «выкл» (всё останавливается на белом, без ореолов и без HDR) до ×2. Работает и на обычном экране, и на HDR",
