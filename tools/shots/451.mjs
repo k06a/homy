@@ -1,31 +1,35 @@
-// v451: the builders' work is worked out on every device and costs the network nothing. A blast at a neighbour's house, the crew at work
-// (the same blocks on every screen), and the traffic of that repair by kind of message before and after (tools/netfix.test.mjs).
-// The builders mend only what was built (Fix.mends): a blast on a road's verge, the road comes back and the field's crater stays (tools/fixnat.test.mjs)
-import { game, TOWN } from './lib.mjs';
-const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
-window.till = (f, max) => { let i = 0; for (; i < (max || 300) * 10 && !f(); i++) run(.1); return i / 10; };
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.A0 = () => { const a = [...G.Lock.A.values()].find(a => a.k === 'fix' && a.s); return a ? a.s : { ph: 0, w: 0 }; };
-window.verge = () => { const F = G.Fix, T = G.Walk.w.T; let zb = -20; while (zb > -200 && F.paved(T, -150, zb - 1)) zb--; window.ZB = zb; window.GY = Math.ceil(T.at(-150, zb)); return zb; };
-window.vlook = () => look(-150, GY + 26, ZB - 34, 0, -.62); 1`.replace(/\n/g, ' ');
-const NEAR = 'look(-60, 82, -4, 0, -.42)';
-// bytes a second of every kind of message during one repair (from the moment the truck sets out), measured by tools/netfix.test.mjs on the owner's device
-const BEFORE = { b: 712, fa: 1153, lf: 364, tr: 178, c: 97, pose: 80, Lr: 31 }, AFTER = { b: 0, fa: 1103, lf: 382, tr: 215, c: 104, pose: 85, Lr: 34 };
-const CHART = `(() => { const B = ${JSON.stringify(BEFORE)}, A = ${JSON.stringify(AFTER)}, keys = [...new Set([...Object.keys(B), ...Object.keys(A)])].sort((x, y) => (B[y] || 0) - (B[x] || 0)), max = Math.max(...Object.values(B), ...Object.values(A));
-  const name = { b: 'block edits', fa: 'animals', lf: 'townsfolk', tr: 'traffic', pose: 'players', c: 'clock', Le: 'agents (Lock)', Lr: 'clock echo', Lh: 'agent check', Lq: 'clock ask' };
-  const row = k => '<tr><td style="text-align:right;padding:2px 10px;white-space:nowrap">' + (name[k] || k) + ' <span style="opacity:.6">' + k + '</span></td><td style="width:460px"><div style="height:13px;background:#ff8a3d;width:' + ((B[k] || 0) / max * 100) + '%"></div><div style="height:13px;margin-top:2px;background:#4ad07a;width:' + ((A[k] || 0) / max * 100) + '%"></div></td><td style="padding:2px 10px;white-space:nowrap">' + (B[k] || 0) + ' → <b>' + (A[k] || 0) + '</b> B/s</td></tr>';
-  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#14161c;color:#eef;font:15px system-ui,sans-serif;padding:28px 34px';
-  d.innerHTML = '<div style="font-size:21px;font-weight:600;margin-bottom:4px">Traffic of the owner of the world while the builders mend a blasted house</div><div style="opacity:.75;margin-bottom:16px">bytes a second by kind of message, from the moment the truck sets out to its leaving, about 90 s of the world: <span style="color:#ff8a3d">■ before (build 426)</span> &nbsp; <span style="color:#4ad07a">■ now</span></div><table style="border-collapse:collapse">' + keys.map(row).join('') + '</table>';
-  document.body.appendChild(d); return 1; })()`;
+// v451: seaplanes (AIRC.sea in build/items/96_town_air.mjs), their docks off the shore of island villages and port towns
+// (src/game/38_dock.js) and the seaplane flights with tickets at the kiosk (src/game/77_plane.js, 38_air.js).
+import { game, TOWN, LOAD } from './lib.mjs';
+// The world of seed 20261139 has an island village with a dock, Phra Rai, in region (-1, -5) (tools/dock.test.mjs).
+// DK: that dock. dcam(u, v, h, tu, tv, th): the flying camera at (u, v) of the dock's frame (u along the water lane, v towards the shore),
+// h over the water, looking at (tu, tv, th). don(u, v, yaw): the player on foot on the boardwalk. tk(n, stop): n steps of the world
+// (1/30 s) or until stop(). tp(on): the camera behind the player.
+const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T; window.DK = G.Air.dsite(T, -1, -5); if (!DK) return 'no dock';
+  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
+  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
+  window.dcam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
+    const [x, z] = G.Air.xz(DK, u, v), [X, Z] = G.Air.xz(DK, tu, tv); Object.assign(p, { x, z, y: DK.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
+  window.don = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(DK, u, v); Object.assign(p, { x, z, y: DK.y + 3, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
+  window.moored = () => G.Town.cars.some(c => c.it && c.it.id === 'plane_sea' && c.q && c.q.gate === DK);
+  return DK.name; })()`.replace(/\n/g, ' ');
+const SETH = h => `(()=>{ const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < ${h} && d < 1e5) d++; W.dayT = d; L.T += ${h} - h0; L.h = ${h}; return 1 })()`;
+// the camera over the water off the dock until a seaplane of the timetable is moored at one of its piers
+const DOCK = `(()=>{ dcam(-150, 150, 14, -240, 250, 6); const n = tk(30 * 900, moored); dcam(-150, 150, 14, -240, 250, 6); tk(2); return n; })()`;
+// the board at the kiosk, once the network around has been looked up
+const BOARD = `(()=>{ don(0, 296, G.Air.yaw(DK, 0, 1)); tk(30 * 40); G.Plane.board(); tp(true); G.Walk.p.pitch = -.15; tk(30 * 4); return document.querySelectorAll('#fly .yr').length; })()`;
+// a ticket for the first flight on the board; boarding opens, and the player walks along the finger pier towards the seaplane, seen from behind
+const PIER = `(()=>{ const P = G.Plane; tp(false); P.pick(0); tk(30 * 600, () => P.go); tk(30 * 60, () => !P.go || P.go.i >= 3); tk(45); tp(true); tk(3); return P.go ? P.go.i : 0; })()`;
+// seated; then the run along the water and the climb out, seen from behind
+const TAKEOFF = `(()=>{ const P = G.Plane; tp(false); tk(30 * 120, () => !P.go); const F = P.fl; if (!F) return 'not on board'; tk(30 * 600, () => F.st === 'roll'); tk(30 * 4); tp(true); tk(2); return F.st; })()`;
+const LAND = `(()=>{ const F = G.Plane.fl; if (!F) return 'not on board'; tk(30 * 900, () => F.st === 'land'); tk(30 * 2); return F.to.name; })()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 420; G.FIX.wait = 3; return 1 })()', NEAR, 'wait:4000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261139, true), LIB, SETH(12), 'wait:8000'],
   shots: [
-    { name: 'builders-local', title: 'The blasted wall during the repair: the bricks fly back into their places; in a shared world every device does this work itself, by the same rules and clock, and not one block of it travels', steps: [
-      '(()=>{ G.Boom.blast({ x: -60, y: 65, z: 29, n: 3, own: true }); run(3); G.Crash.settle(); return G.Fix.sites.length })()', 'till(() => A0().ph === 2 && A0().w > 300)', NEAR, 'wait:5000'] },
-    { name: 'verge-blast', note: 4, title: 'A blast on the verge of the road: half of the crater is the road and its bed, half is the field beside it', steps: [
-      'till(() => !G.Fix.sites.length && ![...G.Lock.A.values()].some(a => a.k === "fix" && !a.gone))', 'verge()', 'vlook()', 'wait:3000', '(()=>{ G.Boom.blast({ x: -149.5, y: GY + 1, z: ZB + .5, n: 3, own: true }); run(2); G.Crash.settle(); return G.Fix.sites.length })()', 'vlook()', 'wait:5000'] },
-    { name: 'verge-mended', note: 4, title: 'The builders put back the road and the ground under it; the crater in the field stays as it was left: nature is not theirs to mend', steps: [
-      'till(() => A0().ph === 2)', 'till(() => A0().ph !== 2)', 'run(3)', 'vlook()', 'wait:6000'] },
-    { name: 'repair-traffic', title: 'The traffic of a repair by kind of message: the block edits of the builders are gone, only the crash itself and a few dozen bytes of the builders’ events travel', steps: [CHART, 'wait:1500'] },
+    { name: 'sea-dock', note: 2, title: 'A seaplane dock off an island village: the seaplane moored at a finger pier, the boardwalk on piles behind', steps: [DOCK, LOAD, 'wait:12000'] },
+    { name: 'sea-board', note: 5, title: 'The board at the kiosk on the boardwalk: seaplane flights with a pier instead of a gate', steps: [BOARD, 'wait:10000'] },
+    { name: 'sea-pier', note: 5, title: 'With a ticket: along the finger pier to the seaplane, then onto the float and up its ladder', steps: [PIER, LOAD, 'wait:10000'] },
+    { name: 'sea-takeoff', note: 4, title: 'Take-off from the water: the run along the lane and the climb out on the floats', steps: [TAKEOFF, LOAD, 'wait:10000'] },
+    { name: 'sea-land', note: 4, title: 'Touchdown on the lane of the other dock', steps: [LAND, LOAD, 'wait:10000'] },
   ],
 };

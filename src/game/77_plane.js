@@ -13,20 +13,26 @@ const PLANE_LET = ['D', 'A', 'C', 'B'];   // the seats of a row in the order of 
 // ---- the aircraft (the jet: PLANE in build/items/96_town.mjs; the others from one generator: AIRC in build/items/96_town_air.mjs) ----
 // The places: the captain (0, on the model's +x, the left) and the first officer (1) in the nose, then the rows of 2 + 2 seats
 // (tools/seats.test.mjs reads this block). lt: where the lights are, in model voxels (see AIRC).
-const planeVeh = P => { const v = { hip: P.hip, floor: P.floor, hw: P.a / 4 + .5, seats: [[9, P.pilots], [-9, P.pilots]] }; for (const z of P.rows) for (const k of [0, 3, 1, 2]) v.seats.push([P.cols[k], z + 6]); return v; };
+// A row of four is listed windows first (x −24, 24, −12, 12, like the jet's), a row of two as it stands (both are window seats).
+const planeVeh = P => { const v = { hip: P.hip, floor: P.floor, hw: P.a / 4 + .5, seats: [[9, P.pilots], [-9, P.pilots]] }; for (const z of P.rows) for (const k of P.cols.length === 4 ? [0, 3, 1, 2] : P.cols.map((_, i) => i)) v.seats.push([P.cols[k], z + 6]); return v; };
 TOWN_VEH.plane_prop = planeVeh(AIRC.prop);
+TOWN_VEH.plane_sea = planeVeh(AIRC.sea);
 // (end of the places)
 const PLANE_TY = {
   jet: { id: 'plane', P: PLANE, lt: { tip: [278.5, 48.5, 281.5], tail: [84, 3], bcn: [[95.5, 301.5], [24.5, 301.5]], land: [60, 33, 388], taxi: [22, 548], strobe: [[198, 15]] }, prop: 0 },
   prop: { id: 'plane_prop', P: AIRC.prop, lt: AIRC.prop.lt, prop: 1 },
+  sea: { id: 'plane_sea', P: AIRC.sea, lt: AIRC.sea.lt, prop: 1, let: ['B', 'A'] },   // a row of two: B on the right, A on the left
 };
-const PLANE_OF = { plane: PLANE_TY.jet, plane_prop: PLANE_TY.prop };   // by the model
-TOWN_EMO.plane = '✈️'; TOWN_EMO.plane_prop = '🛩️';
+const PLANE_OF = { plane: PLANE_TY.jet, plane_prop: PLANE_TY.prop, plane_sea: PLANE_TY.sea };   // by the model
+TOWN_EMO.plane = '✈️'; TOWN_EMO.plane_prop = '🛩️'; TOWN_EMO.plane_sea = '🛩️';
 const Plane = {
   w: null, o: [0, 0, 0, 0, 0, 0, 0], live: new Map(), scanT: 0, rts: [], go: null, fl: null, pend: null, desk: 0, deskT: 0, park: new Map(), own: null, ownRow: null, hud: '', tk: null, tkRow: null, nw: null, bd: null, bdA: null, bdL: null, bdT: 0, growT: 0,
   reset(w) { this.w = w; this.live = new Map(); this.scanT = 0; this.rts = []; this.go = null; this.fl = null; this.desk = 0; this.park = new Map(); this.own = null; this.hud = ''; this.tk = null; this.tkRow = null; this.nw = null; this.hide(); },
   // a ticket after a reload: the airports by their regions (the next flight is looked up when the player is at that airport)
-  reticket(T) { const r = this.tkRow; this.tkRow = null; const D = Air.site(T, r.dx, r.dz), X = r.a != null ? Air.site(T, r.a, r.b) : null; if (D) this.tk = { d: D, legs: [], k: 0, at: X }; },
+  reticket(T) { const r = this.tkRow; this.tkRow = null; const S = this.siteOf(r.w), D = S(T, r.dx, r.dz), X = r.a != null ? S(T, r.a, r.b) : null; if (D) this.tk = { d: D, legs: [], k: 0, at: X }; },
+  // the airport (w: 0) or the seaplane dock (w: 1) of a region, and the one the player is in
+  siteOf(w) { return w ? (T, rx, rz) => Air.dsite(T, rx, rz) : (T, rx, rz) => Air.site(T, rx, rz); },
+  port(T, p) { return Air.at(T, p.x, p.z) || Air.dat(T, p.x, p.z); },
   clock() { return Wx.clock(); },
   T() { return this.w && this.w.inf ? this.w.T : null; },
   // ---- the planes of the timetable around the player ----
@@ -47,7 +53,7 @@ const Plane = {
     this.trip(S);
     if ((this.deskT -= dt) <= 0) {
       this.deskT = .2; const k = this.atDesk(T, p) ? 1 : 0; if (k !== this.desk) { this.desk = k; Walk.refreshActs(); if (!k) this.hide(); }
-      const A = !Walk.ride && Air.at(T, p.x, p.z); if (A && (this.growT -= .2) <= 0) { this.growT = .5; this.grow(T, A); }   // the network around the airport, one new piece at a time
+      const A = !Walk.ride && this.port(T, p); if (A && (this.growT -= .2) <= 0) { this.growT = .5; this.grow(T, A); }   // the network around the airport, one new piece at a time
       if (this.tkRow) this.reticket(T);
       this.tick(T, p, S);
       if (this.bdA && (this.bdT -= .2) <= 0) { this.bdT = 1; this.show(); }
@@ -55,11 +61,11 @@ const Plane = {
   },
   // the routes of the airports within a region of the player (a new region is worked out at most once a scan: it takes a few milliseconds)
   scan(T, p) {
-    const rx = Math.floor(p.x / AIR_G), rz = Math.floor(p.z / AIR_G), M = T._air || (T._air = new Map()), out = new Set(); let budget = 1;
+    const rx = Math.floor(p.x / AIR_G), rz = Math.floor(p.z / AIR_G), M = T._air || (T._air = new Map()), DM = T._dock || (T._dock = new Map()), out = new Set(); let budget = 1;
+    const add = A => { if (A) for (let k = 0; k < 4; k++) { if (!Air.known(T, A, k) && budget-- <= 0) continue; const R = Air.route(T, A, k); if (R) out.add(R); } };
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      const key = Air.key(rx + dx, rz + dz); if (!M.has(key) && budget-- <= 0) continue;
-      const A = Air.site(T, rx + dx, rz + dz); if (!A) continue;
-      for (let k = 0; k < 4; k++) { if (!Air.known(T, A, k) && budget-- <= 0) continue; const R = Air.route(T, A, k); if (R) out.add(R); }
+      const key = Air.key(rx + dx, rz + dz); if (M.has(key) || budget-- > 0) add(Air.site(T, rx + dx, rz + dz));
+      if (Air.dok(T) && (DM.has(key + DOCK_K) || budget-- > 0)) add(Air.dsite(T, rx + dx, rz + dz));   // the seaplane dock (38_dock.js)
     }
     this.rts = [...out];
   },
@@ -84,6 +90,11 @@ const Plane = {
   step(c, dt) {
     const q = Air.when(c.R, c.i, this.clock()), o = Air.pose(q.p, q.t, this.o);
     c.x = o[0]; c.y = o[1]; c.z = o[2]; c.yaw = o[3]; c.tilt = -o[4]; c.bank = o[5]; c.v = o[6]; c.dist += o[6] * dt; c.q = q;
+    if (c.R.ty === 'sea' && o[1] < WL0 + 1) {   // on the water a seaplane rides the waves: up and down with them, the nose and the wings with their slope
+      const f = Math.sin(c.yaw), g = Math.cos(c.yaw), L = 30, B = 16, e = dt ? Math.min(1, dt * 6) : 1, h = Sea.h(c.x, c.z);
+      c.wy = (c.wy || 0) + (h * .85 - (c.wy || 0)) * e; c.y += c.wy;
+      c.tilt -= Math.atan2(Sea.h(c.x + f * L, c.z + g * L) - Sea.h(c.x - f * L, c.z - g * L), 2 * L) * .7; c.bank += Math.atan2(Sea.h(c.x - g * B, c.z + f * B) - Sea.h(c.x + g * B, c.z - f * B), 2 * B) * .7;
+    }
     Town.place(c, dt); this.props(c, dt, !q.gate || q.left > AIR_GATE - 25 || q.left < 30);   // the engines run from the stand until a while after it stops, and again before it leaves
     // the engines: a roar that grows with the speed, heard far away
     if (dt && c.v > 25 && (c.sndT -= dt) <= 0) { c.sndT = 1.5; const p = Walk.p; if (Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) < 900 && !(Walk.ride && Walk.ride.car === c && Walk.tpOn && !Walk.tpOn())) Sfx.play('jet', c); }
@@ -105,14 +116,15 @@ const Plane = {
   eye(u, n) { const st = u.veh.seats[n], q = this.pt(u, u.it.model.size[0] / 2 + st[0], u.veh.hip + (n < 2 ? 22 : 17), st[1], PLANE_EYE); return [q[0], q[1] - EYE, q[2]]; },   // the pilots sit high: the eye in the middle of the windscreen
   // the crew and the passengers sit in the cabin as it pitches and banks (Town.draw)
   seatOf(c, o) { const s = c.it.model.size, q = this.pt(c, s[0] / 2 + o.sx * 4, o.sy * 4, s[2] / 2 + o.sz * 4, PLANE_EYE); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0); o.tilt = c.tilt || 0; o.bank = c.bank || 0; o.bp = 0; },
-  seatName(n) { return n < 2 ? '' : (Math.floor((n - 2) / 4) + 1) + PLANE_LET[(n - 2) % 4]; },
+  seatName(n, c) { const L = (c && this.ty(c).let) || PLANE_LET; return n < 2 ? '' : (Math.floor((n - 2) / L.length) + 1) + L[(n - 2) % L.length]; },
   // the clock time s seconds from now (the day runs 7:00 → 21:00 in DAY_S, the night 21:00 → 7:00 in NIGHT_S)
   hhmm(s) { const k = (((Walk.dayT || 0) + s) % CYC_S + CYC_S) % CYC_S; return Ferry.hhmm(k < DAY_S ? 7 + 14 * k / DAY_S : 21 + 10 * (k - DAY_S) / NIGHT_S); },
 
   // ---- the passenger ----
   // the player stands in front of the check-in desks (the town side)
   atDesk(T, p) {
-    if (Walk.ride || this.go) return null; const A = Air.at(T, p.x, p.z); if (!A || Math.abs(p.y - A.y) > 3) return null;
+    if (Walk.ride || this.go) return null; const D = Air.dat(T, p.x, p.z); if (D) { const [u, v] = Air.uv(D, p.x, p.z); return Math.abs(u) <= 9 && v >= DOCK_SH + 1 && v <= DOCK_SH + 8 && Math.abs(p.y - D.y - D.ky - 1) <= 3 ? D : null; }   // at the window of the dock's kiosk
+    const A = Air.at(T, p.x, p.z); if (!A || Math.abs(p.y - A.y) > 3) return null;
     const [u, v] = Air.uv(A, p.x, p.z), a = Math.abs(u); return v >= AIR_TV + 30.5 && v <= AIR_TV + 40 && a >= 8 && a <= 68 ? A : null;
   },
   btn() { return this.desk && !Walk.ride && !this.go ? `<button class="btn go" data-act="board">${tr('🎫 Билеты', '🎫 Tickets')}</button>` : ''; },
@@ -149,6 +161,7 @@ const Plane = {
   // the stand (u) of route R at airport X, and its gate number
   stand(R, X) { return AIR_ST[R.A === X ? R.k : (R.k + 2) % 4]; },
   gate(R, X) { return (R.A === X ? R.k : (R.k + 2) % 4) + 1; },
+  gl(R, X) { const n = this.gate(R, X); return X.dock ? tr('причал {0}', 'pier {0}', n) : tr('выход {0}', 'gate {0}', n); },   // a dock's moorings are its piers
   // the board: tap Tickets at a check-in desk
   board() {
     const T = this.T(), p = Walk.p, A = T && this.atDesk(T, p); if (!A) return;
@@ -162,11 +175,11 @@ const Plane = {
     }
     const S = this.clock(), L = this.plan(A, S), K = this.tk, N = this.nw, st = q => { const d = q.dep - S; return d <= AIR_GATE ? `<b class="yb">${tr('посадка', 'boarding')}</b>` : `<i>${tr('посадка в {0}', 'boards {0}', this.hhmm(d - AIR_GATE))}</i>`; };
     const row = (f, j) => { const a = f.legs[0], z = f.legs[f.legs.length - 1], mine = K && K.d === f.to;
-      return `<div class="yr${mine ? ' mine' : ''}" data-fly="${j}"><span class="yt">${this.hhmm(a.dep - S)}</span> ${AIR_K[a.R.ty].emo} <span class="yn">${Air.fno(a.R, a.i, A)}</span> <b>${esc(f.to.name)}</b>${f.legs.length > 1 ? ' <i>' + tr('через {0}', 'via {0}', esc(a.Y.name)) + '</i>' : ''}<div class="ys">${tr('выход {0}', 'gate {0}', this.gate(a.R, A))} · ${st(a)} · ${tr('прилёт {0}', 'arrives {0}', this.hhmm(z.arr - S))}</div></div>`; };
+      return `<div class="yr${mine ? ' mine' : ''}" data-fly="${j}"><span class="yt">${this.hhmm(a.dep - S)}</span> ${AIR_K[a.R.ty].emo} <span class="yn">${Air.fno(a.R, a.i, A)}</span> <b>${esc(f.to.name)}</b>${f.legs.length > 1 ? ' <i>' + tr('через {0}', 'via {0}', esc(a.Y.name)) + '</i>' : ''}<div class="ys">${this.gl(a.R, A)} · ${st(a)} · ${tr('прилёт {0}', 'arrives {0}', this.hhmm(z.arr - S))}</div></div>`; };
     this.bdL = L;
-    this.bd.innerHTML = `<div class="yh"><b>🛫 ${tr('Вылеты', 'Departures')} · ${esc(A.name)}</b><span class="yc">${this.hhmm(0)}</span><button class="xb" data-fly="x"><i class="xx"></i></button></div>`
+    this.bd.innerHTML = `<div class="yh"><b>${A.dock ? '🛩️ ' + tr('Гидросамолёты', 'Seaplanes') : '🛫 ' + tr('Вылеты', 'Departures')} · ${esc(A.name)}</b><span class="yc">${this.hhmm(0)}</span><button class="xb" data-fly="x"><i class="xx"></i></button></div>`
       + (K ? `<div class="yk">🎫 ${tr('Ваш билет: {0}', 'Your ticket: {0}', esc(K.d.name))}${K.legs.length > 1 ? ' ' + tr('через {0}', 'via {0}', esc(K.legs[0].Y.name)) : ''}</div>` : '')
-      + (L.length ? L.map(row).join('') : `<div class="ys">${tr('Отсюда пока никуда не летают: в соседних краях нет аэропортов', 'No flights from here yet: there are no airports in the lands around')}</div>`)
+      + (L.length ? L.map(row).join('') : `<div class="ys">${A.dock ? tr('Отсюда пока никуда не летают: на берегах вокруг нет гидропортов', 'No flights from here yet: there are no seaplane docks on the shores around') : tr('Отсюда пока никуда не летают: в соседних краях нет аэропортов', 'No flights from here yet: there are no airports in the lands around')}</div>`)
       + (N && !N.done ? `<div class="ys">⏳ ${tr('ищем рейсы с пересадкой…', 'looking up connecting flights…')}</div>` : '')
       + `<div class="ys">${tr('Нажмите рейс, чтобы купить билет. Посадка начнётся сама, ждите в зале', 'Tap a flight to buy a ticket. Boarding starts by itself, wait in the hall')}</div>`;
     this.bd.classList.remove('hidden');
@@ -177,21 +190,21 @@ const Plane = {
     const f = this.bdL && this.bdL[+j]; if (!f) return; Sfx.play('ui');
     this.tk = { d: f.to, legs: f.legs, k: 0, called: 0 };
     const a = f.legs[0], S = this.clock();
-    toast(tr('🎫 Билет до {0}: рейс {1}, выход {2}, посадка в {3}', '🎫 A ticket to {0}: flight {1}, gate {2}, boarding at {3}', f.to.name, Air.fno(a.R, a.i, a.X), this.gate(a.R, a.X), this.hhmm(Math.max(0, a.dep - AIR_GATE - S))), 5200);
+    toast(tr('🎫 Билет до {0}: рейс {1}, {2}, посадка в {3}', '🎫 A ticket to {0}: flight {1}, {2}, boarding at {3}', f.to.name, Air.fno(a.R, a.i, a.X), this.gl(a.R, a.X), this.hhmm(Math.max(0, a.dep - AIR_GATE - S))), 5200);
     this.show();
   },
   // the ticket: when the boarding of its flight opens and the player is in the terminal (or at its door), they are led to the plane; a flight
   // missed is rebooked onto the next one from the same airport; at a transfer the next flight is looked up again (ticket ↔ the timetable)
   tick(T, p, S) {
     const K = this.tk; if (!K || this.go || this.fl) return;
-    if (!K.legs.length) { if (K.at && Air.at(T, p.x, p.z) === K.at) this.rebook(K.at, S); return; }   // after a reload or a transfer the next flight is not known yet
-    let L = K.legs[K.k]; const A = Air.at(T, p.x, p.z), here = A === L.X && this.hall(A, p);
+    if (!K.legs.length) { if (K.at && this.port(T, p) === K.at) this.rebook(K.at, S); return; }   // after a reload or a transfer the next flight is not known yet
+    let L = K.legs[K.k]; const A = this.port(T, p), here = A === L.X && this.hall(A, p);
     if (S > L.dep - (here ? this.walkT(L, p) : 0)) {   // too late for this one
       if (A !== L.X) { this.tk = null; return toast(tr('🛫 Рейс {0} улетел без вас', '🛫 Flight {0} left without you', Air.fno(L.R, L.i, L.X)), 4000); }
       if (!this.rebook(L.X, S)) return; L = this.tk.legs[0];
     }
     if (S < L.dep - AIR_GATE) return;
-    if (!here) { if (!K.called) { K.called = 1; toast(tr('🎫 Идёт посадка на рейс {0} в {1}, выход {2}', '🎫 Flight {0} to {1} is boarding at gate {2}', Air.fno(L.R, L.i, L.X), L.Y.name, this.gate(L.R, L.X)), 4200); } return; }
+    if (!here) { if (!K.called) { K.called = 1; toast(tr('🎫 Идёт посадка на рейс {0} в {1}: {2}', '🎫 Flight {0} to {1} is boarding: {2}', Air.fno(L.R, L.i, L.X), L.Y.name, this.gl(L.R, L.X)), 4200); } return; }
     this.lead(L, p);
   },
   // the network's best way from X to the ticket's destination now (a transfer, a missed flight); false when there is none
@@ -202,7 +215,7 @@ const Plane = {
     this.tk = { d: K.d, legs: f.legs, k: 0, called: 0 }; return true;
   },
   // in the terminal building of airport A (the hall, the desks, the doors)
-  hall(A, p) { const [u, v] = Air.uv(A, p.x, p.z); return Math.abs(u) <= AIR_TU + 4 && v >= AIR_TV - 8 && v <= AIR_TV + 56 && Math.abs(p.y - A.y) < 4; },
+  hall(A, p) { const [u, v] = Air.uv(A, p.x, p.z); return A.dock ? Math.abs(u) <= AIR_ST[3] + 40 && v >= DOCK_SH - 1 && v <= DOCK_SH + 24 && Math.abs(p.y - A.y - DOCK_DY) < 5 : Math.abs(u) <= AIR_TU + 4 && v >= AIR_TV - 8 && v <= AIR_TV + 56 && Math.abs(p.y - A.y) < 4; },   // a dock: the boardwalk and the kiosk
   // seconds the walk from here to the farthest row of the plane of leg L takes
   walkT(L, p) { const P = this.path(L.X, this.stand(L.R, L.X), p, null, 2); return P.reduce((s, q, i) => i ? s + Math.hypot(q[0] - P[i - 1][0], q[2] - P[i - 1][2]) : 0, 0) / PLANE_WALK + 4; },
   // to the plane of leg L: a free seat, by the window when there is one, then the walk
@@ -211,23 +224,25 @@ const Plane = {
     if (!c || Town.cars.indexOf(c) < 0) { const q = Air.when(L.R, L.i, this.clock()); c = this.make(L.R, L.i, Air.pose(q.p, q.t, this.o)); if (!c) return; this.live.set(key, c); }
     const free = []; for (let j = 2; j < c.veh.seats.length; j++) if (!c.occ[j]) free.push(j);
     if (!free.length) { toast(tr('✈️ На этот рейс мест нет, ждём следующий', '✈️ This flight is full, the next one then'), 3000); this.tk.legs[this.tk.k] = Object.assign({}, L, { dep: L.dep + L.R.P / 2 }); return; }
-    const win = free.filter(j => (j - 2) % 4 < 2), pool = win.length ? win : free, seat = pool[Math.floor(Math.random() * pool.length)];
+    const win = free.filter(j => (j - 2) % ((this.ty(c).let || PLANE_LET).length) < 2), pool = win.length ? win : free, seat = pool[Math.floor(Math.random() * pool.length)];
     c.occ[seat] = 'held'; this.hide();
     this.go = { c, seat, P: this.path(L.X, this.stand(L.R, L.X), p, c, seat), i: 1, k: 'in', A: L.X };
-    toast(tr('✈️ Рейс {0} в {1}, место {2}. Проходите к самолёту!', '✈️ Flight {0} to {1}, seat {2}. This way to the plane, please!', Air.fno(L.R, L.i, L.X), L.Y.name, this.seatName(seat)), 4200);
+    toast(tr('✈️ Рейс {0} в {1}, место {2}. Проходите к самолёту!', '✈️ Flight {0} to {1}, seat {2}. This way to the plane, please!', Air.fno(L.R, L.i, L.X), L.Y.name, this.seatName(seat, c)), 4200);
     Walk.refreshActs();
   },
   // The way from the desk through the hall, out of the gate door, across the apron, up the stairs, in at the front door of the plane at
   // stand uk and along the aisle to the row of seat n. At a stand the plane looks at the terminal (+v) with its door side towards +u: a
   // place x voxels to the side of the model's middle and z along it is at u = uk − x / 4, v = AIR_SV + (z − PLANE.D / 2) / 4.
   row(c, n) { const K = c ? this.ty(c) : PLANE_TY.jet; return AIR_K[c && c.R ? c.R.ty : 'jet'].sv + (TOWN_VEH[K.id].seats[n][1] - K.P.D / 2) / 4; },
+  // At a dock: along the finger pier to the door, a step onto the float, up its ladder and in.
   stairs(A, uk, at, down) {
-    const D = AIR_DOOR, F = AIR_FL, q = [[uk + 36, D, 0], [uk + 33, D, 0], [uk + 13, D, F - 1], [uk + 11, D, F], [uk + 9, D, F], [uk, D, F]];
+    const D = A.dock ? DOCK_DOOR : AIR_DOOR, F = A.dock ? DOCK_FL : AIR_FL, q = A.dock ? [[uk + 24, D, DOCK_DY], [uk + 17, D, DOCK_FT], [uk + 11, D, DOCK_FT], [uk + 10, D, F], [uk + 7, D, F], [uk, D, F]] : [[uk + 36, D, 0], [uk + 33, D, 0], [uk + 13, D, F - 1], [uk + 11, D, F], [uk + 9, D, F], [uk, D, F]];
     for (const [u, v, dy] of down ? q.reverse() : q) at(u, v, dy);
   },
   path(A, uk, p, c, n) {
-    const y = A.y, P = [[p.x, y, p.z]], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); }, TV = AIR_TV;
-    at(0, TV + 33); at(0, TV + 5); at(uk + 23, TV + 5); at(uk + 23, TV - 6); this.stairs(A, uk, at); at(uk, this.row(c, n), AIR_FL);
+    const y = A.y, P = [[p.x, p.y, p.z]], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); }, TV = AIR_TV;
+    if (A.dock) { at(0, DOCK_SH + 4, DOCK_DY); at(uk + 24, DOCK_SH + 4, DOCK_DY); this.stairs(A, uk, at); at(uk, this.row(c, n), DOCK_FL); return P; }   // along the boardwalk to the pier of the mooring
+    P[0][1] = y; at(0, TV + 33); at(0, TV + 5); at(uk + 23, TV + 5); at(uk + 23, TV - 6); this.stairs(A, uk, at); at(uk, this.row(c, n), AIR_FL);
     return P;
   },
   // the walk between the desk and the plane: the player is led along the points at a walking pace, looking ahead
@@ -246,7 +261,7 @@ const Plane = {
     if (G.k === 'in') {
       if (c.occ[G.seat] === 'held') c.occ[G.seat] = null; const yaw = c.yaw; Drive.enter({ u: c, n: G.seat, now: 1 }); p.yaw = yaw; p.pitch = 0;
       this.fl = { c, seat: G.seat, to: c.q && c.q.to, st: 'gate' };
-      toast(tr('🧳 Вы на месте {0}. Пристегните ремни, скоро вылет', '🧳 You are in seat {0}. Fasten your seat belt, we leave soon', this.seatName(G.seat)), 3600);
+      toast(tr('🧳 Вы на месте {0}. Пристегните ремни, скоро вылет', '🧳 You are in seat {0}. Fasten your seat belt, we leave soon', this.seatName(G.seat, c)), 3600);
     } else if (!G.xfer) toast(tr('✈️ Добро пожаловать в {0}!', '✈️ Welcome to {0}!', G.A.name), 3200);
     Walk.refreshActs();
   },
@@ -270,10 +285,11 @@ const Plane = {
     const K = this.tk, on = K && K.d !== A;
     if (K && !on) this.tk = null;
     const uk = this.stand(c.R, A), y = A.y, P = [], at = (u, v, dy) => { const q = Air.xz(A, u, v); P.push([q[0], y + (dy || 0), q[1]]); }, TV = AIR_TV;
-    at(uk, this.row(c, Math.max(2, Walk.seat)), AIR_FL); Drive.leave(Walk.ride, Walk.seat, P[0]);
-    this.stairs(A, uk, at, 1); at(uk + 23, TV - 6); at(uk + 23, TV + 5);
-    if (on) { at(uk + 23, TV + 12); if (this.rebook(A, this.clock())) { const L = this.tk.legs[0]; toast(tr('🔁 Пересадка: рейс {0} в {1}, выход {2}, посадка в {3}', '🔁 Transfer: flight {0} to {1}, gate {2}, boarding at {3}', Air.fno(L.R, L.i, A), L.Y.name, this.gate(L.R, A), this.hhmm(Math.max(0, L.dep - AIR_GATE - this.clock()))), 5200); } }
-    else { at(0, TV + 5); at(0, TV + 40); }
+    const W = A.dock, FL = W ? DOCK_FL : AIR_FL, H = DOCK_SH + 4, dy = W ? DOCK_DY : 0;
+    at(uk, this.row(c, Math.max(2, Walk.seat)), FL); Drive.leave(Walk.ride, Walk.seat, P[0]);
+    this.stairs(A, uk, at, 1); if (W) at(uk + 24, H, dy); else { at(uk + 23, TV - 6); at(uk + 23, TV + 5); }
+    if (on) { if (W) at(uk + 14, H, dy); else at(uk + 23, TV + 12); if (this.rebook(A, this.clock())) { const L = this.tk.legs[0]; toast(tr('🔁 Пересадка: рейс {0} в {1}, {2}, посадка в {3}', '🔁 Transfer: flight {0} to {1}, {2}, boarding at {3}', Air.fno(L.R, L.i, A), L.Y.name, this.gl(L.R, A), this.hhmm(Math.max(0, L.dep - AIR_GATE - this.clock()))), 5200); } }
+    else if (W) { at(0, H, dy); at(0, DOCK_SH + 2, dy); } else { at(0, TV + 5); at(0, TV + 40); }
     p.yaw = Air.yaw(A, 1, 0); this.go = { c, seat: -1, P, i: 1, k: 'out', A, xfer: on }; Walk.refreshActs();
   },
   // the Get out button in a plane of the timetable: only at the gate
@@ -284,12 +300,12 @@ const Plane = {
   },
   // after a reload: back into the seat of the same flight
   rejoin() {
-    const r = this.pend, T = this.T(), A = Air.site(T, r.a, r.b); if (!A) { this.pend = null; return; }
+    const r = this.pend, T = this.T(), S = this.siteOf(r.w), A = S(T, r.a, r.b); if (!A) { this.pend = null; return; }
     const R = Air.route(T, A, r.k); if (!R) { this.pend = null; return; } const c = this.live.get(R.id * 2 + r.i); if (!c) return;
     this.pend = null; if (c.occ[r.s] && c.occ[r.s] !== 'you') { const o = c.occ[r.s], i = c.crew.indexOf(o); if (i >= 0) c.crew.splice(i, 1); Town.vacate(c, o); }
     const p = Walk.p, yaw = p.yaw, pitch = p.pitch; Drive.enter({ u: c, n: r.s, now: 1 }); p.yaw = yaw; p.pitch = pitch;
-    this.fl = { c, seat: r.s, to: r.to ? Air.site(T, r.ta, r.tb) : null, st: '' }; if (!this.fl.to) this.fl.to = c.q && c.q.to;
-    if (r.dx != null) { const D = Air.site(T, r.dx, r.dz); if (D) this.tk = { d: D, legs: [], k: 0, at: null }; }   // flying on a ticket further on
+    this.fl = { c, seat: r.s, to: r.to ? S(T, r.ta, r.tb) : null, st: '' }; if (!this.fl.to) this.fl.to = c.q && c.q.to;
+    if (r.dx != null) { const D = S(T, r.dx, r.dz); if (D) this.tk = { d: D, legs: [], k: 0, at: null }; }   // flying on a ticket further on
   },
   // the Walk hint while flying: where to, height and speed
   hint() {
@@ -361,14 +377,14 @@ const Plane = {
   },
 };
 // 'flight': the player sits in a plane of the timetable (a, b — the region of the airport that owns the route, k — its direction, i — which
-// of its two planes, s — the seat; ta, tb — the region of the destination). 'plane': the player's own plane where it was left.
+// of its two planes, s — the seat; ta, tb — the region of the destination; w: 1 — the docks of the seaplanes). 'plane': the player's own plane where it was left.
 Ent.reg('flight', { v: 1,
-  save() { const F = Plane.fl, u = Walk.ride, K = Plane.tk; if (!F || Net.pk || !u || u.car !== F.c) return []; const R = F.c.R; return [{ a: R.A.rx, b: R.A.rz, k: R.k, i: F.c.i, s: Walk.seat, to: F.to ? 1 : 0, ta: F.to ? F.to.rx : 0, tb: F.to ? F.to.rz : 0, dx: K ? K.d.rx : null, dz: K ? K.d.rz : null }]; },
+  save() { const F = Plane.fl, u = Walk.ride, K = Plane.tk; if (!F || Net.pk || !u || u.car !== F.c) return []; const R = F.c.R; return [{ a: R.A.rx, b: R.A.rz, k: R.k, i: F.c.i, s: Walk.seat, to: F.to ? 1 : 0, ta: F.to ? F.to.rx : 0, tb: F.to ? F.to.rz : 0, dx: K ? K.d.rx : null, dz: K ? K.d.rz : null, w: R.A.dock ? 1 : 0 }]; },
   load(rows) { Plane.pend = rows[0] || null; },
 });
-// 'ticket': a ticket held on the ground (waiting in a hall, or bought and walked away): the destination and the airport it flies from
+// 'ticket': a ticket held on the ground (waiting in a hall, or bought and walked away): the destination and the airport it flies from (w: 1 — docks)
 Ent.reg('ticket', { v: 1,
-  save() { const K = Plane.tk; if (!K || Plane.fl || Net.pk) return []; const X = K.legs.length ? K.legs[K.k].X : K.at; return [{ a: X ? X.rx : null, b: X ? X.rz : null, dx: K.d.rx, dz: K.d.rz }]; },
+  save() { const K = Plane.tk; if (!K || Plane.fl || Net.pk) return []; const X = K.legs.length ? K.legs[K.k].X : K.at; return [{ a: X ? X.rx : null, b: X ? X.rz : null, dx: K.d.rx, dz: K.d.rz, w: K.d.dock ? 1 : 0 }]; },
   load(rows) { Plane.tkRow = rows[0] || null; },
 });
 Ent.reg('plane', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
