@@ -117,6 +117,12 @@ function posed(a, inst, ang, t) {
     case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (right ? 1 : -1);                                // an accordion: the bellows open and close
     case 16: return right ? -2.35 + .4 * Math.sin(TAU * t * 4.5) : -.3;                                    // a fist shaken at a car that honked (79_mind.js)
     case 15: return right ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
+    // games (79_sport.js); sw: the swing of a hit, 1 at the strike and down to 0
+    case 16: return right ? -.45 - 1.5 * (inst.sw || 0) : -.5;                                              // a racket, a bat, a stick: back, then through
+    case 17: return -2.55 + .12 * Math.sin(TAU * t * 1.7);                                                  // both hands up to the ball
+    case 18: return -3.1;                                                                                   // hanging from a bar
+    case 19: return -1.25;                                                                                  // pulling a rope
+    case 20: return -2.2;                                                                                   // holding the chains of a swing
   }
   return ang;
 }
