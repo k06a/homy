@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  460: {
+    ru: ['🚠 Канат кресельного подъёмника теперь тело общей рельсовой физики, как поезда и горки: привод у большого колеса держит его на мировых часах только газом и тормозом, против трения роликов и веса райдера на подъёме. Кресла на всех устройствах там же, где были, а райдер на подъёме — настоящая нагрузка',
+      '🧪 Новый тест liftcab: канат на часах, нагрузка райдера (меньше сотой клетки), догоняет без перелёта, одинаково при любой частоте кадров'],
+    en: ['🚠 The cable of a chairlift is now a body of the shared rail physics, like the trains and the roller coasters: the drive at the bull wheel keeps it on the world clock with throttle and brake alone, against the friction of the sheaves and the weight of a rider going up. The chairs are where they were on every device, and a rider going up is a real load',
+      '🧪 New test liftcab: the cable on the clock, a rider\'s load (under a hundredth of a cell), catching up without overshoot, the same at any frame rate'],
+  },
   459: {
     ru: ['🧨 Исправлен вылет на iPhone от самого сильного динамита: взрыв мощности 14 разом занимал около 215 МБ при бюджете телефона 260 МБ, и Safari закрывал страницу. Теперь ➕ останавливается на мощности, которую выдержит память устройства (на телефоне 10, на компьютере все 14), и об этом говорит подсказка'],
     en: ['🧨 Fixed the iPhone being killed by the strongest dynamite: a power-14 blast took about 215 MB at once against a phone budget of 260 MB, and Safari closed the page. Now ➕ stops at the power the device memory can take (10 on a phone, all 14 on a computer), and a hint says so'],
