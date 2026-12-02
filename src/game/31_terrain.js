@@ -26,6 +26,9 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
 // ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
 const HOME_GW = 32;
+// since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
+// the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
+const LINK_GW = 33;
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -577,7 +580,7 @@ class Terr {
       for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
       for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < 3 || i > n - 10)) pr[i] = p; }
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
-      this.link = { s, x, z0, z1, n, pr, w: 12, sg, hs };
+      this.link = { s, x, z0, z1, n, pr, w: this.gw >= LINK_GW ? 20 : 12, sg, hs };
     }
     this.q = q;
   }

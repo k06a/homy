@@ -72,6 +72,9 @@ export const WORLDS = [
   // build 352: GENV gw 32 (the home street with two lanes of about 4 m: 31_terrain.js HOME_GW)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 7, gl: 6, gw: 32 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', gh: 7, gl: 6, gw: 32 },
+  // build 354: GENV gw 33 (the road to town and the avenue with lanes of about 4 m: 31_terrain.js LINK_GW)
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 7, gl: 6, gw: 33 },
+  { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 7, gl: 6, gw: 33 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
