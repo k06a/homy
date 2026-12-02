@@ -51,7 +51,7 @@ unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32
         *o.add(8) = r; *o.add(9) = g; *o.add(10) = b;
         *o.add(11) = AO_LIGHT[(match cn { 0 => a00, 1 => a10, 2 => a11, _ => a01 }) as usize];
         *o.add(12) = dir as u8; *o.add(13) = m; *o.add(14) = 255;
-        *o.add(15) = if sw == 2 { let e = lv + c[1] - p[1]; (2 + if e > 3 { 3 } else { e }) as u8 } else { sw };
+        *o.add(15) = if sw == 2 || sw == 16 { let e = lv + c[1] - p[1]; (sw as i32 + if e > 3 { 3 } else { e }) as u8 } else { sw };
     }
 }
 
@@ -123,7 +123,7 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
                             if m == 0 { i += 1; continue; }
                             let ao4 = (m >> 16) & 255;
                             let (mut w, mut h) = (1i32, 1i32);
-                            if ao4 == 0 || ao4 == 0x55 || ao4 == 0xAA || ao4 == 0xFF {
+                            if (ao4 == 0 || ao4 == 0x55 || ao4 == 0xAA || ao4 == 0xFF) && *soft.add((m & 0xffff) as usize) != 16 {   // a low plant: a face of its own cell (it bends about its root, 79_grass.js)
                                 while i + w < nu && *mask.get_unchecked((i + w + j * nu) as usize) == m { w += 1; }
                                 'outer: while j + h < nv {
                                     for k in 0..w { if *mask.get_unchecked((i + k + (j + h) * nu) as usize) != m { break 'outer; } }
