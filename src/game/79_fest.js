@@ -69,7 +69,7 @@ const FEST_AT = { cart: 1, show: 1, van: 1, fair: 1, circus: 1, fw: 1 };
 
 const Fest = {
   units: [], s: null, P: null, D: -1, k: new Map(), bubT: 0, noteT: 0, tagBox: null,
-  reset() { this.units = []; this.s = this.P = null; this.k = new Map(); this.D = -1; if (this.tagBox) this.tagBox.textContent = ''; if (typeof IceVan !== 'undefined') IceVan.reset(); },
+  reset() { this.units = []; this.s = this.P = null; this.k = new Map(); this.D = -1; if (this.tagBox) this.tagBox.textContent = ''; if (typeof IceVan !== 'undefined') IceVan.reset(); if (typeof Circus !== 'undefined') Circus.reset(); },
   // ---- 1. the pitches: called by Folk.nav as soon as the walking grid of a town is made (the carts stand there from the first route on) ----
   onNav(P, nv) {
     if (P.fs || !P.s) return; const s = P.s, W = nv.W, c = nv.c, S = P.S, m = P.m, R = RNG((s.seed ^ 0xfe57a1) >>> 0);
@@ -82,10 +82,7 @@ const Fest = {
     for (const b of P.bld) for (const v of b.vols) if (v.y0 < 40) busy(v.x0, v.z0, v.x1, v.z1);
     for (const t of P.trees) { const r = Math.max(2, Math.round(t.H * .3)); busy(t.x - r, t.z - r, t.x + r, t.z + r); }   // under its crown nobody sees a show from above, and the cart's canopy would sit in the leaves
     // room: how many nodes of open ground there are around a node in every direction (a chamfer distance in nodes)
-    const D = new Float32Array(W * W); for (let q = 0; q < D.length; q++) D[q] = open[q] ? 1e9 : 0;
-    const f = (q, o, w) => { if (D[o] + w < D[q]) D[q] = D[o] + w; };
-    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const q = z * W + x; if (!D[q]) continue; if (x) f(q, q - 1, 1); else D[q] = Math.min(D[q], 1); if (z) { f(q, q - W, 1); if (x) f(q, q - W - 1, 1.41); if (x < W - 1) f(q, q - W + 1, 1.41); } else D[q] = Math.min(D[q], 1); }
-    for (let z = W - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) { const q = z * W + x; if (!D[q]) continue; if (x < W - 1) f(q, q + 1, 1); else D[q] = Math.min(D[q], 1); if (z < W - 1) { f(q, q + W, 1); if (x < W - 1) f(q, q + W + 1, 1.41); if (x) f(q, q + W - 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    const D = this.room(open, W);
     // the heart of the town: its main square (38_plaza.js), or the middle
     const fl = P.flocks && P.flocks.find(q => q.sq), lp = P.loops && P.loops.find(l => l.sq), cx = fl ? fl.x : s.x, cz = fl ? fl.z : s.z, cr = fl ? fl.r + 6 : 24;
     const X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
@@ -126,6 +123,14 @@ const Fest = {
     if (i) for (const c of (s._fd || [])) { const e = L.find(q => q[1] === c); if (e) e[0] *= .05; }   // a town has several kinds of food
     let t = R() * L.reduce((a, b) => a + b[0], 0), id = L[0][1]; for (const q of L) { t -= q[0]; if (t < 0) { id = q[1]; break; } }
     (s._fd || (s._fd = [])).push(id); return id;
+  },
+  // room: how many nodes of open ground there are around each node of a W×W grid in every direction (a chamfer distance in nodes; 79_circus.js too)
+  room(open, W) {
+    const D = new Float32Array(W * W); for (let q = 0; q < D.length; q++) D[q] = open[q] ? 1e9 : 0;
+    const f = (q, o, w) => { if (D[o] + w < D[q]) D[q] = D[o] + w; };
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const q = z * W + x; if (!D[q]) continue; if (x) f(q, q - 1, 1); else D[q] = Math.min(D[q], 1); if (z) { f(q, q - W, 1); if (x) f(q, q - W - 1, 1.41); if (x < W - 1) f(q, q - W + 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    for (let z = W - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) { const q = z * W + x; if (!D[q]) continue; if (x < W - 1) f(q, q + 1, 1); else D[q] = Math.min(D[q], 1); if (z < W - 1) { f(q, q + W, 1); if (x < W - 1) f(q, q + W + 1, 1.41); if (x) f(q, q + W - 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    return D;
   },
   site(P) { if (!P.fs && typeof Folk !== 'undefined') Folk.nav(P); return P.fs || null; },
   // ---- 2. the day ----
@@ -192,6 +197,7 @@ const Fest = {
     }
     this.cheer(dt, P, D, h);
     if (typeof IceVan !== 'undefined') IceVan.tick(dt, p, P, D, h);
+    if (typeof Circus !== 'undefined') Circus.tick(dt, p, P, D, h, y, unseen, this.units);
     this.tags(p);
   },
   // a person of the street (a vendor, a performer): a look of their own, made once (like the builders of 79_fix.js)
@@ -302,6 +308,7 @@ const Fest = {
   },
   // a tap on a cart, its vendor or a performer
   tap(c) {
+    if (c.circus && typeof Circus !== 'undefined') return Circus.tap(c);
     const k = c.k; if (k && FEST_FOOD[k.food]) {
       const F = FEST_FOOD[k.food], o = this.k.get('c' + k.i), v = o && o.v;
       if (!v) return toast(F[0] + ' ' + F[1] + ' · ' + tr('🔒 закрыто', '🔒 closed'), 1800);
