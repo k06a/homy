@@ -45,9 +45,11 @@ Town.ahead1 = function (c, l, s, o = {}) {
   }
   // people and animals: let them go, pass only behind one that crosses (Pilot.life, 73_pilot.js), along the way as it is shifted now (going
   // round something). One who stands in the way is gone round as a wall is, after the same short wait: a person on the kerb or a cow on the
-  // road does not hold a taxi for good. (Pilot.life names who it waits for in c.wq; c.lq is the taxi's own pose of the frame, 79_taxi.js)
+  // road does not hold a taxi for good. Nor does one walking along the road ahead (a lane with no sidewalk, a dog walker on the carriageway):
+  // a driver does not crawl behind at a walking pace for the whole street, it passes them on the other side when that is free, as it goes
+  // round one standing; only one crossing the way is waited for. (Pilot.life names who it waits for in c.wq; c.lq is the taxi's own pose of the frame, 79_taxi.js)
   const N = Pilot.navi(l), W = off ? { L: N.L, at: t => { const q = N.at(t); return [q[0] + Math.cos(q[2]) * off, q[1] - Math.sin(q[2]) * off, q[2]]; } } : N;
   const lv = Pilot.life(c, W, s, false, o.nome ? Walk.p : null);
-  if (lv < lim) { const q = c.wq, still = !!q && Math.hypot(q.vx || 0, q.vz || 0) < .3; lim = lv; c.blk = still ? 'wall' : 'life'; c.bo = null; c.be = q ? Math.max(0, Math.hypot(q.x - c.x, q.z - c.z) - hl) : 0; if (still) c.bw = [Math.floor(q.x), Math.round(q.y), Math.floor(q.z), 'life']; }
+  if (lv < lim) { const q = c.wq, vx = q ? q.vx || 0 : 0, vz = q ? q.vz || 0 : 0, a = q && N.at(s), still = !!q && (Math.hypot(vx, vz) < .3 || Math.abs(vx * Math.cos(a[2]) - vz * Math.sin(a[2])) < .35); lim = lv; c.blk = still ? 'wall' : 'life'; c.bo = null; c.be = q ? Math.max(0, Math.hypot(q.x - c.x, q.z - c.z) - hl) : 0; if (still) c.bw = [Math.floor(q.x), Math.round(q.y), Math.floor(q.z), 'life']; }
   return lim;
 };

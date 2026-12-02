@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  380: {
+  383: {
     ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
       '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
       '🚗 Один механизм для всех: машины из деталей всех классов, обвесы, трёхколёсные, монстр-траки, автобус, трактор, пожарная. Вмятина вдавливает воксели самой модели: краска остаётся, складки темнее, стекло в центре удара бьётся, а между вмятиной и салоном не открывается дыр',
@@ -13,6 +13,36 @@ export const NOTES = {
       '🚗 One mechanism for all of them: the cars from parts of every class and kit, the three-wheelers, the monster trucks, the bus, the tractor, the fire engine. The dent presses in the voxels of the model itself: the paint stays, the folds are darker, the glass in the middle of the blow shatters, and no hole opens between the dent and the cabin',
       '💾 Dents are saved with the car, seen by the other players and go away when you undo the crash. A dented car of your own stays a car until it is repaired',
       '🛠️ A car repair shop in town beats the dents out: stop in front of it and in a few seconds the body is as good as new. The fire brigade also repairs a car after putting it out'],
+  },
+  382: {
+    ru: ['🌼 Луга на сено живут по календарю: после покоса скошенная трава сохнет в валках, потом сено скатывают в большие круглые рулоны (часть обмотана белой плёнкой) или мечут в высокие стога на шесте, которые стоят, пока трава не отрастёт',
+      '🌾 На сжатых полях солому скатывают в рулоны, когда поле убрано целиком, и увозят перед пахотой',
+      '🧱 Рулон или стог появляется только целиком: никогда не врезается в дорогу, площадку, дерево посреди поля, цветник или край воды',
+      '💬 Подойдите к лугу, и подсказка скажет, что на нём сейчас: косят, сохнет в валках, скатано в рулоны, сметано в стога или трава отрастает',
+      '🌊 Поле, которое оказалось под озером, больше не считается полем: техника не ездит по дну'],
+    en: ['🌼 Hay meadows live by the calendar: after the mowing the cut grass dries in windrows, then the hay is rolled into big round bales (some wrapped in white film) or built into tall haystacks on a pole that stand until the grass grows back',
+      '🌾 On harvested fields the straw is rolled into bales once the whole field is cut, and they are taken away before the ploughing',
+      '🧱 A bale or a stack is only ever whole: it never cuts into a road, a pad, a tree in the middle of a field, a flower patch or the edge of the water',
+      '💬 Walk up to a meadow and a hint says what is going on there: the mowing, the hay drying in windrows, rolled into bales, built into stacks, or the grass growing back',
+      '🌊 A field that turned out to be under a lake is no longer a field: the machines do not drive on the bottom'],
+  },
+  381: {
+    ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
+      '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],
+    en: ['❄️ Tyre prints in snow, sand and mud: the wheels press into bare soft ground as wide as their tread (four cells for a monster truck, two for a car). Snow fills a print in after six minutes of the world clock, sand after three, mud after four, the same for every player',
+      '🌻 A field no longer stands up through a car: the body presses the crop down with its whole outline, the bumper before the wheels, the back when reversing, the sides in a turn. A car left in the middle of a field stands on pressed stalks too'],
+  },
+  380: {
+    ru: ['🛣️ Дорога от домашней улицы к городу больше не упирается в стену: в половине миров город стоит выше или ближе, чем позволял старый уклон, и в двух шагах от улицы вырастал уступ до 10 блоков (2 м). Теперь дорога поднимается ровно, ровные площадки на концах короче, уклон круче там, где этого просит высота, а из нескольких городов рядом дорога ведёт к тому, на который подъём положе. Проверено на 59 мирах: стен 0. Работает в новых мирах',
+      '🚕 Такси объезжает препятствие на домашней улице только по проезжей части: раньше там не было ограничения, и машина могла уйти боком на бордюр и тротуар с фонарями. А на полосах 4 м оно теперь может уйти на всю соседнюю полосу, а не на полметра, как на старых узких',
+      '🚶 Такси, полиция и машины ремонтников больше не ползут шагом за пешеходом, который идёт по проезжей части вдоль дороги (переулок без тротуара, хозяин с собакой): водитель объезжает его по свободной стороне, как стоящего. Ждут только того, кто переходит дорогу. Это и была медленная езда такси по улице на кадрах релиза 353',
+      '🌉 Такси после перезагрузки или обновления игры больше не застревает у столбика: если поездка была на мосту домашней улицы, машина возвращалась не на мост, а на 4 блока ниже, под настил, видела стены со всех сторон, сдавала назад и упиралась в бордюр. Теперь высота сохраняется вместе с поездкой, а всё, что ставится на дорогу без известной высоты (такси, которое показывается вдали, или старые сохранения), встаёт на настил моста, а не на дно реки. Та же причина была у стены и ранней высадки у моста на восточном конце улицы',
+      '🏁 Такси с пассажиром доезжает до конца дороги к метке: тот самый подъём к городу, где оно раньше стояло, объезжало и высаживало'],
+    en: ['🛣️ The road from the home street to town no longer runs into a wall: in half of the worlds the town stands higher or nearer than the old grade allowed, and two steps from the street a ledge of up to 10 blocks (2 m) rose. Now the road climbs evenly, the level stretches at its ends are shorter, the grade is steeper where the height asks for it, and of several towns nearby the road leads to the one with the gentler climb. Checked on 59 worlds: 0 walls. In new worlds',
+      '🚕 The taxi goes round something on the home street only on the carriageway: there was no such limit there before, and the car could move sideways onto the kerb and the sidewalk with its lamps. On the 4 m lanes it can now move over a whole lane, not half a metre as on the old narrow ones',
+      '🚶 The taxi, the police and the works trucks no longer crawl at a walking pace behind somebody walking along the carriageway (a lane with no sidewalk, a dog walker): the driver passes them on the free side, as one standing. Only somebody crossing the road is waited for. This was the slow taxi ride along the street in the shots of release 353',
+      '🌉 After a reload or a game update the taxi no longer gets stuck at a post: when the ride was on the bridge of the home street, the car came back not on the bridge but 4 blocks lower, under the deck, saw walls all around, backed up and ran into the kerb. Now the height is saved with the ride, and anything put on a road without a known height (a taxi that comes into view far away, older saves) stands on the bridge deck, not on the river bed. The wall and the early drop-off at the bridge at the east end of the street had the same cause',
+      '🏁 The taxi with its passenger drives to the end of the road to the mark: up that very climb to town where it used to stand, go round and let the player out'],
   },
   379: {
     ru: ['💡 У машины теперь два луча: каждая фара светит своим пятном на дорогу, ночью перед машиной два световых пятна, а не одно',
