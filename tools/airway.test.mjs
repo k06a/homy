@@ -33,10 +33,14 @@ for (let w = 0; w < 40; w++) {
       for (const q of a) if (q !== c) near = Math.min(near, Math.hypot(q.x - c.x, (q.y - c.y) * 4, q.z - c.z));
     }
     // the contrails of the jets: behind the plane, within the budget, the same puffs a moment later (they stay put along the line)
-    const Tr = Airway.trail; Tr.begin(e.x, e.y, e.z);
+    const Tr = Airway.old; Tr.begin(e.x, e.y, e.z);
     for (const c of a) if (c.L.ty === 'jet') {
-      const m0 = Tr.n; Airway.contrail(c, e); trailMax = Math.max(trailMax, Tr.n - m0);
+      const m0 = Tr.n; Airway.contrail(c, e, Tr); trailMax = Math.max(trailMax, Tr.n - m0);
       if (Tr.n === m0) fail('a jet without a contrail in humid air');
+      // split at a place along the line into the old part (built now and then) and the young one (every frame): the same puffs
+      const m1 = Tr.n, cut = c.s - c.L.v * (SKY.A[1] + .3); Airway.contrail(c, e, Tr, -Infinity, cut); Airway.contrail(c, e, Tr, cut, Infinity);
+      if (Tr.n - m1 !== m1 - m0 && Tr.n < Tr.max) fail(`the old and the young part of a contrail: ${Tr.n - m1} puffs, not ${m1 - m0}`);
+      Tr.n = m1;
     }
   }
 }
