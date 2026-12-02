@@ -1,29 +1,24 @@
-// v408: the stick at the wheel is a direction (Drive.input, src/game/73_aim.js): the car goes where the stick is pulled, the keys stay
-// the pedals and the wheel. And from above on a phone the buttons of the seat sit in the bottom corner again (Walk.layoutHud counted the
-// rows the map hides). A phone held upright, a car on the home street (lane z = −13.5, facing +x = right on the map).
+// v417: Shift crouches on foot (and stops at an edge), Ctrl or W twice runs; the help card names the keys
 import { game, TOWN } from './lib.mjs';
-// a car on the street with the player at the wheel, standing; from above (🎮) when top
-const CAR = top => `(()=>{ const W = G.Walk, p = W.p; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } G.Town.cars.splice(0);
-  const c = G.Town.build('car', 0, -13.5, Math.PI / 2, { solo: 1, seed: 7 }); G.Town.cars.push(c); c.y = Math.floor(W.w.meta.spawn.y); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
-  Object.assign(p, { x: c.x, y: c.y, z: c.z - 6, vy: 0, yaw: Math.PI / 2, pitch: -.1, ground: true }); window.HC = c; window.HV = 0; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = Math.PI / 2;
-  const B = G.BigMap; if (${top}) { if (!B.on) W.act('bmplay'); else if (!B.play) B.setPlay(true); B.pz = .55; } else { if (B.on) B.close(true); if (!W.tp) W.act('tp'); p.pitch = -.25; } return 1 })()`.replace(/\n/g, ' ');
-// the stick pulled to (jx, jy) of its ring for s seconds of game time, frame by frame; the ring stays drawn where the thumb is, the car is
-// then stopped so the picture shows where it went
-// the stick pulled to (jx, jy) of its ring for s seconds of game time, frame by frame; the ring is drawn where the thumb is (on the ring
-// the map shows from above). For the picture the car is held still, and the next pull lets it roll on at the speed it had
-const PULL = (jx, jy, s) => `(()=>{ const W = G.Walk, jb = document.querySelector('#joyb'); jb.classList.remove('hidden'); jb.style.left = '86px'; jb.style.top = (innerHeight - 153) + 'px';
-  if (window.HV) HC.v = HV; W.stick(${jx}, ${jy}); for (let i = 0; i < ${s} * 30; i++) W.update(1 / 30); window.HV = HC.v; HC.v = 0; const k = [W.joy[0], W.joy[1]]; W.joy[0] = W.joy[1] = 0; W.update(1 / 30); W.joy[0] = k[0]; W.joy[1] = k[1];
-  setTimeout(() => { W.joy[0] = W.joy[1] = 0; }, 0); return 1 })()`.replace(/\n/g, ' ');
-const S = [...game({ ...TOWN, site: ['town'] }, 20261129, true), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
+// stage(): a platform high in the air with a wall that has a 6-cell opening (a standing body takes 9). key(code, down): a real key event
+// through the game's listeners. walk(n): n frames with the keys as they are held. side(a, pt): the third-person camera turned around the player.
+const LIB = `window.stage = () => { const W = G.Walk, w = W.w, p = W.p, s = w.meta.spawn, X = Math.floor(s.x), Z = Math.floor(s.z), Y = Math.floor(s.y) + 60; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; W.duck = false; p.duck = 0;
+  const id = w.get(X, Math.floor(s.y) - 1, Z) || 1; window.SX = X;
+  for (let x = -6; x < 40; x++) for (let z = -8; z <= 8; z++) { w.set(X + x, Y - 1, Z + z, id); for (let y = 0; y < 14; y++) w.set(X + x, Y + y, Z + z, x >= 14 && x < 17 && (y >= 6 || Math.abs(z) > 2) ? id : 0); }
+  Object.assign(p, { x: X + 6.5, y: Y, z: Z + .5, vy: 0, yaw: Math.PI / 2, pitch: -.12, ground: true }); W.eyeY = p.y + 8; return 1; };
+window.key = (code, down) => { dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, shiftKey: /Shift/.test(code) && down, ctrlKey: /Control/.test(code) && down, bubbles: true })); return 1; };
+window.walk = n => { const W = G.Walk; for (let i = 0; i < n; i++) W.update(1 / 60); return 1; };
+window.side = (a, pt) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = Math.PI / 2 + a; p.pitch = pt == null ? -.2 : pt; return 1; }; 1`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
+const start = [...game(TOWN, 20261129), LIB, Q, 'wait:20000', 'stage()', 'wait:3000'];
 export default {
   scenes: [
-    { id: 'top', w: 393, h: 760, dpr: 2, start: [...S, CAR(1), 'wait:15000'], shots: [
-      { name: 'top-buttons', title: 'From above on a phone: 🚪 🔥 📯 📻 sit in the bottom corner again, not in the middle of the right edge', note: 2, steps: ['wait:3000'] },
-      { name: 'top-pull-up', title: 'The stick pulled up: the car turns up the screen and drives there', note: 1, steps: [PULL(0, -1, 2.4), 'wait:9000'] },
-      { name: 'top-pull-back', title: 'Standing, the stick pulled behind the car (left): it backs up along the road, rear first', note: 1, steps: [CAR(1), 'wait:5000', PULL(-1, 0, 1.6), 'wait:9000'] },
+    { id: 'desk', w: 1280, h: 800, dpr: 1, start, shots: [
+      { name: 'shift-crouch-under', title: 'Shift held: crouched, the body passes under the low opening of the wall', note: 1, steps: ['G.Walk.toggleMode("del"); 1', "key('ShiftLeft', true); key('KeyW', true); walk(95); key('KeyW', false); walk(20)", 'side(2.2, -.15)', 'wait:6000'] },
+      { name: 'shift-crouch-edge', title: 'Shift held at the edge of the platform: the step stops, no fall', note: 1, steps: ["key('ShiftLeft', true); G.Walk.p.yaw = Math.PI / 2; key('KeyW', true); walk(900); key('KeyW', false); walk(20)", 'side(2.4, -.35)', 'wait:6000'] },
     ] },
-    { id: 'chase', w: 393, h: 760, dpr: 2, start: [...S, CAR(0), 'wait:15000'], shots: [
-      { name: 'chase-pull-left', title: 'Behind the car: the stick pulled left, the car turned left and drives that way (the camera turned with it)', note: 1, steps: [PULL(-1, 0, 1.6), 'wait:9000'] },
+    { id: 'help', w: 1280, h: 800, dpr: 1, start, shots: [
+      { name: 'keys-help', title: 'The help card: Shift / C crouch, run with Ctrl or W twice', note: 2, steps: ['(()=>{ try { G.Mouse.desk = true } catch (e) {} G.Walk.act("menu"); G.Walk.act("m-help"); return 1 })()', 'wait:4000'] },
     ] },
   ],
 };
