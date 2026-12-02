@@ -541,7 +541,7 @@ class Land {
   // kp(x, z, y) (worlds since GENV.gw 13): the hollow of a burrow, a den or a cave is kept free up to y, so the plants drawn after it
   // (undergrowth, flowers) do not hang in it at the height of the ground outside
   lairDraw(l, X0, Z0, X1, Z1, put, gh, kp) {
-    const B = this.B, R = 14, y = l.y, k = l.kind, sd = l.seed, dc = [1, 0, -1, 0][l.d], ds = [0, 1, 0, -1][l.d], top = l.top;
+    const B = this.B, R = l.r || 14, y = l.y, k = l.kind, sd = l.seed, dc = [1, 0, -1, 0][l.d], ds = [0, 1, 0, -1][l.d], top = l.top;
     for (let z = Math.max(Z0, l.z - R); z <= Math.min(Z1, l.z + R); z++) for (let x = Math.max(X0, l.x - R); x <= Math.min(X1, l.x + R); x++) {
       const dx = x - l.x, dz = z - l.z, u = dx * dc + dz * ds, v = dz * dc - dx * ds, av = Math.abs(v), au = Math.abs(u), d = Math.hypot(dx, dz), g = gh(x, z), n = hash2(x, z, sd);
       const fill = (y0, y1, id, soft) => { for (let Y = y0; Y < y1; Y++) put(x, Y, z, id, soft); if (kp && !id) kp(x, z, y1); };
@@ -553,6 +553,20 @@ class Land {
       else if (k === 'cave') {
         mound(11.5, 11, n < .45 ? B.rock : B.stone, l.b === 1 ? B.snow : n < .25 ? B.tuft : 0);
         const hh = 8 - (av === 4 ? 3 : av === 3 ? 1 : 0); if (av <= 4 && u >= -3) fill(y, y + hh, 0); else if (av <= 4 && u === -4) fill(y, y + hh, B.hole);
+      }
+      else if (k === 'hoard') {   // a dragon's cave: a crag with a wide high mouth, a heap of gold and bones on its floor
+        mound(23.5, 22, n < .45 ? B.rock : B.stone, l.b === 1 ? B.snow : n < .2 ? B.tuft : 0);
+        const hh = 16 - (av >= 10 ? 6 : av === 9 ? 3 : av === 8 ? 1 : 0); if (av <= 10 && u >= -9) fill(y, y + hh, 0); else if (av <= 10 && u === -10) fill(y, y + hh, B.hole);
+        const gd = Math.hypot(u + 4, v * .7); if (gd < 6.5 && av <= 9) { const t = y + Math.round(3.6 * (1 - gd * gd / 42)); for (let Y = y; Y < t; Y++) put(x, Y, z, n < .62 ? B.hive : n < .9 ? B.hay : B.glow); if (n > .97) put(x, t, z, B.bone); }
+        else if (av <= 9 && u >= 5 && u <= 16 && n < .04) put(x, y, z, B.bone);
+      }
+      else if (k === 'glade') {   // a unicorn's glade: soft grass in a ring of white and pink flowers
+        if (d >= 5.2 && d < 7 && n < .55) { put(x, g, z, B.stem, true); put(x, g + 1, z, B.flower[n < .3 ? 4 : 3], true); }
+        else if (d < 4.2) { if (kp) kp(x, z, g + 1); if (n < .08) put(x, g, z, B.flower[4], true); }
+      }
+      else if (k === 'ring') {   // a fairy ring: a circle of mushrooms that glow at night
+        if (d >= 4.4 && d < 5.4 && n < .5) { put(x, g, z, B.gill, true); put(x, g + 1, z, n < .18 ? B.bio[4] : n < .3 ? B.bio[3] : B.cap3[(n * 30 | 0) % 3], true); }
+        else if (d < 4.2 && kp) kp(x, z, g + 1);
       }
       else if (k === 'hive') { if (d < 1.5) fill(g, y + 3, B.bark); if (au <= 1 && av <= 1) { for (let Y = y + 3; Y < y + 7; Y++) put(x, Y, z, Y & 1 ? B.hive : B.hive2); if (!au && !av) put(x, y + 7, z, B.hive2); if (u === 1 && !av) put(x, y + 4, z, B.hole); } }
       else if (k === 'hollow') { if (d < 2.6) { fill(g, y + 8 + (n * 3 | 0), B.bark); if (u === 2 && !av) fill(y + 3, y + 5, B.hole); } else if (d < 3.4 && n < .3) fill(g, y + 1, B.bark); }
@@ -851,7 +865,7 @@ class Land {
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
-    for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
+    for (const l of T.lairs(X0, Z0, X1, Z1, [])) if (!l.rare || T.gw >= RARE_GW) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);   // (older worlds keep their land as it was)
     const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = Farm.on(T) ? Farm.pal(this).set : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };

@@ -29,7 +29,20 @@ const HOME_GW = 32;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
-const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
+const BRG_GW = 38;
+// The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
+// on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
+//   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one, if its mountains are there
+//   a unicorn's glade (a ring of flowers) in a wood or a meadow: a cell of 0.64 km² in four
+//   a fairy ring of glowing mushrooms in a wood, three fairies over it: a cell of 0.16 km² in four
+// G — the grid, p — the chance of a cell, n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
+// The homes and their residents are there in every world; the den itself (the cave, the ring) is drawn in worlds since RARE_GW.
+const RARE_GW = 43, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
+const RARE_LAIR = [
+  { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
+  { G: 4000, p: .25, sp: 'unicorn', kind: 'glade', n: 1, r: 9, st: 3, ok: T => T.m <= .3 && (T.b === 0 || T.b === 3 || T.b === 4 || T.b === 5) },   // meadows and woods: temperate, tropical, autumn, sakura
+  { G: 2000, p: .25, sp: 'fairy', kind: 'ring', n: 3, r: 7, st: 3, ok: T => T.m <= .3 && (T.f > .45 || T.b === 3 || T.b === 4 || T.b === 5 || T.b === 8) },
+];   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -700,7 +713,46 @@ class Terr {
       if (l === undefined) { l = this.lair(gx, gz, key); if (this.lc.size > 4000) this.lc.clear(); this.lc.set(key, l); }
       if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
     }
+    return this.rares(x0, z0, x1, z1, out);
+  }
+  // the homes of the creatures of fairy tales: a coarse grid per kind (RARE_LAIR), keys after every key of the 64-cell grid
+  rares(x0, z0, x1, z1, out) {
+    const R = 24;   // the widest of them (a hoard) reaches this far from its middle
+    for (let j = 0; j < RARE_LAIR.length; j++) {
+      const q = RARE_LAIR[j], G2 = q.G;
+      for (let gz = Math.floor((z0 - R) / G2); gz <= Math.floor((z1 + R) / G2); gz++) for (let gx = Math.floor((x0 - R) / G2); gx <= Math.floor((x1 + R) / G2); gx++) {
+        const key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768); let l = this.lc.get(key);
+        if (l === undefined) { l = this.rare(j, gx, gz, key); if (this.lc.size > 4000) this.lc.clear(); this.lc.set(key, l); }
+        if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
+      }
+    }
     return out;
+  }
+  // a town or a village within m cells of its edge at (x, z)
+  nearTown(x, z, m) {
+    if (typeof Settle === 'undefined' || !Settle.on) return false;
+    const cx = Math.floor(x / ST_G), cz = Math.floor(z / ST_G);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const s = Settle.cell(this, cx + a, cz + b).s; if (s && Math.hypot(s.x - x, s.z - z) < s.R + m) return true; }
+    return false;
+  }
+  // a rare home in cell (gx, gz) of the grid of RARE_LAIR[j]: one roll of the dice for the cell, then a few spots in it for land that fits
+  rare(j, gx, gz, key) {
+    const q = RARE_LAIR[j], G = q.G, s = this.s, H = k => hash2(gx, gz, s + 900 + j * 37 + k);
+    if (H(0) > q.p) return null;
+    for (let t = 0; t < 6; t++) {
+      const x = Math.floor((gx + .1 + H(1 + t * 2) * .8) * G), z = Math.floor((gz + .1 + H(2 + t * 2) * .8) * G);
+      if (x > -300 && z > ROAD.side0 - 300 && x < this.lx + 300 && z < this.lz + 300) continue;             // never by the home: a find is far away
+      if (z > ROAD.side0 - 60 && z < SLOT + 60) continue;                                                  // nor by the street
+      if (this.nearTown(x, z, 250)) continue;                                                                // nor in or by a town or a village
+      const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || h < WL + 3 || this.deck(x, z, 16)) continue;
+      if (!q.ok(this)) continue;
+      let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const v = this.at(x + Math.cos(i * .785) * q.r * .7, z + Math.sin(i * .785) * q.r * .7); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (hi - lo > q.st) continue;                                                                        // a ledge or a level spot, not a cliff face
+      let shade = false; for (const g of this.giants(x - q.r, z - q.r, x + q.r, z + q.r, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + q.r) shade = true; if (shade) continue;
+      this.at(x, z); const y = Math.floor(h);
+      return { key, x, z, y, kind: q.kind, sp: q.sp, n: q.n, d: Math.floor(H(30) * 4), top: y, wx: 0, wz: 0, seed: (gx * 73856093) ^ (gz * 19349663) ^ s ^ (j + 1) * 83492791, b: this.b, rare: 1, r: q.r };
+    }
+    return null;
   }
   lair(gx, gz, key) {
     const G = 64, s = this.s, H = k => hash2(gx, gz, s + 300 + k);

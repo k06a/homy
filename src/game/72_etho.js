@@ -537,12 +537,23 @@ const Etho = {
     let floor = 1e9; for (let iy = 0; iy < NH && floor === 1e9; iy++) for (let iz = Math.max(0, sz - 6); iz <= Math.min(N - 1, sz + 6); iz++) for (let ix = Math.max(0, sx - 6); ix <= Math.min(N - 1, sx + 6); ix++) { const n = id(ix, iy, iz); if (done[n] === stamp && ty[n] !== 3) { floor = Y0 + iy; break; } }
     if (floor === 1e9) floor = Y0 + sy;
     const hx = th ? th.x : 0, hz = th ? th.z : 0;
+    // a perch is a place with a drop beside it (a table top, a sill, a fence, a roof edge): the view down is what a cat climbs for,
+    // so the floor of an upper storey is no perch, the edge of its landing is; the drop = how far below the nearest place beside it lies
+    const drop = (ix, iy, iz) => {
+      let m = 0;
+      for (let s = 0; s < 8; s++) {
+        const jx = ix + [1, -1, 0, 0, 1, 1, -1, -1][s], jz = iz + [0, 0, 1, -1, 1, -1, 1, -1][s]; if (jx < 0 || jz < 0 || jx >= N || jz >= N || solid(X0 + jx, Y0 + iy, Z0 + jz)) continue;   // a wall beside is no view
+        const o = col(jx, jz); let d = iy + 1; for (let k = o; cv[k] >= 0; k++) if (cv[k] <= iy + 1) { d = iy - cv[k]; break; }
+        if (d > m) m = d;
+      }
+      return m;
+    };
     let best = -1, bs = -1e9;
     for (let iy = 0; iy < NH; iy++) for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
       const n = id(ix, iy, iz); if (done[n] !== stamp || n === a || ty[n] === 3 && goal !== 'tree' && goal !== 'flee') continue;
       const Y = Y0 + iy, hgt = Y - floor, dd = Math.hypot(ix - sx, iz - sz), rn = _eh(c.nid + n, c.rk | 0);
       let s;
-      if (goal === 'perch') { if (hgt < 2 || dd < 2) continue; s = Math.min(hgt, 16) * 1.2 - g[n] * .18 + rn * 6 + (ty[n] === 3 ? -6 : 0); }
+      if (goal === 'perch') { if (hgt < 2 || dd < 2) continue; const dr = drop(ix, iy, iz); if (dr < 2) continue; s = Math.min(dr, 12) * 1.2 + Math.min(hgt, 16) * .3 - g[n] * .18 + rn * 6 + (ty[n] === 3 ? -6 : 0); }
       else if (goal === 'tree') { if (hgt < 4) continue; s = hgt - g[n] * .1 + rn * 5 + (ty[n] === 3 ? 2 : 0); }
       else if (goal === 'down') { if (hgt > 1 || dd < 2) continue; s = -g[n] * .3 + rn * 4; }
       else { if (hgt < 3) continue; const X = X0 + ix, Z = Z0 + iz; s = hgt * 2 + Math.hypot(X - hx, Z - hz) * .4 - g[n] * .15 + (ty[n] === 3 ? 4 : 0); }

@@ -68,7 +68,7 @@ function load() {
   ctx.globalThis = ctx;
   const files = ['00_util', '71_nav', '72_etho', '72_fauna'];
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext('let WL = 36;\n' + code + '\n;globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
+  vm.runInContext('let WL = 36; const RARE_LAIR = [{ sp: "dragon" }, { sp: "unicorn" }, { sp: "fairy" }];\n' + code + '\n;globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
   ctx.X.ctx = ctx; ctx.X.sounds = sounds;
   return ctx.X;
 }

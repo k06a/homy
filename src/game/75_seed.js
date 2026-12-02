@@ -85,7 +85,9 @@
 // gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
 // gw 41: the farming year (79_farm.js FARM_GW): fields are sown, grow green, ripen to gold and are harvested by a combine plot after plot,
 //   ploughed and sown again by a tractor, by the world clock; lavender is cut and flowers again, hay meadows are mown with bales left in rows
-const GENV = { gh: 9, gl: 6, gw: 41 };
+// gw 43: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
+//   glade in a ring of flowers, a fairy ring of glowing mushrooms; dragons, unicorns and fairies live only there, a rare find (in all worlds)
+const GENV = { gh: 9, gl: 6, gw: 43 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

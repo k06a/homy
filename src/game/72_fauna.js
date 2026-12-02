@@ -8,7 +8,7 @@
 // Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
-const FAUNA_RARE = { ufo: .22, alien: .3, dragon: .22, unicorn: .35, fairy: .5, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
+const FAUNA_RARE = { ufo: .22, alien: .3, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
 const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'), owl: tr('ух-ху-у!', 'hoo-hoo!'),
   alien: tr('бип-буп! Мы пришли с миром', 'beep boop! We come in peace'), ufo: tr('у-у-у-и-и!', 'woo-oo-eee!'), dragon: tr('р-р-рау! 🔥', 'rooaar! 🔥'), unicorn: tr('и-го-го! ✨', 'neigh! ✨'), fairy: tr('дзинь! ✨', 'ting! ✨') };
@@ -23,8 +23,9 @@ const lifeOf = it => { const a = it.meta.animal; return !a ? 'machine' : a.kind 
 const FAUNA_STILL = { move: 'walk', speed: 0 };
 // homes an animal can disappear into, and how far in front of the home its "door" is
 const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
-const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6 };
-const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1 };   // these do not sleep at night
+const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6, hoard: 26 };
+const FAUNA_TALE = new Set(RARE_LAIR.map(q => q.sp));   // the creatures of fairy tales live only in their rare homes (Terr.rare), they never just turn up
+const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1, fairy: 1 };   // these do not sleep at night (fairies dance over their ring)
 const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'camel', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
 const SURF_HAIR = ['#e8c46a', '#5a3a22', '#2a2018', '#d8703a', '#f4efe2'], SURF_SUIT = ['#2a3a5a', '#1b1b1f', '#c8443c', '#2f7a6a', '#6a3a8a', '#e8843a'], SURF_BOARD = ['#f4f0e2', '#f7d04a', '#7ad0e8', '#f08aa8', '#9ad86a', '#e8604c'];
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
@@ -150,7 +151,7 @@ const Fauna = {
       const mv = it.meta.animal.move, e = this.door(l), nest = l.top > l.y;
       for (let i = 0; i < l.n; i++) {
         if (h.c[i]) continue;
-        let c; const s = h.st[i], rnd = RNG(((l.key % 2147483647) * 48271 + i * 7919 + this.w.T.s) >>> 0);   // a new resident: where it is follows from its home and number, the same on every device
+        let c; const s = h.st[i]; if (s && s[11]) continue; const rnd = RNG(((l.key % 2147483647) * 48271 + i * 7919 + this.w.T.s) >>> 0);   // a new resident: where it is follows from its home and number, the same on every device
         if (s) { if (!this.loaded(s[0], s[2])) continue; c = this.make(it, s[0], s[1], s[2], s[3], null, false); c.in = !!s[4]; c.perch = !!s[5]; if (c.in) c.wait = 2; else this.aim(c, s[6], s[7], s[8], s[9], s[10]); }
         else if (mv === 'swim') { if (!this.loaded(l.wx, l.wz) || !this.water(l.wx, WL - 1, l.wz)) continue; c = this.make(it, l.wx + (rnd() - .5) * 5, WL - .12, l.wz + (rnd() - .5) * 5, rnd() * TAU, null, false); }
         else if (mv === 'fly') { c = this.make(it, l.x + .5 + (rnd() - .5) * 6, (nest ? l.top : l.y) + 4 + rnd() * 4, l.z + .5 + (rnd() - .5) * 6, rnd() * TAU, null, false); }
@@ -163,6 +164,8 @@ const Fauna = {
     }
     if (this.homes.size > 700) for (const [k, h] of this.homes) { if (!h.c.some(Boolean)) this.homes.delete(k); if (this.homes.size <= 500) break; }
   },
+  // a resident leaves its home for good (a dragon tamed by the player): the home stays empty, in this session and after a reload
+  leave(c) { const h = c.home && this.homes.get(c.home.key); if (h) { h.c[c.hi] = null; h.st[c.hi] = [c.x, c.y, c.z, c.yaw, 0, 0, 0, c.x, c.y, c.z, c.alt || 0, 1]; } c.home = null; },
   // too far away: the animal is put aside, its home remembers where it stood
   stow(c) { const h = this.homes.get(c.home.key); if (h) { h.c[c.hi] = null; h.st[c.hi] = [c.x, c.y, c.z, c.yaw, c.in ? 1 : 0, c.perch ? 1 : 0, c.go ? 1 : 0, c.tx, c.ty, c.tz, c.alt]; } },
   step(c, dt, p) {
@@ -286,7 +289,7 @@ const Fauna = {
     for (let t = 0; t < 5 && !ok; t++) { const a = Math.random() * TAU, r = 50 + Math.random() * 65; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const fwd = Math.sin(p.yaw) * Math.cos(a) + Math.cos(p.yaw) * Math.sin(a); ok = this.loaded(x, z) && (fwd < .35 || r > 95); }
     if (!ok) return;
     const tag = this.tagAt(x, z); if (!tag) return;
-    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' && (it.id !== 'camel' || this.w.T.gw < 30) || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
+    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && !FAUNA_TALE.has(it.id) && (tag === 'town' || tag === 'desert' && (it.id !== 'camel' || this.w.T.gw < 30) || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
     if (!list.length) return;
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
@@ -416,15 +419,15 @@ Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx
   load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list
 });
 // 'lairs': the residents of the animal homes. The home is a cell of the lair grid of the generator (gx, gz) and follows from the seed together with the species,
-// i — the number of the resident, fl: 1 — inside the home, 2 — sitting on the nest, 4 — on the way to (tx, ty, tz); alt — the height a flyer keeps. Homes that were not visited yet are simply not here.
+// i — the number of the resident, fl: 1 — inside the home, 2 — sitting on the nest, 4 — on the way to (tx, ty, tz), 8 — left with the player for good (a tamed dragon); alt — the height a flyer keeps. Homes that were not visited yet are simply not here.
 Ent.reg('lairs', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, tx: 2, ty: 2, tz: 2 },
   save() {
-    const out = [], row = (key, i, s) => out.push({ gx: Math.floor(key / 65536) - 32768, gz: key % 65536 - 32768, i, x: s[0], y: s[1], z: s[2], yaw: _ang(s[3]), fl: (s[4] ? 1 : 0) | (s[5] ? 2 : 0) | (s[6] ? 4 : 0), tx: s[7], ty: s[8], tz: s[9], alt: s[10] });
+    const out = [], row = (key, i, s) => out.push({ gx: Math.floor(key / 65536) - 32768, gz: key % 65536 - 32768, i, x: s[0], y: s[1], z: s[2], yaw: _ang(s[3]), fl: (s[4] ? 1 : 0) | (s[5] ? 2 : 0) | (s[6] ? 4 : 0) | (s[11] ? 8 : 0), tx: s[7], ty: s[8], tz: s[9], alt: s[10] });
     for (const [key, h] of Fauna.homes) for (let i = 0; i < h.l.n; i++) { const c = h.c[i], s = h.st[i]; if (c) row(key, i, [c.x, c.y, c.z, c.yaw, c.in, c.perch, c.go, c.tx, c.ty, c.tz, c.alt]); else if (s) row(key, i, s); }
     for (const [key, st] of Fauna.stash) st.forEach((s, i) => { if (s) row(key, i, s); });
     return out;
   },
   load(rows) {
-    for (const r of rows) { const key = (r.gx + 32768) * 65536 + r.gz + 32768; let st = Fauna.stash.get(key); if (!st) Fauna.stash.set(key, st = []); st[r.i] = [r.x, r.y, r.z, r.yaw, r.fl & 1, r.fl & 2, r.fl & 4, r.tx, r.ty, r.tz, r.alt]; }
+    for (const r of rows) { const key = (r.gx + 32768) * 65536 + r.gz + 32768; let st = Fauna.stash.get(key); if (!st) Fauna.stash.set(key, st = []); st[r.i] = [r.x, r.y, r.z, r.yaw, r.fl & 1, r.fl & 2, r.fl & 4, r.tx, r.ty, r.tz, r.alt, r.fl & 8]; }
   },
 });
