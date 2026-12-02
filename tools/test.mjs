@@ -3,7 +3,8 @@
 // Directives in the first comment lines of a test:
 //   // @parts VAR=a,b,c   the test can run in pieces: one job per piece, the piece goes in env VAR (a run with no VAR does all of them)
 //   // @needs A,B         the test runs only when these env variables are set (it is listed as skipped otherwise)
-// The slowest jobs start first (times of the last run are kept in tmp/test-times.json). -j node processes at once (default: the
+// The slowest jobs start first (times of the last local run are kept in tmp/test-times.json, over the CI times in
+// tools/test-times.json). -j node processes at once (default: the
 // cores), of them at most -b browser jobs (default: a quarter of the cores, at least one). With no GPU, headless Chrome draws the
 // game in software on about four cores, so two browsers on a 4-core box only halve each other's speed, and tests that wait on
 // the page's clock (sound, net) then run out of time. On GitHub every job has a machine of its own (.github/workflows/tests.yml).
@@ -16,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TIMES = path.join(ROOT, 'tmp/test-times.json');
+// times measured on GitHub runners: --shard splits by these alone, so the CI list job and every shard agree on the split
+const CI_TIMES = path.join(ROOT, 'tools/test-times.json');
 const argv = process.argv.slice(2), opt = { j: os.availableParallelism(), names: [] };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -44,12 +47,20 @@ if (opt.names.length) {
   pick = jobs.filter(j => opt.names.some(n => n === j.id || n === j.name));
   const miss = opt.names.filter(n => !jobs.some(j => n === j.id || n === j.name)); if (miss.length) { console.error('no such test: ' + miss.join(' ')); process.exit(2); }
 }
-const known = fs.existsSync(TIMES) ? JSON.parse(fs.readFileSync(TIMES, 'utf8')) : {};
+const readJson = f => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+const known = opt.shard ? readJson(CI_TIMES) : { ...readJson(CI_TIMES), ...readJson(TIMES) };
 const est = j => known[j.id] || (j.browser ? 120 : 10);
 pick = pick.slice().sort((a, b) => est(b) - est(a) || a.id.localeCompare(b.id));
-if (opt.shard) {   // longest first into the least loaded share: the same split on every machine that has the same times
-  const [i, n] = opt.shard, load = new Array(n).fill(0), mine = [];
-  for (const j of pick) { let k = 0; for (let q = 1; q < n; q++) if (load[q] < load[k]) k = q; load[k] += est(j); if (k === i - 1) mine.push(j); }
+if (opt.shard) {   // longest first into the share that ends soonest: the same split on every machine that has the same times
+  // A share runs on a 4-core runner: its browser jobs one after another, its node jobs on the 3 other cores, so it takes about
+  // max(browser time, node time / 3).
+  const [i, n] = opt.shard, bt = new Array(n).fill(0), nt = new Array(n).fill(0), mine = [];
+  const end = (q, j) => Math.max(bt[q] + (j && j.browser ? est(j) : 0), (nt[q] + (j && !j.browser ? est(j) : 0)) / 3);
+  for (const j of pick) {
+    let k = 0; for (let q = 1; q < n; q++) if (end(q, j) < end(k, j) || (end(q, j) === end(k, j) && end(q) < end(k))) k = q;
+    if (j.browser) bt[k] += est(j); else nt[k] += est(j);
+    if (k === i - 1) mine.push(j);
+  }
   pick = mine;
 }
 const skip = pick.filter(j => j.needs.some(v => !process.env[v])); pick = pick.filter(j => !skip.includes(j));
