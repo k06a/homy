@@ -41,6 +41,9 @@ The layers of `src/game`, bottom up:
 3. **Compact rule sets, light compute.** A life is a combination of separate rule sets per aspect. Systems never read each other's
    internals; they meet at the shared hooks below.
 4. **Fix the generator, not the symptom.** A wrong house, road or car is fixed where it is made, never patched afterwards.
+5. **One name, one member.** No object literal of the game names a member twice: JavaScript keeps the last without a word, and a new
+   helper that shares a name with an old one replaces it far from where it was written (`Fix.make`, `Fix.pack`; it also hid a VR head
+   pitch number under the hands' palm table `VR.lp`). Test: `tools/dupkeys.test.mjs` (every object literal in `src/game`).
 
 ## 3. Where a new system plugs in
 
@@ -199,6 +202,27 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **Only causes travel; whatever follows from them by rule is worked out on every device.** Anton, 2026-12-02: "the builders work
+  deterministically, their work need not be synced between the players: I see the traffic grow during repairs". A player's edit, a
+  crash, a decision that needs a search on one device (a way along the roads) are causes: they travel once, stamped with the world tick
+  (`Lock`, `src/game/71_lock.js`). The consequences (every block the builders put back or carry off, `src/game/79_fix.js`) are stepped on
+  each device from the same inputs and never sent: writes made under `Net.det` do not enter the edit stream (`Land.set`, `src/game/32_land.js`).
+  The same holds for every inhabitant (Anton, 2026-12-02: each lives by its own deterministic rule; while a player acts on it, it follows
+  that player's input, and only that input travels; after they part it goes on by its rule and nothing is sent): the device of the player
+  who acts on an agent makes its decisions and stamps them (`Lock.ev`), the others replay them, a late one steps only that agent back.
+  What a rule needs to know must be known everywhere: the debris a crash put down travels as one bit of the crash's own edits (top bit of
+  a cell's palette index in a `'b'` message, `Fix.deb`). Something too big for an event (the builders' list of work: tens of thousands of
+  cells) is never sent whole: the event carries its hash, and each device works it out and checks it; only a device that cannot (it came in
+  during the work) asks for a copy once (`Lock.want`, `'Lj'`/`'LJ'`). Every kind of message is counted (`Net.tl`, bytes and messages in and out).
+  The body of a Lock agent (the builders' works truck) is drawn by every device from the agent and is never also sent another way: a
+  traffic row of the owner turned the guest's truck into a car of the lane and the crew vanished with it (`Net.trSkip`). A way along the
+  roads travels as its corners only (`Lock.way(pts, e)`).
+  A block id is each device's own (the palette grows in the order a device meets colours, `Land.bid`): whatever is compared or sent
+  between devices names a block by its palette entry (material and colour), never by its id. The builders' list hashed by ids differed
+  now and then on the guest (`Fix.hashL` by `Fix.bk`; a copy carries a palette of names, `Fix.toBytes`/`fromBytes`).
+  Test: `tools/netfix.test.mjs` (two devices, a house blasted by the owner and then by the guest: the mended blocks are the same cell by
+  cell and the generator's again, both draw the parked truck and its crew at one place, not one `'b'` byte and no copy asked for while the crew works, the builders' agent under the byte budget
+  of `tools/netfix.budget.json`, a ratchet that may only go down; the bytes a second of every kind of message are printed).
 - **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
   2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
   shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
@@ -218,6 +242,19 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   a townsperson may take is a place for a player too (the rear seat of a bicycle, the second saddle of a horse, the stern of a boat), and a
   free wheel can be taken from a passenger seat (`Drive.wheelFree` / `Drive.wheel`, alone too). Tests: `tools/share.test.mjs` (one page,
   both sides played), `tools/pax.test.mjs` (two browsers).
+
+### What the world mends by itself
+
+- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: "the builders should mend only the shared
+  infrastructure, roads, poles, stops and houses, not fill pits on a beach". A cell is theirs when its generated block is not nature's
+  (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds such a thing up: under a road, a
+  street or a lot (`Fix.paved`), or below a built block of the generated column (`Fix.roof`). Nature's ground anywhere else (a pit
+  on a beach, a crater in a meadow) stays as the player left it, and nature's blocks lying there are not carried off; a site whose
+  list comes out empty sends no truck. The player's own lot is never theirs. One predicate says it: `Fix.mends(x, y, z, id)` (and
+  `Fix.clears` for fallen blocks); the work list, the tests and any system that asks what of the shared world was damaged use it,
+  never their own copy (the police judge offences by their own narrower rules: a house wall, a tree set on fire, a car blown up). Test: `tools/fixnat.test.mjs` (the rule on single cells, a
+  pit blown in the wild with a town around it: empty list, no truck, the pit stays; a blast on the road: the road and its bed come
+  back, the wild ground beside it does not).
 
 ### Where water may show
 
@@ -572,8 +609,8 @@ a place asks it:
 
 **Blocks that land keep it too.** The rule is symmetric: a body never goes into the blocks, and a block never comes into a body. Whatever
 writes a block into the world while bodies move asks `Occ.body(X, Y, Z)` (the vehicle whose box holds the cell, or somebody on foot)
-before it lands: the rubble of a crash and of a blast (`Crash.land`, `Boom.land`), a falling piece of a building (`Crash.put`) and a
-repair crew's block. On a body the piece crumbles to dust and its row of the command writes nothing (undo and redo stay exact). Found
+before it lands: the rubble of a crash and of a blast (`Crash.land`, `Boom.land`), and a falling piece of a building (`Crash.put`)
+(the builders' blocks, `cmd.det`, land the same on every device and are left to their own planner). On a body the piece crumbles to dust and its row of the command writes nothing (undo and redo stay exact). Found
 by `tools/vcls.test.mjs` (a bus breaks more than a car): a vehicle ploughing on into its own rubble had the rubble land inside its body,
 was lifted out onto the wall and drove on through its top rows. In the same blow the road under the wheels is never part of the hit
 (`Crash.scan` breaks nothing below the lowest wheel's ground, `c.sg`): a nose diving on its springs dug the floor away and sank.
