@@ -210,7 +210,7 @@ function dslK(meta) {
 function dslSize(meta) { const K = dslK(meta); return K ? meta.size.map((v, i) => Math.max(1, Math.round(v * K[i]))) : meta.size; }
 // the points of a grip set (63_grip.js) and of an animation on the real grid of a model with meta.k
 const dslP = (p, K) => p && [p[0] * K[0], p[1] * K[1], p[2] * K[2]];
-function dslGrip(g, K) { const o = Object.assign({}, g); if (g.p) o.p = dslP(g.p, K); if (g.g) o.g = g.g.map(p => dslP(p, K)); if (g.r) o.r = g.r.map(p => dslP(p, K)); return o; }
+function dslGrip(g, K) { const o = Object.assign({}, g); if (g.p) o.p = dslP(g.p, K); if (g.g) o.g = g.g.map(p => dslP(p, K)); if (g.r) o.r = g.r.map(p => dslP(p, K)); if (g.f) o.f = g.f.map(p => dslP(p, K)); return o; }
 function dslAnim(a, K) {
   if (!a || !K) return a; const o = Object.assign({}, a);
   if (a.p) o.p = dslP(a.p, K); if (a.d) o.d = dslP(a.d, K); if (a.grip) o.grip = dslGrip(a.grip, K);

@@ -481,11 +481,17 @@ const Law = {
     const H = this.copter('in'); if (!H) return; this.H = H;
     toast(tr('🚁 Десять машин не справились: летит вертолёт со спецназом', '🚁 Ten patrol cars were not enough: a helicopter with a SWAT team is on its way'), 4200); Sfx.play('siren', Walk.p);
   },
+  // the helicopter's own measures in cells, from its model (one pipeline with Town.make: rad, ht), so a model at its real size (meta.real)
+  // carries its doors and cabin along: the doors 0.147 of the width off the middle, the seat 0.11, the door sills at 0.64 of the height, the cabin floor at 0.143
+  dim(it) {
+    const M = it.model, s = M.size, vs = M.vs || .25, W = s[0] * vs, D = s[2] * vs, Ht = s[1] * vs;
+    return M._law || (M._law = { rad: Math.max(W, D) / 2, ht: Ht, door: W * .147, seat: W * .11, fo: D * .033, bo: -D * .056, sf: D * .011, sill: Ht * .64, fl: Ht * .143 });
+  },
   // a police helicopter over the station (or far away when there is none), in state k
   copter(k) {
     const p = Walk.p, it = Town.it('heli_police'); if (!it) return null;
     const S = this.sta, a = S ? Math.atan2(S.x - p.x, S.z - p.z) : this.R() * TAU, x = S ? S.x : p.x + Math.sin(a) * LAW.far, z = S ? S.z : p.z + Math.cos(a) * LAW.far, A = makeInst(it, 0, 0, 0, 0), sl = A.slots.map(s => s.slice()); sl[5][0] = '#101a3a'; sl[6][0] = '#ff2a2a';
-    return { it, inst: A, instA: A, instB: makeInst(it, 0, 0, 0, 0, sl), x, z, y: this.ground(x, z) + LAW.hUp, yaw: a + Math.PI, rad: 20, ht: 14, ph: 0, gait: 0, tilt: 0, bank: 0, bp: 40, far: 4000, k, t: 0, v: 0, sw: [], n: 0, lx: p.x, lz: p.z };
+    return { it, inst: A, instA: A, instB: makeInst(it, 0, 0, 0, 0, sl), x, z, y: this.ground(x, z) + LAW.hUp, yaw: a + Math.PI, rad: this.dim(it).rad, ht: this.dim(it).ht, ph: 0, gait: 0, tilt: 0, bank: 0, bp: 40, far: 4000, k, t: 0, v: 0, sw: [], n: 0, lx: p.x, lz: p.z };
   },
   // one more helicopter after a player in the air (nobody on board but the pilots): it follows them, and circles them once they are down
   chopper() {
@@ -566,8 +572,8 @@ const Law = {
   swat(H, n) {
     const R = this.R, o = Life.person(R, 'a', R.chance(.75) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) return;
     o.inst.slots[2][0] = LAW_SWAT[0]; o.inst.slots[3][0] = LAW_SWAT[1]; instColors(o.inst); o.name = R.pick(TOWN_NAMES[o.sex]);
-    const sd = n % 2 ? 1 : -1, fo = n < 2 ? 1.5 : -2.5, cs = Math.cos(H.yaw), sn = Math.sin(H.yaw);   // right of the nose: (cos, −sin); ahead: (sin, cos)
-    o.rx = cs * sd * 5.6 + sn * fo; o.rz = -sn * sd * 5.6 + cs * fo; o.x = H.x + o.rx; o.z = H.z + o.rz; o.y = H.y + 2; o.yaw = H.yaw + sd * Math.PI / 2;
+    const G = this.dim(H.it), sd = n % 2 ? 1 : -1, fo = n < 2 ? G.fo : G.bo, cs = Math.cos(H.yaw), sn = Math.sin(H.yaw);   // right of the nose: (cos, −sin); ahead: (sin, cos)
+    o.rx = cs * sd * G.door + sn * fo; o.rz = -sn * sd * G.door + cs * fo; o.x = H.x + o.rx; o.z = H.z + o.rz; o.y = H.y + G.fl; o.yaw = H.yaw + sd * Math.PI / 2;
     o.swat = 1; o.cop = null; o.blk = 0; o.cl = null; o.jy = 0; o.gait = 0; o.ph = R() * 9; o.inst.arms = 5; o.inst.legs = 0; H.sw.push(o);
   },
   // a SWAT officer after the hunt: to the point under the helicopter, then up the rope
@@ -580,7 +586,7 @@ const Law = {
   },
   // ---- taken by the helicopter (Anton): no car and no jump, the player goes up the rope, flies along and lands at the station ----
   // the place of the player on board: at the right door, on the cabin floor
-  seatH(H) { const cs = Math.cos(H.yaw), sn = Math.sin(H.yaw); return [H.x + cs * 4.2 + sn * .5, H.y + 2, H.z - sn * 4.2 + cs * .5]; },
+  seatH(H) { const G = this.dim(H.it), cs = Math.cos(H.yaw), sn = Math.sin(H.yaw); return [H.x + cs * G.seat + sn * G.sf, H.y + G.fl, H.z - sn * G.seat + cs * G.sf]; },
   // hovering over the player: after the handcuffs (1.8 s) up the rope with the team, into the cabin
   liftUp(H, p, dt) {
     if (this.inH) return this.ride(H, p);
@@ -626,8 +632,8 @@ const Law = {
     const v = this.lv || (this.lv = new Float32Array(3 * 64)); let n = 0;
     gl.useProgram(PFLAT.p); const u = PFLAT.u; gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3f(u.uOff, 0, 0, 0); gl.uniform3f(u.uSize, 1, 1, 1); gl.bindVertexArray(this.lva); gl.bindBuffer(gl.ARRAY_BUFFER, this.lb);
     if (ropes) {   // from the door sill to the hands
-      for (const o of H.sw) { v.set([H.x + o.rx, H.y + 9, H.z + o.rz, o.x, o.y + o.ht + .6, o.z], n * 3); n += 2; }
-      if (up) { const p = Walk.p, [x, , z] = this.seatH(H); v.set([x, H.y + 9, z, p.x, p.y + 7, p.z], n * 3); n += 2; }
+      for (const o of H.sw) { v.set([H.x + o.rx, H.y + this.dim(H.it).sill, H.z + o.rz, o.x, o.y + o.ht + .6, o.z], n * 3); n += 2; }
+      if (up) { const p = Walk.p, [x, , z] = this.seatH(H); v.set([x, H.y + this.dim(H.it).sill, z, p.x, p.y + 7, p.z], n * 3); n += 2; }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, v, 0, n * 3); gl.uniform4f(u.uColor, .1, .09, .08, 1); gl.drawArrays(gl.LINES, 0, n);
     }
     for (const H of lit) {   // a cone of light from under the nose to a spot round the player, added to whatever is behind it

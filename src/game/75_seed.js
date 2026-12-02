@@ -148,7 +148,9 @@
 // gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
 //   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
 //   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
-const GENV = { gh: 9, gl: 8, gw: 66 };
+// gw 67: real sizes against the person (79_bldg.js REAL_GW, build/scale.mjs): futsal pitches and goals 3 × 2 m, FIBA and ITF courts, the rim
+//   3.05 m up, beach volleyball 16 × 8 m with the net 2.43 m, a stadium track of 1.22 m lanes, rows 1 m apart, a 25 m pool, 18 m bowling lanes
+const GENV = { gh: 9, gl: 8, gw: 67 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

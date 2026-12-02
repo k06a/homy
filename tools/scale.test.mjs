@@ -80,11 +80,40 @@ M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.
 }
 M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh, GENV.gw))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
+// ---- sports grounds and halls (79_bldg.js: SPR, BLDG_RL; the sizes drawn and given to the games come from them) ----
+{
+  const b = src('79_bldg'), SPR = new Function('return ' + grab('79_bldg', /const SPR = (\{.*?\});/, 'SPR')[1])(), RL = new Function('return ' + grab('79_bldg', /const BLDG_RL = (\{.*?\});/, 'BLDG_RL')[1])();
+  const RG = +grab('79_bldg', /const REAL_GW = (\d+)/, 'REAL_GW')[1];
+  if (GENV.gw >= RG) {
+    M['sport.goal.h'] = Cl(SPR.goal[1]); M['sport.goal.w'] = Cl(SPR.goal[0]);   // the posts at ±(w+1)/2, the bar at h: w × h clear
+    { const m = grab('79_sport', /const bw = Bldg\.real\(H\.L\) \? (\d+) : \d+, bh = Bldg\.real\(H\.L\) \? (\d+) : \d+/, 'the yard box goal'); M['sport.box.goal.h'] = Cl(+m[2]); }
+    M['sport.pitch.len'] = rng(RL.pitch.w, w => Cl(w - 9)); M['sport.pitch.wid'] = rng(RL.pitch.d, d => Cl(d - 9));   // the field: lines 4 in from the fence (pitch(): u0 4 … len − 5)
+    M['sport.basket.len'] = Cl(SPR.basket[0]); M['sport.basket.wid'] = Cl(SPR.basket[1]); M['sport.rim'] = Cl(SPR.rim);
+    M['sport.tennis.len'] = Cl(SPR.tennis[0]); M['sport.tennis.wid'] = Cl(SPR.tennis[1]); M['sport.tennis.net'] = Cl(SPR.tnet + 1);
+    M['sport.volley.net'] = Cl(SPR.vnet + 1); M['sport.volley.len'] = Cl(SPR.vcourt[0]); M['sport.lane'] = Cl(SPR.lane);
+    M['hall.row'] = Cl(SPR.row); M['hall.seat'] = Cl(SPR.seat);
+    M['pool.lane'] = Cl(+grab('79_bldg', /u \+= Bldg\.real\(K\.L\) \? (\d+) : 7/, 'the pool lanes')[1]); M['pool.len'] = rng(RL.pool.d, d => Cl(d - 16)); M['bowling.len'] = rng(RL.bowling.d, d => Cl(d - 18));
+    void b;
+  }
+}
+
 // ---- furniture and animals ----
 const IT = { 'item.door': ['door', 1], 'item.bed_single': ['bed_single', 2], 'item.bed_double': ['bed_double', 0], 'item.chair': ['chair', 1], 'item.desk': ['desk', 1], 'item.fridge': ['fridge', 1],
   'item.wardrobe': ['wardrobe', 1], 'item.bathtub': ['bathtub', 0], 'item.sofa3': ['sofa3', 0], 'item.bench_seat': ['bench_seat', 1], 'item.street_lamp': ['street_lamp', 1],
   'animal.horse': ['horse', 1], 'animal.cow': ['cow', 1], 'animal.dog': ['dog', 1], 'animal.cat': ['cat', 1] };
 for (const id in IT) M[id] = V(size(IT[id][0])[IT[id][1]]);
+
+// ---- every catalog item against its real size (build/scale_items.mjs): a new item without a line there fails ----
+const CAT = { ok: 0, ex: 0, bad: [], miss: [] }, f2 = v => (Math.round(v * 100) / 100).toString();
+{
+  const { allDefs, dslSize } = await import('../build/dsl.mjs'), { REAL, CLASS, band } = await import('../build/scale_items.mjs');
+  for (const d of allDefs()) {
+    const s = dslSize(d.meta).map(V), mx = Math.max(...s); let r = REAL[d.id], lo, hi;
+    if (r && r.x) { CAT.ex++; continue; }
+    if (r) [lo, hi] = band(r); else { const c = CLASS.find(c => c.test(d)); if (!c) { CAT.miss.push(d.id); continue; } [lo, hi] = [c.lo, c.hi]; }
+    if (mx < lo - 1e-6 || mx > hi + 1e-6) CAT.bad.push(`${d.id} ${f2(mx)} m, real ${r ? r.lo + '…' + r.hi : 'class'} (allowed ${f2(lo)}…${f2(hi)})`); else CAT.ok++;
+  }
+}
 
 // ---- judge ----
 const fmt = v => v == null ? '—' : Array.isArray(v) ? (v[0] === v[1] ? fmt(v[0]) : fmt(v[0]) + '…' + fmt(v[1])) : (Math.round(v * 100) / 100).toString();
@@ -103,5 +132,7 @@ if (process.argv.includes('--md')) {
 } else {
   for (const r of rows) console.log(`${r.st === 'ok' ? '✓' : r.st === 'pending' ? '◌' : '✗'} ${r.c.id.padEnd(22)} ${fmt(r.v).padStart(11)}  [${fmt(r.c.lo)} … ${fmt(r.c.hi)}]  ${r.c.what}${r.st === 'pending' ? '  — to do: ' + r.c.own : ''}${r.hint}`);
   console.log(`\n${ok} in scale, ${pend} pending (owners named), ${fail} out of scale (GENV gh ${GENV.gh} · gl ${GENV.gl} · gw ${GENV.gw})`);
-  if (fail) { console.error('FAIL: sizes drifted from build/scale.mjs'); process.exitCode = 1; }
+  console.log(`catalog: ${CAT.ok} items in scale, ${CAT.ex} exempt (miniatures, legends), ${CAT.bad.length} out of scale, ${CAT.miss.length} without a real size`);
+  for (const l of CAT.bad) console.log('✗ item ' + l); if (CAT.miss.length) console.log('✗ no line in build/scale_items.mjs: ' + CAT.miss.join(', '));
+  if (fail || CAT.bad.length || CAT.miss.length) { console.error('FAIL: sizes drifted from build/scale.mjs / build/scale_items.mjs'); process.exitCode = 1; }
 }
