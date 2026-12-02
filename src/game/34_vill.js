@@ -305,7 +305,7 @@ const Vill = {
     const { ox, oz, lot, m, S, YARD, PATH } = o;
     for (const u of V.sl) {
       let r = null;   // the slot, or a little along the street either way (the house the grammar picks may be wider than the slot)
-      for (const dd of [0, 9, 18]) { for (const sh of [0, 10, -10, 20, -20]) if ((r = lot(Math.round(u.lx + u.ux * sh + u.nx * dd - ox), Math.round(u.lz + u.uz * sh + u.nz * dd - oz), { z: u.tz, sb: u.far ? 30 : null }))) break; if (r) break; }   // deeper: an upright lot by a slanting street   // a farm stands back from the street by itself (sb)
+      for (const dd of [0, 9, 18]) { for (const sh of [0, 10, -10, 20, -20]) if ((r = lot(Math.round(u.lx + u.ux * sh + u.nx * dd - ox), Math.round(u.lz + u.uz * sh + u.nz * dd - oz), { z: u.tz, sb: u.far ? 30 : null, fr: [-u.nx, -u.nz] }))) break; if (r) break; }   // deeper: an upright lot by a slanting street   // a farm stands back from the street by itself (sb)
       u.ok = !!r;
       if (r && u.far) {   // a drive from the street to the front of the farmhouse, over the grass only: it ends where it meets anything else (the farm's yard)
         const fx = (r.x0 + r.x1) / 2 + ox, fz = (r.z0 + r.z1) / 2 + oz, ax = u.bx - u.nx * 4, az = u.bz - u.nz * 4, L = Math.hypot(fx - ax, fz - az) || 1, n = Math.ceil(L), px = -(fz - az) / L, pz = (fx - ax) / L;

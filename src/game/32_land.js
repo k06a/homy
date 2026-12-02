@@ -199,6 +199,9 @@ const FarCache = {
   },
   save() { const L = store.get('farc', []), e = L.find(e => e.ns === this.ns); if (e) { e.b = this.b; store.set('farc', L); } },
 };
+const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
+// a block id that belongs to a tree (bark, moss on the bark: wood and grass by material)
+const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
@@ -233,6 +236,10 @@ class Land {
     this.B.bio = ['#58f0d8', '#8cff6a', '#6fa8ff', '#c078ff', '#ff7ad0', '#ffc24a', '#bfe8ff', '#3fae58'].map(c => b(MAT.biolum, c)); this.B.gcap = this.B.bio[0];
     for (let i = 0; i < 4; i++) { this.wave[this.B.lake[i]] = 8 + i; this.wave[this.B.sea[i]] = 12 + i; }
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
+    // what nature made (nat 1: the ground, rocks, water, plants; 2: a part of a tree, wood included): the builders (79_fix.js) never mend
+    // a tree, and they clear a fallen one only where it touches something built
+    this.nat = new Uint8Array(65536); for (const k in B) if (!LAND_BUILT.has(k)) for (const id of [].concat(B[k])) this.nat[id] = 1;
+    for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
@@ -421,7 +428,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= PLAN_GW ? 8 : ((this.opt || 0).gw | 0) >= 26 ? 7 : ((this.opt || 0).gw | 0) >= 22 ? 6 : ((this.opt || 0).gw | 0) >= 18 ? 5 : ((this.opt || 0).gw | 0) >= 13 ? 4 : ((this.opt || 0).gw | 0) >= 10 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 26 ? 6 : ((this.opt || 0).gw | 0) >= 22 ? 5 : ((this.opt || 0).gw | 0) >= 18 ? 4 : ((this.opt || 0).gw | 0) >= 13 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= GULF_GW ? 9 : ((this.opt || 0).gw | 0) >= PLAN_GW ? 8 : ((this.opt || 0).gw | 0) >= 26 ? 7 : ((this.opt || 0).gw | 0) >= 22 ? 6 : ((this.opt || 0).gw | 0) >= 18 ? 5 : ((this.opt || 0).gw | 0) >= 13 ? 4 : ((this.opt || 0).gw | 0) >= 10 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 26 ? 6 : ((this.opt || 0).gw | 0) >= 22 ? 5 : ((this.opt || 0).gw | 0) >= 18 ? 4 : ((this.opt || 0).gw | 0) >= 13 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       // the rooms of houses since gh 5 are half as big again (40_house.js HM_XL): a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms

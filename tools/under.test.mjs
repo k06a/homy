@@ -22,7 +22,7 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
     const s = X.Settle.cell(T, gx, gz).s; if (!s || s.kind < 1) continue;
     const t1 = performance.now(), P = X.Settle.plan(L, s), U = X.Under.lay(P); tot.towns++;
-    if (!U) { if (GW >= 35) fails.push(`${seed} ${s.name}: no underground`); continue; }
+    if (!U) { if (GW >= X.UG_GW) fails.push(`${seed} ${s.name}: no underground`); continue; }
     const S = P.S, ox = P.ox, oz = P.oz, gy = s.y, YB = gy - YLO, N = S * S, F = U.F, m = P.m, SM = X.SM;
     const vox = new Uint8Array(N * HY), WATER = L.B.water, SW = L.B.swater, R2 = s.R * s.R, inn = new Uint8Array(N);
     for (let lz = 0; lz < S; lz++) for (let lx = 0; lx < S; lx++) { const q = lz * S + lx, dx = ox + lx - s.x, dz = oz + lz - s.z; if (dx * dx + dz * dz <= R2) { inn[q] = 1; vox.fill(1, q * HY, q * HY + YLO); } }

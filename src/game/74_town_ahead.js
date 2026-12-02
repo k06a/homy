@@ -7,7 +7,7 @@
 // o: { brk: braking (cells/s², the speed comes from v² = 2·brk·gap), land: check the land, off: a sideways shift of the way (+ right, cells),
 //      cars: false — do not see the cars (one pushing its way), gap: cells more to keep from what stands, nome: do not stop for the player (they are where the car is going), skip: a car not to see (a trailer, the one being overtaken on purpose) }.
 // Sets c.blk ('' | 'car' | 'me' | 'wall' (a person or an animal standing in the way too) | 'life' (one on the move) | 'land'), c.bo (the car in the way) and c.be (how far ahead of the front it is) for whoever wants to react (honk, go round, wait).
-const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [3, 6] };   // lv: body heights over the ground checked for blocks (DRIVE_STEP + 1 and up; 78_drive.js loads later)
+const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [3, 6], core: .7 };   // core: the part of the width that must stay free (a thin post, a lamp, must not slip between the points checked)   // lv: body heights over the ground checked for blocks (DRIVE_STEP + 1 and up; 78_drive.js loads later)
 Town.ahead = function (c, l, s, o = {}) { const w = Walk.w, v0 = w && w.veh; if (w) w.veh = 1; try { return Town.ahead1(c, l, s, o); } finally { if (w) w.veh = v0; } };   // a small mushroom in the way is no wall (Land.solid)
 Town.ahead1 = function (c, l, s, o = {}) {
   const w = Walk.w, brk = o.brk || AHEAD.brk, off = o.off || 0, v = Math.max(c.v || 0, 0), hl = (c.len || 8) / 2, hw = (c.wid || 6) / 2;
@@ -33,7 +33,13 @@ Town.ahead1 = function (c, l, s, o = {}) {
     if (lim > 1e8 && Town.loaded(x, z)) {
       const f = Law.ground(x, z, gy + 1);   // (looks from DRIVE_STEP + 1 up down: a bough or a lamp arm overhead is no ground)
       if (f - gy > DRIVE_STEP) { hit(e, 0, 'wall'); c.bw = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
-      else { gy = f; for (const k of [-.4, 0, .4]) { const X = Math.floor(x + nx * hw * k), Z = Math.floor(z + nz * hw * k); const h = AHEAD.lv.find(h => { const Y = Math.floor(gy + h), id = w.get(X, Y, Z); return w.solid(X, Y, Z) && !(id && CRASH_S[w.pm[id]] < .2); }); if (h) { hit(e, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break; } } }
+      else {
+        gy = f; const cw = AHEAD.core * hw, n = Math.max(1, Math.ceil(cw / .7));   // across: points under .7 apart; along: a cell apart (the step is 2: one more row between)
+        wl: for (let de = 0; de < AHEAD.step; de++) {
+          const b = de ? Navi.at(l, s + hl + e + de) : a, mx = Math.cos(b.yaw), mz = -Math.sin(b.yaw), bx = b.x + mx * off, bz = b.z + mz * off;
+          for (let j = -n; j <= n; j++) { const X = Math.floor(bx + mx * cw * j / n), Z = Math.floor(bz + mz * cw * j / n); const h = AHEAD.lv.find(h => { const Y = Math.floor(gy + h), id = w.get(X, Y, Z); return w.solid(X, Y, Z) && !(id && CRASH_S[w.pm[id]] < .2); }); if (h) { hit(e + de, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break wl; } }
+        }
+      }
     }
     if (lim < 1e8) break;   // the first thing in the way is the one that counts
   }

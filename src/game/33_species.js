@@ -69,8 +69,8 @@ const Sp = {
     const M = L._ub || (L._ub = new Map()); let I = M.get(b);
     if (!I) { const lv = c => L.bid(MAT.leaves, c);
       I = { bush: (BUSH[b] || BUSH[0]).map(r => [lv(r[4]), lv(r[5]), r[6] ? L.bid(MAT.petal, r[6]) : 0]), fern: [lv(b === 4 ? '#a8963a' : '#3f8f3a'), lv(b === 4 ? '#c9a83e' : '#57a03e')],
-        tuss: [lv(b === 6 ? '#a8a04a' : b === 4 ? '#b8a84a' : '#6fae4a'), lv(b === 6 ? '#c9bb5a' : '#8fc75a'), L.bid(MAT.petal, '#e9dcc0')], moss: L.bid(MAT.grass, '#4a7a34'), snow: lv('#eef3f7'),
-        bark: L.bid(MAT.wood, '#5a3d28'), dead: L.bid(MAT.wood, '#8c8274'), cap: L.bid(MAT.plain, '#d8a23a'), twig: L.bid(MAT.wood, '#7a5a34') };
+        tuss: [lv(b === 6 ? '#a8a04a' : b === 4 ? '#b8a84a' : '#6fae4a'), lv(b === 6 ? '#c9bb5a' : '#8fc75a'), L.bid(MAT.petal, '#e9dcc0')], moss: treeId(L, L.bid(MAT.grass, '#4a7a34')), snow: lv('#eef3f7'),
+        bark: treeId(L, L.bid(MAT.wood, '#5a3d28')), dead: treeId(L, L.bid(MAT.wood, '#8c8274')), cap: L.bid(MAT.plain, '#d8a23a'), twig: treeId(L, L.bid(MAT.wood, '#7a5a34')) };
       M.set(b, I); }
     return I;
   },
@@ -117,9 +117,10 @@ const Sp = {
   ids(L, t) {
     const S = SP[t.sp], au = t.b === 4 && S.al, key = t.sp + (au ? 'a' : t.b === 1 ? 's' : ''), M = L._sp || (L._sp = new Map()); let I = M.get(key);
     if (!I) {
-      I = { bark: L.bid(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => L.bid(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? L.bid(MAT.wood, S.b2) : 0, mk: S.mk ? L.bid(MAT.wood, S.mk) : 0,
-        fr: S.fr ? L.bid(MAT.petal, S.fr[0]) : 0, st: S.st ? L.bid(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? L.bid(MAT.leaves, S.vine) : 0,
-        moss: L.bid(MAT.grass, '#4a7a34'), lich: L.bid(MAT.leaves, '#9aa88a'), snow: L.bid(MAT.leaves, '#eef3f7') };
+      const t = (m, c) => treeId(L, L.bid(m, c));   // (marked as a tree's: 79_fix.js)
+      I = { bark: t(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => t(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? t(MAT.wood, S.b2) : 0, mk: S.mk ? t(MAT.wood, S.mk) : 0,
+        fr: S.fr ? t(MAT.petal, S.fr[0]) : 0, st: S.st ? t(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? t(MAT.leaves, S.vine) : 0,
+        moss: t(MAT.grass, '#4a7a34'), lich: t(MAT.leaves, '#9aa88a'), snow: t(MAT.leaves, '#eef3f7') };
       if (t.b === 1 && S.f === 'b' && !S.dead) I.lf[1] = I.snow;   // snow dusts the crowns in the snowy land
       M.set(key, I);
     }

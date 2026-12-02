@@ -18,7 +18,7 @@ export function load() {
   const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '35_tunnel', '35_under', '36_arch', '36_cult', '37_garage', '37_urban', '38_air', '38_plaza', '47_venue', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
-  vm.runInContext(code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Under, UG };', ctx);
+  vm.runInContext(code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Under, UG, UG_GW };', ctx);
   return ctx.X;
 }
 export function fakeLand(X) {
