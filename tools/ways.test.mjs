@@ -1,7 +1,9 @@
-// @parts PART=slack,cliff,band,twin,moves,isls,vill,foot
+// @parts PART=ends,slack,cliff,band,twin,moves,isls,vill,foot
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
+//   ends  — Rail.make returns for every region (the plan of a loop whose last town was left out was asked again for ever, tools/rail.mjs
+//           test): the regions of three worlds that never came back, each built under a time limit
 //   slack — Rail.slack: a junction moves a track only within the band its platforms, settlements and the other crossings close by leave
 //           it (the loop through Long Ashby)
 //   cliff — no cliff in a track next to a crossing (two crossings 43 points apart held the track 43 cells apart, seed 4242)
@@ -15,9 +17,10 @@
 //   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+import vm from 'node:vm';
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan;' +
-  'X.C = { RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
+  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
@@ -26,6 +29,16 @@ const loops = T => Rail.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1);
 const SEEDS = [20261129, 20261139, 7, 123456, 99, 4242];
 for (const c of ['RL_BAND_GW', 'RL_TWIN_GW', 'RL_PASS_GW', 'VIL_NET_GW', 'FP_X_GW', 'SP_TOL_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 
+// the generator ends: the regions that never came back (builds 477 to 486), each built under a time limit, and what they get now
+if (part('ends')) {
+  for (const [seed, site, rx, rz] of [[5150, ['town', 'river'], 0, 1], [260429754, ['forest'], -1, -1], [4242, ['town'], -2, 2]]) {
+    const T = world(seed, site); let r, t = 0;
+    globalThis._gen = () => Rail.loop(T, rx, rz); try { r = vm.runInThisContext('_gen()', { timeout: 60000 }); } catch (e) { t = 1; }
+    if (t) fail(`seed ${seed} ${site.join('+')} region ${rx},${rz}: Rail.loop does not return`);
+    else if (r && r.st.length) ok(`seed ${seed} ${site.join('+')} region ${rx},${rz}: a railway with ${r.st.length} station${r.st.length > 1 ? 's' : ''} (${r.st.map(q => q.name).join(', ')})`);
+    else ok(`seed ${seed} ${site.join('+')} region ${rx},${rz}: no railway (${Rail.why})`);
+  }
+}
 // the reproductions: what the KNOWN lists of navi.test / rail.mjs held at the previous generator version, gone at this one
 if (part('slack')) {
   // Rail.slack(i, dir) is the room to the edge of the band the holds leave: every hold h allows h.y ± (|i − h.c| − h.k)·s, and every other
@@ -33,10 +46,10 @@ if (part('slack')) {
   const T = world(99, ['river']), L = loops(T), s = X.RD_CLS[7].sl * S; let n = 0, bad = 0;
   for (const r of L) for (let i = 0; i < r.n - 1; i += 7) {
     const y = Rail.yat(T, r, i, 1); let lo = -1e9, hi = 1e9;
-    for (const h of r.H0) { let d = Math.abs(i - h.c); d = Math.min(d, r.n - 1 - d); const m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
+    for (const h of r.H0) { const d = Rail.dI(r, i, h.c), m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
     const E = C.RL_XR * S, x = r.px[i], z = r.pz[i];
     for (const o of Roads.cand(T, T._rn, x - E, z - E, x + E, z + E, [])) if (!o.rail) for (const c of X.Xplan.xs(T, T._rn, r, o)) {
-      const ir = c.A === r ? c.iA : c.iB; let d = Math.abs(i - ir); d = Math.min(d, r.n - 1 - d); if (d < .5 || d > C.RL_XR) continue;
+      const ir = c.A === r ? c.iA : c.iB, d = Rail.dI(r, i, ir); if (d < .5 || d > C.RL_XR) continue;
       const m = Math.max(0, d - 8) * s / 2, yo = Rail.yat(T, r, ir, 1); lo = Math.max(lo, yo - m); hi = Math.min(hi, yo + m);
     }
     const up = Rail.slack(T, r, i, 1), dn = Rail.slack(T, r, i, -1); n++;
@@ -44,8 +57,9 @@ if (part('slack')) {
   }
   bad ? fail(`Rail.slack: ${bad} of ${n} points not the band of their holds`) : ok(`Rail.slack: the band of the holds at ${n} points`);
   // the loop through Long Ashby (seed 99 river): the junction 12 points past the village moved the track 6 cells, the village lost its level
-  const r = L.find(r => r.key === 'rl2147516416'); let off = 0;
-  for (let i = 0; i < r.n; i++) { const o = Settle.at(T, r.px[i], r.pz[i]); if (o && o.name === 'Long Ashby' && Math.hypot(r.px[i] - o.x, r.pz[i] - o.z) < o.R && Math.abs(r.hy[i] - o.y) > .6) off++; }
+  // (the worlds just before LN_GW: since then the towns of that region are joined by a line, which goes round the village)
+  const TL = world(99, ['river'], C.LN_GW - 1), r = loops(TL).find(r => r.key === 'rl2147516416'); let off = 0;
+  for (let i = 0; i < r.n; i++) { const o = Settle.at(TL, r.px[i], r.pz[i]); if (o && o.name === 'Long Ashby' && Math.hypot(r.px[i] - o.x, r.pz[i] - o.z) < o.R && Math.abs(r.hy[i] - o.y) > .6) off++; }
   off ? fail(`seed 99: the loop runs through Long Ashby off its level at ${off} points`) : ok('seed 99: the loop runs through Long Ashby at its level');
   // and at the version before the rule the fault is there (the test catches it)
   const T0 = world(99, ['river'], C.RL_BAND_GW - 1), r0 = loops(T0).find(r => r.key === 'rl2147516416'); let off0 = 0;
@@ -56,7 +70,7 @@ if (part('slack')) {
 // Steep steps of other causes are printed (a long flat bridge deck on a climbing line, a town out of reach: see docs/ARCHITECTURE.md)
 if (part('cliff')) {
   const steps = gw => { let n = 0, two = 0; for (const seed of SEEDS) { const T = world(seed, ['town'], gw);
-    for (const r of loops(T)) { const XH = Xing.holds(T, T._rn, r), s = X.RD_CLS[7].sl * S, P = r.n - 1, dd = (a, b) => { const d = Math.abs(a - b); return Math.min(d, P - d); };
+    for (const r of loops(T)) { const XH = Xing.holds(T, T._rn, r), s = X.RD_CLS[7].sl * S, dd = (a, b) => Rail.dI(r, a, b);
       for (let i = 1; i < r.n; i++) if (Math.abs(r.hy[i] - r.hy[i - 1]) > s * 2 + .3) {
         n++; const A = XH.filter(h => h.c <= i && dd(i, h.c) < C.RL_XR || h.c > i && dd(i, h.c) < C.RL_XR);
         // between two crossings, each moved off the line: the band rule is broken
@@ -86,7 +100,7 @@ if (part('band')) {
 }
 // every level crossing of the loops: road and track at one height; a road that crosses a loop twice within reach: one kind at both
 if (part('twin')) {
-  let xs = 0, bad = 0, tw = 0, mix = 0;
+  let xs = 0, bad = 0, tw = 0, mix = 0, held = 0;
   for (const seed of SEEDS) {
     const T = world(seed, ['town']), N = T._rn;
     for (const r of loops(T)) {
@@ -95,13 +109,19 @@ if (part('twin')) {
         const J = Xing.pair(T, N, r, o); if (J.length < 2) continue; const io = j => j.A === o ? j.iA : j.iB;
         for (let a = 0; a < J.length; a++) for (let b = a + 1; b < J.length; b++) {
           if (!!J[a].lc === !!J[b].lc) continue; const g = J[a].lc ? J[b] : J[a], l = J[a].lc ? J[a] : J[b], yo = g.A === o ? g.yA : g.yB, s = X.RD_CLS[o.cls].sl * S;
+          // (a road that an interchange or a settlement right at the track holds at the track's own level crosses it level whatever its
+          // other crossing is: Rail.junc, "never a cliff"; the road is where its own holds put it at both, no crossing asks it to climb.
+          // Seed 99: a line crosses the road out of an interchange at -1473,1609 and passes 83 cells under it 42 points on)
+          const yl = Xing.hy(r, l.A === r ? l.iA : l.iB), rch = (n, y) => n ? Math.min(Math.max(y, n.y - n.d * n.s), n.y + n.d * n.s) : y;
+          const nO = Xing.npin(o, io(l)), nJ = Xing.jpin(T, o, io(l), (X.RD_CLS[o.cls].w + C.RL_W + 12) / Math.max(.42, l.sn) / S);
+          if ((nO || nJ) && Math.abs(rch(nJ, rch(nO, yl)) - yl) <= 2 && Math.abs(rch(nJ, rch(nO, yl + C.XG_CLR)) - yl) < C.XG_CLR && Math.abs(rch(nJ, rch(nO, yl - C.XG_CLR)) - yl) < C.XG_CLR) { held++; continue; }
           tw++; if (Math.abs(io(g) - io(l)) < Xing.hk(o, g).k + (X.RD_CLS[o.cls].w + 14) / S + Math.abs(yo - Xing.hy(r, l.A === r ? l.iA : l.iB)) / s) { mix++; console.log('  twin crossings of one road, one level, one bridge, too close:', seed, o.key, Math.round(l.x), Math.round(l.z)); }
         }
       }
     }
   }
   bad ? fail(`${bad} of ${xs} level crossings with the road off the track`) : ok(`${xs} level crossings: road and track at one height`);
-  mix ? fail(`${mix} pairs of crossings of one road with one loop, a level crossing within reach of a bridge`) : ok(`${tw} pairs of a level crossing and a bridge of one road and one loop, all out of each other's reach`);
+  mix ? fail(`${mix} pairs of crossings of one road with one loop, a level crossing within reach of a bridge`) : ok(`${tw} pairs of a level crossing and a bridge of one road and one track, all out of each other's reach (${held} more where the road is held at the track's level)`);
 }
 // every platform level; how many pairs of held stretches (platforms, settlements passed) the grade still cannot join
 if (part('moves')) {
@@ -109,8 +129,8 @@ if (part('moves')) {
   for (const seed of SEEDS) for (const site of [['town'], ['river'], ['island', 'sea']]) {
     const T = world(seed, site), s = X.RD_CLS[7].sl * S;
     for (const r of loops(T)) {
-      L++; const H = Rail.passes(T, r), P = r.n - 1;
-      for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) { if (!H[a].q && !H[b].q) continue; let d = Math.abs(H[a].c - H[b].c); d = Math.min(d, P - d); pairs++; if (Math.abs(H[a].y - H[b].y) > Math.max(0, d - H[a].k - H[b].k) * s + .05) { bad++; if (bad < 5) console.log('  unreachable holds', seed, site, r.key, H[a].c, H[a].y, H[b].c, H[b].y); } }
+      L++; const H = Rail.passes(T, r);
+      for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) { if (!H[a].q && !H[b].q) continue; const d = Rail.dI(r, H[a].c, H[b].c); pairs++; if (Math.abs(H[a].y - H[b].y) > Math.max(0, d - H[a].k - H[b].k) * s + .05) { bad++; if (bad < 5) console.log('  unreachable holds', seed, site, r.key, H[a].c, H[a].y, H[b].c, H[b].y); } }
       for (const q of r.st) { st++; for (let k = -10; k <= 10; k++) if (Math.abs(r.hy[Rail.wrap(r, q.i + k)] - q.y) > .6) { plat++; console.log('  platform not level', seed, site, q.name); break; } }
     }
   }

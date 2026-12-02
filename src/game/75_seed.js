@@ -63,7 +63,11 @@
 //   bowling lots for 18.3 m lanes (the fields and courts themselves wait for town blocks that hold them: docs/SCALE.md)
 // gw 79: towns to the measure of real small towns (34_weave.js WVS_GW): streets a block apart, the lanes of old cores narrow without
 //   sidewalks, houses only along the streets (gardens inside the blocks): asphalt 31 % of a town's ground → about 21 %
-const GENV = { gh: 9, gl: 9, gw: 79 };
+// gw 80: the railway network (35_track_net.js, LN_GW): regions with two or more towns get a line from town to town instead of a loop (a
+//   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
+//   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
+//   lines go round every town and village on the shortest way (visibility graph of discs)
+const GENV = { gh: 9, gl: 9, gw: 80 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

@@ -95,6 +95,9 @@ export const WORLDS = [
   // GENV gw 79 (towns to the measure of real small towns: fewer, narrower streets, a house on a street, roads reach the streets; 34_weave.js WVS_GW)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 79 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 9, gw: 79 },
+  // build 488: GENV gw 80 (railway lines from town to town with termini, double track and block signals: 35_track_net.js LN_GW; tools/rline.test.mjs)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 80 },
+  { seed: 123456, type: 'any', site: ['town', 'forest'], biome: 'autumn', gh: 9, gl: 9, gw: 80 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
