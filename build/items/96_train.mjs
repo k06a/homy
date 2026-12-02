@@ -35,7 +35,7 @@ item('train_car', { name: 'Вагон', en: 'Railway carriage', cat: 'town', emo
 });
 // half a loco (a double-cab diesel is two of them): a hood with grilles and fans on the roof, the cab at the outer end with a wide
 // windscreen, headlights and buffers
-item('train_loco', { name: 'Локомотив', en: 'Locomotive', cat: 'town', emoji: '🚆', size: [TRAIN.W, TRAIN.H, TRAIN.D], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#2f4f6a', 'glass'], ['Колёса', '#2a2a30', 'metal'], ['Решётка', '#3a3c44', 'metal'], ['Полоса', '#f4f1ea', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Сиденья', '#34343c', 'fabric'], ['Рама', '#26262c', 'metal'], ['Приборы', '#22242a', 'plain'], ['Крыша', '#6e7480', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow']] }, m => {
+item('train_loco', { name: 'Локомотив', en: 'Locomotive', cat: 'town', emoji: '🚆', size: [TRAIN.W, TRAIN.H, TRAIN.D], grip: [{ g: [[14.5, 30.5, 184.5], [21.5, 30.5, 184.5]] }], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#2f4f6a', 'glass'], ['Колёса', '#2a2a30', 'metal'], ['Решётка', '#3a3c44', 'metal'], ['Полоса', '#f4f1ea', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Сиденья', '#34343c', 'fabric'], ['Рама', '#26262c', 'metal'], ['Приборы', '#22242a', 'plain'], ['Крыша', '#6e7480', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow']] }, m => {
   const W = TRAIN.W, D = TRAIN.D;
   m.box(4, 10, 0, W - 8, 4, D - 4, 7);
   bogie(m, [128, 144, 160], 7);
@@ -53,6 +53,7 @@ item('train_loco', { name: 'Локомотив', en: 'Locomotive', cat: 'town', 
   m.box(18, 27, 199, 4, 4, 1, 10); m.box(W - 22, 27, 199, 4, 4, 1, 10);   // marker lamps
   m.box(8, 10, D - 1, 8, 4, 1, 7); m.box(W - 16, 10, D - 1, 8, 4, 1, 7);  // buffers
   m.box(6, 16, 184, W - 12, 12, 10, 8); m.box(10, 28, 190, W - 20, 4, 6, 8, 3);   // the desk
+  for (const x of [14, 21]) { m.box(x, 28, 184, 1, 2, 1, 7, 5); m.set(x, 30, 184, 10); }   // the power and the brake handles, where the driver's hands are (meta grip)
   m.box(12, 16, 172, 12, 9, 8, 6); m.box(12, 25, 170, 12, 10, 2, 6, 5);   // the driver's seat
 });
 // the gate of a level crossing: a post with the St Andrew's cross and two red lights facing the traffic (+x), a bell, and a red and white

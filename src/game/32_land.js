@@ -199,11 +199,14 @@ const FarCache = {
   },
   save() { const L = store.get('farc', []), e = L.find(e => e.ns === this.ns); if (e) { e.b = this.b; store.set('farc', L); } },
 };
+const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
+// a block id that belongs to a tree (bark, moss on the bark: wood and grass by material)
+const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
     this.pal = [null]; this.palKey = new Map();
-    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536); this.plant = new Uint8Array(65536);
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536); this.plant = new Uint8Array(65536); this.shroom = new Uint8Array(65536);
     this.wave = new Uint8Array(65536);   // water ids: 8..11 — a lake by depth, 12..15 — the sea (goes to the shader in the "wind" byte)
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft, wv = this.wave;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id] || wv[id]; };
@@ -233,6 +236,10 @@ class Land {
     this.B.bio = ['#58f0d8', '#8cff6a', '#6fa8ff', '#c078ff', '#ff7ad0', '#ffc24a', '#bfe8ff', '#3fae58'].map(c => b(MAT.biolum, c)); this.B.gcap = this.B.bio[0];
     for (let i = 0; i < 4; i++) { this.wave[this.B.lake[i]] = 8 + i; this.wave[this.B.sea[i]] = 12 + i; }
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
+    // what nature made (nat 1: the ground, rocks, water, plants; 2: a part of a tree, wood included): the builders (79_fix.js) never mend
+    // a tree, and they clear a fallen one only where it touches something built
+    this.nat = new Uint8Array(65536); for (const k in B) if (!LAND_BUILT.has(k)) for (const id of [].concat(B[k])) this.nat[id] = 1;
+    for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
@@ -354,10 +361,14 @@ class Land {
   }
   occAt(x, y, z) { if (y < 0 || y >= LSY) return 0; const col = this.col(x >> 4, z >> 4), o = col.occ && col.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   occPut(x, y, z, v) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); if (!col.occ) col.occ = new Array(LNCY).fill(null); const cy = y >> 4; (col.occ[cy] || (col.occ[cy] = new Uint16Array(4096)))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = v; }
-  solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return !this.plant[id] || !this.rooted(x, y, z); return this.occAt(x, y, z) !== 0; }
+  solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z)); return this.occAt(x, y, z) !== 0; }
+  // veh: 1 while vehicles move (Town.update, Town.ahead, Crash.scan): no plant and no small mushroom is an obstacle to them, a car lays
+  // down reeds and crops at any speed (Grass.roll) and knocks small mushrooms down (Grass.knock)
   // a low plant standing on the ground (a chain of plants down to something solid that is not a plant): bodies and wheels go through it
   // (79_grass.js); one hanging in the air or on top of a bush stays solid
-  rooted(x, y, z) { for (let k = 1; k <= GRASS.up; k++) { const b = this.get(x, y - k, z); if (!this.plant[b]) return !!b && !this.soft[b]; } return false; }
+  // a plant that is no support: plants all the way down to the ground, or to nothing (a leaf hanging beside a stalk, the middle of a
+  // sunflower head, a stalk whose foot a wheel laid down, reeds taller than GRASS.up). Only one resting on a bush or a crown (soft) is as solid as what holds it
+  rooted(x, y, z) { for (let k = 1; k <= GRASS.up; k++) { const b = this.get(x, y - k, z); if (!this.plant[b]) return !this.soft[b]; } return true; }
   initOcc() {}
   // what a sound meets in this cell (15_sfx.js): 0 air, material + 1, SFX_FURN furniture. Never generates a column: land that is not there yet is air
   ac(x, y, z) {
@@ -418,7 +429,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= PLAN_GW ? 8 : ((this.opt || 0).gw | 0) >= 26 ? 7 : ((this.opt || 0).gw | 0) >= 22 ? 6 : ((this.opt || 0).gw | 0) >= 18 ? 5 : ((this.opt || 0).gw | 0) >= 13 ? 4 : ((this.opt || 0).gw | 0) >= 10 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 26 ? 6 : ((this.opt || 0).gw | 0) >= 22 ? 5 : ((this.opt || 0).gw | 0) >= 18 ? 4 : ((this.opt || 0).gw | 0) >= 13 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= GULF_GW ? 9 : ((this.opt || 0).gw | 0) >= PLAN_GW ? 8 : ((this.opt || 0).gw | 0) >= 26 ? 7 : ((this.opt || 0).gw | 0) >= 22 ? 6 : ((this.opt || 0).gw | 0) >= 18 ? 5 : ((this.opt || 0).gw | 0) >= 13 ? 4 : ((this.opt || 0).gw | 0) >= 10 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 26 ? 6 : ((this.opt || 0).gw | 0) >= 22 ? 5 : ((this.opt || 0).gw | 0) >= 18 ? 4 : ((this.opt || 0).gw | 0) >= 13 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       // the rooms of houses since gh 5 are half as big again (40_house.js HM_XL): a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms
@@ -500,7 +511,7 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod && this.T.gw >= 35 ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (since gw 35 at its stage of the farming year, 79_farm.js)
+    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod && Farm.on(this.T) ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (since gw 35 at its stage of the farming year, 79_farm.js)
     this._u = u; return s;
   }
   // The ground of a far cube in the colour most of its area has: fields are smaller than the coarse cubes (from 32 m on;
@@ -840,7 +851,7 @@ class Land {
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
-    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = T.gw >= 35 ? Farm.pal(this).set : null;
+    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = Farm.on(T) ? Farm.pal(this).set : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
     const BIO = B.bio, sdg = this.seed + 777;

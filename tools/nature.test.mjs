@@ -118,7 +118,7 @@ const PARTS = {
     for (const [i, seed] of seeds(3, 41).entries()) {
       const spec = { seed, site: [], biome: ['meadow', 'autumn', 'meadow'][i], trees: 1 }, a = world(A, spec), b = world(B, spec), L = a.L, T = L.T, s = T.s;
       F.reset(a.w); B.Farm.reset(b.w);
-      R.ok(T.gw >= 35, `seed ${seed}: the world is of gw ${T.gw}, not one with the farming year`);
+      R.ok(F.on(T), `seed ${seed}: the world is of gw ${T.gw}, not one with the farming year`);
       // field cells: a walk over the land
       const cells = []; for (let z = -3000; z <= 3000 && cells.length < 60; z += 53) for (let x = -3000; x <= 3000 && cells.length < 60; x += 59) {
         const q = T.q; T.q = 0; const h = T.at(x, z), k = !T.flat && h >= T.wl + 2 && !T.rk && !T.sand && !T.pool ? T.crop(x, z, T.b, T.m, T.f) : 0; T.q = q; if (k) cells.push([x, z, k]); }

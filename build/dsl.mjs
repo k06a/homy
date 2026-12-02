@@ -16,6 +16,9 @@
 //     sit: [[x, y, z, face, legs, arms]],   // optional: places to sit (src/game/78_sit.js): the middle of the hips on the seat surface, in voxels;
 //                                 // face — where the sitter looks: 0 front (+z, default), 1 +x, 2 back, 3 −x, 4 front or back, −1 any way;
 //                                 // legs, arms — the pose (see posed() in 76_life.js). A point on a swinging part swings with it
+//     grip: [{ g: [[x, y, z], [x, y, z]], r: [[x, y, z], [x, y, z]], n: 0 }],   // optional, vehicles and mounts: where the hands of the one in seat n
+//                                 // (0, the driver) hold, and where the reins end (src/game/63_grip.js). On a moving part put one set in its anim
+//                                 // instead (anim.grip, one point is enough for one hand): the points then move with the part (a steering wheel)
 //     rs: { w: [24, 96], h: [16, 60, 4], d: [8, 40] },   // optional: the item can be resized by the player along these axes: [min, max, step = 4] in voxels.
 //                                 // The drawing code must then read the size from m.W, m.H, m.D; `sit` may be a function (W, H, D) => points.
 //                                 // The catalog size must be reachable from min by whole steps

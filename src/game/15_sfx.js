@@ -127,9 +127,15 @@ const Sfx = {
     this.last = { x, y, z, d, far, g: g.gain.value, cut: head === g ? 20000 : head.frequency.value, wall: o[0], muf: o[1] };   // for the tests
     return head;
   },
-  // run fn with every tone and noise it makes placed at `at`; ref = the distance (in voxels) within which the sound is at full volume
-  from(at, ref, fn) {
-    if (!this.on || !this.ctx || (this.ctx.state !== 'running' && !this.off)) return; const d = at ? this.spot(at, ref) : this.bus(this.ctx); if (!d) return;
+  // a ready buffer of samples (a voice line of 17_babble.js) into the same place; gives the source, so that it can be cut off
+  buf(a, sr, vol) {
+    const c = this.ctx, t = c.currentTime + this.t0, b = c.createBuffer(1, a.length, sr), s = c.createBufferSource(), g = c.createGain();
+    b.getChannelData(0).set(a); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.dst || this.bus(c)); s.start(t); return s;
+  },
+  // run fn with every tone and noise it makes placed at `at`; ref = the distance (in voxels) within which the sound is at full volume;
+  // own: it has a switch of its own (the voices), so the 🔊 switch does not silence it
+  from(at, ref, fn, own) {
+    if (!(this.on || own) || !this.ctx || (this.ctx.state !== 'running' && !this.off)) return; const d = at ? this.spot(at, ref) : this.bus(this.ctx); if (!d) return;
     this.dst = d; try { fn(); } finally { this.dst = null; }
   },
   // the reverberation: three impulse responses (a room, a hall, a cave), the mix follows the measured reverberation time

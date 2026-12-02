@@ -41,7 +41,7 @@ function themeSlots(it, TH, accent) {
 // room(rm, open, mat): rm = { t: type, y: floor, X0, Z0, X1, Z1: the free inside, up: how much higher the ceiling is than in a lot house };
 // open — an open-plan kitchen; mat — { x, w } of the front door (a doormat in the hall)
 function furnKit(w, R, L, add, S) {
-  const TH = S.TH;
+  const TH = S.TH, L0 = L; L = id => typeof id === 'string' ? L0(id) : id;   // an item may be given as itself (a variant of another size: Lib.sized)
   // --- room walls: k = 0: z-min, 1: x-min, 2: z-max, 3: x-max ---
   const lo = (rm, k) => k & 1 ? rm.Z0 : rm.X0, hi = (rm, k) => k & 1 ? rm.Z1 : rm.X1;
   // is there an opening (window, door, arch) in wall k behind the segment [a, a + n) at heights y0..y1
@@ -168,7 +168,7 @@ function furnKit(w, R, L, add, S) {
       wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, 'cat', 'corner');
       lamp(rm, R.chance(.5) ? 'ceiling_fan' : 'chandelier');
     } else if (t === 'bed') {
-      const kind = bedN === 0 ? 0 : R.int(1, 2); S.acc(BED_ACCENTS[(S.seed + bedN) % BED_ACCENTS.length]); bedN++;
+      const kind = rm.bed != null ? rm.bed : bedN === 0 ? 0 : R.int(1, 2);   // rm.bed: the bed the room was planned for (49_dwell.js: 1 = a single bed) S.acc(BED_ACCENTS[(S.seed + bedN) % BED_ACCENTS.length]); bedN++;
       // bed head against a solid wall without a door, if possible not under a window
       const ks = rank(rm, blind), bid = kind === 0 ? 'bed_double' : kind === 1 ? 'bed_single' : 'bunk_bed';
       const b = wallAny(rm, bid, 'center', 0, ks, 'solid') || wallAny(rm, 'bed_single', 'center', 0, ks);
@@ -230,6 +230,23 @@ function furnKit(w, R, L, add, S) {
       wallAny(rm, 'toy_box', 'corner'); wallAny(rm, 'rocking_horse', 'corner'); wallAny(rm, 'teddy_bear', 'corner'); wallAny(rm, 'arcade_machine', 'corner'); wallAny(rm, 'toy_train', 'center'); wallAny(rm, 'chess_table', 'center'); wallAny(rm, 'neon_sign', 'center', 8); lamp(rm, 'disco_ball');
     } else if (t === 'gym') { wallAny(rm, 'treadmill', 'center', 0, rank(rm, sunny)); wallAny(rm, 'exercise_bike', 'center'); wallAny(rm, 'dumbbell_rack', 'center'); wallAny(rm, 'punching_bag', 'corner'); mid(rm, 'yoga_mat', 0); wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'table_fan', 'corner'); wallAny(rm, 'air_conditioner', 'center', 9); lamp(rm, 'spot_track'); }
     else if (t === 'wardrobe') { wallAny(rm, 'wardrobe_wide', 'center'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); mid(rm, 'pouf', 0); lamp(rm, 'ceiling_lamp'); }
+    else if (t === 'majlis') {
+      // a majlis: low seats along every wall, each as long as the wall leaves between the doors and the corners; a carpet in the middle,
+      // a low table with the coffee pot, a lantern and an oud in the corners
+      const ms = L('majlis_sofa');
+      if (ms) for (const k of rank(rm, noDoor)) {
+        const n = hi(rm, k) - lo(rm, k) + 1;
+        for (let len = Math.min(24, Math.floor(n / 3) * 3); len >= 6; len -= 3) if (atWall(rm, Lib.sized(ms, [len * 4, 12, 16]), k, 'center')) break;
+      }
+      mid(rm, R.chance(.5) ? 'rug_berber' : 'rug', sx >= sz ? 0 : 1);
+      const ct = mid(rm, 'coffee_table', sx >= sz ? 0 : 1); onTop(ct, 'dallah', .3); onTop(ct, 'vase_flowers', .75);
+      wallAny(rm, 'fanous', 'corner'); wallAny(rm, 'oud', 'corner'); wallAny(rm, 'plant', 'corner', 0, rank(rm, sunny)); wallAny(rm, 'painting', 'center', 8);
+      lamp(rm, 'chandelier');
+    } else if (t === 'maid') {
+      const b = wallAny(rm, 'bed_single', 'center', 0, rank(rm, blind), 'solid');
+      if (b) { const ns = L('nightstand'); if (ns) onTop(atWall(rm, 'nightstand', b._k, 'exact', 0, along(b, b._k) + wid(b, b._k)), 'table_lamp'); }
+      wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); wallAny(rm, 'wall_shelf', 'center', 8); mid(rm, 'rug_round', 0); lamp(rm, 'ceiling_lamp');
+    }
     else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'bookcase_low', 'center'); lamp(rm, 'ceiling_lamp'); }
     else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
     else if (t === 'corr') {
