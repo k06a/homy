@@ -6,12 +6,13 @@ const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.n
 const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
 const PUT = `(()=>{ const { Town, Ground, Life, RNG, Walk } = G, T = Walk.w.T; Town.carT = 1e9; if (window._gr) return 'kept';
   const car = (id, x, z, seed) => { const c = Town.build(id, x, z, Math.PI, { solo: 1, seed }); if (!c) return null; c.mode = 'park'; c.v = 0; c.y = Ground.road(x, z); Town.place(c, 0); Town.cars.push(c); return c; };
-  const a = car('car', -647.5, -224, 7), b = car('car_police', -638.5, -231, 3);
-  const o = Life.person(RNG(5), 'a', 'f', '#c89a7a', -643, -219); if (o) { o.y = Ground.at(o.x, o.z, T.at(o.x, o.z) + 2) ?? o.y; o.yaw = 1.2; Town.ppl.push(o); }
+  const a = car('car', -645.5, -212, 7), b = car('car_police', -640.5, -250, 3);
+  const o = Life.person(RNG(5), 'a', 'f', '#c89a7a', -643, -231); if (o) { o.y = Ground.at(o.x, o.z, T.at(o.x, o.z) + 2) ?? o.y; o.yaw = 1.2; Town.ppl.push(o); }
   window._gr = [a, b, o]; return [a && a.y.toFixed(2), b && b.y.toFixed(2), o && o.y.toFixed(2)].join(' ') })()`.replace(/\n/g, ' ');
+const PROBE = `(()=>{ const T=G.Walk.w.T, o=[]; for (let z=-300; z<=-160; z+=10) o.push(z+':'+G.Ground.road(-643, z).toFixed(1)+'/'+T.at(-643,z).toFixed(1)); return o.join(' ') })()`;
 export default {
   start: game(TOWN, 20261139),
   shots: [
-    { name: 'ground-ramp', note: 1, title: 'One ground for everybody: a townsperson, a parked car and a police car stand on the same sloped top of the road ramp, and each asked the same finder', steps: [AIM(-626, -206, 5, -643, -226, 1.5), ...SETTLE, PUT, 'wait:4000', PUT, 'wait:2000'] },
+    { name: 'ground-ramp', note: 1, title: 'One ground for everybody: a townsperson, a parked car and a police car stand on the same sloped top of the road ramp, and each asked the same finder', steps: [AIM(-606, -231, 5, -643, -231, 1.5), ...SETTLE, PUT, 'wait:4000', PUT, PROBE, 'wait:2000'] },
   ],
 };
