@@ -192,6 +192,13 @@ item('gate', { name: 'Калитка', cat: 'fence', emoji: '🚪', size: [20, 1
     m.box(2, 5, 1, 2, 1, 1, 2); m.box(2, 11, 1, 2, 1, 1, 2); m.box(16, 8, 1, 2, 1, 1, 2);
   });
 });
+// the leaf of a field gate (pens, 79_pen.js): 12 cells wide, hinged at x = 0; not placed by hand, drawn and swung by the pen
+item('pen_gate', { name: 'Ворота загона', cat: 'fence', emoji: '🚧', size: [48, 18, 2], slots: [['Доски', '#a8875a', 'wood'], ['Петли', '#3a3a40', 'metal']] }, m => {
+  m.box(0, 0, 0, 2, 18, 2, 0, 5); m.box(46, 0, 0, 2, 18, 2, 0, 5);
+  for (const y of [2, 8, 14]) m.box(2, y, 0, 44, 2, 1, 0, y === 8 ? 4 : 3);
+  for (let x = 2; x < 46; x++) { const y = 3 + Math.round((x - 2) * 11 / 43); m.box(x, y, 1, 1, 2, 1, 0, 4); }   // the brace, from the low hinge end up to the latch
+  for (const y of [3, 15]) m.box(0, y, 0, 3, 1, 2, 1); m.box(45, 9, 0, 3, 1, 2, 1);   // hinges and the latch
+});
 item('street_lamp', { name: 'Уличный фонарь', cat: 'lout', emoji: '🏮', size: [8, 55, 8], slots: [['Свет', '#ffe9a8', 'glow'], ['Столб', '#2a2a30', 'metal']] }, m => {
   m.cyl(4, 0, 4, 2.9, 2, 1, 3); m.cyl(4, 2, 4, 2.1, 3, 1); m.box(3, 5, 3, 2, 38, 2, 1); m.box(2, 14, 2, 4, 1, 4, 1, 5); m.cyl(4, 43, 4, 2.1, 1, 1, 5);
   m.box(1, 44, 1, 6, 1, 6, 1); m.box(2, 45, 2, 4, 6, 4, 0); m.legs(1, 45, 1, 6, 6, 6, 1, 4, 1);

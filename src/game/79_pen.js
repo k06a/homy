@@ -215,13 +215,20 @@ const Pen = {
     const u = (bx - P.cx) * P.nz - (bz - P.cz) * P.nx; return Math.abs(u) < PEN.gw + 1;
   },
   // how much an animal wants home (the middle of the pen or the pasture): the ones that got out graze where they are
-  keep(st, c) { return c.out ? 0 : 1; },
+  keep(st, c) { return c.out || st.job === 'out' && this.inP(st, c) ? 0 : 1; },
   // a pull of its own: food in the trough or in the player's hand
   to(st, c) {
+    if (st.job === 'out' && st.gw) {   // out to the pasture: those inside make for the gate and through it, the others for the grass
+      const P = st.P, u = (c.sx - P.cx) * P.nz - (c.sz - P.cz) * P.nx, v = (c.sx - P.cx) * P.nx + (c.sz - P.cz) * P.nz, o = this._o2 || (this._o2 = {});
+      const near = Math.abs(u) < P.hw && v < P.hd + 6;
+      if (near) { if (Math.abs(u) < PEN.gw - 1.5 && v > P.hd - 5) this.at(P, 0, P.hd + 10, o); else this.at(P, u * .3, P.hd - 3, o); }
+      else { o.x = st.q.px; o.z = st.q.pz; }
+      const dx = o.x - c.sx, dz = o.z - c.sz, d = Math.hypot(dx, dz) || 1, k = this._p || (this._p = [0, 0, 1.4]); k[0] = dx / d; k[1] = dz / d; k[2] = 1.2; return d < 16 && !near ? null : k;
+    }
     const f = st.fe; if (!f) return null;
     const dx = f.x - c.sx, dz = f.z - c.sz, d = Math.hypot(dx, dz);
     if (d < 3.5 + c.fi % 3) { c.eat0 = 1; return null; }
-    c.eat0 = 0; if (d > 90) return null; const k = this._p || (this._p = [0, 0, 1.4]); k[0] = dx / d; k[1] = dz / d; return k;
+    c.eat0 = 0; if (d > 90) return null; const k = this._p || (this._p = [0, 0, 1.4]); k[0] = dx / d; k[1] = dz / d; k[2] = 1.4; return k;
   },
   // ---- one pen, every frame ----
   step(st, dt, p) {
@@ -267,34 +274,36 @@ const Pen = {
     }
     if (want === 'pen' && !nOut) st.ph = '';
     if (job === 'in' || job === 'out') st.ph = job;
+    st.job = job;
     // the keeper: to the gate to open it, then aside to its wing; to close it; idle by the shelter or on the pasture; home at night
     const gate = this.at(P, 0, P.hd + 3, this._g || (this._g = {})), wing = this.at(P, (PEN.gw + 5) * (q.seed & 1 ? 1 : -1), P.hd + 7, this._w || (this._w = {}));
     if (M) {
-      const sp = 4.2, at = (x, z) => Math.hypot(M.sx - x, M.sz - z) < 1.6, pass = (b, x, z) => this.manPass(st, b, x, z);
+      const sp = 4.2, at = (x, z) => Math.hypot(M.sx - x, M.sz - z) < 1.6, pass = (b, x, z) => this.manPass(st, b, x, z), rt = st.rm || (st.rm = { P, in: 1 });
       M.hide = 0;
       if (job === 'in' || job === 'out' || job === 'fetch') {
-        if (!st.gw && job !== 'fetch') { if (at(gate.x, gate.z)) { st.gw = 1; this.say(st, 'open'); } else Flock.toward(M, gate.x, gate.z, sp * 1.3, pass); }
-        else if (!D && job !== 'fetch') {   // no dog: the keeper drives them himself, at a walk (the same rule as the dog)
-          M.mode = Flock.dog(M, st.m, dogTo, S, pass, job === 'in' ? outside : null);
-        } else Flock.toward(M, job === 'fetch' ? (q.px + gate.x) / 2 : wing.x, job === 'fetch' ? (q.pz + gate.z) / 2 : wing.z, sp, pass);
+        if (!st.gw && job !== 'fetch') { if (at(gate.x, gate.z)) { st.gw = 1; this.say(st, 'open'); } else Flock.go(M, gate.x, gate.z, sp * 1.3, pass, rt); }
+        else if (!D && job === 'in') {   // no dog: the keeper drives them himself, at a walk (the same rule as the dog)
+          M.mode = Flock.dog(M, st.m, dogTo, S, pass, job === 'in' ? outside : null, rt);
+        } else Flock.go(M, job === 'fetch' ? (q.px + gate.x) / 2 : wing.x, job === 'fetch' ? (q.pz + gate.z) / 2 : wing.z, sp, pass, rt);
       } else if (job === 'close') {
-        if (at(gate.x, gate.z)) { st.gw = 0; this.say(st, 'close'); } else Flock.toward(M, gate.x, gate.z, sp, pass);
+        if (at(gate.x, gate.z)) { st.gw = 0; this.say(st, 'close'); } else Flock.go(M, gate.x, gate.z, sp, pass, rt);
       } else if (job === 'watch') {   // on the pasture: stands at its edge looking at the flock, walks a few steps now and then
         const a = Math.atan2(gate.z - q.pz, gate.x - q.px) + Math.sin(Life.T * .7 + q.seed) * .5, x = q.px + Math.cos(a) * 30, z = q.pz + Math.sin(a) * 30;
-        Flock.toward(M, x, z, 2.2, pass); if (M.v < .1) M.yaw = _turnF(M.yaw, Math.atan2(q.px - M.sx, q.pz - M.sz), FLOCK_DT * 3);
+        Flock.go(M, x, z, 2.2, pass, rt); if (M.v < .1) M.yaw = _turnF(M.yaw, Math.atan2(q.px - M.sx, q.pz - M.sz), FLOCK_DT * 3);
       } else {   // by the gate, outside the fence, looking at the animals; at night indoors (not drawn)
-        Flock.toward(M, wing.x, wing.z, 3, pass); if (M.v < .1) M.yaw = _turnF(M.yaw, Math.atan2(P.cx - M.sx, P.cz - M.sz), FLOCK_DT * 3);
+        Flock.go(M, wing.x, wing.z, 3, pass, rt); if (M.v < .1) M.yaw = _turnF(M.yaw, Math.atan2(P.cx - M.sx, P.cz - M.sz), FLOCK_DT * 3);
         if (night && at(wing.x, wing.z)) M.hide = 1;
       }
     }
     // the dog
     if (D) {
-      const pass = (b, x, z) => this.dogPass(st, b, x, z);
+      const pass = (b, x, z) => this.dogPass(st, b, x, z), rt = st.rd || (st.rd = { P, in: 0, wp: c => st.job === 'in' ? Flock.penTo(P, c.sx, c.sz, this._wp || (this._wp = {})) : null });
       D.lie = 0;
-      if ((job === 'in' || job === 'out' || job === 'fetch') && (st.gw || job === 'fetch') && st.m.length) { D.fix = 0; Flock.dog(D, st.m, dogTo, S, pass, job === 'in' ? outside : null); }
+      // (out: the gate is open and they go by themselves, the dog stays at the shepherd's feet)
+      if ((job === 'in' || job === 'fetch') && (st.gw || job === 'fetch') && st.m.length) { D.fix = 0; Flock.dog(D, st.m, dogTo, S, pass, job === 'in' ? outside : null, rt); }
       else {   // at the shepherd's feet, lying down
         const o = M ? { x: M.sx + 3, z: M.sz + 2 } : gate, dd = Math.hypot(D.sx - o.x, D.sz - o.z);
-        if (dd > 2) Flock.toward(D, o.x, o.z, dd > 20 ? FLOCK_DOG.trot : FLOCK_DOG.walk, pass); else { D.v = 0; D.ox = D.sx; D.oz = D.sz; D.lie = 1; }
+        if (dd > 2) Flock.go(D, o.x, o.z, dd > 20 ? FLOCK_DOG.trot : FLOCK_DOG.walk, pass, rt); else { D.v = 0; D.ox = D.sx; D.oz = D.sz; D.lie = 1; }
         D.mode = '';
       }
       D.y = D.y || q.y;
@@ -317,7 +326,7 @@ const Pen = {
   // the players near: me and the others (81_net.js)
   players(p) { const out = this._pl || (this._pl = []); out.length = 0; out.push({ x: p.x, z: p.z, run: (Walk.runK || 0) > 1.2 || !!Walk.ride }); for (const pl of Net.players.values()) if (pl.c && pl.e) out.push({ x: pl.c.x, z: pl.c.z, run: 0 }); return out; },
   // the dog does not cut through the pen (it runs round), the keeper walks through the gate like anybody
-  dogPass(st, b, x, z) { if (Flock.inPen(st.P, x, z, -2) && !Flock.inPen(st.P, b.sx, b.sz, -2) || st.ga < .35 && this.cross(st, b.sx, b.sz, x, z)) return null; return this.manPass(st, b, x, z); },
+  dogPass(st, b, x, z) { if (Flock.inPen(st.P, x, z) && !Flock.inPen(st.P, b.sx, b.sz) || st.ga < .35 && this.cross(st, b.sx, b.sz, x, z)) return null; return this.manPass(st, b, x, z); },
   // (the keeper goes through the gate as he pleases: he opens it and shuts it behind him)
   manPass(st, b, x, z) {
     if (!Fauna.loaded(x, z)) return null; const y = b.sy != null ? b.sy : st.q.y, g = Town.ground(x, z, y); if (g == null || Math.abs(g - y) > 2) return null;
