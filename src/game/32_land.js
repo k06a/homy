@@ -851,6 +851,7 @@ class Land {
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
+    for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);   // folds, paddocks, corrals and sties (79_pen.js, worlds since GENV.gw PEN_GW)
     const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };

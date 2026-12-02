@@ -487,6 +487,7 @@ const Net = {
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
     else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
+    else if (o.t === 'pe') { const e = !P.ro && Pen.netIn(o); if (e) this.cast(e, null, P); }   // a guest opened a gate or fed the animals of a pen (79_pen.js)
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
@@ -515,6 +516,8 @@ const Net = {
     else if (o.t === 'lf') this.lifeIn(o.r, o.f | 0);
     else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
     else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
+    else if (o.t === 'pn' || o.t === 'pe') Pen.netIn(o);   // the animals of the pens and their gates (79_pen.js)
+    else if (o.t === 'hdr') Herd.netIn(o);   // the wild herds (72_herd.js)
     else if (o.t === 'lw') { if ((o.f | 0) !== this.pid) Law.netIn(o.f | 0, o.r); }
     else if (o.t === 'gt') Grass.netIn(+o.T, o.c);
     else if (o.t === 'dy') this.boomIn(o);
@@ -779,7 +782,7 @@ const Net = {
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
     if (this.role === 'guest' && !this.inWorld && (this.st === 'conn' || this.st === 'relay' || this.st === 'load')) this.ui();   // (the seconds of the card)
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
-    this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t); this.lwOut(t);
+    this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t); this.lwOut(t); Pen.netOut(t); Herd.netOut(t);
     if (t - this.statT > 2000) { this.statT = t; this.statPoll(); }
     if (t - this.poseT > 66) {
       this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
@@ -1171,7 +1174,7 @@ const Net = {
     if (t - this.faT < 300) return; this.faT = t; if (!this.players.size) return;
     const out = [], q = v => Math.round(v * 10) / 10;
     for (const c of Fauna.list) {
-      if (c.aq || c.lg || c.surfer || c.frozen) continue;
+      if (c.aq || c.lg || c.surfer || c.frozen || c.hd) continue;
       let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 260 && Math.abs(pl.to[3] - c.z) < 260) { near = true; break; }
       if (!near) { c.faS = ''; continue; }
       if (c !== Leash.c && c.netT > t - 8000 && (c.lh != null || c.netF < this.pid)) continue;
@@ -1194,7 +1197,7 @@ const Net = {
       if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 32 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
       ok.push(a); const nid = a[0], fl = a[9] | 0; let c = null;
       if (nid < 0) { const k = -nid - 1, h = Fauna.homes.get(Math.floor(k / 16)); c = h && h.c[k % 16] || null; }
-      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg) by.set(k.nid, k); } c = by.get(nid) || null; }
+      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg && !k.hd) by.set(k.nid, k); } c = by.get(nid) || null; }
       if (c && c.it.id !== a[1]) continue;
       // the leash: 1024 × (holder + 1) in the flags. My own pet on my leash is mine to move; somebody else's goes by its holder's rows only
       const hp = fl >= 1024 ? Math.floor(fl / 1024) - 1 : -1;
