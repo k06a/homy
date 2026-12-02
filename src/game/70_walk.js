@@ -923,7 +923,9 @@ const Walk = {
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
       if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
-      if (!Law.frozen() && (this.jumpQ || upK || k.jump)) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      // the jump button next to a ball kicks it instead (78_ball.js: the same law for the player and the townsfolk)
+      const kick = Ball.kickIn(p, !Law.frozen() && (this.jumpQ || upK || k.jump), dt);
+      if (!kick && !Law.frozen() && (this.jumpQ || upK || k.jump)) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
     }
@@ -969,7 +971,8 @@ const Walk = {
     }
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
-    Fauna.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); Arm.tick(dt, p); Fest.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
+    Airway.frame(p, dt);   // the long-haul airliners high over, with their contrails (77_airway.js)
+    Fauna.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -1010,7 +1013,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); Airway.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !Render.ug && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;

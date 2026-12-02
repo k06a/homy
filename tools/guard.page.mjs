@@ -39,6 +39,17 @@ export async function page(pass) {
     // (swiftshader draws a frame or two a second: the thresholds are scaled to that, the rules stay the same)
     await pg.evaluate(() => Object.assign(G.GUARD, { burst: 3, win: 20000, rel: 0, freeze: 700 }));
 
+    // ----- 4b. watching costs nothing: no timer of Guard reads the GPU's state. gl.getError() waits for the GPU to finish every queued
+    // command (a sync point); polled every 2 s (build 434) it held the main thread 2 to 9 s each time on a software GPU, so two players
+    // never got a direct link, and the world clock and the horn of tools/lockfix.test.mjs and tools/pax.test.mjs ran late
+    const ge = await pg.evaluate(async () => {
+      const P = WebGL2RenderingContext.prototype, f = P.getError; let n = 0; P.getError = function () { if (/glCheck/.test(new Error().stack)) n++; return f.call(this); };
+      await new Promise(r => setTimeout(r, 6500)); P.getError = f; return n;
+    });
+    assert.equal(ge, 0, 'Guard read gl.getError() ' + ge + ' times in 6.5 s of play with no report asked for');
+    assert.ok(/--- log ---/.test(await pg.evaluate(() => G.Guard.report())), 'the report still reads the GL error flag when it is made');
+    pass('watching is free: no GPU sync point on a timer, the GL error flag is read when a report is made');
+
     // ----- 5. every system guarded; one that throws every frame -----
     const A = await pg.evaluate(() => G.Guard.armed);
     for (const k of ['Lamps.tick', 'Town.update', 'Walk.update', 'Net.tick', 'Fauna.update', 'Quality.tick', 'Beam.frame']) assert.ok(A.includes(k), k + ' is guarded: ' + A.length + ' armed');

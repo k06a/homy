@@ -137,9 +137,15 @@
 //   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
 //   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
 //   goes round its stairs too
-// gw 61: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+// gw 61: a railway loop stays within its region's towns ±R ± 600 m (35_track.js RL_REACH_GW, Rail.towns) or is not built; so a look asks only
+//   the loops and airports of regions whose box meets it. None of 1036 loops measured leaves it: the railways stand where they stood
+// gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
+//   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
+// gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
+// gw 64: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
+// gw 65: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
 //   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
-const GENV = { gh: 9, gl: 8, gw: 61 };
+const GENV = { gh: 9, gl: 8, gw: 65 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
