@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  421: {
+  422: {
     ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
       '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
       '🎫 Табло вылетов у стоек регистрации: прямые рейсы и рейсы с пересадкой, время посадки, гейт и прибытия. Тап по рейсу покупает билет, посадка объявляется сама, тебя проводят к самолёту. На пересадке выходишь, идёшь в зал и садишься на следующий рейс. Опоздал: билет переносится на следующий. Билет переживает перезагрузку',
@@ -13,6 +13,10 @@ export const NOTES = {
       '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
       '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
       '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
+  },
+  421: {
+    ru: ['🎒 Рюкзак переехал наверх, к ☰: нижний ряд рук снова в одну строку на телефоне, а зелёная кнопка и прыжок не наезжают на 🎥👁️🔭 на маленьком экране'],
+    en: ['🎒 The backpack moved up beside ☰: the bottom row of hands fits one line on a phone again, and the green button and jump no longer cover 🎥👁️🔭 on a small screen'],
   },
   420: {
     ru: ['🏎️ На скорости кадр легче: дальние плитки над улицей с соседскими домами теперь строят фоновые потоки, а не основной. Раньше одна такая плитка могла занять до 130 мс кадра; в езде CPU кадра на 14–29% меньше, на такси и в полёте тоже меньше. Картинка та же байт в байт',
