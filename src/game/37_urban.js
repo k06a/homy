@@ -31,6 +31,7 @@ const URB_MUST = {
 };
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
 const URB_V = [28, 21, 11, 5];
+const URB_HW = 5;   // half the width of a car (1.8 m) with a hand's breadth to spare, in cells of 20 cm: Urban.hits
 const URB_FW = [[0, 1], [-1, 0], [0, -1], [1, 0]];   // where the nose of a car in a stall of a car park points, by lot.dir (yaw 0, -90°, 180°, 90°)   // how fast a car goes, cells a second: a broad street, a street, a lane, in and out of a stall
 
 const Urban = {
@@ -175,6 +176,31 @@ const Urban = {
     P.parking.forEach((lot, li) => { lot.i = li; lot.ok = 0; const dx = FX[lot.dir & 3], dz = FZ[lot.dir & 3]; for (const q of lot.stalls) { q.id = id++; q.lot = lot; q.g = this.gate(P, net, q.x + .5, q.z + .5, dx, dz); if (q.g) lot.ok = 1; } });
     return net;
   },
+  // The kerb bays of the streets (P.kerb, 34_settle.js Street.bays) as stalls of the residents (since build 443, 77_folk_cars.js): one lot
+  // of one stall each, the car parallel to the kerb with its nose the way the traffic of that side goes; it pulls out forwards into the
+  // lane and comes in from behind (g.go / g.come: the end of its piece of street it leaves towards and comes from). The ids go on after
+  // those of the car parks (a drive is cached by the pair of ids).
+  kerbs(P) {
+    if (P.kl) return P.kl;
+    const net = this.net(P), out = P.kl = [], N = net.N, E = net.E, m = P.m, S = P.S; if (!P.kerb) return out;
+    let id = 0; for (const lot of P.parking) id += lot.stalls.length;
+    for (const b of P.kerb) {
+      const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), q = { x: b.x - .5, z: b.z - .5, id: id++, kerb: 1, yaw: b.yaw, g: null }, lot = { kerb: 1, stalls: [q], x: q.x, z: q.z, ok: 0, dir: -1, pool: [] }; q.lot = lot; b.st = q;
+      let g = null, bd = 40;
+      for (let i = 0; i < E.length; i++) {
+        const e = E[i], A = N[e.a], B = N[e.b]; if (A.g !== net.main) continue;
+        const hx = B.x - A.x, hz = B.z - A.z, h2 = hx * hx + hz * hz || 1, t = clamp(((b.x - A.x) * hx + (b.z - A.z) * hz) / h2, 0, 1), px = A.x + hx * t, pz = A.z + hz * t, al = Math.abs(hx * fx + hz * fz) / Math.sqrt(h2);
+        const d = Math.hypot(px - b.x, pz - b.z) + (al < .9 ? 100 : 0); if (d < bd) { bd = d; g = { e: i, t, x: px, z: pz }; g.go = hx * fx + hz * fz > 0 ? 'b' : 'a'; g.come = g.go === 'b' ? 'a' : 'b'; }
+      }
+      q.g = g; lot.ok = g ? 1 : 0;
+      // where its driver gets in: on the sidewalk beside it (the kerb is on the right of the nose)
+      const rx = -fz, rz = fx; let k = 4; for (; k < 24; k++) { const i = Math.round(b.x + rx * k - P.ox), j = Math.round(b.z + rz * k - P.oz); if (i >= 0 && j >= 0 && i < S && j < S && m[j * S + i] === SM.WALK) break; }
+      q.pl = { x: b.x + rx * (k + 2), z: b.z + rz * (k + 2), snap: 1, nm: '🅿️' };
+      if (P.zoneAt) lot.zn = this.at(P, lot.x, lot.z).i;
+      out.push(lot);
+    }
+    return out;
+  },
   // where a stall at (x, z) that opens towards (dx, dz) meets the net: { e — the edge, t — where on it, x, z }; null — no street a car can take is near
   gate(P, net, x, z, dx, dz) {
     const N = net.N, E = net.E; let b = null, bd = 70;
@@ -194,13 +220,13 @@ const Urban = {
   drive(P, a, b) {
     const net = this.net(P), key = a.id * 4096 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
     r = null;
-    if (a.g && b.g && a !== b) { const pts = this.way(P, a.g, b.g); if (pts) r = this.lane(pts, a, b); }
+    if (a.g && b.g && a !== b) { const pts = this.way(P, a.g, b.g) || (a.kerb || b.kerb ? this.way(P, a.g, b.g, 1) : null); if (pts) r = this.lane(pts, a, b, P); }   // (a bay in a dead end: turned round)
     if (net.rc.size > 500) net.rc.delete(net.rc.keys().next().value);
     net.rc.set(key, r); return r;
   },
   // the middle line of the cheapest way along the streets from one point of the net to another (gates: { e — the edge, t — where on it, x, z }):
   // [[x, z, half width, profile], …]; null — no way
-  way(P, ga, gb) {
+  way(P, ga, gb, loose) {
     const net = this.net(P); {
       const N = net.N, E = net.E, d = net.d, from = net.from, st = net.st, stamp = ++net.stamp, ea = E[ga.e], eb = E[gb.e], a = { g: ga }, b = { g: gb };
       const heap = [], hk = [];
@@ -209,14 +235,15 @@ const Urban = {
       const seed = (n, c) => { if (st[n] !== stamp || d[n] > c) { st[n] = stamp; d[n] = c; from[n] = -1; push(n, c); } };
       let pts = null;   // the middle line of the way: [x, z, half width, profile] per point
       // one-way pieces (worlds since GENV.gw 17) are only driven from a to b: the start leaves its piece forwards, the end is reached forwards
-      const owA = ea.p && ea.p.ow, owB = eb.p && eb.p.ow;
-      if (a.g.e === b.g.e && (!owA || b.g.t >= a.g.t)) pts = [[a.g.x, a.g.z, ea.w, ea.p], [b.g.x, b.g.z, ea.w, ea.p]];
+      // a kerb bay (Urban.kerbs) is left forwards and come into from behind: only towards one end of its piece (go) and from the other (come)
+      const owA = ea.p && ea.p.ow, owB = eb.p && eb.p.ow, go = loose ? 0 : ga.go, come = loose ? 0 : gb.come, fw = b.g.t >= a.g.t;
+      if (a.g.e === b.g.e && (!owA || fw) && (!go || (go === 'b') === fw) && (!come || (come === 'a') === fw)) pts = [[a.g.x, a.g.z, ea.w, ea.p], [b.g.x, b.g.z, ea.w, ea.p]];
       else {
-        if (!owA) seed(ea.a, a.g.t * ea.c); seed(ea.b, (1 - a.g.t) * ea.c);
+        if (!owA && go !== 'b') seed(ea.a, a.g.t * ea.c); if (go !== 'a') seed(ea.b, (1 - a.g.t) * ea.c);
         let end = -1, best = 1e18;
         while (heap.length) {
           const k = hk[0], n = pop(); if (k > d[n] + 1e-9) continue; if (k >= best) break;
-          if (n === eb.a || n === eb.b && !owB) { const c = k + (n === eb.a ? b.g.t : 1 - b.g.t) * eb.c; if (c < best) { best = c; end = n; } }
+          if (n === eb.a && come !== 'b' || n === eb.b && !owB && come !== 'a') { const c = k + (n === eb.a ? b.g.t : 1 - b.g.t) * eb.c; if (c < best) { best = c; end = n; } }
           for (const ei of N[n].e) { const e = E[ei]; if (e.p && !Street.go(e, n)) continue; const o = e.a === n ? e.b : e.a, c = k + e.c; if (st[o] !== stamp || d[o] > c) { st[o] = stamp; d[o] = c; from[o] = n; push(o, c); } }
         }
         if (end >= 0) {
@@ -229,30 +256,77 @@ const Urban = {
       return pts;
     }
   },
-  // the middle line of a way → what a car really drives: out of stall a backwards, the right-hand lane with rounded corners, into stall b
-  lane(pts, a, b) {
+  // how many points of a car's body (URB_HW to either side) on the piece a→b of a way moved o to its right (d: its direction) stand on what
+  // a car cannot drive through: a building, a yard, a park, water
+  // what a car cannot drive through on the plan, a cell each (made once a plan): buildings, yards, parks, water, and what stands on a
+  // street or a square: lamps, benches, bus stops, tree trunks (a square counts as a street of the net, and its lamps stand where a lane may run)
+  obst(P) {
+    if (P._ob) return P._ob;
+    const m = P.m, S = P.S, ob = P._ob = new Uint8Array(S * S);
+    for (let i = 0; i < S * S; i++) { const v = m[i]; if (v === SM.BLD || v === SM.YARD || v === SM.PARK || v === SM.WATER) ob[i] = 1; }
+    const disc = (x, z, r) => { const cx = Math.round(x - P.ox), cz = Math.round(z - P.oz); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = cx + i, b = cz + j; if (i * i + j * j <= r * r + 1 && a >= 0 && b >= 0 && a < S && b < S) ob[b * S + a] = 1; } };
+    for (const l of P.lamps || []) disc(l[0], l[1], 1);
+    for (const q of P.seats || []) disc(q.x, q.z, 2);
+    for (const q of P.stops || []) disc(q.x, q.z, 3);
+    for (const t of P.trees || []) disc(t.x, t.z, 1);
+    return ob;
+  },
+  // how many points of a path (arrays x, z of n points, as Town.pathOf makes) have a body hw wide on what a car cannot drive through
+  blocked(P, X, Z, n, hw) {
+    const ob = this.obst(P), S = P.S; let k = 0;
+    for (let i = 1; i < n; i++) { const dx = X[i] - X[i - 1], dz = Z[i] - Z[i - 1], l = Math.hypot(dx, dz) || 1; for (let w = -hw; w <= hw; w += 1) {
+      const ci = Math.round(X[i] - dz / l * w - P.ox), cj = Math.round(Z[i] + dx / l * w - P.oz); if (ci < 0 || cj < 0 || ci >= S || cj >= S) continue;
+      if (ob[cj * S + ci]) { k++; break; } } }
+    return k;
+  },
+  // the same for a straight piece from point a to point b ([x, z])
+  seg(P, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return this.hits(P, a, b, [dx / l, dz / l], 0); },
+  hits(P, a, b, d, o) {
+    const ob = this.obst(P), S = P.S, nx = -d[1], nz = d[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let k = 0;
+    for (let t = 0; t <= L; t += 1) for (let w = -URB_HW; w <= URB_HW; w += 1) {
+      const i = Math.round(a[0] + d[0] * t + nx * (o + w) - P.ox), j = Math.round(a[1] + d[1] * t + nz * (o + w) - P.oz); if (i < 0 || j < 0 || i >= S || j >= S) continue;
+      if (ob[j * S + i]) k++;
+    }
+    return k;
+  },
+  // the middle line of a way → what a car really drives: out of stall a backwards, the right-hand lane with rounded corners, into stall b;
+  // P (the plan): no piece of the lane runs a car's half width from a building, a yard, a park or water (it keeps nearer the middle there)
+  lane(pts, a, b, P) {
     // drop points that sit on top of each other
     const C = [pts[0].slice()]; for (let i = 1; i < pts.length; i++) { const p = C[C.length - 1], q = pts[i]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 1.5 || i === pts.length - 1) C.push(q.slice()); else if (q[2] < p[2]) { p[2] = q[2]; p[3] = q[3]; } }
     if (C.length > 2 && Math.hypot(C[C.length - 1][0] - C[C.length - 2][0], C[C.length - 1][1] - C[C.length - 2][1]) < 1.5) C.splice(C.length - 2, 1);
     if (C.length < 2 || Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]) < .5) { if (!a) return null; const e = C[C.length - 1]; C.length = 0; C.push([a.x + .5, a.z + .5, 5], e); if (Math.hypot(e[0] - C[0][0], e[1] - C[0][1]) < .5) return null; }
     // the lane: a street with lanes (C[i][3], a profile) keeps to the kerb lane or, on two lanes each way, now and then to the inner one (by the drive)
-    const n = C.length, r = hash2(a ? a.id : 7, b ? b.id : 11, 4099), off = q => q[3] ? Street.lane(q[3], r) : Math.max(0, Math.min(q[2] / 2, q[2] - 4.4)), dir = [], O = [];
+    const n = C.length, r = hash2(a ? a.id : 7, b ? b.id : 11, 4099), off = q => q[3] ? Street.lane(q[3], r) : Math.max(0, Math.min(q[2] / 2, q[2] - 4.4)), dir = [], O = [], K = [];
     for (let i = 0; i + 1 < n; i++) { const dx = C[i + 1][0] - C[i][0], dz = C[i + 1][1] - C[i][1], l = Math.hypot(dx, dz) || 1; dir.push([dx / l, dz / l, off(C[i]), C[i][3] ? Street.v(C[i][3]) : URB_V[C[i][2] >= 8 ? 0 : C[i][2] >= 5 ? 1 : 2]]); }
+    // a street with something built on it after its lanes were laid out (a kiosk in the middle of a square, build 452: a visitor's car
+    // stood against its corner for good): that piece of the lane moves over towards the middle line until the car's body clears it, past
+    // the middle when it must (round a kiosk that stands in the right half of a square)
+    if (P) for (let i = 0; i < dir.length; i++) { const d = dir[i]; let best = d[2], bn = 1e9; for (let o = d[2]; o >= -d[2]; o -= 1) { const k = this.hits(P, C[i], C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; } d[2] = best; }
     // the lane: every piece moved to its right; at a corner the two moved lines meet
     for (let i = 0; i < n; i++) {
       const p = C[i], d0 = dir[Math.max(0, i - 1)], d1 = dir[Math.min(n - 2, i)];
       if (i === 0 || i === n - 1 || Math.abs(d0[0] * d1[1] - d0[1] * d1[0]) < .05) { const d = i === 0 ? d1 : d0, o = i === 0 || i === n - 1 ? d[2] : (d0[2] + d1[2]) / 2; O.push([p[0] - d[1] * o, p[1] + d[0] * o]); continue; }
       const ax = p[0] - d0[1] * d0[2], az = p[1] + d0[0] * d0[2], bx = p[0] - d1[1] * d1[2], bz = p[1] + d1[0] * d1[2], den = d0[0] * d1[1] - d0[1] * d1[0], t = ((bx - ax) * d1[1] - (bz - az) * d1[0]) / den;
-      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(d0[2], d1[2])) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets of gw 21 meet further from the middle
+      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(Math.abs(d0[2]), Math.abs(d1[2]))) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets of gw 21 meet further from the middle
+      K[i] = [[ax, az], [bx, bz], [p[0], p[1]]];
+    }
+    // (with the plan: a corner whose straight pieces to the corners before and after would run a car into something built moves to the end
+    // of either moved line, or onto the middle line: the moved lines of two pieces that keep to different sides meet far off)
+    if (P) for (let i = 1; i < n - 1; i++) {
+      const bad = q => this.seg(P, O[i - 1], q) + this.seg(P, q, O[i + 1]); let b0 = bad(O[i]); if (!b0) continue;
+      for (const q of K[i] || [[C[i][0], C[i][1]]]) { const k = bad(q); if (k < b0) { b0 = k; O[i] = q; if (!k) break; } }
     }
     const out = [], sp = [], add = (x, z, v) => { const k = out.length; if (k && Math.hypot(x - out[k - 2], z - out[k - 1]) < .05) return; out.push(x, z); sp.push(v); };
     const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };
     // (a or b null: the way starts or ends on the street itself, in its lane: the ice-cream van of 79_icevan.js)
     const vOf = v => v, ax = a ? a.x + .5 : 0, az = a ? a.z + .5 : 0, bx = b ? b.x + .5 : 0, bz = b ? b.z + .5 : 0, d0 = dir[0], dn = dir[n - 2], back = 9;
     // backwards out of the stall, turning the tail against the way to go
-    const fa = a ? URB_FW[a.lot.dir & 3] : [0, 0], fb = b ? URB_FW[b.lot.dir & 3] : [0, 0], sx0 = ax - fa[0] * 20, sz0 = az - fa[1] * 20, tx0 = bx - fb[0] * 20, tz0 = bz - fb[1] * 20;   // straight out of the stall and straight into it, clear of the cars beside
-    let revN = 0; if (a) { add(ax, az, URB_V[3]); add(sx0, sz0, URB_V[3]); const q0 = [O[0][0] - d0[0] * back, O[0][1] - d0[1] * back]; bez(sx0, sz0, O[0][0], O[0][1], q0[0], q0[1], URB_V[3], 8); revN = out.length >> 1; }
-    add(O[0][0], O[0][1], URB_V[3]);
+    const kf = q => [Math.sin(q.yaw), Math.cos(q.yaw)], fa = !a ? [0, 0] : a.kerb ? kf(a) : URB_FW[a.lot.dir & 3], fb = !b ? [0, 0] : b.kerb ? kf(b) : URB_FW[b.lot.dir & 3], sx0 = ax - fa[0] * 20, sz0 = az - fa[1] * 20, tx0 = bx - fb[0] * 20, tz0 = bz - fb[1] * 20;   // straight out of the stall and straight into it, clear of the cars beside
+    let revN = 0;
+    if (a && a.kerb) {   // out of a kerb bay: forwards, into the lane a little ahead
+      const l0 = Math.hypot(O[1][0] - O[0][0], O[1][1] - O[0][1]), k0 = Math.min(12, l0 * .5); add(ax, az, URB_V[3]); bez(ax, az, ax + fa[0] * 6, az + fa[1] * 6, O[0][0] + d0[0] * k0, O[0][1] + d0[1] * k0, URB_V[3], 8);
+    } else { if (a) { add(ax, az, URB_V[3]); add(sx0, sz0, URB_V[3]); const q0 = [O[0][0] - d0[0] * back, O[0][1] - d0[1] * back]; bez(sx0, sz0, O[0][0], O[0][1], q0[0], q0[1], URB_V[3], 8); revN = out.length >> 1; } add(O[0][0], O[0][1], URB_V[3]); }
     for (let i = 1; i < n - 1; i++) {   // a rounded corner
       const p = O[i], l0 = Math.hypot(p[0] - O[i - 1][0], p[1] - O[i - 1][1]), l1 = Math.hypot(O[i + 1][0] - p[0], O[i + 1][1] - p[1]), r0 = Math.min(9, l0 * .45), r1 = Math.min(9, l1 * .45), a0 = dir[i - 1], a1 = dir[i], v = vOf(Math.min(a0[3], a1[3]));
       if (Math.abs(a0[0] * a1[1] - a0[1] * a1[0]) < .05) { add(p[0], p[1], vOf(a0[3])); continue; }
@@ -261,7 +335,8 @@ const Urban = {
     }
     // nose first into the stall
     const e = O[n - 1], l = Math.hypot(e[0] - O[n - 2][0], e[1] - O[n - 2][1]), k = Math.min(back, l * .8), wx = e[0] - dn[0] * k, wz = e[1] - dn[1] * k;
-    if (b) { add(wx, wz, vOf(dn[3])); bez(wx, wz, e[0], e[1], tx0, tz0, URB_V[3], 8); add(bx, bz, URB_V[3]); } else add(e[0], e[1], vOf(dn[3]));
+    if (b && b.kerb) { const k2 = Math.min(14, l * .8); add(e[0] - dn[0] * k2, e[1] - dn[1] * k2, vOf(dn[3])); bez(e[0] - dn[0] * k2, e[1] - dn[1] * k2, e[0] - dn[0] * 2, e[1] - dn[1] * 2, bx - fb[0] * 5, bz - fb[1] * 5, URB_V[3], 8); add(bx, bz, URB_V[3]); }   // into a kerb bay: from the lane behind it
+    else if (b) { add(wx, wz, vOf(dn[3])); bez(wx, wz, e[0], e[1], tx0, tz0, URB_V[3], 8); add(bx, bz, URB_V[3]); } else add(e[0], e[1], vOf(dn[3]));
     const m = out.length >> 1, L = new Float32Array(m), T = new Float32Array(m);
     for (let i = 1; i < m; i++) { const d = Math.hypot(out[i * 2] - out[i * 2 - 2], out[i * 2 + 1] - out[i * 2 - 1]); L[i] = L[i - 1] + d; T[i] = T[i - 1] + d / sp[i]; }
     return { p: out, L, T, len: L[m - 1], dur: T[m - 1] + 3, rev: revN ? L[revN - 1] : 0, revT: revN ? T[revN - 1] : 0 };   // + 3 s: the door, the belt, the key

@@ -5,7 +5,7 @@
 //   · from the foot of any shaft the walker reaches the foot of every other shaft of the same part of the tunnel net (nothing walls a
 //     tunnel off: junctions, chambers, utility rooms, the stairs of the passages);
 //   · from the streets the walker gets down the stairs of a building into its basement; from a basement with a passage it gets to the tunnel
-//   · nothing under the ground opens to the sky except the shafts (the cover is solid)
+//   · nothing under the ground opens to the sky except the shafts (the cover is solid); no rung of a shaft hangs in the air (none at all)
 //   node tools/under.test.mjs            — 4 seeds (about 2.5 min), FULL=1 12 seeds; SEEDS=a,b … other ones, V=1 a line per town, GW=n another generator version
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 34, HY = 64;
 const seeds = (process.env.SEEDS || (process.env.FULL ? '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803' : '20261139,7,99,8080')).split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
-const tot = { towns: 0, tun: 0, km: 0, mh: 0, ch: 0, room: 0, bm: 0, pas: 0, badMh: 0, badNet: 0, badBm: 0, badPas: 0, sky: 0, bmAll: 0 }, fails = [];
+const tot = { towns: 0, tun: 0, km: 0, mh: 0, ch: 0, room: 0, bm: 0, pas: 0, badMh: 0, badNet: 0, badBm: 0, badPas: 0, sky: 0, bmAll: 0, hang: 0 }, fails = [];
 const t0 = performance.now();
 for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
   const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
@@ -50,6 +50,11 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
       let why = '';
       for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = M.x0 + i, z = M.z0 + j; if (V(x, gy - 1, z) !== 1) why ||= 'no cover'; if (V(x, gy - 2, z) === 1 && V(x + (i < 2 ? 1 : -1), gy - 2, z) === 1) why ||= 'filled shaft'; }
       if (!why && near(M.x, M.z, F, 3) < 0) why = 'no floor at the foot';
+      // the rungs on the outer side of the shaft hold on to something (a lining, a ladder down to the floor): never a bar in mid-air, as
+      // when a shaft came down into a tunnel or a utility room 16 cells high (1206 of 1355 shafts before UG_LADDER_GW; GW=65 shows them)
+      { const R = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const out = M.sx > 0 ? i === 3 : M.sx < 0 ? i === 0 : M.sz > 0 ? j === 3 : j === 0, mid = M.sx ? j === 1 || j === 2 : i === 1 || i === 2; if (out && mid) R.push([M.x0 + i, M.z0 + j]); }
+        const own = (x, z) => R.some(r => r[0] === x && r[1] === z);   // a rung is two cells side by side: they do not hold each other
+        for (let y = F + 2; y <= gy - 3; y += 3) if (R.every(([x, z]) => V(x, y, z) === 1) && !R.some(([x, z]) => V(x, y - 1, z) === 1 || V(x, y + 1, z) === 1 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => !own(x + a, z + c) && V(x + a, y, z + c) === 1))) { tot.hang++; fails.push(`${seed} ${s.name}: manhole ${M.i} (${M.how}) at ${M.x},${M.z}: a rung hangs in the air at ${R[0][0]},${y},${R[0][1]}`); break; } }
       if (why) { tot.badMh++; fails.push(`${seed} ${s.name}: manhole ${M.i} (${M.how}) at ${M.x},${M.z} is shut (${why})`); }
     }
     // 2. the net: the foot of each shaft, the parts of the street net (by the nodes the tunnels join)
@@ -74,6 +79,6 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
   }
 }
 for (const f of fails.slice(0, 30)) console.log('  ' + f);
-const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = GW >= 35 && (bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01);
-console.log(`${fail ? 'FAILED' : 'ok'}: ${tot.towns} towns, ${tot.tun} tunnels (${tot.km.toFixed(1)} km), ${tot.mh} manholes, ${tot.ch} chambers (${tot.room} utility rooms), ${tot.bm} basements, ${tot.pas} passages; shut shafts ${tot.badMh}, cut-off shafts ${tot.badNet}, basements without stairs ${tot.badBm}, dead passages ${tot.badPas}, open to the sky ${tot.sky}`, Math.round((performance.now() - t0) / 1000) + ' s');
+const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = GW >= 35 && (bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || (GW >= X.UG_LADDER_GW && tot.hang > 0));   // a rung in mid-air: none at all
+console.log(`${fail ? 'FAILED' : 'ok'}: ${tot.towns} towns, ${tot.tun} tunnels (${tot.km.toFixed(1)} km), ${tot.mh} manholes, ${tot.ch} chambers (${tot.room} utility rooms), ${tot.bm} basements, ${tot.pas} passages; shut shafts ${tot.badMh}, cut-off shafts ${tot.badNet}, basements without stairs ${tot.badBm}, dead passages ${tot.badPas}, rungs in the air ${tot.hang}, open to the sky ${tot.sky}`, Math.round((performance.now() - t0) / 1000) + ' s');
 process.exit(fail ? 1 : 0);

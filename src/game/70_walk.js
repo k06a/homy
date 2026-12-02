@@ -476,7 +476,7 @@ const Walk = {
       if (e.code === 'Escape' && (Mouse.on || now() - Mouse.offT < 300)) return;   // this Esc gave the pointer back: it does nothing else, in every browser
       if (Jam.on && Jam.kbd(e.code, true, e)) return e.preventDefault();   // playing an instrument: the letters are its keys
       this.keys[e.code] = true; this.fwdTap(e.code, true, e.repeat, now() / 1000);
-      // Ctrl is the run key: what the browser does with Ctrl + a key of the game (save, bookmark, find, select all…) is not wanted while running.
+      // Ctrl is the crouch key: what the browser does with Ctrl + a key of the game (save, bookmark, find, select all…) is not wanted while crouching.
       // Ctrl+W, Ctrl+T, Ctrl+N cannot be stopped from a page (not on a Mac, where they are ⌘): while Ctrl is held the page asks before it is closed
       if (e.ctrlKey && !e.metaKey && !e.altKey && /^(Key[WASDECF]|Space|Arrow)/.test(e.code)) e.preventDefault();
       if (e.code === 'ControlLeft' || e.code === 'ControlRight') this.ctrlGuard(true);
@@ -538,6 +538,7 @@ const Walk = {
       case 'arm': Arm.toggle(); break;   // the boom of a crane, the ladder of a fire engine (79_arm.js)
       case 'hook': Arm.hook(); break;
       case 'drop': Arm.drop(); break;
+      case 'hose': Arm.take(); break;   // the hose of a fire engine, on foot
       case 'leash': Leash.toggle(); break;   // a dog or a cat on the leash (79_leash.js)
       case 'pgate': Pen.gate(); break;   // the gate of a pen (79_pen.js)
       case 'pfeed': Pen.feed(); break;   // food for the animals of a pen
@@ -636,7 +637,7 @@ const Walk = {
     const T = this.helpOn ? '' : this.mtab;
     const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
     const adm = Net.admin(), lock = adm ? '' : `<b class="lki" title="${tr('Это меняет только хозяин мира', 'Only the owner of the world changes this')}">🔒</b>`;   // a guest: the world's clock and weather are the owner's
-    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · Shift / C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · Shift / C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : []), tr('🏃 бег: Ctrl · W дважды · джойстик за край круга · клик левого стика', '🏃 run: Ctrl · W twice · the joystick past the edge of its ring · a click of the left stick')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · Ctrl / C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · Ctrl / C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : []), tr('🏃 бег: Shift · W дважды · джойстик за край круга · клик левого стика', '🏃 run: Shift · W twice · the joystick past the edge of its ring · a click of the left stick')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
     // the tiles stand in as many columns as make full rows (4 → one row of four, or two by two on a low wide screen)
     const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('clean', '📷', tr('Фото', 'Photo')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
     m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
@@ -727,21 +728,21 @@ const Walk = {
     this.joy[0] = jx; this.joy[1] = jy; const jb = this.hud && $('#joyb', this.hud), jk = jb && $('#joyk', jb); if (!jk) return;
     const r = run ? 56 : 44; jk.style.transform = `translate(-50%,-50%) translate(${jx * r}px,${jy * r}px)`; jb.classList.toggle('run', run);
   },
-  // What the held keys mean right now: one table for every context (tools/keys.test.mjs). On foot they follow the voxel games: Shift
-  // crouches (C too), Ctrl or W tapped twice runs. Flying, Shift goes down. In a vehicle or on a seat neither crouching nor running
+  // What the held keys mean right now: one table for every context (tools/keys.test.mjs). On foot (Anton's choice, 2026-12-02): Ctrl
+  // crouches (C too), Shift or W tapped twice runs. Flying, Shift goes down. In a vehicle or on a seat neither crouching nor running
   // means anything, so Shift is free for the vehicle (Drive, Plane: down). A tool held in the hands may take Shift for itself:
-  // s.own (Walk.shiftOwn() of that module) then wins over the crouch. k: the held key codes; s: { fly, ride, sit, own, ww (W twice), jr, runL }
+  // s.own (Walk.shiftOwn() of that module) then wins over the run. k: the held key codes; s: { fly, ride, sit, own, ww (W twice), jr, runL }
   keyMap(k, s) {
     const sh = !!(k.ShiftLeft || k.ShiftRight), ct = !!(k.ControlLeft || k.ControlRight), foot = !s.ride && !s.sit;
     return {
-      duck: foot && !!(k.KeyC || sh && !s.fly && !s.own),
-      run: foot && !s.fly && !!(ct || s.ww || s.jr || s.runL),
+      duck: foot && !!(k.KeyC || ct && !s.fly),
+      run: foot && !s.fly && !!(sh && !s.own || s.ww || s.jr || s.runL),
       down: !!s.fly && !s.ride && sh,
     };
   },
   // a tool in the hands that takes Shift for itself (the fire hose: it sprays) sets Walk.shiftOwn to a function that says so
   shiftOwn() { return false; },
-  // while Ctrl is held for running, Ctrl+W (close the tab, cannot be stopped outside a Mac) asks first instead of closing the game
+  // while Ctrl is held for crouching, Ctrl+W (close the tab, cannot be stopped outside a Mac) asks first instead of closing the game
   ctrlGuard(on) {
     if (IN_WORKER || /Mac|iPhone|iPad/.test(navigator.platform || '')) return;
     if (on && !this.cg) addEventListener('beforeunload', this.cg = e => { if (Game.state === 'walk') { e.preventDefault(); e.returnValue = ''; } });
@@ -756,10 +757,10 @@ const Walk = {
   },
   // once: the player walks at full pace for a while and has never run yet, so they learn how
   runHint(dt, ml, runQ, wet) {
-    if (this.runT < 0) return; if (runQ || this.runK > .5) { this.runT = -1; store.set('runH2', 1); return; }
-    if (this.runT == null) this.runT = store.get('runH2') ? -1 : 0; if (this.runT < 0 || VR.two) return;
+    if (this.runT < 0) return; if (runQ || this.runK > .5) { this.runT = -1; store.set('runH3', 1); return; }
+    if (this.runT == null) this.runT = store.get('runH3') ? -1 : 0; if (this.runT < 0 || VR.two) return;
     this.runT = ml > .9 && this.p.ground && !this.p.fly && !wet && !this.ride ? this.runT + dt : Math.max(0, this.runT - dt);
-    if (this.runT > 4) { this.runT = -1; store.set('runH2', 1); toast(Mouse.desk && !this.joyId ? tr('🏃 Бег: Ctrl или W дважды', '🏃 To run, hold Ctrl or tap W twice') : tr('🏃 Бег: дотяни джойстик за край круга', '🏃 To run, push the joystick past the edge of its ring'), 3600); }
+    if (this.runT > 4) { this.runT = -1; store.set('runH3', 1); toast(Mouse.desk && !this.joyId ? tr('🏃 Бег: Shift или W дважды', '🏃 To run, hold Shift or tap W twice') : tr('🏃 Бег: дотяни джойстик за край круга', '🏃 To run, push the joystick past the edge of its ring'), 3600); }
   },
   // in a vehicle crouching means nothing: the horn (held, at the wheel) and the radio take its place
   // at the wheel of a vehicle that cannot jump (not a horse or a camel) the jump button and Space are the horn (Horn.frame in 78_radio.js)
@@ -895,11 +896,11 @@ const Walk = {
     if (this.ride) { Drive.input(mx, mz, dt); mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the keys are the pedals and the wheel, the stick is where to go (Drive.input, 73_aim.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const led = !!Plane.go || !!Ships.go || !!Ufo.me || !!Under.cl; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
-    // the keys by context (keyMap): running = Ctrl, W twice, the joystick pushed past the edge of its ring (touch, the big map, bare hands
+    // the keys by context (keyMap): running = Shift, W twice, the joystick pushed past the edge of its ring (touch, the big map, bare hands
     // in VR: Walk.jr) or a click of the left stick (gamepads, VR controllers: Walk.runL, it lasts until the stick is let go)
     const km = this.keyMap(k, { fly: p.fly, ride: this.ride, sit: Sit.on, own: this.shiftOwn(), ww: this.ww, jr: this.jr, runL: this.runL });
     const runQ = km.run; if (this.runL && ml < .15) this.runL = false;
-    // crouching: the ⤵️ button switches it, Shift or C holds it; a jump or starting to run stands the player up. Under a low ceiling the body stays down until it fits
+    // crouching: the ⤵️ button switches it, Ctrl or C holds it; a jump or starting to run stands the player up. Under a low ceiling the body stays down until it fits
     if (this.ride || Sit.on || this.jumpQ || k.Space || k.jump || runQ && ml > .2) this.duck = false;
     { const dk = this.duck || km.duck ? 1 : 0; if (dk && !this.ride && !Sit.on) p.duck = 1; else if (p.duck && !this.hitTest(p.x, p.y, p.z, PH)) p.duck = 0;
       if (this.duckOn !== p.duck) { this.duckOn = p.duck; const b = $('[data-act=duck]', this.hud); if (b) b.classList.toggle('on', !!p.duck); } }
@@ -924,7 +925,9 @@ const Walk = {
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
       if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
-      if (!Law.frozen() && (this.jumpQ || upK || k.jump)) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      // the jump button next to a ball kicks it instead (78_ball.js: the same law for the player and the townsfolk)
+      const kick = Ball.kickIn(p, !Law.frozen() && (this.jumpQ || upK || k.jump), dt);
+      if (!kick && !Law.frozen() && (this.jumpQ || upK || k.jump)) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
     }
@@ -970,7 +973,8 @@ const Walk = {
     }
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
-    Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); Arm.tick(dt, p); Fest.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
+    Airway.frame(p, dt);   // the long-haul airliners high over, with their contrails (77_airway.js)
+    Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -1011,7 +1015,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); Airway.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !Render.ug && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;
@@ -1059,7 +1063,7 @@ const Walk = {
     // The angle of a game pixel for the eye: in a headset it is the field of view over the pixels of an eye; on a flat screen a
     // CSS pixel is by its definition about 1.28 minutes of arc at the usual viewing distance of the device (0.000372 rad).
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
-    if (w.inf) { const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, RayFar.on && !mf ? RayFar.cap() : 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null; w.noGen = !!mf && (w.noX || BigMap.moving()); }   // the map looks straight down: its own detail (the walk's perspective rule says nothing there), one level over the screen (lodU) far out, no exact voxels while it moves   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
+    if (w.inf) { const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, RayFar.on && !mf ? RayFar.cap() : 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null; const hi = !mf && w.aloft(cam.eye[0], cam.eye[1], cam.eye[2]); w.noX = w.noX || hi; w.noGen = !!mf && (w.noX || BigMap.moving()) || hi; }   // the map looks straight down: its own detail (the walk's perspective rule says nothing there), one level over the screen (lodU) far out, no exact voxels while it moves   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
     if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs(), mf[5], mf[6]); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); Dwell.tick(w, p, 2); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);

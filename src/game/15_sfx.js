@@ -15,7 +15,7 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, horn: 140, xbell: 26, clack: 30, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20, whistle: 40 };
+const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, horn: 140, xbell: 26, clack: 30, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20, kick: 22, pock: 16, thud: 12, whistle: 40 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
   ios: SFX_IOS,
@@ -301,6 +301,9 @@ const Sfx = {
       case 'horn': for (const f of [311, 370, 466]) this.tone(f, f - 3, 1.1, 'sawtooth', .022); break;   // a train horn: a chord of three reeds
       case 'xbell': this.tone(1320, 1310, .07, 'triangle', .07); this.tone(990, 985, .16, 'triangle', .05, .02); break;   // the bell of a level crossing, one stroke
       case 'clack': this.noise(.05, .22, 420); this.noise(.05, .18, 380); break;   // wheels over a rail joint
+      case 'kick': this.noise(.04, .3, 700); this.tone(150, 70, .07, 'sine', .16); break;   // a foot or a bat on a ball (78_ball.js)
+      case 'pock': this.tone(1300, 1100, .03, 'triangle', .08); this.noise(.02, .12, 3000); break;   // a racket, a ping-pong ball, a light bounce
+      case 'thud': this.noise(.05, .12, 380); this.tone(110, 70, .05, 'sine', .08); break;   // a ball bounces on the ground
       case 'bell': this.tone(1760, 1760, .09, 'triangle', .06); this.tone(1760, 1740, .22, 'triangle', .05, .13); break;
       case 'eek': this.tone(720, 1500, .16, 'sine', .06); this.tone(1500, 1100, .22, 'sine', .05, .15); break;
       case 'click': this.noise(.02, .22, 3200); this.tone(1500, 900, .025, 'square', .03); break;

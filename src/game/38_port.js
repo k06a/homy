@@ -12,6 +12,7 @@
 //     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
+const PORT_SW = 2, PORT_LW = 90;   // cells of water a lane and a turning basin keep under a hull at least; half the width of a lane
 const PORT_GW = 52, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
@@ -130,19 +131,41 @@ const Port = {
 
   // ---- level 2: berths (filled in by the ship of the runtime: its own length and beam) ----
   // the middle of a ship lying at berth side sd (+1 the right side, −1 the left) of pier P, and where it swings out to
-  berth(P, sd, len, beam) {
-    const v = P.PL - len / 2 - 14, u = sd * (PORT_PW / 2 + 3 + beam / 2), [x, z] = this.xz(P, u, v), [ox, oz] = this.xz(P, sd * (PORT_PW / 2 + 3 + beam * 1.5 + 50), v + len * .3);
-    return { x, z, yaw: this.yaw(P, 0, 1), ox, oz, sd, v };
+  // the berth of a ship len × beam on side sd of the pier, bow out to sea: { x, z, yaw, ox, oz (beside it, as far out as the thrusters take
+  // it sideways), sx, sz (the turning basin: where it swings round to and from its lane), sd, v }. A ship turns on the spot only where the
+  // circle its ends sweep is water for the whole hull (PIANC, "Harbour approach channels — design guidelines", 2014: a turning basin of at
+  // least 1.5 to 2 ship lengths across): straight out along the pier from the berth until such a circle is found (Port.swing)
+  berth(P, sd, len, beam, T) {
+    const v = P.PL - len / 2 - 14, u = sd * (PORT_PW / 2 + 3 + beam / 2), uo = sd * (PORT_PW / 2 + 3 + beam * 1.5 + 50), [x, z] = this.xz(P, u, v), [ox, oz] = this.xz(P, uo, v);
+    const vs = T ? this.swing(T, P, uo, len, beam) : P.PL + 170, [sx, sz] = this.xz(P, uo, vs);
+    return { x, z, yaw: this.yaw(P, 0, 1), ox, oz, sx, sz, sd, v, vs };
+  },
+  // how far out (v) along the line u of the pier frame the first turning circle for a ship of length len lies: every point within .6 len
+  // of the middle is water at least PORT_SW deep (the hull keeps a cell of water under its ends: Hull.wet); and the straight way out to it
+  // between the berth and there is water for the beam. Pure: the landscape and the dredged basin (Terr.at) alone
+  swing(T, P, u, len, beam) {
+    const r = len * .6 + 10, deep = (x, z) => T.at(x, z) < WL0 - PORT_SW, M = P._sw || (P._sw = new Map()), key = u + ':' + len; if (M.has(key)) return M.get(key);
+    let found = P.PL + 170 + r;
+    for (let v = P.PL + 170; v <= P.PL + 170 + 6 * len; v += 20) {
+      let ok = true;
+      for (let i = 0; i < 32 && ok; i++) { const a = i / 32 * TAU; for (const k of [1, .5]) { const [x, z] = this.xz(P, u + Math.cos(a) * r * k, v + Math.sin(a) * r * k); if (!deep(x, z)) { ok = false; break; } } }
+      if (ok) { found = v; break; }
+    }
+    M.set(key, found); return found;
   },
   // ---- level 3: the sea lanes ----
   // the ports of the cells around (gx, gz) within r cells
   around(T, gx, gz, r) { const out = []; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const P = this.site(T, gx + dx, gz + dz); if (P) out.push(P); } return out; },
   // the swing point off the end of a pier: where every voyage from and to it begins and ends
   off(P) { return this.xz(P, 0, P.PL + 170); },
-  // is the straight run between two points over open water (PORT_MIN from any shore, except near the ends of a lane)
+  // is the straight run between two points over open water: PORT_MIN from any shore by the field of the coasts (except near the ends of
+  // a lane), and the landscape itself (islets, rocks, a headland the field rounds off) water at least PORT_SW deep all along a strip
+  // PORT_LW to either side, the ends included: a ship's hull goes there (77_hull.js keeps it off land)
   clear(T, ax, az, bx, bz, e0, e1) {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 60));
     for (let i = 0; i <= n; i++) { const t = i / n, d = t * L; if (d < e0 || L - d < e1) continue; if (this.sea(T, ax + (bx - ax) * t, az + (bz - az) * t) < PORT_MIN) return false; }
+    const m = Math.max(2, Math.ceil(L / 24)), px = L ? -(bz - az) / L : 0, pz = L ? (bx - ax) / L : 0;
+    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!(T.at(x + px * k, z + pz * k) < WL0 - PORT_SW)) return false; }
     return true;
   },
   // a lane between two swing points: straight, or with one bend to the side (round a headland, an island); [x, z, …] or null
@@ -174,10 +197,14 @@ const Port = {
       const a = (h - .5) * 1.6 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .45, D = 1400 + hash2(P.gx, P.gz, T.s + 4716 + j) * 1600, c = Math.cos(a), s = Math.sin(a);
       const dx = P.nx * c - P.ux * s, dz = P.nz * c - P.uz * s, fx = ax + dx * D, fz = az + dz * D;
       if (this.sea(T, fx, fz) < PORT_MIN * 3 || !this.clear(T, ax, az, fx, fz, 120, 0)) continue;
-      // round the ground: a wide turn (a circle of 260 cells to the side), then home
+      // round the ground: a wide turn (half a circle of 260 cells to the side, so it comes about heading home: a whole circle ended
+      // heading out again and turned on the spot there), then home
       const r = 260, px = dz, pz = -dx, cx = fx + px * r, cz = fz + pz * r, V = [ax, az];
-      for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 4; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
-      V.push(ax, az); P.lp = V; return V;
+      for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 8; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
+      V.push(ax, az);
+      let ok = true; for (let i = 2; i + 3 < V.length && ok; i += 2) ok = this.clear(T, V[i], V[i + 1], V[i + 2], V[i + 3], 0, i + 4 >= V.length ? 120 : 0);   // the turn round the ground and the way home too
+      if (!ok) continue;
+      P.lp = V; return V;
     }
     return null;
   },

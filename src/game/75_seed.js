@@ -129,10 +129,29 @@
 //   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
 // gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
 //   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
-// gw 59: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
+// gw 59: the holding cell of a police station has four times the floor of the old one and its bars are whole: a barred door in a
+//   steel frame (47_venue.js JAIL_GW)
+// gw 60: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
+//   with doorways (a stockroom, a kitchen behind the counter, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room),
+//   round the stair hall of the flats above; the café counter along a side wall from the kitchen door, tables on a grid by the m² of a seat;
+//   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
+//   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
+//   goes round its stairs too
+// gw 61: a railway loop stays within its region's towns ±R ± 600 m (35_track.js RL_REACH_GW, Rail.towns) or is not built; so a look asks only
+//   the loops and airports of regions whose box meets it. None of 1036 loops measured leaves it: the railways stand where they stood
+// gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
+//   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
+// gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
+// gw 64: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
+// gw 65: a stair down the cliff behind the lots (35_stair.js STAIR_GW): beside the lookout deck of a house on a cliff and in every street slot
+//   along the cliff rim, down to the ground or a landing stage on the water (the connectivity rule of docs/ARCHITECTURE.md)
+// gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
+//   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
+//   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
+// gw 67: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
 //   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
 //   wild herds roam (72_herd.js)
-const GENV = { gh: 9, gl: 8, gw: 59 };
+const GENV = { gh: 9, gl: 8, gw: 67 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
