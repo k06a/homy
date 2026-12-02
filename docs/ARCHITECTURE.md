@@ -69,6 +69,9 @@ The layers of `src/game`, bottom up:
   test is wrong (it aimed at geometry the generator legitimately moved), fix the test and say so in the commit.
 - **Generator safety net:** `node tools/gen.test.mjs` (determinism, workers vs main thread, houses, towns, land, roads, statistics over
   many seeds, golden hashes per layer); `tools/gen/known.mjs` lists known problems with a ceiling.
+- **Ratchets for old debts.** A test that came in red holds its known faults in a ceiling file that may only go down
+  (`tools/gen/known.mjs`, `tools/drive.known.json` for bridges and interchanges): a new kind of fault or more of an old one fails,
+  fewer asks for `UPDATE=1`, which lowers the ceilings and never raises one. Raising a ceiling is loosening the test.
 - **Every feature ships its screenshot script:** `tools/shots/<build>.mjs` (format in `tools/shots/lib.mjs`). The `release` workflow
   takes the pictures after the merge, attaches them to the GitHub release `v<build>` and comments on the PR. Screenshots never go into git.
 
