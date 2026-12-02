@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  410: {
+  411: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -19,6 +19,22 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
+  },
+  410: {
+    ru: ['🛏️ В спальнях снова разные кровати и покрывала: с 370-й сборки комментарий в коде «проглотил» выбор, и в каждой спальне стояла двуспальная кровать без цветного покрывала',
+      '❄️ Снег снова лежит на кронах деревьев в снежных землях (с 364-й сборки он пропал во всех мирах)',
+      '🌳 Деревья одного мира больше не прорастают в другом: второй мир за сессию и превью стартового экрана получали скелеты чужих деревьев',
+      '🌿 Лианы и плакучие ветви висят от листа своей кроны, а не из воздуха (новые миры)',
+      '🚕 Такси после перезагрузки стоит на мосту, а не в полости под ним, доезжает до конца пути и не наезжает на игрока',
+      '🪑 Мебель больше не строится за километр во время перелёта и не держит память',
+      '🧪 Починены красные тесты: настоящие ошибки в коде (выше) и тесты, отставшие от игры; в docs/ARCHITECTURE.md описано, куда встраивать новые системы и как их проверять'],
+    en: ['🛏️ Bedrooms have their own beds and bedspreads again: since build 370 a comment in the code swallowed the choice, and every bedroom had a double bed without a coloured spread',
+      '❄️ Snow lies on the tree crowns of the snowy land again (since build 364 it was gone in every world)',
+      '🌳 Trees of one world no longer grow in another: a second world in a session and the start-screen previews got the skeletons of other worlds\' trees',
+      '🌿 Lianas and weeping twigs hang from a leaf of their crown, not from the air (new worlds)',
+      '🚕 After a reload the taxi stands on a bridge deck, not in the hollow under it, reaches the end of its way and never drives over the player',
+      '🪑 Furniture is no longer built a kilometre away during a flight and no longer holds memory',
+      '🧪 Red tests fixed: real bugs in the code (above) and tests that had fallen behind the game; docs/ARCHITECTURE.md says where a new system plugs in and how it is tested'],
   },
   409: {
     ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',

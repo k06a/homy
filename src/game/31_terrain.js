@@ -695,7 +695,7 @@ class Terr {
   }
   // the branching skeleton of a giant tree (memoised): the crown volume is the union of its clumps
   giant(t) {
-    return Flora.get('g' + t.seed, () => {
+    return Flora.get('g' + Flora.wid(this) + ':' + t.seed + ':' + t.H + ':' + t.b + ':' + (t.kind || 0) + ':' + t.r + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, sak = t.b === 5, aut = t.b === 4, slim = t.b === 0 && t.kind;
       const env = this.clumps(t).map(c => [c[0], c[1], c[2], c[3] * (sak ? 1.25 : slim ? .95 : 1.08), c[4] * (sak ? .8 : 1.05)]);
       return Flora.grow({ x: t.x, y: t.y, z: t.z, seed: t.seed, top: H * (sak ? .28 : slim ? .46 : .33), env, n: 720, D: 4, di: H * .2, dk: 7, r0: t.r,
@@ -704,7 +704,7 @@ class Terr {
   }
   // the skeleton of an ordinary broadleaf tree (oak, maple, birch, sakura, acacia, jungle and swamp trees), memoised
   tree(t, kind) {
-    return Flora.get('t' + t.seed + kind, () => {
+    return Flora.get('t' + Flora.wid(this) + ':' + t.seed + kind + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5);
       const r0 = H > 26 ? 1.25 : H > 17 ? .9 : .6;
       let env, top = H * .38, tropism = [0, .1, 0], leaf = 2.6 + H * .05, n = 70 + H * 3;
