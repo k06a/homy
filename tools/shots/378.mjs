@@ -1,7 +1,7 @@
 // build 378: lake ice gives way under heavy vehicles (79_ice.js). A snowy world by a lake (seed 20261129): a sedan on the ice with the
 // hint of how much it holds, a monster truck cracking it, the plate dropping, the truck sinking nose first, the driver thrown out to
 // swim, and the hole frozen over with young dark ice later.
-import { game } from './lib.mjs';
+import { game, view } from './lib.mjs';
 // deep(): a spot of lake ice at least 7 cells over deep water, with ice all around; car(kind): the player at the wheel there.
 // go(n): n steps of the walk with nothing pressed (the page's own frames are stopped while FRZ is set, so a picture keeps its moment).
 const LIB = `window.deep = () => { const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
@@ -20,7 +20,9 @@ window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp')
 window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; }; 1`.replace(/\n/g, ' ');
 const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
 const FRZ = `(()=>{ window.FRZ = 1; return 1 })()`;
-export default {
+// the frozen sea: the nearest ice of the sea to the spawn, seen from above the shore
+const ICESEA = `G => { const w = G.Walk.w, s = w.meta.spawn; for (let r = 8; r < 400; r += 4) for (let a = 0; a < 64; a++) { const x = Math.round(s.x + Math.cos(a / 64 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 64 * 6.283) * r); let y = 120; for (; y > 1 && !w.get(x, y, z); y--); if (w.get(x, y, z) === G.Ice.B.ice && w.T.at(x + 30, z + 30) < w.T.wl) return [x - 14, z - 14, y + 26, .785, -.62]; } return [s.x, s.z, 90, 0, -.5]; }`;
+export default { scenes: [{ id: 'lake',
   start: [...game({ site: ['lake'], biome: 'snow' }, 20261129, true), LIB, Q, 'deep()', 'wait:8000'],
   shots: [
     { name: 'ice-hint', note: 1, title: 'A sedan drives out onto a frozen lake early in the winter: the ice is about 24 cm and holds about 5 t, the car (1.45 t) is safe', steps: ['car("car", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.42)', 'go(12)', FRZ, 'wait:12000'] },
@@ -30,4 +32,9 @@ export default {
     { name: 'ice-swim', note: 4, title: 'When the water reaches the seats the driver is thrown out to swim; nobody can get into a sunken vehicle (no "Drive" button)', steps: [`(()=>{ for (let i = 0; i < 2000 && G.Walk.ride; i++) go(1); const W = G.Walk; W.keys.Space = true; for (let i = 0; i < 90; i++) U.call(W, 1 / 60); W.keys.Space = false; return go(10) })()`, 'cam(2.2, -.55)', 'go(2)', FRZ, 'wait:12000'] },
     { name: 'ice-refrozen', note: 5, title: 'Five game hours of frost later the hole is closed by young dark ice, thin and weak at first; the truck stays on the bottom', steps: [`(()=>{ window.FRZ = 0; const L = G.Life; for (let h = 0; h < 5; h += .25) { L.T += .25; G.Ice.t = 0; G.Ice.tick(1, G.Walk.p); } return G.Ice.holes.size })()`, `look(ICEAT[0] - 26, ICEAT[1] + 34, ICEAT[2] - 26, .785, -.85)`, 'go(2)', FRZ, 'wait:15000'] },
   ],
-};
+}, { id: 'sea',
+  start: [...game({ site: ['sea'], biome: 'snow' }, 42, true), Q, 'wait:8000'],
+  shots: [
+    { name: 'ice-sea', note: 6, title: 'A frozen sea in a snowy world: flat ice to the horizon, no waves and no foam on it (before, the sheet of sea waves was drawn over the ice)', steps: [...view(ICESEA, 0, 20000)] },
+  ],
+}] };

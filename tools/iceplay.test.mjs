@@ -3,6 +3,7 @@
 // nothing. 3. A monster truck at the same spot: cracks come first, then the plate under it drops; the truck sinks to the bottom
 // through the one shared vehicle physics, nose first; when the water reaches the seats the player is out and swimming, and the truck
 // is not offered to get into. 4. The hole freezes over: young ice after a few game hours, ordinary ice after some days.
+// 5. A snowy world by the sea (seed 42): the sea is frozen over and the sheet of waves lifts no column over its ice.
 // Env: SHOTS=dir for pictures, PAGE.
 import './chrome.mjs';   // Chrome as shipped in cloud containers
 import fs from 'node:fs';
@@ -76,6 +77,21 @@ try {
     return { young, full, left: G.Ice.holes.size }; });
   ok(fr.young > 0 && fr.young < 8, 'young ice closes the hole after ' + fr.young + ' game h');
   ok(fr.full > 24 && fr.full < 24 * 20, 'ordinary ice again after ' + (fr.full / 24).toFixed(1) + ' game days');
+  // 5. a frozen sea has no waves: the sheet of waves (23_sea.js) leaves the ice of the snow biome still, also by the shore of open water
+  await page.close(); const sea = await browser.createBrowserContext().then(c => c.newPage()); sea.on('pageerror', e => errs.push(e.message));
+  await sea.setViewport({ width: 640, height: 480, deviceScaleFactor: 1 }); await sea.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')), { timeout: 0 });
+  const until2 = async (js, what) => { for (let i = 0; i < 600; i++) { if (await sea.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+  await until2('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
+  await sea.evaluate(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, { site: ['sea'], biome: 'snow' }); G.UIStart.setSeed(42); G.Game.play(); 1`);
+  await until2('!!G.Walk.w && !!G.Walk.hud', 'the sea world'); await sleep(8000);
+  await until2('!G.Walk.w.T.wS || G.Sea.cur >= 16384', 'the depth field of the sea');
+  const fz = await sea.evaluate(() => { const W = G.Walk, w = W.w, s = w.meta.spawn, o = { ice: 0, lifted: 0, sea: 0, nsea: G.Sea.nsea, wS: !!w.T.wS, cur: G.Sea.cur };
+    for (let z = s.z - 160; z < s.z + 160; z += 3) for (let x = s.x - 160; x < s.x + 160; x += 3) { const X = Math.floor(x), Z = Math.floor(z); let y = 120; for (; y > 1 && !w.get(X, y, Z); y--);
+      const id = w.get(X, y, Z); if (id === G.Ice.B.ice) { o.ice++; if (G.Sea.lift(X + .5, Z + .5) > 0) o.lifted++; } else if (w.transp[id] === 2) o.sea++; }
+    return o; });
+  console.log('frozen sea: ' + JSON.stringify(fz));
+  ok(fz.wS && fz.ice > 500 && fz.lifted === 0, 'no waves over the ice of a frozen sea (' + fz.lifted + ' of ' + fz.ice + ' ice cells lifted, ' + fz.nsea + ' wave texels)');
+  if (SHOTS) await sea.screenshot({ path: path.join(SHOTS, 'iceplay-sea.png') });
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 } catch (e) { console.log('✗ ' + (e.stack || e)); fail++; }
 await browser.close();

@@ -663,7 +663,7 @@ class Land {
       const a = col.ch[cy] = new Uint16Array(4096);
       for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
         const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], _wl[q]), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
-        const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : _pl[q] ? B.water : this.wid(_se[q], wl - h), ice = bi === 1 && !_pl[q] ? wl - 1 : -1;
+        const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : _pl[q] ? B.water : this.wid(_se[q], wl - h), ice = frozen(bi, _pl[q]) ? wl - 1 : -1;
         if (_rk[q]) {   // rock shows its layers: bands a few cells thick that dip and rise along the face
           const x = X0 + i, z = Z0 + k, off = 64 + Math.floor(vnoise(x / 37, z / 37, this.seed + 91) * 14 + hash2(x, z, 9) * 1.3), S = _lf[q] === 1 ? this.rfx().red : B.strata;
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
@@ -1178,7 +1178,7 @@ class Land {
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
       if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
-      hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
+      hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     Air.lodSurf(this, X0, Z0, step, N, sf);
