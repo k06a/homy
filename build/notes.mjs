@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  437: {
+    ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',
+      '🌈 На HDR-экране (Chrome 129+, Mac с XDR, HDR-мониторы) свет показывается настоящей яркостью выше белого через WebGPU-холст в режиме extended',
+      '✨ На обычном экране яркое растекается мягким пиксельным ореолом (bloom, метод Call of Duty: Advanced Warfare), а всё, что не ярче белого, остаётся ровно как было',
+      '👁️ Глаз привыкает: ночью фонари светят в полную силу, днём их почти не видно'],
+    en: ['💡 Glowing things are now brighter than white: street lamps, head and brake lights, screens, fire, lava, glowing plants, the sun and the moon. Each one\'s brightness is a row of one table and goes through one function in every shader',
+      '🌈 On an HDR screen (Chrome 129+, Macs with XDR, HDR monitors) the light is shown at its real brightness above white through a WebGPU canvas in extended mode',
+      '✨ On an ordinary screen bright light spills into a soft pixel halo (bloom, the Call of Duty: Advanced Warfare method), and everything not brighter than white stays exactly as it was',
+      '👁️ The eye adapts: at night lamps shine at full strength, by day they hardly glow'],
+  },
   436: {
     ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
       '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',

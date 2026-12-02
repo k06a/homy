@@ -14,7 +14,10 @@
 //   (the start screen's small pictures) still finds the usual image. The post pass quantizes to whole steps of 1/48, so the codes
 //   (E·48 = 240 of 255) bring each step back exactly. The WebGPU canvas has the size of the low resolution picture and is stretched
 //   by CSS with no smoothing, like the blit. Looking through an instrument (Optic), in VR, or with no HDR screen it is hidden.
-//   ?hdr=1 turns it on on any screen (tests), ?hdr=0 never.
+//   ?hdr=1 turns it on on any screen, ?hdr=0 never. Hdr.dry (tests): the whole way but into a texture of its own instead of a canvas
+//   (headless Chrome in software loses its WebGL context as soon as any WebGPU canvas is presented). If the WebGL context is ever lost
+//   while the HDR canvas is in use, HDR stays off on that device until the next build, so a GPU that cannot hold both never reloads
+//   the page in a loop.
 const FS_BDOWN = `#version 300 es
 precision highp float;
 uniform sampler2D uT; uniform vec2 uPx; uniform float uFirst; out vec4 o;
@@ -45,7 +48,8 @@ void main(){
 const Glare = {
   P: null, U: null, mips: [], w: 0, h: 0, k: 0, black: null,
   // the bloom of this frame (a texture of half the picture's size) or a black one
-  tex() { return this.mips.length && this.k > 0 ? this.mips[0].t : this.blk(); },
+  tex() { return this.live() ? this.mips[0].t : this.blk(); },
+  live() { return Glow.ok && this.k > 0 && this.mips.length > 0; },
   blk() { if (!this.black) { const t = this.black = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } return this.black; },
   size(w, h) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h;
@@ -85,7 +89,7 @@ const Glare = {
     gl.disable(gl.BLEND);
   },
   // how strong the sum of the levels is laid over the picture
-  gain() { return this.k / Math.max(1, this.mips.length); },
+  gain() { return this.live() ? this.k / this.mips.length : 0; },
 };
 
 const HDR_WGSL = `
@@ -100,26 +104,29 @@ struct U { k: vec4f };   // x: E, y: levels
   return vec4f(round(c*u.k.x*u.k.y)/u.k.y, 1.);
 }`;
 const Hdr = {
-  state: 'off', want: 0, mq: null, dev: null, ctx: null, cv: null, tex: null, tw: 0, th: 0, pipe: null, bind: null, ubuf: null, shown: false, frames: 0, ms: 0, grab: 0, got: null, err: '',
+  state: 'off', want: 0, dry: false, sink: null, mq: null, dev: null, ctx: null, cv: null, tex: null, tw: 0, th: 0, pipe: null, bind: null, ubuf: null, shown: false, frames: 0, ms: 0, ema: 0, last: 0, grab: 0, got: null, err: '',
   // ?hdr=1 always, ?hdr=0 never, else the screen says whether it shows more than white
   init() {
     if (IN_WORKER || this.mq) return;
     const m = /[?&]hdr=(\d)/.exec(location.search); this.want = m ? (+m[1] ? 2 : -1) : 0;
+    canvas.addEventListener('webglcontextlost', () => { if (this.state === 'on' || this.state === 'init') store.set('hdrLost', BUILD.n); });
     this.mq = matchMedia('(dynamic-range: high)'); const ch = () => this.check(); if (this.mq.addEventListener) this.mq.addEventListener('change', ch); this.check();
   },
-  wanted() { return Glow.ok && (this.want > 0 || this.want === 0 && this.mq && this.mq.matches); },
+  wanted() { Glow.init(); return Glow.ok && (this.want > 0 || this.want === 0 && this.mq && this.mq.matches && store.get('hdrLost', 0) !== BUILD.n); },
   check() { if (this.wanted() && this.state === 'off' && navigator.gpu) this.start().catch(e => { this.err = String(e && e.message || e); this.state = 'fail'; console.warn('HDR off:', this.err); }); },
   async start() {
     this.state = 'init';
-    const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!ad) throw new Error('no WebGPU adapter');
+    const ad = await navigator.gpu.requestAdapter(); if (!ad) throw new Error('no WebGPU adapter');
     const dev = this.dev = await ad.requestDevice();
     dev.lost.then(i => { if (this.dev !== dev) return; this.dev = null; this.state = 'off'; this.hide(); if (i.reason !== 'destroyed') setTimeout(() => this.check(), 2000); });
+    if (!this.dry) {
     const cv = this.cv = document.createElement('canvas'); cv.id = 'hdr'; cv.width = 2; cv.height = 2;
     cv.style.cssText = 'position:fixed;left:0;bottom:0;display:none;pointer-events:none;image-rendering:pixelated';
     canvas.after(cv);
     const ctx = this.ctx = cv.getContext('webgpu');
     ctx.configure({ device: dev, format: 'rgba16float', toneMapping: { mode: 'extended' }, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
     const cf = ctx.getConfiguration && ctx.getConfiguration(); if (cf && (!cf.toneMapping || cf.toneMapping.mode !== 'extended')) throw new Error('no extended tone mapping');
+    }
     const mod = dev.createShaderModule({ code: HDR_WGSL });
     this.pipe = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] }, primitive: { topology: 'triangle-list' } });
     this.ubuf = dev.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -127,7 +134,7 @@ const Hdr = {
   },
   // this frame goes to the screen through the HDR canvas
   live() { return this.state === 'on' && this.wanted() && !Render.present && !Render.tgt && !Optic.on && !VR.two; },
-  hide() { if (this.shown && this.cv) { this.cv.style.display = 'none'; this.shown = false; } },
+  hide() { if (this.shown) { if (this.cv) this.cv.style.display = 'none'; this.shown = false; } },
   // rt.hdr (the codes) → a corner of the WebGL canvas → a WebGPU texture → the HDR canvas
   present(rt) {
     const t0 = performance.now(), dev = this.dev, w = rt.w, h = rt.h, cv = this.cv;
@@ -137,20 +144,24 @@ const Hdr = {
       if (this.tex) this.tex.destroy(); this.tw = w; this.th = h;
       this.tex = dev.createTexture({ size: [w, h], format: 'rgba8unorm', usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT });
       this.bind = dev.createBindGroup({ layout: this.pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: this.tex.createView() }, { binding: 1, resource: { buffer: this.ubuf } }] });
-      cv.width = w; cv.height = h; Mem.setTex('hdr', w * h * 12);
+      if (cv) { cv.width = w; cv.height = h; } else { if (this.sink) this.sink.destroy(); this.sink = dev.createTexture({ size: [w, h], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); }
+      Mem.setTex('hdr', w * h * 12);
     }
-    const css = rt.k / Render.dpr, sw = w * css + 'px', sh = h * css + 'px';
-    if (cv.style.width !== sw) cv.style.width = sw; if (cv.style.height !== sh) cv.style.height = sh;
+    if (cv) { const css = rt.k / Render.dpr, sw = w * css + 'px', sh = h * css + 'px'; if (cv.style.width !== sw) cv.style.width = sw; if (cv.style.height !== sh) cv.style.height = sh; }
     dev.queue.copyExternalImageToTexture({ source: canvas, origin: { x: 0, y: canvas.height - h } }, { texture: this.tex }, [w, h]);
     dev.queue.writeBuffer(this.ubuf, 0, new Float32Array([GLOW.E, 48, 0, 0]));
-    const cur = this.ctx.getCurrentTexture(), e = dev.createCommandEncoder();
+    const cur = cv ? this.ctx.getCurrentTexture() : this.sink, e = dev.createCommandEncoder();
     const ps = e.beginRenderPass({ colorAttachments: [{ view: cur.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });
     ps.setPipeline(this.pipe); ps.setBindGroup(0, this.bind); ps.draw(3); ps.end();
     let rb = null; if (this.grab) { rb = dev.createBuffer({ size: Math.ceil(w * 8 / 256) * 256 * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }); e.copyTextureToBuffer({ texture: cur }, { buffer: rb, bytesPerRow: Math.ceil(w * 8 / 256) * 256 }, [w, h]); this.grab = 0; }
     dev.queue.submit([e.finish()]);
     if (rb) rb.mapAsync(GPUMapMode.READ).then(() => { this.got = { w, h, row: Math.ceil(w * 8 / 256) * 128, px: new Uint16Array(rb.getMappedRange().slice(0)) }; rb.unmap(); rb.destroy(); });
-    if (!this.shown) { cv.style.display = 'block'; this.shown = true; }
-    this.frames++; this.ms += performance.now() - t0;
+    if (!this.shown) { if (cv) cv.style.display = 'block'; this.shown = true; }
+    const dt = performance.now() - t0; this.frames++; this.ms += dt; this.last = dt;
+    // a GPU pair that cannot hand the picture over on the GPU (the copy goes through the CPU) stalls every frame: then the ordinary
+    // picture with its bloom is the better of the two, for the rest of this visit
+    this.ema = this.frames < 2 ? dt : this.ema + (dt - this.ema) * .1;
+    if (!this.dry && this.frames > 30 && this.ema > GLOW.hdrMs) { this.state = 'slow'; this.err = 'copy ' + this.ema.toFixed(1) + ' ms'; this.hide(); console.warn('HDR off: ' + this.err); }
   },
   // a pixel of the last grab (x, y from the bottom left like GL), as floats
   px(x, y) { const g = this.got; if (!g) return null; const o = (g.h - 1 - y) * g.row + x * 4; return [0, 1, 2].map(i => f16(g.px[o + i])); },

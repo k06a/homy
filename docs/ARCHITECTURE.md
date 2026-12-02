@@ -130,6 +130,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
+- **Whatever shines with a light of its own goes through one scale and one function** (`src/game/19_glow.js`). Its brightness is a
+  number in one unit (1 = the white of the picture, linear light), kept in one table (`GLOW.lum` by material, `GLOW.sun/moon/flare`),
+  and every program that draws a light turns it into colour with the same `emit()` of `GLOW_GLSL` (main, sky, lamp points). No shader
+  pushes a colour over white any other way, and a new glowing thing is a row of the table, not a branch of its own. The picture before
+  the post pass is a float target (`Glow.fmt`, the far layer too) so these values survive; the post pass alone decides what the screen
+  gets: the values themselves on an HDR screen (`Hdr`, `src/game/20_hdr.js`), a bloom plus a tone curve that leaves every value up to
+  white untouched on an ordinary one (`Glare`, `tone()` in `FS_POST`). Test: `tools/glow.test.mjs`.
 
 ### Controls
 

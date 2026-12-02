@@ -14,16 +14,17 @@
 //     to white exactly as it was and turns what is over it into its hue at full strength washed towards white (Glow.sdr).
 // With no float targets (an old GPU) emit() is off (γ exponent 0: L^0 = 1) and the picture is exactly the old one.
 const GLOW = {
-  lum: { 15: 6, 18: 1.6, 21: 4, 24: 2.5, 25: 3.5 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava
-  sun: 16, moon: 2.2, flare: 8,                         // the disc of the sun, the moon, the core of a lamp point (Flare)
+  lum: { 15: 10, 18: 1.6, 21: 5, 24: 3, 25: 4 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava
+  sun: 16, moon: 2.2, flare: 12,                        // the disc of the sun, the moon, the core of a lamp point (Flare)
   day: .25,         // how much of its excess over white a light keeps for an eye in daylight
   gamma: 2.2,
   E: 5,             // the top of the HDR range sent to the screen (a picture value)
   white: 4,         // SDR: a value this far over white is washed WMAX of the way to white
   wmax: .75,
-  bloom: .6, bloomHdr: .2,   // the bloom on an ordinary screen and on an HDR one (there the light itself is bright; a little glare stays)
+  bloom: 1, bloomHdr: .25,   // the bloom on an ordinary screen and on an HDR one (there the light itself is bright; a little glare stays)
   thr: 1, knee: .5,          // the bloom takes what is over white, with a soft knee
   mips: 5,
+  hdrMs: 4,        // the HDR hand-over may take this much of the main thread per frame (an average), or it is switched off
 };
 const Glow = {
   ok: false,   // float colour targets: the picture keeps values over white
