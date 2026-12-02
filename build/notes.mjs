@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
+      "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
+      "❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним",
+      "〰️ Разметка рисуется ровными пиксельными линиями: на повороте линия ровно в одну клетку, разделительная полоса везде одной ширины. Раньше линия была то в одну клетку, то в две, а края полосы рваные",
+      "🌉 Мосты в новых мирах больше не лестница: настил любого покрытия (асфальт, доски), который поднимается, выложен скошенными блоками, как дорога на земле. На мостах в 2500 клетках от дома ступенек больше половины кубика было 1553, теперь 12, и те там, где сама земля подходит к низкому настилу",
+      "🚜 Полоса травы между колеями грунтовки тоже рампа и зимой лежит под тем же снегом, что и колеи: ступенек вдоль грунтовок вдвое меньше"],
+    en: ["🛣️ No more steps on the bends of roads in new worlds: on a wide road that turns as it climbs, the height jumped by up to 1.3 cells across the lanes on the inner side of the bend. Now it runs on smoothly",
+      "🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them",
+      "❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it",
+      "〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged",
+      "🌉 Bridges in new worlds are no longer stairs: a deck of any surface (asphalt, planks) that rises is laid with sloped blocks, like the road on the land. On the bridges within 2500 cells of the home there were 1553 steps of more than half a cell, now 12, and those where the land itself comes up to a low deck",
+      "🚜 The grass between the ruts of a track is a ramp too, and in winter it lies under the same snow as the ruts: half as many steps along tracks"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
