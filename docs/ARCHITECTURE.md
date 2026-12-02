@@ -41,6 +41,10 @@ The layers of `src/game`, bottom up:
 3. **Compact rule sets, light compute.** A life is a combination of separate rule sets per aspect. Systems never read each other's
    internals; they meet at the shared hooks below.
 4. **Fix the generator, not the symptom.** A wrong house, road or car is fixed where it is made, never patched afterwards.
+5. **Three layers, three dice.** The house, the lot and the world around each draw from their own seed. A thing of one layer that another
+   layer may push aside is placed on sites drawn from its own seed alone, taken in order, and a site another layer covers is skipped, never
+   searched again by the other layer's shape: so the big trees of a lot stand on Poisson-disk sites from the lot seed (`40_house.js`
+   `LOTTREE_GL`, gl 9), and another house keeps most of them where they were (`tools/layers.test.mjs`: at least 70%, measured 190 of 240).
 
 ## 3. Where a new system plugs in
 
