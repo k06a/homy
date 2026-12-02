@@ -2,7 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  430: {
+  431: {
+    ru: ['🤝 В игре вдвоём яма от динамита гостя теперь заполняется водой у всех: раньше воду считал только хозяин мира, а взрыв гостя он не замечал, и кратер оставался сухим. Теперь по сети идёт только действие игрока (заряд и снятые им блоки), а воду каждое устройство считает само тем же движком, и у всех она одна и та же. Отмена гостя убирает воду и возвращает берег у всех, повтор возвращает обратно'],
+    en: ['🤝 Playing together, a guest\'s dynamite pit now fills with water for everyone: before, only the owner of the world ran the water, and the owner\'s engine missed a guest\'s blast, so the crater stayed dry. Now only the player\'s action goes over the net (the charge and the blocks it took), every device runs the water itself with the same engine, and everyone gets the same water. A guest\'s undo takes the water away and gives the beach back for everyone, redo brings it back'],
+  },  430: {
     ru: ['🛣️ Развязки теперь планируются целиком: все пересечения рядом решаются вместе, для главного перебираются типы (ромб, гантель, клеверный лист, труба) и размеры, а критик считает цену каждого варианта: насыпи, мосты, потерянные съезды, конфликты с дорогами и путями',
       '🔀 Две дороги, что выходят из города в одну сторону, больше не лежат друг на друге: это одна трасса, а младшая уходит с неё развилкой, как съезд с шоссе, и дальше сторонится старшей (по Galin et al., 2011)',
       '⭕ Дорога в город с кольцевой подходит к кольцу по радиусу и встречает его на круговой развязке, на одном уровне: раньше она могла ползти вдоль кольца прямо поверх него',

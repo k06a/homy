@@ -299,8 +299,19 @@ Design and migration: `docs/WORLDGEN.md`.
   endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
   one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
   `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
-  recorded as chunk bitsets (`Wet`) for undo and sent to guests as changed words (`fw`). The end state depends only on the world and the
+  recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
   opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
-  (`Crash.rc`). Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
-  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, net, determinism, a million cells in < `FLOOD.T` + 2 s),
+  (`Crash.rc`); a cell opened beside a basin while it is still filling joins it when that pour ends (`P.late`), never an air bubble
+  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
+- **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
+  2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
+  only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
+  the net: the edits travel as before (`'b'`), each batch with the number of the command that made it (`Flood.nk`, `Net.bk`); every
+  device, owner and guests alike, lets the water run into the hole itself (`Flood.remote`) and keeps it in a record of that command
+  (`Flood.ext`); an undo or a redo is one `'fu'` message and each device takes back or brings back its own water (`Flood.fu`, sent by
+  `Hist.undo`/`redo` between the water and the blocks). A liquid that follows from an edit and the world is computed on every device,
+  never computed on one and sent as a result (the blocks a blast takes and its rubble still travel as edits of its owner). Tests: `tools/floodk.test.mjs` (12: a guest's crater by a
+  lake and the owner's by the sea, the same world on both devices, undo and redo), `tools/floodnet.test.mjs` (two browsers: a guest
+  blows a crater on the beach; the same water and cells on both, undo and redo on both).
