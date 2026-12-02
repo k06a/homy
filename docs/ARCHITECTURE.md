@@ -577,8 +577,16 @@ Design and migration: `docs/WORLDGEN.md`.
     are joined by lanes, shortest first (Kruskal's order); footpaths are traced in as lanes.
   - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
     (`Span.fx`, `Span.apply`, `Roads.walk`).
-  Tests: `tools/ways.test.mjs` (every rule, each with the old world it caught), `tools/rail.mjs test`, `tools/navi.test.mjs`
-  (0 routes off the net, no car on a walker's way).
+  - *A crossing never moves a track beyond its band, however it is decided* (`Rail.junc`): a road held at its town's level that the
+    track can neither go over nor under within `Rail.slack` crosses it level, over water too (the track went 24 cells up over a road
+    out of Österdal beside a level crossing of the town's ring road, and the station was not level).
+  - *Two holds that touch do not make a step* (`Span.hold`, `SP_TOL`): bands of holds that miss each other by no more than half a
+    cell meet in the middle; only holds that really cannot both be met go to the nearer one. No track has a step steeper than twice
+    its grade (a train follows the line as drawn).
+  Tests: `tools/ways.test.mjs` (every rule, each with the old world it caught), `tools/rail.mjs test` (no known list: any fault or
+  steep step fails), `tools/navi.test.mjs` (outside the towns that grew: no route off the net, no car on a walker's way; inside a grown
+  town, where a road is not always met by a street yet, the routes that cross the bare plan are counted by the one ratchet left,
+  `TOWNS`, until the towns' own rule closes it).
 
 ## Robustness
 
