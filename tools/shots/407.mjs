@@ -17,7 +17,7 @@ const CHART = `(() => { const B = ${JSON.stringify(BEFORE)}, A = ${JSON.stringif
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 420; G.FIX.wait = 3; return 1 })()', NEAR, 'wait:4000'],
   shots: [
-    { name: 'builders-local', title: 'The builders put the blasted wall back: in a shared world every device does this work itself, by the same rules and clock, and not one block of it travels', steps: [
+    { name: 'builders-local', title: 'The blasted wall during the repair: the bricks fly back into their places; in a shared world every device does this work itself, by the same rules and clock, and not one block of it travels', steps: [
       '(()=>{ G.Boom.blast({ x: -60, y: 65, z: 29, n: 3, own: true }); run(3); G.Crash.settle(); return G.Fix.sites.length })()', 'till(() => A0().ph === 2 && A0().w > 300)', NEAR, 'wait:5000'] },
     { name: 'repair-traffic', title: 'The traffic of a repair by kind of message: the block edits of the builders are gone, only the crash itself and a few dozen bytes of the builders’ events travel', steps: [CHART, 'wait:1500'] },
   ],
