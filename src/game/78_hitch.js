@@ -187,7 +187,7 @@ const Hitch = {
   lines(f) { for (const r of this.ropes) { const P = this.tip(r.a), H = this.hook(r.b, r.end); f(P[0], P[1], P[2], H[0], r.b.y + 1.4, H[1]); } },
   // ---- between sessions: the rows of the 'cars' kind (74_town.js) ----
   // a vehicle on a hitch, as a row after the one of the vehicle in front (ti: 1 + its row)
-  row(u, ti) { return { seed: u.seed >>> 0, kind: u.kind || u.id, x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), v: 0, mode: 3, you: 0, rs: 0, rt: 0, own: u.own ? 1 : 0, vo: u.own ? u.own.vo : 0, sl: u.own ? JSON.stringify(u.inst.slots) : '', tw: ti, tk: u.hk.k === 'lift' ? 1 : 2, te: u.hk.rv ? -1 : 1 }; },
+  row(u, ti) { return { seed: u.seed >>> 0, kind: u.kind || u.id, x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), v: 0, mode: 3, you: 0, rs: 0, rt: 0, own: u.own ? 1 : 0, vo: u.own ? u.own.vo : 0, sl: u.own ? JSON.stringify(u.inst.slots) : '', tw: ti, tk: u.hk.k === 'lift' ? 1 : 2, te: u.hk.rv ? -1 : 1, on: u.inst && u.inst.on ? 1 : 0 }; },   // on: a boat trailer without its boat (79_slip.js)
   // the cables, as fields of the row of the dragged vehicle
   mark(out, idx) { for (const r of this.ropes) { const ia = idx.get(r.a), ib = idx.get(r.b); if (ia && ib) Object.assign(out[ib - 1], { tw: ia, tk: 3, te: r.end, tl: r.len }); } },
   // after the rows are back: the links again

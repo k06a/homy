@@ -3,6 +3,11 @@
 // RentGen.draw builds it with the land: a jetty on piles out into the water, a kiosk with a striped awning behind it. The kayaks moored
 // along the jetty are vehicles of the game (77_rent.js). Pure functions of the seed: tools load this file without the game.
 const RENT_GW = 40, RENT_G = 480;
+// The slipway beside a rental (worlds since GENV.gw SLIP_GW): a concrete ramp down into the water for a boat on its trailer (79_slip.js).
+// It runs along the jetty, SLIP_V cells to one side of it (clear of the moored kayaks), SLIP_W cells either side of its middle: a straight
+// slope of one cell in SLIP_K, through the height of the jetty deck where u = -8, cut into the bank where the bank is higher and built up
+// in the water down to three cells under it; on the land above, the ground as it is (cars come over it)
+const SLIP_GW = 52, SLIP_V = 20, SLIP_W = 6, SLIP_K = 3;
 // where the k-th kayak (0..3) of a place is moored: [u along the jetty, v across it], b — where the water is deep enough. Two on each side
 // of the jetty, side by side (a kayak is 3.6 m long and 0.76 m wide), the hull wholly over deep water
 const rentSlot = (b, k) => [b + 11, (k & 1 ? 1 : -1) * (6.1 + (k >> 1) * 4.6)];
@@ -10,7 +15,7 @@ Object.assign(Terr.prototype, {
   // the rental places whose jetty or kiosk reaches into [x0, x1] × [z0, z1]
   rents(x0, z0, x1, z1, out) {
     if (this.gw < RENT_GW) return out;
-    const G = RENT_G, R = 40, C = this.rtc || (this.rtc = new Map());
+    const G = RENT_G, R = 52, C = this.rtc || (this.rtc = new Map());
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + gz + 32768; let r = C.get(key);
       if (r === undefined) { const q = this.q; this.q = 0; try { r = this.rent(gx, gz, key); } finally { this.q = q; } if (C.size > 2000) C.clear(); C.set(key, r); }
@@ -52,7 +57,15 @@ Object.assign(Terr.prototype, {
       if (!land) continue;
       let tree = false; for (const g of this.giants(x - 24, z - 24, x + 24, z + 24, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + 20) { tree = true; break; }   // not under a giant tree
       if (tree) continue;
-      return { x, z, y, d, dx, dz, a: 2, b, L: b + 14, top: Math.max(WL0 + 1, y), key, seed: (gx * 83492791) ^ (gz * 19349663) ^ s, gx, gz };
+      // the slipway on the side the seed says first: dry ground along it inland, open water beyond its end for a boat; else none (sl 0)
+      let sl = 0;
+      if (this.gw >= SLIP_GW) for (const sg of H(20) < .5 ? [1, -1] : [-1, 1]) {
+        const vc = sg * SLIP_V, at = (k, e) => [x + dx * k + px * (vc + e), z + dz * k + pz * (vc + e)]; let ok = true;
+        for (const k of [-36, -28, -20, -12, -5]) for (const e of [-SLIP_W, 0, SLIP_W]) if (ok) { const q = at(k, e); if (!dry(q[0], q[1], WL0 - .3, WL0 + 8)) ok = false; }
+        for (const k of [b + 6, b + 14, b + 22, b + 30, b + 38]) for (const e of [-SLIP_W, 0, SLIP_W]) if (ok) { const q = at(k, e); if (!wet(q[0], q[1])) ok = false; }
+        if (ok) { sl = vc; break; }
+      }
+      return { x, z, y, d, dx, dz, a: 2, b, L: b + 14, top: Math.max(WL0 + 1, y), key, seed: (gx * 83492791) ^ (gz * 19349663) ^ s, gx, gz, sl };
     }
     return null;
   },
@@ -81,10 +94,12 @@ const RentGen = {
   // u — along the jetty towards the water, v — across it. The deck lies at the height of the bank (at least a cell over the water),
   // the bank under it is cut or built up to it, so the walk from the kiosk onto the jetty is level.
   draw(L, r, X0, Z0, X1, Z1, put, gh, kp) {
-    const B = L.B, I = L._rent || (L._rent = { red: L.bid(MAT.fabric, '#d8443c'), white: L.bid(MAT.fabric, '#f4f1ea'), sign: L.bid(MAT.plain, '#3a9ad8'), kay: L.bid(MAT.plain, '#e8862a') });
+    const B = L.B, I = L._rent || (L._rent = { red: L.bid(MAT.fabric, '#d8443c'), white: L.bid(MAT.fabric, '#f4f1ea'), sign: L.bid(MAT.plain, '#3a9ad8'), kay: L.bid(MAT.plain, '#e8862a'), conc: L.bid(MAT.concrete, '#a9a7a1'), kerb: L.bid(MAT.concrete, '#d6d3cb') });
     const { dx, dz } = r, px = -dz, pz = dx, top = r.top, dy = top - 1, wl0 = WL;
     for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
-      const ox = x - r.x, oz = z - r.z, u = ox * dx + oz * dz, v = ox * px + oz * pz, av = Math.abs(v); if (u < -13 || u > r.L + 12 || av > 14) continue;
+      const ox = x - r.x, oz = z - r.z, u = ox * dx + oz * dz, v = ox * px + oz * pz, av = Math.abs(v);
+      if (r.sl && Math.abs(v - r.sl) <= SLIP_W + 1 && u >= -40 && u <= 30) { this.slip(L, r, x, z, u, Math.abs(v - r.sl), dy, put, gh, kp, I); continue; }
+      if (u < -13 || u > r.L + 12 || av > 14) continue;
       if (u >= -1 && av <= 14) kp(x, z, WL0 + 16);   // the water of the moorings stays open: no reeds, lilies or rocks grow there
       if (u > r.L || av > 5) continue;
       const g = gh(x, z), fill = (y0, y1, id) => { for (let Y = y0; Y < y1; Y++) put(x, Y, z, id); };
@@ -110,5 +125,16 @@ const RentGen = {
       }
     }
     WL = wl0;
+  },
+  // one column of the slipway: e — cells from its middle (SLIP_W + 1: the kerb), dy — the height of the jetty deck
+  slip(L, r, x, z, u, e, dy, put, gh, kp, I) {
+    const B = L.B, g = gh(x, z), line = dy - Math.floor((u + 8) / SLIP_K), top = g - 1, wl = WL;
+    const Y = top >= wl ? Math.min(top, line) : line;   // on the land cut down to the slope, in the water built up to it
+    if (Y < wl - 3 || u < -36) { if (Y < wl - 3 && e <= SLIP_W) kp(x, z, WL0 + 16); return; }   // beyond its end: open water (kept clear)
+    kp(x, z, Math.max(top, Y) + 16);   // nothing grows on it or over it
+    for (let y = g; y < Y; y++) put(x, y, z, B.stone);
+    put(x, Y, z, e > SLIP_W ? I.kerb : I.conc);
+    for (let y = Y + 1; y <= Math.max(top, Y) + 12; y++) put(x, y, z, y < wl ? B.water : 0);
+    if (e > SLIP_W && Y >= wl) put(x, Y + 1, z, I.kerb);   // a low kerb along it above the water
   },
 };
