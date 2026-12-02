@@ -27,7 +27,7 @@ const Drive = {
   steed(u) { return (u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel') && u.car.units.length === 1; },   // a horse, a unicorn or a camel under a rider, not in front of a wagon
   // a vehicle on wheels under water: the water stands at the height of its seats. Nobody stays inside (Drive.tick throws the player
   // out to swim) and nobody gets in (find). A horse or a camel swims, a boat floats, a dragon or a plane flies: they never sink
-  sunk(u) { const c = u.car; if (c.kind === 'boat' || c.kind === 'ferry' || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || u.id === 'rowboat' || u.id === 'kayak' || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
+  sunk(u) { const c = u.car; if (c.kind === 'boat' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || u.id === 'rowboat' || u.id === 'kayak' || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
   solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat' || u.id === 'kayak' || !!(u.veh && u.veh.glide); },
   // ---- which seat is within reach ----
   find(p) {
