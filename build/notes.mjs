@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  457: {
+    ru: ['🚢 Суда, паромы и лодки теперь на одной физике корпуса: тяга, сопротивление воды, снос вбок и разворот с инерцией (модель судна Фоссена). Морские лайнеры и островной паром ведёт рулевой: он держит расписание как план и даёт те же газ и руль, что и игрок на вёслах. Вблизи судно идёт по физике, вдали стоит точно на своём плане, поэтому при подлёте ничего не прыгает',
+      '⚓ Корабли больше не садятся на мель у причалов: у каждого порта есть поворотный бассейн (круг 0,6 длины судна с запасом, как в нормах PIANC), судно отходит от причала боком, разворачивается в бассейне и подходит к причалу кормой, носом на выход. Линии между портами проверяются на сушу по всей длине и на поворотах',
+      '🛸 НЛО летает на настоящей тяге: тарелка разгоняется и тормозит с ограниченной тягой против сопротивления воздуха и наклоняется в сторону тяги, как квадрокоптер. Пилот ведёт её к цели, вдали тарелка идёт точно по плану',
+      '🧪 Новые тесты: hull (вёсла как раньше, суда от 30 до 300 м и паром держат план в пределах нескольких клеток, лёгкие лодки отталкиваются, тяжёлые суда останавливают) и voyage (все рейсы четырёх миров идут только по воде)'],
+    en: ['🚢 Ships, ferries and boats now share one hull physics: thrust, water drag, sideways drift and a turn with inertia (Fossen\'s vessel model). The helm steers the sea liners and the island ferry: it keeps the timetable as a plan and gives the same throttle and rudder the player gives at the oars. Near you the vessel moves by the physics, far away it sits exactly on its plan, so nothing jumps as you come close',
+      '⚓ Ships no longer run aground at the quays: every port has a turning basin (a circle of 0.6 of the ship\'s length plus a margin, as in the PIANC guidelines); a ship leaves its berth sideways, turns in the basin and comes onto the berth stern first, bow out. Lanes between ports are checked for land along their whole length and in their turns',
+      '🛸 The UFO flies on real thrust: the saucer speeds up and brakes with a limited thrust against air drag and tilts towards its thrust like a quadcopter. Its pilot flies it to the target; far away the saucer goes exactly by its plan',
+      '🧪 New tests: hull (the oars give what they gave, ships of 30 to 300 m and the ferry hold their plans within a few cells, light boats are shoved aside, heavy ships stop a hull) and voyage (every voyage of four worlds goes over water only)'],
+  },
   456: {
     ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
       '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],
