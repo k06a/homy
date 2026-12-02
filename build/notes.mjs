@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  369: {
+    ru: ['🙌 Руки на руле: кто ведёт машину, автобус, трактор или пожарную, держит руль двумя руками, и руки поворачиваются вместе с ним. На мотоцикле, мопеде, самокате, квадроцикле и велосипеде руки на руле и поворачиваются с ним',
+      '🐎 На коне, единороге, верблюде и драконе всадник держит поводья: от рук к удилам или к недоуздку тянутся два ремня. У кучера телеги поводья идут к лошади впереди',
+      '✈️ Пилоты самолёта держат штурвалы, машинист поезда держит рукоятки на пульте, рулевой полицейского катера держит штурвал, гребец в лодке держит вёсла и гребёт ими',
+      '👀 Так видно всех: водителей на улице, себя от третьего лица, других игроков и свои руки от первого лица. Ребёнок за рулём подвигается вперёд на сиденье, чтобы дотянуться',
+      '🔧 Где держать руки, записано в самой модели (руль, руль мотоцикла, поводья), и одно правило руки работает для всех. Пожарный расчёт больше не сидит внутри скамьи, руль трактора и штурвалы самолёта ближе к водителю, у велосипеда руль городской, у мотоцикла и мопеда водитель сел на седле чуть вперёд'],
+    en: ['🙌 Hands on the wheel: whoever drives a car, a bus, a tractor or the fire engine holds the wheel with both hands, and the hands turn with it. On a motorcycle, a moped, a scooter, a quad and a bicycle the hands hold the bars and turn with them',
+      '🐎 On a horse, a unicorn, a camel and a dragon the rider holds the reins: two straps run from the hands to the bit or the halter. The driver of a hay cart has the reins of the horse in front',
+      '✈️ The pilots of the airliner hold their yokes, the train driver holds the handles of the desk, the helmsman of the police boat holds the wheel, a rower holds the oars and rows with them',
+      '👀 It shows everywhere: the drivers in the street, yourself in the third person view, the other players and your own hands in the first person view. A kid at the wheel slides forward on the seat to reach',
+      '🔧 Where the hands go is written in the model itself (the wheel, the bars, the reins), and one rule for the arm works for everybody. The fire engine crew no longer sits inside its bench, the tractor\'s wheel and the airliner\'s yokes are closer to the driver, the bicycle has city bars, the motorcycle and moped riders sit a little further forward on the saddle'],
+  },
   368: {
     ru: ['🌉 Мост на домашней улице больше не обрывается за пару шагов до асфальта: настил доходит ровно до места, где улица снова ровная. Раньше у моста через реку (в мирах до 352-й сборки) и у моста на остров между настилом и дорогой оставалась полоса берега с камышом, через которую машина не проезжала',
       '🕳️ Ровная улица лежит точно на своей высоте: у въезда на мост к острову в асфальте были дыры на клетку вниз. Это работает в новых мирах',
