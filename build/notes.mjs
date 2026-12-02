@@ -2,21 +2,37 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  429: {
+  430: {
     ru: ['🌋 Новые места мира открываются примерно на треть быстрее: где встанет город, аэропорт или пройдёт дорога, генератор теперь решает по земле без лавовых потоков вулканов. Раньше первая же проба места для посёлка рядом с вулканом прокладывала все его потоки лавы, даже в мирах без выбранного рельефа. Вызовов рельефа на первый взгляд вдвое меньше (135–185 → 83–100 тыс.), сам взгляд ~1,15 → ~0,83 с',
       '🏘️ Города и дороги стоят там же: из 1489 посёлков пяти миров не сдвинулся ни один, из 2445 дорог изменилась одна. Новое правило только для новых миров (версия генератора 56)',
-      '🧪 cone.test проверяет, что места городов и линии дорог не трогают лаву, и опустил потолки конуса'],
+      '🧪 cone.test проверяет, что места городов и линии дорог не трогают лаву, и опустил потолки конуса',
+      '🧱 Фундамент нового генератора мира: уровни (макро 20 км → регион 5 км → район 1,3 км → квартал 320 м → участок 64 м), у каждого куски фиксированного размера, объявленный отступ чтения и случайность из хэша ключа. Любой воркер считает любой кусок в любом порядке и получает те же байты. План и источники: docs/WORLDGEN.md',
+      '📏 Линейка «конуса» первой колонки: сколько рельефа, посёлков и дорог игра считает, прежде чем показать первый кусок свежего района (сейчас 135–185 тыс. вызовов рельефа и около 400 ячеек посёлков). Дальше эти числа может только уменьшать каждый этап нового генератора',
+      '🧪 Новые тесты lv.test (хэш однороден и лавинен, игрушечный генератор совпадает в любом порядке и копии, аудит ловит чтение за отступом) и cone.test (храповик конуса)',
+      '🧭 Исправлено: день жителя (поездка на поезде) зависел от того, в какой час о нём впервые спросили; теперь он считается только по номеру дня'],
     en: ['🌋 New parts of the world open about a third faster: where a town, an airport or a road goes is now decided on the land without the lava flows of the volcanoes. Before, the very first sample of a village site near a volcano traced all its lava flows, even in worlds with no relief chosen. Half as many relief calls for the first look (135–185 → 83–100 thousand), the look itself ~1.15 → ~0.83 s',
       '🏘️ Towns and roads stand where they stood: of 1489 settlements in five worlds none moved, of 2445 roads one changed. The rule is for new worlds only (generator version 56)',
-      '🧪 cone.test checks that town sites and road lines leave the lava alone, and the cone ceilings are lower'],
+      '🧪 cone.test checks that town sites and road lines leave the lava alone, and the cone ceilings are lower',
+      '🧱 The foundation of the new world generator: levels (macro 20 km → region 5 km → district 1.3 km → block 320 m → lot 64 m), each in chunks of a fixed size, with a declared reading padding and randomness from a hash of the key. Any worker makes any chunk in any order and gets the same bytes. Plan and sources: docs/WORLDGEN.md',
+      '📏 A ruler for the cone of the first column: how much relief, how many settlements and roads the game computes before it shows the first piece of a fresh area (135–185 thousand relief calls and about 400 settlement cells today). From now on every stage of the new generator may only make these numbers smaller',
+      '🧪 New tests lv.test (the hash is uniform and avalanches, a toy generator agrees in any order and copy, the audit catches reads past the padding) and cone.test (the cone ratchet)',
+      '🧭 Fixed: a resident\'s day (a trip by train) depended on the hour it was first asked about; now it is computed from the day number alone'],
+  },
+  429: {
+    ru: ['🏜️ Песочный стиль домов (дубайская вилла) теперь сохраняется в коде мира: раньше по коду он открывался случайным стилем',
+      '🧪 Тесты main: ice, genw, top и seed снова зелёные; каждую ночь идёт полный прогон main, который ничто не отменяет'],
+    en: ['🏜️ The sand style of houses (the Dubai villa) is now kept in the world code: before, a code opened it with a random style',
+      '🧪 Tests of main: ice, genw, top and seed are green again; every night a whole run of main that nothing cancels'],
   },
   428: {
-    ru: ['🧱 Фундамент нового генератора мира: уровни (макро 20 км → регион 5 км → район 1,3 км → квартал 320 м → участок 64 м), у каждого куски фиксированного размера, объявленный отступ чтения и случайность из хэша ключа. Любой воркер считает любой кусок в любом порядке и получает те же байты. План и источники: docs/WORLDGEN.md',
-      '📏 Линейка «конуса» первой колонки: сколько рельефа, посёлков и дорог игра считает, прежде чем показать первый кусок свежего района (сейчас 135–185 тыс. вызовов рельефа и около 400 ячеек посёлков). Дальше эти числа может только уменьшать каждый этап нового генератора',
-      '🧪 Новые тесты lv.test (хэш однороден и лавинен, игрушечный генератор совпадает в любом порядке и копии, аудит ловит чтение за отступом) и cone.test (храповик конуса)'],
-    en: ['🧱 The foundation of the new world generator: levels (macro 20 km → region 5 km → district 1.3 km → block 320 m → lot 64 m), each in chunks of a fixed size, with a declared reading padding and randomness from a hash of the key. Any worker makes any chunk in any order and gets the same bytes. Plan and sources: docs/WORLDGEN.md',
-      '📏 A ruler for the cone of the first column: how much relief, how many settlements and roads the game computes before it shows the first piece of a fresh area (135–185 thousand relief calls and about 400 settlement cells today). From now on every stage of the new generator may only make these numbers smaller',
-      '🧪 New tests lv.test (the hash is uniform and avalanches, a toy generator agrees in any order and copy, the audit catches reads past the padding) and cone.test (the cone ratchet)'],
+    ru: ['🚨 Полиция приезжает только за стену чужого дома, пробитую машиной или взрывом, за подожжённое дерево и за машину, взорванную на глазах у прохожего',
+      '🚧 Сбитые столбы, деревья, остановки и кирка у соседей не наказываются: это общее, ремонтники всё починят',
+      '🚓 Патрульные машины водят по той же физике, что и игрок: педали, руль, передние колёса. Твёрдые, толкают машины бампером, застряв, сдают назад и ищут объезд',
+      '🔒 После перезагрузки машина с задержанным появляется на ближайшей дороге, а не во дворе'],
+    en: ['🚨 The police come only for a house wall broken by a car or a blast, a tree set on fire, or a car blown up in front of a passer-by',
+      '🚧 Lamp posts, trees and bus stops knocked down, or a pickaxe at the neighbours\', are not punished: public things get repaired by the builders',
+      '🚓 Patrol cars drive by the same physics as the player: pedals, wheel, front wheels. They are solid, push cars with the bumper, and when stuck back up and find a way round',
+      '🔒 After a reload the car with the arrested player comes back on the nearest road, not in a yard'],
   },
   427: {
     ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
