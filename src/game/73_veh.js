@@ -41,7 +41,7 @@ const VEH = {};
   put('hull', 'dry roam apart', 'ship');
   put('hull', 'dry solo', 'rowboat', 'kayak');
   put('rail', 'dry roam apart', 'train', 'coaster', 'lift');   // (a chair lift runs on its cable as a train on its rails)
-  put('wing', 'dry fly', 'heli_police');
+  put('rotor', 'dry fly', 'heli_police');
   put('saucer', 'fly roam apart', 'ufo');
   if (typeof CAR !== 'undefined') for (const id in CAR.cat) if (!VEH[id]) VEH[id] = { body: 'wheels', m: 0 };   // every car of the generator (71_cars.mjs) is a car
 })();
@@ -56,10 +56,10 @@ const Veh = {
   body(x) { if (x == null) return null; if (typeof x === 'string') return VEH[x] ? VEH[x].body : null; for (const k of [x.id, x.kind, x.it && x.it.id, x.car && x.car.kind]) if (k && VEH[k]) return VEH[k].body; return null; },
 };
 // The one physics each body moves by (what the player drives with), and what every mover of that body must use
-const MOVE_PHYS = { wheels: 'drive', board: 'glide', legs: 'walk', hull: 'boat', wing: 'flight', rail: 'rail', saucer: 'hover', fins: 'swim' };
+const MOVE_PHYS = { wheels: 'drive', board: 'glide', legs: 'walk', hull: 'boat', wing: 'flight', rotor: 'rotor', rail: 'rail', saucer: 'hover', fins: 'swim' };
 // the one agent of each body: what works the controls of anybody of it with the inputs the player has (Anton: repair crews, taxis and
 // police obey the rules of every car and person; their own jobs are their agent's goals, not a way round the rules)
-const MOVE_AGENT = { wheels: ['pilot'], board: ['pilot'], legs: ['life', 'etho'], hull: ['helm'], wing: ['pilot'], rail: ['pilot'], saucer: ['pilot'], fins: ['etho'] };
+const MOVE_AGENT = { wheels: ['pilot'], board: ['pilot'], legs: ['life', 'etho'], hull: ['helm'], wing: ['pilot'], rotor: ['pilot'], rail: ['pilot'], saucer: ['pilot'], fins: ['etho'] };
 // Everything that moves. src: the files that make or move it (the test checks that every file that puts something into Town.cars or
 // Fauna.list, or places a member of the night life, is named here); mode: its branch of Town.update; phys: what moves it today —
 // drive / glide / walk / boat / flight / rail / swim (the one physics of its body), clock (a pose taken from the clock every frame: a prop),
@@ -72,9 +72,9 @@ const MOVERS = [
   { id: 'calls', what: 'the fire engine and the other calls', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'to the call with the siren on', src: ['74_town.js'], mode: 'call' },
   { id: 'parked', what: 'parked and abandoned vehicles, wrecks', body: 'wheels', phys: 'drive', agent: 'none', src: ['74_town.js', '78_drive.js', '79_boom.js', '77_lift.js'], mode: 'park', idle: 1, note: 'standing still: nothing to drive' },
   { id: 'taxi', what: 'the taxi called from the map', body: 'wheels', phys: 'ghost', agent: 'pilot', task: 'a fare from a mark on the map', src: ['79_taxi.js'], mode: 'taxi', owner: 'Teach AI drivers multi-point turns', note: 'c.ghost: it passes through blocks and is never pushed' },
-  { id: 'police', what: 'police cars', body: 'wheels', phys: 'own', agent: 'pilot', task: 'patrol, chase, arrest', src: ['79_law.js'], mode: 'cop', owner: 'Add police chases for vandalism', note: 'LAW acc/brk/grip/push kinematics (PR #365 moves it onto Pilot)' },
-  { id: 'police_boat', what: 'police boats', body: 'hull', phys: 'own', agent: 'helm', task: 'chase on the water', src: ['79_law.js'], mode: 'cop', owner: 'Add police chases for vandalism' },
-  { id: 'swat', what: 'the SWAT helicopter', body: 'wing', phys: 'own', agent: 'none', task: 'hover over a hideout', src: ['79_law.js'], owner: 'Add police chases for vandalism' },
+  { id: 'police', what: 'police cars', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'patrol, chase, arrest', src: ['79_law.js'], mode: 'cop', note: 'Law.drive: Pilot + Drive.phys, the brakes of its class (Vcls), bends by Pilot.bend (PR #472)' },
+  { id: 'police_boat', what: 'police boats', body: 'hull', phys: 'boat', agent: 'helm', task: 'chase on the water', src: ['79_law.js', '77_hull.js'], mode: 'cop', note: 'Hull.phys with the helmsman Helm.follow (Law.helm); it starts where Hull.free holds' },
+  { id: 'swat', what: 'the police and SWAT helicopters', body: 'rotor', phys: 'rotor', agent: 'pilot', task: 'chase from the air, hover over a hideout, lift the arrested', src: ['79_law.js', '78_rotor.js'], note: 'Rotor.step (collective, cyclic, pedals) flown by Rotor.aim; Law.fly is only the task' },
   { id: 'works', what: 'the repair crews\' works truck', body: 'wheels', phys: 'own', agent: 'none', task: 'to the broken place and back', src: ['79_fix.js'], mode: 'fix', owner: 'Stop syncing deterministic repairs over network', note: 'Fix.update sets x, z, y and tilt along its line' },
   { id: 'tow', what: 'a car dragged on the winch cable', body: 'wheels', phys: 'own', agent: 'none', task: 'towed', src: ['78_hitch.js'], mode: 'tow', owner: 'Add tow truck that tows any car', note: 'Hitch.tick drags it' },
   { id: 'folk_cars', what: 'the residents\' own cars driving to work and back', body: 'wheels', phys: 'clock', agent: 'none', src: ['77_folk_cars.js'], owner: 'Give every house residents with daily lives', note: 'Folk.carsTick puts it where the clock says' },

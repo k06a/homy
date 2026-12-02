@@ -1,6 +1,6 @@
 // Every home has its residents, and the traffic of a town is their cars (since build 443, src/game/77_folk.js, 77_folk_cars.js, 37_urban.js).
 //   node tools/folk.test.mjs          — the checks (CI)
-// Anton, 2026-12-02: towns feel as if they had no drivers; someone should live in every house and be somewhere by their own plan of life.
+// Anton, 2026-12-02: towns felt as if they had no drivers; somebody should live in every home and be somewhere by the plan of their life.
 // Checked without a browser over towns and cities of several styles:
 //   · every storey people can live on holds flats and every flat a household: no building with a way in to flats stands empty,
 //     a tall building holds at least a household a storey, the flats over a shop are lived in, the census is the same twice;
@@ -8,7 +8,7 @@
 //   · the kerb bays are stalls of the residents: a car leaves one forwards and comes into one from behind, nose with the traffic;
 //   · the rush hour has cars on the move (the root of "no drivers": a city had 14 to 22 cars for 60 households, 2 to 5 on the move);
 //   · a driver keeps a body as far as the car does (Folk.far): no car is seen driving with nobody at the wheel;
-process.env.GW = '49';
+process.env.GW = String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const X = load(['77_folk', '77_folk_cars'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },

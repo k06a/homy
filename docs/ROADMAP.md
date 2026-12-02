@@ -48,7 +48,7 @@ Most of the backlog is content, and content is cheap once it is a table row inst
 
 ## 🚦 Rules for running batches in parallel
 
-- Every batch touches `index.html`, `version.json` and `build/notes.mjs`. The second one to merge merges main, rebuilds with the next `BUILD_N` and adds its own notes entry.
+- Every batch has release notes and a build number. Nobody renumbers by hand: the merge queue gives each PR its number and rebuilds the bundle when it lands (`node tools/merge.mjs <pr>`, docs/ARCHITECTURE.md §5).
 - A batch that changes world generation bumps `GEN` in `75_save.js`; two such batches in parallel conflict there the same way.
 - New catalog models go into a **new file** in `build/items/` per batch (for example `98_street.mjs`), never into an existing one.
 - New systems go into a **new source file** with a free number prefix; existing files get only a hook line.

@@ -36,7 +36,7 @@ const STRIP = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, S = G.Shape, R = {
   console.log('STRIP ' + JSON.stringify(R)); return 1 })()`;
 // the link road of seed 20261139 runs along x = -643 from the street (z -45) to the town (z -455): its lanes from x -643 ± 9
 const LINK = z => `(()=>{ const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: -643, z: ${z}, y: W.w.T.at(-643, ${z}) + 12, vy: 0 }); return 1 })()`;
-const SCAN = `(()=>{ const w = G.Walk.w, T = w.T, lk = T.link, R = { gw: T.gw, sg: G.SHAPE_GW || 1e9, nshp: w.nshp || 0 }; if (!lk) { console.log('LINK none'); return 1; }
+const SCAN = `(()=>{ const w = G.Walk.w, T = w.T, lk = T.link, R = { gw: T.gw, nshp: w.nshp || 0 }; if (!lk) { console.log('LINK none'); return 1; }
   let cells = 0, shaped = 0, jump = 0, at = null, n = 0;
   for (let z = lk.z1 + 24; z <= -60; z++) for (let x = lk.x - lk.w + 2; x < lk.x + lk.w - 2; x++) { if (!G.Town.loaded(x, z)) continue; const g = G.Town.ground(x + .5, z + .5, T.at(x, z) + 2); if (g == null) continue; cells++; const id = w.get(x, Math.floor(g), z); if (id && w.shp && w.shp[id]) shaped++; }
   for (const lx of [lk.x - 4.5, lk.x + 4.5]) { let prev = null; for (let z = lk.z1 + 24; z <= -60; z += .1) { if (!G.Town.loaded(lx, z)) { prev = null; continue; } const g = G.Town.ground(lx, z, T.at(lx, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [lx, +z.toFixed(1)]; } prev = g; } }
@@ -58,7 +58,7 @@ if (S && S.ramp) {
   ok(a.car.dClimb < b.car.dClimb * .5, 'the climb is smoother than on the stairs: ' + a.car.dClimb + ' vs ' + b.car.dClimb);
   ok(a.car.tilt > 6 && a.car.tilt < 14, 'the car leans with the slope (9.5°): ' + a.car.tilt);
 }
-ok(L && L.gw >= L.sg, 'a world with ramps: gw ' + (L && L.gw));
-if (L && L.gw >= L.sg) { ok(L.cells > 1000, 'link road loaded: ' + L.cells); ok(L.share > .4, 'the link road is shaped: ' + L.share); ok(L.jump <= .3, 'no step along the lanes: ' + L.jump + ' at ' + L.at); }
+ok(!!L, 'a world with ramps: gw ' + (L && L.gw));
+if (L) { ok(L.cells > 1000, 'link road loaded: ' + L.cells); ok(L.share > .4, 'the link road is shaped: ' + L.share); ok(L.jump <= .3, 'no step along the lanes: ' + L.jump + ' at ' + L.at); }
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
 console.log('ramp: ok');

@@ -1,4 +1,4 @@
-// ---------- squares and parks: designs made of independent parts (worlds made since GENV.gw 14) ----------
+// ---------- squares and parks: designs made of independent parts ----------
 // Every town square and every park is put together from separate choices, each one a small rule with its own dice:
 //   square: the flavour (piazza, market, zen, medina, green, civic, harbour, plain — by the style of the town, or st.A.sq of 36_arch.js),
 //           the paving pattern (rings, rays, compass rose, waves, cobbles, checker, slabs, diamonds, star tiles, raked gravel), the centrepiece
@@ -36,9 +36,9 @@ const Plaza = {
     const { s, L, A, I } = X, S = P.S, m = P.m, ox = P.ox, oz = P.oz, GA = (X.st && X.st.A) || {}, pl = PLZ.PAL[s.style] || PLZ.PAL.euro, gp = GA.pal || {}, B = L.B;
     const cache = new Map(), id = (mt, h) => { const k = mt + h; let v = cache.get(k); if (v === undefined) cache.set(k, v = L.bid(mt, h)); return v; };
     const used = new Uint8Array(S * S), R = RNG((s.seed ^ 0x5a1a2e) >>> 0);
-    // worlds since MACRO_GW: a part of a square or a park (a lamp, a bench, a bed) keeps off a road or a railway of the world that runs through the town
+    // a part of a square or a park (a lamp, a bench, a bed) keeps off a road or a railway of the world that runs through the town
     //   (the plan paints its squares before the corridors of those roads are kept, see Roads.on)
-    const RDW = ((L.opt || 0).gw | 0) >= MACRO_GW && typeof Roads !== 'undefined' && Roads.on && L.T;
+    const RDW = typeof Roads !== 'undefined' && Roads.on && L.T;
     P.jets = []; P.flocks = []; P.perch = []; P.loops = []; P.pv = [];
     const K = P._pk = {
       P, s, L, A, I, R, S, ox, oz, style: s.style, kind: s.kind, snow: s.b === 1, dry: s.b === 2 || s.b === 6, fur: PLZ.FUR_OK.includes(GA.fur) ? GA.fur : PLZ.FUR[s.style] || 'iron',
@@ -304,8 +304,8 @@ const Plaza = {
     K.ring(x, z, r, r - 1, 8, 8, col, 1);
     if (kind === 'rot') { for (let k = 0; k <= r; k++) K.disc(x, z, Math.sqrt(Math.max(0, (r + .3) * (r + .3) - k * k)), 9 + k, 9 + k, roof, 1); K.box(x, 10 + r, z, x, 11 + r, z, K.gold); }
     else if (kind === 'tea') { for (let k = 0; k < 3; k++) K.box(x - r - 1 + k, 9 + k, z - r - 1 + k, x + r + 1 - k, 9 + k, z + r + 1 - k, roof, 1); K.box(x - 1, 12, z, x + 1, 12, z, roof); }
-    // since gw 19 every ring of the roof fills the step up to it, so the tip never floats over a gap (older worlds keep their roofs)
-    else { const steep = kind === 'thatch' ? 1 : .7, fill = ((K.L.opt || 0).gw | 0) >= 19; for (let k = 0, y0 = 9; k <= r + 1; k++) { const y = 9 + Math.floor(k / steep * .8); K.disc(x, z, r + 1 - k, fill ? y0 : y, y, roof, 1); y0 = y + 1; } K.box(x, 10 + Math.floor((r + 1) / steep * .8), z, x, 11 + Math.floor((r + 1) / steep * .8), z, kind === 'band' ? K.gold : K.dark); }
+    // every ring of the roof fills the step up to it, so the tip never floats over a gap
+    else { const steep = kind === 'thatch' ? 1 : .7; for (let k = 0, y0 = 9; k <= r + 1; k++) { const y = 9 + Math.floor(k / steep * .8); K.disc(x, z, r + 1 - k, y0, y, roof, 1); y0 = y + 1; } K.box(x, 10 + Math.floor((r + 1) / steep * .8), z, x, 11 + Math.floor((r + 1) / steep * .8), z, kind === 'band' ? K.gold : K.dark); }
     K.take(x, z, r + 1); K.P.perch.push([x, 11 + r, z]); return r;
   },
   // a stone lantern of a Japanese garden, a glowing window under its roof

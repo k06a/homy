@@ -203,6 +203,14 @@ const Drive = {
   },
   // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
   // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
+  // where somebody who gave their seat up waits: a step behind the door on their side, else on the other side, else on the road behind the
+  // vehicle (where it has just been, so there is ground). Never nowhere: a driver with no place to stand was drawn nowhere and was gone
+  // for the player (a car of the road at the edge of a bridge, build 452)
+  aside(u, a, b) {
+    const hw = (u.veh.hw || u.wid / 2) + 1.6, sd = b < 0 ? -1 : 1, at = (x, z, y) => [x, y, z, Math.atan2(u.x - x, u.z - z)];
+    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Town.ground(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
+    const t = u.car && u.car.units ? u.car.units[u.car.units.length - 1] : u, [x, z] = this.world(t, -(t.len / 2 + 2.5), 0); return at(x, z, t.y);   // (behind what it tows, if anything)
+  },
   cede(u, seat, say) {
     const o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
@@ -216,7 +224,7 @@ const Drive = {
         const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
         // they wait next to the vehicle, a step behind the door
-        { const hw = (u.veh.hw || u.wid / 2) + 1.6, [x, z] = this.world(u, a - 3.4, (b < 0 ? -1 : 1) * hw), y = Town.ground(x, z, u.y + 1); o.wp = y != null && Math.abs(y - u.y) < 5 ? [x, y, z, Math.atan2(u.x - x, u.z - z)] : null; }
+        o.wp = this.aside(u, a, b);
         if (say) toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
       } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
@@ -399,7 +407,7 @@ const Drive = {
   free(c, x, z, yaw) {
     this.who = null;
     const tol = 1.4 + Math.hypot(x - c.x, z - c.z) * .2;   // looking further ahead, the ground may rise or fall more
-    if (!c.ghost && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
+    if ((!c.ghost || Occ.ready(c)) && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;   // (a ghost too where its land is loaded: no driver passes through blocks, Occ.keep)
     const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
     for (const u of c.units) {
       const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
@@ -453,7 +461,7 @@ const Drive = {
     // wall either, at any speed: the wheels roll off it, the springs let the nose drop and the vehicle falls (Susp). (The drivers of the
     // game look ahead and brake for an edge themselves: Drive.free)
     const tol = DRIVE_STEP + .6, air = c.air > .05, dn = 80; let stuck = null;
-    const ok = (x, z, yaw) => c.ghost || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
+    const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }

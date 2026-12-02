@@ -61,7 +61,7 @@ export function checkHouse(X, L, s, P, b, d) {
   return out;
 }
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
-  const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+  const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   const KIND = process.env.KIND, list = process.argv[2] === 'list', t0 = performance.now();
   let houses = 0, score = 0, graded = 0; const by = { door: 0, fall: 0, bed: 0, street: 0 }, errk = {};

@@ -52,7 +52,7 @@ Object.assign(Terr.prototype, {
       if (this.snowy(x, z)) snow++; else if (this.h <= WL + 2 || this.rd || this.flat || this.pool || this.sea) return null;
       g[i] = this.h; if (home(x, z) || town(x, z)) return null;
       for (const v of [-7, 7]) g[i] = Math.max(g[i], this.at(Math.round(x - dz * v), Math.round(z + dx * v)));   // the highest across the width the chairs sweep
-      if (typeof Air !== 'undefined' && this.gw >= 8 && Air.at(this, x, z)) return null;
+      if (typeof Air !== 'undefined' && Air.at(this, x, z)) return null;
     }
     if (snow < n * .75) return null;
     // the stations: level ground round each end (cut or built up to the platform), not in a town
