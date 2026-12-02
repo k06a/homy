@@ -233,7 +233,9 @@ World.prototype.buildFurn = function (key) {
 };
 // draw the furniture batches (pass: 0 — opaque, 1 — glass/water); all=false — without the furniture inside the house (the overview on the house picker)
 World.prototype.drawFurn = function (cam, pass, all) {
-  if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); this.buildFurn(k); if (now() - t > 8) break; } }
+  // a batch that changed beyond the distance batches are kept from (furniture put in a house passed long ago, while no frame was drawn)
+  // is not built: it waits among the freed ones until the player comes near again (Land.trim)
+  if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); if (this.fgone && this.ffar(k) > 1000) { const b = this.fb.get(k); if (b) { b.mesh.free(); this.fb.delete(k); } this.fgone.add(k); continue; } this.buildFurn(k); if (now() - t > 8) break; } }
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
     if (this.inf) { const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1); if (dx * dx + dz * dz > 640000) continue; }   // furniture further than 160 m is smaller than a pixel
