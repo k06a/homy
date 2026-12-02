@@ -26,6 +26,10 @@ SP_WIN[7] = 10;
 // a train: the loco and RL_CARS coaches, each RL_U cells (20 m) long with RL_GAP between them (79_train.js); RL_NOX: the points either side of a
 // station with no level crossing (from the train of build 319, 6 units of 62 cells: the worlds keep their crossings)
 const RL_CARS = 3, RL_U = 100, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_CARS * RL_GAP, RL_NOX = 379.5 / 2 / RD_STEP + 6;
+// the station hall (worlds since GENV.gw RL_HGW): behind the platform on the town's side, its floor level with the platform, doors onto the
+// platform and towards the town, steps down to the forecourt. RL_HL: half its length · RL_HD: its depth · RL_HT: the height of its walls ·
+// RL_HW: the half width of the bed there on the hall's side (the platform, the hall, the steps and a forecourt)
+const RL_HGW = 54,  /* = BLDG_HALL_GW of 79_bldg.js */ RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
   ok(T) { return this.on && T.gw >= RL_GW && Roads.ok(T); },
@@ -36,7 +40,7 @@ const Rail = {
     const q0 = T.q, w0 = WL; T.q = 0; const r = this.make(T, rx, rz); T.q = q0; WL = w0; M.set(k, r); return r;
   },
   make(T, rx, rz) {
-    const N = T._rn || Roads.init(T); let S = [];
+    const N = T._rn || Roads.init(T), rc = T.gw >= RL_HGW ? RL_HRC : 0; let S = [];   // rc: a city's station stands farther out, its hall between the ring road and the track
     for (let gz = rz * 4; gz < rz * 4 + 4; gz++) for (let gx = rx * 4; gx < rx * 4 + 4; gx++) {
       if (Settle.kmax(T, gx, gz) < 1) continue; const s = Settle.cell(T, gx, gz).s; if (s && s.kind >= 1) S.push(s);
     }
@@ -51,7 +55,7 @@ const Rail = {
     for (;;) {
       if (S.length < 2) break;
       let cx = 0, cz = 0; for (const s of S) { cx += s.x; cz += s.z; } cx /= S.length; cz /= S.length;
-      W = S.map(s => { let dx = cx - s.x, dz = cz - s.z, d = Math.hypot(dx, dz); if (d < 1) { dx = 1; dz = 0; d = 1; } const o = s.R + (s.kind === 2 ? RD_RING : 0) + RL_OFF; return { s, x: s.x + dx / d * o, z: s.z + dz / d * o, ux: dx / d, uz: dz / d, d, o, a: Math.atan2(s.z - cz, s.x - cx) }; });
+      W = S.map(s => { let dx = cx - s.x, dz = cz - s.z, d = Math.hypot(dx, dz); if (d < 1) { dx = 1; dz = 0; d = 1; } const o = s.R + (s.kind === 2 ? RD_RING + rc : 0) + RL_OFF; return { s, x: s.x + dx / d * o, z: s.z + dz / d * o, ux: dx / d, uz: dz / d, d, o, a: Math.atan2(s.z - cz, s.x - cx) }; });
       let bad = -1;
       for (let i = W.length - 1; i >= 0 && bad < 0; i--) { const w = W[i]; if (inO(w.x, w.z, RL_ST) || S.length > 2 && w.d < w.o + 320 || S.some(o => o !== w.s && Math.hypot(w.x - o.x, w.z - o.z) < o.R + RL_OFF) || S.length > 2 && W.some((v, j) => j < i && Math.hypot(v.x - w.x, v.z - w.z) < 2 * RL_ST + 360)) bad = i; }   // (the smaller of two towns whose platforms would overlap drops out)
       if (bad < 0) break; S = S.filter((s, i) => i !== bad);
@@ -60,7 +64,7 @@ const Rail = {
       const [A, B] = S, d = Math.hypot(B.x - A.x, B.z - A.z); if (d < A.R + B.R + 2 * RL_OFF + 2 * RL_ST + 360) S = [A];
     }
     if (S.length === 1) {   // one town: the line passes it and turns back far round that side, the side the land allows
-      const s0 = S[0], o = s0.R + (s0.kind === 2 ? RD_RING : 0) + RL_OFF; let w = null;
+      const s0 = S[0], o = s0.R + (s0.kind === 2 ? RD_RING + rc : 0) + RL_OFF; let w = null;
       for (let q = 0; q < 4 && !w; q++) { const a = (hash2(rx, rz, 518) + q / 4) * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), A = { s: s0, x: s0.x + nx * o, z: s0.z + nz * o, ux: -nx, uz: -nz, o }; if (!inO(A.x, A.z, RL_ST)) w = [A, nx, nz]; }
       if (!w) return this.why = 'one', null;
       const [A, nx, nz] = w, ex = -nz, ez = nx, K = 1100;
@@ -108,6 +112,14 @@ const Rail = {
       for (let d = -RL_PL - 1; d <= RL_PL + 1; d++) r.wd[this.wrap(r, bi + d)] = RL_PW[1] + 1;
     }
     r.st.sort((a, b) => a.i - b.i);
+    if (T.gw >= RL_HGW) {   // the halls: the bed widens on the platform side only (r.ws: that side, see Rail.wAt)
+      r.ws = new Int8Array(r.n);
+      for (const q of r.st) {
+        const sp = this.hspot(T, N, r, q); if (!sp) continue; q.hall = 1; q.hu = sp[0]; q.hl = sp[1]; const c = q.i + Math.round(q.hu / RD_STEP), k = Math.ceil((q.hl + 14) / RD_STEP);
+        for (let d = -k; d <= k; d++) { const j = this.wrap(r, c + d); r.wd[j] = RL_HW; r.ws[j] = q.side; }
+      }
+      r.wd[r.n - 1] = r.wd[0]; r.ws[r.n - 1] = r.ws[0];
+    }
     return r;
   },
   // the midpoint bending of a road (Roads.bend), gentler: rails do not wind
@@ -123,6 +135,38 @@ const Rail = {
     let P = V.slice(0, V.length - 2);
     for (let k = 0; k < it; k++) { const n = P.length >> 1, Q = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = P[i * 2], az = P[i * 2 + 1], bx = P[j * 2], bz = P[j * 2 + 1]; Q.push(ax * .75 + bx * .25, az * .75 + bz * .25, ax * .25 + bx * .75, az * .25 + bz * .75); } P = Q; }
     return P;
+  },
+  // where along its platform station q gets its hall and how long it is: [cells from the middle of the platform, half length], or null.
+  // The first place, the longest hall first, whose widened bed keeps clear of every road around (their pavement and kerbs: a road out of
+  // town passes beside the hall, not through it)
+  hspot(T, N, r, q) {
+    for (const hl of [RL_HL, 44, 32]) { const hu = this.hfree(T, N, r, q, hl); if (hu != null) return [hu, hl]; }
+    return null;
+  },
+  hfree(T, N, r, q, HL) {
+    const ss = q.i * RD_STEP, pt = (u, a) => { const P0 = (r.n - 1) * RD_STEP; let t = ((ss + u) % P0 + P0) % P0; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1; return [r.px[i] + dx * k - dz / d * a * q.side, r.pz[i] + dz * k + dx / d * a * q.side]; };
+    const lim = RL_PL * RD_STEP - HL - 20;
+    for (let n = 0; n <= 20; n++) {
+      const hu = (n + 1 >> 1) * (n & 1 ? 16 : -16); if (Math.abs(hu) > lim) continue; const S = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+      for (let u = hu - HL - 14; u <= hu + HL + 14; u += 7) for (let a = RL_PW[0]; a <= RL_HW + 4; a += 7) { const p = pt(u, a); S.push(p); x0 = Math.min(x0, p[0]); z0 = Math.min(z0, p[1]); x1 = Math.max(x1, p[0]); z1 = Math.max(z1, p[1]); }
+      let ok = true; const RS = Roads.cand(T, N, x0 - 240, z0 - 240, x1 + 240, z1 + 240, []).filter(o => !o.rail && o.cls !== 5);
+      // nor near where two roads cross: an interchange there may lay its ramps round the crossing (35_span.js)
+      const J = []; for (let a = 0; a < RS.length; a++) { const o = RS[a]; if (!o.ring) J.push(0, o.px[0], o.pz[0], 0, o.px[o.n - 1], o.pz[o.n - 1]); for (let b = a + 1; b < RS.length; b++) Roads.cross(o, RS[b], J); }   // (an end of a road meets another one there)
+      for (let k = 0; k < J.length && ok; k += 3) for (const p of S) if (Math.hypot(p[0] - J[k + 1], p[1] - J[k + 2]) < 170) { ok = false; break; }
+      for (const o of RS) {
+        if (!ok) continue; const m = RD_CLS[o.cls].w + (o.ring ? 34 : 4);   // (a ring may have the ramps of an interchange running beside it)
+        for (let i = 0; i + 1 < o.n && ok; i++) { const ax = o.px[i], az = o.pz[i], dx = o.px[i + 1] - ax, dz = o.pz[i + 1] - az, ll = dx * dx + dz * dz || 1;
+          if (Math.min(ax, ax + dx) > x1 + m || Math.max(ax, ax + dx) < x0 - m || Math.min(az, az + dz) > z1 + m || Math.max(az, az + dz) < z0 - m) continue;
+          for (const p of S) { const t = clamp(((p[0] - ax) * dx + (p[1] - az) * dz) / ll, 0, 1); if (Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t) < m) { ok = false; break; } } }
+      }
+      if (ok) return hu;
+    }
+    return null;
+  },
+  // the half width of the bed of loop r at its segment i on the side of point (x, z): a station hall widens only its own side
+  wAt(r, i, x, z) {
+    const w = r.wd[i]; if (!r.ws || !r.ws[i]) return w;
+    return ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1) === r.ws[i] ? w : RL_PW[1] + 1;
   },
   wrap(r, i) { const P = r.n - 1; return ((Math.round(i) % P) + P) % P; },
   // every loop whose line may pass the rectangle
@@ -198,6 +242,11 @@ const Rail = {
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
     br[m] = br[0]; tn[m] = tn[0];
     Span.force(r, H); Span.runs(T, r);
+    // a hall stands on the ground: a station whose widened stretch is on a bridge or in a tunnel keeps its bare platform
+    if (r.ws) for (const q of r.st) if (q.hall) {
+      const c = q.i + Math.round(q.hu / RD_STEP), k = Math.ceil((q.hl + 14) / RD_STEP); let bad = false; for (let d = -k - 1; d <= k + 1 && !bad; d++) { const j = this.wrap(r, c + d); if (br[j] || tn[j]) bad = true; }
+      if (bad) { q.hall = 0; for (let d = -k; d <= k; d++) { const j = this.wrap(r, c + d); r.wd[j] = RL_PW[1] + 1; r.ws[j] = 0; } r.wd[m] = r.wd[0]; r.ws[m] = r.ws[0]; }
+    }
     // the level crossings of the loop
     r.xs = []; for (const h of XH) { const j = h.j; if (j.lc) r.xs.push(j); }
     return r;
@@ -267,6 +316,7 @@ const Rail = {
   surf(r, l, t, x, z) {
     const a = Math.abs(l), q = this.station(r, t);
     if (q && l * q.side > 0 && a >= RL_PW[0] && a <= RL_PW[1]) return a < RL_PW[0] + 1 ? 3 : 2;
+    if (q && q.hall && l * q.side > RL_PW[1]) return 2;   // the hall and its forecourt
     if (a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2) return 1;
     return a <= RL_W - 1 ? 0 : 4;
   },
@@ -292,8 +342,9 @@ const Rail = {
         void m; continue;
       }
       if (Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
-      const q = this.station(r, t); if (!q || l * q.side <= 0 || a < RL_PW[0] || a > RL_PW[1]) continue;
+      const q = this.station(r, t); if (!q || l * q.side <= 0 || a < RL_PW[0]) continue;
       const P0 = (r.n - 1) * RD_STEP; let u = t - q.i * RD_STEP; if (u > P0 / 2) u -= P0; if (u < -P0 / 2) u += P0;   // along the platform from its middle
+      if (a > RL_PW[1]) { if (q.hall) this.hall(L, P, x, z, h, u - q.hu, a, q, put); continue; }
       for (let y = h; y < h + RL_PH - 1; y++) put(x, y, z, P.plat);
       put(x, h + RL_PH - 1, z, a < RL_PW[0] + 1 ? P.edge : P.plat);
       const y0 = h + RL_PH, ru = Math.abs(u) < 150;   // the roof over the middle of the platform
@@ -303,6 +354,50 @@ const Rail = {
       if (Math.abs(a - 15) < .5 && Math.abs(Math.abs(u) - 190) < .5) { for (let y = y0; y < y0 + 15; y++) put(x, y, z, P.post); put(x, y0 + 15, z, P.glow); }   // a lamp at each end
       if (Math.abs(u) < 7 && Math.abs(a - 17) < .5) for (let y = y0 + 11; y < y0 + 15; y++) put(x, y, z, P.sign);   // the name board
     }
+  },
+  // a cell of a station hall: u along the platform from its middle, a across from the axis of the track (on the hall's side), h the bed.
+  // The floor is level with the platform (h + RL_PH); the walls are a little over one cell thick, so a hall on a diagonal stretch has no gaps.
+  hall(L, P, x, z, h, u, a, q, put) {
+    const H = this.hpal(L, q.s), y0 = h + RL_PH, au = Math.abs(u), WT = 1.25, A = RL_HA, B = RL_HB, HL = q.hl, top = y0 + RL_HT, sd = Math.min(32, HL - 12);
+    if (au >= HL || a >= B + WT) {   // the forecourt; the steps up to the town door
+      if (au < 15 && a >= B + WT && a < B + WT + 4) { const st = y0 - 1 - Math.ceil(a - B - WT + .01); for (let y = h; y <= st; y++) put(x, y, z, P.plat); }
+      return;
+    }
+    for (let y = h; y < y0 - 1; y++) put(x, y, z, P.plat);
+    put(x, y0 - 1, z, H.floor);
+    const sideA = a < A + WT, sideB = a >= B, end = au >= HL - WT, wall = sideA || sideB || end;
+    if (wall) {
+      const door = sideA ? (au < 3.5 || Math.abs(au - sd) < 3.5) : sideB ? au < 4.5 : false, pan = ((u + HL) % 12 + 12) % 12, win = !door && (end ? Math.abs(a - (A + B) / 2) < 8 && ((a - A) % 8 + 8) % 8 >= 2 : pan >= 3 && pan < 9 && !(sideA && Math.abs(au - sd) < 6) && !(sideB && au < 7));
+      for (let y = y0; y < top; y++) {
+        const k = y - y0; let b = H.wall;
+        if (door && k < 14) b = 0; else if (door && k === 14) b = H.trim;
+        else if (win && k >= 5 && k < 15) b = H.glass; else if (win && (k === 4 || k === 15)) b = H.trim;
+        else if (k >= RL_HT - 2) b = H.trim;
+        put(x, y, z, b);
+      }
+      put(x, top, z, H.roof); put(x, top + 1, z, H.trim);   // the parapet
+      if (sideB && au < 4.5 && a >= B + 1) for (let y = y0 + 15; y < y0 + 21; y++) put(x, y, z, au < 3.5 && y > y0 + 15 && y < y0 + 20 ? (au < .6 && y >= y0 + 17 || Math.abs(au - 1) < .6 && y === y0 + 17 ? H.dark : H.white) : H.trim);   // the clock over the town door
+      return;
+    }
+    for (let y = y0; y < top; y++) put(x, y, z, 0);
+    put(x, top, z, H.roof);
+    const mid = (A + B) / 2;
+    if (Math.abs(a - mid) < 6 && ((u % 16) + 16) % 16 < 1.2) put(x, top - 1, z, P.glow);   // lamps along the ceiling
+    if (Math.abs(a - mid) < 3 && au >= 9 && au < HL - 13) {   // two rows of benches back to back along the hall
+      const d = a - mid; if (Math.abs(d) < 1) { put(x, y0, z, H.wood); put(x, y0 + 1, z, H.wood); put(x, y0 + 2, z, H.wood); } else put(x, y0, z, H.wood);
+    }
+    if (u <= -(HL - 13) && u > -(HL - 14.3) && Math.abs(a - mid) < 9) {   // the ticket office across one end: a counter, glass over it
+      for (let y = y0; y < y0 + 4; y++) put(x, y, z, H.wood); for (let y = y0 + 4; y < y0 + 11; y++) put(x, y, z, Math.abs(a - mid) < 7 && ((a - mid + 9) % 6) > 1 ? H.glass : H.wall);
+      for (let y = y0 + 11; y < top; y++) put(x, y, z, H.wall);
+    }
+    if (a >= A + WT && a < A + WT + 1.2 && au >= 5 && au < 12) for (let y = y0 + 15; y < y0 + 19; y++) put(x, y, z, H.board);   // the departure board over the middle door
+  },
+  // the materials of a hall: the walls follow the building style of its town
+  hpal(L, s) {
+    const k = s && s.style || 'euro', C = L._rlH || (L._rlH = {}); if (C[k]) return C[k]; const b = (m, c) => L.bid(m, c);
+    const W = { brick: [MAT.brick, '#a8573c'], euro: [MAT.plain, '#e6d6b4'], nordic: [MAT.wood, '#8e3b2e'], rustic: [MAT.stone, '#9a8f80'], medit: [MAT.plain, '#efe4cc'], adobe: [MAT.plain, '#d2a878'], asian: [MAT.wood, '#b0412f'], modern: [MAT.concrete, '#d2cfc8'], tropic: [MAT.plain, '#f0ead8'] }[k] || [MAT.plain, '#e6d6b4'];
+    return C[k] = { wall: b(W[0], W[1]), trim: b(MAT.plain, '#f4f1ea'), roof: b(MAT.roof, '#5c6670'), floor: b(MAT.tile, '#c9bfae'), glass: b(MAT.glass, '#bfe3f2'), wood: b(MAT.wood, '#8a5a36'),
+      white: b(MAT.plain, '#fbfaf6'), dark: b(MAT.plain, '#26262c'), board: b(MAT.glow, '#ffb347') };
   },
   // ---- the timetable ----
   // Trains run round the loop the way its points go. A train stops with its middle at the middle of each platform for RL_DW seconds.
