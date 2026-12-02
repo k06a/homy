@@ -682,9 +682,11 @@ Design and migration: `docs/WORLDGEN.md`.
   the frame (one record per border, the audit), then 600 borders of 12 worlds against 1.9 million built columns (the same records in
   any order and copy and from both cells' lists; a surface at every port's height on both sides; no line across a border beside the
   ports; water at one level on both sides, no wall of water, none where the natural land is dry) and the gates of their settlements
-  (a way without a step leads on from the end of every road). Its first run found a world that never finished (seed 271828: the railway
-  of a region with one town left that town out and laid the same line again for ever; fixed in `Rail.make`, caught by
-  `tools/rail.mjs test`), and 37 seams of three kinds that `tools/seam.known.json` now counts down: water in cuttings and skirts below
+  (a way without a step leads on from the end of every road). Its first runs found a world that never finished (seed 271828: the
+  railway of a region with one town was planned again for ever; fixed on main the same hour, build 487), a fault of the generator one
+  version old (gw 77: the height along a line came from the next segment by `Span.along` and the width of the bed with it, so beside the
+  ends of every station hall the hill stayed, a wall of up to 20 m across the platform; since gw 78 `Span.lay` takes the width of the
+  segment the distance was measured to, `SPW_GW`, held by `tools/bed.test.mjs`), and 37 seams of three kinds that `tools/seam.known.json` now counts down: water in cuttings and skirts below
   the water level, two lines laid over each other each cutting the other (a footbridge through a railway embankment, the roundabouts
   of two cities' ring roads inside each other), roads that end at a town over water or above it.
 - **Towns grow; they are never a disc or a template.** Anton, 2026-12-02: towns look thoughtless and alike, a regular circle of straight lines (the streets). A town's streets and the ground it levels come from its history, its culture's planning

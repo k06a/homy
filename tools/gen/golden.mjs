@@ -89,6 +89,9 @@ export const WORLDS = [
   // again, and a snowy one for the snow on the ramps
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 77 },
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 9, gw: 77 },
+  // build 488: GENV gw 78 (the bed of a railway keeps the width of the segment a point is nearest to, 35_span.js SPW_GW: the land beside
+  // the ends of a station hall is level again; tools/bed.test.mjs): the world whose border showed it to tools/seam.test.mjs
+  { seed: 5, type: 'cottage', site: ['town', 'lake'], biome: 'meadow', gh: 9, gl: 9, gw: 78 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

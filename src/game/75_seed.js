@@ -58,7 +58,10 @@
 //   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
 //   and the deck of a bridge is a ramp of shaped blocks whatever its surface (35_span.js Span.ramp, SPD_GW), as is the grass between the
 //   ruts of a track, which lies under the road's snow in winter (32_land.js)
-const GENV = { gh: 9, gl: 9, gw: 77 };
+// gw 78: the bed of a railway keeps the width of the segment a point is nearest to (35_span.js SPW_GW): the land beside the ends of a
+//   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
+//   across the platform)
+const GENV = { gh: 9, gl: 9, gw: 78 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

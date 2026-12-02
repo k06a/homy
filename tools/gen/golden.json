@@ -644,5 +644,17 @@
   "town asian": "cb5d3334",
   "land in the town": "1c1f19ff",
   "roads": "1eac5cc8"
+ },
+ "{\"seed\":5,\"type\":\"cottage\",\"site\":[\"town\",\"lake\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":78}": {
+  "house": "b8b06e0d",
+  "furniture": "b55b5709",
+  "terrain": "43028bac",
+  "land at home": "7a27439e",
+  "land in the wild": "8eb9fc87",
+  "far tile level 2": "b304ce68",
+  "far tile level 5": "b38b26eb",
+  "town nordic": "949d90a8",
+  "land in the town": "6006729b",
+  "roads": "b6879e8a"
  }
 }
