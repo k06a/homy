@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  426: {
+    ru: ['🚴 Велосипедисты по-настоящему крутят педали: у людей появились колени, ступни стоят на педалях, шатуны вращаются вместе с колёсами, а каденс растёт со скоростью (около 70 об/мин в городе и до 100 на максимуме). Когда велосипедист тормозит, он перестаёт крутить, и шатуны встают горизонтально. Колёса велосипедов теперь тоже катятся',
+      '🐎 Всадники сидят по аллюру: шагом сидят в седле, на рыси привстают раз за шаг (облегчённая рысь), галопом стоят в стременах и наклоняются вперёд. Ноги стоят в стременах, колени сгибаются сами. У коня и единорога под всадником появляется седло со стременами, ноги на верблюде висят вдоль попоны, на драконе колени согнуты',
+      '🏍️ Одно правило для всех ног: мотоцикл, мопед, квадроцикл и гольф-кар говорят, куда ставить ноги, и ступни встают на подножки и на пол, у пассажира тоже. Сидящие на стульях и скамейках опускают голени к полу, а при ходьбе колено сгибается в маховой фазе шага'],
+    en: ['🚴 Cyclists really pedal now: people have knees, the feet stand on the pedals, the cranks turn with the wheels, and the cadence follows the speed (about 70 rpm in town, up to 100 at the top). When a cyclist brakes they stop pedalling and the cranks come level. Bicycle wheels roll now too',
+      '🐎 Riders sit to the gait: at a walk they sit in the saddle, at a trot they rise once a stride (the rising trot), at a gallop they stand in the stirrups and lean forward. The feet stay in the stirrups and the knees bend by themselves. A horse or a unicorn wears a saddle with stirrups while ridden, on a camel the legs hang along the saddle cloth, on a dragon the knees are bent',
+      '🏍️ One rule for all legs: a motorcycle, a moped, a quad bike and a golf cart say where the feet go, and the feet stand on the pegs and the floor, the passenger\'s too. People on chairs and benches put their shins down to the floor, and walking, the knee bends as the leg swings forward'],
+  },
   425: {
     ru: ['🪟 Окна всех машин, автобусов и поездов теперь прозрачные: стекло моделей рисуется чистым, почти невидимым, с редким бликом, а не тонированным в полоску, как окно дома. У пожарной машины, автокрана, самосвала и снегоуборочного грузовика стекло лежало поверх сплошной стены кабины, и окно было картинкой: теперь оно сквозное. Новый тест windows.test проверяет так каждую машину с пассажирами',
       '🚆 Поезд в размер настоящего магистрального вагона рядом с игроком: вагон 4,3 м над рельсом (был 3,9) и 22 м длиной (был 20), салон высотой 3 м, окна выше и больше, двери 2,6 м. В вагоне 11 рядов, 88 мест; тепловоз вырос так же. Шкала размеров (scale.test) теперь не пустит вагон ниже 4,1 м'],
