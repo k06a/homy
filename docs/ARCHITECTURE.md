@@ -299,6 +299,28 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
   them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
   climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
   `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
+- **Nobody vanishes before the eyes; a vehicle at the end of its road drives on as a visitor.** Anton (2026-12-02): a motorcyclist who gave
+  him a ride vanished the moment he got off. A vehicle of a road between towns (`rdn`, `src/game/74_town.js`) that is seen (`Town.seen`:
+  the player rides it or it is within `Sim.r(320)`) and reaches the end of its road at a planned town drives on along the streets to a
+  stall left to strangers (`Town.roadIn`: `Urban.gate`, `Urban.way`, `Urban.lane`), parks with its middle on the stall (the path runs on
+  past it, so the front wheels the car steers by have way under them) and its people walk to the nearest door. A stall a visitor drives
+  to is held (`Town.held`): the lot fill puts nobody there. Where no town or stall takes it, it pulls up and waits; only a vehicle nobody
+  sees may leave the world. Test: `tools/roadin.test.mjs` (a ride to the end of a road: parked on its stall, still there after the player
+  gets off; a minute at the edge of a town: nothing within sight disappears).
+- **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
+  plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
+  `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
+  is a street of the net). A corner whose straight pieces would run into one moves to the end of either moved line or onto the middle
+  line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
+  Found by `tools/roadin.test.mjs` (build 452): a visitor's car stood for good at the corner of a kiosk on the square of Königsstadt, and
+  then at a lamp of that square. Tests: `tools/folk.test.mjs` (a lane round a building on the street; no point of the residents' drives
+  with a car's body on a building).
+- **Every inhabitant runs its own deterministic algorithm; the player's influence is input, not state.** Anton (2026-12-02): an untouched
+  agent is a function of the seed and the world clock, the same on every device; while a player acts on it, it follows the player's
+  input, and only that input goes over the network (stamped events, `Lock`, `src/game/71_lock.js`); after they part it carries on
+  deterministically from where it is, back to its own plan, with nothing to sync. A late joiner gets a snapshot of the touched agents
+  only; a periodic state hash catches a desync. Tests: `tools/lock.test.mjs` (stamped events, rollback, hash check), and
+  `tools/roadin.test.mjs` for the part that is already true of the road traffic (a vehicle the player leaves goes on by its own rules).
 
 ## Performance
 

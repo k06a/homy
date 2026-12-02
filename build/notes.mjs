@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  452: {
+    ru: ["🏍️ Машины и мотоциклы с трасс больше не исчезают в конце дороги: доехав до города, водитель сворачивает на его улицы, паркуется на свободном месте для приезжих, и люди идут к ближайшей двери. Если вы ехали с ним, после выхода он остаётся на месте",
+      "👀 Правило для всех: в поле зрения никто не пропадает. Машина трассы, которую видно, без города или места ждёт у края, а исчезнуть может только та, которую никто не видит",
+      "🅿️ Место, куда едет приезжий, держится за ним: «случайные» машины стоянки туда больше не ставятся, и машина встаёт ровно на своё место",
+      "🛣️ Полосы движения в городах объезжают всё, что стоит на улице и площади: киоски, фонари, скамейки, остановки, стволы деревьев. Раньше полоса могла пройти сквозь угол киоска, и машина вставала перед ним навсегда"],
+    en: ["🏍️ Cars and motorcycles of the roads between towns no longer vanish at the end of the road: in town the driver turns into its streets, parks in a stall left to visitors, and the people walk to the nearest door. If you rode along, it stays where it is after you get off",
+      "👀 A rule for everyone: nobody disappears in sight. A road vehicle that can be seen waits at the edge when no town or stall takes it, and only one that nobody sees may leave",
+      "🅿️ The stall a visitor drives to is held for them: no parked filler car is put there any more, and the car stops right on its stall",
+      "🛣️ The lanes of towns go round whatever stands on a street or a square: kiosks, lamps, benches, bus stops, tree trunks. A lane could run through the corner of a kiosk before, and a car stood in front of it for good"],
+  },
   451: {
     ru: ['🛩️ Гидросамолёт на поплавках: 17 метров, высокое крыло, два двигателя с трёхлопастными винтами, высокий киль, два поплавка на стойках и трап от поплавка к двери. 14 мест 1+1, кабина с двумя штурвалами, свои огни',
       '⚓ Гидропорты у островов и портовых городов: на глубокой воде у берега водная полоса с буями по концам, рулёжная линия, четыре причала-пальца, набережная на сваях с фонарями и ветроуказателем и касса с табло. Длинный пирс соединяет её с берегом, место выбирается в стороне от гавани кораблей',
