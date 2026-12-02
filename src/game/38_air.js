@@ -8,8 +8,9 @@
 //     (the plane's middle at v = 260: a real-size regional jet of 30 m with 28 m of wing, 32 m between the stands), the terminal with the
 //     check-in desks, the control tower and the hangar, the forecourt with a car park; a road of the network (35_roads.js) joins the
 //     forecourt to the town, and every other road goes around the rectangle (dodge).
-//  3. Routes: two airports of neighbouring regions (east, south, west, north) are joined by a route. Stand k of an airport serves the route
-//     in direction k, so a stand is only ever used by one route. Two planes fly every route, half a round trip apart.
+//  3. Routes: an airport is joined to the next airport east, south, west and north of it along its row or column of regions, up to AIR_HOP
+//     regions away (the regions between have none). Stand k of an airport serves the route in direction k, so a stand is only ever used
+//     by one route. Two planes fly every route, half a round trip apart: jets between cities, turboprops to the smaller towns (AIR_K).
 //  4. The flight of a route in one direction is a path with times: pushback, taxi, take-off roll, climb, a smooth curve to the final
 //     approach of the other runway, landing, taxi to the stand. It is laid out once (fly) and then sampled every 1/4 s; where a plane is
 //     follows from the world clock alone (when), so it needs no saving and every player sees the same plane at the same place.
@@ -19,8 +20,17 @@ const AIR_ST = [-240, -80, 80, 240], AIR_SV = 260, AIR_PU = -400, AIR_TX = 400, 
 const AIR_RW = 40, AIR_RL = 420, AIR_TW = 110, AIR_TV = 345, AIR_TU = 310;   // the runway: half its width and length; the taxiway (v); the terminal: its front wall (v), half its length (u)
 const AIR_CN = [-AIR_TX, -200, 200, AIR_TX];   // the connectors between the runway and the taxiway
 const AIR_DOOR = AIR_SV + 52.5, AIR_FL = 10;   // the front door of a plane at a stand (v) and its sill over the field: PLANE.door and PLANE.floor (build/items/96_town.mjs) in cells
-const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], AIR_HOP = 3;   // the four ways out of an airport; how many regions a route may span
+const AIR_LINES = [['#3a5fa8', '#d8443c'], ['#c8202a', '#1d2a55'], ['#1f8a5b', '#f2c230'], ['#f28c28', '#3a3a40'], ['#5b3fa8', '#36c2d8'], ['#0f6e8c', '#e8e2d2'], ['#b8202a', '#f4f1ea'], ['#1d2a55', '#f2c230'], ['#2a8f4a', '#f4f1ea'], ['#d84a8c', '#3a2a5a'], ['#e8b020', '#1a1a1a'], ['#4a90d0', '#ffffff']];   // airline colours: the tail, the stripe
 const AIR_H = .25;   // seconds between the samples of a flight
+// The aircraft of the routes (77_plane.js draws them, build/items: PLANE and AIRC): how fast it climbs, cruises and comes in, how far down the
+// runway it lifts off (u from the middle), how high it cruises, and where its middle stands at a stand: the stairs of a stand reach the front
+// door at AIR_DOOR, so a plane whose door is nearer its middle stands further in (sv = AIR_DOOR − (door middle − D/2) / 4, checked by tools/air.mjs).
+// Which type flies a route depends on the towns at its ends (Air.type): two cities are joined by jets, small towns by turboprops.
+const AIR_K = {
+  jet: { vc: 250, va: 135, climb: .18, lift: -45, hc: 300, sv: AIR_SV, emo: '✈️' },
+  prop: { vc: 190, va: 110, climb: .14, lift: -170, hc: 240, sv: 272.5, emo: '🛩️' },
+};
 const Air = {
   on: true,
   ok(T) { return this.on && T.gw >= 8 && Roads.ok(T); },
@@ -302,18 +312,28 @@ const Air = {
   },
 
   // ---- level 3: the routes ----
-  // the airport of the neighbouring region in direction k (0 +x, 1 +z, 2 −x, 3 −z)
-  nb(T, A, k) { return this.site(T, A.rx + AIR_DIR[k][0], A.rz + AIR_DIR[k][1]); },
+  // the next airport in direction k (0 +x, 1 +z, 2 −x, 3 −z) along the row or the column of regions, up to AIR_HOP regions away: the regions
+  // between are empty, so seen from it this airport is the next one the other way, and every airport flies at most one route each way
+  nb(T, A, k) { for (let j = 1; j <= AIR_HOP; j++) { const B = this.site(T, A.rx + AIR_DIR[k][0] * j, A.rz + AIR_DIR[k][1] * j); if (B) return B; } return null; },
   // the route that leaves A in direction k (null: no airport there). One object for both ends: the airport to the west or north owns it.
   route(T, A, k) {
     if (k >= 2) { const B = this.nb(T, A, k); return B ? this.route(T, B, k - 2) : null; }
     if (A.rt[k] !== undefined) return A.rt[k];
     const B = this.nb(T, A, k); if (!B) return A.rt[k] = null;
-    const q0 = T.q, w0 = WL; T.q = 0;
-    const ab = this.fly(T, A, B, k, k + 2), ba = this.fly(T, B, A, k + 2, k), P = ab.dur + ba.dur + 2 * AIR_GATE;
+    const q0 = T.q, w0 = WL; T.q = 0; const ty = this.type(T, A, B, k);
+    const ab = this.fly(T, A, B, k, k + 2, ty), ba = this.fly(T, B, A, k + 2, k, ty), P = ab.dur + ba.dur + 2 * AIR_GATE, id = A.key * 2 + k;
     T.q = q0; WL = w0;
-    return A.rt[k] = { A, B, k, ab, ba, P, ph: hash2(A.rx * 2 + k, A.rz, T.s + 931) * P, id: A.key * 2 + k };
+    return A.rt[k] = { A, B, k, ab, ba, P, ph: hash2(A.rx * 2 + k, A.rz, T.s + 931) * P, id, ty, al: this.line(T, id) };
   },
+  // the aircraft of a route: jets between two cities (mostly), turboprops where a town is small
+  type(T, A, B, k) { const n = (A.s.kind === 2) + (B.s.kind === 2), h = hash2(A.rx * 5 + k, A.rz * 3 - k, T.s + 947); return h < [.2, .5, .85][n] ? 'jet' : 'prop'; },
+  // the airline of a route: its two letters (the flight numbers) and its colours (the tail and the stripe)
+  line(T, id) {
+    const h = k => hash2(id, k, T.s + 4471), L = AIR_LINES[Math.floor(h(1) * AIR_LINES.length)], a = 'ABCDEFGHJKLMNOPRSTUVWXYZ';
+    return { code: a[Math.floor(h(2) * a.length)] + a[Math.floor(h(3) * a.length)], tail: L[0], band: L[1], no: 100 + Math.floor(h(4) * 800) & ~1 };
+  },
+  // the flight number of plane i of route R on its way from A
+  fno(R, i, A) { return R.al.code + ' ' + (R.al.no + i * 2 + (A === R.A ? 0 : 1)); },
   // where plane i (0, 1) of a route is at clock second S: on a path (p, t), or at a gate (gate: the airport, left: seconds until it leaves)
   when(R, i, S) {
     let t = ((S - R.ph - i * R.P / 2) % R.P + R.P) % R.P;
@@ -322,6 +342,14 @@ const Air = {
     t -= AIR_GATE; if (t < R.ba.dur) return { p: R.ba, t, from: R.B, to: R.A, gate: null, left: 0 };
     t -= R.ba.dur; return { p: R.ba, t: R.ba.dur, from: R.A, to: R.B, gate: R.A, left: AIR_GATE - t };
   },
+  // whether route(T, A, k) is already worked out (or known not to exist): then asking it costs nothing
+  known(T, A, k) {
+    const M = T._air; if (!M) return false;
+    for (let j = 1; j <= AIR_HOP; j++) { const B = M.get(this.key(A.rx + AIR_DIR[k][0] * j, A.rz + AIR_DIR[k][1] * j)); if (B === undefined) return false; if (B) return k < 2 ? A.rt[k] !== undefined : B.rt[k - 2] !== undefined; }
+    return true;
+  },
+  // the clock second at or after S when plane i of route R closes its doors at airport X and leaves (it boards for AIR_GATE seconds before)
+  dep(R, i, X, S) { const t = ((S - R.ph - i * R.P / 2) % R.P + R.P) % R.P, g = X === R.A ? 0 : R.ab.dur + AIR_GATE; return S + ((g - t) % R.P + R.P) % R.P; },
   // seconds from S until plane i of the route opens its boarding at airport A (0 — boarding now)
   next(R, i, S, A) {
     const q = this.when(R, i, S); if (q.gate === A) return 0;
@@ -354,8 +382,8 @@ const Air = {
   // ---- level 4: one flight, A (stand sa) → B (stand sb) ----
   // The way is laid out as points with a top speed and the pull and brakes allowed there; a pass forward and one back give the speed
   // at every point (it stops where it must: the end of the pushback, the line-up, the stand), and the times follow from the speeds.
-  fly(T, A, B, sa, sb) {
-    sa %= 4; sb %= 4;
+  fly(T, A, B, sa, sb, ty) {
+    sa %= 4; sb %= 4; const K = AIR_K[ty || 'jet'];
     const X = [], Z = [], Y = [], VM = [], AC = [], DC = [], RV = [], HD = [];
     const add = (Q, u, v, y, vm, ac, dc, rv) => { const p = this.xz(Q, u, v); X.push(p[0]); Z.push(p[1]); Y.push(y); VM.push(vm); AC.push(ac); DC.push(dc); RV.push(rv); HD.push(-1); };
     const hold = s => { HD[HD.length - 1] = s; };
@@ -376,37 +404,37 @@ const Air = {
     const ua = AIR_ST[sa], ub = AIR_ST[sb], sg = Math.sign((B.x - A.x) * A.dx + (B.z - A.z) * A.dz) || 1, sgB = Math.sign((B.x - A.x) * B.dx + (B.z - A.z) * B.dz) || 1;
     // at the stand, then pushed back by the tug: straight back and a quarter turn, tail first, to face along the taxiway
     const pr = 48, pb = AIR_TW + pr;   // the pushback: straight back to pb, then a quarter turn of radius pr onto the taxiway
-    add(A, ua, AIR_SV, A.y, 0, 1, 1, 1); hold(0);
-    for (let v = AIR_SV - 2; v >= pb; v -= 2) add(A, ua, v, A.y, 3, 1, 1.2, 1);
+    add(A, ua, K.sv, A.y, 0, 1, 1, 1); hold(0);
+    for (let v = K.sv - 2; v >= pb; v -= 2) add(A, ua, v, A.y, 3, 1, 1.2, 1);
     for (let j = 1; j <= 36; j++) { const f = j / 36 * Math.PI / 2; add(A, ua + pr * sg - pr * sg * Math.cos(f), pb - pr * Math.sin(f), A.y, 3, 1, 1.2, 1); }
     hold(3);
     // taxi to the far end of the runway and line up
     line(A, [[ua + pr * sg, AIR_TW], [-AIR_TX * sg, AIR_TW], [-AIR_TX * sg, 0], [-370 * sg, 0]], 24, A.y, [22], 4, 5, 0); hold(3);
     const t0 = X.length;
-    // the take-off roll (it lifts off at about 125 cells a second, some 325 cells down the runway)
-    for (let u = -366; u <= -45; u += 4) add(A, u * sg, 0, A.y, 400, 24, 20, 0);
+    // the take-off roll (a jet lifts off at about 125 cells a second, some 325 cells down the runway; a turboprop at about 100, sooner)
+    for (let u = -366; u <= K.lift; u += 4) add(A, u * sg, 0, A.y, 400, 24, 20, 0);
     const lift = X.length - 1;
     // in the air: straight on for a while, a smooth curve to the final approach of the other runway, the final approach
     // in the air: straight on for a while, then a turn of radius 900 or more towards a point on the extended centre line of the other
     // runway, then along that line (steering back onto it) down to the touchdown point
-    const p0 = this.xz(A, -45 * sg, 0), p1 = this.xz(A, 455 * sg, 0), td = this.xz(B, -350 * sgB, 0), Lx = B.dx * sgB, Lz = B.dz * sgB, I = [td[0] - Lx * 2200, td[1] - Lz * 2200];
-    const air = [[p0[0], p0[1]]]; for (let j = 1; j <= 62; j++) air.push([p0[0] + (p1[0] - p0[0]) * j / 62, p0[1] + (p1[1] - p0[1]) * j / 62]);
+    const p0 = this.xz(A, K.lift * sg, 0), p1 = this.xz(A, 455 * sg, 0), td = this.xz(B, -350 * sgB, 0), Lx = B.dx * sgB, Lz = B.dz * sgB, I = [td[0] - Lx * 2200, td[1] - Lz * 2200];
+    const air = [[p0[0], p0[1]]], nst = Math.round((455 - K.lift) / 8); for (let j = 1; j <= nst; j++) air.push([p0[0] + (p1[0] - p0[0]) * j / nst, p0[1] + (p1[1] - p0[1]) * j / nst]);
     for (const q of this.dubins(p1[0], p1[1], Math.atan2(A.dx * sg, A.dz * sg), I[0], I[1], Math.atan2(Lx, Lz), 900, 8)) air.push(q);
     for (let j = 1; j <= 275; j++) air.push([I[0] + (td[0] - I[0]) * j / 275, I[1] + (td[1] - I[1]) * j / 275]);
     const S = [0]; for (let j = 1; j < air.length; j++) S.push(S[j - 1] + Math.hypot(air[j][0] - air[j - 1][0], air[j][1] - air[j - 1][1]));
-    const SL = S[S.length - 1], Hc = Math.max(Math.max(A.y, B.y) + 300, 430), des = d => d <= 1100 ? B.y + d / 16 : B.y + 1100 / 16 + (d - 1100) * .12;
+    const SL = S[S.length - 1], Hc = Math.max(Math.max(A.y, B.y) + K.hc, K.hc + 130), des = d => d <= 1100 ? B.y + d / 16 : B.y + 1100 / 16 + (d - 1100) * .12;
     // the height: the climb, the cruise and the glide, but clear of the ground (the natural terrain with its woods and houses, more of a margin
     // away from the runways): every 4th point is measured, the highest of the neighbours counts, then the climbs before and the descents after a
     // raised point are kept gentle
     const na = air.length, H = new Float64Array(na), Gr = new Float64Array(na).fill(-1e9);
     for (let j = 0; j < na; j += 4) { const d = Math.min(S[j], SL - S[j]), g = T.nat(air[j][0], air[j][1]) + 110 * clamp((d - 300) / 1200, 0, 1); for (let k = Math.max(0, j - 6); k <= Math.min(na - 1, j + 6); k++) Gr[k] = Math.max(Gr[k], g); }
-    for (let j = 0; j < na; j++) H[j] = Math.max(Math.min(A.y + S[j] * .18, Hc, des(SL - S[j])), j && j < na - 1 ? Gr[j] : -1e9);
-    for (let j = na - 3; j > 0; j--) H[j] = Math.max(H[j], H[j + 1] - .18 * (S[j + 1] - S[j]));
+    for (let j = 0; j < na; j++) H[j] = Math.max(Math.min(A.y + S[j] * K.climb, Hc, des(SL - S[j])), j && j < na - 1 ? Gr[j] : -1e9);
+    for (let j = na - 3; j > 0; j--) H[j] = Math.max(H[j], H[j + 1] - K.climb * (S[j + 1] - S[j]));
     for (let j = 2; j < na - 1; j++) H[j] = Math.max(H[j], H[j - 1] - .12 * (S[j] - S[j - 1]));
-    for (let j = 1; j < na; j++) { const d = SL - S[j]; X.push(air[j][0]); Z.push(air[j][1]); Y.push(H[j]); VM.push(d <= 1100 ? 135 : 250); AC.push(18); DC.push(12); RV.push(0); HD.push(-1); }
+    for (let j = 1; j < na; j++) { const d = SL - S[j]; X.push(air[j][0]); Z.push(air[j][1]); Y.push(H[j]); VM.push(d <= 1100 ? K.va : K.vc); AC.push(18); DC.push(12); RV.push(0); HD.push(-1); }
     const down = X.length - 1;
     // the landing roll, off the runway at the far connector and along the taxiway to the stand
-    line(B, [[-350 * sgB, 0], [AIR_TX * sgB, 0], [AIR_TX * sgB, AIR_TW], [ub, AIR_TW], [ub, AIR_SV]], 24, B.y, [135, 22, 22, 10], 4, 20, 0);
+    line(B, [[-350 * sgB, 0], [AIR_TX * sgB, 0], [AIR_TX * sgB, AIR_TW], [ub, AIR_TW], [ub, K.sv]], 24, B.y, [K.va, 22, 22, 10], 4, 20, 0);
     hold(0);
     // the speeds: forward (pull) and backward (brakes) over the distances, zero where it stops
     const n = X.length, V = new Float64Array(n), ds = i => Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1], Y[i] - Y[i - 1]);
@@ -432,7 +460,7 @@ const Air = {
     const smooth = (q, tc) => { const e = 1 - Math.exp(-AIR_H / tc); for (let k = 1; k < m; k++) q[k] = q[k - 1] + (q[k] - q[k - 1]) * e; for (let k = m - 2; k >= 0; k--) q[k] = q[k + 1] + (q[k] - q[k + 1]) * e; };
     smooth(pit, .7); smooth(bnk, 1);
     let tl = 0, tt = 0; for (let k = 0; k < m; k++) { if (!tl && !gnd[k]) tl = k * AIR_H; if (tl && !tt && gnd[k] && k * AIR_H > tl) tt = k * AIR_H; }
-    return { n: m, dur, x: px, y: py, z: pz, yaw, pit, bnk, v: pv, gnd, tOff: tl, tTd: tt, tRoll: TA[t0], A, B, sa, sb };
+    return { n: m, dur, x: px, y: py, z: pz, yaw, pit, bnk, v: pv, gnd, tOff: tl, tTd: tt, tRoll: TA[t0], A, B, sa, sb, ty: ty || 'jet' };
   },
 };
 const _awrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };

@@ -39,7 +39,7 @@ export const ITEM_EN = {
 
 export const SLOT_EN = {
   'Металл': 'Metal', 'Золото': 'Gold', 'Глина': 'Clay', 'Бамбук': 'Bamboo', 'Солома': 'Straw',
-  'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments',
+  'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments', 'Винты': 'Propellers',
   'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',
   'Верх': 'Top', 'Кожа': 'Skin', 'Волосы': 'Hair', 'Кофта': 'Sweater', 'Брюки': 'Trousers', 'Обувь': 'Shoes', 'Платье': 'Dress', 'Юбка': 'Skirt', 'Футболка': 'T-shirt', 'Шорты': 'Shorts',
   'Кеды': 'Sneakers', 'Кепка': 'Cap', 'Седина': 'Grey hair', 'Пиджак': 'Jacket', 'Шляпа': 'Hat', 'Туфли': 'Shoes', 'Бантики': 'Bows', 'Худи': 'Hoodie', 'Джинсы': 'Jeans', 'Наушники': 'Headphones', 'Шаль и очки': 'Shawl and glasses', 'Рубашка': 'Shirt', 'Берет': 'Beret',

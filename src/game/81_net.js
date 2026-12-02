@@ -742,7 +742,7 @@ const Net = {
   sitIn(c, u, n) {
     const st = u.veh.seats[n], hip = c.inst.hip, up = u.veh.st; c.inst.legs = up != null ? 0 : 1; c.inst.flat = false;
     c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0; c.gu = u; c.gn = n;   // gu, gn: where the hands hold (63_grip.js)
-    if (u.id === 'plane') return Plane.seatOf(u, c);
+    if (u.kind === 'plane') return Plane.seatOf(u, c);
     const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw + (u.veh && u.veh.side ? Math.PI / 2 : 0); c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
   },
   // the passenger's side, every frame: the seat is still there and still mine; the view rides with the unit as it is drawn now

@@ -42,6 +42,8 @@ export const SCALE = [
   C('tractor.len', 'tractor length', 3.8, 5.0, '4-5', 'vehicles'),
   C('plane.len', 'airliner length (regional jet)', 26, 34, '30 (E-Jet, A220)', 'planes and airports'),
   C('plane.span', 'airliner wing span', 24, 32, '28', 'planes and airports'),
+  C('prop.len', 'turboprop length (regional)', 22, 28, '22.7 (ATR 42), 27.2 (ATR 72)', 'planes and airports'),
+  C('prop.span', 'turboprop wing span', 24, 30, '24.6 (ATR 42), 27 (ATR 72)', 'planes and airports'),
   C('train.w', 'railway car width', 3.2, 3.6, '2.9-3.0 × 1.15', 'trains'),
   C('train.h', 'railway car height over the rail', 3.8, 4.4, '3.8-4.3', 'trains'),
   C('train.len', 'passenger coach length', 18, 27, '20-26.4', 'trains'),
