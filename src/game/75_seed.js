@@ -69,7 +69,10 @@
 //   sidewalk moves out with it (31_terrain.js ROAD.use, HOME_GW)
 // gw 33: the road from the home street to town and the avenue it becomes have lanes of about 4 m: the link 40 cells between its edge lines
 //   instead of 24, a village avenue 40, a town avenue 62 with its parking strips (31_terrain.js LINK_GW, 34_settle.js P.ave)
-const GENV = { gh: 7, gl: 6, gw: 33 };
+// gh 8 · gw 34: house plans graded by the critic of 42_plan.js (entry, landing, reach, privacy, room size by furniture, shape, daylight, wet rooms):
+//   the day rooms are one run that opens into each other, a toilet by them, a bathroom on every sleeping storey, no wing room one reaches
+//   through a bedroom, no pencil-case rooms; villa roof terraces have rails on every open edge; the neighbours build the same way (PLAN_GW)
+const GENV = { gh: 8, gl: 6, gw: 34 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
