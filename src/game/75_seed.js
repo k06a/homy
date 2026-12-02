@@ -82,7 +82,8 @@
 // gw 39: the insides of village and town houses to the person (49_dwell.js DW2_GW): a closed string with a railing along the open side of the
 //   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
 //   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
-const GENV = { gh: 9, gl: 6, gw: 39 };
+// gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
+const GENV = { gh: 9, gl: 6, gw: 40 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
