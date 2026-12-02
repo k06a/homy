@@ -248,7 +248,7 @@ const Train = {
   hr(D, S) { return Life.hourOf(clamp(S - this.c7(D), 0, CYC_S - .01)); },
   // the station of town s and the gate of its streets towards the hall (cached on its plan P), or null
   stn(P, s) {
-    if (P.rl !== undefined) return P.rl; P.rl = null; const T = this.w && this.w.T; if (!T || !this.ok() || T.gw < RL_HGW) return null;
+    if (P.rl !== undefined) return P.rl; P.rl = null; const T = P.L && P.L.T; if (!T || !Rail.ok(T) || T.gw < RL_HGW) return null;   // the land of the town only: a day must not depend on what is loaded
     const D = s.R + 700; let st = null;
     for (const r of Rail.list(T, s.x - D, s.z - D, s.x + D, s.z + D, 1)) r.st.forEach((q, k) => { if (!st && q.hall && Math.abs(q.s.x - s.x) < .5 && Math.abs(q.s.z - s.z) < .5) st = { r, q, k }; });
     if (!st) return null;
@@ -271,9 +271,12 @@ const Train = {
   plan(P, ag, D, wd) {
     if (ag.role === 'k' || Folk.works(ag, wd)) return null; const st = this.stn(P, P.s); if (!st) return null;
     const R = Folk.R(ag.seed, 977, D); if (R() >= (wd > 4 ? .2 : .09) * (.55 + ag.go)) return null;
-    const { r, q, k } = st, ns = r.st.length, o = this.dep(r, k, this.clk(D, R.range(8, 11.5))), b = o && this.dep(r, k, this.clk(D, R.range(15.2, 18.6)) + RL_DW);
-    if (!b || b[0] <= o[0]) return null;
-    const h0 = this.hr(D, o[0] - RL_DW - 50), h1 = this.hr(D, b[0] - RL_DW + st.back); if (h0 < 7.6 || h1 > 20.4 || h1 - h0 < 3) return null;
+    const lim = (ag.role === 'o' ? 19.4 : 20.6) - .15;   // home before the end of the person's day (Folk.day)
+    const { r, k } = st, ns = r.st.length, o = this.dep(r, k, this.clk(D, R.range(8, 11.5))); if (!o) return null;
+    const h0 = this.hr(D, o[0] - RL_DW - 50); if (h0 < 7.6) return null;
+    let b = null, h1 = 0;   // the train home: the first after a random hour of the afternoon, or an earlier one if that is too late for the person's day
+    for (let t = R.range(15.2, lim - 1.6), i = 0; i < 3 && !b; i++, t -= 1.8) { const c = this.dep(r, k, this.clk(D, t) + RL_DW); if (!c || c[0] <= o[0]) break; h1 = this.hr(D, c[0] - RL_DW + st.back); if (h1 <= lim) b = c; }
+    if (!b || h1 - h0 < 3) return null;
     const to = r.st[(k + 1) % ns];
     return { fx: 1, p: st.gate, s: h0, d: h1 - h0, e: '🚆', tx: '🚆 ' + sexed(ag.sex, tr('уехал{g:|а} на поезде в {0}', 'has gone by train to {0}', to.name)), rl: { j0: o[1], S0: o[0], j1: b[1], S1: b[0], k, to: (k + 1) % ns } };
   },

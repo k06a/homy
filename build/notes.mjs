@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  414: {
+    ru: ['🚉 Вокзалы: в новых мирах у каждой станции железной дороги рядом с платформой стоит здание вокзала. Внутри зал ожидания со скамейками спина к спине, касса, лампы под потолком и табло отправлений над дверью на платформу; снаружи часы над входом из города и ступени к площади. Стены в стиле культуры города. Раньше «вокзал» в городе был декорацией с игрушечным поездом в тупике, в новых мирах его больше нет',
+      '🪟 Окна вагонов теперь сквозные. Раньше стекло лежало поверх сплошной стены, поэтому окна были тёмными и людей внутри не было видно. Теперь пассажиров видно с платформы, а из вагона видно, что проносится мимо',
+      '🧳 Жители ездят на поездах по своему распорядку дня: кто-то утром уезжает в соседний город и вечером возвращается. Они проходят через вокзал на платформу, садятся в вагон и выходят на своей станции, вернувшиеся идут через зал домой. На карточке жителя видно: «уехал на поезде в …». Всё следует из сида и часов мира, у всех игроков одинаково. Игрок едет вместе с ними: садится в вагон на станции, камера сидит в вагоне и следует за его ходом',
+      '🌙 Ночью салоны вагонов светятся: видны лица у окон, а на платформу падают пятна света'],
+    en: ['🚉 Stations: in new worlds every railway station has a station building beside its platform. Inside is a waiting hall with benches back to back, a ticket office, ceiling lamps and a departure board over the platform door; outside a clock over the town door and steps down to the square. The walls follow the culture of the town. The old in-town "station" was a prop with a toy train on a dead end; new worlds no longer have it',
+      '🪟 Coach windows now go through the wall. The glass used to sit on top of a solid wall, so the windows were dark and nobody could be seen inside. Now the passengers show from the platform, and from inside you see the land go by',
+      '🧳 Townsfolk ride the trains as part of their day: some leave for the next town in the morning and come back in the evening. They walk through the station to the platform, get on, get off at their stop, and the ones coming home walk out through the hall. A resident\'s card says "has gone by train to …". It all follows from the seed and the world clock, the same for every player. You ride along with them: get on at a station, the camera sits in the coach and follows its motion',
+      '🌙 At night the saloons are lit: faces show at the windows and pools of light fall on the platform'],
+  },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
     en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
