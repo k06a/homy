@@ -2,13 +2,57 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  364: {
+  368: {
     ru: ['🌉 Мост на домашней улице больше не обрывается за пару шагов до асфальта: настил доходит ровно до места, где улица снова ровная. Раньше у моста через реку (в мирах до 352-й сборки) и у моста на остров между настилом и дорогой оставалась полоса берега с камышом, через которую машина не проезжала',
       '🕳️ Ровная улица лежит точно на своей высоте: у въезда на мост к острову в асфальте были дыры на клетку вниз. Это работает в новых мирах',
       '🚗 Никакое растение больше не стена для машины: камыш, рогоз, подсолнухи и любая трава ложатся под колёса на любой скорости, даже ползком, и потом отрастают по кубу в минуту'],
     en: ['🌉 The bridge on the home street no longer stops a couple of steps short of the asphalt: the deck reaches exactly as far as the street dips. A river bridge (in worlds made before build 352) and an island bridge used to leave a strip of bank with reeds between the deck and the road that a car could not cross',
       '🕳️ A level street lies exactly at its height: at the ramp of the island bridge the asphalt had holes a cell deep. This works in new worlds',
       '🚗 No plant is a wall for a car any more: reeds, cattails, sunflowers and any grass lie down under the wheels at any speed, even at a crawl, and grow back a cube a minute'],
+  },
+  367: {
+    ru: ['🚗 У каждого вида машин теперь несколько обвесов (люкс, спорт, внедорожный, ретро, рабочий, эко, расписной) и детали внутри них комбинируются: 6 видов бамперов, 7 решёток, 7 видов фар и 6 фонарей, 8 дизайнов дисков, пороги и подножки, спойлеры и антикрылья, кенгурятники и лестницы, воздухозаборники и шноркели, багажники на крышу, зеркала, низкий профиль шин, запаска на двери',
+      '🎨 Цвета берутся из палитры обвеса: спокойные у люкса, яркие у спорта, песочные и хаки у внедорожника, пастель у ретро; плюс двухцветная окраска низа, «под дерево» и стреловидная полоса',
+      '🚙 Три ряда сидений: семиместный внедорожник, семиместный кроссовер и универсал, длинный минивэн, высокий микроавтобус на 4 ряда и лимузин. Пассажиры садятся на все места, в багажнике бывает собака',
+      '🛺 Трёхколёсные: тук-тук с тентом и лавкой на двоих, грузовой трицикл с бортовой платформой или фургончиком, трёхколёсная малолитражка с одним передним колесом и родстер с двумя колёсами спереди и мотоциклетным мотором',
+      '⚖️ В общей физике появилось опрокидывание, считанное из геометрии: ширина колеи у центра масс и его высота. Трёхколёсник с одним колесом спереди валится в резком повороте на скорости, широкая машина нет. Перевернулись, проехали юзом на боку и через 3 секунды снова на колёсах. Водители-боты берут повороты ниже этого предела',
+      '🛻 Монстр-траки: шины 1,7 м, ширина 3,7 м, кузов пикапа, внедорожника или маслкара поднят на раме с мостами, амортизаторами и пружинами. Пять тонн в общей физике: колёса, колея и высокий центр масс те же числа, что у всех машин. Встречаются очень редко, а в каталоге есть всегда',
+      '🏙️ Новые машины ездят по городу и стоят на парковках: тук-тук и грузовые трициклы чаще в старых и тёплых городах, большие семиместные в богатых районах'],
+    en: ['🚗 Every kind of car now has several kits (luxury, sport, off-road, retro, work, eco, painted) and the parts within them combine: 6 kinds of bumpers, 7 grilles, 7 head lamp and 6 tail lamp styles, 8 rim designs, sills and running boards, lips and wings, bull bars and ladders, scoops and snorkels, roof racks, mirrors, low-profile tyres, a spare on the tailgate',
+      '🎨 The colours come from the palette of the kit: calm for luxury, bright for sport, sand and khaki off-road, pastels for retro; plus a two-tone lower body, wood panels and a sweep stripe',
+      '🚙 Three rows of seats: a seven-seat SUV, a seven-seat crossover and estate, a long people carrier, a high-roof minibus with 4 rows and a limousine. Passengers take every seat, sometimes with a dog in the boot',
+      '🛺 Three wheelers: a tuk-tuk with a canvas top and a bench for two, a cargo trike with a drop-side bed or a box, a small car with one front wheel and a roadster with two wheels in front and a motorcycle engine',
+      '⚖️ The shared physics can now tip a vehicle over, worked out from its geometry: how far the wheel track is from the centre of mass and how high that is. A three wheeler with one front wheel rolls over in a hard bend at speed, a wide car does not. Over it goes, slides on its side and is back on its wheels in 3 seconds. Bot drivers take bends below that limit',
+      '🛻 Monster trucks: 1.7 m tyres, 3.7 m wide, a pickup, off-roader or muscle car body lifted on a frame with beam axles, shocks and coil springs. Five tonnes in the shared physics: the wheels, the track and the high centre of mass are the same numbers every car has. Met very rarely on the roads, always in the catalog',
+      '🏙️ The new cars drive about the towns and park there: tuk-tuks and cargo trikes more in old and warm towns, the big seven-seaters in rich districts'],
+  },
+  366: {
+    ru: ['🛬 Аэропорты ночью светятся как настоящие: белые огни по краям полосы и по оси (к концу полосы красно-белые, потом красные), зелёный ряд на пороге и красный на её конце, огни подхода с бегущими к полосе вспышками, синие огни рулёжки, прожекторы перрона и мигающий маяк на вышке',
+      '🔴⚪ Глиссадные огни PAPI слева от полосы: на правильной глиссаде два красных и два белых, выше все белые, ниже все красные. Цвет зависит от того, откуда смотришь',
+      '✈️ У самолётов свои огни: красный на левом крыле, зелёный на правом, белый на хвосте, красные проблесковые маяки при работающих двигателях, белые стробы на полосе и в воздухе, посадочные фары на взлёте и заходе',
+      '✨ Общая система световых точек для всей игры: далёкий огонь виден одной яркой точкой за километр, вблизи у него мягкий ореол, днём огни бледнеют. Её же будут использовать фары машин'],
+    en: ['🛬 Airports light up at night like real ones: white edge and centreline lights (red and white towards the end, then red), a green row at the threshold and a red one at the far end, approach lights with flashers running to the runway, blue taxiway lights, apron floodlights and a flashing beacon on the tower',
+      '🔴⚪ PAPI lights left of the runway: on the glide path two red and two white, too high all white, too low all red. The colour depends on where you look from',
+      '✈️ Planes have their own lights: red on the left wing, green on the right, white at the tail, red beacons while the engines run, white strobes on the runway and in the air, landing lights on take-off and approach',
+      '✨ One system of light points for the whole game: a far lamp is one bright pixel a kilometre away, close up it has a soft halo, by day the lights fade. Car lights will use it too'],
+  },
+  365: {
+    ru: ['🌭 На площадях и у парков встали тележки уличной еды, и еда у каждого города своя: брецели в фахверковых городках, блинчики в Париже, такояки в Японии, шаурма в медине, пирожки в славянских городах. У тележки продавец, над ней вывеска, а жители сами приходят перекусить и стоят в очереди у прилавка',
+      '🤹 Уличные артисты: мим, жонглёр, музыкант с инструментом своего края (аккордеон, скрипка, гитара), живая статуя и мастер мыльных пузырей. У каждого шляпа для монет, в конце номера поклон и аплодисменты зрителей. Нажми на артиста, и в шляпу полетит монетка',
+      '🍦 По улицам ездит фургон с мороженым и играет свою мелодию. Он останавливается у площади, парков и домов по расписанию, а дети выбегают к бордюру и возвращаются с рожком',
+      '🧪 Всё это считается из сида мира, дня и часа, поэтому у всех игроков одни и те же тележки, артисты и рейсы фургона. Новый тест tools/fest.test.mjs проверяет все 46 культур городов'],
+    en: ['🌭 Street-food carts stand on the squares and by the parks, and every town has food of its own: pretzels in half-timbered towns, crêpes in Paris, takoyaki in Japan, kebab wraps in a medina, pirozhki in Slavic towns. A vendor stands behind the counter under a sign, and the residents come for a bite by their own plans and queue in front of it',
+      '🤹 Street performers: a mime, a juggler, a musician with the instrument of the region (an accordion, a violin, a guitar), a living statue and a bubble artist. Each has a hat for coins, bows at the end of a set and gets applause. Tap a performer and a coin flies into the hat',
+      '🍦 An ice-cream van tours the streets playing its jingle. It stops by the square, the parks and the houses on a timetable, and the kids run out to the kerb and come back with a cone',
+      '🧪 All of it follows from the world seed, the day and the hour, so every player sees the same carts, acts and van. A new test, tools/fest.test.mjs, checks all 46 town cultures'],
+  },
+  364: {
+    ru: ['🌳 Строители больше не чинят деревья: срубленное или сбитое дерево назад не вырастает. Упавшее дерево они убирают целиком, со всеми ветками и листвой, только если оно задело дорогу, участок, дом, забор или другую постройку. Дерево, упавшее в лесу, остаётся лежать где упало, и грузовик за ним не приезжает',
+      '🚧 Если на месте разрушений нечего делать (например, в городе дерево упало на траву парка), строители не выезжают вовсе',
+      '🧪 Новый тест: дерево в лесу лежит, дерево поперёк улицы увозят целиком, ни одно не вырастает обратно'],
+    en: ['🌳 The builders no longer mend trees: a tree cut or knocked down does not grow back. They cart off a fallen tree whole, every branch and leaf, only when it touches a road, a lot, a house, a fence or anything else built. A tree that fell in the forest stays where it fell, and no truck comes for it',
+      '🚧 When a site has nothing to do (say, a tree in a town fell onto the grass of a park), the builders do not set out at all',
+      '🧪 A new test: a tree in the forest stays down, a tree across the street is carted off whole, none grows back'],
   },
   363: {
     ru: ['🚪 Вход в деревенские дома теперь со стороны улицы. Причина была в генераторе: столбы крыльца считались стеной, дверь за крыльцом казалась запертой, и её переносили на заднюю стену. Так было у каждого дома с крыльцом, а всего у пятой части деревенских домов',
