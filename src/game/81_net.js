@@ -545,8 +545,8 @@ const Net = {
     const bx = v ? v.x : s ? s[0] : p.x, by = v ? v.y : s ? s[1] : p.y, bz = v ? v.z : s ? s[2] : p.z, hl = v ? (v.len || c && c.len || 4) / 2 : 0, air = p.fly || c && (c.air || c.kind === 'dragon');
     for (let r = 3; r <= 42; r += 1.5) for (let k = 0; k < 12; k++) {
       const a = (k / 12 + r * .13) * TAU, x = bx + Math.cos(a) * (r + hl), z = bz + Math.sin(a) * (r + hl);
-      let g = Drive.floor(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Math.ceil(Math.max(w.T.at(x, z), WL)); }
-      const y = Town.ground(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
+      let g = Ground.under(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Ground.land(x, z); }
+      const y = Ground.at(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
       return { x, y, z, yaw: Math.atan2(bx - x, bz - z) };
     }
     return w.meta.spawn;

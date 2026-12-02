@@ -25,7 +25,6 @@ const Rotor = {
   // a new rotorcraft state on H (hovering where it is; put above whatever it would be in: a roof, a crown, a tower)
   init(H) { this.P = this.body(H); if (Walk.w) for (let n = 0; n < 150 && this.pose(H.x, H.y, H.z, H.yaw); n++) H.y += 4;  H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
   // the ground the skids cannot go below where nothing is loaded yet (the terrain, the water)
-  floor(x, z) { const T = Walk.w.T, q = T.q; T.q = 0; const h = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; return h; },
   // the points of the body at (x, y, z) heading yaw that are in a block, as bits (where the land is loaded: elsewhere only the ground counts, Rotor.floor)
   pose(x, y, z, yaw) {
     const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw), P = this.P; let m = 0;
@@ -68,7 +67,7 @@ const Rotor = {
       if (this.hits(x1, ny, z1, H.yaw)) { if (H.vy < 0) H.gnd = 1; H.vy = 0; ny = H.y; }
       nx = x1; nz = z1; H.blk = (H.blk || 0) + dt;
     } else { H.blk = Math.max(0, (H.blk || 0) - dt); if (H.vy > .5 || !this.hits(nx, ny - .3, nz, H.yaw)) H.gnd = 0; }
-    const fl = this.floor(nx, nz); if (ny <= fl) { ny = fl; if (H.vy < 0) H.vy = 0; H.gnd = 1; }
+    const fl = Ground.land(nx, nz); if (ny <= fl) { ny = fl; if (H.vy < 0) H.vy = 0; H.gnd = 1; }
     if (H.gnd && T * up < R.g) { const f = Math.max(0, 1 - dt * 6); H.vx *= f; H.vz *= f; H.wy *= f; }   // the skids hold it where it sits (while its weight is on them)
     H.x = nx; H.y = ny; H.z = nz; H.v = Math.hypot(H.vx, H.vz);
   },
@@ -86,10 +85,7 @@ const Rotor = {
   },
   // the top of whatever stands at (x, z): the highest block of the column where the land is loaded (a crown, a roof, a tower), else the ground
   top(x, z) {
-    const X = Math.floor(x), Z = Math.floor(z), g = this.floor(X, Z); if (!Town.loaded(X, Z)) return g;
-    const w = Walk.w, ch = w.col(X >> 4, Z >> 4).ch;
-    for (let cy = LNCY - 1; cy >= 0; cy--) { if (ch[cy] === 0) continue; for (let y = cy * 16 + 15; y >= cy * 16; y--) if (w.solid(X, y, Z)) return Math.max(g, y + 1); }
-    return g;
+    const X = Math.floor(x), Z = Math.floor(z), g = Ground.land(X, Z); return Town.loaded(X, Z) ? Math.max(g, Ground.sky(X, Z)) : g;
   },
   // ---- the pilot: the controls that take it to (tx, ty, tz) at up to V cells/s over the ground ----
   // It flies at the point, faster the further it is but never faster than it can still stop there (leaning back as hard as the machine

@@ -134,7 +134,7 @@ const Train = {
   // the door of unit u on the platform side: [x, z] outside it
   door(u, side, out) { return Drive.world(u, TRAIN_DOOR, -this.sd(u, side) * (u.veh.hw - .9 + (out || 0))); },
   // the platform level of a station (the walkers' feet)
-  floor(x, z, q, far) { const g = Town.loaded(x, z) ? Town.ground(x, z, q.y + RL_PH + 2) : null; return g != null && (far ? g > q.y - 4 : Math.abs(g - q.y - RL_PH) < 3) ? g : far ? q.y : q.y + RL_PH; },   // far: off the platform (the hall, its steps, the way to town)
+  floor(x, z, q, far) { const g = Town.loaded(x, z) ? Ground.at(x, z, q.y + RL_PH + 2) : null; return g != null && (far ? g > q.y - 4 : Math.abs(g - q.y - RL_PH) < 3) ? g : far ? q.y : q.y + RL_PH; },   // far: off the platform (the hall, its steps, the way to town)
   // the way from [x, z] on the platform of station st through its hall: in at the middle door, across, out of the town door down the steps (and on to the gate)
   via(c, st, x, z, R, gate) {
     const r = c.tr.r, ss = st.i * RD_STEP + (st.hu || 0), sd = st.side, p = (u, a) => this.pt(r, ss + (R() - .5) * u, sd * a).slice(0, 2);
@@ -230,7 +230,7 @@ const Train = {
     for (const k of this.gates.keys()) if (!seen.has(k)) this.gates.delete(k);
     if (ring && (this.bellT -= dt) <= 0) { this.bellT = .55; Sfx.play('xbell', ring.g[0]); }
   },
-  gy(x, z, j) { if (!Town.loaded(x, z)) return null; const g = Town.ground(x, z, j.yA + 4); return g == null ? null : g; },
+  gy(x, z, j) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, j.yA + 4); return g == null ? null : g; },
   mkGate(r, j) {
     const it = Town.it('rail_gate'); if (!it) return null;
     const rA = !!j.A.rail, O = rA ? j.B : j.A, tO = rA ? j.tb : j.ta, tR = rA ? j.ta : j.tb, sn = Math.max(.42, j.sn), w = RD_CLS[O.cls].w, a = (RL_W + 3) / sn, g = [];

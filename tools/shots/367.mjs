@@ -6,7 +6,7 @@ import { game, TOWN } from './lib.mjs';
 // car(kind, body, x, z, yaw): a car of that body with the player at the wheel; go(n, thr, st): n frames with the joystick held;
 // tip(n): the joystick full to the side with the throttle off until the car lifts its wheels; cam(yaw, pitch): the third person view.
 // sheet(list of [item, colours]): pictures of models side by side over the game; sheet() takes them away.
-const LIB = `window.park = (kinds, x0, z, dx, yaw, seed0) => { const T = G.Town, W = G.Walk, Y = W.w.meta.spawn.y + 2, gr = (x, z) => T.ground(x, z, Y), g0 = gr(x0, z); let x = x0; T.carT = 1e9; T.routeT = 1e9; W.night = false;
+const LIB = `window.park = (kinds, x0, z, dx, yaw, seed0) => { const T = G.Town, W = G.Walk, Y = W.w.meta.spawn.y + 2, gr = (x, z) => G.Ground.at(x, z, Y), g0 = gr(x0, z); let x = x0; T.carT = 1e9; T.routeT = 1e9; W.night = false;
   kinds.forEach((k, i) => { for (let t = 0; t < 60 && ![-11, -5, 0, 5, 11].every(d => [-6, 0, 6].every(e => gr(x + d, z + e) === g0)); t++) x += 2;
     const c = T.build(k, x, z, yaw, { solo: 1, seed: seed0 + i * 7919 }); if (!c) return; T.cars.push(c); c.y = g0; c.mode = 'park'; c.v = 0; T.place(c, 0); window.GY = c.y; x += dx; });
   return T.cars.length; };
@@ -14,7 +14,7 @@ window.view = (tx, tz, ox, oy, oz) => look(tx + ox, GY + oy, tz + oz, Math.atan2
 window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
 window.seedFor = (k, b) => { for (let s = 1; s < 20000; s++) if (G.CAR.look(k, (Math.imul(s, 2654435761) >>> 9) % 40)[1] === b) return s; return 1; };
 window.car = (kind, b, x, z, yaw) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed: seedFor(kind, b) }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed: seedFor(kind, b) }); T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
   Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
 window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1); };
 window.tip = (n, to) => { const W = G.Walk; W.joy = [1, 0]; for (let i = 0; i < n && (HC.tp || 0) < to; i++) W.update(1 / 60); return (HC.tp || 0).toFixed(2); };

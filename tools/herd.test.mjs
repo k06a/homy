@@ -28,8 +28,8 @@ const Walk = { p: { x: 1e5, y: 0, z: 1e5 }, runK: 0, ride: null };
 const stubs = {
   Life, Walk, Net: { players: new Map(), role: null, live: () => false }, Sfx: { play() {}, animal() {} }, Ent: { reg() {} }, toast() {},
   ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768), _turn: (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return a + Math.max(-k, Math.min(k, d)); },
-  Fauna: { list: [], loaded: () => true, drop: () => 0, water: (x, y, z) => !!W.water && W.water(x, z), foot: (c, x, z) => solid(x, z) ? null : 0, make: (it, x, y, z, yaw) => ({ it, x, y, z, yaw, gait: 0, hop: 0, pit: 0, ht: 4 }), on: () => true },
-  Town: { ground: (x, z) => solid(x, z) ? null : 0, cars: [], make: () => ({}) }, Sim: { r: r => r, live: () => true, eye: p => p }, PW: .8, PH: 8.6,
+  Fauna: { list: [], loaded: () => true, water: (x, y, z) => !!W.water && W.water(x, z), foot: (c, x, z) => solid(x, z) ? null : 0, make: (it, x, y, z, yaw) => ({ it, x, y, z, yaw, gait: 0, hop: 0, pit: 0, ht: 4 }), on: () => true },
+  Ground: { at: (x, z) => solid(x, z) ? null : 0, drop: () => 0 }, Town: { cars: [], make: () => ({}) }, Sim: { r: r => r, live: () => true, eye: p => p }, PW: .8, PH: 8.6,
   Lib: { byId: {} }, dogSlots: { v: [] }, defSlots: () => stubs.dogSlots.v.map(a => a.slice()), Ppl: { bake: () => ({ hip: 0 }) }, TOWN_COL: { skin: ['#c08a60'], hair: ['#3a2a1e'] },
   PPL: { slots: Array.from({ length: 9 }, () => ['', '', 'plain']) }, TOWN_NAMES: { m: ['Ivan'], f: ['Anna'] }, Splash: { at() {} }, Sea: { h: () => 0, lift: () => 0, fade: () => 0 },
 };

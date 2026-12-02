@@ -11,8 +11,8 @@ export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, day, 'wait:4000'],
   shots: [
     { name: 'heli-lean', note: 1, title: 'The SWAT helicopter flies by the physics of a helicopter: nose down to speed up, leaning into the turn', steps: [
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); W.keys = {}; const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = L.ground(p.x, p.z) + 1; TK(1);
-        L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9; const H = L.copter('in'); L.H = H; H.x = p.x + 700; H.z = p.z + 300; H.y = L.ground(H.x, H.z) + 115; G.Rotor.init(H);
+      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); W.keys = {}; const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; TK(1);
+        L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9; const H = L.copter('in'); L.H = H; H.x = p.x + 700; H.z = p.z + 300; H.y = G.Ground.road(H.x, H.z) + 115; G.Rotor.init(H);
         return TK(40, () => H.v > 90 && Math.abs(H.bank) > .08) })()`.replace(/\n/g, ' '),
       '(()=>{ const H = G.Law.H; return shoot(H.x, H.y + 4, H.z, 38, H.yaw + Math.PI / 2, 2) + "," + [H.v, H.tilt, H.bank].map(v => v.toFixed(2)) })()', LOAD, 'wait:9000'] },
     { name: 'heli-hover', note: 1, title: "Over the player it brakes nose up and hovers on its pilot's controls, then the team goes down the ropes", steps: [

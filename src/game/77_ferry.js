@@ -69,7 +69,7 @@ const Ferry = {
       else if (s) {   // on the way: a point of the path, the ground under the feet (the deck and the quay are level)
         const a = clamp(s.t, 0, 1) * P.len; let i = 1; while (i < P.pts.length - 1 && P.acc[i] < a) i++;
         const A = P.pts[i - 1], B = P.pts[i], t = (a - P.acc[i - 1]) / Math.max(1e-6, P.acc[i] - P.acc[i - 1]);
-        o.x = lerp(A[0], B[0], t); o.z = lerp(A[1], B[1], t); const g = Town.ground(o.x, o.z, LG + 1); o.y = g == null ? LG : g;
+        o.x = lerp(A[0], B[0], t); o.z = lerp(A[1], B[1], t); const g = Ground.at(o.x, o.z, LG + 1); o.y = g == null ? LG : g;
         o.yaw = Math.atan2((B[0] - A[0]) * s.dir, (B[1] - A[1]) * s.dir); o.gait = 1; this.walk.push(o);
       }
     }

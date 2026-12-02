@@ -219,7 +219,7 @@ const Boom = {
   // more after that: things put into the world that were held before (by the floor, a wall, a ceiling, the table under them) and now
   // touch nothing come down to whatever is under them; parked vehicles drop into the crater; the walking grids of the homes nearby
   // are measured again, so their people go down into the hole (Nav.lift) and climb out of it on their way. People of the towns
-  // (Folk, sink) and animals (Fauna.foot) find the bottom of a pit by themselves (Town.ground looks down through air).
+  // (Folk, sink) and animals (Fauna.foot) find the bottom of a pit by themselves (Ground.at looks down through air).
   // The things that came down are part of the command of the blast: one undo step puts them back where they were.
   aft: [], falls: [],
   near(i, cx, cy, cz) { const b = Cmd.ibox(i); return Math.hypot(clamp(cx, b[0], b[3] + 1) - cx, clamp(cy, b[1], b[4] + 1) - cy, clamp(cz, b[2], b[5] + 1) - cz); },
@@ -291,7 +291,7 @@ const Boom = {
     for (const c of Town.cars) {
       if (c.mode !== 'park' || !(c.still && c.empty) || Math.hypot(c.x - a.x, c.z - a.z) > r + (c.len || 8) / 2 || this.falls.some(f => f.c === c)) continue;
       const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), L = (c.len || 8) * .35, W2 = (c.wid || 6) * .35; let g = null;
-      for (const [u, v] of [[0, 0], [L, W2], [L, -W2], [-L, W2], [-L, -W2]]) { const y = Town.ground(c.x + fx * u + fz * v, c.z + fz * u - fx * v, c.y); if (y != null && (g == null || y > g)) g = y; }
+      for (const [u, v] of [[0, 0], [L, W2], [L, -W2], [-L, W2], [-L, -W2]]) { const y = Ground.at(c.x + fx * u + fz * v, c.z + fz * u - fx * v, c.y); if (y != null && (g == null || y > g)) g = y; }
       if (g == null || g > c.y - .3) continue;
       const y0 = c.y; this.falls.push({ c, g, vy: 0 });
       if (cmd) cmd.ops.push({ do: () => {}, undo: () => { const k = this.falls.findIndex(f => f.c === c); if (k >= 0) this.falls.splice(k, 1); c.y = y0; Town.place(c, 0); } });
@@ -306,7 +306,7 @@ const Boom = {
   // (a crater) falling, and climbs back out of it as its way goes on; elsewhere it simply stands at y
   sink(o, x, z, y, dt) {
     const w = Walk.w; if (!w || !w.modC || !w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4))) { o.gy = null; return y; }
-    let g = Town.loaded(x, z) ? Town.ground(x, z, y) : null; g = g == null ? y : Math.min(g, y);
+    let g = Town.loaded(x, z) ? Ground.at(x, z, y) : null; g = g == null ? y : Math.min(g, y);
     if (o.gy == null || dt < 0) { o.gy = g; o.vy = 0; return g; }
     if (g < o.gy) { o.vy = (o.vy || 0) + 45 * dt; o.gy = Math.max(g, o.gy - o.vy * dt); } else { o.vy = 0; o.gy = Math.min(g, o.gy + dt * 9); }
     return o.gy;

@@ -272,7 +272,7 @@ const Farm = {
   put(c, W, s, dt) {
     const g = Kin.geo(c), a = W.at(s + (g.rs ? g.ar : g.af)); Kin.track(c, a[0], a[1], a[2], !!g.rs, dt);   // (rear-wheel steering: the front axle is the pivot, the rear one trails it)
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, T = this.w.T;
-    const gy = (x, z) => { const h = Math.ceil(Math.max(T.at(x, z), WL)); return Town.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(c.x + fx * hl, c.z + fz * hl), gr = gy(c.x - fx * hl, c.z - fz * hl), e = dt ? Math.min(1, dt * 10) : 1;
+    const gy = (x, z) => { const h = Ground.land(x, z); return Town.loaded(x, z) ? Ground.under(x, z, h + 1) : h; }, gf = gy(c.x + fx * hl, c.z + fz * hl), gr = gy(c.x - fx * hl, c.z - fz * hl), e = dt ? Math.min(1, dt * 10) : 1;
     const hw = c.wid * .35, gL = gy(c.x - fz * hw, c.z + fx * hw), gR = gy(c.x + fz * hw, c.z - fx * hw), k = dt ? Math.min(1, dt * 6) : 1;   // (and across: a wide machine on a side slope leans with it, so the physics takes it over as it stands, Pilot.near)
     c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * k; c.bank = (c.bank || 0) + (clamp(Math.atan2(gR - gL, hw * 2), -.45, .45) - (c.bank || 0)) * k; c.dist += Math.abs(c.v) * dt;
     if (c.veh.tl && Town.loaded(c.x, c.z)) Drive.lift(c, dt, !c.fon);

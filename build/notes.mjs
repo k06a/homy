@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  493: {
+    ru: ["🌍 Одна земля для всех: высоту, на которой стоит нога, лапа или колесо, теперь находит один модуль. Раньше её искали 11 модулей, каждый по-своему, и ещё 18 циклов шли вниз по колонке блоков вручную: один знал наклон пандуса, другой нет, один проваливался сквозь воду, другой вставал на неё",
+      "🛣️ Что видно: перевернувшаяся машина лежит на наклонной поверхности пандуса, а не на клетке под ним; полицейская машина и грузовик ремонтников, появляясь под настилом моста, встают на настил, а не внутрь него (как уже умело такси); самолёт и машина вдали больше не считают траву и колосья полом",
+      "🧪 Новый тест ground.test: смысл на колонках, собранных вручную (ступень, стена, яма, брод, пандус, пещера под холмом, плита без места под ней), и 60 000 случайных колонок, где новый модуль обязан ответить так же, как прежние искатели, сохранённые в тесте дословно",
+      "🔎 Мест, где одно и то же сделано по-разному, стало 45 вместо 67. Счётчик циклов по колонке стал строже и нашёл ещё 7, которых раньше не видел: они следующие"],
+    en: ["🌍 One ground for everybody: the height a foot, a paw or a wheel stands on is now found by one module. Eleven modules used to look for it, each in its own way, and eighteen more loops walked down a column of blocks by hand: one knew the slope of a ramp and the next did not, one fell through water and the next stood on it",
+      "🛣️ What shows: a car that rolled over lies on the sloped top of a ramp, not on the cell under it; a police car and a builders' truck that appear under a bridge deck stand on the deck, not inside it (as the taxi already did); a plane and a car far away no longer take grass and crops for a floor",
+      "🧪 A new test, ground.test: the meaning on columns built by hand (a step, a wall, a pit, a ford, a ramp, a cave under a hill, a slab with no room under it), and 60,000 random columns where the new module must answer as the old finders did, kept in the test word for word",
+      "🔎 The places where one thing is done in different ways are down to 45 from 67. The counter of column loops got stricter and found 7 more it had not seen: they are next"],
+  },
   492: {
     ru: ["💾 У каждого сохранённого мира теперь виден размер: в списке миров рядом с датой и в меню ☰ → 🌍 «Мир» в строке «Копия мира». Это вес данных мира в хранилище браузера (сам мир и все, кто в нём живёт); файл экспорта 📤 меньше, он сжат. Миры из прошлых версий взвешиваются сами, когда открывается список",
       "🧠 В ☰ → ⚙️ «Система» новая строка «Память»: сколько памяти страница занимает прямо сейчас. Сначала то, что сообщает сам браузер (JS-куча в Chrome; Safari и Firefox её не раскрывают), затем то, что игра считает сама (модели, текстуры, мир) из своего бюджета. Раньше в строке устройства стоял только бюджет, и он читался как занятая память"],

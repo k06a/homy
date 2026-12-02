@@ -67,9 +67,13 @@ function load() {
     ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
   });
   ctx.globalThis = ctx;
-  const files = ['00_util', '71_nav', '72_etho', '72_fauna'];
+  const files = ['00_util', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext('let WL = 36; const RARE_LAIR = [{ sp: "dragon" }, { sp: "unicorn" }, { sp: "fairy" }];\n' + code + '\n;globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
+  // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Fauna.foot that takes an animal to the bottom of a
+  // pit it says "none", as this test's stand-in for Town.ground always did: these scenes have no craters. (With the real answer an animal
+  // that a scene leaves in the air between two plans is taken down at once; falling becomes one law for every body in the next step of the
+  // refactor, docs/ARCHITECTURE.md "One concept, one way".)
+  vm.runInContext('let WL = 36; const RARE_LAIR = [{ sp: "dragon" }, { sp: "unicorn" }, { sp: "fairy" }];\n' + code + '\n;{ const at = Ground.at.bind(Ground); Ground.at = (x, z, y, o) => o ? at(x, z, y, o) : null; } globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
   ctx.X.ctx = ctx; ctx.X.sounds = sounds;
   return ctx.X;
 }
@@ -81,7 +85,7 @@ const SPEED = { pet_cat: 6, pet_dog: 8, cow: 3, horse: 9, sheep: 4, goat: 5, pig
 function stage(fn) {
   const X = load(), w = mkWorld(); fn && fn(w);
   const { Fauna, Nav, Etho } = X, ctx = X.ctx;
-  Fauna.reset(w, null); Nav.reset(w); ctx.Walk.p = { x: 0, y: G, z: -50, yaw: 0 };
+  Fauna.reset(w, null); Nav.reset(w); ctx.Walk.w = w; ctx.Walk.p = { x: 0, y: G, z: -50, yaw: 0 };
   const it = id => ({ id, name: id, meta: { animal: { move: MOVE[id] || 'walk', speed: SPEED[id] || 4, wild: 1, biome: [] }, emoji: '' }, model: { size: SIZE[id] || [6, 6, 6] }, state: 2 });
   const add = (id, x, z, o) => { const c = Fauna.make(it(id), x + .5, (o && o.y) || G, z + .5, 0, null, o && o.own); c.hx = c.x; c.hy = c.y; c.hz = c.z; if (o && o.grp) c.grp = o.grp; if (MOVE[id] === 'fly' && !(o && o.y)) { c.y = G + 6; c.alt = 6; } return c; };
   const p = ctx.Walk.p;

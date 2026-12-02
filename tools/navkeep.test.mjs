@@ -4,7 +4,7 @@
 // lifted her on top each time); the next drop found no floor within reach around the pillar and Nav.out put her on the nearest floor
 // at all, a roof 4.6 cells away across the empty air. The top of the own column comes before that last resort now.
 const { load } = await import('./city.mjs');
-const X = load(['71_nav'], {}, 'X.Nav = Nav;');
+const X = load(['71_ground', '71_nav'], {}, 'X.Nav = Nav;');
 const { Nav } = X;
 const fail = m => { console.log('FAIL: ' + m); process.exit(1); };
 // a world of cells: ground below y 0, plus whatever a scene adds

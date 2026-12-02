@@ -51,7 +51,7 @@ const Nest = {
     return o;
   },
   // the top of what stands at (x, z) near height y (a crown, the grass): the nest sits on it
-  top(x, y, z) { const w = Walk.w || this.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 10; Y > y - 16; Y--) if (w.solid(X, Y - 1, Z)) return Y; return null; },
+  top(x, y, z) { return Ground.top(x, z, y + 10, 26); },
   // a parent away for food: out and back once a trip; → 0 at the nest … 1 the farthest
   away(c, t) { const P = NEST.trip, u = ((t + c.hs % 97) % P) / P; return u < .55 ? 0 : Math.sin(Math.PI * (u - .55) / .45); },
   draw(c, s, t, p) {
