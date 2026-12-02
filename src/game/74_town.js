@@ -521,8 +521,9 @@ const Town = {
     c.goal = { pts, L, len, sh: sl, bag: SHOPS[sl.shop].acc };
     this.placeRoute(c, 0); return c;
   },
-  // the fields of a row that say where a vehicle's trip goes: a parking place of the avenue (1 + its index) or a place at a shop of the home street (3000 + …)
-  rtOf(c) { const r = c.route; return !r || !r.trip ? 0 : r.shop ? 3000 + (r.trip.i + 400) * 8 + r.trip.j : this._net.a.spots.indexOf(r.trip) + 1; },
+  // the fields of a row that say where a vehicle's trip goes: a parking place of the avenue (1 + its index) or a place at a shop of the home street (3000 + …);
+  // −1 a car of the stream of a road on its lane, −2 one that has come into the town at the end of its road (rdTraffic, roadIn)
+  rtOf(c) { const r = c.route; return c.rj != null && r ? (r.visit ? -2 : -1) : !r || !r.trip ? 0 : r.shop ? 3000 + (r.trip.i + 400) * 8 + r.trip.j : this._net.a.spots.indexOf(r.trip) + 1; },
   // ---- the road to town: routes ----
   // The home street, the road to town (Terr.mkLink), the avenue and the roundabout around the central square (Settle.plan) make one
   // long path: along the street towards the junction, down to town, around the square, back and on along the street past the house.
@@ -725,8 +726,9 @@ const Town = {
   },
   // ---- traffic on the road network (35_roads.js) ----
   // Every lane of a road is a path of its own (pathOf), made when the road comes near; cars appear where a lane enters the circle around the
-  // player and leave at its end, in a settlement. They are scenery: not saved and not sent to other players (rdn).
-  rdT: 0, rdN: 0,
+  // player and leave at its end, in a settlement (or drive on into the town there: roadIn). They are not saved, and each device makes
+  // them from the same stream (rdTraffic): only a car a player rides or touches goes over the net (rdn, rk, rj; Net.trSkip).
+  rdN: 0,
   rdPath(r, dir, lane) {
     const tp = r.tp || (r.tp = []), k = dir * 4 + lane; if (tp[k]) return tp[k];
     const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.ln ? C.w * .5 : 0, V = [], n = r.n;   // (a road with no lanes marked, a dirt track: down the middle, both ways; see pass)
@@ -736,37 +738,72 @@ const Town = {
     }
     const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.lt = -1e9; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
   },
+  // The traffic of a lane is a stream that is a function of the world clock and nothing else (Anton, 2026-12-02: every inhabitant follows
+  // its own deterministic algorithm, so the owner of a world and a guest see the same cars and nothing goes over the net for them). Car j
+  // of the stream set off from the start of the lane at j·G/v seconds (G: the gap in cells, v: the pace of the road), so its place now is
+  // S − j·G with S = clock·v; whether car j runs at all, its kind and its seed (the crew, the model, the colours) follow from a hash of the
+  // lane and j. A car of the stream is made once (P.made) where its place is in the circle around the player: at the edge as it comes in,
+  // or anywhere in it when the lane first comes into reach (arriving, the big map moving on), never in sight on a lane already in reach.
+  // Once made it drives like any other car of the road; a player who rides it or does something to it makes it travel over the net (rk, rj).
+  rdI: 0, feK: 0, feE: null,
   rdTraffic(p) {
     const T = this.w.T; if (!Roads.ok(T)) return;
-    const R = this.R, night = Walk.night, rr = Sim.r(520), E = Sim.E;
+    const night = Walk.night, rr = Sim.r(520), E = Sim.E, I = ++this.rdI, me = Walk.p;
     for (const r of Roads.list(T, p.x - rr, p.z - rr, p.x + rr, p.z + rr, 1)) {
-      if (r.ring || r.cls < 2 && !R.chance(.25)) continue;
-      const C = RD_CLS[r.cls], gap = (r.cls === 1 ? 60 : r.cls === 2 ? 16 : 9) * (night ? 2.2 : 1);
+      if (r.ring) continue;
+      const C = RD_CLS[r.cls];
       for (let dir = 0; dir < 2; dir++) for (let lane = 0; lane < Math.max(1, C.ln); lane++) {
-        const P = this.rdPath(r, dir, lane); if (this.rdT - P.lt < gap * (lane ? 1.6 : 1)) continue;
-        if (E && P.fe !== Town.feK) this.rdFill(P, r, dir, lane, gap, E);   // under the big map: the lanes in sight have their cars at once
-        for (const e of this.entries(P, p, Sim.r(440))) {
-          if (e > P.n - 80) continue; P.lt = this.rdT + (R() - .5) * gap * .8;
-          const kind = this.force || R.pick(this.rdKinds(r, lane));
-          const c = this.addRoute(kind, P, e, [], { solo: true }); if (c) c.rdn = 1;
+        const P = this.rdPath(r, dir, lane), Q = this.rdQ(P, r, dir, lane), fresh = P.on !== I - 1 || !!E && P.fe !== this.feK; P.on = I; P.fe = this.feK;
+        const S = Wx.clock() * Q.v, R = E ? E.r : Sim.r(440), see = Sim.r(320), made = P.made || (P.made = new Set());
+        for (const j of made) if (S - j * Q.G > P.n) made.delete(j);   // past the end of the lane: forgotten
+        for (let j = Math.ceil((S - (P.n - 80)) / Q.G), j1 = Math.floor(S / Q.G); j <= j1; j++) {
+          const s = S - j * Q.G, i = s | 0; if (i < 0 || made.has(j) || Math.hypot(P.x[i] - p.x, P.z[i] - p.z) > R) continue;
+          if (hash2(Q.sd, j, 311) > (night ? .36 : .8)) continue;   // a gap in the stream (fewer at night)
+          if (!fresh && Math.hypot(P.x[i] - me.x, P.z[i] - me.z) < see) continue;   // it would appear before the eyes: it stays a place in the stream
+          if (this.cars.some(k => k.route && k.route.path === P && Math.abs(k.route.s - s) < 40)) continue;   // a car of the lane is still there (held up): later
+          const c = this.rdMake(P, Q, j, s); if (c) made.add(j);
         }
       }
     }
   },
   rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto', 'car_tri'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'car_xl', 'moto']; },
-  // Under the big map a lane in sight gets its cars at once, not only those that enter the circle later. The stream of a lane is a
-  // function of the world clock: car j set off at the start of the lane at j·G/v seconds (G: the gap between cars, v: the speed), so it is
-  // now G·j behind the head of the stream; whether car j runs at all and what it is follows from a hash of the lane and j.
-  // Once made they drive like any other car of the road.
-  feK: 0, feE: null,
-  rdFill(P, r, dir, lane, gap, E) {
-    P.fe = this.feK;
-    const v = Math.min(P.vl || TOWN_VL, 60), G = Math.max(60, gap * v * (lane ? 1.6 : 1)), S = Wx.clock() * v, ks = this.rdKinds(r, lane), sd = Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane;
-    for (let s = S % G; s < P.n - 80; s += G) {
-      const i = s | 0; if (Math.hypot(P.x[i] - E.x, P.z[i] - E.z) > E.r) continue;
-      const j = Math.round((S - s) / G); if (hash2(sd, j, 311) > (Walk.night ? .45 : .8)) continue;
-      const c = this.addRoute(this.force || ks[Math.floor(hash2(sd, j, 312) * ks.length)], P, i, [], { solo: true }); if (c) c.rdn = 1;
+  // the constants of the stream of a lane: v its pace, G the gap between the cars (cells), sd the key of the lane, ks the kinds on it
+  rdQ(P, r, dir, lane) {
+    if (P.q) return P.q; const v = Math.min(P.vl || TOWN_VL, 60), gap = r.cls === 1 ? 60 : r.cls === 2 ? 16 : 9;
+    return P.q = { v, G: Math.max(60, gap * v * (lane ? 1.6 : 1)), sd: Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane, ks: this.rdKinds(r, lane) };
+  },
+  rdSeed(Q, j) { return (hash2(Q.sd, j, 313) * 4294967296) >>> 0 || 1; },
+  rdMake(P, Q, j, s) {
+    const c = this.addRoute(this.force || Q.ks[Math.floor(hash2(Q.sd, j, 312) * Q.ks.length)], P, clamp(s, 0, P.n - 2), [], { solo: true, seed: this.rdSeed(Q, j) }); if (!c) return null;
+    c.rdn = 1; c.rk = P; c.rj = j; return c;
+  },
+  // the car of the stream with this seed near x, z (a row of another player: Net.trIn): its lane and number, or null
+  rdFind(seed, x, z, sec) {
+    const T = this.w.T; if (!Roads.ok(T)) return null; const S0 = Wx.clock();
+    for (const r of Roads.list(T, x - 900, z - 900, x + 900, z + 900, 1)) {
+      if (r.ring) continue;
+      for (let dir = 0; dir < 2; dir++) for (let lane = 0; lane < Math.max(1, RD_CLS[r.cls].ln); lane++) {
+        const P = this.rdPath(r, dir, lane), Q = this.rdQ(P, r, dir, lane), S = S0 * Q.v;
+        for (let j = Math.ceil((S - P.n - (sec || 600) * Q.v) / Q.G), j1 = Math.floor(S / Q.G); j <= j1; j++) if (this.rdSeed(Q, j) === seed) return { P, Q, j };   // (sec: how long it may be behind its place in the stream)
+      }
     }
+    return null;
+  },
+  // a row of another player about a car of the stream (Net.trIn; rt −1 on its lane, −2 come into the town): made here as the stream has it
+  rdRevive(seed, a) {
+    const f = this.rdFind(seed, a[2], a[4], a[9] === -2 ? 3600 : 600); if (!f) return null; const { P, Q, j } = f;
+    (P.made || (P.made = new Set())).add(j);
+    const c = this.rdMake(P, Q, j, a[9] === -2 ? P.n - 40 : a[8] - 1); if (!c) return null;
+    if (a[9] === -2) { const n = this.roadIn(c); if (n) { c.route = n; n.visit.vc = c; } else c.route = null; }   // (no way to a stall here: it stands where that player says, Net.trFix)
+    return c;
+  },
+  // …one that player rides: not made here meanwhile (they take it away with them; when they get off, it comes back in their rows)
+  rdHold(seed, x, z, rt) { const f = this.rdFind(seed, x, z, rt === -2 ? 3600 : 600); if (f) (f.P.made || (f.P.made = new Set())).add(f.j); },
+  // …and one this device has too: on its lane here and in the town there, it turns in here as well; false while they still differ
+  rdSame(c, rt) {
+    const R = c.route; if (!R || c.mode !== 'route') return true;
+    if (rt === -2 && !R.visit) { const n = R.next || this.roadIn(c); if (n) { c.route = n; n.visit.vc = c; } }
+    return (rt === -2) === !!(c.route && c.route.visit);
   },
   // a lane car at an open end of the home street runs on along the road that starts there
   rdOut(c) {
@@ -1149,7 +1186,7 @@ const Town = {
   rideOf(p) { for (const c of this.cars) for (const u of c.units) { if (!this.nearU(u, p.x, p.z)) continue; const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
-    { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdFill)
+    { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdTraffic)
     const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.r(320) && e.y < LG + 260;   // e: where the cars are made, the player or the middle of the big map (Sim.E)
     if (this.pend) { const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1)))); }   // (links of the hitch: 78_hitch.js)
     Occ.tick();   // vehicles let in before their land had loaded: checked now that it has (71_occ.js)
@@ -1193,7 +1230,7 @@ const Town = {
     Drive.tick(dt, p); this.meet(p); Lamps.tick(dt);   // head lights, brake lights, turn signals (79_lamps.js)
     this.carT -= dt;
     if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(e); }
-    this.rdT += dt; if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
+    if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
     if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = Sim.E ? .4 : 1.2; this.lots(e); this.shopCars(); }
     else if (Garage.pend) { const g = Garage.pend; Garage.cars(g[0], g[1], e, g[2], g[3], g[4]); }   // a car park being filled goes on every frame, a few cars at a time
     if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(e); }
