@@ -1221,9 +1221,10 @@ const Town = {
       for (const o of [[0, 0, 0], [.05, 0, 0], [0, .05, 0], [0, 0, .05]]) { gl.uniform3f(PFLAT.u.uOff, ax + o[0], ay + o[1], az + o[2]); gl.uniform3f(PFLAT.u.uSize, bx - ax, by - ay, bz - az); gl.drawArrays(gl.LINES, 0, 2); }
     });
     // the slings of what hangs on the hook of a crane (79_arm.js), steel grey
-    Arm.lines((ax, ay, az, bx, by, bz) => {
+    Arm.lines((ax, ay, az, bx, by, bz, hose) => {
       if (!this.lvao) { this.lvao = gl.createVertexArray(); gl.bindVertexArray(this.lvao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); }
       if (!on) { on = true; gl.useProgram(PFLAT.p); gl.uniformMatrix4fv(PFLAT.u.uVP, false, cam.vp); gl.bindVertexArray(this.lvao); gl.depthMask(true); }
+      if (hose) { gl.uniform4f(PFLAT.u.uColor, .72, .1, .08, 1); for (const o of [[0, 0, 0], [.06, 0, 0], [0, .06, 0], [0, 0, .06], [.06, .06, .06]]) { gl.uniform3f(PFLAT.u.uOff, ax + o[0], ay + o[1], az + o[2]); gl.uniform3f(PFLAT.u.uSize, bx - ax, by - ay, bz - az); gl.drawArrays(gl.LINES, 0, 2); } return; }   // the hose of a fire engine: thicker, red
       gl.uniform4f(PFLAT.u.uColor, .3, .31, .33, 1); gl.uniform3f(PFLAT.u.uOff, ax, ay, az); gl.uniform3f(PFLAT.u.uSize, bx - ax, by - ay, bz - az); gl.drawArrays(gl.LINES, 0, 2);
     });
     if (on) { gl.depthMask(false); gl.useProgram(PM.p); }

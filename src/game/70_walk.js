@@ -524,6 +524,7 @@ const Walk = {
       case 'arm': Arm.toggle(); break;   // the boom of a crane, the ladder of a fire engine (79_arm.js)
       case 'hook': Arm.hook(); break;
       case 'drop': Arm.drop(); break;
+      case 'hose': Arm.take(); break;   // the hose of a fire engine, on foot
       case 'leash': Leash.toggle(); break;   // a dog or a cat on the leash (79_leash.js)
       case 'hatch': Under.toggle(); break;   // down a manhole or up out of it (35_under.js)
       case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = this.fvy = 0; this.keys.hold_up = this.keys.hold_down = false; this.refreshActs(); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
@@ -834,7 +835,7 @@ const Walk = {
     const led = !!Plane.go || !!Ships.go || !!Ufo.me || !!Under.cl; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
     // running: Shift held, the joystick pushed past the edge of its ring (touch, the big map, bare hands in VR: Walk.jr) or a click of the
     // left stick (gamepads, VR controllers: Walk.runL, it lasts until the stick is let go). Flying, Shift goes down instead
-    const runQ = !p.fly && (k.ShiftLeft || k.ShiftRight || this.jr || this.runL); if (this.runL && ml < .15) this.runL = false;
+    const runQ = !p.fly && (!Arm.hose && (k.ShiftLeft || k.ShiftRight) || this.jr || this.runL);   // (Shift with the hose of a fire engine in the hands is the water: 79_arm.js) if (this.runL && ml < .15) this.runL = false;
     // crouching: the ⤵️ button switches it, C holds it; a jump or starting to run stands the player up. Under a low ceiling the body stays down until it fits
     if (this.ride || Sit.on || this.jumpQ || k.Space || k.jump || runQ && ml > .2) this.duck = false;
     { const dk = this.duck || k.KeyC ? 1 : 0; if (dk && !this.ride && !Sit.on) p.duck = 1; else if (p.duck && !this.hitTest(p.x, p.y, p.z, PH)) p.duck = 0;
