@@ -55,7 +55,7 @@ console.log(`the worst area off by ×${Math.exp(worst).toFixed(2)}`);
 for (const [k, A] of Object.entries(byArea)) { const m = a => a.reduce((s, v) => s + v, 0) / a.length; if (!(m(A.hi) > m(A.lo) * 1.15)) say(`${k}: the big areas picked make ${m(A.hi).toFixed(0)} m², the small ones ${m(A.lo).toFixed(0)} m²`); }
 // THE PROMISE OF GENV: the houses and lots of the current numbers stay the same blocks until the floor (75_seed.js GFLOOR) passes them (see
 // tools/villa.test.mjs for the villas). A change of this hash means a saved world would be rebuilt: give the change a new generator version
-// (GENV.gh, gl) and write the new hash with GOLD=1. (Build 464 wrote it for gl 9, the lot trees on sites; gl 8 still gives the hash of the code before the collapse of the old versions.)
+// (GENV.gh, gl) and write the new hash with GOLD=1. (Build 465 wrote it for gl 9, the lot trees on sites; gl 8 still gives the hash of the code before the collapse of the old versions.)
 const GOLD = '9e58cbe2a1ee81810e0f4a2de7a2f73c3078695628d0f8e701d02710df1bd713', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
 console.log(`${bad} problems`);
 assert(bad === 0, 'roomy houses are broken');

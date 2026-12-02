@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  464: {
+  465: {
     ru: ['🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после',
       '🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет',
       '🌱 Сид из старой версии, введённый на стартовом экране, поднимается до нынешних правил, и об этом говорит подсказка',
@@ -15,6 +15,14 @@ export const NOTES = {
       '🔢 The generator version counter no longer stops at 63: the seed has room for the high digits, old seeds read as before',
       '📐 A rule in ARCHITECTURE.md: version forks are temporary, the floor GFLOOR is raised now and then. genv.test catches leftovers of old branches and tools that build a world below the floor',
       '🌳 The big trees of a lot keep their places: the places come from the lot seed, so another house on the same lot leaves them where they are (before, more than half of them moved when the house changed). New worlds (lot version 9)'],
+  },
+  464: {
+    ru: ['🚤 Прицеп с катером на шаровом сцепном: сдайте его задним ходом к воде, и кнопка 🚤 спускает катер. Катер плавает и идёт под подвесным мотором, а подведённый носом к корме пустого прицепа кнопкой ⚓ поднимается лебёдкой обратно. Без катера прицеп легче, катер на воде сохраняется и ждёт там, где его оставили. Изредка большие машины горожан тоже везут катер',
+      '🛥️ У проката каяков (в новых мирах) теперь есть бетонный слип рядом с причалом: гладкий пандус из скошенных блоков, как у дорог на подъёме, уходит под воду, по нему прицеп съезжает прямо в озеро или реку',
+      '🧪 Новый тест slip.test (пандус, спуск, катер на воде, подъём на прицеп, сохранение); rent.test проверяет, где лежат слипы'],
+    en: ['🚤 A boat trailer on the ball hitch: back it down to the water and 🚤 launches the boat. The boat floats and runs under its outboard motor; brought bow first to the stern of the empty trailer, ⚓ winches it up again. Without the boat the trailer is lighter; a boat left on the water is saved and waits where you left it. Now and then a big car of the townsfolk tows a boat too',
+      '🛥️ A kayak rental (in new worlds) now has a concrete slipway beside its jetty: a smooth ramp of sloped blocks, like a road that climbs, running down under the water, so a trailer backs straight into the lake or the river',
+      '🧪 A new test, slip.test (the ramp, launching, the boat on the water, winching it up, saving); rent.test checks where the slipways lie'],
   },
   463: {
     ru: ['🐑 На лугах появились загоны: овчарни и загоны для коз с пастбищем, коровьи загоны, конные загоны и свинарники. Скот по местности: козы в пустыне и на холмах, овцы в снегах, свиньи и коровы в тропиках и на болотах. Забор из жердей, ворота, навес с сеном в углу и кормушка, у каждого загона свой хозяин. Зритель, парящий высоко над землёй, животных не пугает',

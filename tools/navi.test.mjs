@@ -80,7 +80,7 @@ let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0, cars = 0, p
 const RD_CLS_FOOT = c => X.RD_CLS[c] && X.RD_CLS[c].foot;
 const fail = m => { fails++; console.log('FAIL', m); };
 // KNOWN: the routes of the current worlds that leave the network or take a car over a footpath bridge, found when this test (pinned to
-// worlds of gw 14 until build 464) was moved to the current numbers by the generator version floor. They are a ratchet, not a pass: more
+// worlds of gw 14 until build 465) was moved to the current numbers by the generator version floor. They are a ratchet, not a pass: more
 // of them fail the run, fewer are welcome (lower the numbers); KNOWN=0 shows every one as a failure.
 const KNOWN = process.env.KNOWN === '0' ? null : { routes: 90, off: .0103 }; let known = 0;
 const route0 = fail, routeFail = m => { if (KNOWN) { known++; console.log('known', m); } else route0(m); };
