@@ -189,7 +189,8 @@ const Folk = {
   // the hours a person is busy with it (for those who plan a meeting with them)
   shift(ag, wd) { const J = ag.job; return !this.works(ag, wd) ? null : J.s ? [J.s, J.e] : J.k === 'farm' ? [7.6, 17.2] : J.k === 'park' ? [8, 16] : [7.4, 13.6]; },
   // where a rule takes a person: a venue of one of the kinds (the favourite one: near the house, and the same most of the time), a bench, a park…
-  spot(P, ag, at, R, wd) {
+  spot(P, ag, at, R, wd, D) {
+    if (typeof FEST_AT !== 'undefined' && FEST_AT[at]) return Fest.spot(P, ag, at, R, wd, D);   // a cart, a show, the ice-cream van, a fair, the circus (79_fest.js)
     const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
     if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
     if (at === 'centre') {
@@ -295,8 +296,8 @@ const Folk = {
       if (!r.hh) { if (r.t) p *= .5 + ag[r.t]; if (r.old && ag.role === 'o') p *= r.old; if (r.kid && kid) p *= r.kid; }
       if (R() >= p) continue;
       if (r.hh) { const L = hh.mem.filter(m => r.who.includes(m.role) && (m.role !== 'k' || m.age > 9)); if (L[R.int(0, L.length - 1)] !== ag) continue; }   // an errand of the household: one of them goes
-      const pl = this.spot(P, ag, tot ? 'yard' : r.at, this.R(ag.seed, 200 + n, D), wd); if (!pl) continue;
-      const T = pl.sh ? VENUES[pl.sh.kind].h : [0, 99], d = R.range(r.d[0], r.d[1]);
+      const pl = this.spot(P, ag, tot ? 'yard' : r.at, this.R(ag.seed, 200 + n, D), wd, D); if (!pl) continue;
+      const T = pl.sh ? VENUES[pl.sh.kind].h : pl.hr || [0, 99], d = R.range(r.d[0], r.d[1]);
       W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + r.n, sit: r.sit, bag: r.bag, pose: r.pose,
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
@@ -359,6 +360,7 @@ const Folk = {
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
+    if (typeof Fest !== 'undefined') Fest.onNav(P, { W, c });   // street-food carts are walls from the first route on (79_fest.js)
     { // a pocket of a few cells shut in by things (the inside of a well's rim) is no place to walk to: the nearest node of a walk must not land there
       const dr = new Uint8Array(W * W), at = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < dr.length) dr[q] = 1; };
       for (const h of P.homes) at(h.x, h.z); for (const sh of P.shops) at(sh.x, sh.z);
@@ -468,7 +470,7 @@ const Folk = {
       Plaza.lpt(lp, B.u + d, o); if (n < 1 && half) o.yaw += Math.PI;
       o.move = u > 0 && u < stay ? 1 : 0; o.go = 1; o.bike = 0; o.r = null; o.lr = (v.id && FOLK_DO[v.id] && FOLK_DO[v.id].lr) || 0; return o;
     }
-    else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = (ag.seed % 628) / 100; o.pose = v.pose | 0; }
+    else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = B.fy != null ? B.fy : (ag.seed % 628) / 100; o.pose = v.pose | 0; }
     return o;
   },
   // when the person really leaves for visit k: as planned, or later if the way to the place before took longer than the plan thought

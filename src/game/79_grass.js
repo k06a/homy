@@ -19,7 +19,7 @@ const GRASS = {
   grow: 60 / HOUR_S,   // world hours per cell of regrowth: one minute of a day
   np: 8,               // walkers in the shader
   near: 48,            // cells from the camera to a walker that parts the grass
-  up: 8,               // plant cells over the ground that a wheel flattens (a sunflower is six)
+  up: 12,              // plant cells over the ground that a wheel flattens (a sunflower is six, reeds up to ten)
   under: 1,            // plant cells that stay standing under the body of a vehicle (its clearance)
   again: .06,          // world hours: a cell flattened again sooner is not written again (the rear wheels run in the front ones' track)
   flush: .2,           // seconds between writes of new tracks into the land (all the cells of a stretch remesh at once)

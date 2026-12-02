@@ -4,6 +4,7 @@
 // van through it. The van stays on
 // the ground (not on top of the crop), breaks none of it for good, leaves ruts down to the ground through the tall stalks and a strip
 // pressed down to one cell under its body; the leaves and head middles that hang beside a stalk over air are no obstacle either.
+// Then dense reeds 8-11 cells tall with cattail heads: the van drives through them slowly without slowing to a stop and breaks none.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
@@ -52,6 +53,19 @@ const res = await page.evaluate(() => {
   // a sunflower's leaf beside its stalk and the middle of its head are no obstacle either
   let side = 0, sideOk = 0; for (let z = B.z; z < B.z + 30; z++) for (let x = B.x - hw - 1; x <= B.x + hw + 1; x++) for (let y = B.g + 2; y < B.g + 9; y++) { const id = L.get(x, y, z); if ((id === L.ffx().sunc || id === L.B.tuft) && !L.get(x, y - 1, z)) { side++; if (!L.solid(x, y, z)) sideOk++; } }
   out.side = [side, sideOk]; out.solidAt = []; for (let z = B.z - 1; z < B.z + 30; z++) for (let x = B.x - hw - 2; x <= B.x + hw + 2; x++) for (let y = B.g + 1; y < B.g + 12; y++) if (L.get(x, y, z) && L.solid(x, y, z) && out.solidAt.length < 5) out.solidAt.push([x - B.x, y - B.g, z - B.z, L.get(x, y, z), L.get(x, y - 1, z)]);
+  // then reeds and cattails as dense as on a river bank, taller than a wheel lays down in one go (10 cells, a brown head on top): the van,
+  // slow this time, goes through them too and breaks none of them
+  for (const [k, r] of [...Gr.cells]) if (r.z >= B.z - 1 && r.z < B.z + 30) { Gr.cells.delete(k); }
+  for (let z = B.z - 1; z < B.z + 30; z++) for (let x = B.x - hw - 2; x <= B.x + hw + 2; x++) for (let y = B.g + 1; y < B.g + 14; y++) L.put(x, y, z, 0);
+  let nr = 0; for (let z = B.z; z < B.z + 30; z++) for (let x = B.x - hw - 1; x <= B.x + hw + 1; x++) {
+    if ((x + 2 * z) % 3 === 0) continue; const hh = 8 + ((x * 7 + z * 13) & 3); for (let j = 0; j < hh; j++) L.put(x, B.g + 1 + j, z, B0.reed); if ((x + z) & 1) L.put(x, B.g + 1 + hh, z, B0.cat); nr++;
+  }
+  const mods1 = [...L.cols.values()].filter(o => o.mod).length;
+  c.x = B.x + .5; c.z = B.z - hl - 4; c.y = B.g + 1; c.v = 0; c.yaw = 0; G.Town.place(c, 0);
+  W.joy = [0, -.3]; let vmin = 9; for (let i = 0; i < 900 && c.z < B.z + 30; i++) { step(1); if (i > 60 && c.z > B.z - hl && c.z < B.z + 20) vmin = Math.min(vmin, Math.abs(c.v)); }
+  W.joy = [0, 0];
+  let solid = 0; L.veh = 1; for (let z = B.z; z < B.z + 30; z++) for (let x = B.x - hw - 1; x <= B.x + hw + 1; x++) for (let y = B.g + 1; y < B.g + 13; y++) if (L.get(x, y, z) && L.solid(x, y, z)) solid++; L.veh = 0;
+  out.reed = { n: nr, drove: +(c.z - B.z + hl + 4).toFixed(1), vmin: +vmin.toFixed(2), mods: [...L.cols.values()].filter(o => o.mod).length - mods1, solid };
   return out;
 });
 console.log(JSON.stringify(res));
@@ -65,6 +79,10 @@ else {
   if (!(res.tall > 10) || !res.flat) fail.push('no ruts in the sunflowers: ' + res.tall);
   if (!(res.under > 3)) fail.push('nothing pressed down under the body: ' + res.under);
   if (!(res.side[0] > 0) || res.side[1] !== res.side[0]) fail.push('side leaves solid: ' + res.side);
+  const R = res.reed;
+  if (!(R.drove > 40) || !(R.vmin > .5)) fail.push('the van stuck in the reeds: ' + JSON.stringify(R));
+  if (R.mods) fail.push('reeds broke like a wall: ' + R.mods);
+  if (R.solid) fail.push('reeds solid for a vehicle: ' + R.solid);
 }
 console.log(fail.length ? 'FAIL: ' + fail.join('; ') : 'OK');
 process.exit(fail.length ? 1 : 0);
