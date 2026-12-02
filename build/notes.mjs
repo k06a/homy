@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  373: {
+    ru: ['🛬 Посадочные фары самолёта теперь светят на землю: ночью на разбеге, после касания и на заходе перед самолётом на полосе лежит яркое пятно, фара на передней стойке подсвечивает рулёжку. Тот же общий свет, что у фар машин',
+      '✈️ Свой самолёт получает приоритет, когда огней вокруг больше, чем помещается в список'],
+    en: ['🛬 The plane\'s landing lights now shine on the ground: at night on the take-off roll, after touchdown and on the approach a bright patch lies on the runway ahead, and the nose gear light lights the taxiway. The same shared light as car head lights',
+      '✈️ Your own plane comes first when there are more lights around than the list holds'],
+  },
   372: {
     ru: ['🚗 Фары светят по-настоящему: ночью луч от машины ложится на дорогу, заборы и стены ступенчатыми пятнами, как весь свет этого мира. Включаются сами в сумерках, ночью, в сильный дождь и под крышей (тоннель, паркинг), днём горят только как ходовые огни',
       '🛑 Стоп-сигналы загораются при торможении и когда машина стоит с работающим мотором, задний ход зажигает белые фонари и светит на дорогу позади, у стоящей машины, которая ждёт игрока, моргает аварийка',
