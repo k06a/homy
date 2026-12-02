@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  435: {
+  436: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
       '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
@@ -19,6 +19,20 @@ export const NOTES = {
       '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2250 venues of 12 worlds',
       '🏠 In tiny houses the floor at the foot of the stairs is part of the room again: the kitchen-diner and the one room of a small flat go round the stairs instead of losing the strip of floor beside them. The share of houses where the critic finds a room too small fell from 25.6 % to 22.3 %',
       '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  435: {
+    ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
+      '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
+      '🚶 Пешком тоже ровно: ноги стоят на самом склоне, камера больше не дёргается на каждой ступеньке. Прохожие, животные, скейты и такси ходят и ездят по тому же склону',
+      '❄️ На заснеженных дорогах снег пока лежит целыми кубами, как раньше, и настилы мостов тоже пока из целых кубов: рампы там будут следующим шагом',
+      '🆕 В новых мирах. Ровные улицы и площади городов остаются как были',
+      '🧪 Новые тесты shape.test (формы и их грани) и ramp.test (пешеход и машина на рампе против старой лестницы, дорога к городу без ступенек)'],
+    en: ['🛣️ Roads that climb are no longer staircases: the top cube of a road is now a sloped wedge or a half cube whose corners follow the height of the road in 5 cm steps. A climb looks like one even slope of small facets, still made of voxels',
+      '🚗 Wheels roll up the slope instead of bumping from step to step: on the test climb the vertical jolts are 4 times smaller, and the car tilts evenly with the road',
+      '🚶 On foot it is smooth too: the feet stand on the slope itself and the camera no longer jerks at every step. Passers-by, animals, skateboards and taxis walk and drive on the same slope',
+      '❄️ On snowy roads the snow still lies in whole cubes, as before, and bridge decks are still whole cubes for now: ramps there are the next step',
+      '🆕 In new worlds. Level streets and town squares stay as they were',
+      '🧪 New tests: shape.test (the shapes and their faces) and ramp.test (a walker and a car on a ramp against the old staircase, the road to town with no steps)'],
   },
   434: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
