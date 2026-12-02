@@ -63,7 +63,7 @@ const BoomCore = {
   // the box holds the ball of this charge (and the land is the one staged)
   has(w, x, y, z, E) { const b = this.box; return !!b && b.w === w && x - E >= b.ax && x + E <= b.bx && z - E >= b.az && z + E <= b.bz && Math.max(1, y - E) >= b.ay && Math.min(LSY - 1, y + E) <= b.by && (2 * E + 1) ** 3 <= b.cap; },
   // the cells (x, y, z, id, …) a charge at d of reach R with the seed sd takes
-  ball(d, R, sd) { Core.views(); const b = this.box, n = Core.x.boom_ball(d.x, d.y, d.z, R, sd, LSY, b.gone, b.out, b.cap * 4); return Array.from(new Int32Array(Core.buf, b.out, n * 4)); },
+  ball(d, R, sd) { Core.views(); const b = this.box, n = Core.x.boom_ball(d.x, d.y, d.z, R, sd, LSY, b.gone, b.out, b.cap * 4); return new Int32Array(Core.buf, b.out, n * 4).slice(); },
   // Crash.snap of the region r into a new byte grid → [g, top]
   snap(r) { Core.views(); const b = this.box, top = Core.x.boom_snap(r.x0, r.y0, r.z0, r.nx, r.nyA, r.nz, r.y1, b.g); return [new Uint8Array(Core.buf, b.g, r.nx * (top + 2) * r.nz).slice(), top]; },
   // Boom.aim for the cells c (x, y, z, id, …) from cell i0 on, in pieces of at most cap cells → Int32Array (ok, x, y, z per cell) and
@@ -204,17 +204,17 @@ const Boom = {
       if (by && c.burn && !c.burn.by) c.burn.by = by;   // set on fire by the player's charge: if it goes off, it is theirs too
     }
     // the vehicles around are put back where they stood by an undo, whatever moved them since (they fall into the crater: Drive.step, after)
-    if (cmd) for (const c of Town.cars) if (Math.hypot(c.x - cx, c.z - cz) < R * 2 + (c.len || 8) / 2) { const y0 = c.y; cmd.ops.push({ do: () => {}, undo: () => { c.y = y0; c.vy = 0; Town.place(c, 0); } }); }
+    if (cmd) for (const c of Town.cars) if (Math.hypot(c.x - cx, c.z - cz) < R * 2 + (c.len || 8) / 2) cmd.ops.push(this.opCar(c));
     // whatever stands within twice the reach of the blast is checked once the dust settles: nothing may hang over a hole (after)
     const a = { x: cx, y: cy, z: cz, r: R * 2, t: 1.2, n: 3, cmd: null, held: [] }; this.aft.push(a);
     if (!own) return;
     this.ph = 'hold'; a.cmd = cmd; { let k = 0; for (const i of I) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); if (!(++k & 15)) yield; } }
     const core = BoomCore.has(w, d.x, d.y, d.z, E), cells = (this.ph = 'ball', core ? BoomCore.ball(d, R, sd) : yield* this.scanG(w, d, R, E, sd));
-    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); if (j.length !== cells.length || j.some((v, k) => v !== cells[k])) Core.miss('ball', [d.x, d.y, d.z, R, j.length, cells.length, j.findIndex((v, k) => v !== cells[k])]); }
+    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); const k = this.diff(j, cells); if (k >= 0) Core.miss('ball', [d.x, d.y, d.z, R, j.length, cells.length, k]); }
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
     for (let k = 0; k < I.length; k++) {
       const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
-      this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); if (BoomCore.box) BoomCore.unocc(w, i); w.removeInst(i); if (I !== w.insts) I[k] = null;
+      this.parts(i, loose); cmd.ops.push(this.opInst(i)); if (BoomCore.box) BoomCore.unocc(w, i); w.removeInst(i); if (I !== w.insts) I[k] = null;
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
     if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
@@ -230,28 +230,38 @@ const Boom = {
     // what is thrown: every block, or for a huge blast a share of them (the rest is dust); cells and loose read in turn, never joined into
     // one array first (power 14: millions of numbers, a copy of 100 ms)
     this.ph = 'recs'; const nf = (cells.length + loose.length) >> 2; let fl;
-    if (nf <= BOOM.fly) fl = loose.length ? cells.concat(loose) : cells;
-    else { const k = BOOM.fly / nf; fl = []; for (const A of [cells, loose]) for (let i = 0; i < A.length; i += 4) { if (!(i & 65535)) yield; if (hash2(A[i] * 3 + A[i + 2], A[i + 1], sd + 5) < k) fl.push(A[i], A[i + 1], A[i + 2], A[i + 3]); } }
+    if (nf > BOOM.fly) { const k = BOOM.fly / nf; fl = []; for (const A of [cells, loose]) for (let i = 0; i < A.length; i += 4) { if (!(i & 65535)) yield; if (hash2(A[i] * 3 + A[i + 2], A[i + 1], sd + 5) < k) fl.push(A[i], A[i + 1], A[i + 2], A[i + 3]); } }   // a huge blast: most of it is dust, a share is thrown
+    else if (!loose.length) fl = cells; else { fl = new Int32Array(cells.length + loose.length); fl.set(cells); fl.set(loose, cells.length); }
     const rc = cmd.rec, need = rc.n + (n0 >> 2) + (fl.length >> 2) + 16; if (rc.a.length < need) rc.size(need);   // room for the removals and the landings at once, not doubling on the way
     for (let i = 0; i < n0; i += 4) { rc.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0); if (!(i & 65535)) yield; }   // all removals come first: undo walks backwards
     this.ph = 'clear'; for (let i = 0; i < n0; i += BOOM.cut) { Flood.cur = cmd; try { w.clear(i || n0 > BOOM.cut ? cells.slice(i, i + BOOM.cut) : cells); } finally { Flood.cur = null; } if (i + BOOM.cut < n0) yield; }   // the water that runs in belongs to this command (77_flood.js)
     this.ph = 'fling'; yield* this.flingG(fl, cx, cy, cz, R, cmd, sd);
-    this.ph = 'push'; yield; cmd.grow(0); Build.push(cmd);
+    this.ph = 'push'; yield; cmd.grow(0); cmd.rec.pack(); Build.push(cmd);   // (the share of the ball that turned to dust leaves no room behind)
   },
+  // The steps of undo a blast leaves in the history are made here, never inside blast: a closure made there keeps the whole context of
+  // blast alive (V8 keeps one context a function for all its closures), with the cell lists of the ball, 22 MB at the top power, for as
+  // long as the step is remembered (tools/boommem.test.mjs: what stays after a collection)
+  opInst(i) { return { do: W => W.removeInst(i), undo: W => W.addInst(i) }; },
+  opCar(c) { const y0 = c.y; return { do: () => {}, undo: () => { c.y = y0; c.vy = 0; Town.place(c, 0); } }; },
+  // the first place where two cell lists differ, or -1
+  diff(a, b) { if (a.length !== b.length) return Math.min(a.length, b.length); for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return k; return -1; },
   // the cells a charge at d of reach R tears out (the JS twin of BoomCore.ball): soft things give way a little further out, stone and
   // concrete a little nearer; the edge is ragged by a smooth noise (rag), bumps a quarter of the reach across, so the rim is solid rock
   // with lumps, not a sponge of single cubes (a hash per cell did that: at power 14 some 17 000 cubes were left touching the rock at an
   // edge or a corner only, as if they hung in the air; Anton, build 462)
   scan(w, d, R, E, sd) { return this.drain(this.scanG(w, d, R, E, sd)); },
   *scanG(w, d, R, E, sd) {
-    const cells = [], cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
+    // the cells go into a typed array (16 bytes a cell): a JS array of numbers took 8 bytes a number and its doubling slack on top, and a
+    // ball of the top power holds about 1.4 million cells (tools/boommem.test.mjs)
+    let cells = new Int32Array(1 << 16), n = 0; const cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     for (let y = d.y - E; y <= d.y + E; y++, yield) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
       const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
       const b = Math.sqrt(r2) / R + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06; if (b > 1.16 || b > .84 && b + this.rag(x, y, z, R, sd) > 1) continue;
-      cells.push(x, y, z, id);
+      if (n === cells.length) { const o = new Int32Array(n * 2); o.set(cells); cells = o; }
+      cells[n++] = x; cells[n++] = y; cells[n++] = z; cells[n++] = id;
     }
-    return cells;
+    return cells.subarray(0, n);   // (no copy: the slack of the last doubling goes with the cells when the blast is over)
   },
   // how much further out (> 0: nearer in) the edge of the ball is at a cell, in shares of the reach: |rag| <= .15 (scan short-cuts on it);
   // three value noises over the planes of the axes (31_terrain.js vnoise; the core has the same, wasm/src/noise.rs), bit for bit the same everywhere
@@ -420,9 +430,9 @@ const Boom = {
     return c;
   },
   // the cells of a thing as blocks of the world, each in the colour and material of the part of the model it belongs to (mask: slot + 1)
-  parts(i, put) {
+  parts(i, out) {   // → out (x, y, z, id, …)
     const w = Walk.w, ids = i.slots.map(s => w.bid(s[1] === MAT.glass || s[1] === MAT.water ? MAT.glass : s[1] || MAT.plain, s[0]));
-    maskCells(i.it, i.r, (a, b, k, v) => put(i.x + a, i.y + b, i.z + k, ids[Math.max(0, (v || 1) - 1)] || ids[0]), i.h);
+    maskCells(i.it, i.r, (a, b, k, v) => out.push(i.x + a, i.y + b, i.z + k, ids[Math.max(0, (v || 1) - 1)] || ids[0]), i.h);
   },
   // the cells of a vehicle where it stands now (its model is turned by any angle): model cell centres through its matrix
   carCells(c, put) {

@@ -398,7 +398,9 @@ const Walk = {
     $('#ui').appendChild(h);
     h.classList.toggle('desk', !!Mouse.desk);   // a computer: the buttons wear the letters of their keys (data-k)
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
-    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
+    // the layout runs in the next frame, never inside the observer's callback: a size it changes there is observed again at once and the
+    // browser reports a ResizeObserver loop (Anton's iPhone, build 461; tools/resize.test.mjs)
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { if (!this.hudRaf) this.hudRaf = requestAnimationFrame(() => { this.hudRaf = 0; this.layoutHud(); }); }); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
     addEventListener('resize', () => this.layoutHud());
     // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
@@ -521,6 +523,9 @@ const Walk = {
       case 'h-back': HistPanel.close(); break;
       case 'taxi-x': Taxi.cancel(); break;
       case 'night': { if (!Net.admin()) { Net.owner(); break; } const n = !this.night; this.setNight(n); if (Net.role) Net.clockT = 0; toast(n ? '🌙 ' + tr('Ночь', 'Night') : '🌞 ' + tr('День', 'Day'), 1200); break; }   // the clock is the owner's: guests get the jump with it
+      case 'm-hdr':   // 🌈 light over white on an HDR screen (20_hdr.js); a screen without HDR only says so
+        if (!Hdr.can()) { toast('🌈 HDR: ' + tr('этот экран не показывает ярче белого', 'this screen shows nothing brighter than white')); break; }
+        Hdr.set(!Hdr.user); this.said('🌈 ', 'HDR', Hdr.user); this.menu(1); break;
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': if (!Wx.setMode(+b.dataset.m || 0)) Net.owner(); this.menu(1); break;   // the weather: as the world goes, or the one chosen here (by the owner of a shared world)
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
@@ -597,6 +602,7 @@ const Walk = {
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
       case 'tk': return '×' + this.tk;
+      case 'glow': return Glow.k ? '×' + Glow.k : tr('выкл', 'off');
     }
     return '';
   },
@@ -607,6 +613,7 @@ const Walk = {
       case 'bias': Quality.bias = clamp(+v || 0, -2, 2); Quality.skip = true; if (fin) store.set('qbias', Quality.bias); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
+      case 'glow': Glow.setK(GLOW.ks[v] ?? 1); if (fin) Hdr.check(); break;   // read every frame by Glow.uni: nothing to rebuild
       case 'tk': if (!Net.admin()) { Net.owner(); const r = $('[data-rng=tk]', this.hud); if (r) r.value = Math.max(0, TIME_SPEEDS.indexOf(this.tk)); break; } this.setTk(TIME_SPEEDS[v] || 1); if (Net.role) Net.clockT = 0; break;   // the pace is the owner's: guests get it with the clock
     }
     const b = $(`[data-rv="${k}"]`, this.hud); if (b) b.textContent = this.rngLabel(k);
@@ -655,6 +662,8 @@ const Walk = {
     //    (controls), this device's picture and sound, the game itself (system: version and updates, crashes and errors, language, the
     //    device); in each the switches come first, then the sliders, then the lines that only inform;
     // 3. to leave → one button at the very bottom, apart from everything else and always in sight.
+    // The tabs are their pictures alone (Anton, 2026-12-02: the icons read without names); the name is
+    // the tooltip and what a screen reader says.
     // The whole menu fits any screen without scrolling: the settings are three tabs (one owner at a time), so its height is the tiles,
     // the tab strip, the rows of one tab and the way out; ❓ shows the help in the place of the rows. On a low wide screen (a phone on its
     // side) the tiles and the way out stand in a column on the left of the tabs (style.css). Only if even one tab is too tall its rows scroll.
@@ -668,7 +677,7 @@ const Walk = {
     // (the 📷 photo tile is gone, Anton 2026-12-02: the key H still hides the interface on a computer)
     const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
     m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
-      `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}"><i>${t[1]}</i><span>${t[2]}</span></button>`).join('')}</div><div class="mbody">` + help +
+      `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}" title="${t[2]}" aria-label="${t[2]}"><i>${t[1]}</i></button>`).join('')}</div><div class="mbody">` + help +
       (T === 'w' ?
         // the time of day: 🌙 / 🌞 jumps to the next nightfall or morning, the slider sets how fast the clock runs
         // in somebody else's world the clock, the creatures and the weather are the owner's: shown as they are, locked (lk), a tap says why (Net.owner)
@@ -684,7 +693,9 @@ const Walk = {
       (T === 'd' ?
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
-      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
+      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}${ic('🌈', 'HDR', 'm-hdr', Hdr.user && Hdr.can())}</div>` +
+      // ✨ how bright what shines with its own light is (19_glow.js Glow.k): bloom on an ordinary screen, light over white on an HDR one
+      sl('✨', tr('Свечение', 'Glow'), 'glow', 0, GLOW.ks.length - 1, 1, Math.max(0, GLOW.ks.indexOf(Glow.k))) +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +
@@ -1135,7 +1146,7 @@ const Walk = {
     const jump = sp > 1500 || Math.abs(vy) > 1500;   // carried somewhere else in one frame: not a movement
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
     // playing from above the controls are those of the body (tank-like, BigMap.steer): the body is what the player steers, so it faces
-    // the player's own turn. ← → turn it where it stands, ↓ walks it backwards facing ahead (Anton: "стрелки вбок должны поворачивать игрока")
+    // the player's own turn. ← → turn it where it stands, ↓ walks it backwards facing ahead (Anton: the side arrows should turn the player)
     else if (BigMap.top()) me.yaw = _turn(me.yaw, p.yaw, dt * 11);
     else if (sp > 1.5 && !jump) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     // running: wider swings (a gait over 1.25 is the run, so the other players' screens can tell it, see Walk.cad), quicker steps and the

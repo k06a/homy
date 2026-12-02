@@ -55,6 +55,16 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   { const c = compare(fold(runs([10, 10, 10], { spikes: 5 })), fold(runs([10, 10, 10], { spikes: 2 })));
     ok(c.verdict === 'ok' && c.better.some(r => r.key === 'spikes/min'), 'fewer spikes at the same frame time: better, no regression'); }
   ok(compare(fold(runs([30, 30, 30], { slow: 3 })), fold(runs([30, 30, 30], { slow: 12 }))).worse.some(r => r.key === 'slow/min'), 'more frames over 50 ms: a regression');
+  // a frame or two in a short scenario is the chance of a turn, not the build: the idle scenario of 8 s read 3.7 → 15 spikes a minute
+  // (half a spike → two) for a PR that had not changed the game at all. The same rates over a scenario long enough to hold them still gate
+  { const short = (v, o) => v.map((c, i) => [Object.assign(rep('idle', c, { spikes: o.spikes[i], slow: o.slow ? o.slow[i] : 0 }), { sec: 8 })]);
+    const c = compare(fold(short([4, 4], { spikes: [0, 1] })), fold(short([4, 4], { spikes: [2, 2] })));
+    ok(c.verdict === 'ok', `8 s, half a spike → two: no verdict (${c.worse.map(r => r.key)})`);
+    ok(compare(fold(short([4, 4], { spikes: [0, 0], slow: [0, 1] })), fold(short([4, 4], { spikes: [0, 0], slow: [2, 2] }))).verdict === 'ok', '8 s, one more frame over 50 ms: no verdict');
+    const d = compare(fold(short([4, 4], { spikes: [1, 1] })), fold(short([4, 4], { spikes: [6, 7] })));
+    ok(d.worse.some(r => r.key === 'spikes/min'), '8 s, one spike → six: a regression');
+    const long = (v, sp) => v.map((c, i) => [Object.assign(rep('soak', c, { spikes: sp[i] }), { sec: 120 })]);
+    ok(compare(fold(long([4, 4], [7, 8])), fold(long([4, 4], [30, 30]))).worse.some(r => r.key === 'spikes/min'), 'two minutes, 3.7 → 15 spikes a minute: a regression'); }
   // a scenario where the world fills in while measured (cold): the faster build shows more in the same seconds, so its draws are no regression
   const fill = (v, o) => v.map(c => [Object.assign(rep('cold', c, o), { fill: 1 })]);
   ok(compare(fold(fill([10, 10, 10], { draws: 220 })), fold(fill([10, 10, 10], { draws: 320 }))).verdict === 'ok', 'more draws while the world fills in faster: not a regression');

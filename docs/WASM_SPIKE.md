@@ -183,7 +183,7 @@ Left for later (measured, not done): the planning is still done once per worker,
 6-worker Mac five of six plans are repeats); handing out the tiles and columns of one planning cell to one worker would remove that.
 The start screen's preview Land and the game's Land of the same seed plan the home region twice at the start of a game.
 
-### Critics and planners (the same day, Anton: "Сколько компьюта уходит на переделки из-за критиков?", "детерминистичные генераторы на васм?")
+### Critics and planners (the same day, Anton: how much compute goes to redoing work because of critics, deterministic generators in WASM)
 
 Measured with timing wrappers on 4 worlds (a world start, 29 street lots each, a worker's drive as `tools/genbench.mjs`):
 

@@ -18,6 +18,7 @@
 const PILOT_R = 200;   // cells from the player within which the cars are driven through the physics
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
+const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
 // the weights of the wheel (see steer): the winner of the cone course
 const PILOT_CTL = { pp: 1.37, a: 2.49, b: .257, lo: 4.94, w: .293, ff: 0, fj: 15.3, fo: 0, st: 0, k: 3.64, ks: .815, hr: 1.16, m1: .11, m2: .67, mla: 1 };   // the winner of the race of 2026-12-02 (pursuit, 458.1 over 4 starts × 8 generations)
 // the tiers of a manoeuvre (see plan): arc — cells a move of the search, lock — share of full lock, margin — room kept (cells: 1.45 a whole
@@ -346,7 +347,8 @@ const Pilot = {
   // the speed a bend ahead allows (A: how hard the tyres may be pushed sideways, cells/s²), braking for it in time with the brakes of the class
   bend(c, W, s, A) {
     const K = Vcls.get(c), T = Kin.tip(c), y0 = W.at(s)[2], a = Math.min(A || 30, T ? T.A * .7 : 1e9) * (.8 + this.trait(c).aggr * .4); let v = 1e9;   // (a bold driver takes the bend harder; nobody takes it near tipping over: Kin.tip)
-    for (const j of [6, 14, 26, 44]) { const dy = Math.abs(_wrap(W.at(s + j)[2] - y0)); if (dy < .02) continue; v = Math.min(v, Math.sqrt(a * j / dy + K.brk * .6 * j)); }
+    const far = (c.v || 0) ** 2 / (2 * K.brk * .6) + 10;   // a fast one (a police car on a chase) looks as far as it takes to brake down: the bends further on too
+    for (const j of PILOT_BEND) { if (j > 44 && j > far) break; const dy = Math.abs(_wrap(W.at(s + j)[2] - y0)); if (dy < .02) continue; v = Math.min(v, Math.sqrt(a * j / dy + K.brk * .6 * j)); }
     return v;
   },
   // nothing in the way a stopping distance ahead along the way (behind, backing up): blocks at body height over the ground the car is on

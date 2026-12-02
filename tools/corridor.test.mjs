@@ -27,7 +27,7 @@ function fakeLand(X) {
 }
 const cmd = process.argv[2] || 'test';
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
-  const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]), G = X.ST_G, SM = X.SM;
+  const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]), G = X.ST_G, SM = X.SM;
   const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   const STREET = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA]); let bad = 0, towns = 0, cells = 0; const by = {};
   const t0 = performance.now();

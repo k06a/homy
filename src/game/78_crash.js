@@ -212,14 +212,14 @@ const Crash = {
   note(cells, cmd, c, x, z, fx, fz, reach) { this.drain(this.noteG(cells, cmd, c, x, z, fx, fz, reach)); },
   *noteG(cells, cmd, c, x, z, fx, fz, reach) {
     const b = this.bat || (this.bat = this.snap(cells, false, reach));
-    // straight into a typed array (a blast of power 14 notes millions of cells: a plain array and Int32Array.from of it cost 100 ms)
-    const n = cells.length >> 2, h = new Int32Array(n); (b.hc || (b.hc = [])).push(h);
+    // typed pieces, one a blow (a blast: a million cells; a JS array of them took 8 bytes a number and its slack)
+    const n = cells.length >> 2, h = new Int32Array(n); b.hit.push(h);
     for (let i = 0, k = 0; k < n; i += 4, k++) { h[k] = ((cells[i + 1] - b.y0) * b.nz + cells[i + 2] - b.z0) * b.nx + cells[i] - b.x0; if ((k & 65535) === 65535) { b.t = 0; yield; } }
     b.cmd = cmd; b.c = c; b.x = x; b.z = z; b.fx = fx; b.fz = fz; b.t = 0;
   },
   // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
   flush(now) {
-    const b = this.bat; if (!b) return; this.bat = null; if (!b.cmd) return;   /* a blow that failed before it was noted asks nothing */ const C = b.hc || [], hit = new Int32Array(b.hit.length + C.reduce((s, h) => s + h.length, 0)), g = b.g; hit.set(b.hit); { let o = b.hit.length; for (const h of C) { hit.set(h, o); o += h.length; } } b.g = b.hit = b.hc = null;
+    const b = this.bat; if (!b) return; this.bat = null; if (!b.cmd) return;   /* a blow that failed before it was noted asks nothing */ const H = b.hit, hit = H.length === 1 ? H[0] : new Int32Array(H.reduce((n, h) => n + h.length, 0)), g = b.g; if (H.length > 1) H.reduce((o, h) => (hit.set(h, o), o + h.length), 0); b.g = b.hit = null;
     if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },
@@ -243,6 +243,7 @@ const Crash = {
   collapse(b, r) {
     const cmd = b.cmd, w = b.w; if (!cmd.on || w !== Walk.w || Hist.list.indexOf(cmd) < 0 || !r.idx.length) return;
     const nx = b.nx, nz = b.nz, before = cmd.rec.length, P = []; Net.cr = 1; this.wait.add(cmd);   // what comes down is checked once it lies (firm)
+    { const rc = cmd.rec, need = rc.n + 2 * r.idx.length + 16; if (rc.a.length < need) rc.size(need); }   // room for the cells and their landings at once, not doubling on the way (a blast: a million)
     for (let c = 0; c + 1 < r.comp.length; c++) {
       const cells = [];
       for (let i = r.comp[c]; i < r.comp[c + 1]; i++) { const q = r.idx[i], X = q % nx + b.x0, Z = Math.floor(q / nx) % nz + b.z0, Y = Math.floor(q / (nx * nz)) + b.y0, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) cells.push(X, Y, Z, id); }
@@ -251,7 +252,7 @@ const Crash = {
     }
     let all = 0;
     for (let i = 0; i < P.length; i += 2) { all += P[i].length >> 2; if (this.slim(P[i])) this.topple(b, P[i]); else this.sink(b, P[i]); }
-    cmd.grow(before); Save.touch(); Walk.refreshHist();
+    cmd.grow(before); cmd.rec.pack(); Save.touch(); Walk.refreshHist();
     if (all >= 12) Evt.emit({ k: 'crash', x: b.x, z: b.z });
   },
   // a tree, a post, a chimney: tall on a narrow foot

@@ -1,21 +1,22 @@
-// after a blast: nothing hangs within twice its reach, every inhabitant gets up and runs out of the danger zone, an animal in the crater
-// stands on its feet
-import { game, TOWN } from './lib.mjs';
-const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
-window.pets = () => G.Fauna.list.filter(c => !c.in && !c.surfer && !c.aq && (c.mv === 'walk' || c.mv === 'hop')).slice(0, 6);
-window.ring = (x, z, d) => { let k = 0; for (const c of pets()) { const a = k++ * 1.05 + .4; c.x = x + Math.sin(a) * (d + k % 3 * 3); c.z = z + Math.cos(a) * (d + k % 3 * 3); c.y = gy(Math.floor(c.x), Math.floor(c.z)); c.go = false; c.nv = null; c.em = null; c.wait = 3; } return k; };
-window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
-const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(1)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
+// v468: the generator version floor (75_seed.js GFLOOR): a world saved by a version below it asks once to rebuild its surroundings
+// (75_save.js Save.ask, the #regen card); "Rebuild" keeps the house and the lot; an old seed typed on the start screen is lifted (a toast).
+import { game, TOWN, LOAD } from './lib.mjs';
+// the world of this shot, saved, then turned into a save of an old generator (its options and its seed say gw floor − 1)
+const OLDEN = `(async () => { const id = G.Save.id; G.Save.now(); await new Promise(r => setTimeout(r, 800)); G.Walk.exit(); await new Promise(r => setTimeout(r, 1500));
+  const d = await G.DB.get(id), old = G.GFLOOR.gw - 1; d.opt.gw = old; d.code = G.Seed.patch(d.code, { gw: old }); await G.DB.put(id, d); window.SID = id; return G.Save.stale(d) })()`.replace(/\n/g, ' ');
+const ASK = `(()=>{ window._v = undefined; G.Save.resume(SID).then(v => window._v = v); return 1 })()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; window.Y0 = gy(8, 8); return 1 })()', 'wait:6000'],
+  start: [...game(TOWN, 20261129, true), LOAD, 'wait:3000', OLDEN, 'wait:1500'],
   shots: [
-    { name: 'flee-before', title: 'The pets and the animals of the yard round a charge on the lawn (power 6): all of them are inside its danger zone, twice the reach of the blast', steps: ['(()=>{ ring(8, 8, 7); G.Crash.hold = 1; G.Boom.add(8, Y0, 8, 6, 1.2, true); return look(8, Y0 + 24, 36, Math.PI, -.75) })()', 'wait:5000'] },
-    { name: 'flee-run', title: 'Two seconds after the blast: everybody is on their feet and running out of the danger zone, whatever their temper (one rule for people, pets and wild animals)', steps: ['(()=>{ G.Crash.hold = 0; return run(3.2) })()', 'wait:300', 'run(.6)', '(()=>{ return look(8, Y0 + 34, 46, Math.PI, -.8) })()', 'wait:5000'] },
-    { name: 'flee-feet', title: 'An animal that ended up in the crater: it falls to the bottom, stands on its feet (it used to be drawn turned on its back) and scrambles out', steps: [...steps(8), 'settle()', '(()=>{ const c = pets()[0]; c.x = 8.5; c.z = 9.5; c.y = Y0 + 2; c.go = false; c.em = null; c.wait = 30; window.PC = c; return run(2.5) })()', '(()=>{ return look(PC.x + 1, PC.y + 7, PC.z + 9, Math.PI, -.6) })()', 'wait:5000'] },
-    { name: 'rim-far', title: 'A power-10 blast (reach 32 cells) by the house: within its reach and twice as far nothing is left hanging, the crater edge is ragged without lone floating cubes, earth and sand fell like everything else', steps: ['(()=>{ G.Boom.add(8, gy(8, 8), 8, 10, .3, true); return run(.5) })()', ...steps(14), 'settle()', ...steps(3), 'settle()', '(()=>{ return look(8, Y0 + 52, 78, Math.PI, -.72) })()', 'wait:6000'] },
-    { name: 'rim-close', title: 'The rim of the same crater up close: every block rests on a face of another, the house cut by the blast lost what no longer had support', steps: ['(()=>{ return look(30, Y0 + 12, 44, Math.PI * .8, -.45) })()', 'wait:6000'] },
-    { name: 'rim-undo', title: 'One undo step per blast brings everything back: the ground, the house, the trees', steps: ['(()=>{ G.Build.undoLast(); G.Build.undoLast(); return run(.5) })()', '(()=>{ return look(8, Y0 + 52, 78, Math.PI, -.72) })()', 'wait:6000'] },
+    { name: 'regen-card', title: 'A world saved by an old version asks once: rebuild the surroundings (the house and the lot stay) or not now', note: 2,
+      steps: [ASK, 'until:!!document.querySelector("#regen")', 'wait:1200'] },
+    { name: 'regen-card-ru', title: 'The same card in Russian', note: 2,
+      steps: ['(()=>{ document.querySelector("#regen [data-act=no]").click(); return 1 })()', 'until:window._v === false', `(()=>{ G.I18N.set('ru'); return 1 })()`, 'wait:800', ASK, 'until:!!document.querySelector("#regen")', 'wait:1200'] },
+    { name: 'regen-rebuilt', title: 'After "Rebuild the surroundings": the same house and lot, the land around made by the current rules', note: 2,
+      steps: ['(()=>{ document.querySelector("#regen [data-act=yes]").click(); return 1 })()', 'until:window._v === true && G.Game.state === "walk" && G.Walk.w && G.Walk.w.inf', `(()=>{ G.I18N.set('en'); return 1 })()`,
+        `(()=>{ const W=G.Walk,p=W.p; W.night=false; p.fly=true; p.y+=40; p.z+=70; p.x+=30; p.yaw=Math.atan2(-30,-70); p.pitch=-.45; return G.Walk.w.old ? 'rebuilt' : 'not rebuilt' })()`, LOAD, 'wait:5000'] },
+    { name: 'seed-lifted', title: 'A seed of an old version typed on the start screen is lifted to the current rules, and a hint says so', note: 3,
+      steps: [`(()=>{ G.Walk.exit(); return 1 })()`, 'until:G.Game.state !== "walk"', 'wait:2000',
+        `(()=>{ const s = G.Seed.enc(Object.assign({}, G.P, { gw: 40, gh: 5, gl: 4 }), 4242); G.UIStart.typed(s); return [G.P.gw, G.P.gh, G.P.gl].join() })()`, 'wait:600'] },
   ],
 };

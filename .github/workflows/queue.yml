@@ -1,0 +1,49 @@
+# The merge queue (tools/queue.mjs): PRs with the label "queue" land on main one train at a time. Each train is main plus the waiting
+# PRs, with the build numbers, the notes and the bundle made by the queue, and is tested once, as the state main will really have.
+# A thread puts its PR in with `node tools/merge.mjs <pr>`; docs/ARCHITECTURE.md §5 tells the rest.
+# One run at a time works through everybody who waits (a second one waits, a third replaces the second: nothing is lost, the run that
+# goes next takes all the labels it finds). Every 20 minutes a run looks whether somebody was left waiting.
+name: queue
+on:
+  pull_request_target:        # (not pull_request: GitHub makes no run for a PR in conflict with main, and those must be told so)
+    types: [labeled]
+  workflow_dispatch:
+  schedule:
+    - cron: '7,27,47 * * * *'
+permissions:
+  contents: write             # the train's branch, main, the state on queue-data
+  pull-requests: write        # comments, the label
+  issues: write
+  actions: write              # starts the tests of a train, Pages and the release screenshots
+concurrency:
+  group: merge-queue-2      # (-2: the first group stuck after a force-cancel, 2026-12-02; tools/queue.mjs holds its own lock too)
+  cancel-in-progress: false
+jobs:
+  queue:
+    if: github.event_name != 'pull_request_target' || github.event.label.name == 'queue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - id: any
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "n=$(gh api "repos/${{ github.repository }}/issues?labels=queue&state=open&per_page=100" --jq '[.[] | select(.pull_request)] | length')" >> "$GITHUB_OUTPUT"
+      # main's own copy of the queue (never the PR's): the code of the PRs is only merged and built here, without the token
+      - if: steps.any.outputs.n != '0'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - if: steps.any.outputs.n != '0'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.any.outputs.n != '0'
+        run: npm ci
+      - if: steps.any.outputs.n != '0'
+        run: node tools/queue.mjs run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUEUE_TOKEN: ${{ github.token }}

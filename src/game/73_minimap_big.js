@@ -33,8 +33,8 @@
 // above) is drawn through a screen door that lets the body show, and the floor cut leaves the floor above as a ghost (FS_MAIN uOcc).
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
-// cells per texel: 51 m … 210 km across the bitmap. The last three show the continents, the oceans and the islands of worlds since
-// GENV.gw MACRO_GW (31_terrgeo.js; older worlds have no shapes that large: there they show the same land, only smaller)
+// cells per texel: 51 m … 210 km across the bitmap. The last three show the continents, the oceans and the islands
+// (31_terrgeo.js)
 const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
 // The lines over the picture (roads, the way, the names) lie on a canvas BM_RM times the screen, drawn for one view (rd0) and moved
 // and scaled by CSS like the bitmap: a drag or a pinch does not draw them again until the view leaves its margin (drawing them every
@@ -120,7 +120,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // cut: at once, with no flight (another world, the walk is left)
   close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
   // ---- the flight out of the body to the map and back ----
-  // Anton: "вылет из тела для показа карты и обратно ... с плавным ускорением и замедлением по кривой как у Apple". The view of the walk
+  // Anton: the view flies out of the body to show the map and back, easing in and out along a curve as Apple does. The view of the walk
   // turns to look down, glides over the middle of the map and rises until its picture is the map's own: k = 0 is the eyes, 1 the map.
   // From there the straight-down picture without perspective (draw3d) takes over. Reversing in the middle starts from where it is.
   flt: null, flk: -1, flHold: null, flR: 0,
@@ -187,8 +187,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; this.el.classList.add('jy'); if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
     W.stick((x - this.jy.x0) / 56, (y - this.jy.y0) / 56);   // past the edge of the ring: running, as with the walking joystick
   },
-  // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: "up is
-  // forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
+  // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: up is
+  // forward where it faces, on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
   // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick is of the screen, on foot (below) and at the wheel (Drive.input, 73_aim.js: the vehicle goes where it is pulled).
   // The map never turns and stays north up. A dragon or a plane flies the same way: the rider's gaze stays along its own way (they
   // follow the gaze, see Drive.fly, Plane.fly), so the input alone steers and pulls it.
@@ -200,7 +200,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       return [mx, mz];
     }
     if (Sit.on) return [mx, mz];
-    // on foot the joystick (a finger, a gamepad stick) is of the screen (Anton: "куда тащишь, туда и бежит"): the body turns to where
+    // on foot the joystick (a finger, a gamepad stick) is of the screen (Anton: the body runs where you drag): the body turns to where
     // it is pushed and runs there, north up; the keys stay those of the body
     if (Math.hypot(W.joy[0], W.joy[1]) > .05) {
       if (Math.hypot(mx, mz) < .05) return [0, 0];

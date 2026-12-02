@@ -10,7 +10,9 @@
 //          twice, stay on dry land and move no faster than the herd walks
 // school — the place of a fish in a school: longer along the way than across, a ring at a stop (all going round one way),
 //          a tight ball when alarmed
-// @parts HERD=pen,herd,school
+// wake   — a pen comes to life (the real Pen.wake): its animals, the keeper and the dog, for any seed of the generator; the seed of a
+//          pen is a signed 32-bit number (v466: a negative one picked no coat for the dog and Pen.update threw on every frame)
+// @parts HERD=pen,wake,herd,school
 import assert from 'node:assert';
 const { load } = await import('./city.mjs');
 const only = process.argv[2] || process.env.HERD || '';
@@ -28,7 +30,8 @@ const stubs = {
   ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768), _turn: (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return a + Math.max(-k, Math.min(k, d)); },
   Fauna: { list: [], loaded: () => true, drop: () => 0, water: (x, y, z) => !!W.water && W.water(x, z), foot: (c, x, z) => solid(x, z) ? null : 0, make: (it, x, y, z, yaw) => ({ it, x, y, z, yaw, gait: 0, hop: 0, pit: 0, ht: 4 }), on: () => true },
   Town: { ground: (x, z) => solid(x, z) ? null : 0, cars: [], make: () => ({}) }, Sim: { r: r => r, live: () => true, eye: p => p }, PW: .8, PH: 8.6,
-  Lib: { byId: {} }, defSlots: () => [], Splash: { at() {} }, Sea: { h: () => 0, lift: () => 0, fade: () => 0 },
+  Lib: { byId: {} }, dogSlots: { v: [] }, defSlots: () => stubs.dogSlots.v.map(a => a.slice()), Ppl: { bake: () => ({ hip: 0 }) }, TOWN_COL: { skin: ['#c08a60'], hair: ['#3a2a1e'] },
+  PPL: { slots: Array.from({ length: 9 }, () => ['', '', 'plain']) }, TOWN_NAMES: { m: ['Ivan'], f: ['Anna'] }, Splash: { at() {} }, Sea: { h: () => 0, lift: () => 0, fade: () => 0 },
 };
 const X = load(['72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
 const { Flock, FLOCK_SP, Herd, Aqua, Pen, PEN, PEN_KIND, RNG } = X;
@@ -103,6 +106,20 @@ if (on('pen')) {
   { const a = mk(5, 1, 'pasture', 'fold'), b = mk(5, 1, 'pasture', 'fold'); run(a, PEN.back + .2, () => false, 60); run(b, PEN.back + .2, () => false, 60); check(sig(a.m.map(c => [c.sx, c.sz])) === sig(b.m.map(c => [c.sx, c.sz])), 'a pen run is not the same twice'); }
   const st = a => a.length ? `median ${a.sort((x, y) => x - y)[a.length >> 1].toFixed(0)} s, max ${Math.max(...a).toFixed(0)} s` : '—';
   console.log(`pen: in ${tin.length} runs: ${st(tin)}; out ${tout.length} runs: ${st(tout)}`);
+}
+
+// ---------------- wake ----------------
+if (on('wake')) {
+  stubs.Town.make = () => ({ inst: {} });
+  Object.assign(stubs.Lib.byId, { sheep: { id: 'sheep', state: 2, meta: { animal: {} } }, goat: { id: 'goat', state: 2, meta: { animal: {} } }, pet_dog: { id: 'pet_dog', state: 2, meta: { animal: {} } } });
+  stubs.dogSlots.v = [['#000'], ['#000'], ['#000'], ['#000']];
+  Pen.w = { T: { at: () => 0 } }; let woke = 0;
+  for (const seed of [7, -7, -1, -2, -3, -2147483648, 2147483647, 0]) for (const kind of ['fold', 'goats']) {
+    const N = [1, 0], K0 = PEN_KIND[kind], q = { key: 1000 + woke, gx: 0, gz: 0, kind, sp: K0.sp, n: K0.n[0], x0: -20, z0: -20, x1: 20, z1: 20, y: 0, d: 0, nx: N[0], nz: N[1], b: 0, seed, px: 110, pz: 0 };
+    try { Pen.wake(q); const st = Pen.live.get(q.key); check(st && st.dog && st.man && st.m.length === q.n, kind + ' seed ' + seed + ': the flock, the keeper and the dog come to life'); if (st) { Pen.live.delete(q.key); woke++; } }
+    catch (e) { check(false, kind + ' seed ' + seed + ': Pen.wake threw ' + e.message); }
+  }
+  console.log('wake: ' + woke + ' pens');
 }
 
 // ---------------- herd ----------------

@@ -6,13 +6,13 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   LW = 160, LH = 128;
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
+const _pad = new Uint16Array(PADN), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _ss = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
-// gw 15: the decks over each cell of the column with their roads (Terr.dk, 35_span.js) and whether the road under the cell lies on the ground
-const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18);
-// gw 18: the railway of a cell (35_track.js): the loop and how far across from its rails (99: none), also under a level crossing
+// the decks over each cell of the column with their roads (Terr.dk, 35_span.js) and whether the road under the cell lies on the ground
+const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18), _rm = new Float32Array(18 * 18);
+// the railway of a cell (35_track.js): the loop and how far across from its rails (99: none), also under a level crossing
 const _rr = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
 const _rtn = new Float32Array(18 * 18), _rtl = new Float32Array(18 * 18), _rtt = new Float32Array(18 * 18), _rtr = new Array(18 * 18).fill(null);   // a railway tunnel under the cell: the track height (0: none), across, along, the loop
 const _lq = new QuadBuf(), _lt = new QuadBuf();
@@ -53,14 +53,23 @@ const LEAD = { t: 1.2, max: 192, v0: 12, vref: 40, jump: 3000 };   // here, no: 
 // until it has passed. The driver looks for walls and brakes for missing land over its whole stopping distance, far beyond the
 // 3×3 and the exact ring (RIDE). step: cells between the points of the way, side: cells to each side, every: cells moved before the band is renewed.
 const RIDE = { step: 16, side: 16, every: 32, old: 1000 };
+const WK_MB = 45;   // what one worker costs, MB (its heap, buffers and thread after the cold scenario, tools/wcost.bench.mjs)
 const LodPool = {
   ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0,
+  // How many workers: the cores (half of them, less one for the page) and the memory. A worker is a second copy of the game and of its
+  // caches, so it is counted at what it holds, measured in headless Chromium after the cold scenario (tools/wcost.bench.mjs): its JS heap
+  // and buffers 29 MB with the caches of a small device (it takes its page's budget with the land, so Mem.small holds there too), 25 to
+  // 40 MB with full ones (the code, then the towns' plans, roads, railways and street lots it made). The workers may take up to a third of
+  // the budget on top of it. Up to build 481 a worker was counted as 400 MB: a phone (budget 140 to 480 MB) got none and made every
+  // column, far tile and town plan on its main thread (an iPhone emulated with the CPU 4× slower: the 3×3 around the camera after 39.8 s,
+  // the whole land not within the scenario; with one worker 11.0 s and 52.6 s, and the page held no more memory). A page that died for
+  // memory starts with a smaller budget (Mem.lvl): an iPhone keeps its worker after one death (260 → 169 MB) and has none after two.
+  count(hc, mb) { return Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(mb / 3 / WK_MB)); },
   init() {
     this.ws = [];
     if (IN_WORKER || !SELF_SRC || typeof Worker === 'undefined' || store.get('nowork', 0)) return;
     try {
-      // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
-      const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
+      const n = this.count(navigator.hardwareConcurrency || 4, Mem.budget); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
       for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.lb = 0; w.ll = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); Guard.fail('worker:far tiles', new Error((e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : ''))); this.fail(); }; this.ws.push(w); }
       this.ok = true;
@@ -72,13 +81,13 @@ const LodPool = {
     if (!this.ws) this.init();
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
-      const m = L.meta, sp = m.spawn, msg = { t: 'land', st: StShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L);
+      const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L); FarShare.begin(L);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
   },
-  drop(L) { if (!L.pid || !this.ok) return; StShare.end(L); for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
+  drop(L) { if (!L.pid || !this.ok) return; StShare.end(L); FarShare.end(L); for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
   // a column of exact voxels for a worker to generate (Land.gen there, from the seed alone); false when every worker has enough columns in hand
   // p: how soon the page needs it (seconds, Land.due): a worker makes the most urgent column it holds next, before any far tile
   gen(L, cx, cz, p) {
@@ -120,6 +129,7 @@ const LodPool = {
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
+    if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
@@ -139,18 +149,19 @@ const LodPool = {
   lands: new Map(),
   gland(id) { return this.lands.get(id) || null; },
   serve(m) {
-    if (m.t === 'land') { StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
+    if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : L.gsick || (!L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '');   // the blocks of the home lot are the page's (Land.lotCol)
       if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
-      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null };
+      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
-      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T) };
+      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T) };
     }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
+    if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
     if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null }; }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
@@ -158,13 +169,13 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
-    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T) };
+    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };
   },
 };
 // ---------- the settlements of a world, made once for all the threads ----------
 // Every thread that makes land plans the region around it first: the roads of a settlement cell need the towns of the cells around
 // (Roads.cell → Settle.cell over some 24 × 24 cells, 7.7 km a side), and each town looks for its place (Settle.look: tens of points of the
-// terrain). Measured (Anton, 2026-12-02, a guest over a canyon: "долго жду и ничего нет"): the first column of a fresh region waited 2 s,
+// terrain). Measured (Anton, 2026-12-02, a guest over a canyon: a long wait with nothing on screen): the first column of a fresh region waited 2 s,
 // 60% of it in Settle.site of 567 cells, and every worker did the same 2 s again. A cell is a pure function of the seed and its place, so
 // it is made once and copied:
 //  · every cell a thread makes (Settle.cell → T._stOut) rides to the page on that thread's next answer; the page keeps it in its own land
@@ -208,6 +219,31 @@ const StShare = {
       try { w.postMessage({ t: 'st', id: L.pid, j, cells: want.slice(i, i + ST_JOB).map(c => [c[0], c[1]]) }); } catch (e) { LodPool.jobs.delete(j); }
     }
   },
+};
+// ---------- the far look of the towns, made once for all the threads (docs/WORLDGEN.md phase 6) ----------
+// The far tiles of cubes of 8 cells and more draw a town from its record (Settle.far: the surface on a 4-cell lattice, the building
+// volumes, the wall), not from its plan. A record is plain data with colours as [material, hex], so it goes between threads as it is. Like
+// the settlement cells (StShare): the record a thread makes rides to the page on its next answer, the page keeps it and sends it to the
+// other workers ('frc'). Without this every worker whose far tiles touched a town planned the whole town for them (a city: 0.6 s each).
+// A record that has not arrived when a thread needs it is made there: the order of the messages never changes the tiles (tools/farrec.test.mjs).
+const FarShare = {
+  on: true,
+  all(T) { return this.on && T._fr && T._fr.size ? [...T._fr] : null; },
+  begin(L) { L.frK = new Set(); if (this.on) { L.T._frOut = []; if (L.T._fr) for (const k of L.T._fr.keys()) L.frK.add(k); } },
+  end(L) { L.frK = null; L.T._frOut = null; },
+  take(T) { const o = T._frOut; if (!o || !o.length) return null; T._frOut = []; return o; },
+  put(T, list) { if (!list) return; const M = T._fr || (T._fr = new Map()), n = 2 * Settle.farKeep(); for (const [k, r] of list) if (!M.has(k)) M.set(k, r); for (const q of M.keys()) { if (M.size <= n) break; M.delete(q); } },
+  // records from a worker (w) or the page's own (w null): keep, pass on to the workers that do not have them
+  got(L, list, w) {
+    if (!L.frK) return; const fresh = [];
+    for (const e of list) if (!L.frK.has(e[0])) { L.frK.add(e[0]); fresh.push(e); }
+    if (!fresh.length) return;
+    if (w) this.put(L.T, fresh);
+    for (const o of LodPool.ws) if (o !== w) try { o.postMessage({ t: 'frc', id: L.pid, c: fresh }); } catch (e) {}
+  },
+  // every frame of a land that uses the pool: the page's own records go out. (Handing the towns around out ahead, one job per town, was
+  // measured and dropped: planned before the tiles asked for them, they cost more than the duplicates they saved; tools/farshare.bench.mjs)
+  tick(L) { if (L.frK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
 };
 // ---------- far tiles kept between visits ----------
 // A far tile from a worker depends only on the seed, the options of the world, the lot and the build of the game, so it is
@@ -392,6 +428,7 @@ class Land {
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
+    else if (this.pm[id] === MAT.water) Flood.hang(this, x, y, z);   // and water put over a hole falls
     if (Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
@@ -524,11 +561,11 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= GULF_GW ? 9 : ((this.opt || 0).gw | 0) >= PLAN_GW ? 8 : ((this.opt || 0).gw | 0) >= 26 ? 7 : ((this.opt || 0).gw | 0) >= 22 ? 6 : ((this.opt || 0).gw | 0) >= 18 ? 5 : ((this.opt || 0).gw | 0) >= 13 ? 4 : ((this.opt || 0).gw | 0) >= 10 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 26 ? 6 : ((this.opt || 0).gw | 0) >= 22 ? 5 : ((this.opt || 0).gw | 0) >= 18 ? 4 : ((this.opt || 0).gw | 0) >= 13 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: GFLOOR.gh, gl: GFLOOR.gl };   // the neighbours build by the house rules of the world's gw (a later gh they take gets a gw step here)
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
-      // the rooms of houses since gh 5 are half as big again (40_house.js HM_XL): a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms
-      for (let t = 0; P2.gh >= 5 && t < 8 && (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4); t++) { if (P2.floors < 3 && t < 2) P2.floors++; else if (P2.beds > 1 && t >= 4) P2.beds--; else P2.area = Math.round(P2.area * .8); if (t === 3) P2.garage = 0; plan = genPlan(P2, sd, i & 3); }
+      // a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms
+      for (let t = 0; t < 8 && (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4); t++) { if (P2.floors < 3 && t < 2) P2.floors++; else if (P2.beds > 1 && t >= 4) P2.beds--; else P2.area = Math.round(P2.area * .8); if (t === 3) P2.garage = 0; plan = genPlan(P2, sd, i & 3); }
       const hx = 20 + plan.wl, sx = hx + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
       s = { i, shop: null, P: P2, plan, sx, x0, hx, box: { x0: x0 + hx, z0: 32, x1: x0 + hx + 1 + plan.W, z1: 33 + plan.D, h: plan.F * fhOf(plan), rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
     }
@@ -539,11 +576,11 @@ class Land {
   // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
-      const w = s.w = s.shop ? buildShop(s.seed, s.shop, ((this.opt || 0).gw | 0) >= 1 && !this.T.noRoad) : buildHouse(s.plan, s.P);
+      const w = s.w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
       if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));
       s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
-      this.slru.push(s); if (this.slru.length > 6) { const o = this.slru.shift(); o.w = null; o.map = null; }
+      this.slru.push(s); if (this.slru.length > (Mem.small() ? 3 : 6)) { const o = this.slru.shift(); o.w = null; o.map = null; }
     }
     return s.w;
   }
@@ -612,7 +649,7 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod && Farm.on(this.T) ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (since FARM_GW at its stage of the farming year, 79_farm.js)
+    if (!this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = !lod ? Farm.ground(this, x, z, c) : this.ffx().g[c]; }   // a field (at its stage of the farming year, 79_farm.js)
     this._u = u; return s;
   }
   // The ground of a far cube in the colour most of its area has: fields are smaller than the coarse cubes (from 32 m on;
@@ -625,8 +662,8 @@ class Land {
     for (let i = 0; i < 4; i++) { let n = 0; for (let j = 0; j < 4; j++) if (a[j] === a[i]) n++; if (n > bn || n === bn && a[i] === s0) { bn = n; best = a[i]; } }
     return best;
   }
-  // blocks of the fields, the tall grass and the floor of a thicket (worlds since GENV.gw 3), made on first use so that the palettes of old worlds keep their order
-  // the tall grass of a meadow at x, z as a far cube of the given step sees it (worlds since GENV.gw 3): the colour of its tops, or 0
+  // blocks of the fields, the tall grass and the floor of a thicket, made on first use
+  // the tall grass of a meadow at x, z as a far cube of the given step sees it: the colour of its tops, or 0
   // where the cube stays bare ground. The same noise and the same share of covered cells as the exact grass in gen (mg): a cube is
   // grass as often as the grass covers that place, picked by the cube's own hash, so a meadow keeps its look and its patches from afar
   lodGrass(x, z, s, step, FF) {
@@ -648,7 +685,7 @@ class Land {
   // water block by depth: a lighter band at the edge, darker in the deep
   wid(sea, dep) { return (sea ? this.B.sea : this.B.lake)[dep <= 1 ? 0 : dep <= 3 ? 1 : dep <= 8 ? 2 : 3]; }
   // ---- homes of wild animals (Terr.lairs): small structures of blocks. gh(x, z) — ground height inside the column ----
-  // kp(x, z, y) (worlds since GENV.gw 13): the hollow of a burrow, a den or a cave is kept free up to y, so the plants drawn after it
+  // kp(x, z, y): the hollow of a burrow, a den or a cave is kept free up to y, so the plants drawn after it
   // (undergrowth, flowers) do not hang in it at the height of the ground outside
   lairDraw(l, X0, Z0, X1, Z1, put, gh, kp) {
     const B = this.B, R = l.r || 14, y = l.y, k = l.kind, sd = l.seed, dc = [1, 0, -1, 0][l.d], ds = [0, 1, 0, -1][l.d], top = l.top;
@@ -696,7 +733,7 @@ class Land {
       else if (k === 'crabs') { if (d < 6 && g >= WL) { if (n < .045) put(x, g - 1, z, B.hole); else if (n < .1) put(x, g, z, B.sand); } }
       else if (k === 'rookery') { for (let i = 0; i < 5; i++) { const dd = i < 4 ? Math.hypot(dx - Math.round(Math.cos(i * 1.6 + 1) * 5), dz - Math.round(Math.sin(i * 1.6 + 1) * 5)) : d; if (dd >= 1 && dd < 2.3) put(x, g, z, B.stone); else if (dd < 1) put(x, g, z, B.dot); } }
       else if (k === 'bed') { if (dx * dx + dz * dz * 1.6 < 22 && n < .55) put(x, g, z, B.dry, true); }
-      else if (k === 'oasis') {   // camels by a spring in the desert (worlds since GENV.gw 30): a level hollow, a pool, green grass round it, palms (below)
+      else if (k === 'oasis') {   // camels by a spring in the desert: a level hollow, a pool, green grass round it, palms (below)
         const rr = 7.5 + n * 1.2; if (d >= rr) continue;
         if (g > y) fill(y, g, 0); else if (g < y) fill(g, y, B.bg[l.b]);
         if (d < 2.6) { put(x, y - 1, z, this.wid(false, 3)); put(x, y - 2, z, this.wid(false, 3)); if (kp) kp(x, z, y + 1); }   // nothing wild grows on the water
@@ -749,12 +786,12 @@ class Land {
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
-      _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
+      _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr && T.gw >= SPB_GW ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
-    const snr = T.gw >= SNOWRD_GW, snow = snr ? new Uint8Array(256) : null;   // a layer of snow on the roads of a snowy land (cleared by a snowplough, 79_till.js)
-    let top = Math.max(hmax + (snr ? 1 : 0), wmax, pmax); const reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
+    const snow = new Uint8Array(256);   // a layer of snow on the roads of a snowy land (cleared by a snowplough, 79_till.js)
+    let top = Math.max(hmax + 1, wmax, pmax); const reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
@@ -769,25 +806,29 @@ class Land {
         const d = x - lk.x; u = B.stone; _rc[k * 16 + i] = 1; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else if (_rd[q] === 7 && _rg[q]) {   // a railway (35_track.js): ballast, sleepers, the platform of a station
         const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone; rd = 0;
-      } else if (_rd[q] && (T.gw >= 15 ? _rg[q] : !_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
+      } else if (_rd[q] && _rg[q] && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone; if (_rd[q] !== 5) _rc[k * 16 + i] = 1;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
-      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
-      if (snr && rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
+      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; if (rk === 4 && T.gw >= SPD_GW) { _rc[k * 16 + i] = 1; rd = 1; } }   // the grass between the ruts of a track is part of the road since SPD_GW: a ramp, and under the same cell of snow as the ruts in winter (no stairs up the middle of a track)
+      if (rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
     }
-    // gw SHAPE_GW: the top cell of a road that climbs is cut to its slope (10_shape.js): the corners from the heights of the land around it
+    // the top cell of a road that climbs is cut to its slope (10_shape.js): the corners from the heights of the land around it
     // (the cell of the lowest corner, which may be a cell lower or higher than the floor of its own height); where the road is level all round
     // the cell (the street, a town pad, the flat ends of the road to town; even when that level is not a whole cell) it stays as it was
-    _sc.fill(0);
-    if (T.gw >= SHAPE_GW) for (let o = 0; o < 256; o++) {
-      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow && snow[o]) continue;   // a road under snow (gw 50) keeps whole cells: its snow is a whole cell too
+    _sc.fill(0); _ss.fill(0); const sram = T.gw >= SHSNOW_GW;
+    for (let o = 0; o < 256; o++) {
+      // (a road under snow kept whole cells before SHSNOW_GW: its snow was a whole cell too, and a winter world had no ramps. Since then
+      // the snow on a ramp is a shaped block of snow one cell over the road, with the ramp's corners: its top is the road's top a cell higher,
+      // as the whole snow cell is over a level road. The road under it is a whole cell, so the snow lies on something solid (no shaped block
+      // on a shaped block: a wheel, a walker and Town.ground stand on the snow); the snowplough that pushes it off cuts the road to the ramp, 79_till.js)
+      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow[o] && !sram) continue;
       let lo = _hf[q], hi = lo; for (const j of [-19, -18, -17, -1, 1, 17, 18, 19]) { const v = _hf[q + j]; if (v < lo) lo = v; else if (v > hi) hi = v; } if (hi - lo < .03) continue;   // level here (a town pad, the flat ends of the road to town)
       // a corner more than half a cell off this one is another level (the bank under a bridge, the land under the edge of a deck, a cliff
       // beside the road; a road climbs a quarter of a cell at most, a third along a diagonal): no slope that way
       const hc = _shc, h0 = _hf[q]; hc[19] = h0; for (const [j, k] of [[1, 20], [18, 37], [19, 38]]) hc[k] = Math.abs(_hf[q + j] - h0) > .5 ? h0 : _hf[q + j];
       const c = Shape.fit(hc, 19), y = Shape.y; _hs[q] = y; if (y < hmin) hmin = y; if (y + 1 > top) top = y + 1;
-      if (c) _sc[o] = Shape.id(this, surf[o], c);
+      if (c) { _sc[o] = Shape.id(this, surf[o], c); if (snow && snow[o]) { _sc[o] = surf[o]; _ss[o] = Shape.id(this, B.snow, c); if (y + 2 > top) top = y + 2; } }
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
@@ -802,7 +843,7 @@ class Land {
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
         } else
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y === h && _sc[o] ? _sc[o] : y < wl ? (y === ice ? B.ice : wat) : 0; }
-        if (snow && snow[k * 16 + i] && h >= y0 && h < y0 + 16) a[(h - y0) << 8 | o] = B.snow;
+        if (snow[o]) { const sy = _ss[o] ? h + 1 : h; if (sy >= y0 && sy < y0 + 16) a[(sy - y0) << 8 | o] = _ss[o] || B.snow; }
       }
     }
     // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);
@@ -835,7 +876,7 @@ class Land {
         }
       }
     }
-    if (ntn) Tunnel.draw(this, col, X0, Z0, _kp);   // road tunnels through the mountains (35_tunnel.js, worlds since GENV.gw GEO_GW)
+    if (ntn) Tunnel.draw(this, col, X0, Z0, _kp);   // road tunnels through the mountains (35_tunnel.js)
     // write within the column (soft — only into empty space)
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 0 || y >= LSY) return;
@@ -867,19 +908,8 @@ class Land {
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
     // --- bridges of the road network: a deck two cells thick with kerb rails, on piers every 64 cells; the water and the land below stay ---
-    if (T.gw >= RL_GW) Rail.draw(this, X0, Z0, put, (k, i) => { const q = (k + 1) * 18 + i + 1; return _rtn[q] ? [_rtl[q], _rtt[q], _rtr[q], Math.floor(_rtn[q]), 1] : _rd[q] === 7 && _rg[q] && _rr[q] ? [_rl[q], _rt[q], _rr[q], _hs[q], 0] : null; });   // the rails, the platforms (35_track.js)
-    if (nrb && T.gw >= 15) Span.draw(this, X0, Z0, put);   // gw 15: twelve kinds of bridges and the ramps of the interchanges (35_span.js)
-    else if (nrb) {
-      const wood = this.bid(MAT.wood, '#a47b52');
-      for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-        const q = (k + 1) * 18 + i + 1, rb = _rb[q]; if (!rb) continue;
-        const y = Math.floor(rb), h = _hs[q], x = X0 + i, z = Z0 + k, c = _rd[q], a = Math.abs(_rl[q]); if (y <= h) continue;
-        if (!c) { put(x, y - 1, z, B.stone); put(x, y - 2, z, B.stone); put(x, y, z, B.curb); put(x, y + 1, z, B.curb); if ((x + z) % 6 === 0) put(x, y + 2, z, B.curb); continue; }   // the edge beam with a rail
-        const rk = Roads.surf(c, _rl[q], _rt[q], x, z);
-        put(x, y - 1, z, c === 1 || c === 5 ? wood : rk === 1 ? B.line : rk === 2 ? B.curb : B.asph); put(x, y - 2, z, c === 1 || c === 5 ? wood : B.stone);
-        if (_rt[q] % 64 < 4 && (a > RD_CLS[c].w - 5 ? a < RD_CLS[c].w - 1 : a < 2 && c > 2)) for (let Y = Math.max(1, h - 2); Y < y - 2; Y++) put(x, Y, z, c === 1 || c === 5 ? wood : B.stone);   // a pier
-      }
-    }
+    Rail.draw(this, X0, Z0, put, (k, i) => { const q = (k + 1) * 18 + i + 1; return _rtn[q] ? [_rtl[q], _rtt[q], _rtr[q], Math.floor(_rtn[q]), 1] : _rd[q] === 7 && _rg[q] && _rr[q] ? [_rl[q], _rt[q], _rr[q], _hs[q], 0] : null; });   // the rails, the platforms (35_track.js)
+    if (nrb) Span.draw(this, X0, Z0, put);   // twelve kinds of bridges and the ramps of the interchanges (35_span.js)
     // --- the street: street lamps every 64 cells ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
       const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999) || T.road(x, z) !== 2 || T.joins(x, z)) continue;   // never in the mouth of a road that meets the street
@@ -982,19 +1012,19 @@ class Land {
       }
     }
     if (T.gw >= STAIR_GW && T.cliff) { const g2 = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1], kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const s of T.stairs(X0, Z0, X1, Z1, [])) StairGen.draw(this, s, X0, Z0, X1, Z1, put, g2, kp); }   // the way down the cliff (35_stair.js)
-    if (T.gw >= RENT_GW) { const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; }; const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // kayaks for rent: the jetty and the kiosk (35_rent.js)
+    { const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; }; const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // kayaks for rent: the jetty and the kiosk (35_rent.js)
       if (T.gw >= SKI_GW) for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
     made = false; wild = true;
     this.trees(X0, Z0, X1, Z1, put);
     // --- homes of wild animals and landscape props ---
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
-    const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
-    for (const l of T.lairs(X0, Z0, X1, Z1, [])) if (!l.rare || T.gw >= RARE_GW) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);   // (older worlds keep their land as it was)
+    const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; };
+    for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
     for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);   // folds, paddocks, corrals and sties (79_pen.js, worlds since GENV.gw PEN_GW)
-    if (T.gw >= ODDS_GW) for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);   // odds and ends of the land (33_odds.js)
-    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = Farm.on(T) ? Farm.pal(this).set : null;
-    if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
+    for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);   // odds and ends of the land (33_odds.js)
+    const FF = this.ffx(), FM = Farm.pal(this).set;
+    for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
     const BIO = B.bio, sdg = this.seed + 777;
     // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
@@ -1014,26 +1044,24 @@ class Land {
         continue;
       }
       if (FM && FM.has(s)) { Farm.plant(this, x, z, h, r, put); continue; }   // a field by the farming year (79_farm.js)
-      if (gw2) {
-        const ck = FF.k.get(s);
-        if (ck) {   // a field: the crop stands in rows, tramlines run through the corn
-          if (ck === 1 || ck === 2) { if ((x & 7) !== 7 && r < .5) { const hh = (ck === 1 ? 3 : 2) + (r * 100 & 1), st = ck === 1 ? FF.wheat : FF.rye; for (let j = 0; j < hh; j++) put(x, h + j, z, st, true); put(x, h + hh, z, ck === 1 ? FF.ear : FF.rear, true); } }
-          else if (ck === 3) { if (x % 3 === 0 && (z + (x & 1)) % 3 === 0 && r < .85) { const hh = 5 + (r * 100 & 1); for (let j = 0; j < hh; j++) put(x, h + j, z, B.stem, true); put(x, h + hh, z, FF.sun, true); put(x + 1, h + 2 + (r * 50 & 1), z, B.tuft, true); if (r < .3) put(x, h + hh, z - 1, FF.sunc, true); } }
-          else if (ck === 4) { if (x % 5 < 2 && r < .85) { put(x, h, z, FF.lav, true); put(x, h + 1, z, r < .7 ? FF.lavf : FF.lav, true); if (r < .25) put(x, h + 2, z, FF.lavf, true); } }
-          else if (ck === 5) { if (x % 3 === 0) put(x, h, z, FF.ridge, true); }
-          else if (hash2(x >> 3, z >> 3, this.seed + 313) < .05 && (x & 7) < 3 && (z & 7) < 3 && (x >> 4) === ((x + 2) >> 4)) { put(x, h, z, FF.hay, true); put(x, h + 1, z, FF.hay, true); if ((x & 7) === 1) put(x, h + 2, z, FF.hay, true); }
-          else if (r < .05) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[r < .025 ? 4 : 2], true); }
-          continue;
-        }
-        if (s === B.fgrass || (bi && s === B.bg[bi] && bi !== 2 && bi !== 6 && bi !== 8)) {   // the floor of a thicket: cushions of moss, small ferns
-          const tn = vnoise(x / 230, z / 230, this.seed + 131);
-          if (tn > .6) { const tt = sstep(.6, .72, tn); if (r > .2 && r < .2 + tt * .3) { put(x, h, z, FF.moss, true); continue; } if (r > .56 && r < .56 + tt * .05) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.tuft, true); continue; } }
-        }
-        if (r > .1 && (s === B.grass || s === B.sgrass || s === B.pgrass || s === B.agrass || s === B.tgrass)) {   // meadows of tall grass and drifts of flowers of one colour
-          const mg = vnoise(x / 23, z / 23, this.seed + 311) - .56;
-          if (mg > 0 && r < .1 + mg * 2.4) { const id = s === B.sgrass ? B.dry2 : s === B.agrass ? FF.dryg : FF.tall, hh = 1 + ((r * 977 | 0) % 3); for (let j = 0; j < hh; j++) put(x, h + j, z, j && j === hh - 1 && s !== B.sgrass ? FF.tall2 : id, true); continue; }
-          if (s !== B.sgrass && r > .9) { const fd = vnoise(x / 31, z / 31, this.seed + 312) - .62; if (fd > 0 && r < .9 + fd * .3) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(vnoise(x / 97, z / 97, this.seed + 314) * 9) % 6], true); continue; } }
-        }
+      const ck = FF.k.get(s);
+      if (ck) {   // a field: the crop stands in rows, tramlines run through the corn
+        if (ck === 1 || ck === 2) { if ((x & 7) !== 7 && r < .5) { const hh = (ck === 1 ? 3 : 2) + (r * 100 & 1), st = ck === 1 ? FF.wheat : FF.rye; for (let j = 0; j < hh; j++) put(x, h + j, z, st, true); put(x, h + hh, z, ck === 1 ? FF.ear : FF.rear, true); } }
+        else if (ck === 3) { if (x % 3 === 0 && (z + (x & 1)) % 3 === 0 && r < .85) { const hh = 5 + (r * 100 & 1); for (let j = 0; j < hh; j++) put(x, h + j, z, B.stem, true); put(x, h + hh, z, FF.sun, true); put(x + 1, h + 2 + (r * 50 & 1), z, B.tuft, true); if (r < .3) put(x, h + hh, z - 1, FF.sunc, true); } }
+        else if (ck === 4) { if (x % 5 < 2 && r < .85) { put(x, h, z, FF.lav, true); put(x, h + 1, z, r < .7 ? FF.lavf : FF.lav, true); if (r < .25) put(x, h + 2, z, FF.lavf, true); } }
+        else if (ck === 5) { if (x % 3 === 0) put(x, h, z, FF.ridge, true); }
+        else if (hash2(x >> 3, z >> 3, this.seed + 313) < .05 && (x & 7) < 3 && (z & 7) < 3 && (x >> 4) === ((x + 2) >> 4)) { put(x, h, z, FF.hay, true); put(x, h + 1, z, FF.hay, true); if ((x & 7) === 1) put(x, h + 2, z, FF.hay, true); }
+        else if (r < .05) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[r < .025 ? 4 : 2], true); }
+        continue;
+      }
+      if (s === B.fgrass || (bi && s === B.bg[bi] && bi !== 2 && bi !== 6 && bi !== 8)) {   // the floor of a thicket: cushions of moss, small ferns
+        const tn = vnoise(x / 230, z / 230, this.seed + 131);
+        if (tn > .6) { const tt = sstep(.6, .72, tn); if (r > .2 && r < .2 + tt * .3) { put(x, h, z, FF.moss, true); continue; } if (r > .56 && r < .56 + tt * .05) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.tuft, true); continue; } }
+      }
+      if (r > .1 && (s === B.grass || s === B.sgrass || s === B.pgrass || s === B.agrass || s === B.tgrass)) {   // meadows of tall grass and drifts of flowers of one colour
+        const mg = vnoise(x / 23, z / 23, this.seed + 311) - .56;
+        if (mg > 0 && r < .1 + mg * 2.4) { const id = s === B.sgrass ? B.dry2 : s === B.agrass ? FF.dryg : FF.tall, hh = 1 + ((r * 977 | 0) % 3); for (let j = 0; j < hh; j++) put(x, h + j, z, j && j === hh - 1 && s !== B.sgrass ? FF.tall2 : id, true); continue; }
+        if (s !== B.sgrass && r > .9) { const fd = vnoise(x / 31, z / 31, this.seed + 312) - .62; if (fd > 0 && r < .9 + fd * .3) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(vnoise(x / 97, z / 97, this.seed + 314) * 9) % 6], true); continue; } }
       }
       // plants that glow at night grow in glades: a few cells are candidates, a slow noise picks the glades (dense forest has more of them)
       const rg = hash2(x, z, sdg);
@@ -1115,17 +1143,23 @@ class Land {
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
       if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) { if (keep) drop(); if (aw) this.fin(col); return; }
     }
-    // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, 3 below, to see the support under the stems) → the usual greedy mesher
+    // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, PADB below, to see the root under the stems) → the usual greedy mesher
     const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
-      for (let py = 0; py < 20; py++) {
-        const wy = y0 - 3 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
+      // (below the three cells the faces and their shading read, only the chunk's own columns matter: a stem looks for its root straight down)
+      if (!ox && !oz) for (let py = 0; py < PADB - 3; py++) {
+        const wy = y0 - PADB + py, src = wy < 0 ? bed : nc.ch[wy >> 4], ly = (wy & 15) << 8, o = py * 324 + 19;
+        if (typeof src === 'number') for (let pz = 0; pz < 16; pz++) P.fill(src, o + pz * 18, o + pz * 18 + 16);
+        else for (let pz = 0; pz < 16; pz++) P.set(src.subarray(ly | pz << 4, (ly | pz << 4) + 16), o + pz * 18);
+      }
+      for (let py = PADB - 3; py < PADY; py++) {
+        const wy = y0 - PADB + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
         if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
     }
-    const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
+    const ax = (cx & 1) * 16 - 1, ay = y0 - PADB, az = (cz & 1) * 16 - 1;
     if (this.nshp) { const sv = Shape.cut(this, P, ax, ay, az); if (sv || col.sm) (col.sm || (col.sm = new Array(LNCY).fill(null)))[cy] = sv; if (keep) this.gdirty.add(ckey(cx >> 1, cz >> 1)); }   // shaped blocks: drawn apart, cut out of the copy
     if (aw) { MeshW.send(this, col, cy, P, ax, ay, az); return; }
     if (Core.rec) Core.rec.push(P.slice());
@@ -1141,7 +1175,7 @@ class Land {
   meshJs(P, ax, ay, az) {
     const tr = this.transp;
     _qo.n = 0; _qt.n = 0;
-    greedyQuads(P, 18, 20, 18, 1, 3, 1, 17, 19, 17, tr, _qo, _qt, this.soft);
+    greedyQuads(P, 18, PADY, 18, 1, PADB, 1, 17, PADB + 16, 17, tr, _qo, _qt, this.soft);
     if (!_qo.n && !_qt.n) return null;
     for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
     const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
@@ -1203,7 +1237,7 @@ class Land {
       }
       // a branching giant: trunk, limbs, twigs and leaf clumps from the space colonization model, roots along the ground (see 33_flora.js)
       const lf = this.gleaf(t), lf2 = this.gleaf({ b: t.b, kind: t.kind, seed: t.seed + 8 }), sd = t.seed;
-      Flora.draw(T.giant(t), X0, Z0, X1, Z1, put, this.gbark(t), (x, y, z) => hash2(x, y * 3 + z, sd) < .22 ? lf2 : lf, 2, Sp.tie(this));
+      Flora.draw(T.giant(t), X0, Z0, X1, Z1, put, this.gbark(t), (x, y, z) => hash2(x, y * 3 + z, sd) < .22 ? lf2 : lf, 2, true);
     }
     // --- ordinary trees: the kind depends on the biome ---
     const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
@@ -1213,7 +1247,7 @@ class Land {
       }
     };
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
-    // the tall trees of the lots (lots since GENV.gl 1; see lotPlant): they only take empty cells, so nothing that is built gives way
+    // the tall trees of the lots (see lotPlant): they only take empty cells, so nothing that is built gives way
     if (what & 2 && Z0 < Math.max(SLOT, this.lot.sz) + 60 && Z1 > -60) {
       const soft = (x, y, z, id) => put(x, y, z, id, true), far = this._lt | 0;
       if (this.meta.flora) for (const t of this.meta.flora) if (!(t.x + t.R < X0 || t.x - t.R > X1 || t.z + t.R < Z0 || t.z - t.R > Z1)) Sp.draw(this, t, X0, Z0, X1, Z1, soft);
@@ -1330,7 +1364,7 @@ class Land {
     if (k ? L[k - 1].has(ckey(2 * tx, 2 * tz)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz)) && L[k - 1].has(ckey(2 * tx, 2 * tz + 1)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz + 1)) : this.cols && this.fineReady(tx, tz)) return false; const s = LODT * (2 << k), x = (tx + .5) * s, z = (tz + .5) * s; for (let j = k + 1; j < LODN; j++) { const S = LODT * (2 << j); if (L[j].has(ckey(Math.floor(x / S), Math.floor(z / S)))) return false; } return true; }
   lodLocal(k, tx, tz) { return !!this.modT && this.modT[k].has(ckey(tx, tz)) || Lava.far(this, LODT * (2 << k), tx, tz); }
   lodData(tx, tz, size, step, quant, fld) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 && this.T.gw >= 3 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     // hs, hf: the top solid cell of each sample, as modLay and Lava.lay read it from real columns. The ground of gen fills y < floor(h),
     // so its top cell is floor(h) - 1 (until build 424 it was h: every far level stood a cell over the exact voxels, and where the two
@@ -1343,8 +1377,8 @@ class Land {
       else if (T.lk) s = B.asph;
       else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
-      if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && T.gw >= SNOWRD_GW && !T.pool) s = B.snow;   // the roads of a snowy land under snow from afar too (near: col)
-      if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
+      if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && !T.pool) s = B.snow;   // the roads of a snowy land under snow from afar too (near: col)
+      if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       if (FF && !this._nc && !rs && !T.lk && !rdv && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 5) : hq; hf[k * N + i] = (T.pool ? Math.min(h, T.pool - 4) : h) - 1; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
@@ -1495,7 +1529,7 @@ class Land {
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
     { const r = T.hutRect(); if (r && r[2] >= X0 && r[0] < X0 + size && r[3] >= Z0 && r[1] < Z0 + size) { const fy = T.hutPlan().fy;   // the fishing hut on the water
       box(_lq, r[0] - X0, fy - 3, r[1] - Z0, r[2] - X0, fy + 8, r[3] - Z0, this.bid(MAT.wood, '#7a5a3a')); box(_lq, r[0] - 1 - X0, fy + 9, r[1] - 1 - Z0, r[2] + 1 - X0, fy + 13, r[3] + 1 - Z0, this.bid(MAT.roof, '#4a5a52')); } }
-    if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // lots since GENV.gl 1: a tall tree is drawn in cubes on the near levels, a low one is too small for a box
+    if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // a tall tree is drawn in cubes on the near levels, a low one is too small for a box
       const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {
       const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = ((tx >> fld) & 1) | ((tz >> fld) & 1) << 1;   // fld is the wrap of the texture in tiles, as a shift
@@ -1855,7 +1889,7 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    const par = LodPool.use(this); if (par) StShare.tick(this, px, pz);
+    const par = LodPool.use(this); if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;

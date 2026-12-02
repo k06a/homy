@@ -24,11 +24,11 @@ const Drive = {
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
-  steed(u) { return (u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel') && u.car.units.length === 1; },   // a horse, a unicorn or a camel under a rider, not in front of a wagon
+  steed(u) { return Veh.has(u.id, 'steed') && u.car.units.length === 1; },   // a horse, a unicorn or a camel under a rider, not in front of a wagon
   // a vehicle on wheels under water: the water stands at the height of its seats. Nobody stays inside (Drive.tick throws the player
   // out to swim) and nobody gets in (find). A horse or a camel swims, a boat floats, a dragon or a plane flies: they never sink
-  sunk(u) { const c = u.car; if (c.kind === 'boat' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || c.kind === 'coaster' || c.kind === 'lift' || u.id === 'rowboat' || u.id === 'kayak' || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
-  solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat' || u.id === 'kayak' || !!(u.veh && u.veh.glide); },
+  sunk(u) { if (Veh.has(u, 'dry') || this.steed(u)) return false; return this.wet(u.x, u.y + (u.veh.hip || 8) / 4 + 1, u.z); },
+  solo(u) { return Veh.has(u.id, 'solo') || !!(u.veh && u.veh.glide); },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -85,7 +85,7 @@ const Drive = {
     if (best) return best;
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
-      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse' || i.id === 'unicorn' || i.id === 'camel') continue;
+      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || Veh.has(i.id, 'steed') || Veh.has(i.id, 'towed')) continue;
       const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6 || this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) continue;   // (a car left on the bottom of a lake is not driven again)
       const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
     }
@@ -113,6 +113,23 @@ const Drive = {
   // (up: to standing place n instead)
   move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
+  // ---- one way into and out of a vehicle, for anybody (Anton, 2026-12-02: the door that opens is the one they get in by): the player
+  // (Drive.tr in tick), police officers (79_law.js), builders (79_fix.js), residents at their cars (77_folk_cars.js). From where they stand
+  // (at) to the opening of the door of the seat (doorP), that door opens, then into the seat (q: the seat point of that body; the player's:
+  // seatP); out the same steps backwards. B = Drive.board(...), then Drive.through(B, dt, o) each step: true when it is over ----
+  board(u, seat, k, at, q) { const d = this.door(u, seat); return { k, u, seat, at, q, t: 0, T: u.veh.sway ? CAMEL_T : d < 0 ? .6 : .95, d, m: 0 }; },
+  through(B, dt, o) {
+    const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, u = B.u, k = Math.min(1, (B.t += dt) / B.T), m = B.m = u.veh.sway ? sm((k - .33) / .34) : sm((k - .22) / .5), s = B.k === 'in' ? m : 1 - m, q = B.q || this.seatP(u, B.seat), at = B.at;
+    if (B.d >= 0) {   // to the opening beside the seat on the level of the ground, then in (the door opens in the first third and shuts in the last)
+      (u.inst.dr || (u.inst.dr = [0, 0, 0, 0]))[B.d] = sm(Math.min(k / .3, (1 - k) / .3));
+      const e = this.doorP(u, B.seat), f = s < .5 ? s * 2 : s * 2 - 1, A = s < .5 ? at : [e[0], at[1], e[1]], C = s < .5 ? [e[0], at[1], e[1]] : q;
+      o.x = A[0] + (C[0] - A[0]) * f; o.y = at[1] + (q[1] - at[1]) * Math.max(0, s * 2 - 1); o.z = A[2] + (C[2] - A[2]) * f;
+    } else { o.x = at[0] + (q[0] - at[0]) * s; o.y = at[1] + (q[1] - at[1]) * s; o.z = at[2] + (q[2] - at[2]) * s; }   // no door (a bus, a bicycle, a horse): straight
+    return k >= 1;
+  },
+  // where somebody stands beside the door of a seat: on the side of the seat, d cells out from the body (doorP: the opening itself)
+  beside(u, seat, d) { const [a, b] = this.seatAB(u, seat); return this.world(u, a, (b >= 0 ? 1 : -1) * (u.wid / 2 + d)); },
+  doorP(u, seat) { return this.beside(u, seat, 1); },
   seatP(u, seat) { if (u.kind === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4); q[1] -= EYE; return q; },
   // a point of the body of a vehicle (a: cells ahead of its middle, b: to the right, h: up from where the wheels touch) in the world, as the
   // body stands on its springs: pitched by u.tilt and, on wheels, rolled by u.bank about the line under its middle (Town.draw turns the model
@@ -150,7 +167,7 @@ const Drive = {
   wheelFree() {
     const u = Walk.ride, c = u && u.car; if (!c || !Walk.seat || this.tr || this.halt || u !== c.units[0] || !c.veh.seats) return false;
     if (c.net != null) { const pl = Net.players.get(c.net); return !!pl && Net.seatFree(pl, 0, 0); }
-    return !u.occ[0] && (c.mode === 'park' || c.mode === 'back') && c.kind !== 'train' && c.kind !== 'ferry' && c.kind !== 'plane' && c.kind !== 'dragon' && c.kind !== 'ship' && c.kind !== 'coaster' && !c.veh.pax;
+    return !u.occ[0] && (c.mode === 'park' || c.mode === 'back') && (!Veh.has(c, 'apart') || c.kind === 'boat') && !c.veh.pax;
   },
   wheel() {
     const u = Walk.ride, c = u && u.car, p = Walk.p; if (!this.wheelFree()) return;
@@ -186,6 +203,14 @@ const Drive = {
   },
   // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
   // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
+  // where somebody who gave their seat up waits: a step behind the door on their side, else on the other side, else on the road behind the
+  // vehicle (where it has just been, so there is ground). Never nowhere: a driver with no place to stand was drawn nowhere and was gone
+  // for the player (a car of the road at the edge of a bridge, build 452)
+  aside(u, a, b) {
+    const hw = (u.veh.hw || u.wid / 2) + 1.6, sd = b < 0 ? -1 : 1, at = (x, z, y) => [x, y, z, Math.atan2(u.x - x, u.z - z)];
+    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Town.ground(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
+    const t = u.car && u.car.units ? u.car.units[u.car.units.length - 1] : u, [x, z] = this.world(t, -(t.len / 2 + 2.5), 0); return at(x, z, t.y);   // (behind what it tows, if anything)
+  },
   cede(u, seat, say) {
     const o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
@@ -199,7 +224,7 @@ const Drive = {
         const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
         // they wait next to the vehicle, a step behind the door
-        { const hw = (u.veh.hw || u.wid / 2) + 1.6, [x, z] = this.world(u, a - 3.4, (b < 0 ? -1 : 1) * hw), y = Town.ground(x, z, u.y + 1); o.wp = y != null && Math.abs(y - u.y) < 5 ? [x, y, z, Math.atan2(u.x - x, u.z - z)] : null; }
+        o.wp = this.aside(u, a, b);
         if (say) toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
       } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
@@ -245,7 +270,7 @@ const Drive = {
     if (at && !Occ.onCar(at[0], at[1], at[2]) && !Walk.hitTest(at[0], at[1], at[2])) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }   // (a vehicle that came by while the door opened: the nearest free floor instead)
     else {
       const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5;
-      if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true;   // off a dragon in the air: the player flies on
+      if (Veh.has(c, 'fly')) p.fly = true;   // off a dragon in the air: the player flies on
       else { const q = Occ.stand(x, u.y + 1, z, 12, p); if (q) { p.x = q[0]; p.y = q[1]; p.z = q[2]; } }   // onto the nearest free floor beside the door: never into a wall, another car or the vehicle itself (71_occ.js); none near (a boat in the middle of a lake): into the water beside it
     }
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; c.bank = 0; Walk.syncButtons(); }
@@ -382,7 +407,7 @@ const Drive = {
   free(c, x, z, yaw) {
     this.who = null;
     const tol = 1.4 + Math.hypot(x - c.x, z - c.z) * .2;   // looking further ahead, the ground may rise or fall more
-    if (!c.ghost && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
+    if ((!c.ghost || Occ.ready(c)) && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;   // (a ghost too where its land is loaded: no driver passes through blocks, Occ.keep)
     const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
     for (const u of c.units) {
       const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
@@ -436,7 +461,7 @@ const Drive = {
     // wall either, at any speed: the wheels roll off it, the springs let the nose drop and the vehicle falls (Susp). (The drivers of the
     // game look ahead and brake for an edge themselves: Drive.free)
     const tol = DRIVE_STEP + .6, air = c.air > .05, dn = 80; let stuck = null;
-    const ok = (x, z, yaw) => c.ghost || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
+    const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
@@ -493,7 +518,7 @@ const Drive = {
   // what flies (a dragon, a plane: they follow the gaze), and not with Drive.tank set (tests and scripts that drive by pedal numbers)
   input(mx, mz, dt) {
     const u = Walk.ride, c = u && (u.car || u), J = Walk.joy, jx = J[0], jy = -J[1], m = Math.hypot(jx, jy), A = this.aim;
-    if (!c || this.tank || Walk.seat !== 0 || c.kind === 'dragon' || c.kind === 'plane' || !(m >= AIM.dead)) { A.on = A.rev = 0; this.in[0] = mx; this.in[1] = mz; return; }
+    if (!c || this.tank || Walk.seat !== 0 || Veh.has(c, 'fly') || !(m >= AIM.dead)) { A.on = A.rev = 0; this.in[0] = mx; this.in[1] = mz; return; }
     const top = BigMap.scr();   // from above, north up: up on the stick is up on the screen (the yaw of π, see BigMap.steer)
     if (!A.on) { A.on = 1; A.R = Walk.p.yaw; A.py = c.yaw; }   // the 3D views: the frame of the camera as it looked now, kept in the world while held
     const H = A.H = Aim.head(top ? Math.PI : A.R, jx, jy), rate = dt > 0 ? _wrap(c.yaw - A.py) / dt : 0; A.py = c.yaw;
@@ -904,13 +929,12 @@ const Drive = {
     if (T) {
       // the door opens (the first third), the player moves between the ground and the seat, the door shuts (the last third)
       // a camel kneels first (the first third), the rider climbs on or off in the middle, and it rises again (see kneel)
-      const k = Math.min(1, (T.t += dt) / T.T), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, sw = u.veh.sway, m = sw ? sm((k - .33) / .34) : sm((k - .22) / .5), s = T.k === 'in' ? m : 1 - m;
+      const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, sw = u.veh.sway, k = Math.min(1, (T.t + dt) / T.T);
       if (sw) this.kneel(u, Math.max(sm(k / .3), T.k === 'in' ? T.kn || 0 : 0) * sm((1 - k) / .3), k < .5);   // (a camel that rested kneeling stays down)
-      const q = this.seatP(u, T.seat);
-      if (T.d >= 0) (u.inst.dr || (u.inst.dr = [0, 0, 0, 0]))[T.d] = sm(Math.min(k / .3, (1 - k) / .3));
-      p.x = T.at[0] + (q[0] - T.at[0]) * s; p.y = T.at[1] + (q[1] - T.at[1]) * s; p.z = T.at[2] + (q[2] - T.at[2]) * s; p.vy = 0; p.ground = true;
+      const done = this.through(T, dt, p), m = T.m, s = T.k === 'in' ? m : 1 - m;   // the one way in and out (board / through)
+      p.vy = 0; p.ground = true;
       p.yaw += T.dy * (m - T.s); p.pitch += T.dp * (m - T.s); T.s = m; this.sit = s; this.yaw0 = u.yaw;
-      if (k >= 1) this.end();
+      if (done) this.end();
     } else if (u) this.hold(u, p);
     if ((this.nearT -= dt) <= 0) {
       const wf = Walk.ride && this.wheelFree(); if (!Walk.ride) this.wf = 0; else if (wf && !this.wf) { this.wf = 1; toast(tr('🔑 Руль свободен: кнопка {0} пересаживает за руль', '🔑 The wheel is free: the {0} button moves you over to it', TOWN_EMO[Walk.ride.id] || '🚗'), 3600); }
