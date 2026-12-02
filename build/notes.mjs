@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  422: {
+    ru: ['🎪 Игра больше не замирает возле городов с уличными артистами, если часы перевели назад в первый день мира: номер дня там бывает отрицательным, и жители выбирали место у артиста или ярмарки по несуществующему расписанию'],
+    en: ['🎪 The game no longer freezes near towns with street performers when the clock is set back on the world\'s first day: the day number there can be negative, and residents picked their place at an act or a fair from a set that did not exist'],
+  },
   421: {
     ru: ['🎒 Рюкзак переехал наверх, к ☰: нижний ряд рук снова в одну строку на телефоне, а зелёная кнопка и прыжок не наезжают на 🎥👁️🔭 на маленьком экране'],
     en: ['🎒 The backpack moved up beside ☰: the bottom row of hands fits one line on a phone again, and the green button and jump no longer cover 🎥👁️🔭 on a small screen'],
