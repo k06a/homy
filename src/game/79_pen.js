@@ -195,7 +195,7 @@ const Pen = {
     // the keeper: a shepherd with a brimmed hat and a cape for a fold, a farmer in a cap for the others
     st.man = this.person(st, saved && saved.k);
     if (K.pas && q.px != null) { const dg = Lib.byId.pet_dog; if (dg && dg.state === 2) {
-      const sl = defSlots(dg); PEN_DOG[q.seed % PEN_DOG.length >>> 0].forEach((c, k) => { if (sl[k]) sl[k][0] = c; });
+      const sl = defSlots(dg); PEN_DOG[(q.seed >>> 0) % PEN_DOG.length].forEach((c, k) => { if (sl[k]) sl[k][0] = c; });
       const ds = saved && saved.d, dx = ds ? ds[0] : st.man.x + 3, dz = ds ? ds[1] : st.man.z + 3, dy = this.drop(q, dx, dz);
       const d = Fauna.make(dg, dx, dy == null ? q.y : dy, dz, 0, sl, false); d.hd = st; d.dog = 1; d.nid = 0; d.fix = 1; Flock.join(d, 99, q.seed); st.dog = d;
     } }
