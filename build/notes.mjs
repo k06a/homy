@@ -2,15 +2,39 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  450: {
+  452: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
-      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 64); старые миры не меняются',
+      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 65); старые миры не меняются',
       '🧪 Новый тест descent.test: миры на всех видах скал проходятся пешком по вокселям (шаг вверх не больше 2 блоков, вплавь по воде), и до каждой точки края скалы рядом с участками можно дойти снизу. На старых мирах тест находит 267 точек без спуска'],
     en: ['🪜 A stair down the cliff: a house on a cliff now has a stair beside its lookout deck down the rock face to the shore, the water or the valley. Flights run along the face in turns with landings, at most 12 steps a flight, with headroom over every step. Where the rock stands out the steps are cut into it, over the drop they stand on posts',
       '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
-      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 64); old worlds stay as they are',
+      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 65); old worlds stay as they are',
       '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
+  451: {
+    ru: ['🛩️ Гидросамолёт на поплавках: 17 метров, высокое крыло, два двигателя с трёхлопастными винтами, высокий киль, два поплавка на стойках и трап от поплавка к двери. 14 мест 1+1, кабина с двумя штурвалами, свои огни',
+      '⚓ Гидропорты у островов и портовых городов: на глубокой воде у берега водная полоса с буями по концам, рулёжная линия, четыре причала-пальца, набережная на сваях с фонарями и ветроуказателем и касса с табло. Длинный пирс соединяет её с берегом, место выбирается в стороне от гавани кораблей',
+      '🗺️ Сеть гидросамолётов: гидропорты связаны рейсами с соседними по сторонам света, с островов на материк и между островами, туда, куда не ведут дороги. Два самолёта на линии, общее расписание для всех игроков',
+      '🌊 Взлёт и посадка на воду: самолёт отталкивают от причала, он рулит к концу полосы, разбегается по воде и садится на полосу другого гидропорта. На воде качается на волнах вместе с поплавками',
+      '🎫 Билеты в кассе на набережной: то же табло с пересадками, что в аэропорту, только причалы вместо выходов. Пассажира ведут по пирсу, он шагает на поплавок, поднимается по трапу и садится у окна'],
+    en: ['🛩️ A seaplane on floats: 17 m long, a high wing, two engines with three-bladed propellers, a tall fin, two floats on struts and a ladder from the float to the door. 14 seats 1 + 1, a cockpit with two yokes, lights of its own',
+      '⚓ Seaplane docks at islands and port towns: on deep water off the shore, a water lane with buoys at its ends, a taxi line, four finger piers, a boardwalk on piles with lamps and a windsock, and a ticket kiosk with a board. A long pier joins it to the shore, and it keeps away from the harbour of the ships',
+      '🗺️ A seaplane network: every dock is linked to its neighbours in the four directions, from the islands to the mainland and between the islands, where no road leads. Two planes on every route, one timetable for all players',
+      '🌊 Take-off and landing on the water: the plane is pushed off the pier, taxis to the end of the lane, runs along the water and lands on the lane of the other dock. On the water it rides the waves on its floats',
+      '🎫 Tickets at the kiosk on the boardwalk: the same board with transfers as at the airport, with piers instead of gates. You are led along the pier, step onto the float, climb the ladder and take a window seat'],
+  },
+  450: {
+    ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
+      '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
+      '🎫 Табло вылетов у стоек регистрации: прямые рейсы и рейсы с пересадкой, время посадки, гейт и прибытия. Тап по рейсу покупает билет, посадка объявляется сама, тебя проводят к самолёту. На пересадке выходишь, идёшь в зал и садишься на следующий рейс. Опоздал: билет переносится на следующий. Билет переживает перезагрузку',
+      '✈️ Над облаками теперь идёт дальний трафик: лайнеры пересекают небо по прямым воздушным трассам, у каждой трассы и направления свой эшелон, так что пересекающиеся рейсы никогда не встречаются. Расписание общее для всех игроков и не зависит от перезагрузки',
+      '☁️ Инверсионные следы: две полосы от двигателей сливаются в одну, растут, сносятся ветром и тают. Во влажном воздухе тянутся через полнеба, в сухом короткие. Белые днём, розовые на закате, турбовинтовые следов не оставляют. Облака закрывают самолёты и следы над ними, ночью видны огни: красный и зелёный на крыльях, маячок и вспышки стробов'],
+    en: ['🛩️ A turboprop: short hops between neighbouring towns fly on it, long ones on the airliner. High wing, two engines with spinning propellers (they spin up at the gate and wind down after landing), a T-tail, 52 seats, a cockpit with two yokes, lights of its own',
+      '🗺️ An airline network: airports are linked by flights across several empty lands, every flight has its airline with its colours and a number like RN 417, and the aircraft type follows the distance and the size of the towns',
+      '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
+      '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
+      '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
   },
   449: {
     ru: ['🤝 Игра вдвоём снова соединяется напрямую и держит общие часы: окно ошибок раз в 2 с спрашивало у видеокарты флаг ошибки, а этот вопрос ждёт, пока GPU дорисует всё из очереди. На слабой графике главный поток вставал на 2–9 с, прямой канал не успевал, время мира и гудок у гостя плыли. Теперь флаг читается только когда собирается отчёт'],

@@ -11,7 +11,7 @@
 // flight is cut into the rock; over air it stands on posts (wood) or piers (stone). At the foot a short ramp steps down to the ground,
 // or a landing stage lies on the water for a swimmer or a boat.
 // Pure functions of the seed (Terr.stairs plans, StairGen draws with the land in Land.gen); tools load this file without the game.
-const STAIR_GW = 64;
+const STAIR_GW = 65;
 // the layout in the frame of a stair: u along the face (from the top landing), v out from the face. Bands: A v 0..4 next to the rock,
 // a rail at v 5, B v 6..10, the outer rail at v 11. Landings at u 0..4 (L, the top one among them) and u 29..33 (R), flights at u 5..28.
 const ST_RUN = 24, ST_LAND = 5, ST_BAND = 5, ST_W = 2 * ST_BAND + 1, ST_LEN = ST_RUN + 2 * ST_LAND, ST_RISE = 12, ST_HEAD = 10, ST_EXIT = 40;

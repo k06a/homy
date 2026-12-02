@@ -142,9 +142,10 @@
 // gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
 //   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
 // gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
-// gw 64: a stair down the cliff behind the lots (35_stair.js STAIR_GW): beside the lookout deck of a house on a cliff and in every street slot
+// gw 64: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
+// gw 65: a stair down the cliff behind the lots (35_stair.js STAIR_GW): beside the lookout deck of a house on a cliff and in every street slot
 //   along the cliff rim, down to the ground or a landing stage on the water (the connectivity rule of docs/ARCHITECTURE.md)
-const GENV = { gh: 9, gl: 8, gw: 64 };
+const GENV = { gh: 9, gl: 8, gw: 65 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
