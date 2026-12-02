@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  462: {
+  463: {
     ru: ['🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после',
       '🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет',
       '🌱 Сид из старой версии, введённый на стартовом экране, поднимается до нынешних правил, и об этом говорит подсказка',
@@ -15,6 +15,12 @@ export const NOTES = {
       '🔢 The generator version counter no longer stops at 63: the seed has room for the high digits, old seeds read as before',
       '📐 A rule in ARCHITECTURE.md: version forks are temporary, the floor GFLOOR is raised now and then. genv.test catches leftovers of old branches and tools that build a world below the floor',
       '🌳 The big trees of a lot keep their places: the places come from the lot seed, so another house on the same lot leaves them where they are (before, more than half of them moved when the house changed). New worlds (lot version 9)'],
+  },
+  462: {
+    ru: ['⚙️ В меню ☰ новая вкладка «Система»: версия и проверка обновлений, ✨ что нового, 💥 когда игра падала в последний раз, ⚠️ отчёт об ошибках и 🧾 журнал (скопировать или отправить), язык и строка об устройстве',
+      '📷 Плитка «Фото» убрана из меню (на компьютере интерфейс по-прежнему прячет клавиша H); язык и версия переехали из «Экран и звук» в «Систему», каждая кнопка теперь живёт на одной вкладке своего хозяина'],
+    en: ['⚙️ The ☰ menu has a new System tab: the version and the update check, ✨ what is new, 💥 when the game last crashed, ⚠️ the error report and 🧾 the log (copy or share), the language and a line about the device',
+      '📷 The Photo tile is gone from the menu (on a computer the H key still hides the interface); language and version moved from Screen and sound to System, so every button now lives on the one tab of its owner'],
   },
   461: {
     ru: ['🧨 Динамит снова доходит до мощности 14 на телефонах: ограничение по памяти из сборки 459 снято. Вместо него тест держит, сколько памяти разом берёт самый сильный взрыв, и это число может только уменьшаться'],

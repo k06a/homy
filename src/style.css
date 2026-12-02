@@ -747,7 +747,11 @@ body.clean #netj{display:none!important}
 .otabs+.oh .btn{opacity:1;white-space:nowrap}
 .otabs+.oh{opacity:1}.otabs+.oh span{color:var(--mut)}
 #menu .mrow b[data-rv=bias]{min-width:26px}
-#menu .mrow .langsel{flex:0 1 92px;min-width:0}
+#menu .mrow .langsel{flex:0 1 180px;min-width:0}
+#menu .mrow .mcrash{flex:1;min-width:0;font-size:12px;font-weight:400;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* five tabs on a narrow phone held upright: the open tab shows its name, the others only their pictures (no word broken in two) */
+@media (max-width:400px) and (orientation:portrait){#menu .mtabs{display:flex}#menu .mtabs .btn{flex:1 1 0}#menu .mtabs .btn.on{flex:2.6 1 0}#menu .mtabs .btn:not(.on) span{display:none}#menu .mtabs .btn i{font-size:20px}}
+#menu .mdev{display:block;min-width:0;font-size:11px;line-height:14px;opacity:.85;overflow-wrap:anywhere}
 /* the backpack, a chest and a treasure map (79_art.js) */
 #bagp{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + var(--sat));width:min(560px,94vw);max-height:min(70vh,620px);overflow:auto;padding:8px 10px;z-index:30}
 #bagp .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px}#bagp .hd b{flex:1;font-size:15px}#bagp .hd2{margin-top:10px;border-top:2px solid var(--line);padding-top:8px}

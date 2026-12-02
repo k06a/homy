@@ -182,6 +182,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   hides rows with `visibility: hidden` (playing from above) keeps their boxes, and the button column must not rise over buttons that are not
   there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
   `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
+- **Every control of ☰ has one home, and the tabs go from the world outwards.** Anton, 2026-12-02: "Убери из меню фото, и поставь там
+  где-то система и там про версию и краши … Пересортируй кнопки как логично". Tiles on top are actions done now (📍 to the gate,
+  🧍 character, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together (the people in it),
+  🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the game itself: version
+  and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line). A new control goes to
+  the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). Test: `tools/hud.test.mjs`
+  (`PART=menu1`, `menu2`: three tiles, five tabs, the System controls on System only, no control on two tabs, no photo mode).
 
 ### Input
 
@@ -383,7 +390,7 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
 ### Generator version floor: old rules are deleted, old worlds are rebuilt
 
 Anton (2026-12-02), on collapsing ancient generator versions: "Давай… Я новые миры сделаю, не проблема". Version gates keep old worlds
-the same, but every gate is a second code path that is never run in a new world (by build 462: ~40 constants and ~335 lines of checks in
+the same, but every gate is a second code path that is never run in a new world (by build 463: ~40 constants and ~335 lines of checks in
 40 files, 2–3% of the game). So the gates are temporary:
 
 - `GFLOOR` (`src/game/75_seed.js`) is the oldest `gh` / `gl` / `gw` this build still makes. Now and then it is raised (all three
@@ -400,7 +407,7 @@ the same, but every gate is a second code path that is never run in a new world 
 - **A collapse proves itself.** The golden worlds below the floor leave `tools/gen/golden.mjs`; each spec not already there comes back once
   with the current numbers (what `Seed.lift` makes of it), and its hashes are written by the code **before** the collapse (a worktree of
   `main`, `UPDATE=new`). The same hashes after the collapse show the current rules were kept. The house hashes of `tools/villa.test.mjs` and
-  `tools/roomy.test.mjs` are made the same way (build 462: all 47 worlds of main and both house hashes equal before and after).
+  `tools/roomy.test.mjs` are made the same way (build 463: all 47 worlds of main and both house hashes equal before and after).
 - **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
   number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
   checks of the current one.

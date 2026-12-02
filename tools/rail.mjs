@@ -32,7 +32,7 @@ if (cmd === 'info') {
   }
 }
 if (cmd === 'test') {
-  // KNOWN: what the current worlds still get wrong, found when this test (pinned to worlds of gw 23 until build 462) was moved to the
+  // KNOWN: what the current worlds still get wrong, found when this test (pinned to worlds of gw 23 until build 463) was moved to the
   // current numbers by the generator version floor. A ratchet: a new failure fails the run; a fixed one is to be taken off this list
   // (a known one that no longer happens is reported). KNOWN=0 shows them as failures.
   const KNOWN = new Set(process.env.KNOWN === '0' ? [] : ['rl2147450879: crossing at -3535,-4706 road 88.4 track 78.8', 'rl2147450879: platform of East Plaza not level (77.3 vs 78)', 'rl2147516416 runs through Long Ashby (kind 0) at 103.1, not at its level 104']), known = new Set();
