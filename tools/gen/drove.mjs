@@ -2,10 +2,10 @@
 // twice a day. So the generator has to leave a way that can be walked, whatever the land around is (the fold of a snowy wood stood with
 // its pasture behind a thicket, and no dog could bring the flock through). Two layers, as in clear.mjs:
 //   · the generators: no tree, giant, bush, rock or fallen trunk of the wild stands on the way (WAY cells to either side of its line);
-//   · the voxels: the columns along the way are generated and walked with the body of the keeper (a step of one cell up or down, his
-//     height of free room, a free cell on every side: the widest and tallest of the three who use the way), from the ground in front of
-//     the gate to the pasture, without leaving the strip of the way.
-// GW=<n> grows the worlds with an older generator version (GW=72 shows what the rule is for), RR=<cells> the square that is searched,
+//   · the voxels: the corner posts of the fence stand on the ground and the line of the way is bare earth; then the columns along the
+//     way are walked with the body of the keeper (a step of one cell up or down, his height of free room, a free cell on every side:
+//     the widest and tallest of the three who use the way), from the ground in front of the gate to the pasture, inside its strip.
+// GW=<n> grows the worlds with an older generator version (the one before PEN_WAY_GW shows what the rule is for), RR=<cells> the square that is searched,
 // AT=<i> only the i-th world of the list.
 import { land, seeds, many } from './lib.mjs';
 export async function run(R, W) {
@@ -41,6 +41,11 @@ export async function run(R, W) {
         const e = t.kind === 'log' ? Math.min(wayD(t.x - Math.cos(t.a) * t.len, t.z - Math.sin(t.a) * t.len), wayD(t.x + Math.cos(t.a) * t.len, t.z + Math.sin(t.a) * t.len)) : 1e9;
         if (Math.min(wayD(t.x + .5, t.z + .5), e) < WAY - 1) { bad++; R.fail(`${at}: a ${t.kind} lies on the drove way at ${t.x},${t.z}`); }
       }
+      // the voxels: the fence stands on the ground (a keep set too early drops what the pen itself puts there), the way is trodden
+      { let gap = null; for (const [x, z] of [[q.x0, q.z0], [q.x1, q.z0], [q.x0, q.z1], [q.x1, q.z1]]) for (let y = q.y; y < q.y + 4 && !gap; y++) if (!L.get(x, y, z)) gap = [x, y, z];
+        R.ok(!gap, () => `${at}: a corner post of the fence has a hole at ${gap}`);
+        let bare = 0, n = 0; for (let t = 8; t < len - 30; t += 2) { const x = Math.floor(ax + bx * t / len), z = Math.floor(az + bz * t / len); n++; for (let y = q.y + 16; y > q.y - 16; y--) { const b = L.get(x, y, z); if (b) { if (b === L.B.dirt) bare++; break; } } }
+        R.ok(bare > n * .5, () => `${at}: the drove way is not trodden: bare earth on ${bare} of ${n} cells of its line`); }
       // the voxels: walk it
       const sx = Math.floor(ax), sz = Math.floor(az); let sy = -1; for (let y = q.y + 3; y >= q.y - 3 && sy < 0; y--) sy = feet(sx, sz, y);
       if (sy < 0) { R.fail(`${at}: nowhere to stand in front of the gate at ${sx},${sz}`); continue; }

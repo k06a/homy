@@ -13,12 +13,12 @@
 // Every device steps the pens near its players; the owner of the world sends where the animals are and the gate (Pen.netOut), a guest's
 // gate and food go to the owner. Ent keeps the animals of the pens that were seen, so after a reload everybody is where it was.
 const PEN_GW = 67;
-// gw 73: the drove way. A fold is worked ground: from the gate to the pasture runs a way the flock is driven along, twice a day. The
+// gw 78: the drove way. A fold is worked ground: from the gate to the pasture runs a way the flock is driven along, twice a day. The
 // land keeps it open (no tree, bush, rock or trunk on it, PEN_WAY cells to either side on top of what each of them keeps off a pen),
 // the trees stand further back from the fence, so their crowns do not reach it, and the way is trodden bare. A pasture is taken only
 // where the way to it can be walked: no water, road, rock or step of the land across it. Before, a fold could stand in a wood with its
 // pasture behind the thicket, and the dog could not bring the flock through.
-const PEN_WAY_GW = 73, PEN_WAY = 4;
+const PEN_WAY_GW = 78, PEN_WAY = 4;
 const PEN_G = 288;   // the grid of the generator: at most one pen per cell
 // the kinds: sp — the species, n — how many, W × D — the fence (cells, W along the gate side), pas — goes out to a pasture with a shepherd
 // and a dog, mud — the floor is mud, sh — the shelter [width, depth], feed — the feeding hours
@@ -140,14 +140,16 @@ const Pen = {
     // the drove way, trodden bare by the flock: a winding strip of earth from the gate to the pasture, wider where the flock bunches
     // up in front of the gate, patchy at its edges
     // up to the height of a man nothing wild grows on it (no tuft, flower or low branch across the whole width of the way)
-    const way = L.T.gw >= PEN_WAY_GW, keep = way ? PEN_MAN.hh + 1 : 1;
+    // (the keeps of these worlds are set when the pen is drawn: Land.gen drops what a wild thing writes under a keep, and a pen is drawn
+    // as one. Before gw 78 a cell was kept one high before its post, hay or trough went in: their lowest cell is missing in those worlds)
+    const way = L.T.gw >= PEN_WAY_GW, keep = way ? PEN_MAN.hh + 1 : 1, late = [], kp1 = way && kp ? (x, z, y) => late.push(x, z, y) : kp;
     if (q.px != null && way) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
       if (x >= q.x0 - 3 && x <= q.x1 + 3 && z >= q.z0 - 3 && z <= q.z1 + 3) continue;
       const d = this.wayD(q, x + .5, z + .5); if (d > PEN_WAY + .5) continue;
-      if (kp) kp(x, z, gh(x, z) + keep);
+      if (kp1) kp1(x, z, gh(x, z) + keep);
       const dg = Math.hypot(x + .5 - P.cx - P.nx * (P.hd + 4), z + .5 - P.cz - P.nz * (P.hd + 4)), dp = Math.hypot(x + .5 - q.px, z + .5 - q.pz);
       const w = 1.6 + 2 * Math.max(0, 1 - dg / 14) + (vnoise(x / 9, z / 9, q.seed & 1023) - .5) * 1.6 - 1.4 * Math.max(0, 1 - dp / 26);
-      if (d < w && hash2(x, z, q.seed & 4095) < (d < w - 1 ? .92 : .5)) { const g = gh(x, z); put(x, g - 1, z, B.dirt); if (kp) kp(x, z, g + 1); }
+      if (d < w && hash2(x, z, q.seed & 4095) < (d < w - 1 ? .92 : .5)) put(x, gh(x, z) - 1, z, B.dirt);
     }
     for (let z = Math.max(Z0, q.z0 - 3); z <= Math.min(Z1, q.z1 + 3); z++) for (let x = Math.max(X0, q.x0 - 3); x <= Math.min(X1, q.x1 + 3); x++) {
       const g = gh(x, z), edge = x === q.x0 || x === q.x1 || z === q.z0 || z === q.z1, inside = x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1;
@@ -155,7 +157,7 @@ const Pen = {
       // the ground: level at y inside and on a ring of 3 around (earth where it has to be raised, cleared where it was higher)
       if (g > y) for (let Y = y; Y < g; Y++) put(x, Y, z, 0); else for (let Y = g; Y < y; Y++) put(x, Y, z, B.dirt);
       put(x, y - 1, z, inside ? top : B.bg[q.b]);
-      if (kp) kp(x, z, y + keep);   // no flowers or grass blades inside or on the fence line (before gw 73 only the lowest cell was kept: the head of a flower two cells tall stayed in the air)
+      if (kp1) kp1(x, z, y + keep);   // no flowers or grass blades inside or on the fence line (before gw 78 only the lowest cell was kept: the head of a flower two cells tall stayed in the air)
       if (edge) {
         const gate = v > P.hd && Math.abs(u) < gw, k = (q.d & 1 ? x - q.x0 : z - q.z0), corner = (x === q.x0 || x === q.x1) && (z === q.z0 || z === q.z1);
         const post = corner || k % 6 === 0 || (v > P.hd && Math.abs(Math.abs(u) - gw - .5) < .6);
@@ -178,6 +180,7 @@ const Pen = {
       const tu = P.hw - .5 - u, tv = v + P.hd * .35;
       if (tu >= 1 && tu < 3 && Math.abs(tv) < 4) { put(x, y, z, B.plank); put(x, y + 1, z, tu < 2 ? B.hay : B.plank); }
     }
+    for (let i = 0; i < late.length; i += 3) kp(late[i], late[i + 1], late[i + 2]);
   },
   // the place in front of the trough (inside), where the animals eat
   trough(P, o) { return this.at(P, P.hw - 6, -P.hd * .35, o); },

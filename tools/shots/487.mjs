@@ -1,4 +1,4 @@
-// v486: a fold in a wood. The shepherd and the dog find their way round trunks and windfall (Nav, Flock.walk in 72_flock.js), the sheep go
+// v487: a fold in a wood. The shepherd and the dog find their way round trunks and windfall (Nav, Flock.walk in 72_flock.js), the sheep go
 // round what stands in their way, and the generator gives every fold a drove way from its gate to its pasture (79_pen.js, PEN_WAY_GW).
 // The fold deepest in a wood near home: the drove way from above at noon, the dog bringing the flock home along it at dusk, everybody in.
 import { game, LOAD } from './lib.mjs';

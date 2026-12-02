@@ -906,7 +906,7 @@ class Terr {
     const G = 30, s = this.s, q0 = this.q, w0 = WL, U = k => hash2(gx, gz, s + k); this.q = 0; t = null;
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
     const fld = this.gw >= FARM_HL_GW && this.onField(x, z, 5);
-    const pn = this.gw >= PEN_GW && this.penNear(x, z, this.gw >= PEN_WAY_GW ? 20 : 14);   // no tree in a pen, on the pasture of a fold or on the way between them; further back since gw 73: no crown over the fence (79_pen.js)
+    const pn = this.gw >= PEN_GW && this.penNear(x, z, this.gw >= PEN_WAY_GW ? 20 : 14);   // no tree in a pen, on the pasture of a fold or on the way between them; further back since gw 78: no crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
     if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
