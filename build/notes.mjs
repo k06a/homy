@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  419: {
+    ru: ['🏎️ На скорости кадр легче: дальние плитки над улицей с соседскими домами теперь строят фоновые потоки, а не основной. Раньше одна такая плитка могла занять до 130 мс кадра; в езде CPU кадра на 14–29% меньше, на такси и в полёте тоже меньше. Картинка та же байт в байт',
+      '📏 Храповик производительности считает рывками кадры дольше 50 мс, а не кадры «в три раза дольше медианы»: ускорение всех кадров больше не выглядит как регрессия'],
+    en: ['🏎️ A lighter frame at speed: the far tiles over the street with the neighbours\' houses are now built by the background threads, not the main one. One such tile used to take up to 130 ms of a frame; driving, the CPU time of a frame is 14 to 29% lower, and lower in a taxi and in flight too. The picture is the same byte for byte',
+      '📏 The performance ratchet counts frames over 50 ms as hitches instead of frames three times the median: making every frame faster no longer looks like a regression'],
+  },
   418: {
     ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
       '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
