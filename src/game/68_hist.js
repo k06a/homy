@@ -3,22 +3,29 @@
 // [x0, y0, z0, x1, y1, z1] (the frame of the preview), cells its weight in the memory budget.
 // Undo, redo, the history panel and the preview all walk the same list: Hist.at commands of Hist.list are applied to the world.
 // A block command keeps a voxel diff in typed arrays (10 bytes per cell), never a snapshot of the world.
-// A growing list of cell changes (x, y, z, old id, new id) in typed arrays: 16 bytes a change. A JS array per change took about 90 bytes
+// A growing list of cell changes (x, y, z, old id, new id) in typed arrays: 10 bytes a change. A JS array per change took about 90 bytes
 // of the heap and twenty blasts of dynamite remember half a million of them. A change is addressed by its index (what push returns).
+// The cells of one command lie near one another: x and z are kept from the first one (ox, oz) and y as it is, in 16 bits while they fit,
+// in 32 bits from the first one that does not (a blast of the top power changes 1.4 million cells: 14 MB, not 22; tools/recs.test.mjs)
 class Recs {
-  constructor(m = 64) { this.n = 0; this.p = new Int32Array(m * 3); this.a = new Uint16Array(m); this.b = new Uint16Array(m); }
+  constructor(m = 64) { this.n = 0; this.ox = null; this.oz = 0; this.p = new Int16Array(m * 3); this.a = new Uint16Array(m); this.b = new Uint16Array(m); }
   get length() { return this.n; }
-  push(x, y, z, a, b) { if (this.n === this.a.length) this.size(this.n * 2); const i = this.n++, j = i * 3; this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.a[i] = a; this.b[i] = b; return i; }
-  size(m) { const p = new Int32Array(m * 3), a = new Uint16Array(m), b = new Uint16Array(m), k = Math.min(m, this.n); p.set(this.p.subarray(0, k * 3)); a.set(this.a.subarray(0, k)); b.set(this.b.subarray(0, k)); this.p = p; this.a = a; this.b = b; this.n = k; }
+  push(x, y, z, a, b) { if (this.n === this.a.length) this.size(this.n * 2); const i = this.n++; this.move(i, x, y, z); this.a[i] = a; this.b[i] = b; return i; }
+  size(m) { const p = new this.p.constructor(m * 3), a = new Uint16Array(m), b = new Uint16Array(m), k = Math.min(m, this.n); p.set(this.p.subarray(0, k * 3)); a.set(this.a.subarray(0, k)); b.set(this.b.subarray(0, k)); this.p = p; this.a = a; this.b = b; this.n = k; }
   pack() { if (this.a.length > this.n + 16) this.size(this.n); }   // the slack of the doubling goes once nothing more is added
-  x(i) { return this.p[i * 3]; } y(i) { return this.p[i * 3 + 1]; } z(i) { return this.p[i * 3 + 2]; } was(i) { return this.a[i]; } to(i) { return this.b[i]; }
-  move(i, x, y, z) { const j = i * 3; this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; }
+  x(i) { return this.p[i * 3] + this.ox; } y(i) { return this.p[i * 3 + 1]; } z(i) { return this.p[i * 3 + 2] + this.oz; } was(i) { return this.a[i]; } to(i) { return this.b[i]; }
+  move(i, x, y, z) {
+    if (this.ox === null) { this.ox = x; this.oz = z; }
+    const j = i * 3, X = x - this.ox, Z = z - this.oz;
+    if (this.p.BYTES_PER_ELEMENT === 2 && (X !== X << 16 >> 16 || Z !== Z << 16 >> 16 || y !== y << 16 >> 16)) this.p = Int32Array.from(this.p);   // one far away: 32 bits from now on
+    this.p[j] = X; this.p[j + 1] = y; this.p[j + 2] = Z;
+  }
   set(i, b) { this.b[i] = b; }
-  get bytes() { return this.a.length * 16; }
-  row(i) { return [this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2], this.a[i], this.b[i]]; }
+  get bytes() { return this.a.length * (4 + 3 * this.p.BYTES_PER_ELEMENT); }
+  row(i) { return [this.x(i), this.y(i), this.z(i), this.a[i], this.b[i]]; }
   rows() { const o = []; for (let i = 0; i < this.n; i++) o.push(this.row(i)); return o; }   // for tests and pictures
-  do(w) { const p = this.p, b = this.b; for (let i = 0; i < this.n; i++) w.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], b[i]); }
-  undo(w) { const p = this.p, a = this.a; for (let i = this.n - 1; i >= 0; i--) w.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], a[i]); }
+  do(w) { const p = this.p, b = this.b, X = this.ox, Z = this.oz; for (let i = 0; i < this.n; i++) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, b[i]); }
+  undo(w) { const p = this.p, a = this.a, X = this.ox, Z = this.oz; for (let i = this.n - 1; i >= 0; i--) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, a[i]); }
 }
 
 const Cmd = {
