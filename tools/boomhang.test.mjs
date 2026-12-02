@@ -47,13 +47,20 @@ try {
       return { S, ids, x0, y0, z0, nx, nz };
     };
     window.sum = (x, y, z, r) => { let s = 0, n = 0; for (let Y = Math.max(0, y - r); Y <= Math.min(383, y + r + 60); Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) { const id = w.get(X, Y, Z); if (id) { n++; s = (s + id * ((X * 73856093) ^ (Y * 19349663) ^ (Z * 83492791))) | 0; } } return n + ':' + s; };
+    // the cells that differ between two pictures of the box (for the message of a failed undo)
+    window.snap = (x, y, z, r) => { const m = new Map(); for (let Y = Math.max(0, y - r); Y <= Math.min(383, y + r + 60); Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) { const id = w.get(X, Y, Z); if (id) m.set(X + ',' + Y + ',' + Z, id); } return m; };
+    window.diff = (a, b) => { const o = [], P = id => id ? JSON.stringify(w.pal[id]) : 'air'; let n = 0; for (const [k, v] of a) if (b.get(k) !== v) { n++; if (o.length < 12) o.push(k + ' ' + P(v) + ' > ' + P(b.get(k))); } for (const [k, v] of b) if (!a.has(k)) { n++; if (o.length < 12) o.push(k + ' air > ' + P(v)); } return [n, o]; };
+    // feet and tyres trample trails into the grass (79_grass.js), and the first edit of a chunk lifts its trails: that part of the world
+    // is not the blast's, so no trails are made here and the ones already trodden are forgotten (their cells stay as they are)
+    G.Grass.on = 0; G.Grass.reset(w);
     G.Law.harm = () => false;   // the police (79_law.js) would take the player away from the blasts this test watches
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 40, y: 120, z: -40, vy: 0 }); return 1; })()`);
   // one blast: put, let it go off and everything come down; → [hanging blocks, examples, command fingerprint]
   const blast = async (x, y, z, n, R) => {
     await ev(`window.H0 = HANG(${x}, ${y}, ${z}, ${2 * R}); 1`);
     assert.equal(await ev(`put(${x}, ${y}, ${z}, ${n})`), 1, 'a charge is set');
-    await ev('run(10.4)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(6)');
+    await ev('run(10.4)'); for (let k = 0; k < 240 && await ev('G.Boom.jobs.length'); k++) await ev('run(.25)');   // (the job of the blast takes BOOM.ms of real time a frame: a busy machine needs more frames)
+    await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(6)');
     for (let k = 0; k < 60 && await ev('(run(.5), (G.Crash.wait ? G.Crash.wait.size : 0) + G.Crash.jobs.size + G.Boom.aft.length)'); k++) await sleep(300);
     await ev('G.Crash.settle(); 1');
     return ev(`(() => { const w = G.Walk.w, a = H0, b = HANG(${x}, ${y}, ${z}, ${2 * R}, a), ex = [], M = {}; let n = 0;
@@ -62,17 +69,19 @@ try {
       return [n, M, ex, c.e, R.length, h]; })()`);
   };
   const WZ = await ev('wall(78, 23)');
-  for (const [x, z, n] of (process.env.ONLY ? [[8, 8, 10]] : [[8, 8, 10], [8, 8, 6], [78, WZ - 1, 10], [8, 8, 14]])) {
+  for (const [x, z, n] of (process.env.ONLY ? [[8, 8, 10]] : [[8, 8, 10], [8, 8, 6], [78, WZ - 1, 10], [8, 8, 14]].filter((c, i) => !process.env.CASE || process.env.CASE.includes(i)))) {
     const y = await ev(`gy(${x}, ${z})`), R = await ev(`G.BOOM.R(${n})`), before = await ev(`sum(${x}, ${y}, ${z}, ${2 * R})`), t0 = Date.now();
     // (the same world: the street lives on between the two blasts, the inhabitants run from the first one and stand elsewhere at the
     // second, other cars are parked at the kerb; a piece never lands inside a body, 71_occ.js, and the bits of a wrecked car are thrown
     // with the rest. So for the blast that is repeated there are no cars at the moment it goes off and nobody stands in the way)
     const twice = n === 10 && x === 8; if (twice) await ev('window.OB = G.Occ.body; G.Occ.body = () => null; window.BG = G.Boom.blastsG; window.TC = []; G.Boom.blastsG = function* (D) { TC.push(...G.Town.cars.splice(0)); yield* BG.call(this, D); }; 1');
+    await ev(`window.S0 = snap(${x}, ${y}, ${z}, ${2 * R}); 1`);
     const [k, M, ex, , len, h] = await blast(x, y, z, n, R);
     console.log(`power ${n} (reach ${R}) at ${x},${y},${z}: ${len} changes in the command, ${k} blocks left hanging ${JSON.stringify(M)} ${JSON.stringify(ex)} (${Date.now() - t0} ms)`);
         if (!process.env.ONLY) assert.equal(k, 0, `power ${n}: nothing hangs within twice the reach`);
     pass(`power ${n} at ${x},${z}: nothing hangs within ${2 * R} cells`);
     await ev('while (G.Hist.at > G.Hist.list.indexOf(BC)) G.Build.undoLast(); 1');   // (a driver may have rammed the rim of the crater since: that goes first)
+    { const d = await ev(`diff(S0, snap(${x}, ${y}, ${z}, ${2 * R}))`); if (d[0]) console.log(`after the undo ${d[0]} cells differ:`, d[1]); }
     assert.equal(await ev(`sum(${x}, ${y}, ${z}, ${2 * R})`), before, `power ${n}: one undo gives the world back`);
     pass(`power ${n}: one undo gives back the world within twice the reach`);
     if (twice) {   // again on the same world (the first blast of the test: nothing else has broken anything yet): the same command

@@ -1,5 +1,5 @@
 // A blast never freezes the game: node tools/boomframe.test.mjs
-// Anton's v465 report (2026-12-02): "Walk.update > Boom.update 1453 ms" three times, a blast of power 14 each. A blast is some 2 s of work
+// Anton's v465 report (2026-12-02) showed Boom.update holding a frame for about 1.45 s three times, a blast of power 14 each. A blast is some 2 s of work
 // on one thread (the ball, the picture for gravity, removing and throwing tens of thousands of blocks); since build 466 it runs as a job
 // that each frame continues for BOOM.ms only (Boom.work). Checks, for charges of power 14 and 10 on the home lawn of a town world:
 // 1. no frame spends more than BUDGET ms (default 60: BOOM.ms of the job plus the blast's own first moment) in Boom.update;
@@ -31,12 +31,13 @@ try {
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(8000);
   if (process.env.PROF) await ev('window.PROF = 1');
   await ev(`(() => {
-    const W = G.Walk, w = W.w; G.Law.harm = () => false;
+    const W = G.Walk, w = W.w; G.Law.harm = () => false; G.Grass.on = 0; G.Grass.reset(w);   // (trails in the grass, 79_grass.js, are not the blast's: none are made, those there are forgotten)
+   
     window.gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     window.put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); W.setMode('walk'); return G.Boom.list.length - k; };
     // the time Boom.update takes in each frame
     const u = G.Boom.update; window.BT = 0; G.Boom.update = function (dt) { const t = performance.now(); try { return u.call(this, dt); } finally { BT = performance.now() - t; } };
-    if (window.PROF) { window.PT = {}; const wrap = (o, k) => { const f = o[k]; o[k] = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { PT[k] = (PT[k] || 0) + performance.now() - t; } }; }; for (const k of ['work', 'after', 'burnTick', 'land', 'fx']) wrap(G.Boom, k); wrap(G.LodPool, 'fall'); wrap(G.Fall, 'solve'); wrap(G.Crash, 'collapse'); wrap(G.Crash, 'flush'); wrap(G.Crash, 'update'); window.FL = []; const f0 = G.Crash.flush; G.Crash.flush = function (n) { const t = performance.now(), b = this.bat; const r = f0.call(this, n); if (b) FL.push([performance.now() - t, b.nx, b.ny, b.nz, n, this.sync]); return r; }; }
+    if (window.PROF) { window.PT = {}; const wrap = (o, k) => { const f = o[k]; o[k] = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { PT[k] = (PT[k] || 0) + performance.now() - t; } }; }; for (const k of ['work', 'after', 'burnTick', 'land', 'fx']) wrap(G.Boom, k); wrap(G.LodPool, 'fall'); wrap(G.Fall, 'solve'); wrap(G.Crash, 'collapse'); wrap(G.Crash, 'flush'); wrap(G.Crash, 'update'); wrap(G.Flood, 'near'); wrap(G.Grass, 'lift'); wrap(G.Ice, 'on'); wrap(w, 'modEdit'); wrap(w, 'modMark'); wrap(w, 'clear'); window.FL = []; const f0 = G.Crash.flush; G.Crash.flush = function (n) { const t = performance.now(), b = this.bat; const r = f0.call(this, n); if (b) FL.push([performance.now() - t, b.nx, b.ny, b.nz, n, this.sync]); return r; }; }
     // the record of a blast as it is pushed to the history: every block it removes and where every thrown one is to land
     const bp = G.Build.push; window.RH = null; G.Build.push = function (c) { if (c && c.e === '🧨' && c.rec) { const R = c.rec; let h = 0, n = 0, t = 0; for (let i = 0; i < R.length; i++) if (R.to(i)) t++; else { n++; h = (Math.imul(h, 31) + (R.x(i) * 7 + R.y(i) * 131 + R.z(i) * 3) * (R.was(i) + 1)) | 0; } RH = [h, n, t]; } return bp.apply(this, arguments); };
     window.frames = n => { let max = 0, at = -1; for (let i = 0; i < n; i++) { if (window.PT) for (const k in PT) PT[k] = 0; W.update(1 / 30); if (BT > max) { max = BT; at = i; } if (window.PT && BT > (window.PB || 0)) { window.PB = BT; window.PMAX = Object.assign({ BT, i }, PT); } } return [max, at]; };

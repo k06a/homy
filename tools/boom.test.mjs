@@ -34,8 +34,11 @@ try {
     window.put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); return G.Boom.list.length - k; };
     window.sum = (x, y, z, r) => { let s = 0, n = 0; for (let Y = y - r; Y <= y + r + 40; Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) { const id = w.get(X, Y, Z); if (id) { n++; s = (s + id * ((X * 73856093) ^ (Y * 19349663) ^ (Z * 83492791))) | 0; } } return n + ':' + s; };
     window.snapR = (x, y, z, r) => { const m = new Map(); for (let Y = y - r; Y <= y + r + 40; Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) { const id = w.get(X, Y, Z); if (id) m.set(X + ',' + Y + ',' + Z, id); } return m; };
-    window.diff = (a, b) => { const o = []; for (const [k, v] of a) if (b.get(k) !== v) o.push(k + ' ' + v + '>' + b.get(k) + ' ' + JSON.stringify(w.pal[v])); for (const [k, v] of b) if (!a.has(k)) o.push(k + ' new ' + v + ' ' + JSON.stringify(w.pal[v])); return o.slice(0, 20); };
+    window.diff = (a, b) => { const o = []; for (const [k, v] of a) if (b.get(k) !== v) o.push(k + ' ' + v + '>' + b.get(k) + ' ' + JSON.stringify(w.pal[v]) + ' > ' + JSON.stringify(w.pal[b.get(k)])); for (const [k, v] of b) if (!a.has(k)) o.push(k + ' new ' + v + ' ' + JSON.stringify(w.pal[v])); return o.slice(0, 20); };
     window.wall = (x, z) => { const y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; };
+    // feet and tyres trample trails into the grass (79_grass.js), and the first edit of a chunk lifts its trails: that part of the world
+    // is not the blast's, so no trails are made here and the ones already trodden are forgotten (their cells stay as they are)
+    G.Grass.on = 0; G.Grass.reset(w);
     G.Law.harm = () => false;   // the police (79_law.js) would take the player away from the blasts this test watches
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 40, y: 120, z: -40, vy: 0 }); return 1; })()`);
   // 1. every power, at the wall of the neighbours' house and on the lawn by the fence
@@ -44,7 +47,8 @@ try {
     const y = await ev(`gy(${x}, ${z})`), R = 2 + 2 * n, before = await ev(`sum(${x}, ${y}, ${z}, ${R + 45})`), h0 = await ev('G.Hist.at');
     await ev(`window.S0 = snapR(${x}, ${y}, ${z}, ${R + 45}); 1`);
     assert.equal(await ev(`put(${x}, ${y}, ${z}, ${n})`), 1, 'a charge is set');
-    await ev('run(10.4)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(3)'); await ev('G.Crash.settle(); 1');
+    await ev('run(10.4)'); for (let k = 0; k < 240 && await ev('G.Boom.jobs.length'); k++) await ev('run(.25)');   // (the job of the blast takes BOOM.ms of real time a frame: a busy machine needs more frames)
+    await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(3)'); await ev('G.Crash.settle(); 1');
     const c = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; return [G.Hist.at, c.e, c.rec.rows().filter(r => !r[4]).length, c.rec.length] })()`);
     assert.equal(c[0], h0 + 1, 'one step of the history'); assert.equal(c[1], '🧨');
     assert(c[2] > 0, `power ${n}: blocks were blown out`);
