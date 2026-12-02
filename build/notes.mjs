@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  456: {
+    ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
+      '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],
+    en: ['🌊 The sea fills a crater by the shore all the way again: in build 448 the edge of the loaded land and a swell by the shore counted as places the water runs off to, so the crater stayed half dry with the sea standing as a wall. Now the sea runs off nowhere and fills everything joined to it below its level',
+      '🤝 Playing together, the water in a guest\'s crater is the same for everyone again: the cells the rubble flies to no longer stop the water'],
+  },
   455: {
     ru: ['🚆 Поездом теперь управляет машинист: у него только газ и тормоз, как у игрока в машине. Расписание стало планом, а сам поезд едет по физике рельсов: тяга локомотива, тормоза, подъёмы и спуски, трение колёс и воздух. На подъёме он тянет сильнее, на спуске придерживает, к платформе подходит, плавно тормозя, и двери открываются, только когда он встал у своей отметки',
       '🎯 Поезд держится расписания с точностью до 13 см, поэтому переезды, ждущие на платформах люди и другие игроки видят его там же, где он едет. Вдали от игрока поезда нет, есть только расписание, и рядом он появляется ровно на нём. Если перевести часы мира, поезд сразу встаёт на новое место',
