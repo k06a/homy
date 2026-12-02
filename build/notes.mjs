@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  469: {
+    ru: ["🚁 Вертолёт спецназа летает по физике вертолёта: винт тянет вдоль вала, машина опускает нос, чтобы разогнаться, задирает его, чтобы затормозить, кренится в повороте и садится на землю или крышу. Пилот только работает шагом винта, ручкой и педалями и ничего не ставит на место: у полиции особые только задачи, а машины, катер и вертолёт подчиняются тем же правилам, что у всех",
+      "🏢 Пилот видит, что впереди: башню, холм или дерево вертолёт перелетает сверху, сквозь них он больше не проходит",
+      "🚤 Полицейский катер идёт по той же физике воды, что и лодка игрока: мотор, сопротивление воды, разворот. Рулевой даёт газ и руль, на берег и сквозь другие лодки катер не проходит, а упёршись, сдаёт назад",
+      "🚓 Патрульные машины тормозят тормозами своего класса и проходят повороты по общему правилу всех водителей, свои упрощённые разгон и сцепление полиции убраны. Быстрый водитель смотрит на повороты на весь свой тормозной путь"],
+    en: ["🚁 The SWAT helicopter flies by the physics of a helicopter: the rotor pulls along the mast, it dips its nose to speed up and lifts it to slow down, banks into a turn and sits down on the ground or a roof. The pilot only works the collective, the stick and the pedals and puts nothing in place: only the tasks of the police are their own, their cars, boat and helicopter obey the same rules as everybody else",
+      "🏢 The pilot sees what is ahead: a tower, a hill or a tree the helicopter flies over, it no longer goes through them",
+      "🚤 The police boat goes by the same water physics as the player's boat: its engine, the drag of the water, its turn. The helmsman gives the throttle and the helm; it never goes onto land or through other boats, and backs off when it runs into something",
+      "🚓 Patrol cars brake with the brakes of their class and take the bends by the rule of every driver: the police's own simplified pull and grip are gone. A fast driver looks at the bends as far as its stopping distance"],
+  },
   468: {
     ru: ["🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после",
       "🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет",
