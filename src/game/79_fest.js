@@ -188,12 +188,12 @@ const Fest = {
       let b = null, bd = 1e9; for (const k of fs.carts) { const d = Math.hypot(k.x - h.x, k.z - h.z) * (.7 + .6 * hash2(k.i, ag.i, 53)); if (d < bd && d < 260) { bd = d; b = k; } }
       if (!b) return null; const hr = this.cartHours(P, b, D); if (!hr) return null;
       // in front of the counter: the queue is a row, the customers' places along it follow from who they are
-      const n = (ag.i * 7 + D) % 4, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), sx = Math.cos(b.yaw), sz = -Math.sin(b.yaw), d = 5 + n * 2.2, o = (hash2(ag.i, D, 55) - .5) * 3;
+      const n = ((ag.i * 7 + D) % 4 + 4) % 4, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), sx = Math.cos(b.yaw), sz = -Math.sin(b.yaw), d = 5 + n * 2.2, o = (hash2(ag.i, D, 55) - .5) * 3;
       return { x: b.x + fx * d + sx * o, z: b.z + fz * d + sz * o, nm: FEST_FOOD[b.food][0] + ' ' + loc(FEST_FOOD[b.food][1]), hr, fy: b.yaw + Math.PI, cart: b };
     }
     if (at === 'show') {
       let b = null, bd = 1e9; for (const a of fs.acts) { const d = Math.hypot(a.x - h.x, a.z - h.z); if (d < bd && d < 300) { bd = d; b = a; } }
-      const r = b && this.act(P, b, D); if (!r) return null; const q = r.sets[(ag.i + D) % r.sets.length];
+      const r = b && this.act(P, b, D); if (!r) return null; const ns = r.sets.length, q = r.sets[((ag.i + D) % ns + ns) % ns];   // the day number is negative before the world's first day
       // a half ring in front of the act, a few cells out; each watcher has a place of their own in it
       const u = hash2(ag.i, D, 59), ang = b.yaw + (u - .5) * 2.6, rr = 7 + hash2(ag.i, D, 61) * 3.5;
       return { x: b.x + Math.sin(ang) * rr, z: b.z + Math.cos(ang) * rr, nm: FEST_ACT[r.kind][0] + ' ' + loc(FEST_ACT[r.kind][1]), hr: [q[0] - .05, q[1] + .1], fy: ang + Math.PI, act: b };
