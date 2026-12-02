@@ -1,0 +1,34 @@
+// The cone of the first column (docs/WORLDGEN.md §1, §8), without a browser: what one first look at a fresh area makes before it can
+// answer, in a fresh copy of the game (the path of a worker). For a few pinned worlds it counts the calls of the full-detail relief
+// (Terr.nat), the settlement cells looked up, the roads planned and the time, and prints where the time went (sites, look, road lines,
+// profiles, bridges, junctions, lava).
+// A ratchet: the counts may not grow past tools/cone.known.json (10% over the numbers it was set from, since a world legitimately changes a
+// little with every generator rule). Each phase of the generator migration must make them smaller; `UPDATE=1 node tools/cone.test.mjs`
+// then lowers the ceilings (it never raises one). Times are printed, not gated: they differ between machines.
+//   node tools/cone.test.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { game, ROOT } from './gen/load.mjs';
+const FILE = path.join(ROOT, 'tools/cone.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, UPD = !!process.env.UPDATE;
+const WORLDS = [{ seed: 20261129, relief: ['canyon'] }, { seed: 777, relief: ['volcano', 'canyon'] }, { seed: 4242, relief: [] }];
+const AT = [4000, 9000];   // a point well away from home (the home neighbourhood is planned with the world, not on the first look)
+let bad = 0; const fail = m => { bad++; console.log('FAIL', m); }, next = {};
+const t0 = performance.now();
+for (const w of WORLDS) {
+  const W = await game(), gw = W.GENV.gw, T = new W.Terr(w.seed, 120, 140, { site: ['town'], gw, relief: w.relief });
+  const prof = {}, wrap = (o, name, label) => { const f = o[name]; if (typeof f !== 'function') return; let depth = 0; o[name] = function (...a) { const p = prof[label] || (prof[label] = { n: 0, ms: 0 }); p.n++; if (depth++) { try { return f.apply(this, a); } finally { depth--; } } const t = performance.now(); try { return f.apply(this, a); } finally { depth--; p.ms += performance.now() - t; } }; };
+  wrap(T, 'nat', 'Terr.nat'); wrap(W.Settle, 'site', 'Settle.site'); wrap(W.Settle, 'look', 'Settle.look'); wrap(W.Roads, 'edge', 'Roads.edge');
+  wrap(W.Roads, 'prof', 'Roads.prof'); wrap(W.Span, 'prof', 'Span.prof'); wrap(W.Xing, 'near4', 'Xing.near4'); wrap(T, 'lavaPlan', 'Terr.lavaPlan'); wrap(W.Roads, 'feet', 'Roads.feet');
+  const ta = performance.now(); T.at(AT[0], AT[1]); const ms = performance.now() - ta;
+  const got = { nat: prof['Terr.nat'] ? prof['Terr.nat'].n : 0, cells: T._stm ? T._stm.size : 0, roads: T._rn ? T._rn.roads.size : 0 };
+  const key = `${w.seed}/${w.relief.join('+') || 'plain'}`, lim = known[key];   // not by gw: a new generator version must not grow the cone either
+  console.log(`${key}: first look ${Math.round(ms)} ms · Terr.nat ${got.nat} · settlement cells ${got.cells} · roads ${got.roads}`);
+  console.log('   ' + Object.entries(prof).sort((a, b) => b[1].ms - a[1].ms).map(([k, v]) => `${k} ${Math.round(v.ms)} ms/${v.n}`).join(' · '));
+  const cap = v => Math.ceil(v * 1.1);
+  if (lim) for (const k in got) { if (got[k] > lim[k]) fail(`${key}: ${k} ${got[k]} over the ceiling ${lim[k]} (the first column's cone grew: docs/WORLDGEN.md)`); }
+  next[key] = lim ? Object.fromEntries(Object.keys(got).map(k => [k, Math.min(lim[k], cap(got[k]))])) : Object.fromEntries(Object.keys(got).map(k => [k, cap(got[k])]));
+  if (!lim) console.log(`   (no ceiling for ${key} yet: ${UPD ? 'set' : 'run with UPDATE=1 to set it'})`);
+  else if (Object.keys(got).some(k => cap(got[k]) < lim[k])) console.log(`   smaller than the ceiling: UPDATE=1 lowers it`);
+}
+if (UPD) { const out = Object.assign({}, known, next); fs.writeFileSync(FILE, JSON.stringify(out, null, 1) + '\n'); console.log('wrote', path.relative(ROOT, FILE)); }
+console.log(bad ? `${bad} failure(s)` : 'OK', Math.round((performance.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);

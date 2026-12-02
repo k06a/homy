@@ -30,6 +30,10 @@ Measured in node (`tools/gen/load.mjs`, the worker path, current main, gw 55), f
 The perf thread measured the same in a canyon world in a worker: 2.0 s to the first column, 567 settlement cells in a 7.7 × 7.7 km
 window, 228k `Terr.nat` calls (settlement sites 1.2 s, highway branches 0.6 s, lava 0.7 s, bridges 0.4 s), and **every worker repeats it**.
 
+Where that time goes (`tools/cone.test.mjs`, the same three worlds; nested times overlap): settlement sites (`Settle.site`, mostly
+`Settle.look`) 500–730 ms, lava flows traced for the volcanoes around (`Terr.lavaPlan`, also in worlds without a chosen relief)
+220–340 ms, road lines, footpaths and profiles 150–400 ms; `Terr.nat` itself is 630–880 ms of it, spread over all of these.
+
 The cause is structural, not a slow function:
 
 1. **Coarse decisions read the fine field.** Where a town stands (`Settle.look`, 31 samples per try, up to 5 tries plus river/coast pulls
@@ -179,7 +183,7 @@ bytes.
 | Phase | What | World changes? | Measure |
 |---|---|---|---|
 | 0 | (perf thread, in progress) settlement planning shared by the workers and cached; bytes identical | no | `cold` with 1–6 workers |
-| 1 | **Frame**: `Lv` levels with sizes and declared reads, the key hash RNG, `GenStore` with single flight, IndexedDB cache, guarded reader; first user: today's `Settle.cell` and `Roads.own` results as R records, unchanged bytes | no | `cold`, second session (disk) |
+| 1 | **Frame** (build 427+, done): `Lv` levels with sizes and declared reads (`src/game/30_lv.js`), the key hash RNG `lvHash`/`lvRnd`, the padding audit, the cone ratchet on today's generator (`tools/lv.test.mjs`, `tools/cone.test.mjs`). The store with single flight and the IndexedDB cache come from phase 0 under `Lv.key` | no | the cone ratchet |
 | 2 | **Planner worker** script (levels M–D only) so phones get one; time slices | no | `cold` on the low-end profile, 0 vs 1 worker |
 | 3 | **Fields**: `H_M`, `H_R`, `H_D` with error bounds | new gw | cost per chunk, `ε` checked against `Terr.nat` |
 | 4 | **Sites**: settlements, airports, ports, lairs, volcanoes on R from `H_R`, Luby round | new gw | first column, cone size |

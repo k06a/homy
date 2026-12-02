@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  428: {
+    ru: ['🧱 Фундамент нового генератора мира: уровни (макро 20 км → регион 5 км → район 1,3 км → квартал 320 м → участок 64 м), у каждого куски фиксированного размера, объявленный отступ чтения и случайность из хэша ключа. Любой воркер считает любой кусок в любом порядке и получает те же байты. План и источники: docs/WORLDGEN.md',
+      '📏 Линейка «конуса» первой колонки: сколько рельефа, посёлков и дорог игра считает, прежде чем показать первый кусок свежего района (сейчас 135–185 тыс. вызовов рельефа и около 400 ячеек посёлков). Дальше эти числа может только уменьшать каждый этап нового генератора',
+      '🧪 Новые тесты lv.test (хэш однороден и лавинен, игрушечный генератор совпадает в любом порядке и копии, аудит ловит чтение за отступом) и cone.test (храповик конуса)'],
+    en: ['🧱 The foundation of the new world generator: levels (macro 20 km → region 5 km → district 1.3 km → block 320 m → lot 64 m), each in chunks of a fixed size, with a declared reading padding and randomness from a hash of the key. Any worker makes any chunk in any order and gets the same bytes. Plan and sources: docs/WORLDGEN.md',
+      '📏 A ruler for the cone of the first column: how much relief, how many settlements and roads the game computes before it shows the first piece of a fresh area (135–185 thousand relief calls and about 400 settlement cells today). From now on every stage of the new generator may only make these numbers smaller',
+      '🧪 New tests lv.test (the hash is uniform and avalanches, a toy generator agrees in any order and copy, the audit catches reads past the padding) and cone.test (the cone ratchet)'],
+  },
   427: {
     ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
       '🚇 Планировщик города быстрее: подземные ходы ищутся по сетке, а карта занятых клеток обновляется только там, где что-то поставили. Первый кусок земли у нового города 2,5 с → 1,1 с, города те же клетка в клетку',
