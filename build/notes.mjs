@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  418: {
+    ru: ['🎒 Рюкзак переехал наверх, к ☰: нижний ряд рук снова в одну строку на телефоне, а зелёная кнопка и прыжок не наезжают на 🎥👁️🔭 на маленьком экране',
+      '🧪 Тест проезда мостов и развязок теперь держит храповик: новые дефекты или больше старых валят проверку, а потолки только снижаются'],
+    en: ['🎒 The backpack moved up beside ☰: the bottom row of hands fits one line on a phone again, and the green button and jump no longer cover 🎥👁️🔭 on a small screen',
+      '🧪 The bridge and interchange drive test now holds a ratchet: new faults or more of the old ones fail the check, and the ceilings only go down'],
+  },
   417: {
     ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
       '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',
