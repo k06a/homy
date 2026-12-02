@@ -18,7 +18,7 @@
 // tiles and the maps read the same flags: T.rd the class under the point, T.rdl the signed distance from the axis, T.rdt the distance along,
 // T.rdb the deck height on a bridge.
 // half width, skirt (the land blends back over it), slope per cell, lanes each way, median half width
-const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 7, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
+const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 12, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
 // Since GENV.gw RDW_GW the roads are built for the grown cars (10.5 cells, 11.5 with the mirrors; 34_settle.js CAR_GW): a lane is 20 cells
 // (4 m, 1.9 cars; build/scale.mjs road.lane) between the edge lines, with a shoulder; a dirt track is 4 m whole, a footpath 1.6 m (two people
 // pass). Ramps keep theirs (35_span.js). RD_CLS is shared by everything that draws or drives a road, so the widths of the world in use are
@@ -69,7 +69,7 @@ const Roads = {
     return true;
   },
   // ---- the coarse relief the lines are laid on: the land sampled every RD_LAT cells, shared by all the roads around ----
-  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.nat(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; N.lat.set(k, v); } return v; },
+  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.nat(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; if (N.lat.size > 20000) N.lat.clear(); N.lat.set(k, v); } return v; },
   lat(T, N, x, z, o) {
     const fx = x / RD_LAT, fz = z / RD_LAT, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz;
     const a = this.latN(T, N, ix, iz), b = this.latN(T, N, ix + 1, iz), c = this.latN(T, N, ix, iz + 1), d = this.latN(T, N, ix + 1, iz + 1);

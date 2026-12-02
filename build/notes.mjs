@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  339: {
+  344: {
     ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
       '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',
       '🌫️ Вдали от игрока, где земля не загружена, машины едут по пути упрощённо с той же скоростью педалей, а при приближении продолжают физикой с того же места, без скачков',
@@ -16,6 +16,37 @@ export const NOTES = {
       '🪵 Cars simply crush lone sticks and stumps 2-3 high, even pulling away from a standstill: they fly off as splinters, while a fence or a wall still stops the car',
       '🛣️ The manner of driving: the driver brakes early before a bend, goes faster on a free straight highway, keeps a gap that grows with the speed and does not go on while something is within its stopping distance ahead'],
   },
+  343: {
+    ru: ['🛣️ Дорога между двумя близкими развязками на разной высоте больше не обрывается уступом в несколько блоков: она плавно поднимается, не круче 1 к 10',
+      '🌉 Там, где мост опускается к земле, дорога поднимается точно до настила: на въезде больше нет ступеньки в два блока, и за концом пролёта не появляется лишняя плита',
+      '🚗 Тест проезда (машина размером с автобус едет по каждому мосту, развязке и съезду): почти на пятую часть меньше мест с огрехами (800 → 654)'],
+    en: ['🛣️ A road between two close junctions at different heights no longer breaks off in a ledge of several blocks: it climbs smoothly, no steeper than 1 in 10',
+      '🌉 Where a bridge comes down to the land, the road rises exactly to the deck: no two-block step at the entry, and no extra slab past the end of a span',
+      '🚗 The drive test (a bus-sized car drives every bridge, junction and ramp): almost a fifth fewer places with faults (800 → 654)'] },
+  342: {
+    ru: ['🧹 Утечка памяти: выход на стартовый экран и вход в мир больше не оставляют в памяти весь старый мир. Раньше каждый вход добавлял около 7 МБ кучи JS и 45 МБ буферов (до 14 старых миров, на телефоне 8), теперь память после пяти входов та же, что после первого',
+      '🌋 Ядро лавы (23 МБ WebAssembly) держится только пока течёт лава и только в фоновом потоке: при старте мира на 20 МБ меньше памяти',
+      '🗺️ Грубые кэши рельефа под дорогами и водопадов ограничены: долгие поездки по далёким городам больше не копят их без конца'],
+    en: ['🧹 Memory leak: going out to the start screen and back into the world no longer keeps the whole old world in memory. Each entry used to add about 7 MB of JS heap and 45 MB of buffers (up to 14 old worlds, 8 on a phone); now memory after five entries is the same as after the first',
+      '🌋 The lava kernel (23 MB of WebAssembly) is kept only while lava flows, and only in the background worker: 20 MB less memory when a world starts',
+      '🗺️ The coarse caches of the relief under roads and of waterfalls are bounded: long trips to far towns no longer grow them without end'] },
+  341: {
+    ru: ['🚕 В игре вместе такси теперь одно и то же у всех: другие игроки видят, как ваше такси едет к вам, ждёт и уезжает, там же и в то же мгновение. По сети идут только маршрут, этап и редкие поправки, когда настоящая машина уходит от общего правила; остальное каждое устройство считает само на общем такте мира'],
+    en: ['🚕 Playing together, the taxi is now the same for everybody: other players see your taxi come, wait and drive off at the same place and the same moment. Only the route, the stage and a rare correction (when the real car parts from the shared rule) go over the network; every device works out the rest on the shared world tick'] },
+  340: {
+    ru: ['🚕 Такси больше не замирает навсегда, задев что-то углом кузова (фонарь, бордюр, стену): оно отъезжает прямо назад и едет дальше. Стоящая машина больше не сползает в сторону'],
+    en: ['🚕 A taxi no longer stands still for good after touching something with a corner of its body (a lamp, a kerb, a wall): it backs straight away and drives on. A standing car no longer slides sideways'] },
+  339: {
+    ru: ['🌉 Большие мосты (вантовые, висячие, арочные, фермы) теперь только над широкой рекой или глубоким ущельем, через дорогу и ручей идёт простая балка',
+      '🚗 По каждому мосту, развязке и съезду проезжает тест-машина размером с автобус: пролёт над дорогой накрывает её на всю ширину даже на косом пересечении, без плиты за концом моста и без ступенек на въезде',
+      '🛣️ Съезды идут рядом со своей дорогой, а не полосой над полосой; на развязке укладываются все дороги сразу, без обрывов у третьей',
+      '🧱 Перила высотой 1 м, пешеходные мосты шириной 2,2 м; сложные развязки (клеверный лист, труба, стек) только на прямых дорогах',
+      '🌍 Ландшафт старых сохранений перестроится вокруг дома, чтобы мосты и развязки стали проезжими'],
+    en: ['🌉 Big bridges (cable-stayed, suspension, arches, trusses) only over a wide river or a deep gorge; a road or a brook gets a plain beam',
+      '🚗 A bus-sized test car drives every bridge, interchange and ramp: a deck over a road now covers its whole width even where they cross at a slant, with no slab past the end of a span and no step at the entry',
+      '🛣️ Ramps run beside their road instead of one lane over another; at an interchange every road is laid, none is cut off',
+      '🧱 Parapets 1 m high, footbridges 2.2 m wide; big interchanges (cloverleaf, trumpet, stack) only on straight roads',
+      '🌍 The land of old saves is rebuilt around the house so that their bridges and interchanges can be driven'] },
   338: {
     ru: ['🚕 Такси больше не проезжает сквозь дома и постройки: кузов не встаёт туда, где стоят блоки. Нашлась и главная причина: боковой сдвиг машины на объезде незаметно толкал её вперёд мимо всех проверок',
       '🚧 Стена или завал на дороге: такси останавливается, сдаёт чуть назад и объезжает по бездорожью, по открытой земле, никогда через дом, забор или дерево',

@@ -80,6 +80,8 @@ const LodPool = {
     if (!this.ok || !this.ws || !this.ws.length) return 0;
     m.t = 'lava'; m.j = ++this.seq; try { this.ws[0].postMessage(m); } catch (e) { return 0; } return m.j;
   },
+  // the volcano is gone from around the player: the first worker lets its simulation and the memory of its kernel go
+  lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.lava) { Lava.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
@@ -110,6 +112,7 @@ const LodPool = {
       return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr };
     }
     if (m.t === 'drop') { this.lands.delete(m.id); this.glands.delete(m.id); this.lmsg.delete(m.id); return null; }
+    if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
@@ -1694,6 +1697,8 @@ class Land {
   free() {
     LodPool.drop(this);
     RayFar.drop(this);
+    Settle.forget(this);   // nothing global may keep a land that is gone: the town plans, the tables of the Rust core and the mesher worker
+    if (Core.land === this) { Core.land = null; Core.palN = 0; } if (MeshW.land === this) { MeshW.land = null; MeshW.palN = 0; }
     for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
     for (const c of this.cols.values()) this.cfree(c);
     this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }
