@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  406: {
+    ru: ['🌊 Вода заполняет ямы объёмами, а не по клетке: кратер у моря диаметром 40 м наполняется до уровня моря за 3 секунды (раньше 900 клеток в секунду и не больше 60 000 на одну яму, большой кратер оставался сухим). Через пролом бьёт поток, бассейн поднимается слоями с ровной поверхностью',
+      '🏞️ Озеро меньше ямы мелеет: вода из него перетекает в яму, и оба выравниваются на одном уровне. Море и реки бесконечные. Один шаг отмены убирает и яму, и воду, и возвращает озеро'],
+    en: ['🌊 Water fills pits as volumes, not cell by cell: a crater 40 m wide by the sea fills up to the level of the sea in 3 seconds (before: 900 cells a second and at most 60 000 per pit, a big crater stayed dry). A stream pours through the breach, the basin rises layer by layer with a flat surface',
+      '🏞️ A lake smaller than the pit sinks: its water runs into the pit and both settle at one level. The sea and rivers are endless. One undo step takes the pit and the water away and gives the lake back'],
+  },
   405: {
     ru: ['🚜 На полях работают настоящие рабочие тракторы: пашет трактор с опущенным плугом, луга на сено косит трактор с боковой косилкой, а сеет обычный трактор'],
     en: ['🚜 Real work tractors on the fields: a tractor with its plough lowered does the ploughing, a tractor with a side mower mows the hay meadows, and an ordinary tractor sows'],
