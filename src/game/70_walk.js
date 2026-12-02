@@ -319,15 +319,18 @@ const Walk = {
   // 2. #vert (fly up / down) moves up out of the way of #acts; with no room left under the top right row it sits to the left of #acts.
   // 3. On a landscape screen the hint next to ☰ ends where the top right row begins.
   // 4. The wings beside crouch move up beside the jump or the green button when the bottom rows reach them (see below).
+  // 5. #zoom (🎥 👁️ 🔭) stands a third of the way down; when #acts cannot fit under it even at half its size (a small phone whose tool
+  //    rows wrap, ⛏️ with its options), it moves up to just under the buttons and the minimap above it.
   layoutHud() {
     const h = this.hud; if (!h || !h.offsetParent) return;
     const mm = $('#mm', h); if (mm && this.hudRO && this.hudMM !== mm) { this.hudMM = mm; this.hudRO.observe(mm); }   // the minimap joins the HUD later
     const box = e => e.getBoundingClientRect(), shown = r => r.width > 0 && r.height > 0, gap = 8, set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
-    const a = $('#acts', h), tl = $('#tl', h), H = box(h);
+    const a = $('#acts', h), tl = $('#tl', h), zm = $('#zoom', h), H = box(h); set(zm, 'top', '');
     // what is in the way: only what can be seen. A box can keep its size while hidden (visibility: playing from above on the big map
     // hides the bottom rows and the top right row that way), and the column must not rise over buttons that are not there
     const seen = sel => [...h.querySelectorAll(sel)].filter(e => getComputedStyle(e).visibility !== 'hidden').map(box).filter(shown);
-    const trb = seen('#tr>*'), top = [...trb, ...seen('#tl .btn,#tl .mmw,#tl .mmz,#hint,#zoom')], bot = seen('#bottom .btn,#bottom .digv');
+    const trb = seen('#tr>*'), tlb = seen('#tl .btn,#tl .mmw,#tl .mmz,#hint'), bot = seen('#bottom .btn,#bottom .digv');
+    let top; const tops = () => { top = [...trb, ...tlb, ...seen('#zoom')]; }; tops();
     // the free span of the columns x0..x1: from under the top rows (the buttons, the minimap whatever its size, the hint) down to the top of the bottom rows
     const span = (x0, x1) => {
       let y0 = H.top + gap, y1 = 1e9;
@@ -343,7 +346,12 @@ const Walk = {
       set(a, 'transform', ''); set(a, 'bottom', ''); ar = box(a);
       const [y0, y1] = span(x0, x1);
       if (y1 < 1e9) set(a, 'bottom', Math.round(H.bottom - y1) + 'px');
-      const room = Math.min(y1, ar.bottom) - y0;   // a screen too short for the whole column: it shrinks towards its corner
+      let room = Math.min(y1, ar.bottom) - y0;   // a screen too short for the whole column: it shrinks towards its corner
+      const zr = seen('#zoom')[0];
+      if (ar.height * .5 > room && !zm.style.top && zr && zr.right > x0 - gap && zr.left < x1 + gap) {   // 5. the zoom column makes room
+        const yt = Math.max(H.top + gap, ...[...trb, ...tlb].filter(r => r.right > zr.left - gap && r.left < zr.right + gap).map(r => r.bottom + gap));
+        if (yt < zr.top) { set(zm, 'top', Math.round(yt - H.top) + 'px'); tops(); room = Math.min(y1, ar.bottom) - span(x0, x1)[0]; }
+      }
       if (ar.height > room) set(a, 'transform', `scale(${Math.max(.5, room / ar.height).toFixed(3)})`);
       ar = box(a);
     };
@@ -376,12 +384,12 @@ const Walk = {
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="menu">☰</button></div>
+      <div id="tr"><button class="btn" data-act="art-bag" data-k="I">🎒</button><button class="btn" data-act="menu">☰</button></div>
       <div id="zoom"><button class="zb" data-act="zv" data-z="1">🎥</button><button class="zb" data-act="zv" data-z="0">👁️</button><button class="zb" data-act="zv" data-z="-1">🔭</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn off" data-act="undo" data-long="hist" data-k="Z">↩️</button><button class="btn off" data-act="redo">↪️</button>
         <button class="btn" data-mode="look" data-k="1">👆</button><button class="btn" data-mode="del" data-k="3">⛏️</button><button class="btn" data-mode="paint" data-k="4">🎨</button>
-        <button class="btn" data-mode="add" data-k="2">🧱<i class="sw"></i></button><button class="btn" data-slot="1" data-k="5"></button><button class="btn" data-act="cat" data-k="B">🛋️</button><button class="btn" data-act="art-bag" data-k="I">🎒</button></div></div>
+        <button class="btn" data-mode="add" data-k="2">🧱<i class="sw"></i></button><button class="btn" data-slot="1" data-k="5"></button><button class="btn" data-act="cat" data-k="B">🛋️</button></div></div>
       <div id="acts"></div><div id="pet" class="hidden"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
@@ -655,7 +663,7 @@ const Walk = {
     if (typeof HistPanel !== 'undefined') HistPanel.close();
     B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
     $$('#tools [data-mode]', this.hud).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    $('#cross', this.hud).className = m === 'look' ? '' : 'on'; { const bb = $('#tools [data-act="art-bag"]', this.hud); if (bb) bb.classList.toggle('on', m === 'art'); }
+    $('#cross', this.hud).className = m === 'look' ? '' : 'on'; { const bb = $('#tr [data-act="art-bag"]', this.hud); if (bb) bb.classList.toggle('on', m === 'art'); }
     if (m !== 'art' && Art.view && !Art.view.u) Art.unlook();
     this.refreshSub(); this.refreshActs();
   },
