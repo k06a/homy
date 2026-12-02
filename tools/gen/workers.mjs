@@ -6,6 +6,7 @@
 import { game, land, seeds, many } from './lib.mjs';
 const SITES = [['town', 'sea'], ['forest', 'river'], ['mount', 'lake'], 'any'];
 export async function run(R, W) {
+  const LW = W.LODW || { per: 6, due: .5, late: 3 };   // (the sources of build 441 and before have no LODW: the test still runs on them and fails)
   const list = seeds(many(2), 31).map((seed, i) => ({ seed, site: SITES[i % SITES.length], relief: i % 2 ? [] : ['volcano', 'sink'] }));
   // the levels the workers build: every level, and the near levels over the street row with the neighbours' houses in their real shape
   // (slotSky). Up to build 407 those were kept on the main thread (lodLocal), up to 130 ms a tile in a frame, though a worker builds them
@@ -38,11 +39,51 @@ export async function run(R, W) {
     // the worker's own job queue (onmessage in 99_main.js): every job posted is answered, the urgent first. Build 421 lost every job here
     // (a comment swallowed the push to the queue: the page waited for far tiles forever) while the calls to serve above all passed
     if (n < 40) {
-      K.out.length = 0; K.post({ t: 'lod', id: 1, j: 31, k: 1, tx: 2, tz: -2, f: 0 }); K.post({ t: 'gen', id: 1, j: 32, cx: 9, cz: 14, T: 0, p: 5 });
-      K.post({ t: 'st', id: 1, j: 33, cells: [[40, 40]] }); K.post({ t: 'gen', id: 1, j: 34, cx: 10, cz: 14, T: 0, p: 1 });
+      // One clock of urgency for columns and far tiles (earliest deadline first): a far tile is due LODW.due seconds after it came, a
+      // column p seconds after (Land.due). Up to build 441 far tiles came after every column: on the move new columns kept coming, and
+      // the far tiles of a fresh region waited for ever (Anton over a canyon, 2026-12-02: the far rings had holes, and their dithered
+      // borders hung as see-through curtains). A column due sooner than a far tile still goes first.
+      K.out.length = 0; K.post({ t: 'gen', id: 1, j: 32, cx: 9, cz: 14, T: 0, p: 5 }); K.post({ t: 'gen', id: 1, j: 35, cx: 9, cz: 15, T: 0, p: 4 }); K.post({ t: 'lod', id: 1, j: 31, k: 1, tx: 2, tz: -2, f: 0, p: LW.due });
+      K.post({ t: 'st', id: 1, j: 33, cells: [[40, 40]] }); K.post({ t: 'gen', id: 1, j: 34, cx: 10, cz: 14, T: 0, p: LW.due * .3 });
       const got = K.pump().map(r => r.j);
-      R.ok([31, 32, 33, 34].every(j => got.includes(j)), () => `${id}: the worker's queue answered jobs ${got} of 31,32,33,34`);
-      R.ok(got.indexOf(33) < got.indexOf(34) && got.indexOf(34) < got.indexOf(32) && got.indexOf(32) < got.indexOf(31), () => `${id}: the worker's queue answered in the order ${got}: settlements, then columns by urgency, then far tiles`);
+      R.ok([31, 32, 33, 34, 35].every(j => got.includes(j)), () => `${id}: the worker's queue answered jobs ${got} of 31 to 35`);
+      R.ok(got.indexOf(33) < got.indexOf(34) && got.indexOf(34) < got.indexOf(31) && got.indexOf(31) < got.indexOf(35) && got.indexOf(35) < got.indexOf(32), () => `${id}: the worker's queue answered in the order ${got}: settlements, the column due before the far tile, the far tile, then the columns due later by urgency`);
+    }
+    // The page's side: the hands of a worker. Far tiles have hands of their own (LODW.per), apart from the columns (GENW.per): up to build 441
+    // a far tile went out only to a worker with fewer than 6 jobs of any kind, and a worker holds up to 12 columns, so on the move (columns
+    // ahead keep coming) not one far tile went out
+    if (!list.indexOf(spec)) {
+      const P = W.LodPool, keep = { ws: P.ws, ok: P.ok }, sent = [], fake = () => ({ busy: 0, gb: 0, lb: 0, ll: 0, postMessage: m => sent.push(m) });
+      const Lp = { pid: 7, gpend: new Map(), lpend: new Map(), rayK: () => 0, lods: [], lodHole: W.Land.prototype.lodHole, lodDue: W.Land.prototype.lodDue }; for (let k = 0; k < 8; k++) Lp.lods.push(new Map());
+      P.ws = [fake(), fake()]; P.ok = true;
+      try {
+        let cols = 0; while (cols < 100 && P.gen(Lp, cols, 0, 3)) cols++;
+        R.ok(cols === 2 * W.GENW.per, () => `${id}: ${cols} columns went out to 2 workers with ${W.GENW.per} hands for columns each`);
+        let tiles = 0; while (tiles < 100 && P.send(Lp, [1, tiles, 0], tiles)) tiles++;
+        R.ok(tiles === 2 * LW.per, () => `${id}: with every worker's hands full of columns, ${tiles} far tiles went out (want ${2 * LW.per}): far tiles starve on the move`);
+        // a far tile over a place no coarser tile shows yet is due soon, one that only refines is due late (behind the columns due sooner)
+        if (Lp.lodDue) { const tl = sent.filter(m => m.t === 'lod'); R.ok(tl.length && tl.every(m => m.p === LW.due), () => `${id}: far tiles over nothing went out due ${tl.map(m => m.p)} (want ${LW.due})`);
+          for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0;
+          const S3 = W.LODT * (2 << 3), ck = (a, b) => (a + 32768) * 65536 + (b + 32768); Lp.lods[3].set(ck(0, 0), {});   // a level-3 tile over (0, 0)…
+          P.send(Lp, [1, 0, 0], 900); P.send(Lp, [1, Math.ceil(S3 / (W.LODT * 4)) + 1, 0], 901);   // …covers level-1 tile (0, 0), not one beyond it
+          R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === LW.due, () => `${id}: a far tile under a coarser one went out due ${sent[0] && sent[0].p}, one beyond it ${sent[1] && sent[1].p} (want ${LW.late}, ${LW.due})`);
+          // late tiles take only LODW.lh hands of a worker: the rest stay free for tiles over holes
+          for (const w of P.ws) w.lb = w.ll = 0; let nl = 0; while (nl < 50 && P.send(Lp, [1, 0, 0], 1000 + nl) === 1) nl++;
+          R.ok(nl === 2 * (LW.lh || 0), () => `${id}: ${nl} late far tiles went out to 2 workers (want ${2 * LW.lh}: the other hands stay for holes)`);
+          R.ok(P.send(Lp, [1, 40, 0], 1100) === 1, `${id}: a far tile over a hole still goes out when the late hands are full`); }
+        // a tile that came back stays asked for until lodPump takes it: a plan made meanwhile must not ask for it again (up to build 442
+        // it did, and a slow page piled up copies of the same tiles while the workers built them twice)
+        { const fogR = L.fogR, lodC = L.lodC, pid = L.pid; L.fogR = 700; L.lodC = 64; L.pid = 9; for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0;
+          try {
+            L.lodPlan(); const t = L.ltodo[L.ltodo.length - 1], tid = t[0] + ((t[1] + 32768) * 65536 + t[2] + 32768) * 8;
+            R.ok(P.send(L, t, tid) === 1, `${id}: a far tile of the plan went out`); const m = sent[sent.length - 1];
+            P.done(P.ws.find(w => w.lb), { j: m.j, d: L.lodData(t[1], t[2], W.LODT * (2 << t[0]), 2 << t[0], Math.max(1, (2 << t[0]) >> 1), 0), ms: 1 });
+            L.ltodo.length = 0; L.lodPlan();
+            R.ok(L.lready.length === 1 && !L.ltodo.some(u => u[0] === t[0] && u[1] === t[1] && u[2] === t[2]), () => `${id}: far tile ${t} came back and waits to be taken (${L.lready.length}), and the next plan asks for it again`);
+            L.lodPump(50, performance.now()); R.ok(L.lods[t[0]].size === 1 && !L.lpend.has(tid), () => `${id}: lodPump took the tile (${L.lods[t[0]].size}) and it is no longer asked for (${L.lpend.has(tid)})`);
+          } finally { L.fogR = fogR; L.lodC = lodC; L.pid = pid; L.lready.length = 0; L.lpend.clear(); L.ltodo.length = 0; for (const m of L.lods) { for (const l of m.values()) l.mesh && l.mesh.free && l.mesh.free(); m.clear(); } }
+        }
+      } finally { P.ws = keep.ws; P.ok = keep.ok; for (const [j, J] of [...P.jobs]) if (J.L === Lp || J.L === L) P.jobs.delete(j); }
     }
     // the settlements of the region made once (StShare, 32_land.js): one worker plans the cells around in 'st' jobs, another gets them as
     // copies ('stc') and must make the same columns as a worker that planned everything itself, colour for colour, and sooner

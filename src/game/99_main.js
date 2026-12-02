@@ -309,9 +309,11 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
-// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the most urgent column
-// (smallest p, see Land.due), far tiles after them in the order they came: a column the player is about to drive onto never waits
-// behind a batch of far tiles. Everything else is answered at once, in the order it comes.
+// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the one due first on the
+// worker's clock: a column p seconds after it came (Land.due), a far tile p seconds after (LODW: soon where it fills a hole, late where it
+// only refines). A column the player is about to drive onto never waits behind a batch of far tiles, and a far tile never waits for ever
+// behind the columns that keep coming on the move.
+// Everything else is answered at once, in the order it comes.
 if (IN_WORKER) {
   const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
   const Q = [], ch = new MessageChannel(); let on = false, seq = 0;
@@ -324,7 +326,7 @@ if (IN_WORKER) {
   globalThis.onmessage = e => {
     const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st') return one(m);
     // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
-    m.pr = m.t === 'st' ? -1 + ++seq * 1e-9 : m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq;
+    const t = now() / 1000; m.pr = m.t === 'st' ? -1e9 + ++seq : t + (m.p != null ? +m.p || 0 : LODW.due) + ++seq * 1e-9;
     Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }
   };
 }
