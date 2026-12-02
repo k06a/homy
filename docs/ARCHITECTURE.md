@@ -215,10 +215,23 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   join/ride/tick sequences keep `!pl.vn || pl.vu.length >= pl.vn`).
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
-  heals the shared state. An error is logged once a second per message (`errOnce`), not once per frame. Test: `tools/netride.test.mjs` parts 2 and 3.
+  heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
+  `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
+  and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
+  try, up to 60 s; a healthy try ends the rest. A new system is guarded by its method names alone; a per-frame entry whose result is used
+  must not be named `tick` / `update` / `frame`. Errors of handlers, timers, promises and workers reach the same place (`Guard.fail`).
+  Test: `tools/guard.test.mjs` (unit: breaker, report; page: a fault injected into the live `Lamps.tick`).
+- **Every error and freeze becomes a report Anton can paste.** The first error of a new kind opens the error card (`News` mode `err`):
+  what broke, that the game goes on, the report (build, world seed and code, place, device, each error with count and stack, freezes,
+  resting systems, the log), Copy, Share (with a picture of the moment, `Guard.grab`) and Restart (saves first); the ⚠️ button keeps it at
+  hand. A frame over `GUARD.freeze` ms (and 4× the usual frame) is a freeze named by its deepest slow system (`Walk.update › Town.update ›
+  Lamps.tick 1200 ms`); a watchdog worker notes a main thread that stops beating in IndexedDB, so a hang that never ended is named at the
+  next start. Test: `tools/guard.test.mjs` page parts 6 to 9.
+

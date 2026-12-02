@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  410: {
+    ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
+      '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
+      '🧊 Фризы видны: кадр дольше 0.7 с записывается вместе с самой глубокой медленной системой (например, Walk.update › Town.update › Lamps.tick 1200 мс), а сторож в отдельном потоке замечает зависший главный поток. Если игра зависла намертво и её перезапустили, следующий запуск скажет, что она зависла и где'],
+    en: ['⚠️ An error card: when something in the game breaks, a card shows what broke and the full report (build, world seed and code, where you were, the device, every error with its stack and count, freezes, the log). 📋 Copy report, 📤 Share (with a picture of the moment), 🔄 Restart (the world is saved). The ⚠️ button at the top keeps it at hand',
+      '🛡️ No system can take the game down any more: every tick/update/frame of all ~76 systems runs isolated. An error is caught and reported, the rest of the frame goes on. A system that fails on every frame rests for 2 s, then twice as long, and comes back by itself once the error is gone',
+      '🧊 Freezes are seen: a frame over 0.7 s is written down with the deepest slow system (e.g. Walk.update › Town.update › Lamps.tick 1200 ms), and a watchdog thread notices a hung main thread. If the game hung for good and was restarted, the next start says it froze, and where'],
+  },
   409: {
     ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
       '🔦 Исправлено: машина, сдающая назад ночью, роняла кадр на ошибке фонарей заднего хода (их настройки потерялись в 378). Тест теперь проверяет, что каждая настройка, которую читает код, существует',
