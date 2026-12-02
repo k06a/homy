@@ -36,6 +36,9 @@ const Plaza = {
     const { s, L, A, I } = X, S = P.S, m = P.m, ox = P.ox, oz = P.oz, GA = (X.st && X.st.A) || {}, pl = PLZ.PAL[s.style] || PLZ.PAL.euro, gp = GA.pal || {}, B = L.B;
     const cache = new Map(), id = (mt, h) => { const k = mt + h; let v = cache.get(k); if (v === undefined) cache.set(k, v = L.bid(mt, h)); return v; };
     const used = new Uint8Array(S * S), R = RNG((s.seed ^ 0x5a1a2e) >>> 0);
+    // worlds since MACRO_GW: a part of a square or a park (a lamp, a bench, a bed) keeps off a road or a railway of the world that runs through the town
+    //   (the plan paints its squares before the corridors of those roads are kept, see Roads.on)
+    const RDW = ((L.opt || 0).gw | 0) >= MACRO_GW && typeof Roads !== 'undefined' && Roads.on && L.T;
     P.jets = []; P.flocks = []; P.perch = []; P.loops = []; P.pv = [];
     const K = P._pk = {
       P, s, L, A, I, R, S, ox, oz, style: s.style, kind: s.kind, snow: s.b === 1, dry: s.b === 2 || s.b === 6, fur: PLZ.FUR_OK.includes(GA.fur) ? GA.fur : PLZ.FUR[s.style] || 'iron',
@@ -47,7 +50,7 @@ const Plaza = {
       mi(x, z) { x = Math.round(x) - ox; z = Math.round(z) - oz; return x < 0 || z < 0 || x >= S || z >= S ? -1 : z * S + x; },
       mv(x, z) { const q = this.mi(x, z); return q < 0 ? -1 : m[q]; },
       // every cell within r of (x, z) is one of the surfaces vs and is not taken by another part
-      ok(x, z, r, vs) { const n = Math.ceil(r); for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { if (dx * dx + dz * dz > r * r + .5) continue; const q = this.mi(x + dx, z + dz); if (q < 0 || used[q] || !vs.includes(m[q])) return false; } return true; },
+      ok(x, z, r, vs) { if (RDW && Roads.on(L.T, x + .5, z + .5, r + 1)) return false; const n = Math.ceil(r); for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { if (dx * dx + dz * dz > r * r + .5) continue; const q = this.mi(x + dx, z + dz); if (q < 0 || used[q] || !vs.includes(m[q])) return false; } return true; },
       take(x, z, r) { const n = Math.ceil(r); for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { if (dx * dx + dz * dz > r * r + .5) continue; const q = this.mi(x + dx, z + dz); if (q >= 0) used[q] = 1; } },
       paint(x, z, r, v, only) { const n = Math.ceil(r); for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { if (dx * dx + dz * dz > r * r + .3) continue; const q = this.mi(x + dx, z + dz); if (q >= 0 && (!only || only.includes(m[q]))) m[q] = v; } },
       seg(ax, az, bx, bz, r, v, only) { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .7)); for (let i = 0; i <= n; i++) this.paint(ax + (bx - ax) * i / n, az + (bz - az) * i / n, r, v, only); },

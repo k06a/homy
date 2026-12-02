@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
@@ -14,7 +15,7 @@ export function load() {
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
   const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '35_tunnel', '35_rent', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(code + '\n;globalThis.X = { Terr, hash2, RENT_GW, RENT_G, rentSlot, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_GW, RENT_G, rentSlot, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
   ctx.X.ctx = ctx; return ctx.X;
 }
 const X = load(), GW = Math.max(X.RENT_GW, +(process.env.GW || 0));

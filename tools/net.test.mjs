@@ -186,10 +186,13 @@ try {
   await guest.evaluate(() => { const N = G.Net, f = N.lifeIn; G.lfIn = 0; N.lifeIn = function (r, from) { G.lfIn++; return f.call(N, r, from); }; });
   await agree('the family lives the same life at the owner and at the guest');
   await guest.evaluate(() => { const L = G.Life, pl = L.plan; G.lfOwn = 0; L.plan = function (a, w, ps) { if (!L.re && G.Net.puppet(a)) G.lfOwn++; return pl.call(L, a, w, ps); }; });
+  const fr0 = await host.evaluate(() => G.Nav.fr), t0 = Date.now();   // (how many frames the owner makes meanwhile: printed with the life)
   const was = await lives(host); await host.evaluate(i => { for (const a of G.Life.fams.get(i).mem) if (G.Life.live(a.x, a.z)) G.Life.finish(a); }, fi);   // everybody decides anew
-  await until(host, `G.Life.fams.get(${fi}).mem.every(a => a.steps.length || !G.Life.live(a.x, a.z))`, 'new plans at the owner'); const got = await agree('new decisions of the owner reach the guest');
+  // (somebody who stands and watches something, a.pause: the volcano across the valley erupting, a crash, a monster (79_evt.js), decides
+  // once the watching is over; on a slow machine that is minutes of frames away)
+  await until(host, `G.Life.fams.get(${fi}).mem.every(a => a.steps.length || !G.Life.live(a.x, a.z) || a.pause > 0)`, 'new plans at the owner').catch(async e => { throw new Error(e.message + ' | ' + await host.evaluate(i => JSON.stringify({ h: G.Life.h, T: G.Life.T, p: [Math.round(G.Walk.p.x), Math.round(G.Walk.p.z)], fr: G.Nav.fr, evt: G.Evt.list.map(e => [e.k, e.id, Math.round(e.x), Math.round(e.z)]), mem: G.Life.fams.get(i).mem.map(a => ({ evW: a.evW, evL: a.evL && a.evL.id, n: a.n, act: a.act, st: a.steps.map(s => s.t + (s.on ? '*' : '')).join(','), live: G.Life.live(a.x, a.z), pup: G.Net.puppet(a), boss: G.Net.boss(a.x, a.z), pause: a.pause, re: !!a.re, ufo: a.ufo, hide: a.hide, x: Math.round(a.x), z: Math.round(a.z), ld: a.ld })) }), fi)); }); const got = await agree('new decisions of the owner reach the guest');
   assert.ok(got.some((a, i) => a[1] !== was[i][1]), 'the plans are new'); await sleep(3000); await agree('and they stay together');
-  assert.equal(await guest.evaluate(() => G.lfOwn), 0, 'the guest chooses nothing by itself'); console.log('life', JSON.stringify(got));
+  assert.equal(await guest.evaluate(() => G.lfOwn), 0, 'the guest chooses nothing by itself'); console.log('life', JSON.stringify(got), 'owner frames', await host.evaluate(() => G.Nav.fr) - fr0, 'in', Date.now() - t0, 'ms');
   if (SHOTS) { for (const p of [host, guest]) await p.evaluate(i => { const q = G.Walk.p, a = G.Life.fams.get(i).mem.filter(m => !m.hide).sort((a, b) => b.z - a.z)[0]; if (a) { q.yaw = Math.atan2(a.x - q.x, a.z - q.z); q.pitch = 0; G.Who.open(null, a); } }, fi); await sleep(1500); await host.screenshot({ path: path.join(SHOTS, 'life-owner.png') }); await guest.screenshot({ path: path.join(SHOTS, 'life-guest.png') }); for (const p of [host, guest]) await p.evaluate(() => G.Who.close && G.Who.close()); }
   // the traffic: every device has the same vehicles at the same places
   const cars = p => p.evaluate(() => G.Town.cars.filter(c => !G.Net.trSkip(c)).map(c => [c.seed, Math.round(c.x), Math.round(c.z), c.mode, Math.round(c.v)]));
@@ -229,13 +232,19 @@ try {
   await until(guest, '(()=>{const pl=G.Net.players.get(0); return pl.vn>=1 && Math.hypot(pl.vu[0].x-pl.to[9],pl.vu[0].z-pl.to[11])<2})()', 'the owner\'s vehicle is drawn at the guest\'s');
   assert.equal(await guest.evaluate(() => G.Net.bodies().length), 1 + await host.evaluate(() => RC.units.length));
   await host.evaluate(() => { G.Walk.ride = null; }); await until(guest, 'G.Net.players.get(0).vn === 0', 'and gone when the owner gets out');
-  await guest.evaluate(() => G.Walk.act('night'));   // a guest asks, the owner's clock jumps, everybody follows
+  // the clock and the weather of the world are the owner's alone (docs/ARCHITECTURE.md, Playing together): a guest's 🌙, pace and
+  // weather change nothing anywhere; the owner's travel to everybody
+  await guest.evaluate(() => { G.Walk.act('night'); G.Walk.rng('tk', 5, true); G.Walk.act('m-wx', { dataset: { m: 4 } }); }); await sleep(4000);
+  assert.deepEqual(await host.evaluate(() => [G.Walk.dayT < 1080, G.Walk.tk, G.Wx.mode]), [true, 1, 0], 'a guest changed the owner\'s clock or weather');
+  assert.deepEqual(await guest.evaluate(() => [G.Walk.dayT < 1080, G.Walk.tk, G.Wx.mode]), [true, 1, 0], 'a guest changed its own copy of the clock or weather');
+  await host.evaluate(() => G.Walk.act('night'));
   await until(host, 'G.Walk.dayT > 1080', 'the owner\'s clock jumps to the night'); await until(guest, 'G.Walk.dayT > 1080', 'the guest\'s clock follows');
   await host.evaluate(() => G.Walk.setNight(false)); await until(guest, 'G.Walk.dayT < 1080', 'and back to the day');
   const dc = await Promise.all([host.evaluate(() => G.Walk.dayT), guest.evaluate(() => G.Walk.dayT)]); assert.ok(Math.abs(dc[0] - dc[1]) < 3, 'clocks agree: ' + dc);
-  // the pace of the clock (☰ → World slider): a guest asks, the owner's clock runs faster, everybody follows; then the owner sets it back
-  await guest.evaluate(() => G.Walk.rng('tk', 5, true)); await until(host, 'G.Walk.tk === 30', 'the owner\'s clock runs ×30');
+  await host.evaluate(() => G.Walk.rng('tk', 5, true)); await until(guest, 'G.Walk.tk === 30', 'the guest follows the owner\'s pace ×30');
   await host.evaluate(() => G.Walk.rng('tk', 0, true)); await until(guest, 'G.Walk.tk === 1', 'the guest follows the owner back to ×1');
+  await host.evaluate(() => G.Walk.act('m-wx', { dataset: { m: 3 } })); await until(guest, 'G.Wx.mode === 3', 'the guest gets the owner\'s rain');
+  await host.evaluate(() => G.Walk.act('m-wx', { dataset: { m: 0 } })); await until(guest, 'G.Wx.mode === 0', 'and the auto weather back');
   if (SHOTS) {   // the two look at each other in the street
     await host.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.setNight(false); Object.assign(p, { x: s.x, y: s.y, z: s.z - 14, yaw: 0, pitch: -.05, fly: false, vy: 0 }); });
     await guest.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; Object.assign(p, { x: s.x + 1.5, y: s.y, z: s.z - 2, yaw: Math.PI, pitch: -.05, fly: false, vy: 0 }); });

@@ -38,6 +38,7 @@ export const ITEM_EN = {
 };
 
 export const SLOT_EN = {
+  'Плуг': 'Plough', 'Лемех': 'Share', 'Косилка': 'Mower', 'Ножи': 'Blades', 'Брезент': 'Canvas', 'Кабина': 'Cab', 'Грунт': 'Earth', 'Отвал': 'Blade',
   'Металл': 'Metal', 'Золото': 'Gold', 'Глина': 'Clay', 'Бамбук': 'Bamboo', 'Солома': 'Straw',
   'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments',
   'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',
@@ -68,7 +69,7 @@ export const SLOT_EN = {
   'Рельсы': 'Rails', 'Решётка': 'Grate', 'Ручка': 'Handle', 'Ручки': 'Handles', 'Рыбка': 'Fish', 'Рыбки': 'Fishes', 'Рычаг': 'Lever', 'Салон': 'Interior', 'Сапоги': 'Boots',
   'Саундбар': 'Soundbar', 'Свет': 'Light', 'Свеча': 'Candle', 'Свечи': 'Candles', 'Седло': 'Saddle', 'Секундная': 'Second hand', 'Серединки': 'Centers', 'Сиденье': 'Seat', 'Сиденья': 'Seats',
   'Синие': 'Blue', 'Скат': 'Chute', 'Солнце': 'Sun', 'Ставни': 'Shutters', 'Ствол': 'Trunk', 'Стебли': 'Stems', 'Стекло': 'Glass', 'Стены': 'Walls', 'Стойка': 'Stand', 'Стойки': 'Posts',
-  'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Шторки': 'Shutters', 'Маячки': 'Beacons', 'Синий маячок': 'Blue beacon', 'Прожектор': 'Searchlight', 'Красный маячок': 'Red beacon', 'Лестница': 'Ladder', 'Страницы': 'Pages', 'Стрелки': 'Hands',
+  'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Тент': 'Awning', 'Стулья': 'Chairs', 'Шторки': 'Shutters', 'Маячки': 'Beacons', 'Синий маячок': 'Blue beacon', 'Прожектор': 'Searchlight', 'Красный маячок': 'Red beacon', 'Лестница': 'Ladder', 'Страницы': 'Pages', 'Стрелки': 'Hands',
   'Ступени': 'Steps', 'Стёкла': 'Glass', 'Сумка': 'Bag', 'Суша': 'Land', 'Табличка': 'Plate', 'Ткань': 'Fabric', 'Топка': 'Firebox', 'Тосты': 'Toast', 'Тумба': 'Cabinet', 'Угли': 'Coals',
   'Узор': 'Pattern', 'Уточка': 'Duck', 'Уши и хвост': 'Ears & tail', 'Фары': 'Headlights', 'Фасад': 'Front', 'Фасады': 'Fronts', 'Фильтр': 'Filter', 'Флаг': 'Flag', 'Флагшток': 'Pole',
   'Флажок': 'Flag', 'Хвоя': 'Needles', 'Холмы': 'Hills', 'Цвет 1': 'Color 1', 'Цвет 2': 'Color 2', 'Цветок': 'Flower', 'Цветы': 'Flowers', 'Цветы 2': 'Flowers 2', 'Цепи': 'Chains',

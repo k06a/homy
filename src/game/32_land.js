@@ -81,9 +81,15 @@ const LodPool = {
     m.t = 'lava'; m.j = ++this.seq; try { this.ws[0].postMessage(m); } catch (e) { return 0; } return m.j;
   },
   // the volcano is gone from around the player: the first worker lets its simulation and the memory of its kernel go
+  // a ship model (77_ship.js) baked and meshed in the least busy worker: the biggest take seconds of a slow main thread; 0 when there is no worker
+  ship(id, n) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    const j = ++this.seq; try { b.postMessage({ t: 'ship', j, id, n }); } catch (e) { return 0; } b.busy++; return j;
+  },
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.lava) { Lava.got(m); return; }
+    if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); } return; }
@@ -91,17 +97,16 @@ const LodPool = {
     if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
     j.L.lpend.delete(j.id); FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
-  // inside a worker: the lands it was told about and the answers
-  lands: new Map(), glands: new Map(), lmsg: new Map(),
-  // the land a worker generates columns with: apart from the one of the far tiles, it starts with the palette of the page in the page's
-  // order; the colours it makes later go to the page with the column that made them (the page maps them onto its own ids)
-  gland(id) {
-    let L = this.glands.get(id); if (L) return L; const m = this.lmsg.get(id); if (!m) return null;
-    L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, m.pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = m.pal.length + 1;   // gsent: the colours the page knows
-    this.glands.set(id, L); return L;
-  },
+  // inside a worker: the lands it was told about and the answers. RULE: one Land per world per thread. Far tiles, columns and lava of a
+  // world all go through the same Land, so the plans its Terr keeps (roads, towns, railways, airports: the most of what a new region
+  // costs) are made once per thread. Two Lands of one world in one worker (one for the far tiles, one for the columns, as up to build 393)
+  // planned every region twice: a worker spent 9 to 22% more in all and its columns took 1.2 to 1.8 times longer (tools/genbench.mjs).
+  // The land starts with the palette of the page in the page's order; the colours the worker makes later (columns and far tiles alike)
+  // go to the page with the next column (the page maps them onto its own ids). Far tiles hold colours, not ids, so the palette is theirs to share.
+  lands: new Map(),
+  gland(id) { return this.lands.get(id) || null; },
   serve(m) {
-    if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); this.lmsg.set(m.id, m); return null; }
+    if (m.t === 'land') { const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : L.gsick || '';
@@ -111,9 +116,10 @@ const LodPool = {
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
       return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr };
     }
-    if (m.t === 'drop') { this.lands.delete(m.id); this.glands.delete(m.id); this.lmsg.delete(m.id); return null; }
+    if (m.t === 'drop') { this.lands.delete(m.id); return null; }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
+    if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };
@@ -287,6 +293,7 @@ class Land {
   regen(cx, cz) {
     const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0; c.fT = Farm.T;
     for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
+    if (ch) c.sv = (c.sv | 0) + 1;   // the sea reads its blocks again (Sea.mask)
     if (ch && Grass.byCol.size) Grass.got(this, c);
     return ch > 0;
   }
@@ -297,7 +304,7 @@ class Land {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
-    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
@@ -314,7 +321,7 @@ class Land {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.col(x >> 4, z >> 4)), cy = y >> 4;
       if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
-      const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
+      const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
       if (this._icf && this._icf[o]) Ice.on(this, x, y, z, o, 0);
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
@@ -404,6 +411,8 @@ class Land {
   }
   fkey(inst) { return ckey(inst.x >> 5, inst.z >> 5); }
   forg(key) { return [(Math.floor(key / 65536) - 32768) * 32, (key % 65536 - 32768) * 32]; }
+  // how far the player is from the group of a furniture batch (0 inside it): a batch is built and kept up to 1000 cells (trim, drawFurn)
+  ffar(key) { const o = this.forg(key), px = this.px, pz = this.pz; return Math.hypot(Math.max(o[0] - px, 0, px - o[0] - 32), Math.max(o[1] - pz, 0, pz - o[1] - 32)); }
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
     const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
@@ -635,13 +644,14 @@ class Land {
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
-    const top = Math.max(hmax, wmax, pmax), reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
+    const snr = T.gw >= SNOWRD_GW, snow = snr ? new Uint8Array(256) : null;   // a layer of snow on the roads of a snowy land (cleared by a snowplough, 79_till.js)
+    const top = Math.max(hmax + (snr ? 1 : 0), wmax, pmax), reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s, u, rk;
+      let s, u, rk, rd = 1;
       const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
       else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > ROAD.c + .5 ? x === lk.x - lk.w - 3 || x === lk.x - lk.w - 4 : z < ROAD.c - .5 && (x === lk.x + lk.w + 3 || x === lk.x + lk.w + 4))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
@@ -649,11 +659,12 @@ class Land {
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else if (_rd[q] === 7 && _rg[q]) {   // a railway (35_track.js): ballast, sleepers, the platform of a station
-        const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone;
+        const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone; rd = 0;
       } else if (_rd[q] && (T.gw >= 15 ? _rg[q] : !_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
-      } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
+      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
+      if (snr && rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
@@ -669,6 +680,7 @@ class Land {
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
         } else
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
+        if (snow && snow[k * 16 + i] && h >= y0 && h < y0 + 16) a[(h - y0) << 8 | o] = B.snow;
       }
     }
     // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);
@@ -727,7 +739,7 @@ class Land {
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
-    made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp);
+    made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp); Port.keep(this, X0, Z0, _kp);
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
@@ -951,6 +963,7 @@ class Land {
     }
     Settle.draw(this, X0, Z0, put);   // streets and buildings of towns and villages
     Air.draw(this, X0, Z0, put);   // an airport (38_air.js)
+    Port.draw(this, X0, Z0, put);   // a sea port: the pier (38_port.js)
     // uniform chunks are stored as a single number
     for (let cy = 0; cy < LNCY; cy++) { const a = col.ch[cy]; if (typeof a === 'number') continue; const v = a[0]; let u = true; for (let i = 1; i < 4096; i++) if (a[i] !== v) { u = false; break; } if (u) col.ch[cy] = v; }
     return col;
@@ -962,6 +975,7 @@ class Land {
     // a loading column is meshed in the worker (09_core.js), the column is ready when the answers are in; so are edits when there are many
     // waiting (a blast, a hundred of them): those keep their old faces drawn until the answer comes, a frame or two later
     const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
+    col.sv = (col.sv | 0) + 1;   // its blocks changed (set, clear and regen count too): the sea reads them again (Sea.mask: where water may show)
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.z) this.thaw(col);
@@ -988,7 +1002,7 @@ class Land {
     if (Core.rec) Core.rec.push(P.slice());
     if (Core.on) {
       let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }   // any failure: back to JS for good, the copy in P is still there
-      if (Core.verify) { const j = this.meshJs(P, ax, ay, az), eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) Core.bad++; }
+      if (Core.verify) { const j = this.meshJs(P, ax, ay, az), eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) Core.miss('mesh', [col.cx, cy, col.cz, m && m.no, j && j.no, m && m.nt, j && j.nt]); }
       if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }   // kept and drawn as one record per face (QMesh)
       return;
     }
@@ -1177,6 +1191,7 @@ class Land {
       else if (T.lk) s = B.asph;
       else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
+      if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && T.gw >= SNOWRD_GW && !T.pool) s = B.snow;   // the roads of a snowy land under snow from afar too (near: col)
       if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
@@ -1309,6 +1324,7 @@ class Land {
     if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = t.sp ? Sp.cr(t) : Math.max(3, t.H * .26); if (!r || (t.b === 2 && !t.palm)) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     Air.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // airports
+    Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the piers of sea ports
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
@@ -1486,11 +1502,16 @@ class Land {
   trim() {
     const px = this.px, pz = this.pz, far = (x0, z0, x1, z1) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
     for (const [k, b] of this.fb) if (far(b.x0, b.z0, b.x1, b.z1) > 1000) { b.mesh.free(); this.fb.delete(k); this.fgone.add(k); }
-    for (const k of this.fgone) { const o = this.forg(k); if (far(o[0], o[1], o[0] + 32, o[1] + 32) < 900) { this.fgone.delete(k); this.fdirty.add(k); } }
+    for (const k of this.fgone) if (this.ffar(k) < 900) { this.fgone.delete(k); this.fdirty.add(k); }
     if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
   }
-  // columns a worker may generate: not the lot and the lots of the neighbours and shops along the street (their houses are built here), not under the lava of an eruption
-  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !(z0 < SLOT && z0 + 15 >= 0 && (x0 < this.lot.sx && x0 + 15 >= 0 || this.T.built(Math.floor(x0 / SLOT)))) && !Lava.over(Lava.pic, cx * 16 - 16, z0 - 16, cx * 16 + 32, z0 + 32) && !this.gbad.has(k); }
+  // columns a worker may generate: not the lot and the lots of the neighbours and shops along the street (their houses are built here), not under
+  // a layer that changes with time (hot)
+  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !(z0 < SLOT && z0 + 15 >= 0 && (x0 < this.lot.sx && x0 + 15 >= 0 || this.T.built(Math.floor(x0 / SLOT)))) && !this.hot(cx, cz) && !this.gbad.has(k); }
+  // the page draws layers over the generated land that change with time and that a worker knows nothing of: the lava of an eruption (Lava.pic)
+  // and a forest fire (Fire). A column under one (or next to it: the mesher reads the border) is made here; one a worker was making when the
+  // layer came over it is thrown away when it arrives (gotGen), since the layer redraws only the columns that are in the land (Lava.redraw, Fire.mark)
+  hot(cx, cz) { const x0 = cx * 16 - 16, z0 = cz * 16 - 16; return Lava.over(Lava.pic, x0, z0, x0 + 48, z0 + 48) || Fire.over(x0, z0, x0 + 48, z0 + 48); }
   // a column from a worker: it joins the land as if made here, unless it was made here meanwhile or the player has gone far away
   gotGen(J, m, wk) {
     // the ids of that worker → the page's: the same up to the palette the page had when it told the worker about the land; the colours the
@@ -1499,7 +1520,8 @@ class Land {
     if (m.add) for (let i = 0; i < m.add.length; i++) { const a = m.at + i, id = M.map[a] = this.bid(m.add[i][0], m.add[i][1]); if (id !== a && a < M.lo) M.lo = a; }
     const k = J.g; if (this.gpend.get(k) !== m.j) return; this.gpend.delete(k);
     const need = this.gneed.delete(k);   // to be drawn, not only a neighbour of what is drawn
-    if (m.bad) { this.gbad.add(k); if (need) this.queue.unshift([J.cx, J.cz, 0]); this.gcheck(J.cx, J.cz); return; }
+    if (!m.bad && this.hot(J.cx, J.cz)) m.bad = 'hot';   // lava or a fire came over it meanwhile: made here, with them (not for good: only while they last)
+    if (m.bad) { if (m.bad !== 'hot') this.gbad.add(k); if (need) this.queue.unshift([J.cx, J.cz, 0]); this.gcheck(J.cx, J.cz); return; }
     let col = this.cols.get(k);
     if (!col) {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }

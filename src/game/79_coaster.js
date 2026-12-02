@@ -8,7 +8,7 @@
 // down to a stop. A lap is the dwell at the station (the bars open: people get in and out) and the run.
 // The player sits in a free seat while the train waits (Drive.find), cannot get out on the way (Drive.exit), and the view pitches with
 // the track and rolls with the banking of the turns (u.tilt, u.bank: Drive.up), so the drop is felt in the first person and in VR.
-const COAST_GW = 49;
+const COAST_GW = 53;
 const COAST = {
   g: 62,          // gravity, cells/s²
   lift: 5,        // the chain, cells/s

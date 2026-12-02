@@ -573,7 +573,7 @@ Bldg.MK = {
     F.paint(1, -1, F.len - 2, -(F.dep - 2), SM.PLAZA); Bldg.fence(F, 0, 5, C.white, 4);
     F.bx(F.mid - 5, 0, 0, F.mid - 5, 0, 18, C.red, 1); F.bx(F.mid + 5, 0, 0, F.mid + 5, 0, 18, C.red, 1); F.bx(F.mid - 7, 0, 18, F.mid + 7, 0, 22, C.yellow, 1); for (let u = F.mid - 6; u <= F.mid + 6; u += 2) F.bx(u, 1, 20, u, 1, 20, C.glow);
     // the wheel: in the plane along the front, at the back of the lot
-    // with a roller coaster (gw 49) the wheel stays inside its track: the rim and the gondolas clear the cars going round the corner
+    // with a roller coaster (gw 53) the wheel stays inside its track: the rim and the gondolas clear the cars going round the corner
     const ride = typeof Coaster !== 'undefined' && Coaster.on(H.L), wo = -(F.dep - 14), wu = F.len - 34, Rw = Math.min(30, (H.LIM - 20) >> 1, ride ? Coaster.room(F.len) - wu : 99), cy = Rw + 6, seg = 40;
     for (let i = 0; i < seg; i++) { const a = i / seg * TAU, u = Math.round(wu + Math.cos(a) * Rw), y = Math.round(cy + Math.sin(a) * Rw); F.bx(u, wo, y, u, wo, y, C.white, 1); F.bx(u, wo - 2, y, u, wo - 2, y, C.white); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let k = 2; k < Rw; k += 2) { const u = Math.round(wu + Math.cos(a) * k), y = Math.round(cy + Math.sin(a) * k); F.bx(u, wo - 1, y, u, wo - 1, y, C.steel); }
@@ -584,7 +584,7 @@ Bldg.MK = {
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = Math.round(cu + Math.cos(a) * 9), o = Math.round(co + Math.sin(a) * 9); F.bx(u, o, 1, u, o, 12, C.gold); F.bx(u, o, 4, u, o, 6, C.cols[i % 4]); }
     for (let i = 0; i < 6; i++) Bldg.disc(F, cu, co, 13 - 2 * i, 13 + i, 13 + i, i & 1 ? C.white : C.red, 1);
     for (let i = 0; i < 3; i++) { const u = 14 + i * 16, o = -12; for (const [du, dw] of [[0, 0], [8, 0], [0, -5], [8, -5]]) F.bx(u + du, o + dw, 0, u + du, o + dw, 8, C.white); F.bx(u - 1, o + 1, 9, u + 9, o - 6, 9, C.fab[i]); F.bx(u, o, 0, u + 8, o - 1, 3, C.wood); }
-    // gw 49: a roller coaster round the inside of the fence, on dice of its own (79_coaster.js)
+    // gw 53: a roller coaster round the inside of the fence, on dice of its own (79_coaster.js)
     if (ride) { const tr = Coaster.track(F.len, F.dep, H.LIM - 6), k = (H.P.coast || (H.P.coast = [])).length; Coaster.draw(H, F, C, RNG((H.s.seed ^ Math.imul(F.r.x0, 73856093) ^ Math.imul(F.r.z0, 19349663)) >>> 0), tr); H.P.coast.push(Coaster.rec(F, H, tr, k)); }
     F.label('fair');
   },

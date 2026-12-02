@@ -193,7 +193,7 @@ const Pilot = {
     const K = Vcls.get(c), T = this.trait(c), brk = K.brk * .55, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + .8 + T.courtesy, sg = rev ? -1 : 1, look = v * v / (2 * brk) + 14;
     c.wq = null; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || Math.abs(q.y - c.y) > 6 || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2) near.push(q); }
-    if (!near.length) return lim;
+    if (!near.length) { c.hb = 0; return lim; }
     const vs = Math.max(v, 3), t2 = (c.len + 3) / vs + .6 + T.courtesy;
     for (let e = 0; e <= look; e += 2) {
       const a = W.at(s + sg * (hl + e)), t1 = e / vs + t2;
@@ -203,7 +203,15 @@ const Pilot = {
       }
       if (lim < 1e8) break;
     }
+    this.honk(c, T, lim);
     return lim;
+  },
+  // somebody stands on the way and does not go: after a moment the driver honks, sooner and more often the less patient, twice if bold
+  // (the horn is heard by those in front: 79_mind.js makes each step aside in their own manner). c.hb — since when it waits (seconds)
+  honk(c, T, lim) {
+    const q = c.wq, t = now() / 1000, still = q && lim < 1 && Math.abs(c.v) < 1 && Math.hypot(q.vx || 0, q.vz || 0) < .3 && c.mode !== 'you';
+    if (!still) { c.hb = 0; return; } if (!c.hb) c.hb = t;
+    if (t - c.hb > .8 + T.patience * 3 && t > (c.hn || 0)) { c.hn = t + 5 + T.patience * 8; if (typeof Horn !== 'undefined') Horn.toot(c, T.aggr > .6 ? 2 : 1); }
   },
   // the speed a bend ahead allows (A: how hard the tyres may be pushed sideways, cells/s²), braking for it in time with the brakes of the class
   bend(c, W, s, A) {

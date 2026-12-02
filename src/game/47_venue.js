@@ -115,7 +115,7 @@ const Venue = {
     const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
     const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
       const two = v.h > v.fh + 4 || v.rt === 'flat', yb = two ? 13 : 10, su = Math.min(b - 1, mid + v.dw + 3), fg = T.f ? L.bid(MAT.glow, T.f) : C.white;
-      // since gw 49 the board is not hung into the space the cars of a roller coaster sweep (its track runs along the inside of the fence
+      // since gw 53 the board is not hung into the space the cars of a roller coaster sweep (its track runs along the inside of the fence
       // of a funfair, and a shop may face that fence): the door goes without it
       if (typeof Coaster !== 'undefined' && Coaster.on(L)) { const p = pt(su, -1), q = pt(su, -9), x0 = Math.min(p[0], q[0]), z0 = Math.min(p[1], q[1]), x1 = Math.max(p[0], q[0]), z1 = Math.max(p[1], q[1]);
         if (Coaster.sweeps(P, x0, z0, x1, z1, y0 + yb, y0 + yb + 7)) return; }
