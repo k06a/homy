@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  427: {
+  428: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
       '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
       '🧊 Фризы видны: кадр дольше 0.7 с записывается вместе с самой глубокой медленной системой (например, Walk.update › Town.update › Lamps.tick 1200 мс), а сторож в отдельном потоке замечает зависший главный поток. Если игра зависла намертво и её перезапустили, следующий запуск скажет, что она зависла и где'],
     en: ['⚠️ An error card: when something in the game breaks, a card shows what broke and the full report (build, world seed and code, where you were, the device, every error with its stack and count, freezes, the log). 📋 Copy report, 📤 Share (with a picture of the moment), 🔄 Restart (the world is saved). The ⚠️ button at the top keeps it at hand',
       '🛡️ No system can take the game down any more: every tick/update/frame of all ~76 systems runs isolated. An error is caught and reported, the rest of the frame goes on. A system that fails on every frame rests for 2 s, then twice as long, and comes back by itself once the error is gone',
       '🧊 Freezes are seen: a frame over 0.7 s is written down with the deepest slow system (e.g. Walk.update › Town.update › Lamps.tick 1200 ms), and a watchdog thread notices a hung main thread. If the game hung for good and was restarted, the next start says it froze, and where'],
+  },
+  427: {
+    ru: ['🏘️ Новые места мира появляются вдвое быстрее: планы посёлков и городов вокруг теперь считаются один раз на все фоновые потоки, а не каждым заново. Над незнакомым каньоном земля под ногами готова за 1 с вместо 2, всё вокруг за 3 с вместо 5',
+      '🚇 Планировщик города быстрее: подземные ходы ищутся по сетке, а карта занятых клеток обновляется только там, где что-то поставили. Первый кусок земли у нового города 2,5 с → 1,1 с, города те же клетка в клетку',
+      '📊 В ?perf новый сценарий cold (прыжок за 12 км) и строка очередей фоновых потоков: сколько колонн и плиток ждут и сколько это длится'],
+    en: ['🏘️ New parts of the world show twice as fast: the plans of villages and towns around are now made once for all the background threads instead of by each of them. Over an unknown canyon the ground under you is ready in 1 s instead of 2, everything around in 3 s instead of 5',
+      '🚇 A faster town planner: tunnels are looked up on a grid, and the map of taken cells is updated only where something was placed. The first piece of land by a new town takes 1.1 s instead of 2.5 s; the towns are the same, cell for cell',
+      '📊 ?perf has a new cold scenario (a jump 12 km away) and a line of the background threads\' queues: how many columns and tiles wait and for how long'],
   },
   426: {
     ru: ['🚗 В общем мире у машины один хозяин: устройство того, кто за рулём. Водитель вышел, а друзья остались внутри: машина переходит к одному из них, никого не высаживает и не исчезает. Без водителя она плавно останавливается, а кнопка 🚗 внизу пересаживает пассажира за руль',
