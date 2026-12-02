@@ -58,11 +58,11 @@ const Lamps = {
     if (Net.role) for (const pl of Net.players.values()) if (pl.vn && pl.vu[0]) this.dome(pl.vu[0], dt);   // another player's vehicle: the light inside fades here
   },
   // the engine runs: somebody drives it (a parked car, one its people left, a ferry or a train carry no lamps of their own)
-  engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && !(c.empty && c.still) && c.kind !== 'plane'; },
+  engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && c.mode !== 'sea' && !(c.empty && c.still) && c.kind !== 'plane'; },
   // under a roof (a tunnel, a car park, a garage): solid blocks over the car, not leaves; looked at twice a second
   roof(c, w) {
     if ((c.rfT = (c.rfT || 0) - 1) > 0) return c.rf; c.rfT = 30;
-    if (!w || !w.get) return c.rf = false;
+    if (!w || !w.get || w.cols && !w.cols.has(ckey(Math.floor(c.x) >> 4, Math.floor(c.z) >> 4))) return c.rf = false;   // land not made there yet: never made just for this (a car far ahead)
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), y0 = Math.floor(c.y + (c.ht || 6) + 1); let n = 0;
     for (const k of [-.3, 0, .3]) { const X = Math.floor(c.x + fx * c.len * k), Z = Math.floor(c.z + fz * c.len * k); for (let Y = y0; Y < y0 + 36; Y++) { const id = w.get(X, Y, Z); if (id && !w.soft[id] && w.transp[id] !== 2) { n++; break; } } }
     return c.rf = n >= 2;
@@ -115,7 +115,7 @@ const Lamps = {
     return 0;
   },
   // what the beacons of an item are: 1 blue and red (the police), 2 amber (the works truck), 0 red (a fire engine)
-  bk(it) { if (it._bk == null) { const S = it.meta.slots; it._bk = it.id === 'car_works' ? 2 : S.some(s => s[4] === 'Blue beacon') ? 1 : 0; } return it._bk; },
+  bk(it) { if (it._bk == null) { const S = it.meta.slots; it._bk = it.id === 'car_works' || it.id === 'car_crane' ? 2 : S.some(s => s[4] === 'Blue beacon') ? 1 : 0; } return it._bk; },
   // the blink of the turn signals and the hazard lights: one clock for everybody, so the cars of a queue blink in step as in life… nearly
   on() { return (this.t / LAMP.blink) % 1 < .55; },
   // ---- what it looks like: the lamp slots of a unit, just before it is drawn (Town.draw) ----

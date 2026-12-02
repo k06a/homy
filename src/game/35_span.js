@@ -53,7 +53,8 @@ const Span = {
     for (let i = 0; i < n; i++) if (hy[i] > cap[i]) hy[i] = cap[i];
     for (let it = 0; it < 2; it++) { let a = hy[0], b = hy[0]; for (let i = 0; i < n; i++) { const c = hy[i], d = hy[Math.min(n - 1, i + 1)], e = hy[Math.min(n - 1, i + 2)]; hy[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
     for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
-    const sb = this.sib(T, N, r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
+    const sb = this.sib(T, N, r, H); if (sb && T.gw >= XP_GW) for (let i = 0; i < n; i++) if (hard(i)) sb.c[i] = 0;   // (since XP_GW the streets of a settlement keep its level: a road alongside another one copied heights from beyond that one's skirt into its own, a zigzag of 26 cells)
+    if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
     this.hold(r, H, s); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
     const fx = this.ease(r, H, sb ? i => hard(i) || sb.c[i] : hard, T.gw >= CLIMB_GW);
     if (T.gw >= CLIMB_GW) { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl); }   // (over water the deck keeps its height)
@@ -77,7 +78,7 @@ const Span = {
       const wc = RD_CLS[C.ring ? 3 : C.cls].w, on = new Uint8Array(n), oy = new Float32Array(n), ob = new Uint8Array(n); let any = 0;
       for (let i = 0; i < n; i++) {
         if (own[i]) continue; const f = Xing.near(C, r.px[i], r.pz[i]), [x, z] = Xing.pt(C, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) >= wr + wc - 2) continue;
-        const [ax, az] = Xing.tan(C, f), [bx, bz] = Xing.tan(r, i); if (Math.abs(ax * bx + az * bz) < .9) continue;
+        const [ax, az] = Xing.tan(C, f), [bx, bz] = Xing.tan(r, i); if (Math.abs(ax * bx + az * bz) < .9 && !(r.fk && T.gw >= XP_GW && (r.fk[0] && r.fk[0].r === C && i < 12 || r.fk[1] && r.fk[1].r === C && i > n - 13))) continue;   // (out of a fork: wherever its asphalt is still on the greater's)
         if (!any) { this.prof(T, N, C); any = 1; }
         const fi = Xing.fi(C, f), k = Math.min(C.n - 2, Math.floor(fi)), yc = Xing.hy(C, f);
         on[i] = 1; oy[i] = yc; ob[i] = C.br[k] | C.br[k + 1];
@@ -276,7 +277,7 @@ const Span = {
     // and their ramps; laying only the nearest two left the third one's embankment or cutting out)
     const P = _apN; let m = 0, dk = null;
     for (let q = 0; q < bk.length; q += 2) {
-      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
+      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - (r.ws && r.ws[i] ? Rail.wAt(r, i, x, z) : r.w);   // (a station hall: the widened bed is laid over the skirts of the roads beside it)
       let o = null; for (let k = 0; k < m; k++) if (P[k].r === r) { o = P[k]; break; }
       if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = 1e9; } if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; }
       // (more than half a step beyond an end of its segment a point is on the deck only where the deck goes on past that end: no ring of rails
@@ -301,7 +302,7 @@ const Span = {
     return h;
   },
   lay(T, x, z, r, i, t, d, h) {
-    const C = RD_CLS[r.cls], W = r.wd ? r.wd[i] : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
+    const C = RD_CLS[r.cls], W = r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
     const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
     if (r.tn && r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5) {   // a tunnel: the mountain stays as it is, the bore is carved by Land.gen (35_tunnel.js)
       if (d <= C.w + TN_M) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }
@@ -312,6 +313,7 @@ const Span = {
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
+      if (T.gw >= XP_GW && T.rdg && T.rdr !== r && h - hr < 2.5) return h;   // another road on the ground at the deck's level (two roads of a corridor, one a bridge a little longer): the deck lies on it, no step cut under it
       return d <= C.w + 2 && h > hr - 3 ? hr - 3 : h;
     }
     if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
@@ -493,6 +495,7 @@ const Xing = {
     if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (gw 23, 35_track.js)
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
+    if (T.gw >= XP_GW) { L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); M.set(k, L); return L; }   // planned by nodes (Xplan below)
     L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);
     for (let q = 0; q < o.length; q += 3) { const x = o[q + 1], z = o[q + 2]; if (L.some(j => Math.hypot(j.x - x, j.z - z) < 160)) continue; L.push(this.make(T, A, B, this.near(A, x, z), this.near(B, x, z), x, z)); }
     return L;
@@ -596,6 +599,9 @@ const Xing = {
   holds(T, N, r) {
     const H = [];
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) {
+      if (j.sg) {   // two roads of one corridor (Xplan): the greater keeps its own profile, the lesser meets it at the height the greater has there
+        if (j.sg === r) continue; Span.prof(T, N, j.sg); const f = j.sg === j.A ? j.iA : j.iB, y = this.hy(j.sg, f); H.push({ c: j.sg === j.A ? j.iB : j.iA, y, k: 2, kb: 0, j }); continue;
+      }
       H.push(this.hk(r, j)); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
     }
     return H;
@@ -669,6 +675,13 @@ const Xing = {
     if (j.ty === XG.CROSS || j.ty === XG.FLY || j.ty === XG.UNDER) return out;
     const A = j.A, B = j.B; Span.prof(T, N, A); Span.prof(T, N, B);
     if (j.ty === XG.ROUND) { out.push(this.circle(T, j, 0, j.x, j.z, j.rr, j.yA)); return out; }
+    if (j.lay) {   // a planned layout (Xplan): its lines, heights from the profiles of the roads they leave and join
+      let n = 0; const Y = j.lay.Y;
+      for (const s of j.isl) { const f = this.near(Y, s.x, s.z); s.y = this.hy(Y, f); out.push(this.circle(T, j, 10 + n++, s.x, s.z, s.rr, s.y)); }
+      for (const q of j.lay.R) { const V = q.V, ys = this.hy(q.a, this.near(q.a, V[0], V[1])), ye = this.hy(q.b, this.near(q.b, V[V.length - 2], V[V.length - 1]));
+        const r = this.ramp(T, j, n++, V, ys, ye, q.fly ? Math.max(j.yA, j.yB) + XG_CLR * q.fly : 0, q.fly); if (r) out.push(r); }
+      return out;
+    }
     // the major road (the ring, or the higher class) is X, the minor Y
     const ax = A.ring || !B.ring && A.cls >= B.cls, X = ax ? A : B, Y = ax ? B : A, cx = ax ? j.iA : j.iB, cy = ax ? j.iB : j.iA, tX = ax ? j.ta : j.tb, tY = ax ? j.tb : j.ta;
     const wX = RD_CLS[X.ring ? 3 : X.cls].w, wY = RD_CLS[Y.cls].w, sn = Math.max(.42, j.sn), ty = j.ty, h = hash2(Math.round(j.x), Math.round(j.z), 7718);
@@ -773,5 +786,360 @@ const Xing = {
     if (!Roads.ok(T) || T.gw < 15) return []; const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0;
     const out = this.near4(T, N, x - R, z - R, x + R, z + R).filter(j => (ty == null || j.ty === ty) && Math.abs(j.x - x) < R && Math.abs(j.z - z) < R).map(j => ({ j, x: j.x, z: j.z, y: Math.max(j.yA, j.yB), ty: j.ty, name: XG_NAME[j.ty] }));
     T.q = q0; WL = w0; return out;
+  },
+};
+
+// ---- the interchange planner (worlds since GENV.gw XP_GW) ----
+// Before, every pair of crossing roads chose its junction alone and drew its ramps blind: two roads leaving a city side by side met its ring
+// forty cells apart and got two interchanges on top of each other, ramps ran over other roads and railways a storey too low, loops were
+// tighter than the roads they joined. Now a junction is planned the way a road engineer lays one out:
+//  1. NODE. Every crossing of the main roads within XP_LINK of another one belongs to the same node, planned as a whole: the most
+//     important crossing (the classes of its two roads) gets the interchange, the others are plain grade separations or level crossings
+//     at heights that agree with it; a road running alongside the primary one (two roads of one town leaving it the same way) passes
+//     under the same deck.
+//  2. CANDIDATES by the functions of the two roads: two motorways a system interchange (cloverleaf, stack, partial cloverleaf), a motorway
+//     and a road a service one (diamond, dumbbell, partial cloverleaf, a trumpet where the road ends there), a track meets nothing (it
+//     goes over or under), two small roads at grade (crossroads, roundabout); very skewed crossings get no ramps.
+//  3. GEOMETRY by design rules: ramps leave and join along their roads (tapers), curves no tighter than XP_RMIN (loops) or XP_RDIAG,
+//     climbs within the ramp grade with the levels apart by XG_CLR, all in a few sizes per kind.
+//  4. CRITIC: each layout is laid on approximate heights and checked point by point: a ramp that would cross another road or ramp at less
+//     than XP_CLR, run into a settlement, the home or off its grade is dropped (its movements are lost); the rest is priced (length,
+//     bridges, walls between roads at different heights, earthwork, lost movements) and the cheapest layout wins, a hash keeping some
+//     variety among near equals.
+// Everything is a pure function of the road lines and the natural land, the same whichever road asks first.
+const XP_GW = 56, XP_LINK = 240, XP_CLR = 20, XP_RMIN = 104, XP_RDIAG = 56;
+const Xplan = {
+  // the crossings of a pair (in the order of their keys), each once: { A, B, x, z, iA, iB, key }
+  xs(T, N, A, B) {
+    if (A.key > B.key) { const t = A; A = B; B = t; }
+    const M = N.xs || (N.xs = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
+    L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);
+    for (let q = 0; q < o.length; q += 3) { const x = o[q + 1], z = o[q + 2]; if (L.some(c => Math.hypot(c.x - x, c.z - z) < 160)) continue; L.push({ A, B, x, z, iA: Xing.near(A, x, z), iB: Xing.near(B, x, z), key: k + '@' + Math.round(x) + ',' + Math.round(z) }); }
+    return L;
+  },
+  main(r) { return !r.rail && !r.ramp && r.cls <= 4; },
+  // the crossings of road R with the other main roads: [{ f (fractional index on R), c (the crossing) }]
+  xr(T, N, R) {
+    const M = N.xrm || (N.xrm = new Map()); let L = M.get(R.key); if (L) return L; L = [];
+    for (const O of new Set(Roads.cand(T, N, R.x0, R.z0, R.x1, R.z1, []))) { if (O === R || !this.main(O) || R.ring && O.ring) continue; for (const c of this.xs(T, N, R, O)) L.push({ f: c.A === R ? c.iA : c.iB, c }); }
+    L.sort((a, b) => a.f - b.f); M.set(R.key, L); return L;
+  },
+  // the rank of a crossing among its neighbours: the classes of its roads (a corridor of two roads of one town ranks last), then its key
+  rank(c) { const a = c.A.ring ? 3 : c.A.cls, b = c.B.ring ? 3 : c.B.cls, sib = !c.A.ring && !c.B.ring && [c.A.a, c.A.b].some(s => s && (s === c.B.a || s === c.B.b)); return Math.max(a, b) * 10 + Math.min(a, b) + (c.A.ring || c.B.ring ? 0 : .5) - (sib ? 30 : 0); },
+  above(c, o) { const a = this.rank(c), b = this.rank(o); return a > b || a === b && c.key < o.key; },
+  // the room along road R from the crossing c0 (index c) on way sg (cells): up to the next junction on that road, less what it takes:
+  // a junction that ranks above takes what its ramps need there, one below is left room for a plain bridge (so of two interchanges
+  // close together the greater is laid out in full and the lesser takes the rest, never two halves that both fail)
+  room(T, N, R, c, sg, nd, c0) {
+    const P = R.n - 1; let m = R.closed ? 1e9 : (sg > 0 ? P - c : c) * RD_STEP;
+    for (const { f, c: o } of this.xr(T, N, R)) {
+      if (nd.cs.includes(o)) continue; let d = (f - c) * sg; if (R.closed) d = ((d % P) + P) % P; else if (d <= 0) continue; d *= RD_STEP; if (d >= m + 600) continue;
+      let take = 90;
+      if (this.above(o, c0)) { const on = this.node(T, N, o), oj = on.J.get(o.key), e = oj && oj.lay && oj.lay.ext && oj.lay.ext.get(R.key + (sg > 0 ? '-' : '+')); take = Math.max(90, (e || 0) + 30); }
+      m = Math.min(m, d - take);
+    }
+    return m;
+  },
+  // the junction of a crossing (a railway: Rail.junc as before)
+  junc(T, N, c) {
+    if (c.A.rail || c.B.rail) return Rail.junc(Xing, T, c.A, c.B, c.iA, c.iB, c.x, c.z);
+    return this.node(T, N, c).J.get(c.key);
+  },
+  // the node of crossing c0: every crossing of main roads linked to it by steps under XP_LINK
+  node(T, N, c0) {
+    const M = N.xn || (N.xn = new Map()); let nd = M.get(c0.key); if (nd) return nd;
+    const cs = [c0], seen = new Set([c0.key]), D = XP_LINK;
+    for (let q = 0; q < cs.length && cs.length < 12; q++) {
+      const c = cs[q], L = [...new Set(Roads.cand(T, N, c.x - D, c.z - D, c.x + D, c.z + D, []))].filter(r => this.main(r));
+      for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+        const A = L[a], B = L[b]; if (A.ring && B.ring || A.x0 > B.x1 || B.x0 > A.x1 || A.z0 > B.z1 || B.z0 > A.z1) continue;
+        for (const e of this.xs(T, N, A, B)) if (!seen.has(e.key) && Math.hypot(e.x - c.x, e.z - c.z) < D) { seen.add(e.key); cs.push(e); }
+      }
+    }
+    cs.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    nd = { cs, J: new Map() }; for (const c of cs) M.set(c.key, nd);
+    this.plan(T, N, nd); return nd;
+  },
+  // what a crossing is: classes, held and free heights, angle, room (old make, before the choice of the kind)
+  base(T, N, c) {
+    const A = c.A, B = c.B, iA = c.iA, iB = c.iB, x = c.x, z = c.z, X = Xing;
+    const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n);
+    const pA = X.pin(A, iA), pB = X.pin(B, iB), fA = pA != null ? pA : X.free(T, A, iA), fB = pB != null ? pB : X.free(T, B, iB);
+    const nA = pA == null ? X.npin(A, iA) : null, nB = pB == null ? X.npin(B, iB) : null;
+    const cA = A.ring ? 3 : A.cls, cB = B.ring ? 3 : B.cls, lo = Math.min(cA, cB), hi = Math.max(cA, cB), h = hash2(Math.round(x), Math.round(z), 7717), rel = Math.abs(fA - fB), ringJ = A.ring || B.ring;
+    let near = 1e9, st = ''; for (const s of [A.a, A.b, B.a, B.b, A.ring, B.ring]) if (s) { const d = Math.hypot(x - s.x, z - s.z) - s.R; if (d < near) { near = d; st = s.style; } }
+    // the legs: a road that ends close by (a road into a town ends at its edge) has one arm there, not two
+    const leg = (R, i) => R.closed ? 2 : (i * RD_STEP > 140 ? 1 : 0) + ((R.n - 1 - i) * RD_STEP > 140 ? 1 : 0);
+    // two roads of one settlement that leave it the same way cross each other at a shallow angle, again and again: they are one
+    // corridor (Span.sib lays the lesser at the heights of the greater), so they meet level, never one over the other
+    // (and two such roads that run side by side up to the crossing and only part there: the crossing is where the corridor forks)
+    const same = !ringJ && [A.a, A.b].some(s => s && (s === B.a || s === B.b)), wAB = RD_CLS[A.cls].w + RD_CLS[B.cls].w;
+    const fork = same && T.gw >= XP_GW && [-1, 1].some(g => [3, 6, 9].some(d => { const f = iA + g * d; if (f < 0 || f > A.n - 1) return false; const [px, pz] = X.pt(A, f), [qx, qz] = X.pt(B, X.near(B, px, pz)); return Math.hypot(px - qx, pz - qz) < wAB; }));
+    const sib = same && (sn < .6 || fork);
+    return { c, A, B, iA, iB, x, z, ta, tb, sn, y0n, wet, yg, pA, pB, fA, fB, nA, nB, cA, cB, lo, hi, h, rel, ringJ, st, sib, lgA: leg(A, iA), lgB: leg(B, iB), gw: T.gw, imp: hi * 10 + lo + (ringJ ? 0 : .5) - (sib ? 30 : 0) };
+  },
+  // the kinds worth trying at a crossing, the first the usual one
+  cands(b) {
+    const { pA, pB, nA, nB, ringJ, sn, hi, lo, rel, h, st, lgA, lgB, A, B } = b, eu = st === 'euro' || st === 'nordic' || st === 'brick' || st === 'medit';
+    if (b.sib) return [XG.CROSS];
+    if ((pA != null || nA) && (pB != null || nB) && !ringJ) return hi < 2 ? [XG.CROSS] : [XG.ROUND, XG.CROSS];   // inside the skirts of settlements: a street crossing
+    // a road into the city of the ring is held at the city's level where it crosses the ring, and so is the ring: neither can get a
+    // storey away from the other within the few steps to the city's edge and to the next road on the ring, so they meet level, on a
+    // roundabout (the ring collects what arrives); a road that only passes the city keeps its interchange
+    if (ringJ && b.gw >= XP_GW) { const po = A.ring ? pB : pA, rg = (A.ring || B.ring); if (po != null && Math.abs(po - rg.y) < 2) return [XG.ROUND]; }
+    if (ringJ) { const o = A.ring ? B : A; return o.cls <= 1 ? [XG.FLY] : o.cls === 2 ? [XG.DIAM, XG.PARCLO].concat(eu ? [XG.DUMB] : []) : [XG.PARCLO, XG.DIAM, XG.CLOVER]; }
+    if (sn < .5) return hi >= 3 || rel > 12 ? [XG.FLY] : [XG.CROSS];   // too skewed for ramps: they would cut across each other and the roads
+    if (hi <= 1) return rel > 14 ? [XG.FLY] : [XG.CROSS];
+    if (lo === 1) return hi === 2 && rel <= 12 ? [XG.CROSS] : [XG.FLY];   // a track: level with a road, over or under a motorway (no access)
+    if (hi === 2) return rel > 12 ? [XG.FLY] : h < .72 ? [XG.ROUND] : [XG.CROSS];
+    const three = Math.min(lgA, lgB) < 2;   // one road ends here: a three-legged junction
+    if (lo === 2) return three ? [XG.TRUMP, XG.DIAM] : [XG.DIAM, XG.PARCLO].concat(eu ? [XG.DUMB] : []);
+    return three ? [XG.TRUMP, XG.PARCLO] : [XG.CLOVER, XG.PARCLO, XG.STACK];
+  },
+  // the levels of a junction of kind ty (old make, after the choice of the kind); up: force which road goes over (0 A, 1 B), yU: and its level
+  lev(T, b, ty, up, yU) {
+    const { c, A, B, iA, iB, x, z, ta, tb, sn, wet, yg, pA, pB, fA, fB, nA, nB, cA, cB, rel, ringJ, st, y0n } = b, wlx = WL;
+    const rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y;
+    const j = { x, z, A, B, iA, iB, ta, tb, sn, ty, st, up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: c.key, lay: null };
+    if (ty === XG.CROSS || ty === XG.ROUND) {
+      const y = yU != null ? yU : pA != null ? pA : pB != null ? pB : rch(nB, rch(nA, yg)); j.yA = j.yB = y;
+      if (ty === XG.ROUND) { j.rr = Math.max(RD_CLS[cA].w, RD_CLS[cB].w) + 18; j.isl.push({ x, z, ri: j.rr - 8, rr: j.rr, y }); }
+      return j;
+    }
+    if (up == null && T.gw >= XP_GW) up = this.side(T, b);
+    if (up == null) up = A.ring ? 0 : B.ring ? 1 : pA != null || nA && !nB ? 1 : pB != null || nB && !nA ? 0 : rel > 4 ? (fA > fB ? 0 : 1) : cA !== cB ? (cA > cB ? 0 : 1) : 0;
+    const fLo = up ? fA : fB, pLo = up ? pA : pB, pUp = up ? pB : pA, wmin = wet ? wlx + 7 : wlx + 3;
+    let yLo = pLo != null ? pLo : Math.max(wmin, rch(up ? nA : nB, clamp(fLo, yg - XG_CLR, yg))), yUp = pUp != null && !(up ? B : A).ring ? Math.max(pUp, yLo + XG_CLR) : yLo + XG_CLR;
+    if (yU != null) { yUp = yU; if (pLo == null) yLo = Math.min(yLo, yUp - XG_CLR); }
+    j.up = up; if (up) { j.yB = yUp; j.yA = yLo; } else { j.yA = yUp; j.yB = yLo; }
+    if (ty === XG.FLY && yUp <= yg + 4 && !ringJ) j.ty = XG.UNDER;
+    if (j.ty >= XG.DIAM && (up ? A : B).bold && y0n - yLo > TN_DEEP) j.ty = XG.FLY;   // the lower road deep in its tunnel: no ramps reach it
+    return j;
+  },
+  // which road goes over (0 A, 1 B) when a railway close by decides it: a road that passes under (over) a ring and a few steps on has
+  // to cross a track over (under) it would need a climb its slope cannot make there; of the two ways the one whose road reaches the
+  // heights the tracks leave it (a track itself moves only within the slack its platforms give it). null: no railway decides
+  side(T, b) {
+    const { A, B, iA, iB } = b, c = [0, 0];
+    for (const up of [0, 1]) {
+      const j = this.lev(T, b, XG.FLY, up);
+      for (const [R, i, y] of [[A, iA, j.yA], [B, iB, j.yB]]) {
+        if (R.ring) continue; const s = RD_CLS[R.cls].sl * RD_STEP, D = Math.ceil(2 * XG_CLR / s) + 4, E = D * RD_STEP, [x, z] = Xing.pt(R, i);
+        for (const L of Rail.cand(T, x - E, z - E, x + E, z + E, [])) {
+          const o = []; Roads.cross(R, L, o);
+          for (let q = 0; q < o.length; q += 3) { const d = Math.abs(Xing.near(R, o[q + 1], o[q + 2]) - i); if (d > D) continue; const iL = Xing.near(L, o[q + 1], o[q + 2]), yr = Rail.yat(T, L, iL, 1);
+            c[up] += Math.max(0, Math.min(Math.abs(yr + XG_CLR - y), Math.abs(yr - XG_CLR - y)) - Math.max(0, d - 3) * s - Rail.slack(T, L, iL)); }
+        }
+      }
+    }
+    return c[0] === c[1] ? null : c[0] < c[1] ? 0 : 1;
+  },
+  // ---- the plan of a node ----
+  // of two roads of one corridor the one whose heights the other takes (as Span.sib: the ring, the higher class, the lower key)
+  great(A, B) { return A.ring ? A : B.ring ? B : A.cls !== B.cls ? (A.cls > B.cls ? A : B) : A.key < B.key ? A : B; },
+  plan(T, N, nd) {
+    const L = nd.cs.map(c => this.base(T, N, c)); L.sort((a, b) => b.imp - a.imp || (a.c.key < b.c.key ? -1 : 1));
+    const P = L[0], X = Xing;
+    // the primary crossing: every kind it may have, each in its sizes, laid out and judged
+    let best = null;
+    for (const ty of this.cands(P)) {
+      const j = this.lev(T, P, ty); if (j.ty < XG.DIAM) { const sc = (ty === this.cands(P)[0] ? 0 : 50) + (j.ty === XG.FLY || j.ty === XG.UNDER ? this.lost(P, null) : 0); if (!best || sc < best.sc) best = { j, sc }; continue; }
+      for (const prm of this.sizes(j.ty)) { const lay = this.lay(T, N, nd, P, j, prm), sc = this.judge(T, N, nd, P, j, lay); if (this.dbg) this.dbg.push([P.c.key, XG_NAME[j.ty], prm, lay.R.length, Math.round(sc), lay.why]); if (!best || sc < best.sc) best = { j: Object.assign({}, j, { lay, isl: lay.isl }), sc }; }
+    }
+    // no ramp left: a plain grade separation
+    if (best.j.lay && !best.j.lay.R.length) best.j = Object.assign(this.lev(T, P, XG.FLY), { lay: null });
+    if (P.sib) best.j.sg = this.great(P.A, P.B);
+    nd.J.set(P.c.key, best.j); nd.P = best.j;
+    // the other crossings of the node: no ramps; one alongside the primary road passes under (over) the same structure
+    for (let q = 1; q < L.length; q++) {
+      const b = L[q], pj = best.j; let j = null;
+      const sh = b.A === pj.A || b.A === pj.B ? b.A : b.B === pj.A || b.B === pj.B ? b.B : null;   // the road shared with the primary crossing
+      if (b.sib) { j = this.lev(T, b, XG.CROSS); j.sg = this.great(b.A, b.B); }   // a corridor of two roads: the lesser meets the greater at the greater's height (Xing.holds)
+      else if (sh && pj.up >= 0) {
+        const o = sh === b.A ? b.B : b.A, po = sh === pj.A ? pj.B : pj.A, [ox, oz] = X.tan(o, sh === b.A ? b.iB : b.iA), [px, pz] = X.tan(po, sh === pj.A ? pj.iB : pj.iA);
+        const shUp = (sh === pj.A) === (pj.up === 0), ySh = sh === pj.A ? pj.yA : pj.yB;
+        if (Math.abs(ox * px + oz * pz) > .85 || Math.hypot(b.x - pj.x, b.z - pj.z) < 120) j = this.lev(T, b, XG.FLY, shUp ? (sh === b.A ? 0 : 1) : (sh === b.A ? 1 : 0), shUp ? ySh : null);   // alongside: the same deck
+      }
+      if (!j) { const cd = this.cands(b), t = cd[0] === XG.CROSS || cd[0] === XG.ROUND ? cd[0] : XG.FLY; j = this.lev(T, b, t); }
+      nd.J.set(b.c.key, j);
+    }
+  },
+  // the movements a junction does not serve (b: the crossing, lay: its ramps), priced
+  lost(b, lay) {
+    if (b.lo < 2) return 0; const k = b.lo >= 3 ? 520 : 380; if (!lay) return 8 * k;
+    const q = new Map(); for (const r of lay.R) q.set(r.q, (q.get(r.q) || 0) + r.mv);
+    let m = 0; for (const [sa, sb] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m += Math.max(0, 2 - (q.get(sa + ',' + sb) || 0));
+    if (b.lgA + b.lgB === 3) m = Math.max(0, m - 2);   // a three-legged junction has two movements fewer to serve
+    return m * k;
+  },
+  // the sizes each kind is tried in
+  sizes(ty) {
+    if (ty === XG.DIAM || ty === XG.DUMB) return [{ Dd: 210 }, { Dd: 250 }, { Dd: 290 }, { Dd: 350 }, { Dd: 420 }];
+    if (ty === XG.STACK) return [{ D: 470 }, { D: 560 }];
+    const L = [{ R: XP_RMIN, Dd: 320 }, { R: XP_RMIN + 24, Dd: 360 }, { R: XP_RMIN + 52, Dd: 420 }];
+    // the partial cloverleaf and the trumpet have a side: their loops go on one side of the minor road (the trumpet's on one side of the
+    // major one), both are tried, so a railway or a road beside one of them leaves the other free
+    return ty === XG.PARCLO || ty === XG.TRUMP ? L.flatMap(p => [Object.assign({ sF: 1 }, p), Object.assign({ sF: -1 }, p)]) : L;
+  },
+  // a point on the line of road R, d cells from index c along way sg, moved o cells to the side of vector q (no heights: profiles may not exist yet)
+  arm(R, c, sg, d, q, o) {
+    const f = Xing.fi(R, c + sg * d / RD_STEP), [x, z] = Xing.pt(R, f), [tx, tz] = Xing.tan(R, f), nx = -tz, nz = tx, k = nx * q[0] + nz * q[1] < 0 ? -1 : 1;
+    return { x: x + nx * k * o, z: z + nz * k * o, dx: tx * sg, dz: tz * sg, f };
+  },
+  // the ramps of a layout: [{ V (line), a, b (the roads it leaves and joins), q (its quadrant), mv (movements served), fly (level over the middle) }], isl
+  lay(T, N, nd, b, j, prm) {
+    const norm = w => { const l = Math.hypot(w[0], w[1]) || 1; return [w[0] / l, w[1] / l]; }, perp = (w, o) => { const n = [-w[1], w[0]]; return n[0] * o[0] + n[1] * o[1] < 0 ? [-n[0], -n[1]] : n; };   // the normal of w on the side of o
+    const A = j.A, B = j.B, ax = A.ring || !B.ring && A.cls >= B.cls, Xr = ax ? A : B, Y = ax ? B : A, cx = ax ? j.iA : j.iB, cy = ax ? j.iB : j.iA, tX = ax ? j.ta : j.tb, tY = ax ? j.tb : j.ta;
+    const wX = RD_CLS[Xr.ring ? 3 : Xr.cls].w, wY = RD_CLS[Y.cls].w, wR = RD_CLS[6].w, sn = Math.max(.5, j.sn), ty = j.ty, h = hash2(Math.round(j.x), Math.round(j.z), 7718), out = { ty, R: [], isl: [], X: Xr, Y, prm };
+    const oX = wX + wR + 1, oY = wY + wR + 1;   // a ramp beside its road: the two asphalts touch
+    const yLong = (Y.closed ? 1e9 : Math.min(cy, Y.n - 1 - cy) * RD_STEP), sbF = prm.sF || (h < .5 ? 1 : -1);
+    const Q = []; for (const sa of [1, -1]) for (const sb of [1, -1]) Q.push([sa, sb]);
+    const add = (V, a, bb, sa, sb, mv, fly) => out.R.push({ V, a, b: bb, q: sa + ',' + sb, sa, sb, mv, fly: fly | 0 });
+    for (const [sa, sb] of Q) {
+      const u = [tX[0] * sa, tX[1] * sa], v = [tY[0] * sb, tY[1] * sb], mu = [-u[0], -u[1]], mv = [-v[0], -v[1]];
+      // (the arm of Y that is missing at a three-legged junction: the trumpet's loop and the ramps go to the other side)
+      const yArm = sb > 0 ? (Y.closed ? 1e9 : (Y.n - 1 - cy) * RD_STEP) : (Y.closed ? 1e9 : cy * RD_STEP);
+      let kinds;
+      if (ty === XG.DIAM) kinds = ['diag'];
+      else if (ty === XG.DUMB) kinds = ['dumb'];
+      else if (ty === XG.PARCLO) kinds = sb === sbF ? ['loop', 'outer'] : ['diag'];
+      else if (ty === XG.TRUMP) { const sY = (Y.closed ? 1e9 : (Y.n - 1 - cy) * RD_STEP) > (Y.closed ? 1e9 : cy * RD_STEP) ? 1 : -1; kinds = sb !== sY ? [] : sa === (sbF > 0 ? 1 : -1) ? ['loop', 'outer'] : ['outer']; }
+      else if (ty === XG.CLOVER) kinds = ['loop', 'outer'];
+      else kinds = ['outer', 'fly'];
+      if (yArm < 140 && ty !== XG.TRUMP) kinds = [];
+      for (const k of kinds) {
+        if (k === 'diag' || k === 'dumb') {
+          const Dd = prm.Dd, dm = wX / sn + wR + 64, rr = wY + 14;   // the terminal far enough out that the ramp leaves X before X climbs
+          const p0 = this.arm(Xr, cx, sa, Dd + wY / sn, v, oX), V = [p0.x, p0.z];
+          let p3; if (k === 'dumb') { const cc = this.arm(Y, cy, sb, dm + rr, u, 0); p3 = { x: cc.x + u[0] * (rr - 2), z: cc.z + u[1] * (rr - 2) }; if (sa === 1) out.isl.push({ x: cc.x, z: cc.z, ri: rr - 8, rr, y: 0, sb }); }
+          else p3 = this.arm(Y, cy, sb, dm, u, wY + 2);
+          // a taper along X, then the turn down to Y, square to it at the terminal
+          const t0 = this.arm(Xr, cx, sa, Dd + wY / sn - 70, v, oX); V.push(t0.x, t0.z);
+          Xing.bez(V, t0, [-t0.dx, -t0.dz], p3, mu, (Dd - dm) * .3, (Dd - dm) * .3);
+          add(V, Xr, Y, sa, sb, 2);
+        }
+        else if (k === 'loop' || k === 'outer') {
+          // in the oblique frame of the crossing (O, u along X, v along Y): the loop is the circle of radius R touching the two lines a ramp
+          // runs along beside X and beside Y; it leaves X going away from the crossing and turns three quarters round onto Y towards it.
+          // The outer ramp goes round the outside of that circle: from X far out, through the point M beyond the loop on its diagonal, to Y.
+          const R = prm.R, nu = perp(u, v), nv = perp(v, u), sv = Math.max(.5, Math.abs(u[0] * nv[0] + u[1] * nv[1]));
+          const ca = (oY + R) / sv, cb = (oX + R) / sv, C = { x: j.x + u[0] * ca + v[0] * cb, z: j.z + u[1] * ca + v[1] * cb };
+          if (k === 'loop') {
+            const T1 = { x: C.x - nu[0] * R, z: C.z - nu[1] * R }, T2 = { x: C.x - nv[0] * R, z: C.z - nv[1] * R }, a1 = Math.atan2(T1.z - C.z, T1.x - C.x), a2 = Math.atan2(T2.z - C.z, T2.x - C.x);
+            const dir = (T1.x - C.x) * u[1] - (T1.z - C.z) * u[0] > 0 ? 1 : -1;; let sw = ((a2 - a1) * dir) % TAU; if (sw < 0) sw += TAU;   // (round the way that leaves along +u)
+            const p0 = this.arm(Xr, cx, sa, Math.max(0, (T1.x - j.x) * u[0] + (T1.z - j.z) * u[1] - 90), v, oX), V = [p0.x, p0.z, T1.x, T1.z], ns = Math.max(24, Math.round(R * sw / 12));
+            for (let q = 1; q <= ns; q++) { const a = a1 + dir * sw * q / ns; V.push(C.x + Math.cos(a) * R, C.z + Math.sin(a) * R); }
+            const p3 = this.arm(Y, cy, sb, Math.max(0, (T2.x - j.x) * v[0] + (T2.z - j.z) * v[1] - 90), u, oY); V.push(p3.x, p3.z);
+            add(V, Xr, Y, sa, sb, 1);
+          } else {
+            const ox = C.x - j.x, oz = C.z - j.z, ol = Math.hypot(ox, oz), g = R + 2 * wR + 12, M = { x: C.x + ox / ol * g, z: C.z + oz / ol * g }, tm = norm([v[0] - u[0], v[1] - u[1]]);
+            const dX = (M.x - j.x) * nu[0] + (M.z - j.z) * nu[1] - oX, dY = (M.x - j.x) * nv[0] + (M.z - j.z) * nv[1] - oY;
+            const aG = (M.x - j.x) * u[0] + (M.z - j.z) * u[1] + 2.1 * dX, aH = (M.x - j.x) * v[0] + (M.z - j.z) * v[1] + 2.1 * dY;
+            const G = this.arm(Xr, cx, sa, aG, v, oX), H = this.arm(Y, cy, sb, aH, u, oY), G0 = this.arm(Xr, cx, sa, aG + 80, v, oX), H0 = this.arm(Y, cy, sb, aH + 80, u, oY), V = [G0.x, G0.z, G.x, G.z];
+            const lg = Math.hypot(M.x - G.x, M.z - G.z), lh = Math.hypot(H.x - M.x, H.z - M.z);
+            Xing.bez(V, G, [-G.dx, -G.dz], M, tm, lg * .45, lg * .4); Xing.bez(V, M, tm, H, [H.dx, H.dz], lh * .4, lh * .45); V.push(H0.x, H0.z);
+            add(V, Xr, Y, sa, sb, 1);
+          }
+        }
+        else if (k === 'fly') {
+          const D = prm.D, p0 = this.arm(Xr, cx, sa, D, mv, oX), p3 = this.arm(Y, cy, sb, D, mu, oY), t0 = this.arm(Xr, cx, sa, D + 70, mv, oX), t3 = this.arm(Y, cy, sb, D + 70, mu, oY), V = [t0.x, t0.z, p0.x, p0.z];
+          Xing.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], D * .62, D * .62); V.push(t3.x, t3.z);
+          let lev = 1; for (const f of out.R) if (f.fly === lev && Xing.hits(V, f.V)) lev++; for (const f of out.R) if (f.fly === lev && Xing.hits(V, f.V)) lev++;
+          add(V, Xr, Y, sa, sb, 1, lev);
+        }
+      }
+    }
+    return out;
+  },
+  // the height a main road will have near the junction: its hold, then back to its pin or the land within its slope
+  ah(T, R, f, j) {
+    const me = R === j.A ? 0 : R === j.B ? 1 : -1, s = RD_CLS[R.ring ? 3 : R.cls].sl * RD_STEP, p = Xing.pin(R, f), [x, z] = Xing.pt(R, f), base = p != null ? p : Math.max(WL + 3, T.nat(x, z));
+    if (me < 0) return base; const c = me ? j.iB : j.iA, y = me ? j.yB : j.yA; let d = Math.abs(f - c); if (R.closed) d = Math.min(d, R.n - 1 - d); d = Math.max(0, d - 5);
+    return clamp(base, y - s * d, y + s * d);
+  },
+  // the nearest point of road R to (x, z) within window W points of index c: [f, distance]
+  nw(R, x, z, c, W) {
+    let bd = 1e18, bi = 0; const P = R.n - 1, a = R.closed ? c - W : Math.max(0, c - W), b = R.closed ? c + W : Math.min(P - 1, c + W);
+    for (let k = Math.floor(a); k <= b; k++) { const i = R.closed ? ((k % P) + P) % P : k; if (i >= P) continue; const ax = R.px[i], az = R.pz[i], dx = R.px[i + 1] - ax, dz = R.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2; if (d < bd) { bd = d; bi = i + t; } }
+    return [bi, Math.sqrt(bd)];
+  },
+  // ---- the critic: drops the ramps that cannot be built, prices the rest ----
+  judge(T, N, nd, b, j, lay) {
+    const X = Xing, wR = RD_CLS[6].w, s = RD_CLS[6].sl, top = Math.max(j.yA, j.yB);
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const r of lay.R) for (let i = 0; i < r.V.length; i += 2) { x0 = Math.min(x0, r.V[i]); x1 = Math.max(x1, r.V[i]); z0 = Math.min(z0, r.V[i + 1]); z1 = Math.max(z1, r.V[i + 1]); }
+    const others = x0 > x1 ? [] : [...new Set(Rail.cand(T, x0 - 80, z0 - 80, x1 + 80, z1 + 80, Roads.cand(T, N, x0 - 80, z0 - 80, x1 + 80, z1 + 80, [])))].filter(r => r.rail || this.main(r));
+    const sts = []; for (const r of others) for (const st of [r.a, r.b, r.ring]) if (st && !sts.includes(st)) sts.push(st);
+    const hz = N.hz;
+    // each ramp: points every 8 cells; where it runs alongside the road it leaves (joins) it is held at that road's height, between the two
+    // held stretches it climbs evenly (as Xing.ramp lays it), a fly over the middle up to its level
+    const pts = lay.R.map(r => {
+      const V = r.V, P = []; let L = 0; for (let i = 2; i < V.length; i += 2) L += Math.hypot(V[i] - V[i - 2], V[i + 1] - V[i - 1]);
+      let acc = 0, need = 0;
+      for (let i = 0; i + 2 < V.length; i += 2) { const sl = Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]); while (need <= acc + sl) { const t = sl ? (need - acc) / sl : 0; P.push(V[i] + (V[i + 2] - V[i]) * t, V[i + 1] + (V[i + 3] - V[i + 1]) * t, 0, L ? need / L : 0, 0); need += 8; } acc += sl; }
+      const n = P.length / 5, side = (R, q) => { const x = P[q * 5], z = P[q * 5 + 1], [f, d] = this.nw(R, x, z, X.near(R, x, z), 2), [ox, oz] = X.tan(R, f), k = Math.min(n - 1, q + 1), m = Math.max(0, q - 1), tx = P[k * 5] - P[m * 5], tz = P[k * 5 + 1] - P[m * 5 + 1]; return d < RD_CLS[R.ring ? 3 : R.cls].w + wR + 3 && Math.abs(ox * tx + oz * tz) > .8 * Math.hypot(tx, tz) ? f : -1; };
+      let a = 0, e = n - 1; const ya = [], yb = [];
+      while (a < n - 1) { const f = side(r.a, a); if (f < 0) break; ya.push(this.ah(T, r.a, f, j)); a++; }
+      while (e > a) { const f = side(r.b, e); if (f < 0) break; yb.push(this.ah(T, r.b, f, j)); e--; }
+      const ys = ya.length ? ya[ya.length - 1] : this.ah(T, r.a, X.near(r.a, V[0], V[1]), j), ye = yb.length ? yb[yb.length - 1] : this.ah(T, r.b, X.near(r.b, V[V.length - 2], V[V.length - 1]), j), pk = r.fly ? top + XG_CLR * r.fly : null;
+      for (let q = 0; q < n; q++) {
+        let y; if (q < a) { y = ya[q]; P[q * 5 + 4] = 1; } else if (q > e) { y = yb[n - 1 - q]; P[q * 5 + 4] = 2; }
+        else { const f = e > a ? (q - a) / (e - a) : 0; y = ys + (ye - ys) * f; if (pk) y = Math.max(y, Math.min(pk, ys + s * 8 * (q - a), ye + s * 8 * (e - q))); }
+        P[q * 5 + 2] = y;
+      }
+      if (this.dbg && this.dbgR) this.dbg.push(["ramp", r.q, n, a, e, L | 0, ys | 0, ye | 0]);
+      return { r, P, L, ys, ye, free: Math.max(0, e - a) * 8 };
+    });
+    let cost = 0; const keep = [];
+    for (const R of pts) {
+      const r = R.r, P = R.P, cn = new Map(); let bad = false, len = R.L, brg = 0, wall = 0, earth = 0;
+      // the climb: the two ends apart by more than the ramp can climb (less its two tapers)
+      if (!r.fly && Math.abs(R.ye - R.ys) > (R.free - 40) * s) bad = 'climb ' + R.ys.toFixed(0) + '>' + R.ye.toFixed(0) + ' in ' + R.free;
+      // the curves: none tighter than a loop's radius (a diamond's turn at its terminal, slower, a bit tighter)
+      const Rm = r.mv === 1 && !r.fly ? XP_RMIN * .92 : XP_RDIAG, V = r.V;
+      for (let i = 2; i + 2 < V.length && !bad; i += 2) { const ax = V[i - 2], az = V[i - 1], bx = V[i], bz = V[i + 1], cx = V[i + 2], cz = V[i + 3], ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ac = Math.hypot(cx - ax, cz - az), cr = Math.abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)); if (ab < 3 || bc < 3) continue; const rad = ab * bc * ac / (2 * cr + 1e-9); if (rad < Rm) bad = 'curve ' + Math.round(rad) + ' at ' + (i >> 1) + '/' + (V.length >> 1); }
+      // the room along the two roads: no ramp reaches past half the way to the next crossing on either (a junction there needs the rest)
+      for (const [M, cM, sg] of [[lay.X, lay.X === j.A ? j.iA : j.iB, r.sa], [lay.Y, lay.Y === j.A ? j.iA : j.iB, r.sb]]) {
+        const wM = RD_CLS[M.ring ? 3 : M.cls].w; let ext = 0;
+        for (let q = 0; q < P.length; q += 5) { const [f, d] = this.nw(M, P[q], P[q + 1], cM, 60); if (d < wM + wR + 60) { let e = (f - cM) * sg; if (M.closed) { const PP = M.n - 1; e = ((e % PP) + PP) % PP; if (e > PP / 2) e = 0; } ext = Math.max(ext, e * RD_STEP); } }
+        const rm = this.room(T, N, M, cM, sg, nd, b.c); if (ext > rm) { bad = 'room ' + (M === lay.X ? 'X' : 'Y') + ' ' + (ext | 0) + '/' + (rm | 0); break; }
+        R.ext = R.ext || []; R.ext.push([M.key + (sg > 0 ? '+' : '-'), ext]);
+      }
+      for (let q = 0; q < P.length && !bad; q += 5) {
+        const x = P[q], z = P[q + 1], y = P[q + 2], f = P[q + 3], g = T.nat(x, z);
+        // settlements, the home
+        for (const st of sts) if (Math.hypot(x - st.x, z - st.z) < st.R + (st.kind === 2 ? RD_RING - RD_CLS[3].w - wR - 4 : 8)) { bad = 'town'; break; }
+        if (x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3]) bad = 'home';
+        if (g < WL - 1 || y - g > SP_BRH * 2) brg += 8; else earth += Math.abs(y - Math.max(g, WL + 3));
+        // the other roads and railways: a ramp meets its own two roads only alongside them at their height, anything else it crosses
+        // over or under at a full storey, at a fair angle; close beside a road at another height: a wall
+        const [tx, tz] = q + 5 < P.length ? [P[q + 5] - x, P[q + 6] - z] : [x - P[q - 5], z - P[q - 4]], tl = Math.hypot(tx, tz) || 1;
+        for (const O of others) {
+          if (O.x0 > x + 20 || O.x1 < x - 20 || O.z0 > z + 20 || O.z1 < z - 20) continue;
+          let c0 = cn.get(O); if (c0 === undefined) { c0 = X.near(O, P[(P.length / 10 | 0) * 5], P[(P.length / 10 | 0) * 5 + 1]); cn.set(O, c0); }
+          const wO = O.rail ? RL_W + 2 : RD_CLS[O.ring ? 3 : O.cls].w, [fo, d] = this.nw(O, x, z, c0, 40);
+          if (d > wO + wR + 14) continue;
+          const yo = this.ah(T, O, fo, j), dy = Math.abs(y - yo), [ox, oz] = X.tan(O, fo), cs = Math.abs(ox * tx + oz * tz) / tl, par = O === r.a || O === r.b;
+          if (d < wO + wR + 2) {
+            if (P[q + 4] && (O === r.a) === (P[q + 4] === 1)) continue;   // alongside the road it leaves or joins, at its height
+            if (par && cs > .8 && dy < 3) continue;
+            if (par && dy < 3 && (O === r.b ? q / 5 >= P.length / 5 - 4 : q / 5 <= 3)) continue;   // its terminal: it meets the road there at grade
+            if (dy >= (O.cls === 1 ? XP_CLR - 4 : XP_CLR) && cs < .85) { brg += 8; continue; }   // over (under) it (a track: a car and a half under the deck is enough)
+            bad = 'road ' + (O.rail ? 'rail' : O.ring ? 'ring' : O.cls) + (par ? 'p' : '') + ' dy' + dy.toFixed(0) + ' cs' + cs.toFixed(2) + ' f' + f.toFixed(2); break;
+          }
+          if (dy > 4 && !P[q + 4]) wall += 8 * Math.min(1, dy / 20);
+        }
+      }
+      // the other ramps of the layout: crossed at a full storey (the flyovers), never touched otherwise
+      if (!bad) for (const R2 of pts) { if (R2 === R || !keep.includes(R2) && pts.indexOf(R2) > pts.indexOf(R)) continue; const P2 = R2.P;
+        for (let q = 0; q < P.length && !bad; q += 5) for (let k = 0; k < P2.length; k += 5) { const d = Math.hypot(P[q] - P2[k], P[q + 1] - P2[k + 1]); if (d >= 2 * wR + 2) continue; const dy = Math.abs(P[q + 2] - P2[k + 2]), ends = P[q + 4] && P2[k + 4] && dy < 4; if (!ends && dy < XP_CLR) { bad = 'ramp'; break; } } }
+      if (bad) { (lay.why || (lay.why = [])).push(r.q + ':' + bad); continue; }
+      keep.push(R); cost += len + brg * 5 + wall * 3 + earth * .15;
+    }
+    lay.R = keep.map(R => R.r); lay.ext = new Map(); for (const R of keep) for (const [k, e] of R.ext || []) lay.ext.set(k, Math.max(lay.ext.get(k) || 0, e));
+    const isl = lay.isl.filter(s => lay.R.some(r => Math.abs(Math.hypot(r.V[r.V.length - 2] - s.x, r.V[r.V.length - 1] - s.z) - s.rr) < 6)); lay.isl = isl;
+    const pref = { [XG.DIAM]: 1, [XG.DUMB]: 1.05, [XG.PARCLO]: 1.1, [XG.TRUMP]: 1, [XG.CLOVER]: 1.05, [XG.STACK]: 1.25 }[j.ty] || 1;
+    // the seed's taste varies only what the layout costs to build, never the price of a movement it leaves out (or a layout that lost
+    // its ramps would beat one that kept them)
+    return cost * pref * (.9 + .2 * hash2(Math.round(j.x), Math.round(j.z), 7719 + j.ty)) + this.lost(b, lay);
   },
 };

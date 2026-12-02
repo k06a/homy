@@ -35,7 +35,7 @@ const Core = {
     if (!no && !nt) return null;
     return { vo: this.u8.slice(this.oo, this.oo + no * 64), vt: this.u8.slice(this.ot, this.ot + nt * 64), no, nt };
   },
-  // greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, qo, qt) without soft blocks (the models of items: decodeItem, 62_items.js)
+  // greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, qo, qt, null, 1) without soft blocks (the models of items: decodeItem, 62_items.js)
   // in the core: the same quads in the same order, added to qo and qt. False when the core is off (the caller runs the JS twin).
   // A car or a person put together when it comes into the street is meshed here on the main thread: 2.5× faster in V8, 1.45× in
   // Safari's engine (tools/wasm/model.bench.mjs). The voxels, the mask and the quads go into one scratch block of the core that
@@ -60,7 +60,7 @@ const Core = {
     }
     this.nb++;
     if (this.verify) {   // the JS twin on the same input must give the same quads
-      const jo = new QuadBuf(), jt = new QuadBuf(); greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, jo, jt);
+      const jo = new QuadBuf(), jt = new QuadBuf(); greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, jo, jt, null, 1);
       const eq = (q, j, k0) => { if (q.n - k0 !== j.n) return false; for (let i = 0; i < j.n * 8; i++) if (q.a[k0 * 8 + i] !== j.a[i]) return false; return true; };
       if (!eq(qo, jo, a0) || !eq(qt, jt, b0)) { this.bad++; console.warn('Rust core: model mesh differs', w, h, d); }
     }
@@ -98,7 +98,7 @@ pad.set(m.p);const r=x.mesh_chunk(m.ax,m.ay,m.az),no=r&65535,nt=r>>>16;
 if(!no&&!nt){postMessage({j:m.j,p:m.p},[m.p.buffer]);return;}
 const vo=PQ(u8.subarray(oo,oo+no*64),AOI),vt=PQ(u8.subarray(ot,ot+nt*64),AOI);postMessage({j:m.j,p:m.p,vo,vt,no,nt},[m.p.buffer,vo.buffer,vt.buffer]);};`;
       const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      w.onmessage = e => this.got(e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'mesh: ' + (e && e.message || 'error')); this.fail(); };
+      w.onmessage = e => this.got(e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'mesh: ' + (e && e.message || 'error')); Guard.fail('worker:mesh', new Error(e && e.message || 'error')); this.fail(); };
       w.postMessage({ mod: Core.mod }); this.w = w;
     } catch (e) { this.fail(); }
   },

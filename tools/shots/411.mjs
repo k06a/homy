@@ -1,51 +1,32 @@
-// v411: the turboprop (AIRC.prop in build/items/96_town_air.mjs), the airline network with its departures board and tickets with a
-// transfer (src/game/77_plane.js, 38_air.js), and the long-haul airliners on the airways high over the clouds with their contrails
-// (src/game/77_airway.js).
+// v411: big ships and sea ports (build/items/72_ships.mjs, src/game/38_port.js, src/game/77_ship.js): the 20 kinds side by side at sea, a
+// ferry at the pier of Havdal (seed 11: the ferry line Havdal ↔ Jodhsar), the 🛳️ button on the pier, the deck of the ferry under way.
+// The ships of a line are put at the berth by moving their clock (Ships.clock), the fleet is a row of ships lying still (a voyage of one
+// 'dock' leg), far from the lane of the line so the ferries do not sail through the picture.
 import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
-// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). on(u, v, yaw): the player on foot at (u, v).
-// gate(): a turboprop of AP's timetable at its stand, boarding for a while yet. flying(): one of them in the air, seen from beside.
-// sky(ty, side, back, up, dp, hmin): the world clock of the airways held still; the camera `side` cells off the airway of the nearest
-// plane of type ty (in air of humidity hmin or more), `back` cells behind it, `up` cells over the ground, looking at it (dp: tilted up).
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
-  window.AP = best;
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
-  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
-  window.props = () => G.Town.cars.filter(c => c.kind === 'plane' && c.it.id === 'plane_prop' && c.q);
-  window.propR = () => { if (window.PR) return PR; const T = G.Walk.w.T; for (let r = 0; r <= 4; r++) for (let rx = -r; rx <= r; rx++) for (let rz = -r; rz <= r; rz++) { if (Math.max(Math.abs(rx), Math.abs(rz)) !== r) continue;
-    const A = G.Air.site(T, rx, rz); if (A) for (let k = 0; k < 4; k++) { const R = G.Air.route(T, A, k); if (R && R.ty === 'prop') { window.AP = A; return (window.PR = R); } } } return null; };
-  window.gate = () => { const R = propR(); if (!R) return 'no turboprop route'; cam(0, 200, 120, 0, 0, 0); const n = tk(30 * 1500, () => props().some(c => c.R === R && c.q.gate === AP && c.q.left > 50)); const c = props().find(c => c.R === R && c.q.gate === AP && c.q.left > 50); if (!c) return 'no turboprop at the gate';
-    const U = G.Plane.stand(R, AP); cam(U + 95, 190, 38, U, 272, 6); tk(2); return AP.name + ' ' + n; };
-  window.flying = () => { const R = propR(), ok = c => c.R === R && !c.q.gate && c.y - AP.y > 60 && c.v > 150; tk(30 * 1500, () => props().some(ok)); const c = props().find(ok); if (!c) return 'none in the air';
-    const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); const f = () => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); Object.assign(p, { x: c.x + k * 120 + s * 40, z: c.z - s * 120 + k * 40, y: c.y + 12, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -.1; };
-    f(); tk(1); f(); return Math.round(c.y - AP.y); };
-  window.sky = (ty, side, back, up, dp, hmin) => { const A = G.Airway, W = G.Walk, p = W.p, T = W.w.T; W.night = false; G.Plane.hide(); if (W.tp) W.act('tp'); W.setZoom(0, true); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    A.held = null; const t = G.Wx.clock(); A.held = t; const x0 = p.x, z0 = p.z;
-    for (let k = 0; k < 900; k++) { const a = k * 2.4, r = 400 * Math.sqrt(k), e = { x: x0 + r * Math.cos(a), z: z0 + r * Math.sin(a) };
-      for (const c of A.find(T, e, t)) {
-        if (c.L.ty !== ty || G.Wx.humid(c.x, c.z) < (hmin || 0)) continue;
-        const L = c.L, x = c.x - L.dz * side - L.dx * back, z = c.z + L.dx * side - L.dz * back; T.q = 0; const y = Math.max(T.at(x, z), 40) + up;
-        A.pk[0] = x; A.pk[1] = z; if (A.hid([x, y + 1.6, z], c.x, c.y, c.z)) continue;
-        Object.assign(p, { x, z, y, vy: 0 }); p.yaw = Math.atan2(c.x - x, c.z - z); p.pitch = Math.atan2(c.y - y, Math.hypot(c.x - x, c.z - z)) + (dp || 0); tk(3);
-        return [L.ty, Math.round(Math.hypot(c.x - x, c.y - y, c.z - z)), +G.Wx.humid(c.x, c.z).toFixed(2)]; } }
-    return 'none'; };
-  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
-const SETH = h => `(()=>{ const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < ${h} && d < 1e5) d++; W.dayT = d; L.T += ${h} - h0; L.h = ${h}; return 1 })()`;
-// the departures board at the check-in desks, once the network around has been looked up
-const BOARD = `(()=>{ on(30, 380, G.Air.yaw(AP, 0, -1)); tk(30 * 40); G.Plane.board(); tp(true); G.Walk.p.pitch = -.15; tk(30 * 4); return document.querySelectorAll('#fly .yr').length; })()`;
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, SETH(12), 'wait:8000'],
+const LIB = `{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
+window.PT = n => G.Port.around(G.Walk.w.T, 0, 0, 7).find(p => p.name === n);
+window.run = secs => { const W = G.Walk; for (let i = 0; i < 60 * secs; i++) W.update(1 / 60); return 1; };
+window.aim = (P, cu, cv, h, tu, tv, th) => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); const [x, z] = G.Port.xz(P, cu, cv), [tx, tz] = G.Port.xz(P, tu, tv); p.fly = true; p.x = x; p.z = z; p.y = h; p.vy = 0; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = -Math.atan2(h - (th || 60), Math.hypot(tx - x, tz - z)); W.night = false; run(.2); return 1; };
+window.berth = (name, left) => { const S = G.Ships, P = PT(name); for (const V of S.list) { if (V.kind !== 'line') continue; let t = 0; for (let j = 0; j < V.legs.length; j++) { const g = V.legs[j]; if (g.k === 'dock' && Math.hypot(g.b.x - P.x, g.b.z - P.z) < P.PL + 200) { const want = t + g.T - left, off = ((want - G.Wx.clock() - V.ph) % V.T + V.T) % V.T; S.clock = () => G.Wx.clock() + off; return V.q.i; } t += g.T; } } return 'no line'; };
+window.docked = name => { const P = PT(name); run(.1); return G.Town.cars.some(c => c.kind === 'ship' && c.G.kind === 'line' && Math.hypot(c.x - P.x, c.z - P.z) < P.PL + 300); };
+window.FL = new Map(); window.clrF = () => { for (const c of FL.values()) { const i = G.Town.cars.indexOf(c); if (i >= 0) G.Town.cars.splice(i, 1); } FL.clear(); return 1; };
+window.fleet = (P, ids, uc, vc, gap) => { const S = G.Ships, yaw = Math.atan2(P.ux, P.uz); let W0 = 0; for (const id of ids) W0 += G.SHIP.look(id, 0).B * 5 + gap; let v = vc - W0 / 2;
+  for (const id of ids) { const q = G.SHIP.look(id, 0), w = q.B * 5; v += w / 2; if (!FL.has(id)) { const m = S.m.get(id + '~0'); if (m && m.model) { const [x, z] = G.Port.xz(P, uc, v), b = { x, z, yaw, P: null }, Gv = { id: 'show:' + id, kind: 'home', q, legs: [{ k: 'dock', T: 1e9, b }], T: 1e9, n: 1, ends: [b], ph: 0 }, c = S.make(Gv, 0, [x, z, yaw, 0, 0, 0]); if (c) FL.set(id, c); } } v += w / 2 + gap; }
+  for (const id of ids) if (!FL.has(id) && !S.m.has(id + '~0')) S.it(id, 0);
+  return ids.every(id => FL.has(id)); };
+window.BIG = ['tanker', 'container', 'bulk', 'lng', 'cruise', 'carrier', 'ferry', 'icebreaker', 'research', 'destroyer'];
+window.SMALL = ['tug', 'trawler', 'catferry', 'river', 'paddle', 'tallship', 'superyacht', 'yacht', 'hover', 'barge'];
+window.onPier = name => { const W = G.Walk, p = W.p, P = PT(name); const [x, z] = G.Port.xz(P, 14, P.PL - 60); if (p.fly) W.act('fly'); Object.assign(p, { x, z, y: P.y, vy: 0, pitch: -.1 }); run(1); if (!W.tp) W.act('tp'); W.tpZ = 2.2; p.yaw = Math.atan2(P.ux, P.uz) - .75; p.pitch = -.18; run(.5); return !!G.Ships.near; };
+window.deck = () => { const W = G.Walk, p = W.p, c = G.Ships.trip && G.Ships.trip.c; if (!c) return 'not aboard'; W.tpZ = 3; p.yaw = c.yaw + 2.6; p.pitch = -.22; run(.2); return Math.round(c.v); }; 1`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; G.Wx.mode = 1; G.Wx.dirty = true; return 1 })()`;   // fair weather
+const VC = 'PT("Havdal").PL + 1800';
+export default { scenes: [{ id: 'sea',
+  start: [...game({ ...TOWN, site: ['town'] }, 11, true), LIB, Q, 'wait:8000'],
   shots: [
-    { name: 'prop-gate', note: 1, title: 'The turboprop at its stand: the high wing, the two engines with their propellers, the T-tail, the stairs at the front door', steps: ['gate()', LOAD, 'wait:12000'] },
-    { name: 'prop-flight', note: 1, title: 'A turboprop of the timetable climbing out, its propellers a blur', steps: ['flying()', 'G.Airway.held = null; 1', 'wait:10000'] },
-    { name: 'tickets-board', note: 3, title: 'The departures board at the check-in desks: direct flights and flights with a transfer, boarding, gate and arrival', steps: [BOARD, 'wait:10000'] },
-    { name: 'airway-contrail', note: 4, title: 'A long-haul airliner high over the clouds on its airway, its contrail across the sky', steps: [`sky('jet', 600, 1100, 380, .1, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
-    { name: 'airway-sunset', note: 5, title: 'At sunset the contrails turn pink', steps: [SETH(20.8), `sky('jet', 900, 1500, 300, .02, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-night', note: 5, title: 'At night: the red and green lights at the wing tips, the beacon and the strobes', steps: [SETH(23.5), `(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 300, 100, 300, 0, 0); G.Walk.night = true; G.Walk.setZoom(-.5, true); tk(3); return r })()`, 'wait:12000'] },
+    { name: 'ships-big', note: 1, title: 'The big ones side by side: a tanker, a container ship, a bulk carrier, a gas carrier with its domes, a cruise liner, a car carrier, a ferry, an icebreaker, a research vessel and a destroyer', steps: [`aim(PT("Havdal"), -1750, ${VC} - 1350, 700, -1380, ${VC} + 50)`, `until:fleet(PT("Havdal"), BIG, -1400, ${VC}, 50)`, 'run(.2)', LOAD, 'wait:15000'] },
+    { name: 'ships-small', note: 1, title: 'And the smaller ones: a tug, a trawler, a fast catamaran, a river cruiser, a paddle steamer, a tall ship, a superyacht, a yacht, a hovercraft and a barge', steps: ['clrF()', `aim(PT("Havdal"), -1660, ${VC} - 600, 300, -1380, ${VC} + 20)`, `until:fleet(PT("Havdal"), SMALL, -1400, ${VC}, 30)`, 'run(.2)', LOAD, 'wait:15000'] },
+    { name: 'ships-port', note: 2, title: 'The port of Havdal: the pier out to deep water, the ferry of the line to Jodhsar at its berth and the port’s own ship at the other side', steps: ['clrF()', 'berth("Havdal", 200)', 'aim(PT("Havdal"), 380, PT("Havdal").PL + 200, 110, 60, PT("Havdal").PL * .5, -50)', 'until:docked("Havdal")', LOAD, 'wait:15000'] },
+    { name: 'ships-board', note: 6, title: 'On the pier by the ferry: 🛳️ Board leads you up the gangway', steps: ['berth("Havdal", 45)', 'until:docked("Havdal")', 'onPier("Havdal")', LOAD, 'wait:12000'] },
+    { name: 'ships-deck', note: 5, title: 'On the deck of the ferry under way to Jodhsar: the ship carries you along as it rides the waves', steps: ['G.Walk.act("sail"); 1', 'run(12)', 'run(125)', 'deck()', LOAD, 'wait:12000'] },
   ],
-};
+}] };

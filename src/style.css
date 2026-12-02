@@ -95,6 +95,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #news .nf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 #news .nlog{flex:1 1 auto;min-height:120px;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.35);padding:8px;border-radius:6px;user-select:text;-webkit-user-select:text}
 body.clean #news{display:none!important}
+#news .ng{font-size:14px;line-height:1.35}
+#gerr{position:absolute;left:50%;top:calc(50px + var(--sat));transform:translateX(-50%);z-index:55;padding:4px 10px;font-size:13px;background:#ffd23f;color:#1a1a1a;border-color:#1a1a1a}   /* light on dark and dark on light: seen on any picture */
+body.clean #gerr,body.vr #gerr{display:none!important}
 .toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;width:max-content;max-width:min(92vw,560px);text-align:center;white-space:normal}
 
 /* house picker */
@@ -146,6 +149,7 @@ body.clean #news{display:none!important}
 /* the rows never leave the screen: on a narrow one they wrap, and Walk.layoutHud lifts the corner buttons above them */
 #bottom{width:max-content;max-width:calc(100vw - 16px - var(--sal) - var(--sar))}
 #sub{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+/* the hand row: eight buttons in one line under the thumbs, large enough on a phone (a ninth wraps the row and lifts the right column out of reach: 🎒 sits by ☰) */
 #tools{display:grid;grid-template-columns:repeat(8,minmax(0,var(--hb)));gap:3px;max-width:100%}
 #sub .digv{align-self:center;min-width:74px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 2px #000}
 #tools .btn{font-size:20px;min-width:0;min-height:0;width:auto;aspect-ratio:1;padding:0;position:relative}

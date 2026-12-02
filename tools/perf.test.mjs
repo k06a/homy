@@ -34,7 +34,7 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
 }
 P.on = false;
 // ---- the comparison ----
-const rep = (name, cpu, o = {}) => ({ name, sec: 10, cpu: { mean: cpu, p95: cpu * 2, max: cpu * 4 }, spikes: o.spikes || 0, miss: o.miss || 0, gens: o.gens || 0, upMB: 1, draws: o.draws || 500, tris: 3e5, dark: .2, sys: { 'Walk.scene': { mean: cpu / 3, budget: 2.5 }, 'Land.gen': { mean: o.gen || 0, budget: 0 } } });
+const rep = (name, cpu, o = {}) => ({ name, sec: 10, cpu: { mean: cpu, p95: cpu * 2, max: cpu * 4 }, spikes: o.spikes || 0, slow: o.slow || 0, miss: o.miss || 0, gens: o.gens || 0, upMB: 1, draws: o.draws || 500, tris: 3e5, dark: .2, sys: { 'Walk.scene': { mean: cpu / 3, budget: 2.5 }, 'Land.gen': { mean: o.gen || 0, budget: 0 } } });
 const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
 {
   const A = fold(runs([10, 11, 10.5])), same = fold(runs([10.4, 10.9, 10.2])), slow = fold(runs([12.5, 13, 12.8])), fast = fold(runs([8, 8.2, 8.1]));
@@ -46,6 +46,14 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   ok(compare(fold(runs([10, 10, 10], { draws: 500 })), fold(runs([10, 10, 10], { draws: 503 }))).verdict === 'ok', 'three more draws is under the floor');
   ok(compare(fold(runs([10, 10, 10], { draws: 500 })), fold(runs([10, 10, 10], { draws: 560 }))).worse.some(r => r.key === 'draws'), '60 more draws (12%) is a regression');
   ok(compare(fold(runs([10, 10, 10])), fold(runs([10, 10, 10], { gens: 20 }))).worse.some(r => r.key === 'sync gens'), 'columns made on the main thread where there were none: a regression');
+  // a spike is relative to the running median: when every frame gets faster the same hitches stand out more and count as more spikes.
+  // That must not fail a PR; frames over 50 ms (absolute, the hitch a player sees) are what gates.
+  ok(compare(fold(runs([30, 30, 30], { spikes: 3, slow: 3 })), fold(runs([15, 15, 15], { spikes: 12, slow: 3 }))).verdict === 'ok', 'faster frames with the same hitches: more spikes by the median, no regression');
+  ok(compare(fold(runs([30, 30, 30], { slow: 3 })), fold(runs([30, 30, 30], { slow: 12 }))).worse.some(r => r.key === 'slow/min'), 'more frames over 50 ms: a regression');
+  // a scenario where the world fills in while measured (cold): the faster build shows more in the same seconds, so its draws are no regression
+  const fill = (v, o) => v.map(c => [Object.assign(rep('cold', c, o), { fill: 1 })]);
+  ok(compare(fold(fill([10, 10, 10], { draws: 220 })), fold(fill([10, 10, 10], { draws: 320 }))).verdict === 'ok', 'more draws while the world fills in faster: not a regression');
+  ok(compare(fold(fill([10, 10, 10])), fold(fill([13, 13, 13]))).worse.some(r => r.key === 'cpu.mean'), 'but a slower frame still is, in that scenario too');
   const md = markdown(slow, compare(A, slow), { a: 'main', b: 'PR' });
   ok(/❌/.test(md) && /\| drive \|/.test(md), 'the table names the failing metric and the scenario');
   const ob = overBudget(fold(runs([10, 10, 10], { gen: 5 })));

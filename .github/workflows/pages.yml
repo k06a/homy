@@ -1,0 +1,32 @@
+# Publishes main to GitHub Pages from a workflow of our own. The built-in "pages build and deployment" (Pages source: a branch) has a
+# soft limit of about 10 builds an hour and queues the rest: with a dozen merges an hour the site fell an hour and ten builds behind
+# (2026-12-02, stuck at 414 with main at 425). A custom workflow is not under that limit. It needs Settings → Pages → Source:
+# "GitHub Actions" (once, by the owner). Only the newest commit matters: a newer push cancels a deploy that is still waiting or running.
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'version.json', 'sw.js', 'assets/**', '*.png', 'perf/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

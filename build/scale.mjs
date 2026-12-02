@@ -47,8 +47,8 @@ export const SCALE = [
   C('sea.len', 'seaplane length (on floats)', 15, 19, '15.8 (Twin Otter), 16.8 on floats', 'planes and airports'),
   C('sea.span', 'seaplane wing span', 18, 23, '19.8 (Twin Otter)', 'planes and airports'),
   C('train.w', 'railway car width', 3.2, 3.6, '2.9-3.0 × 1.15', 'trains'),
-  C('train.h', 'railway car height over the rail', 3.8, 4.4, '3.8-4.3', 'trains'),
-  C('train.len', 'passenger coach length', 18, 27, '20-26.4', 'trains'),
+  C('train.h', 'railway car height over the rail (a mainline coach: the 3.9 m one looked small beside the player)', 4.1, 4.5, '4.05-4.35', 'trains'),
+  C('train.len', 'passenger coach length', 21, 27, '22-26.4', 'trains'),
   C('rail.gauge', 'track gauge', 1.4, 1.7, '1.435', 'trains'),
   C('rail.platform', 'platform height over the rail', 0.55, 1.1, '0.55-0.96', 'trains'),
   // ---- town streets (worlds of the current GENV.gw) ----
