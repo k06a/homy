@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  353: {
+  354: {
     ru: ['🛣️ Дорога от дома к городу стала вдвое шире: две полосы примерно по 4 м, 8 м между краевыми линиями вместо 4,8 м',
       '🏙️ Главный проспект, в который она переходит, тоже: в деревне 8 м, в городе 8 м проезжей части плюс парковочные полосы вдоль обоих тротуаров. Автобус, такси и машины жителей едут по середине своей полосы',
       '🚦 Светофоры, стоп-линии и разметка на перекрёстке с домашней улицей стоят по новой ширине',
@@ -11,6 +11,12 @@ export const NOTES = {
       '🏙️ So is the main avenue it becomes: 8 m in a village, in a town 8 m of carriageway plus a parking strip along both kerbs. The bus, the taxi and the residents\' cars keep to the middle of their lane',
       '🚦 The traffic lights, stop lines and markings at the junction with the home street follow the new width',
       '🆕 This works in new worlds: worlds made before keep their roads'],
+  },
+  353: {
+    ru: ['🚕 Такси больше не роняет игру посреди поездки (ошибка «null is not an object (evaluating \'b[0]\')»): с 347-й сборки взгляд водителя на людей и животных затирал позу, по которой такси проверяет, не въехало ли в дом. Стоило кому-то оказаться рядом с дорогой, а кузову коснуться блоков, машина вместе с пассажиром улетала в никуда, и игра замирала',
+      '🏠 Защита такси от въезда в дома снова работает всегда, а не только когда рядом нет людей и зверей'],
+    en: ['🚕 The taxi no longer brings the game down in the middle of a ride (the error "null is not an object (evaluating \'b[0]\')"): since build 347 the driver\'s look for people and animals overwrote the pose the taxi checks against driving into houses with. Once somebody was near the way and the body touched blocks, the car and its passenger flew off into nowhere and the game froze',
+      '🏠 The taxi\'s guard against driving into houses works all the time again, not only while no people or animals are near'],
   },
   352: {
     ru: ['🛣️ Домашняя улица стала шире: две полосы примерно по 4 м вместо 2,7 м, машина (2,1 м) идёт по своей полосе с запасом. Проезжая часть 8,2 м вместо 5,4 м, дальний тротуар отодвинулся вместе с ней',
