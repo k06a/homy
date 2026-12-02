@@ -49,6 +49,11 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   // a spike is relative to the running median: when every frame gets faster the same hitches stand out more and count as more spikes.
   // That must not fail a PR; frames over 50 ms (absolute, the hitch a player sees) are what gates.
   ok(compare(fold(runs([30, 30, 30], { spikes: 3, slow: 3 })), fold(runs([15, 15, 15], { spikes: 12, slow: 3 }))).verdict === 'ok', 'faster frames with the same hitches: more spikes by the median, no regression');
+  // ...but with the frames as fast as before, more spikes are more jank: the ratchet on spikes/min (the flight of build 412: 12 → 30 a minute)
+  { const c = compare(fold(runs([10, 10, 10], { spikes: 2 })), fold(runs([10, 10, 10], { spikes: 5 })));
+    ok(c.verdict === 'worse' && c.worse.some(r => r.key === 'spikes/min'), `the same frame time with 2.5 times the spikes is a regression (${c.verdict}: ${c.worse.map(r => r.key)})`); }
+  { const c = compare(fold(runs([10, 10, 10], { spikes: 5 })), fold(runs([10, 10, 10], { spikes: 2 })));
+    ok(c.verdict === 'ok' && c.better.some(r => r.key === 'spikes/min'), 'fewer spikes at the same frame time: better, no regression'); }
   ok(compare(fold(runs([30, 30, 30], { slow: 3 })), fold(runs([30, 30, 30], { slow: 12 }))).worse.some(r => r.key === 'slow/min'), 'more frames over 50 ms: a regression');
   // a scenario where the world fills in while measured (cold): the faster build shows more in the same seconds, so its draws are no regression
   const fill = (v, o) => v.map(c => [Object.assign(rep('cold', c, o), { fill: 1 })]);

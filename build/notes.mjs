@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  461: {
+    ru: ['🧨 Динамит снова доходит до мощности 14 на телефонах: ограничение по памяти из сборки 459 снято. Вместо него тест держит, сколько памяти разом берёт самый сильный взрыв, и это число может только уменьшаться'],
+    en: ['🧨 Dynamite reaches power 14 on phones again: the memory cap of build 459 is gone. Instead a test holds how much memory the strongest blast takes at once, and that number may only go down'],
+  },
+  460: {
+    ru: ['🏜️ Дальняя земля больше не отстаёт в пути. На новом месте (каньон, куда только что прилетел или приехал) дальние уровни приходили только после всех точных колонок, а в движении колонки идут без конца, и дальние плитки не приходили вовсе: в кольцах зияли дыры, и через их дизерные края просвечивало небо высокими «шторами». Теперь у дальних плиток свои места в очереди потоков, и поток берёт то, что нужно раньше: через 5 секунд после прибытия в незнакомый каньон дальних плиток в 6 раз больше, очередь пуста. В быстрой езде у дальних плиток меньше мест, чтобы колонки впереди машины приходили первыми',
+      '✈️ Высоко над землёй (полёт, дракон, самолёт) точные воксели не строятся и не рисуются, если с этой высоты ни один из них не виден лучше дальнего уровня, и свет не пересчитывается для пустого воздуха. Полёт на 120 м: время кадра на процессоре −63%, кадров дольше 50 мс −77%, колонок на главном потоке в несколько раз меньше',
+      '📊 Проверка скорости в PR следит и за рывками (spikes/min): их рост не пройдёт, если кадры не стали быстрее'],
+    en: ['🏜️ The far land no longer lags behind on the move. In a new place (a canyon you just flew or drove to) the far levels came only after every exact column, and on the move columns keep coming, so the far tiles never came: the rings had holes, and the sky showed through their dithered borders as tall curtains. Far tiles now have places of their own in the workers, and a worker makes whatever is due first: five seconds after arriving at an unknown canyon there are six times as many far tiles and nothing left to make. Driving fast, far tiles get fewer places so that the columns ahead of the car come first',
+      '✈️ High over the land (flying, on a dragon, in a plane) exact voxels are not built or drawn when none of them could be seen better than the far level from that height, and the light is not recomputed for empty air. Flying 120 m up: CPU time per frame −63%, frames over 50 ms −77%, several times fewer columns made on the main thread',
+      '📊 The speed check of a PR now also watches the hitches (spikes/min): more of them fail it unless the frames got faster'],
+  },
+  459: {
+    ru: ['🧨 Исправлен вылет на iPhone от самого сильного динамита: взрыв мощности 14 разом занимал около 215 МБ при бюджете телефона 260 МБ, и Safari закрывал страницу. Теперь ➕ останавливается на мощности, которую выдержит память устройства (на телефоне 10, на компьютере все 14), и об этом говорит подсказка'],
+    en: ['🧨 Fixed the iPhone being killed by the strongest dynamite: a power-14 blast took about 215 MB at once against a phone budget of 260 MB, and Safari closed the page. Now ➕ stops at the power the device memory can take (10 on a phone, all 14 on a computer), and a hint says so'],
+  },
   458: {
     ru: ['🚧 Второй игрок снова видит ремонтников: хозяин мира рассылал их грузовик как обычную машину трафика, и у гостя грузовик превращался в машину полосы и исчезал с дороги вместе с бригадой. Теперь грузовик и бригаду каждое устройство рисует само, на одной и той же стоянке',
       '👷 Работа строителей больше не гоняется по сети. Раньше хозяин стройки отправлял другим игрокам каждый поставленный и убранный блок и весь список работ целиком (на доме после взрыва около 70 КБ блоков, ~700 Б/с всю починку, и ещё 40 КБ маршрута грузовика). Теперь по сети идёт только сама авария, а чинят строители на каждом устройстве сами, по одним и тем же правилам и мировым часам: блоки встают одинаково у всех, клетка в клетку, и ни один из них не передаётся. Обломки аварии помечены одним битом в её же правке, а список работ сверяется по хэшу; кто зашёл в мир посреди ремонта, один раз получает копию списка',
