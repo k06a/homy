@@ -26,7 +26,7 @@ const Bloom = {
   // where bee i of hive l goes on round r: a field cell in bloom in reach, else a spot of wild flowers near the hive
   target(l, i, r, T) {
     const w = this.w, s = w.T.s, H = k => hash2(l.seed & 0xffff, i * 977 + r, s + 960 + k), R = BLOOM.reach;
-    if (Farm.on(w.T)) for (let t = 0; t < 4; t++) {
+    for (let t = 0; t < 4; t++) {
       const a = H(t) * TAU, d = 30 + H(10 + t) * (R - 30), x = Math.floor(l.x + Math.cos(a) * d), z = Math.floor(l.z + Math.sin(a) * d);
       const o = Farm.plot(x, z, {}); if (Farm.field(o.gx, o.gz) && this.blooms(x, z, s, T)) return [x, z, 1];
     }
@@ -55,7 +55,7 @@ const Bloom = {
       }
     }
     // butterflies over the fields in bloom around
-    if (Farm.on(w.T)) {
+    {
       const R = F.fR;
       for (let gz = Math.floor((p.z - R) / 112); gz <= Math.floor((p.z + R) / 112); gz++) for (let gx = Math.floor((p.x - R + 32) / 64); gx <= Math.floor((p.x + R + 32) / 64); gx++) {
         const k = Farm.field(gx, gz); if (!k || k === 1 || k === 2 || k === 5) continue; const x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2;

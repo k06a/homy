@@ -8,7 +8,7 @@
 //   · the kerb bays are stalls of the residents: a car leaves one forwards and comes into one from behind, nose with the traffic;
 //   · the rush hour has cars on the move (the root of "no drivers": a city had 14 to 22 cars for 60 households, 2 to 5 on the move);
 //   · a driver keeps a body as far as the car does (Folk.far): no car is seen driving with nobody at the wheel;
-process.env.GW = '49';
+process.env.GW = String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const X = load(['77_folk', '77_folk_cars'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },

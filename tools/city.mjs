@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GENV_GW = +/GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1];   // the current generator version
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 export function load(extra = [], more = {}, expose = '') {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, structuredClone, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
@@ -24,10 +25,10 @@ const LISTS = { flower: ['#e8604c', '#f2c14e', '#f77bba', '#9a6ad8', '#f4f1ea', 
 export function fakeLand(X, link) {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
   const B = {}; for (const k in NAMED) B[k] = bid(k === 'glow' ? X.MAT.glow : k === 'water' ? X.MAT.water : X.MAT.plain, NAMED[k]); for (const k in LISTS) B[k] = LISTS[k].map(c => bid(X.MAT.leaves, c));
-  return { pal, bid, B, opt: { gw: process.env.OLD ? 0 : process.env.GW ? +process.env.GW : 1 }, T: { link: link || null, s: 1, lx: 120, lz: 124 }, sleaf: t => B.leaf[t.k % 4] };
+  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124 }, sleaf: t => B.leaf[t.k % 4] };
 }
 export function town(X, L, o) {
-  const st = X.ST_STYLES[o.style], kind = o.kind, R = o.R || Math.round([190, 300, 460][kind] * (kind ? ((+process.env.GW || 1) >= 17 ? 1.2 : 1) : 1) * ((+process.env.GW || 1) >= 21 ? (kind ? 1.12 : 1.1) : !kind && (+process.env.GW || 1) >= 19 ? 1.06 : 1)), seed = o.seed | 0;   // GW 16: towns are 20% wider for their wider streets (Settle.site)
+  const st = X.ST_STYLES[o.style], kind = o.kind, R = o.R || Math.round([190, 300, 460][kind] * (kind ? 1.2 * 1.12 : 1.1)), seed = o.seed | 0;   // towns wider for their wider streets (Settle.site)
   const s = { gx: 0, gz: 0, x: 2000, z: 2000, y: 70, R, kind, b: o.b == null ? 0 : o.b, style: o.style, cu: o.cu || null, layout: o.layout, seed, wall: !!o.wall, name: 'Test', plan: null };
   if (L.T.link === true) L.T.link = { s, x: s.x, z0: 0, z1: s.z + R, pr: 0, w: 12, sg: 1, hs: 0 };
   X.Settle.at = () => s; X.Settle.lru = [];
@@ -101,8 +102,8 @@ function test() {
     if (!cells) throw new Error('nothing drawn: ' + id); n++;
     garages(a.P, id);
   }
-  // worlds since GENV.gw 9: every regional culture (36_cult.js) in every size it may have, with the genes of two towns
-  let nc = 0; if ((+process.env.GW || 1) >= 9) { X.Arch.force = null; for (const C of X.CULT) for (const kind of [0, 1, 2]) if ((C.kd || X.ST_STYLES[C.f].kinds)[kind]) for (const seed of [3, 11, 29]) {
+  // every regional culture (36_cult.js) in every size it may have, with the genes of two towns
+  let nc = 0; { X.Arch.force = null; for (const C of X.CULT) for (const kind of [0, 1, 2]) if ((C.kd || X.ST_STYLES[C.f].kinds)[kind]) for (const seed of [3, 11, 29]) {
     const layout = X.ST_LAYOUTS[kind][(C.i + seed) % 4], link = kind > 0 && seed === 3, id = [C.id, kind, layout, seed].join(' ');
     const mk = () => { const L = fakeLand(X, link || null), s = town(X, L, { style: C.f, cu: C.id, kind, layout, seed }), t = performance.now(), P = X.Settle.plan(L, s); worst = Math.max(worst, performance.now() - t); return { L, s, P }; };
     const a = mk(), b = mk(); if (sig(a.P) !== sig(b.P)) throw new Error('not deterministic: ' + id);

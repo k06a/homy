@@ -483,7 +483,7 @@ const Town = {
       lot.seen = near;
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
-    // the bays along the kerbs of the streets with a parking strip (worlds since GENV.gw 17): fuller at night, when people are home
+    // the bays along the kerbs of the streets with a parking strip fuller at night, when people are home
     // (since build 443 most of them belong to the residents of a planned town, whose cars stand there by their own plans: only the rest is strangers')
     if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { if (b.st && !b.st.vis && urb && P.own) return; if (this.held(b.st)) return; const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
     // the shops of the home street
@@ -493,9 +493,9 @@ const Town = {
       sl.lotSeen = near;
     }
   },
-  // the car park of a shop on the home street: three places on each side of the entrance (46_shop.js); null — the shop has none (a world made before GENV.gw 1)
+  // the car park of a shop on the home street: three places on each side of the entrance (46_shop.js); null — the shop has none
   shopLot(i) {
-    const w = this.w; if (((w.opt || 0).gw | 0) < 1 || w.T.noRoad || !w.T.built(i)) return null; const sl = w.slot(i); if (!sl.shop) return null;
+    const w = this.w; if (!w.opt || w.T.noRoad || !w.T.built(i)) return null; const sl = w.slot(i); if (!sl.shop) return null;
     return sl.lot || (sl.lot = [14, 26, 38, 82, 94, 106].map((x, j) => ({ x: sl.x0 + x + .5, z: 14.5, i, j, sl, car: null, path: null })));
   },
   free(sp) { if (sp.car && this.cars.indexOf(sp.car) >= 0) return false; for (const k of this.cars) for (const u of k.units) if (Math.abs(u.x - sp.x) < 9 && Math.abs(u.z - sp.z) < 16) return false; return true; },
@@ -615,7 +615,7 @@ const Town = {
       if (y != null && this.loaded(x, z)) { const g = this.ground(x, z, y); if (g != null) return g; }
       const T = this.w.T, h = T.at(x, z);
       if (T.tn && T.tnr === P.rd) return Math.floor(T.tn);   // the floor of a tunnel of this road (35_tunnel.js)
-      if (T.dk) { for (const e of T.dk) if (e.r === P.rd) return Math.floor(e.y); return Math.floor(h); }   // gw 15: the deck of this very road, or the ground under somebody else's bridge
+      if (T.dk) { for (const e of T.dk) if (e.r === P.rd) return Math.floor(e.y); return Math.floor(h); }   // the deck of this very road, or the ground under somebody else's bridge
       return Math.floor(T.rdb > h ? T.rdb : h);
     }
     const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
@@ -731,7 +731,7 @@ const Town = {
     const tp = r.tp || (r.tp = []), k = dir * 4 + lane; if (tp[k]) return tp[k];
     const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.ln ? C.w * .5 : 0, V = [], n = r.n;   // (a road with no lanes marked, a dirt track: down the middle, both ways; see pass)
     for (let j = 0; j < n; j += 2) { const i = dir ? n - 1 - j : j, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), sg = dir ? -1 : 1, dx = (r.px[b] - r.px[a]) * sg, dz = (r.pz[b] - r.pz[a]) * sg, l = Math.hypot(dx, dz) || 1; V.push(r.px[i] - dz / l * off, r.pz[i] + dx / l * off); }
-    if (r.isl) for (let q = 0; q < V.length; q += 2) for (const s of r.isl) {   // gw 15: round the island of a roundabout on the right-hand side, like the ring lane
+    if (r.isl) for (let q = 0; q < V.length; q += 2) for (const s of r.isl) {   // round the island of a roundabout on the right-hand side, like the ring lane
       const dx = V[q] - s.x, dz = V[q + 1] - s.z, d = Math.hypot(dx, dz), R = s.ri + 4.5; if (d < R && d > .01) { V[q] = s.x + dx / d * R; V[q + 1] = s.z + dz / d * R; }
     }
     const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.lt = -1e9; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;

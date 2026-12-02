@@ -48,6 +48,7 @@ const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 // options saved by older versions: one location instead of a list, separate yes/no options instead of the lists, a garden house as "0 floors"
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
+Seed.lift(P);   // generator numbers below the floor (75_seed.js GFLOOR): a new world is made by the current rules
 if (!Array.isArray(P.relief)) P.relief = RELIEF.slice();
 // every landform of the Relief option is on by default (Anton, build 333): the choice saved while the default was none starts again from all of them
 if (!P.rv) { P.relief = RELIEF.slice(); P.rv = 1; }
@@ -153,8 +154,9 @@ const UIStart = {
     if (Seed.looks(t)) {
       const r = Seed.dec(t);
       if (!r.ok) { toast(r.err === 'new' ? tr('🌱 Этот сид из более новой версии игры, обновите игру', '🌱 This seed comes from a newer version of the game, update the game') : tr('🌱 В сиде опечатка: проверьте его', '🌱 The seed has a typo: check it'), 5000); return back(); }
-      Object.assign(P, r.P); store.set('params', P); d.seed = r.seed; d.v = 0; d.auto = true; this.render(); this.build(); this.mode(false); si.value = this.code();
-      if (r.newer) toast(tr('🌱 Сид из более новой версии игры: мир может отличаться, обновите игру', '🌱 The seed comes from a newer version of the game: the world may differ, update the game'), 6000);
+      const up = Seed.lift(r.P); Object.assign(P, r.P); store.set('params', P); d.seed = r.seed; d.v = 0; d.auto = true; this.render(); this.build(); this.mode(false); si.value = this.code();
+      if (up) toast(tr('🌱 Сид из старой версии игры: мир будет построен по нынешним правилам', '🌱 The seed comes from an old version of the game: the world will be built by the current rules'), 5000);
+      else if (r.newer) toast(tr('🌱 Сид из более новой версии игры: мир может отличаться, обновите игру', '🌱 The seed comes from a newer version of the game: the world may differ, update the game'), 6000);
       return;
     }
     const v = parseSeed(t); if (v == null) return back();

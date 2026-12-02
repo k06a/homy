@@ -1,6 +1,6 @@
 // ---------- shaped blocks: sloped road surfaces ----------
 // A road climbs one cell in four or five cells at most (Span.ease, SP_CLIMB), so cut into whole cells it was a staircase of 20 cm steps.
-// Since GENV.gw SHAPE_GW the top cell of a road is a shaped block instead: it fills its cell up to a sloped top, each of its four corners
+// The top cell of a road is a shaped block instead: it fills its cell up to a sloped top, each of its four corners
 // standing 0..4 quarters of a cell high (5 cm, the voxel of the models). The top is two flat triangles cut along the diagonal from the
 // corner (x 0, z 0) to (x 1, z 1), the same cut for the picture and for the feet and wheels. Neighbouring road cells take their corners
 // from the same heights of the land, so a ramp is one unbroken surface of small flat facets: voxels to the eye, a slope under the wheels.
@@ -12,7 +12,6 @@
 // (Town.ground, Drive.floor, Walk.moveStep), everything else sees the ground cell under it as the floor, as before.
 // The mesher of the land cuts the shaped blocks out of the padded chunk before the greedy mesher (JS, Rust or the worker) sees it and draws
 // them as vertices of their own (QMesh.sm, the same path as the sloped faces of far tiles).
-const SHAPE_GW = 58;
 // the corners of each code: a (x 0, z 0), b (x 1, z 0), c (x 0, z 1), d (x 1, z 1), in quarters of a cell
 const SHC = new Uint8Array(625 * 4);
 for (let i = 0; i < 625; i++) { SHC[i * 4] = i % 5; SHC[i * 4 + 1] = (i / 5 | 0) % 5; SHC[i * 4 + 2] = (i / 25 | 0) % 5; SHC[i * 4 + 3] = i / 125 | 0; }

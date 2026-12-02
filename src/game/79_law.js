@@ -183,7 +183,7 @@ const Law = {
     const inn = S.sh.inn || (S.sh.inn = Venue.inner(S.P, S.sh)), q = inn.spots.cell[0]; if (!q) return null;
     const v = q.via[q.via.length - 1], dx = v[0] - q.x, dz = v[1] - q.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;   // u: from the back wall to the bars
     // the middle of the cell and how far one may walk from it: from the depth between the back wall and the bars (q to the last point of
-    // its way, just outside them: 10 cells in the small cell of old worlds, 17 to 30 since JAIL_GW)
+    // its way, just outside them: 17 to 30 cells)
     const D = Math.max(10, d), m = (D - 3) / 2;
     return S.cell = { x: q.x + ux * m, z: q.z + uz * m, ux, uz, bx: q.x, bz: q.z, y: S.sh.y, r: Math.max(3.2, m - 1.2) };
   },

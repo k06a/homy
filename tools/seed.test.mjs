@@ -56,7 +56,7 @@ const LAYOUT_118 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome
   let x = 12345; const rnd = n => { x = Math.imul(x ^ x >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (x >>> 8) % n; };
   for (let i = 0; i < 3000; i++) {
     const P = {};
-    for (const [k, t, n, a, hi] of Seed.F) { if (k === 'hi') continue; P[k] = t === 'e' ? a[rnd(a.length)] : t === 'n' ? a + rnd(hi - a + 1) : k === 'site' && !rnd(4) ? 'any' : a.filter(() => rnd(2)); }
+    for (const [k, t, n, a, hi] of Seed.F) { if (k === 'hi' || Seed.LX[k]) continue; P[k] = t === 'e' ? a[rnd(a.length)] : t === 'n' ? a + rnd(hi - a + 1) : k === 'site' && !rnd(4) ? 'any' : a.filter(() => rnd(2)); if (Seed.HX[k] && rnd(2)) P[k] += rnd(64) << 6; }   // the generator numbers go on past 63 (the high rows ghx, glx, gwx)
     const seed = (rnd(65536) * 65536 + rnd(65536)) >>> (rnd(2) ? 8 : 0), s = Seed.enc(P, seed), r = Seed.dec(s);
     assert.ok(r.ok && !r.newer); assert.equal(r.seed, seed); assert.equal(norm(r.P), norm(P)); assert.ok(Seed.looks(s)); assert.ok(Seed.looks(' ' + s.toUpperCase().replace(/(.{4})/g, '$1 ')));
     // any single wrong character is caught

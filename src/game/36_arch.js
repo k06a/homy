@@ -1,4 +1,4 @@
-// ---------- the architect's grammar: facades and building types of the settlements (worlds with GENV.gw >= 1) ----------
+// ---------- the architect's grammar: facades and building types of the settlements ----------
 // A settlement has one style (34_settle.js), and a style is a small grammar (ST_STYLES[..].A):
 //   fa — facade programs: how a wall is divided into bays and storeys and what stands out of it;
 //   ty — building types by zone (0 the centre, 1 the ring around it, 2 the edge): which massing rule builds on a lot;
@@ -95,7 +95,7 @@ const Arch = {
     const pw = F.pw | 0;
     if (d <= pw) return yy < (F.pl | 0) ? v.pl || v.w2 : v.wl;
     if (fy === fh - 1) return F.ar === 3 ? v.w2 : v.wl;
-    if (F.rl && fy < 3 && (side === v.door || F.all || v.y0)) return v.rg && side === v.door && Math.abs(u - (len >> 1)) <= 1 ? 0 : fy === 2 || !(u & 1) ? v.w2 : 0;   // rg (gw 20): a gap in the railing at the top of the steps
+    if (F.rl && fy < 3 && (side === v.door || F.all || v.y0)) return v.rg && side === v.door && Math.abs(u - (len >> 1)) <= 1 ? 0 : fy === 2 || !(u & 1) ? v.w2 : 0;   // rg: a gap in the railing at the top of the steps
     if (F.ar === 1) { if ((fy === fh - 2 && d <= 2 + pw) || (fy === fh - 3 && d <= 1 + pw)) return v.wl; }
     else if (F.ar === 2) { if (fy >= fh - 4 && d <= fy - (fh - 5) + pw) return v.wl; }
     else if (F.ar === 3) { if (fy === fh - 2 && d === 1) return v.w2; }
@@ -139,7 +139,7 @@ const Arch = {
   // ---- building types ----
   // H — the tools of the plan's architect (Settle.arch): vol, box, build, front, flen, shop, tree and the plan itself
   kit(H) {
-    const { P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM } = H, A = st.A, top9 = Math.max(2, Math.floor(LIM / st.fh) - 3), fh = st.fh, snow = s.b === 1, L = P.L, id = p => L.bid(p[0], p[1]), sdw = ((L.opt || 0).gw | 0) >= 7 ? 4 : 3;   // sdw — half the width of a shop door: 9 cells (1.8 m) in worlds since GENV.gw 7, 7 before
+    const { P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM } = H, A = st.A, top9 = Math.max(2, Math.floor(LIM / st.fh) - 3), fh = st.fh, snow = s.b === 1, L = P.L, id = p => L.bid(p[0], p[1]), sdw = 4;   // sdw — half the width of a shop door: 9 cells (1.8 m)
     // the facade programs of this plan: the style's ones with the plan's block ids and the depth they need
     const FA = {}, fa = (k, shop) => {
       const key = k + (shop ? '$' : ''); let F = FA[key];
@@ -223,14 +223,14 @@ const Arch = {
         if (y0) {   // a house on posts: a veranda along the front, a stair down to the path
           for (let u = u0; u < u0 + hw; u += Math.max(6, Math.round((hw - 1) / Math.round(hw / 9)))) for (const w of [fg, fg + (hd >> 1), fg + hd - 1]) bx(f, Math.min(u, u0 + hw - 1), w, 0, Math.min(u, u0 + hw - 1), w, y0 - 2, c.w2);
           bx(f, u0 + hw - 1, fg, 0, u0 + hw - 1, fg, y0 - 2, c.w2); bx(f, u0 + hw - 1, fg + hd - 1, 0, u0 + hw - 1, fg + hd - 1, y0 - 2, c.w2);
-          if (fg >= 5) { const pv = vol(...f.rc(u0, fg - 4, u0 + hw - 1, fg - 1), y0, 11, { F: fa('ver'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1, rg: P.ent | 0 }); m.vols.push(pv); for (const u of [u0, u0 + hw - 1]) bx(f, u, fg - 4, 0, u, fg - 4, y0 - 2, c.w2); }
+          if (fg >= 5) { const pv = vol(...f.rc(u0, fg - 4, u0 + hw - 1, fg - 1), y0, 11, { F: fa('ver'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1, rg: 1 }); m.vols.push(pv); for (const u of [u0, u0 + hw - 1]) bx(f, u, fg - 4, 0, u, fg - 4, y0 - 2, c.w2); }
           const w0 = fg >= 5 ? fg - 5 : fg - 1;
-          if (P.ent && w0 + 1 < y0 && w0 >= 2) {   // gw 20: the garden in front is too short for a straight flight: a landing at the top, the steps run along the front
+          if (w0 + 1 < y0 && w0 >= 2) {   // the garden in front is too short for a straight flight: a landing at the top, the steps run along the front
             const sg = mid + y0 + 1 < f.len ? 1 : -1; bx(f, mid - 1, w0 - 2, y0 - 1, mid + 1, w0, y0 - 1, I.floor);
             for (let j = 1; j < y0; j++) bx(f, mid + sg * (1 + j), w0 - 2, y0 - 1 - j, mid + sg * (1 + j), w0, y0 - 1 - j, I.floor);
           } else for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
-        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if ((!v.y0 || (v.y0 < 9 && ((H.P.L.opt || 0).gw | 0) >= 13)) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);   // since GENV.gw 13 a house on posts too: no tree grows through its floor
+        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if ((!v.y0 || v.y0 < 9) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);   // a house on posts too: no tree grows through its floor
         done(m, dir, sk);
         // the garden: a hedge, a fence or a wall along the street with a gate, a path to the door, a tree, flowers
         const gk = o.gard || 0, gid = gk === 1 ? hedge : gk === 2 ? c.w2 : gk === 3 ? I.stone : gk === 4 ? I.white : 0, gh = gk === 1 ? 3 : gk === 3 ? 4 : 2;
@@ -276,7 +276,7 @@ const Arch = {
         const f = fm(r, dir), c = cols(o), n = clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 ? 1 : 0), 1, 4), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) ? Venue.pick(P, s, rnd) : '', vs = [];
         let u0 = 0, u1 = f.len - 1, w0 = 0, w1 = f.dep - 1, T = null, cs = null;
         for (let i = 0; i < n; i++) {
-          if (i) { const cu = Math.round((u1 - u0) * rnd.range(.25, .45)), cw = Math.round((w1 - w0) * rnd.range(.2, .4)), c = rnd() < .5; if (cs == null) cs = c; if (P.ent ? cs : c) u0 += cu; else u1 -= cu; w0 += cw; if (u1 - u0 < (P.ent ? 16 : 12) || w1 - w0 < (P.ent ? 16 : 12)) break; }   // gw 20: every terrace steps back from the same side, so the stairs in the back corner reach them all
+          if (i) { const cu = Math.round((u1 - u0) * rnd.range(.25, .45)), cw = Math.round((w1 - w0) * rnd.range(.2, .4)), c = rnd() < .5; if (cs == null) cs = c; if (cs) u0 += cu; else u1 -= cu; w0 += cw; if (u1 - u0 < 16 || w1 - w0 < 16) break; }   // every terrace steps back from the same side, so the stairs in the back corner reach them all
           const m = mass(f.rc(u0, w0, u1, w1), dir, Object.assign({}, o, c, o.mix && i ? { wl: rnd.pick(TH.walls) } : null, { y0: i * fh, n: 1, roof: 'flat', par: 2, sk: i ? '' : sk, gm: 0, arc: 0, jet: 0 }));
           if (i) { for (const v of m.vols) { v.f0 = i; v.door = dir; v.dw = 1; } vs.push(...m.vols); } else done(m, dir, sk);
           T = m.T;

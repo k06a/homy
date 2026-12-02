@@ -44,12 +44,16 @@ The layers of `src/game`, bottom up:
 5. **One name, one member.** No object literal of the game names a member twice: JavaScript keeps the last without a word, and a new
    helper that shares a name with an old one replaces it far from where it was written (`Fix.make`, `Fix.pack`; it also hid a VR head
    pitch number under the hands' palm table `VR.lp`). Test: `tools/dupkeys.test.mjs` (every object literal in `src/game`).
+6. **Three layers, three dice.** The house, the lot and the world around each draw from their own seed. A thing of one layer that another
+   layer may push aside is placed on sites drawn from its own seed alone, taken in order, and a site another layer covers is skipped, never
+   searched again by the other layer's shape: so the big trees of a lot stand on Poisson-disk sites from the lot seed (`40_house.js`
+   `LOTTREE_GL`, gl 9), and another house keeps most of them where they were (`tools/layers.test.mjs`: at least 70%, measured 190 of 240).
 
 ## 3. Where a new system plugs in
 
 | You add… | Plug into | How |
 |---|---|---|
-| Anything that changes what the generator makes | **GENV versioning** (`src/game/75_seed.js`) | Old worlds must look the same forever. Put the new rule behind a bump: `GENV.gw` (world), `gh` (house), `gl` (lot); write the history line above `GENV`; name the version as a constant next to its rule (`const HOME_GW = 32`) and gate the code on the world's own version (`Terr.gw >= HOME_GW`, which comes from the world's seed, never from the current `GENV`). Then add a golden world for it: `UPDATE=1 node tools/gen.test.mjs golden`. An unintended change of an old world's look is a bug the golden test catches. |
+| Anything that changes what the generator makes | **GENV versioning** (`src/game/75_seed.js`) | Old worlds must look the same forever. Put the new rule behind a bump: `GENV.gw` (world), `gh` (house), `gl` (lot); write the history line above `GENV`; name the version as a constant next to its rule (`const HOME_GW = 63`) and gate the code on the world's own version (`Terr.gw >= HOME_GW`, which comes from the world's seed, never from the current `GENV`). Then add a golden world for it: `UPDATE=1 node tools/gen.test.mjs golden`. An unintended change of an old world's look is a bug the golden test catches. Gates are temporary: see **Generator version floor** below. |
 | A new generator layer (roads, towns, landforms…) | `30–39` files, `Terr.*` / `Settle.*` / `Roads.*` hooks | Must also run in a worker (no `document`, see `00_util.js` `IN_WORKER`): `tools/gen/load.mjs` runs the generator in node without a browser, so `gen:*` tests cover it. |
 | Something that moves and must survive a reload | **Ent store** (`71_ent.js`) | `Ent.reg('kind', { v, q, save(w) → rows, load(rows, v, w) })`. Store only the difference from the seed. |
 | An agent that must be the same on every screen (taxi, police, builders, traffic) | **Lock** (`71_lock.js`) | `Lock.reg(k, { make, step, on, hash?, view?, gone? })`; pure functions of state, tick, event and seed; math through `Dm.*`; decisions travel as stamped events. |
@@ -409,6 +413,42 @@ any dice, so worlds made before that version keep their towns exactly as they we
 
 Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds and no yards).
 
+### Generator version floor: old rules are deleted, old worlds are rebuilt
+
+Anton agreed on 2026-12-02 to collapse ancient generator versions; he makes new worlds when needed. Version gates keep old worlds
+the same, but every gate is a second code path that is never run in a new world (by build 468: ~40 constants and ~335 lines of checks in
+40 files, 2–3% of the game). So the gates are temporary:
+
+- `GFLOOR` (`src/game/75_seed.js`) is the oldest `gh` / `gl` / `gw` this build still makes. Now and then it is raised (all three
+  together) and every gate at or below it is **collapsed**: the current branch stays, the old branch, its constant, the comments that tell
+  of it and the tools' references to it are deleted. The chronicle above `GENV` keeps only the numbers above the floor.
+- **An old world never runs old code.** `Save.stale(d)` (an old save format or numbers below the floor) makes `Save.resume` show ONE card
+  (`Save.ask`, `#regen`): "Not now" leaves the save untouched, "Rebuild the surroundings" opens it with its numbers lifted to `GENV`
+  (`Seed.lift` on its options, `Seed.liftCode` on its seed) through the old path of `Save.unpack` (`w.old`): the surroundings are made by
+  the current rules, the lot (the house and everything built on it, stored as voxels) stays. A guest (Net) gets the host's world lifted
+  without a question. A seed typed on the start screen and the saved start-screen options are lifted too (a toast says so).
+- **A thing is judged by the layers it is still generated from.** A seed makes all three layers, so `Seed.old` / `Seed.lift` look at
+  `gh`, `gl` and `gw` (`Seed.LAYERS`). A saved world still generates only its surroundings (its house and lot are stored as built), so
+  its options hold `gw` alone and `Save.stale` / `Save.unpack` pass `Seed.SAVED`. Asking a save for a number it never held made every
+  reload ask to rebuild (caught by `tools/copy.test.mjs` and `tools/leash.test.mjs`); `tools/regen.test.mjs` now opens a save of a new
+  world again and expects no card, `tools/genv.test.mjs` checks both key sets.
+- **The counter keeps counting.** The seed rows `gh` / `gl` / `gw` hold 6 bits; `ghx` / `glx` / `gwx` (appended to `Seed.F`) hold the
+  rest, so a number past 63 is written and read back, and a seed of an older build reads 0 there.
+- A new gate after a collapse is written as before (a constant above the floor, `Terr.gw >= NEW_GW`).
+- **A collapse proves itself.** The golden worlds below the floor leave `tools/gen/golden.mjs`; each spec not already there comes back once
+  with the current numbers (what `Seed.lift` makes of it), and its hashes are written by the code **before** the collapse (a worktree of
+  `main`, `UPDATE=new`). The same hashes after the collapse show the current rules were kept. The house hashes of `tools/villa.test.mjs` and
+  `tools/roomy.test.mjs` are made the same way (build 468: all 47 worlds of main and both house hashes equal before and after).
+- **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
+  number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
+  checks of the current one.
+
+Enforced by `tools/genv.test.mjs` (fails on a version constant or a comparison with a literal at or below the floor, on a version
+constant that is used but defined nowhere, on a comment that still tells of a collapsed number; checks numbers past 63 in the seed,
+`Seed.old` / `Seed.lift` / `Seed.liftCode`; and on a tool that pins a number below the floor), `tools/gen.test.mjs golden`, `tools/regen.test.mjs` (an old save in the browser: the card, "Not now" changes nothing,
+"Rebuild" keeps the lot and lifts the numbers, the next opening asks nothing, a typed old seed is lifted) and `tools/seed.test.mjs`
+(golden seeds still read the same, random round trips with numbers past 63).
+
 ### Townsfolk
 
 - **Every home has its residents, and whatever moves in a town comes from their day plans.** Every storey people can live on holds flats
@@ -495,7 +535,7 @@ Design and migration: `docs/WORLDGEN.md`.
   its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
   undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
   bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
-  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
+  it may only shrink, `UPDATE=1` lowers it). The coarse decisions (town and airport sites, the ends and lines of roads and
   footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
   (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
   `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
