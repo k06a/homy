@@ -82,9 +82,10 @@
 // gw 39: the insides of village and town houses to the person (49_dwell.js DW2_GW): a closed string with a railing along the open side of the
 //   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
 //   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
-// gw 40: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
+// gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
+// gw 41: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
-const GENV = { gh: 9, gl: 6, gw: 40 };
+const GENV = { gh: 9, gl: 6, gw: 41 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

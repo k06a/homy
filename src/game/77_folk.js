@@ -103,6 +103,10 @@ const FOLK_DO = {};
   A('watch', '👀', tr('смотрит, как играют дети', 'is watching the children play'), { at: 'sqrest', who: 'o', per: 3, h: [11, 18], d: [.3, .6], hob: 1, v: 'w2' });
   A('drill', '📋', tr('проверяет, всё ли в порядке на улице', 'is checking that all is in order on the street'), { at: 'walk', who: 'ao', per: 4, d: [.15, .3], hob: 1, v: 'w1' });
   A('race', '🏁', tr('бегает наперегонки с друзьями', 'is racing friends'), { at: 'park', who: 'k', per: 2.5, h: [13, 19], d: [.2, .4], hob: 1, v: 'i2', lr: 2.8 });
+  // the things of the world in the hands of townsfolk (79_art.js): binoculars for the birds in the morning, a telescope at night, a beach spade
+  A('birds', '🐦', tr('смотрит на птиц в бинокль', 'is watching birds through binoculars'), { at: 'park', who: 'ao', per: 4, h: [7, 11], d: [.2, .4], hob: 1, v: 'i2', st: 1 });
+  A('stars', '🔭', tr('смотрит на звёзды в телескоп', 'is looking at the stars through a telescope'), { at: 'park', who: 'ao', per: 5, h: [21, 23.6], d: [.3, .6], hob: 1, v: 'i3', st: 1 });
+  A('dig', '⛏️', tr('копает клад в песочнице', 'is digging for treasure in the sandpit'), { at: 'park', who: 'k', per: 2.5, h: [10, 18.5], d: [.2, .4], hob: 1, v: 'i1', st: 1 });
 })();
 
 const Folk = {

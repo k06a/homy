@@ -485,7 +485,8 @@ const Net = {
     else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
-    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
+    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }
+    else if (o.t === 'ar') { const e = !P.ro && Art.netIn(o.e); if (e) this.cast({ t: 'ar', e }, null, P); }   // a thing taken, put down, a chest changed, a treasure dug (79_art.js)   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
@@ -519,6 +520,7 @@ const Net = {
     else if (o.t === 'gt') Grass.netIn(+o.T, o.c);
     else if (o.t === 'dy') this.boomIn(o);
     else if (o.t === 'md') Mind.netIn(o.e);
+    else if (o.t === 'ar') Art.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0);
@@ -1184,6 +1186,7 @@ const Net = {
   },
   // a charge of dynamite somebody put (79_boom.js): its place, power and the time left; here it only ticks and shows, the blocks come from its owner
   // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
+  art(e) { if (!this.live()) return; const o = { t: 'ar', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },

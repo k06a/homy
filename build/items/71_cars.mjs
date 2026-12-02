@@ -473,7 +473,7 @@ export const CAR = {
     // cg[1] from the rear axle along the wheelbase: what Kin.tip (src/game/73_kin.js) works out the tipping of a turn from
     if (B0.tri) {
       const S = Object.assign({}, B0, { f: q[2], t: q[3], r: q[5], x: q[6], k: q[7], s: q[8], kit: KIT_ID[q[10] || 0] }), H = B0.top + (S.tri === 'box' ? 4 : S.x === 4 ? 7 : 1);
-      const veh = { wr: B0.wr, hip: B0.hip, seats: B0.seats.map(s => s.slice()), tk: [0, B0.W - 6], cg: [B0.cg[0], B0.za + B0.cg[1] * (B0.zb - B0.za)] };
+      const veh = { wr: B0.wr, hip: B0.hip, seats: B0.seats.map(s => s.slice()), tk: [0, B0.W - 6], tw: 4, clr: B0.H0 || 4, cg: [B0.cg[0], B0.za + B0.cg[1] * (B0.zb - B0.za)] };
       if (B0.bed) { veh.bed = B0.bed; veh.bz = B0.bz; }
       return { size: [B0.W, H, B0.L], veh, slots: B0.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#8a6a48', 'wood'] : s) : CAR_SLOTS, draw: m => triDraw(m, S), S };
     }
@@ -491,7 +491,7 @@ export const CAR = {
     const seats = []; for (const z of S.rows) seats.push([S.sx, z], [-S.sx, z]);
     const xh = S.open ? 0 : [0, 1, 6, 0, 6, 5, 5, 1, 2, 0, 4, 5][S.x] || 0, H = (S.open ? S.belt + 10 : S.x === 9 ? Math.max(S.top + 1, S.belt + 14) : S.top + 1) + xh;
     const za = S.za, zb = S.zb, cg = B.cg || [(S.H0 + S.belt) / 2, .5];
-    const veh = { wr: S.wr, hip: S.hip, seats, tk: [S.mono === 1 ? 0 : S.W - 6, S.mono === 2 ? 0 : S.W - 6], cg: [cg[0], za + cg[1] * (zb - za)] }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }
+    const veh = { wr: S.wr, hip: S.hip, seats, tk: [S.mono === 1 ? 0 : S.W - 6, S.mono === 2 ? 0 : S.W - 6], tw: 4, clr: S.H0, cg: [cg[0], za + cg[1] * (zb - za)] }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }
     const lamps = CAR_LAMPS.slice(0, S.open || ![5, 9, 10].includes(S.x) ? 3 : 4);
     if (S.x === 11) return { size: [S.W, H, S.L], veh, slots: CAR_SLOTS.concat([['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow']], lamps), draw: m => carDraw(m, S), S };
     const slots = (B.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s) : CAR_SLOTS).concat(lamps);
@@ -503,7 +503,7 @@ export const CAR = {
   monster(S, M, sz, veh, slots) {
     S.mt = M; const ox = (M.W - sz[0]) >> 1, oy = M.lift, oz = Math.max(0, M.R + 2 - S.za, M.R + 2 - (sz[2] - 1 - S.zb)), L = sz[2] + 2 * oz, H = sz[1] + oy;
     const cgH = (2 * M.R + oy + (S.H0 + S.belt) / 2) / 3;   // the tyres and the axles are a good share of the weight, and they are low
-    const v = { wr: M.R, hip: veh.hip + oy, seats: veh.seats.map(q => [q[0], q[1] + oz]), tk: [M.W - M.tw, M.W - M.tw], cg: [cgH, veh.cg[1] + oz], clr: M.R - 3 };
+    const v = { wr: M.R, hip: veh.hip + oy, seats: veh.seats.map(q => [q[0], q[1] + oz]), tk: [M.W - M.tw, M.W - M.tw], tw: M.tw, cg: [cgH, veh.cg[1] + oz], clr: M.R - 3 };
     if (veh.bed) { v.bed = veh.bed + oy; v.bz = veh.bz + oz; }
     return { size: [M.W, H, L], veh: v, slots, S, draw: m => { const b = new Model(m.id + ':body', { size: sz, slots }); carDraw(b, S); monsterDraw(m, S, M, [ox, oy, oz], b); } };
   },

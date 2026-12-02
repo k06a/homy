@@ -5,7 +5,7 @@
 // cell (biome, forest, mountains, beach) picks the kind by weight; a thing that needs level ground or a clear glade only takes a place
 // that is level and clear, and none stands on a road, in a settlement, at an airport, by the home lot, on a field or under a giant tree.
 // The land draws them with the wild things (32_land.js, after the animal homes) and keeps their cells from plants (kp).
-const ODDS_GW = 40;
+const ODDS_GW = 41;
 const ODD = { G: 80, R: 18 };   // R: the farthest a thing reaches from its centre (the grid looks that far around a column)
 // kind → [emoji, name, how far it reaches]
 const ODD_KIND = {
