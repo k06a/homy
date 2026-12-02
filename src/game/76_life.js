@@ -165,10 +165,13 @@ const Life = {
     if (seven) c[6] = R.pick(old ? C.legs : C.top);
     let h = 2166136261; for (const ch of role + sex + (alt ? 1 : 0) + c.join('')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     if (old) c[1] = PPL_GREY[h % 3]; if (!c[6]) c[6] = C.top[(h >>> 8) % C.top.length]; c[8] = C.top[(h >>> 14) % C.top.length];
-    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), it = Ppl.it(k, (h >>> 3) % PPL_N);
-    const o = Town.make(it, c.map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0); o.role = role; o.sex = sex;
-    o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0;
+    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), o = this.wear([k, (h >>> 3) % PPL_N, c], x, z); o.role = role; o.sex = sex;
     return o;
+  },
+  // a person from their looks [kind, shape, colours] (o.lk): the same body on every screen (81_net.js sends the crew of a ridden vehicle)
+  wear(lk, x, z) {
+    const it = Ppl.it(lk[0], lk[1]), o = Town.make(it, lk[2].map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0);
+    o.lk = lk; o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0; return o;
   },
   // ---- a family: follows from the world seed and the number of the lot ----
   makeFam(s) {

@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  360: {
+    ru: ['🛴 Самокатчик больше не спрыгивает, когда ты встаёшь на его самокат: он отступает на заднюю часть деки, держится за тебя и едет вторым, наклоняясь вместе с самокатом в поворотах',
+      '🔁 Сошёл с самоката — житель снова берётся за руль и уезжает дальше по своим делам. Так на кик-самокате и на электросамокате; на мотороллере он, как и раньше, пересаживается на заднее сиденье',
+      '🌐 Другие игроки видят жителей в твоём транспорте: того же человека на том же месте (раньше у них самокат, автобус или машина были пустыми)'],
+    en: ['🛴 A scooter rider no longer jumps off when you step on their scooter: they move back to the rear of the deck, hold on to you and ride along, leaning into the turns with it',
+      '🔁 Get off and the rider takes the bar again and rides on with their day. On a kick scooter and an electric one; on a moped they move to the back seat as before',
+      '🌐 Other players see the townsfolk in your vehicle: the same person in the same place (before, the scooter, bus or car was empty on their screens)'],
+  },
   359: {
     ru: ['🌇 Новый тип дома: дубайская вилла. Плоская крыша за парапетом, стеклянные стены во двор и к бассейну, на уличном фасаде резная решётка машрабия, участок обнесён глухой стеной',
       '🫖 У входа маджлис: большая гостиная для гостей со своей дверью с улицы. Вдоль стен низкие диваны, посередине ковёр, столик с кофейником даллах, фанус и уд. В семейную часть из него ведёт дверь, а не открытая стена',
