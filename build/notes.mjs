@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  370: {
+    ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
+      '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
+      '🚗 Один механизм для всех: машины из деталей всех классов, обвесы, трёхколёсные, монстр-траки, автобус, трактор, пожарная. Вмятина вдавливает воксели самой модели: краска остаётся, складки темнее, стекло в центре удара бьётся, а между вмятиной и салоном не открывается дыр',
+      '💾 Вмятины сохраняются вместе с машиной, видны другим игрокам и возвращаются назад, если отменить аварию. Помятая своя машина остаётся машиной, пока её не починят',
+      '🛠️ Автосервис в городе выправляет вмятины: остановитесь перед ним, и через несколько секунд кузов как новый. Пожарные, потушив машину после взрыва, тоже её чинят'],
+    en: ['💥 Cars crumple where the blow lands: nose first into a wall the bonnet and bumper fold, reversing into a post the boot does, a corner gets cut off, a door caves in when another car hits its side, and a car that rolls over lands on its side and crushes the edge of its roof',
+      '⚖️ The depth of a dent comes from the energy of the blow along the contact normal: ½·m·v² against the stiffness of the body. A narrow blow (a post, the corner of another bumper) goes deeper than a whole wall; a glancing blow along a wall only scrapes. Several blows in one place push it further in',
+      '🚗 One mechanism for all of them: the cars from parts of every class and kit, the three-wheelers, the monster trucks, the bus, the tractor, the fire engine. The dent presses in the voxels of the model itself: the paint stays, the folds are darker, the glass in the middle of the blow shatters, and no hole opens between the dent and the cabin',
+      '💾 Dents are saved with the car, seen by the other players and go away when you undo the crash. A dented car of your own stays a car until it is repaired',
+      '🛠️ A car repair shop in town beats the dents out: stop in front of it and in a few seconds the body is as good as new. The fire brigade also repairs a car after putting it out'],
+  },
   369: {
     ru: ['🙌 Руки на руле: кто ведёт машину, автобус, трактор или пожарную, держит руль двумя руками, и руки поворачиваются вместе с ним. На мотоцикле, мопеде, самокате, квадроцикле и велосипеде руки на руле и поворачиваются с ним',
       '🐎 На коне, единороге, верблюде и драконе всадник держит поводья: от рук к удилам или к недоуздку тянутся два ремня. У кучера телеги поводья идут к лошади впереди',
