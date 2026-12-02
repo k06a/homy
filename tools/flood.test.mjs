@@ -55,6 +55,24 @@ try {
     W.setMode('del'); const cells = []; for (let y = t[0] - 5; y <= t[0]; y++) for (let k = -2; k <= 2; k++) for (let i = -2; i <= 2; i++) cells.push([X + i, y, Z + k, 0]); G.Build.setBlocks(cells); return [X, Z]; } return null })()`);
   assert(dry, 'an inland spot'); await ev('run(3)');
   assert.equal((await ev(`wet(${dry[0]}, ${dry[1]}, 8)`))[0], 0, 'an inland pit stays dry');
+  // 4. a cell opens next to a water whose source is measured but whose way has not started yet (Anton, build 465: a repair crew put a
+  // block back in that frame, Flood.open took the water as running and pushed into its queue before invade made it: P.B was null).
+  // The cell joins the seeds and the water runs from it too
+  const late = await ev(`(() => {
+    const F = G.Flood, w = G.Walk.w; F.reset();
+    const dx = Math.sign(${shore[4] - x}), dz = Math.sign(${shore[5] - z}), wl = ${shore[3]};
+    w.set(${shore[4]} - dx, wl, ${shore[5]} - dz, 0);   // a hole in the beach next to the sea
+    const P = F.ps[0]; if (!P) return 'no water woke';
+    while (P.st < 2) F.lake(P, 1e15);   // the source is measured; the frame ends before invade
+    const X = ${shore[4]} - 2 * dx, Z = ${shore[5]} - 2 * dz; w.set(X, wl, Z, 0); F.ps.length = 1;   // (the second hole as a crew writes it: its own water wakes later)
+    let e = null; try { F.open(w, X, wl, Z, P.L, P.f, P.id, P.c, P.wx, P.wz); } catch (err) { e = String(err); }
+    const seed = P.seeds.slice(-3).join(','); let k = 0; while (F.ps.length && k++ < 600) G.Walk.update(1 / 60);
+    return [P.st, e, seed, [X, wl, Z].join(',')];
+  })()`);
+  console.log('a cell opened before the way started', late);
+  assert.ok(Array.isArray(late), 'water woke at the hole: ' + late);
+  assert.equal(late[1], null, 'opening a cell next to a water whose way has not started throws nothing');
+  assert.equal(late[2], late[3], 'the cell joins the seeds of that water');
   assert.deepEqual(errs, [], 'no errors');
   console.log('flood: ok');
 } finally { await browser.close(); }

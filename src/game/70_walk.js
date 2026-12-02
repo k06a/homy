@@ -398,7 +398,9 @@ const Walk = {
     $('#ui').appendChild(h);
     h.classList.toggle('desk', !!Mouse.desk);   // a computer: the buttons wear the letters of their keys (data-k)
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
-    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
+    // the layout runs in the next frame, never inside the observer's callback: a size it changes there is observed again at once and the
+    // browser reports a ResizeObserver loop (Anton's iPhone, build 461; tools/resize.test.mjs)
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { if (!this.hudRaf) this.hudRaf = requestAnimationFrame(() => { this.hudRaf = 0; this.layoutHud(); }); }); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
     addEventListener('resize', () => this.layoutHud());
     // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);

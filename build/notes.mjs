@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🛠️ Ремонтная бригада больше не роняет игру ошибкой Fix.frame: когда она ставила блок рядом с водой, которая только начинала течь, вода ещё не успела завести свою очередь, и каждый такой блок давал ошибку. Теперь эта клетка просто становится одной из точек, откуда вода пойдёт',
+      '📱 Карточка ошибки «ResizeObserver loop» больше не появляется после поворота телефона или возврата в игру: кнопки раскладываются в следующем кадре, а не внутри наблюдателя размеров'],
+    en: ['🛠️ The repair crew no longer breaks the game with a Fix.frame error: when it put a block back next to water that had only just started to run, the water had not yet set up its queue, and every such block threw. Now that cell simply becomes one more place the water runs from',
+      '📱 The "ResizeObserver loop" error card no longer shows after turning the phone or coming back to the game: the buttons are laid out in the next frame, not inside the size observer'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
