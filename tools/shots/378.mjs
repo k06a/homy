@@ -1,26 +1,40 @@
-// v378: each head light throws its own beam (a pair in one slot of Beam), the tail lights glow red like the glowing plants (bright lamps and
-// a soft red light along the row of them), and the light inside a car comes on when somebody gets in and fades a while later (79_lamps.js)
-import { game, TOWN } from './lib.mjs';
-// car(kind, x, z, yaw, seed): a vehicle on the street with the player at the wheel; go(n, thr, st): n frames with the pedals and the wheel;
-// cam(yaw, pitch, zoom): third person around the car; night(h): the clock at hour h (21.5 = after dusk), the sky settled at once
-const LIB = `window.car = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
-  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
-window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1) + ' lt ' + HC.lt; };
-window.hold = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); return HC.v.toFixed(1) + ' lt ' + HC.lt; };
-window.cam = (yaw, pitch, z) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; if (z != null) W.setZoom(z); return 1; };
-window.eye = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.night = h => { const W = G.Walk; W.dayT = h < 21 && h >= 7 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Life.h = h; G.Sky.t = null; G.Sky.tick(0, W.dayT); return G.Render.day.toFixed(2); };
-window.other = (kind, x, z, yaw, seed, mode) => { const T = G.Town, c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, G.Walk.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(G.Walk.w.meta.spawn.y) : g; c.mode = mode || 'park'; c.v = 0; T.place(c, 0); return c; }; 1`.replace(/\n/g, ' ');
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+// build 378: lake ice gives way under heavy vehicles (79_ice.js). A snowy world by a lake (seed 20261129): a sedan on the ice with the
+// hint of how much it holds, a monster truck cracking it, the plate dropping, the truck sinking nose first, the driver thrown out to
+// swim, and the hole frozen over with young dark ice later.
+import { game, view } from './lib.mjs';
+// deep(): a spot of lake ice at least 7 cells over deep water, with ice all around; car(kind): the player at the wheel there.
+// go(n): n steps of the walk with nothing pressed (the page's own frames are stopped while FRZ is set, so a picture keeps its moment).
+const LIB = `window.deep = () => { const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
+  for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
+    let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;
+    if (d < 7) continue; let ok = true; for (let dz = -20; dz <= 20 && ok; dz += 2) for (let dx = -20; dx <= 20 && ok; dx += 2) ok = w.get(x + dx, y, z + dz) === G.Ice.B.ice && !w.get(x + dx, y + 1, z + dz);
+    if (ok && d > bd) { bd = d; best = [x + .5, y, z + .5, d]; } }
+  window.ICEAT = best; return JSON.stringify(best); };
+window.U = G.Walk._u || (G.Walk._u = G.Walk.update); G.Walk.update = function (dt) { if (!window.FRZ) return U.call(G.Walk, dt); };
+window.go = n => { const W = G.Walk; W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); return [HC.y.toFixed(1), HC.ice ? HC.ice.D.toFixed(2) : '-', !!W.ride].join(' '); };
+window.car = (kind, x, z, yaw) => { const W = G.Walk, p = W.p; window.FRZ = 0; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); }
+  if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); }
+  const c = G.Town.build(kind, x, z, yaw, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = ICEAT[1] + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return G.Vcls.get(c).cls; };
+window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; }; 1`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
+const FRZ = `(()=>{ window.FRZ = 1; return 1 })()`;
+// the frozen sea: the nearest ice of the sea to the spawn, seen from above the shore
+const ICESEA = `G => { const w = G.Walk.w, s = w.meta.spawn; for (let r = 8; r < 400; r += 4) for (let a = 0; a < 64; a++) { const x = Math.round(s.x + Math.cos(a / 64 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 64 * 6.283) * r); let y = 120; for (; y > 1 && !w.get(x, y, z); y--); if (w.get(x, y, z) === G.Ice.B.ice && w.T.at(x + 30, z + 30) < w.T.wl) return [x - 14, z - 14, y + 26, .785, -.62]; } return [s.x, s.z, 90, 0, -.5]; }`;
+export default { scenes: [{ id: 'lake',
+  start: [...game({ site: ['lake'], biome: 'snow' }, 20261129, true), LIB, Q, 'deep()', 'wait:8000'],
   shots: [
-    { name: 'two-beams-top', title: 'Night, from above: two head lights, two beams, two pools of light on the road ahead; behind, the tail lights glow red on the asphalt', steps: ['car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', 'go(40, -.5)', 'go(50, 0)', 'cam(Math.PI / 2 + .35, -.75, .55)', 'wait:20000'] },
-    { name: 'tail-glow-brake', title: 'Standing on the brake after dark: the tail lights burn a deep bright red and pour a soft red glow over the road behind, like the glowing plants of the forest', steps: ['cam(Math.PI / 2 - .45, -.3, .4)', 'wait:20000'] },
-    { name: 'tail-glow-drive', title: 'Driving on: the tail lights glow softer, the red light trails along the road', steps: ['hold(40, -.45)', 'cam(Math.PI / 2 + .3, -.22, .45)', 'wait:7000'] },
-    { name: 'dome-light', title: 'Getting into the car at night: the light inside comes on and lights the seats and the people through the windows; a few seconds later it fades', steps: ['(()=>{ G.Walk.joy = [0, 0]; return 1 })()', 'go(90, 0)', '(()=>{ const W = G.Walk; G.Drive.exit(true); G.Drive.end(); for (let i = 0; i < 30; i++) W.update(1 / 60); G.Drive.enter({ u: HC, n: 0, now: 1 }); G.Drive.end(); for (let i = 0; i < 10; i++) W.update(1 / 60); const on = HC.lt & 64; HC.dmT = 1e9; return on + " lt " + HC.lt })()', 'cam(Math.PI + .5, -.42, .3)', 'wait:12000', '(()=>HC.lt + " dm " + HC.dm)()'] },
-    { name: 'lamp-kinds', title: 'Every car has lights of its own, from its kit and the shape of its lamps: an old bulb, a yellowish halogen, a warm halogen, a bluish xenon, a cold white LED (left to right, all driving to the right), each light on the road ahead of it', steps: [`(()=>{ const T = G.Town, want = ["bulb", "yellow", "halogen", "xenon", "led"], got = {}; for (let s = 1; s < 3000 && Object.keys(got).length < 5; s++) for (const k of ["car", "car_mini", "car_tri", "car_van"]) { const c = T.build(k, 0, 0, 0, { solo: 1, seed: s }), L = c && c.veh && c.veh.lamp; if (!L) continue; const w = L.kind === "halogen" && L.y > .5 ? "yellow" : L.kind; if (!got[w]) got[w] = [k, s]; }
-      if (G.Walk.ride) { G.Drive.exit(true); G.Drive.end(); } T.cars.length = 0; G.Lamps.engine = c => c.mode !== "park" || !!c.show; window.LX = HC.x - 40; const L = [];
-      want.forEach((w, i) => { const g = got[w]; if (!g) return; const c = other(g[0], LX + (i - 2) * 52, -13.5, Math.PI / 2, g[1], "park"); c.show = 1; L.push(w + " " + c.veh.lamp.K + "K"); }); night(23); G.Lamps.tick(0); return L.join(", "); })()`.replace(/\n */g, ' '), '(()=>{ eye(LX + 26, G.Town.cars[0].y + 92, 26, Math.PI, -1.2); if (G.Walk.me) G.Walk.me.hide = 1; return 1 })()', 'wait:20000'] },
+    { name: 'ice-hint', note: 1, title: 'A sedan drives out onto a frozen lake early in the winter: the ice is about 24 cm and holds about 5 t, the car (1.45 t) is safe', steps: ['car("car", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.42)', 'go(12)', FRZ, 'wait:12000'] },
+    { name: 'ice-cracks', note: 3, title: 'A five-tonne monster truck at the same spot: radial cracks run out from under it, then the ring crack, the ice rings and creaks', steps: ['car("car_monster", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.48)', `(()=>{ for (let i = 0; i < 2000 && (!HC.ice || HC.ice.D < .9); i++) go(1); G.Ice.hold = 1; return go(0) })()`, FRZ, 'wait:12000'] },
+    { name: 'ice-break', note: 3, title: 'The plate inside the ring drops: a splash, shards of ice, floes of cracked ice around open water', steps: [`(()=>{ G.Ice.hold = 0; for (let i = 0; i < 2000 && HC.ice; i++) go(1); return go(5) })()`, FRZ, 'wait:12000'] },
+    { name: 'ice-sinking', note: 3, title: 'The truck goes down nose first (the engine is the heavy end) and bubbles come up', steps: ['go(45)', FRZ, 'wait:12000'] },
+    { name: 'ice-swim', note: 4, title: 'When the water reaches the seats the driver is thrown out to swim; nobody can get into a sunken vehicle (no "Drive" button)', steps: [`(()=>{ for (let i = 0; i < 2000 && G.Walk.ride; i++) go(1); const W = G.Walk; W.keys.Space = true; for (let i = 0; i < 90; i++) U.call(W, 1 / 60); W.keys.Space = false; return go(10) })()`, 'cam(2.2, -.55)', 'go(2)', FRZ, 'wait:12000'] },
+    { name: 'ice-refrozen', note: 5, title: 'Five game hours of frost later the hole is closed by young dark ice, thin and weak at first; the truck stays on the bottom', steps: [`(()=>{ window.FRZ = 0; const L = G.Life; for (let h = 0; h < 5; h += .25) { L.T += .25; G.Ice.t = 0; G.Ice.tick(1, G.Walk.p); } return G.Ice.holes.size })()`, `look(ICEAT[0] - 26, ICEAT[1] + 34, ICEAT[2] - 26, .785, -.85)`, 'go(2)', FRZ, 'wait:15000'] },
   ],
-};
+}, { id: 'sea',
+  start: [...game({ site: ['sea'], biome: 'snow' }, 42, true), Q, 'wait:8000'],
+  shots: [
+    { name: 'ice-sea', note: 6, title: 'A frozen sea in a snowy world: flat ice to the horizon, no waves and no foam on it (before, the sheet of sea waves was drawn over the ice)', steps: [...view(ICESEA, 0, 20000)] },
+  ],
+}] };
