@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  356: {
+  360: {
     ru: ['🗣️ Жители заговорили: каждая реплика над головой звучит мультяшным «чиби»-голосом на выдуманном языке, похожем по звучанию на язык интерфейса. Японский идёт ровными слогами, китайский, вьетнамский и тайский поют тонами, русский и английский ударяют и проглатывают безударное, турецкий держит гармонию гласных, у каждого из 27 языков свой набор звуков, слогов и мелодии',
       '🧒 Голос следует телу: малыши пищат, женщины выше мужчин, старики мягче и с дрожью; настроение меняет высоту, темп и громкость: испуганный тараторит выше, усталый тянет ниже, злой громче',
       '❓ Мелодия читается из текста: на вопросе голос поднимается, в конце фразы опускается, на запятой пауза, на восклицании подскок',
@@ -15,6 +15,47 @@ export const NOTES = {
       '🎧 The voice comes from the speaker\'s place, through walls and with the room\'s echo; only the three nearest speak at once',
       '🔀 The same person saying the same line sounds the same on every device: the syllables come from the person and the line, not from chance. Everything is synthesized on the fly, no recorded sounds',
       '🎚️ A switch of its own, 🗣️, next to 🎵 and 🔊 in ☰ → Screen and sound: voices go off without touching the other sounds'],
+  },
+  359: {
+    ru: ['🌇 Новый тип дома: дубайская вилла. Плоская крыша за парапетом, стеклянные стены во двор и к бассейну, на уличном фасаде резная решётка машрабия, участок обнесён глухой стеной',
+      '🫖 У входа маджлис: большая гостиная для гостей со своей дверью с улицы. Вдоль стен низкие диваны, посередине ковёр, столик с кофейником даллах, фанус и уд. В семейную часть из него ведёт дверь, а не открытая стена',
+      '🧹 За кухней комната помощницы с душем и прачечная. Гараж есть всегда',
+      '🏡 Если вилла построена вокруг двора, гостиная, столовая и кухня занимают своё крыло, а спальни другое, так что к спальням не ходят через гостиную. В двухэтажной вилле внизу гостевая спальня с ванной',
+      '🏜️ В пустыне и на юге такие виллы выбирает сам сид, и соседи строят их тоже. Критик планов проверяет и новые комнаты: размер маджлиса и комнаты помощницы, и то, что семья не ходит через маджлис',
+      '🆕 Работает в новых мирах, старые остаются как были'],
+    en: ['🌇 A new house type: the Dubai villa. A flat roof behind a parapet, glass walls to the court and the pool, a carved mashrabiya screen on the street face, a solid wall round the lot',
+      '🫖 By the entrance, a majlis: a big reception room for guests with its own door from the street. Low seats line its walls round a carpet, with a table holding a dallah coffee pot, a fanous lantern and an oud. A door, not an open wall, leads from it to the family part',
+      "🧹 Behind the kitchen, the maid's room with a shower, and the laundry. There is always a garage",
+      '🏡 When the villa is built round a court, the living room, dining room and kitchen take one wing and the bedrooms the other, so nobody crosses the living room to get to bed. A two-storey villa has a guest bedroom with a bathroom downstairs',
+      "🏜️ In the desert and the south the seed picks these villas by itself, and the neighbours build them too. The plan critic checks the new rooms as well: the size of the majlis and of the maid's room, and that the family does not walk through the majlis",
+      '🆕 This works in new worlds, old ones stay as they were'],
+  },
+  358: {
+    ru: ['💡 «Кресты» в центрах городов это уличные фонари с перекладиной. Они твёрдые для всех машин, а такси теперь замечает даже столб толщиной в одну клетку: проверка кузова и взгляд вперёд идут с шагом меньше 0,7 клетки (раньше было 3 линии вдоль машины, и тонкий столб проскальзывал между ними). Замер: столб в любой из 1008 точек под кузовом ловится, было с пропусками',
+      '🚗 Машины потока тоже смотрят вперёд чаще: между точками проверки больше не помещается столб',
+      '🛟 Запасная защита: если позиция такси всё же станет не числом, оно встанет на последнее нормальное место, а в журнале 🧾 останется строка о том, как это вышло. Поиск города по такой точке больше не роняет кадр ошибкой «b[0]»'],
+    en: ['💡 The "crosses" in town centres are street lamps with a crossbar. They are solid for every vehicle, and the taxi now notices even a post one cell thin: its body test and its look ahead check points under 0.7 cells apart (it used to be 3 lines along the car, and a thin post slipped between them). Measured: a post at any of 1008 points under the body is caught, there were gaps before',
+      '🚗 Traffic looks ahead more densely too: no post fits between the points it checks any more',
+      '🛟 A fallback: should the taxi\'s position ever become not a number, it stands at its last good place, and the 🧾 log keeps a line on how it came. Looking up a town at such a point no longer fails every frame with "b[0]"'] },
+  357: {
+    ru: ['🦮 Собаку и кошку можно взять на поводок: подойди к своему питомцу, зелёная кнопка «На поводок» (E, в VR двойной щипок). Ещё раз — отпустить',
+      '🪢 Поводок настоящий: верёвка из вокселей провисает и натягивается, тянет в обе стороны. Собака может утащить тебя к белке, а ты тащишь упрямую кошку',
+      '🐕 На прогулке собака идёт рядом, нюхает, присаживается и рвётся к добыче; кошка иногда упирается. Зацепился поводок за стену — питомец сам обходит её',
+      '💾 Поводок переживает перезагрузку, виден другим игрокам по сети, работает от первого и третьего лица и в VR (поводок в руке)',
+      '🚶 Жители с собаками прокладывают маршруты с запасом от стен и заборов, а собаки идут за ними по следу на коротком поводке и останавливаются понюхать'],
+    en: ['🦮 Put your dog or cat on a leash: walk up to your pet and press the green "Leash" button (E, a double pinch in VR). Press again to let go',
+      '🪢 A real leash: a rope of voxels that sags and goes taut and pulls both ways. Your dog can drag you to a squirrel, and you drag a stubborn cat',
+      '🐕 On the walk the dog keeps by your side, sniffs, sits and strains at prey; a cat sometimes digs in. If the leash snags on a wall, the pet walks round it by itself',
+      '💾 The leash survives a reload, other players see it over the network, and it works in first and third person and in VR (the leash in your hand)',
+      '🚶 Townsfolk with dogs plan routes that keep clear of walls and fences, and their dogs follow in their footsteps on a short leash and stop to sniff'],
+  },
+  356: {
+    ru: ['🌿 Трава больше не глючит, когда сквозь неё идёшь: стебли плавно отклоняются от пешехода и возвращаются, без рваных и растянутых граней. Кусты и листва деревьев больше не гнутся вместе с травой',
+      '🍄 Машины сбивают грибы: маленькие разлетаются брызгами и отрастают по одной клетке в игровую минуту, большие грибы-деревья ломаются насовсем, как стены при аварии. У всех игроков одинаково',
+      '🌻 Подсолнухи и другие высокие посевы теперь тоже примятые: колёса оставляют колею, под машиной полоса, всё зарастает по 1 кубу в минуту'],
+    en: ['🌿 Grass no longer glitches when you walk through it: the stems lean smoothly away from a walker and come back, without torn or stretched faces. Bushes and tree leaves no longer bend with the grass',
+      '🍄 Cars knock mushrooms down: small ones burst into specks and grow back one cell per game minute, big tree mushrooms break for good, like walls in a crash. The same for every player',
+      '🌻 Sunflowers and other tall crops get pressed too: the wheels leave ruts, a strip under the car, and it all grows back 1 cube a minute'],
   },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
