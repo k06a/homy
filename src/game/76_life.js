@@ -349,9 +349,16 @@ const Life = {
     return pts;
   },
   // something frightening happened (79_evt.js): drop what you are doing, run home and wait there; then the plan goes on from the step it was at
-  flee(a, say, ws, wsay) {   // ws, wsay: how long to stay in and what for (the rain: 25_wx.js)
+  // ev: the event; a home inside its danger zone (ev.must: a blast) is no shelter: then away along the street, out of the zone
+  flee(a, say, ws, wsay, ev) {   // ws, wsay: how long to stay in and what for (the rain: 25_wx.js)
     const f = a.fam, s = a.steps[0]; if (a.re || a.hide || this.asleep(a)) return;
     if (s && s.on) { if (s.t === 'do') this.end(a, s); s.on = false; s.sub = null; }
+    this.drop(a);   // up from the bench, the swing, the lounger
+    if (ev && ev.must && Math.hypot(f.entry[0] - ev.x, f.entry[1] - ev.z) < ev.must) {
+      const X = ev.x + (a.x >= ev.x ? 1 : -1) * (ev.must + 12);
+      a.steps.unshift({ t: 'go', L: null, x: X, z: TOWN_SW + a.off, say, ex: 1, arms: 5, sp: a.sp * 1.9 }, { t: 'wait', s: ws || 8, say: '😨 ' + tr('ждёт, пока всё уляжется', 'is waiting for things to settle'), ex: 1 });
+      a.cur = null; a.pause = 0; return;
+    }
     a.steps.unshift({ t: 'go', L: f, x: f.entry[0], z: f.entry[1], say, ex: 1, arms: 5, sp: a.sp * 1.9 }, { t: 'wait', s: ws || 8, say: wsay || '😨 ' + tr('пережидает дома', 'is waiting it out at home'), ex: 1 });
     a.cur = null; a.pause = 0;
   },

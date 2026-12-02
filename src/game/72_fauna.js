@@ -97,14 +97,18 @@ const Fauna = {
     const w = this.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(c.y + .01), hh = Math.min(3, Math.ceil(c.ht));
     if (!this.loaded(x, z)) return null;
     let y = null;
-    if (w.solid(X, Y, Z)) { const top = c.pit || 1; let s = 1; while (s <= top && w.solid(X, Y + s, Z)) s++; if (s > top) return null; y = Y + s; }   // a step up (in a pit: a ledge as high as itself, scrambling out)
+    if (w.solid(X, Y, Z)) { const top = c.ldg || 1; let s = 1; while (s <= top && w.solid(X, Y + s, Z)) s++; if (s > top) return null; y = Y + s; }   // a step up (in a pit: a ledge as high as itself, scrambling out)
     else for (let d = 1; d <= 4; d++) if (w.solid(X, Y - d, Z)) { y = Y - d + 1; break; }
-    if (y === null && !w.solid(X, Y - 5, Z)) { const g = Ground.at(x, z, Y); if (g != null && g < Y - 4) { y = g; c.pit = 3; } }   // a pit opened under it (a crater): down to its bottom
+    if (y === null && !w.solid(X, Y - 5, Z)) { const g = Ground.at(x, z, Y); if (g != null && g < Y - 4) { y = g; this.inPit(c, Y - g); } }   // a pit opened under it (a crater): down to its bottom
     if (y === null) return null;
     for (let k = 1; k < hh; k++) if (w.solid(X, y + k, Z)) return null;
     if (this.water(X, y + 1, Z)) return null;                   // never go deeper than one cell
     return y;
   },
+  // it went down into a pit d cells deep (a crater): until it is out again it scrambles up ledges higher than a step, as high as the
+  // rim of a round crater that deep is steep (a ball of reach R is a wall √2R high in its last cell). (c.ldg, not c.pit: that one is the
+  // pitch of the body in the picture, and a 3 written there drew every animal that fell into a crater on its back for good.)
+  inPit(c, d) { c.ldg = Math.max(c.ldg || 0, clamp(Math.ceil(Math.sqrt(2 * d)) + 2, 3, 16)); c.lx = c.x; c.lz = c.z; c.ld = Math.max(d, c.ld || 0); },
   // after a reload: the animal keeps heading where it was heading, a flyer keeps its height
   aim(c, go, tx, ty, tz, alt) { if (alt != null && c.mv === 'fly') c.alt = alt; if (go && tx != null) { c.tx = tx; c.ty = ty; c.tz = tz; c.go = true; c.wait = 0; } },
   // ---- behaviour ----
@@ -187,6 +191,7 @@ const Fauna = {
       if (l && FAUNA_HIDE[l.kind] && c.mv !== 'fly' && Math.hypot(c.x - c.hx, c.z - c.hz) < 45 && Math.hypot(p.x - c.hx, p.z - c.hz) > 9) this.goHome(c, 1.8);
       else { const k = 34 / Math.max(1, dp); c.tx = c.x + dpx * k; c.tz = c.z + dpz * k; if (c.mv === 'fly') c.ty = c.y + 14; c.go = true; c.run = 1.8; c.stuck = 0; c.goHome = false; c.perch = false; }
     }
+    if (c.ldg && Math.hypot(c.x - c.lx, c.z - c.lz) > c.ld + 6) c.ldg = c.ld = 0;   // out of the pit: steps as usual again
     if (!c.go) { c.wait -= dt; if (c.wait <= 0) { if (Net.led(c)) c.wait = .3; else this.pickTarget(c, p); } }   // (led: another device chooses where this one goes)
     let moving = false;
     if (c.go) {
@@ -218,7 +223,13 @@ const Fauna = {
         }
       }
     }
-    if (!moving && c.mv !== 'fly' && c.mv !== 'swim') { const fy = this.foot(c, c.x, c.z); if (fy !== null && fy < c.y) c.y = Math.max(fy, c.y - dt * 22); }   // the floor was removed: fall
+    if (!moving && c.mv !== 'fly' && c.mv !== 'swim') {   // the floor was removed: fall
+      let fy = this.foot(c, c.x, c.z);
+      // nothing at all under the feet (a crater opened under it, deeper than a step): down to whatever is below, water too, never hanging
+      // in the air (foot gives no floor deeper than 4 cells unless the town knows the ground there; Anton, build 466: everybody gets up)
+      if (fy === null && !c.cl && this.loaded(c.x, c.z)) { const w = this.w, X = Math.floor(c.x), Z = Math.floor(c.z); let Y = Math.floor(c.y + .01); if (!w.solid(X, Y - 1, Z) && !this.water(X, Y - 1, Z)) { const y0 = Y; while (Y > 1 && !w.solid(X, Y - 1, Z) && !this.water(X, Y - 1, Z)) Y--; fy = Y; this.inPit(c, y0 - Y); } }
+      if (fy !== null && fy < c.y) c.y = Math.max(fy, c.y - dt * 22);
+    }
     c.gait += ((moving || (c.mv === 'fly' && c.alt > 0 && !c.perch) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
