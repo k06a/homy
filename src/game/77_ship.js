@@ -8,7 +8,7 @@
 // cell column, veh.hc), so the player walks on them and is carried along (Town.rideOf). People stand about the open decks: the crew, and on
 // the ships that take passengers the passengers. At a passenger ship lying at a pier the player boards with 🛳️ (led up the gangway to the
 // deck) and goes ashore with 🚶 at the other end.
-const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9;
+const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
 TOWN_EMO.ship = '🚢';
 const Ships = {
@@ -67,23 +67,29 @@ const Ships = {
     const a = this.pt(P, s - 40), b = this.pt(P, s + 40); o[2] = Math.atan2(b[0] - a[0], b[1] - a[1]); return o;
   },
   pt(P, s) { s = clamp(s, 0, P.len); const ds = P.ds; let lo = 0, hi = ds.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ds[m] <= s) lo = m; else hi = m; } const t = ds[hi] > ds[lo] ? (s - ds[lo]) / (ds[hi] - ds[lo]) : 0; return [lerp(P.xs[lo], P.xs[hi], t), lerp(P.zs[lo], P.zs[hi], t)]; },
-  // the legs of one way: off berth a, along path P (reversed: rev), onto berth b. Returns [legs], each { k, T, … }
+  // the legs of one way: off berth a, along path P (reversed: rev), onto berth b. Returns [legs], each { k, T, … }:
+  //   sideways off the berth on the thrusters, ahead along the pier into the turning basin, round on the spot to the lane, the lane
+  //   (speeding up and slowing down), round in the other basin to bow-out, astern along the pier, sideways onto the berth. Every turn on
+  //   the spot is where the whole hull has water around it (Port.berth: the basin), as a pilot brings a ship in
   way(a, b, P, rev, v, keep) {
     const L = [], h0 = rev ? this.at(P, P.len, [0, 0, 0])[2] + Math.PI : this.at(P, 0, [0, 0, 0])[2], h1 = rev ? this.at(P, 0, [0, 0, 0])[2] + Math.PI : this.at(P, P.len, [0, 0, 0])[2];
-    const side = (A, x0, z0, x1, z1, yaw) => ({ k: 'side', T: Math.hypot(x1 - x0, z1 - z0) / SHIP_SIDE, x0, z0, x1, z1, yaw });
+    const side = (x0, z0, x1, z1, yaw) => ({ k: 'side', T: Math.hypot(x1 - x0, z1 - z0) / SHIP_SIDE, x0, z0, x1, z1, yaw });
     const turn = (y0, y1, x, z) => { const d = _wrap(y1 - y0); return { k: 'turn', T: Math.abs(d) / SHIP_TURN + 2, y0, d, x, z }; };
-    const [sx, sz] = rev ? this.pt(P, P.len) : this.pt(P, 0), [ex, ez] = rev ? this.pt(P, 0) : this.pt(P, P.len);
-    L.push(side(a, a.x, a.z, sx, sz, a.yaw), turn(a.yaw, h0, sx, sz));
-    const D = P.len, acc = Math.min(SHIP_ACC, D / 2); L.push({ k: 'sail', T: D / v + acc / v * 2, P, rev, v, acc, keep });
-    L.push(turn(h1, b.yaw, ex, ez), side(b, ex, ez, b.x, b.z, b.yaw));
+    // the speed of a run of D cells: never a harder pull than the ship has (it gains its cruise v over SHIP_ACC cells), so a short run is slower
+    const am = v * v / (2 * SHIP_ACC), pace = (u, D) => Math.min(u, Math.sqrt(am * D)), acc = (u, D) => Math.min(SHIP_ACC * (u / v) ** 2, D / 2);
+    const run = (x0, z0, x1, z1, back) => { const Q = this.path([x0, z0, x1, z1]), D = Q.len, vh = pace(Math.min(v * .4, SHIP_HARB), D), a = acc(vh, D); return { k: 'run', T: D / vh + a / vh * 2, P: Q, rev: false, v: vh, acc: a, keep: 0, back }; };   // (moved as a sail leg by pose)
+    L.push(side(a.x, a.z, a.ox, a.oz, a.yaw), run(a.ox, a.oz, a.sx, a.sz, 0), turn(a.yaw, h0, a.sx, a.sz));
+    const D = P.len, vs = pace(v, D), as = acc(vs, D); L.push({ k: 'sail', T: D / vs + as / vs * 2, P, rev, v: vs, acc: as, keep });
+    L.push(turn(h1, b.yaw, b.sx, b.sz), run(b.sx, b.sz, b.ox, b.oz, 1), side(b.ox, b.oz, b.x, b.z, b.yaw));
     return L;
   },
   // a voyage: { id, kind 'line' | 'home', q (the look of its ship), legs, T (the round trip), n (ships), names }
   voyage(T, id, mk) { let v = this.vg.get(id); if (v === undefined) { v = mk(); this.vg.set(id, v); } return v; },
   line(T, ln) {
     return this.voyage(T, 'l' + ln.id, () => {
-      const q = SHIP.look(ln.ship.id, ln.ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(ln.A, 1, len, beam), B = Port.berth(ln.B, 1, len, beam);
-      const V = [A.ox, A.oz, ...ln.V, B.ox, B.oz], P = this.path(V), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
+      const q = SHIP.look(ln.ship.id, ln.ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(ln.A, 1, len, beam, T), B = Port.berth(ln.B, 1, len, beam, T);
+      // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
+      const V = [A.sx, A.sz, ...ln.V.slice(2, -2), B.sx, B.sz], P = this.path(V), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
       A.P = ln.A; B.P = ln.B;
       const legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, q.v * 5, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, q.v * 5, keep)];
       return { id: 'l' + ln.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
@@ -91,7 +97,7 @@ const Ships = {
   },
   home(T, P, sd, ship, V) {
     return this.voyage(T, 'h' + P.key + ':' + sd, () => {
-      const q = SHIP.look(ship.id, ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(P, sd, len, beam), Pt = this.path([A.ox, A.oz, ...V, A.ox, A.oz]); A.P = P;
+      const q = SHIP.look(ship.id, ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(P, sd, len, beam, T), Pt = this.path([A.sx, A.sz, ...V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now) A.P = P;
       const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, q.v * 5 * .8, 0)];
       return { id: 'h' + P.key + ':' + sd, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
     });
@@ -107,9 +113,13 @@ const Ships = {
     else {   // sailing: speed up over acc, cruise, slow down over acc
       const v = g.v, a = g.acc, ta = 2 * a / v, D = g.P.len; let s, sp;
       if (t < ta) { sp = v * t / ta; s = .5 * sp * t; } else if (t > g.T - ta) { const r = g.T - t; sp = v * r / ta; s = D - .5 * sp * r; } else { sp = v; s = a + (t - ta) * v; }
-      const q = this.at(g.P, g.rev ? D - s : s, this._q || (this._q = [0, 0, 0])); let yaw = g.rev ? q[2] + Math.PI : q[2];
-      // keep to the right of the ship coming the other way: away from the middle of the lane once out of the harbours
-      const off = g.keep * sstep(0, 500, Math.min(s, D - s)); o[0] = q[0] - Math.cos(yaw) * off; o[1] = q[1] + Math.sin(yaw) * off; o[2] = yaw; o[3] = sp;
+      // keep to the right of the ship coming the other way: away from the middle of the lane once out of the harbours. The heading is
+      // the way the shifted line goes (the bow points where the ship moves: a hull does not crab), astern the other way round
+      // (the shift eased in over ten times its width: a gentle change of lane)
+      const w = (u, q) => { this.at(g.P, g.rev ? D - u : u, q); const y = g.rev ? q[2] + Math.PI : q[2], f = g.keep * sstep(0, Math.max(500, g.keep * 10), Math.min(u, D - u)); q[0] -= Math.cos(y) * f; q[1] += Math.sin(y) * f; return q; };
+      const q = w(s, this._q || (this._q = [0, 0, 0])), x = q[0], z = q[1], qa = w(s - 40, this._qa || (this._qa = [0, 0, 0])), qb = w(s + 40, this._qb || (this._qb = [0, 0, 0]));
+      let yaw = Math.hypot(qb[0] - qa[0], qb[1] - qa[1]) > 1 ? Math.atan2(qb[0] - qa[0], qb[1] - qa[1]) : g.rev ? q[2] + Math.PI : q[2]; if (g.back) { yaw += Math.PI; sp = -sp; }
+      o[0] = x; o[1] = z; o[2] = yaw; o[3] = sp;
     }
     return o;
   },
@@ -168,20 +178,15 @@ const Ships = {
       o.inst.legs = 0; o.inst.arms = R.chance(.3) ? 4 : 0; o.sx = i + .5 - u.wid / 2; o.sz = k + .5 - u.len / 2; o.sy = u.hc[q]; o.ry = R() * TAU; u.crew.push(o);
     }
   },
-  // one step of a ship (from Town.update): its place from the timetable, the waves under it
+  // one step of a ship (from Town.update). The voyage is its plan (pose: where the timetable puts it now); the crew at the helm keeps to it
+  // through the one physics of a hull (77_hull.js): the propeller and the rudder under way, the thrusters off and onto the berth and in
+  // the turns on the spot. Far from the player it lies exactly on its plan (Helm.keep), so every device sees it in the same place
   step(c, dt) {
-    const o = this.pose(c.G, c.i, this.clock(), this._s || (this._s = [0, 0, 0, 0, 0, 0])), v = c.veh;
-    const dx = o[0] - c.x, dz = o[1] - c.z; c.x = o[0]; c.z = o[1]; c.yaw = o[2]; c.v = o[3]; c.dist += Math.hypot(dx, dz);
-    // the sea under the bow, the stern and both sides (near the player, where the waves are worked out): heave, pitch and roll, damped
-    let hv = 0, pt = 0, rl = 0;
-    if (Sea.on && Math.hypot(c.x - Walk.p.x, c.z - Walk.p.z) < 600) {
-      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), a = c.len * .4, b = c.wid * .4, h = (x, z) => Sea.h(x, z);
-      const hb = h(c.x + fx * a, c.z + fz * a), hs = h(c.x - fx * a, c.z - fz * a), hp = h(c.x + fz * b, c.z - fx * b), hq = h(c.x - fz * b, c.z + fx * b), k = 1 / (1 + c.len / 200);
-      hv = (hb + hs + hp + hq) / 4 * k; pt = Math.atan2(hs - hb, 2 * a) * .8; rl = Math.atan2(hp - hq, 2 * b) * .6 * k;
-    }
-    const f = dt > 0 ? Math.min(1, dt * 1.5) : 1; c.hv += (hv - c.hv) * f; c.tilt += (pt - c.tilt) * f; c.bank += (rl - c.bank) * f;
-    if (v.kind === 'hover') { c.hv = 1.2 + Math.sin(Render.time * 3) * .05; c.tilt *= .3; c.bank *= .3; }
-    c.y = WL0 - v.draft + c.hv;
+    const v = c.veh, G = c.G, S = this.clock(), o = this.pose(G, c.i, S, this._s || (this._s = [0, 0, 0, 0, 0, 0]));
+    if (!c.H) { const vm = G.q.v * 5; c.H = Hull.make({ len: c.len, wid: c.wid, vmax: vm, acc: vm * vm / (2 * SHIP_ACC), draft: v.draft, turn: .22, rud: .14, side: 14 }); }
+    const ref = Helm.ref((t, q) => { const r = this.pose(G, c.i, S + t, this._t || (this._t = [0, 0, 0, 0, 0, 0])); q[0] = r[0]; q[1] = r[1]; q[2] = r[2]; return q; }, 0, this._ref || (this._ref = {}));
+    if (dt > 0 && Hull.near(c, Walk.p)) Hull.phys(c, Helm.follow(c, ref, null), dt, null); else Helm.keep(c, ref);
+    Hull.float(c, dt);   // the sea under the bow, the stern and both sides: heave, pitch and roll, damped (a hovercraft rides its skirt)
     Town.place(c, dt); c.roll = c.dist / 16;   // the paddle wheels turn with the way made
     // the horn when it casts off, the bow wave while it sails (near the player)
     if (o[4] !== c.leg) { const was = c.leg, g = c.G.legs[o[4]]; c.leg = o[4]; if (was >= 0 && g && g.k === 'side' && c.G.legs[was].k === 'dock' && Math.hypot(c.x - Walk.p.x, c.z - Walk.p.z) < 900) Horn.toot(c, 2, null, 2.2); }

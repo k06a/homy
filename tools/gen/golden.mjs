@@ -108,6 +108,8 @@ export const WORLDS = [
   // build 389: GENV gw 46 (no road steeper than a car climbs, crests and dips rounded to a vertical curve: 35_span.js CLIMB_GW, Span.vc)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 9, gl: 7, gw: 46 },
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 46 },
+  // build 445: GENV gw 62 (sports grounds: yards of blocks, beach volleyball courts, the stadium track, meadows for games: 79_sport.js SPORT_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 62 },
   // build 390: GENV gw 47 (dirt tracks and footpaths 1.5 times wider: 31_terrain.js TRK_GW, 35_roads.js RD_W2)
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 7, gw: 47 },
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
@@ -130,6 +132,18 @@ export const WORLDS = [
   // build 442: GENV gw 60 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
   { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  // GENV gw 61 (a railway loop stays in its towns' box, RL_REACH): Anton's desert scene of 2026-12-02 (tools/cone.test.mjs ring)
+  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
+  // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
+  // build 451: GENV gw 64 (seaplane docks off the shore of island villages and port towns: 38_dock.js DOCK_GW; tools/dock.test.mjs)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 64 },
+  // build 453: GENV gw 65 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
+  { seed: 4242, type: 'japan', site: ['lake', 'cliff'], biome: 'sakura', gh: 9, gl: 8, gw: 65 },
+  { seed: 20261204, type: 'any', site: ['cliff', 'island'], biome: 'meadow', gh: 9, gl: 8, gw: 65 },
+  // build 454: GENV gw 66 (towns grow: 34_weave.js WEAVE_GW, the manhole ladder stile 35_under.js UG_LADDER_GW; tools/weave.test.mjs)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 66 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 8, gw: 66 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -1,26 +1,32 @@
 // ---------- water runs into what is opened next to it ----------
 // The water of the world is blocks (the sea, lakes, rivers, waterfalls). When a cell next to water becomes empty (dynamite, the pickaxe, a
-// crash, a collapse), the water runs in. Not cell by cell: the water of a voxel world settles to a known end, so the engine works with
-// whole volumes, from the coarse to the fine (build 406, Anton: "water runs into pits slowly, it needs a hierarchical engine"):
-//   1. the basin: every empty cell joined to the opening below the surface of that water, as a flood fill over chunks of 16³:
-//      bit-parallel inside a chunk (128 words, whole-word shifts per axis), FIFO between chunks (a million cells in ~30 ms);
-//   2. the source: its surface is walked in 2D (one layer, then columns down). A surface that runs off to land not loaded, that is not
-//      flat (a river) or that is wider than the basin twice is endless (the sea): the basin fills up to its level. A lake that is
-//      smaller drains into the basin: both end at one level (the lowest cells of the two together hold the water of the lake);
-//   3. the pour: the volume that has run through the opening grows by Torricelli, 3 · A · √(2 g Δh) cells a second (A: cells of the
-//      opening, Δh: the head between the two levels; Cd 0.6, a cell 20 cm), but never slower than the whole basin in FLOOD.T seconds or
-//      FLOOD.min cells a second. A stream runs down from the opening to the bottom at once, then the basin fills layer by layer from the
-//      bottom (the surface stays flat), while a draining lake sinks layer by layer from the top. A layer is written chunk by chunk (one
-//      bookkeeping and one remesh per chunk whatever the number of cells; a chunk all of water is one number again).
-// Water never climbs: a pit above the surface stays dry. One rule and the world as it is: nothing random, the order of the cells is
-// the order of the flood fill, the same water everywhere. The water that ran in (and the lake that ran out) belongs to the command that
-// opened the way (c.wet, chunk bitsets): one undo step takes it away together with the hole, redo brings both back. Cells where
-// flying rubble is about to land (Crash.rc) are left to it.
+// crash, a collapse, a broken dam), the water runs in. Not cell by cell at the speed of a frame, but the way water finds its way
+// (build 406, Anton: "a hierarchical engine"; build 448, Anton: "it fills up to a boundary that isn't there, and not in order; not
+// instantly, the water must go as a front, like a stream"):
+//   1. the source: its surface is walked in 2D (one layer, then columns down). A surface that runs off to land not loaded, that is not
+//      flat (a river) or wider than FLOOD.lake is endless (the sea); else it is a lake with a known area per layer;
+//   2. the way (invasion, lowest first): from the opening the water always takes the lowest empty cell next to what it holds (a queue
+//      per layer, first come first served within one). A finite lake gives one cell from its top layer for each cell taken, so the two
+//      stop at one level. The water runs on (an outlet) when it reaches land not loaded along open ground (a cave edge is a wall),
+//      water lower than its source, or more than FLOOD.max cells: then the sea keeps the path it took full and a lake drains down to
+//      the lowest lip on that path (the spill). Land not loaded is never a wall: before build 448 the water stood there as a flat sheet
+//      with a straight wall;
+//   3. the front: the cells taken are written in the order a stream reaches them (from the opening, a step down costs 1 tick, aside or
+//      up 2), the ticks run at 2·√(2 g h) of the head h, between FLOOD.v0 and FLOOD.v1 cells a second; the volume that has run through
+//      the opening still follows Torricelli, 3 · A · √(2 g Δh) cells a second (A: cells of the opening; Cd 0.6, a cell 20 cm), but never
+//      slower than the whole way in FLOOD.T seconds or FLOOD.min cells a second. A lake sinks layer by layer from the top as the water
+//      runs out of it. Cells are written chunk by chunk (one bookkeeping and one remesh per chunk; a chunk all of water is one number);
+//   4. the stream runs out: a lake that runs off sinks to just below the sill of its way; then the water on the way that does not stand
+//      in a hollow (its best way to where the water runs off never climbs above it) is taken away as a front from the opening down.
+// Water never climbs above its source: a pit above the surface stays dry. One rule and the world as it is: nothing random, the order
+// of the cells is the order of the invasion and the front, the same water everywhere and whatever the frame times. The water that ran
+// in (and the lake that ran out) belongs to the command that opened the way (c.wet, chunk bitsets): one undo step takes it away
+// together with the hole, redo brings both back. Cells where flying rubble is about to land (Crash.rc) are left to it.
 // Playing together (build 431, Anton: only the player's input travels, every device works out the world itself): no water goes over the
 // net. The edits travel as they always did ('b', 81_net.js), each batch with the number of the command that made it (nk: who + number);
 // every device, the owner's and the guests', lets the water run into the hole with this same engine and keeps it in a record of that
 // command (ext: the commands of the others). An undo or a redo is one 'fu' message: each device takes back or brings back its own water.
-const FLOOD = { min: 900, T: 4, cd: 3, max: 1 << 22, up: LSY, ms: 4, path: 400, lake: 1 << 21 };   // cells a second at least, the longest fill in seconds, Torricelli factor (cells), the largest basin, how far above the opening its surface is looked for, ms of scanning a frame, the longest stream, the widest lake surface (cells)
+const FLOOD = { min: 900, T: 20, cd: 3, max: 1 << 22, up: LSY, ms: 4, lake: 1 << 21, v0: 8, v1: 40 };   // cells a second at least, the longest pour in seconds, Torricelli factor (cells), the most cells one pour works out (past it the water runs on), how far above the opening its surface is looked for, ms of work a frame, the widest lake surface (cells), the speed of the front in cells a second (slowest, fastest)
 const FBIT = new Uint32Array(128).fill(0xffffffff);   // all the cells of a chunk
 
 // The cells a command changed with the water, as chunks: per chunk of 16³ a bitset of the cells written and the ids before (a) and
@@ -101,95 +107,104 @@ const Flood = {
     if (this.w !== w) { this.ps.length = 0; this.n = 0; this.w = w; }
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const P = this.ps[i]; if (P.f !== f || P.L !== L || P.c !== c) continue;
-      if (P.st === 0) { P.seeds.push(x, y, z); P.A++; return P; }
-      if (P.st === 1) { P.A++; this.visit(P, x, y, z); return P; }   // still looking: the basin grows from here too
+      if (P.st <= 1) { P.seeds.push(x, y, z); P.A++; return P; }
+      if (P.st === 2) { P.A++; this.push(P, x, y, z, 0); return P; }   // still finding its way: it goes from here too
       if (this.has(P, x, y, z)) { P.A++; return P; }
     }
-    const P = { w, c, f, id, L, wx, wz, st: 0, seeds: [x, y, z], A: 1, reg: new Map(), cq: [], ch: 0, skm: new Map(), byCy: null, area: new Int32Array(LSY + 1), N: 0,
-      lake: null, sArea: null, NS: 0, end: true, h: L, V: 0, D: 0, v: 0, rl: 0, rc: 0, dl: L - 1, dc: 0, lo: LSY, hi: -1, t: 0 };
+    const P = { w, c, f, id, L, wx, wz, st: 0, seeds: [x, y, z], A: 1, reg: new Map(), lake: null, sArea: null, NS: 0, end: true,
+      B: null, bh: null, bl: LSY, n: 0, spill: -1, out: false, lt: L - 1, lr: 0, keep: L - 1, D: 0, top: new Map(),
+      fq: null, fh: null, fn: 0, tk: 0, S: FLOOD.v0, y0: y, v: 0, t: 0, wn: 0, dl: L - 1, dc: 0 };
     this.ps.push(P); this.n = this.ps.length; return P;
   },
   // the commands undone take their water along, and what was still to run in for them is forgotten
   cancel(c) { for (let i = this.ps.length - 1; i >= 0; i--) if (this.ps[i].c === c) this.ps.splice(i, 1); this.n = this.ps.length; },
 
-  // ---- 1. the basin: a flood fill, chunk by chunk, bit-parallel inside a chunk ----
-  // A chunk of 16³ is 128 words of 32 bits: word j = y·8 + z/2, bit = (z & 1)·16 + x. Its empty cells below the surface (E) are read
-  // once; the region (bits) grows from the seeds by whole-word shifts (x: <<1 >>1 inside a row of 16, z: the other half or the next
-  // word, y: ±8 words) until it stops, about as many rounds as the longest way inside the chunk; what reached a face seeds the
-  // chunk next to it, which waits in a queue (FIFO: the same order every time). Hundreds of cells a round instead of one a step.
+  // ---- the cells: per chunk of 16³ the cells the water was offered (bits) and the cells it took (F); word j = y·8 + z/2, bit = (z & 1)·16 + x
   at(P, cx, cy, cz) {
     const k = ckey(cx, cz) * 32 + cy; let e = P.reg.get(k);
-    if (!e) { e = { cx, cy, cz, k, bits: new Uint32Array(128), E: null, S: null, q: false, n: 0, dead: false }; P.reg.set(k, e); }
+    if (!e) { e = { cx, cy, cz, k, bits: new Uint32Array(128), F: null }; P.reg.set(k, e); }
     return e;
   },
-  has(P, x, y, z) { if (y < 0 || y >= P.L) return false; const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e || e.dead) return false; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); return (e.bits[i >> 5] >>> (i & 31) & 1) === 1; },
-  // a cell to grow the basin from (an opening): a seed bit of its chunk, the chunk to the queue
-  visit(P, x, y, z) {
-    if (y < 0 || y >= P.L) return; const e = this.at(P, x >> 4, y >> 4, z >> 4), i = (y & 15) << 8 | (z & 15) << 4 | (x & 15);
-    (e.S || (e.S = new Uint32Array(128)))[i >> 5] |= 1 << (i & 31); if (!e.q) { e.q = true; P.cq.push(e); }
+  has(P, x, y, z) { if (y < 0 || y >= P.L) return false; const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e) return false; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); return (e.bits[i >> 5] >>> (i & 31) & 1) === 1; },
+  fget(P, x, y, z) { const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e || !e.F) return false; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); if (!(e.F[i >> 5] & b)) return false; e.F[i >> 5] &= ~b; return true; },   // (and takes it off)
+
+  // ---- 2. the way: the water goes to the lowest place it can reach next ----
+  // From the opening the water always takes the lowest empty cell beside what it already holds (a queue per layer, first come first
+  // served in a layer: the same order every time). So it falls down a drop, runs down a slope, spreads over a floor, fills a hollow up to
+  // its rim and runs over it on down to the next one: the way real water finds through the land, and the end it settles to. It stops when
+  //   - the lake it comes from and the water it took stand level (a lake sinks one cell per cell it gives: from its top layer down);
+  //   - it reaches land not loaded, or water that stands lower (another lake, a river, the sea further down), or more than FLOOD.max
+  //     cells: there it runs off. An endless source keeps the way it found full (a new stream); a lake drains down to the highest
+  //     point of that way (its sill), the rest has run off;
+  //   - nothing is left it can reach below the surface of its source (a pit by the sea fills up to the level of the sea).
+  // (Before build 448 the basin was every empty cell below the source's surface and land not loaded was a wall: a river let out onto a
+  // slope stood as a flat sheet over the valley, with a straight wall where the loaded land ended.)
+  push(P, x, y, z, o) {
+    if (y < 0 || y >= P.L) return;
+    if (!o) { const e = this.at(P, x >> 4, y >> 4, z >> 4), i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); if (e.bits[i >> 5] & b) return; e.bits[i >> 5] |= b; }
+    let q = P.B[y]; if (!q) q = P.B[y] = []; q.push(x, z, o); if (y < P.bl) P.bl = y;
   },
-  // the cells water may take: empty (or the pour's own stream), no furniture, below the surface
-  mkE(P, e) {
-    const col = P.w.cols.get(ckey(e.cx, e.cz)); if (!col || col.z) { e.dead = true; return null; }   // not loaded or packed: a wall for this pour
-    const a = col.ch[e.cy], occ = col.occ && col.occ[e.cy], E = new Uint32Array(128), top = Math.max(0, Math.min(16, P.L - e.cy * 16)) * 8;
-    if (typeof a === 'number') { if (a === 0) E.fill(0xffffffff, 0, top); }
-    else for (let j = 0; j < top; j++) { const o = j << 5; let m = 0; for (let b = 0; b < 32; b++) if (a[o + b] === 0) m |= 1 << b; E[j] = m; }
-    if (occ) for (let i = 0; i < 4096; i++) if (occ[i]) E[i >> 5] &= ~(1 << (i & 31));
-    const s = P.skm.get(e.k); if (s) for (let j = 0; j < top; j++) E[j] |= s[j];
-    return e.E = E;
+  // water at (x, y, z) that is not the source: its surface is lower than the source's (it is where the water runs off to)
+  lower(P, x, y, z) {
+    const k = x * 65536 + z; let t = P.top.get(k);
+    if (t === undefined) { t = y; while (t < LSY - 1 && this.water(P.w, this.peek(P.w, x, t + 1, z))) t++; P.top.set(k, t); }
+    return t < P.L - 1;
   },
-  grow(P, e) {
-    e.q = false; const S = e.S; e.S = null; if (e.dead || !S) return; const E = e.E || this.mkE(P, e); if (!E) return;
-    const R = e.bits, F = this.fA, N = this.fB, A = this.fC; let any = 0;
-    for (let j = 0; j < 128; j++) { const f = S[j] & E[j] & ~R[j]; F[j] = f; A[j] = f; R[j] |= f; any |= f; }
-    while (any) {
-      any = 0;
-      for (let j = 0; j < 128; j++) {
-        const m = F[j], jz = j & 7;
-        let d = (m << 1 & 0xfffefffe) | (m >>> 1 & 0x7fff7fff) | (m << 16) | (m >>> 16);
-        if (jz > 0) d |= F[j - 1] >>> 16; if (jz < 7) d |= F[j + 1] << 16;
-        if (j >= 8) d |= F[j - 8]; if (j < 120) d |= F[j + 8];
-        const n = d & E[j] & ~R[j]; N[j] = n; any |= n;
+  // nothing solid above (x, y, z) in its column: the open ground (cached per column: the highest solid cell)
+  sky(P, x, y, z) {
+    const k = -1 - (x * 65536 + z); let t = P.top.get(k);
+    if (t === undefined) { t = LSY - 1; while (t >= 0) { const u = this.peek(P.w, x, t, z); if (u && !this.water(P.w, u)) break; t--; } P.top.set(k, t); }
+    return t < y;
+  },
+  invade(P, end) {
+    const w = P.w, B = P.B || (P.B = new Array(LSY).fill(null));
+    if (!P.bh) { P.bh = new Int32Array(LSY); for (let i = 0; i < P.seeds.length; i += 3) this.push(P, P.seeds[i], P.seeds[i + 1], P.seeds[i + 2], 0); }
+    // the column and the chunk record of the last cell looked at (most neighbours share them)
+    let ck = NaN, cc = null, ek = NaN, ee = null, k = 0;
+    const run = P.f !== -2;   // the sea is the lowest water there is: nothing it reaches runs off (land not loaded by it is more sea or its shore, a cell of swell is no fall), it fills all below its level
+    const col = (X, Z) => { const q = ckey(X >> 4, Z >> 4); if (q !== ck) { ck = q; const c = w.cols.get(q); cc = c && !c.z ? c : null; } return cc; };
+    const ent = (X, Y, Z) => { const q = ckey(X >> 4, Z >> 4) * 32 + (Y >> 4); if (q !== ek) { ek = q; ee = P.reg.get(q) || this.at(P, X >> 4, Y >> 4, Z >> 4); } return ee; };
+    for (;;) {
+      while (P.bl < P.L && (!B[P.bl] || P.bh[P.bl] >= B[P.bl].length)) { B[P.bl] = null; P.bh[P.bl] = 0; P.bl++; }
+      if (P.bl >= P.L) break;   // nothing more it can reach below the surface of its source
+      const y = P.bl; if (!P.end && (P.lt < 0 || !P.sArea[P.lt] || y >= P.lt)) break;   // the lake and this water stand level (or the lake is gone)
+      const q = B[y], h = P.bh[y], x = q[h], z = q[h + 1], o = q[h + 2]; P.bh[y] = h + 3;
+      if (o || P.n >= FLOOD.max) {   // land not loaded, lower water, or further than worked out: it runs off there
+        P.out = true; if (o) { P.ox = x; P.oy = y; P.oz = z; const t = P.top.get(x * 65536 + z); P.ot = t === undefined ? -1 : t; }   // (where: the stream runs out there later)
+        break;
       }
-      for (let j = 0; j < 128; j++) { const n = N[j]; R[j] |= n; A[j] |= n; F[j] = n; }
+      const c0 = col(x, z), i0 = (y & 15) << 8 | (z & 15) << 4 | (x & 15); if (!c0) continue;
+      { const a = c0.ch[y >> 4], o2 = c0.occ && c0.occ[y >> 4]; if ((typeof a === 'number' ? a : a[i0]) !== 0 || (o2 && o2[i0])) continue; }   // filled meanwhile, or furniture
+      const e0 = ent(x, y, z); (e0.F || (e0.F = new Uint32Array(128)))[i0 >> 5] |= 1 << (i0 & 31);
+      P.n++; if (y > P.spill) P.spill = y;
+      if (!P.end && ++P.lr >= P.sArea[P.lt]) { P.lr = 0; P.lt--; }   // the lake gives this cell from its top layer
+      for (let d = 0; d < 6; d++) {   // down, the four sides, up
+        const X = x + (d === 1) - (d === 2), Y = y - (d === 0) + (d === 5), Z = z + (d === 3) - (d === 4); if (Y < 0 || Y >= P.L) continue;
+        const c = col(X, Z);
+        if (!c) { if (run && d && this.sky(P, x, y, z)) this.push(P, X, Y, Z, 1); continue; }   // off the land loaded along the open ground (underground it is a wall)
+        const e = ent(X, Y, Z), i = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15), b = 1 << (i & 31); if (e.bits[i >> 5] & b) continue;   // offered already
+        const a = c.ch[Y >> 4], u = typeof a === 'number' ? a : a[i];
+        if (u === 0) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 0); if (Y < P.bl) P.bl = Y; }   // (a cell where rubble is about to land is on the way all the same, as it is on every device: the writer leaves it to the rubble)
+        else if (run && this.water(w, u) && this.lower(P, X, Y, Z)) this.push(P, X, Y, Z, 1);
+      }
+      if (++k === 256) { k = 0; if (now() > end) return false; }
     }
-    let c = 0; for (let j = 0; j < 128; j++) if (A[j]) { let m = A[j]; m -= (m >>> 1) & 0x55555555; m = (m & 0x33333333) + ((m >>> 2) & 0x33333333); c += (((m + (m >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; }
-    if (!c) return; e.n += c; P.N += c;
-    // what reached the faces seeds the neighbours
-    const T = this.fB, cx = e.cx, cy = e.cy, cz = e.cz;
-    const give = (X, Y, Z) => {   // only the bits it has not got yet (and may take, once its cells were read): else it is not woken
-      if (Y < 0 || Y * 16 >= P.L) return; let any = 0; for (let j = 0; j < 128; j++) any |= T[j]; if (!any) return; const nb = this.at(P, X, Y, Z); if (nb.dead) return;
-      const R = nb.bits, E = nb.E; any = 0; for (let j = 0; j < 128; j++) { const t = T[j] & ~R[j] & (E ? E[j] : -1); T[j] = t; any |= t; } if (!any) return;
-      const s = nb.S || (nb.S = new Uint32Array(128)); for (let j = 0; j < 128; j++) s[j] |= T[j]; if (!nb.q) { nb.q = true; P.cq.push(nb); } };
-    for (let j = 0; j < 128; j++) T[j] = A[j] >>> 15 & 0x00010001; give(cx + 1, cy, cz);
-    for (let j = 0; j < 128; j++) T[j] = A[j] << 15 & 0x80008000; give(cx - 1, cy, cz);
-    T.fill(0); for (let y = 0; y < 16; y++) T[y * 8] = A[y * 8 + 7] >>> 16; give(cx, cy, cz + 1);
-    T.fill(0); for (let y = 0; y < 16; y++) T[y * 8 + 7] = A[y * 8] << 16; give(cx, cy, cz - 1);
-    T.fill(0); for (let j = 0; j < 8; j++) T[j] = A[120 + j]; give(cx, cy + 1, cz);
-    T.fill(0); for (let j = 0; j < 8; j++) T[120 + j] = A[j]; give(cx, cy - 1, cz);
-  },
-  scan(P, end) {
-    if (P.st === 0) { P.st = 1; this.stream(P); for (let i = 0; i < P.seeds.length; i += 3) this.visit(P, P.seeds[i], P.seeds[i + 1], P.seeds[i + 2]); }
-    while (P.cq.length && P.N < FLOOD.max) {
-      { const e = P.cq[P.ch]; P.cq[P.ch++] = null; if (P.ch === P.cq.length) { P.cq.length = 0; P.ch = 0; } this.grow(P, e); }
-      if (P.ch > 4096) { P.cq.splice(0, P.ch); P.ch = 0; }
-      if (now() > end) return false;
+    P.B = null; P.bh = null; P.top = null;
+    if (!P.end) {   // what the lake keeps: up to the sill of the way it ran off by, else down to the layer it stood level at (whole layers)
+      P.dry = P.out && P.ox !== undefined;   // it runs off at a place: down to below the sill (the water on the sill runs on), then the way dries
+      P.keep = P.dry ? Math.max(P.spill - 1, -1) : P.out ? Math.max(P.spill, -1) : P.lt >= 0 && P.sArea[P.lt] && P.lr * 2 < P.sArea[P.lt] ? P.lt : P.lt - 1;
+      if (P.dry) for (const e of P.reg.values()) if (e.F) e.W = e.F.slice();   // the way, kept for the walk of 4.
+      for (let t = P.keep + 1; t < P.L; t++) P.D += P.sArea[t];
     }
-    P.cq = null; P.byCy = Array.from({ length: LNCY }, () => []);
-    for (const e of P.reg.values()) if (!e.dead && e.n) {
-      e.E = null; P.byCy[e.cy].push(e);
-      for (let l = 0; l < 16; l++) { let c = 0; for (let j = l * 8; j < l * 8 + 8; j++) { let m = e.bits[j]; if (!m) continue; m -= (m >>> 1) & 0x55555555; m = (m & 0x33333333) + ((m >>> 2) & 0x33333333); c += (((m + (m >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; } P.area[e.cy * 16 + l] += c; }
-    }
-    for (let y = 0; y < P.L; y++) if (P.area[y]) { if (y < P.lo) P.lo = y; P.hi = y; }
-    P.st = 2; return true;
+    P.st = 3; return true;
   },
 
   // ---- 2. the source: its surface in 2D, then the columns down; endless or a lake that sinks ----
   lake(P, end) {
-    const w = P.w, y = P.L - 1, f = P.f, cap = Math.min(FLOOD.lake, Math.max(4096, 2 * P.N));
+    const w = P.w, y = P.L - 1, f = P.f, cap = FLOOD.lake;
     if (!P.lake) {
-      P.lake = { seen: new Map(), q: [P.wx, P.wz], qh: 0, cols: [] }; P.sArea = new Int32Array(LSY + 1); P.end = false;
-      if (P.N === 0 || this.water(w, this.peek(w, P.wx, P.L, P.wz))) P.end = true;   // nothing to fill, or water stands over it (it runs from higher up)
+      P.st = 1; P.lake = { seen: new Map(), q: [P.wx, P.wz], qh: 0, cols: [] }; P.sArea = new Int32Array(LSY + 1); P.end = false;
+      if (this.water(w, this.peek(w, P.wx, P.L, P.wz))) P.end = true;   // water stands over it (it runs from higher up)
       else this.mark(P.lake, P.wx, P.wz);
     }
     const S = P.lake; let k = 0;
@@ -205,80 +220,56 @@ const Flood = {
         if (this.water(w, u)) { P.end = true; break; }   // another water: taken as endless
         if (u === 0) { let d = y - 1; while (d > y - 8 && d > 0 && this.peek(w, X, d, Z) === 0 && !this.has(P, X, d, Z)) d--; if (this.water(w, this.peek(w, X, d, Z)) && !this.has(P, X, d, Z)) { P.end = true; break; } }   // the surface steps down: it runs on (a river)
       }
-      if (S.cols.length / 3 > cap) P.end = true;   // wider than twice the basin: the level would not move by a layer
+      if (S.cols.length / 3 > cap) P.end = true;   // so wide that its level would not move
       if (++k === 512) { k = 0; if (now() > end) return false; }
     }
-    if (P.end) { P.h = P.L; P.lake.cols = null; }
-    else {   // the level both end at: the lowest cells of the two together that hold the lake's water (the nearest whole layer)
-      let C = 0, best = 1e18; P.h = P.L;
-      for (let t = 0; t <= P.L; t++) { const d = Math.abs(C - P.NS); if (d <= best) { best = d; P.h = t; } C += P.area[t] + P.sArea[t]; }
-      P.lake.cols = Int32Array.from(S.cols);
-    }
-    P.lake.seen = null; P.lake.q = null;
-    for (let t = 0; t < P.h; t++) P.V += P.area[t];
-    for (let t = P.h; t < P.L; t++) P.D += P.sArea[t];
-    P.rl = P.lo; P.dl = P.L - 1; P.st = 3;
-    if (P.h < P.L) this.unstream(P);
-    return true;
+    P.lake.cols = P.end ? null : Int32Array.from(S.cols); P.lake.seen = null; P.lake.q = null;
+    P.st = 2; return true;
   },
   mark(S, x, z) { const k = ckey(x >> 4, z >> 4); let m = S.seen.get(k); if (!m) S.seen.set(k, m = new Uint16Array(16)); const b = 1 << (x & 15); if (m[z & 15] & b) return false; m[z & 15] |= b; return true; },
 
-  // ---- 3. the pour: a stream down from the opening, then the basin fills from the bottom and the lake sinks from the top ----
-  // the stream, at once, before the basin is known: the cells of the breach and the way down from the first one (down while it can,
-  // else aside where it can go down next, else aside), FLOOD.path cells at most. Its cells are gathered into chunk masks (P.skm) and
-  // written as chunks; the flood fill goes through them. A lake that ends lower takes back those above its end level (unstream)
-  stream(P) {
-    const w = P.w, rc = Crash.rc && Crash.rc.size ? Crash.rc : null; let lk = -1, lc = null, mk = -1, lm = null;
-    const free = (X, Y, Z) => {   // empty, loaded, no furniture, not yet in the stream, no rubble on its way there
-      if (Y < 0 || Y >= P.L) return false; const ck = ckey(X >> 4, Z >> 4); if (ck !== lk) { lk = ck; lc = w.cols.get(ck); } if (!lc || lc.z) return false;
-      const cy = Y >> 4, a = lc.ch[cy], i = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15); if ((typeof a === 'number' ? a : a[i]) !== 0) return false; const o = lc.occ && lc.occ[cy]; if (o && o[i]) return false;
-      const k = ck * 32 + cy; if (k !== mk) { mk = k; lm = P.skm.get(k) || null; } if (lm && lm[i >> 5] >>> (i & 31) & 1) return false;
-      return !(rc && rc.has(this.key(X, Y, Z)));
-    };
-    const put = (x, y, z) => { if (!free(x, y, z)) return; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); if (!lm) { P.skm.set(mk, lm = new Uint32Array(128)); } lm[i >> 5] |= 1 << (i & 31); };
-    for (let i = 0; i < P.seeds.length; i += 3) put(P.seeds[i], P.seeds[i + 1], P.seeds[i + 2]);
-    let x = P.seeds[0], y = P.seeds[1], z = P.seeds[2];
-    for (let s = 0; s < FLOOD.path && y > 0; s++) {
-      if (free(x, y - 1, z)) { y--; put(x, y, z); continue; }
-      let nx = 0, nz = 0, got = 0;
-      for (let d = 0; d < 4 && got < 2; d++) { const X = x + (d === 0 ? 1 : d === 1 ? -1 : 0), Z = z + (d === 2 ? 1 : d === 3 ? -1 : 0); if (!free(X, y, Z)) continue; const dn = free(X, y - 1, Z) ? 2 : 1; if (dn > got) { got = dn; nx = X; nz = Z; } }
-      if (!got) break; x = nx; z = nz; put(x, y, z);
-    }
-    this.skw(P, 0, P.id, 0);
-  },
-  unstream(P) { this.skw(P, P.id, 0, P.h); },   // (the stream is all of the pour's id)
-  // the stream's chunks, cells at y >= y0: from → to (recorded)
-  skw(P, from, to, y0) {
-    const rec = this.rec(P), M = this.fA;
-    for (const [k, m] of P.skm) {
-      const cy = k % 32, ck = Math.floor(k / 32), cx = Math.floor(ck / 65536) - 32768, cz = ck % 65536 - 32768, j0 = Math.max(0, Math.min(128, (y0 - cy * 16) * 8)); if (j0 >= 128) continue;
-      M.fill(0); for (let j = j0; j < 128; j++) M[j] = m[j];
-      const r = rec ? rec.ent(cx, cy, cz, from, to) : null, n = this.wr(P.w, cx, cy, cz, M, j0, 128, from, to, r ? r.bits : null); if (r) rec.n += n;
-    }
-    this.cost(P);
-  },
   // the record of the command (also before it reaches the history: a blast is pushed once its rubble has landed); the builders'
   // water is nobody's. An undone command has no pours left (cancel)
   rec(P) { const c = P.c; return c ? c.wet || (c.wet = new Wet()) : null; },
   cost(P) { const c = P.c, r = c && c.wet; if (!r) return; const nb = Math.ceil(r.bytes / 10), d = nb - r.cc; if (!d) return; r.cc = nb; c.cells = (c.cells | 0) + d; if (Hist.list.indexOf(c) >= 0) Hist.cells += d; },
-  // the volume that has run in so far, and the layers it fills (whole layers only: the surface stays flat)
-  pour(P, dt) {
+  // ---- 3. the flow: the water goes its way as a front ----
+  // The cells it took are written in the order the water reaches them: a walk from the opening through them, a step aside 2 ticks, a
+  // step down 1 (it falls faster than it runs), a step up 2 (a pool rises); the ticks run at 2·S a second, S the speed of the water from
+  // its head (√(2 g h), FLOOD.v0…v1 cells a second). And never more than the volume that has run through the opening: Torricelli,
+  // 3 · A · √(2 g Δh) cells a second (A: cells of the opening), at least FLOOD.min, the whole in FLOOD.T seconds at most. A draining
+  // lake sinks layer by layer from the top as it gives its water. Cells are gathered into chunk masks and written once per chunk a frame.
+  flow(P, dt) {
     const w = P.w, rec = this.rec(P);
-    const lvl = P.end ? P.L : Math.max(P.h, P.dl + 1), head = Math.max(1, lvl - P.rl), q = Math.max(FLOOD.min, FLOOD.cd * P.A * Math.sqrt(2 * 9.8 * .2 * head), Math.max(P.V, P.D) / FLOOD.T);
-    P.v += q * dt; P.t += dt;
-    const a = P.rl; while (P.rl < P.h && P.rc + P.area[P.rl] <= P.v) P.rc += P.area[P.rl++];
-    if (P.rl > a) this.fill(P, a, P.rl, rec);
-    const b = P.dl; while (P.dl >= P.h && P.dc + P.sArea[P.dl] <= P.v) P.dc += P.sArea[P.dl--];
-    if (P.dl < b) this.drain(P, P.dl + 1, b + 1, rec);
-    this.cost(P);
-    return P.rl >= P.h && (P.end || P.dl < P.h);
-  },
-  // layers [y0, y1) of the basin: chunk by chunk, the bits of those layers
-  fill(P, y0, y1, rec) {
-    for (let cy = y0 >> 4; cy <= (y1 - 1) >> 4; cy++) {
-      const j0 = (Math.max(y0, cy * 16) & 15) * 8, j1 = ((Math.min(y1, cy * 16 + 16) - 1) & 15) * 8 + 8;
-      for (const e of P.byCy[cy]) { const r = rec ? rec.ent(e.cx, e.cy, e.cz, 0, P.id) : null, n = this.wr(P.w, e.cx, e.cy, e.cz, e.bits, j0, j1, 0, P.id, r ? r.bits : null); if (r) rec.n += n; }
+    if (!P.fq) {
+      P.fq = [[], [], [], []]; P.fh = [0, 0, 0, 0];
+      for (let i = 0; i < P.seeds.length; i += 3) { const x = P.seeds[i], y = P.seeds[i + 1], z = P.seeds[i + 2]; if (y < P.y0) P.y0 = y; if (this.fget(P, x, y, z)) { P.fq[0].push(x, y, z); P.fn++; } }
+      P.S = Math.max(FLOOD.v0, Math.min(FLOOD.v1, Math.sqrt(2 * 9.8 * .2 * Math.max(1, P.L - P.y0)) / .2));
     }
+    const lvl = P.end ? P.L : P.dl + 1, head = Math.max(1, lvl - P.y0);
+    P.v += Math.max(FLOOD.min, FLOOD.cd * P.A * Math.sqrt(2 * 9.8 * .2 * head), (P.n + P.D) / FLOOD.T) * dt; P.t += dt;
+    const T = Math.floor(P.t * 2 * P.S), M = new Map(); let lk = -1, lm = null;
+    while (P.fn && P.tk <= T && P.wn < P.v) {
+      const s = P.tk & 3, b = P.fq[s], h = P.fh[s];
+      if (h >= b.length) { b.length = 0; P.fh[s] = 0; P.tk++; continue; }
+      const x = b[h], y = b[h + 1], z = b[h + 2]; P.fh[s] = h + 3; P.fn--; P.wn++;
+      const ck = (ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (ck !== lk) { lk = ck; lm = M.get(ck); if (!lm) M.set(ck, lm = new Uint32Array(128)); }
+      const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); lm[i >> 5] |= 1 << (i & 31);
+      for (let d = 0; d < 6; d++) {
+        const X = x + (d === 1) - (d === 2), Y = y - (d === 0) + (d === 5), Z = z + (d === 3) - (d === 4);
+        if (Y >= 0 && Y < P.L && this.fget(P, X, Y, Z)) { P.fq[(P.tk + (d === 0 ? 1 : 2)) & 3].push(X, Y, Z); P.fn++; }
+      }
+    }
+    for (const [k, m] of M) {
+      const cy = k % 32, c2 = Math.floor(k / 32), cx = Math.floor(c2 / 65536) - 32768, cz = c2 % 65536 - 32768;
+      const r = rec ? rec.ent(cx, cy, cz, 0, P.id) : null, n = this.wr(w, cx, cy, cz, m, 0, 128, 0, P.id, r ? r.bits : null); if (r) rec.n += n;
+    }
+    if (!P.end) {   // the lake gives what ran in (and, when the water runs off somewhere, what ran on)
+      const give = P.out ? Math.min(P.D, P.v) : P.fn ? P.wn : P.D, b = P.dl;
+      while (P.dl > P.keep && P.dc + P.sArea[P.dl] <= give) P.dc += P.sArea[P.dl--];
+      if (P.dl < b) this.drain(P, P.dl + 1, b + 1, rec);
+    }
+    this.cost(P);
+    return !P.fn && (P.end || P.dl <= P.keep);
   },
   // layers [y0, y1) of the lake to air: the columns that reach them, gathered into chunk masks
   drain(P, y0, y1, rec) {
@@ -314,6 +305,55 @@ const Flood = {
     return n;
   },
   full(M) { if (M === FBIT) return true; for (let j = 0; j < 128; j++) if ((M[j] | 0) !== -1) return false; return true; },
+  done(w, P, i) { const r = P.c && P.c.wet; if (r) r.pack(); this.ps.splice(i, 1); if (P.late) this.later(w, P); },
+  // ---- 4. the stream runs out: a lake that runs off has stopped giving, and the water on the way runs on after it ----
+  // What stays is what stands in a hollow: a cell whose best way to where the water runs off (O) never climbs above it drains. The
+  // level of each cell (the highest step of its best way to O) comes from a flood out of O, lowest level first; a cell at its own
+  // level runs off (not below the surface of the water it runs into). They are taken away as a front again, from the opening down,
+  // at the speed of the stream: the tail of the stream runs down the slope after it.
+  dry(P, dt) {
+    const w = P.w, rec = this.rec(P);
+    if (!P.fq) {
+      const B = new Array(LSY + 1).fill(null); let bl = LSY;
+      const put = (x, y, z, l) => {
+        if (y < 0 || y >= P.L) return; const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e || !e.W) return;
+        const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); if (!(e.W[i >> 5] & b)) return;
+        const V = e.V || (e.V = new Uint32Array(128)); if (V[i >> 5] & b) return; V[i >> 5] |= b; (B[l] || (B[l] = [])).push(x, y, z); if (l < bl) bl = l;
+      };
+      for (let d = 0; d < 6; d++) { const x = P.ox + (d === 1) - (d === 2), y = P.oy - (d === 0) + (d === 5), z = P.oz + (d === 3) - (d === 4); put(x, y, z, Math.max(y, P.oy)); }
+      for (let l = bl; l <= LSY; l++) {
+        const q = B[l]; if (!q) continue;
+        for (let h = 0; h < q.length; h += 3) {
+          const x = q[h], y = q[h + 1], z = q[h + 2];
+          if (y === l && y > P.ot) { const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)), i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); (e.D || (e.D = new Uint32Array(128)))[i >> 5] |= 1 << (i & 31); }
+          for (let d = 0; d < 6; d++) { const X = x + (d === 1) - (d === 2), Y = y - (d === 0) + (d === 5), Z = z + (d === 3) - (d === 4); put(X, Y, Z, Math.max(Y, l)); }
+        }
+        B[l] = null;
+      }
+      for (const e of P.reg.values()) e.V = null;
+      P.fq = [[], [], [], []]; P.fh = [0, 0, 0, 0]; P.tk = 0; P.t = 0; P.fn = 0;
+      for (let i = 0; i < P.seeds.length; i += 3) { const x = P.seeds[i], y = P.seeds[i + 1], z = P.seeds[i + 2]; if (this.wget(P, x, y, z)) { P.fq[0].push(x, y, z); P.fn++; } }
+    }
+    P.t += dt; const T = Math.floor(P.t * 2 * P.S), M = new Map(); let lk = -1, lm = null;
+    while (P.fn && P.tk <= T) {   // the same walk as the flow, through the whole way; only the cells that run off are taken
+      const s = P.tk & 3, b = P.fq[s], h = P.fh[s];
+      if (h >= b.length) { b.length = 0; P.fh[s] = 0; P.tk++; continue; }
+      const x = b[h], y = b[h + 1], z = b[h + 2]; P.fh[s] = h + 3; P.fn--;
+      const ck = ckey(x >> 4, z >> 4) * 32 + (y >> 4), e = P.reg.get(ck), i = (y & 15) << 8 | (z & 15) << 4 | (x & 15);
+      if (e.D && e.D[i >> 5] & 1 << (i & 31)) { if (ck !== lk) { lk = ck; lm = M.get(ck); if (!lm) M.set(ck, lm = new Uint32Array(128)); } lm[i >> 5] |= 1 << (i & 31); }
+      for (let d = 0; d < 6; d++) {
+        const X = x + (d === 1) - (d === 2), Y = y - (d === 0) + (d === 5), Z = z + (d === 3) - (d === 4);
+        if (Y >= 0 && Y < P.L && this.wget(P, X, Y, Z)) { P.fq[(P.tk + (d === 0 ? 1 : 2)) & 3].push(X, Y, Z); P.fn++; }
+      }
+    }
+    for (const [k, m] of M) {
+      const cy = k % 32, c2 = Math.floor(k / 32), cx = Math.floor(c2 / 65536) - 32768, cz = c2 % 65536 - 32768;
+      const r = rec ? rec.ent(cx, cy, cz, P.id, 0) : null, n = this.wr(w, cx, cy, cz, m, 0, 128, P.id, 0, r ? r.bits : null); if (r) rec.n += n;
+    }
+    this.cost(P);
+    return !P.fn;
+  },
+  wget(P, x, y, z) { const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e || !e.W) return false; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); if (!(e.W[i >> 5] & b)) return false; e.W[i >> 5] &= ~b; return true; },   // (and takes it off)
   // the cells opened beside the basin while it filled: those still empty run in now, for the same command
   later(w, P) { const L = P.late; P.late = null; for (let i = 0; i < L.length; i += 3) if (this.peek(w, L[i], L[i + 1], L[i + 2]) === 0) this.near(w, L[i], L[i + 1], L[i + 2], P.c); },
   update(dt) {
@@ -321,9 +361,10 @@ const Flood = {
     const end = now() + FLOOD.ms;
     for (let i = 0; i < this.ps.length; i++) {
       const P = this.ps[i];
-      if (P.st < 2 && (now() > end || !this.scan(P, end))) continue;   // the time of this frame is used up: on in the next one
-      if (P.st === 2 && (now() > end || !this.lake(P, end))) continue;
-      if (P.st === 3 && this.pour(P, Math.min(dt, .1))) { const r = P.c && P.c.wet; if (r) r.pack(); this.ps.splice(i--, 1); if (P.late) this.later(w, P); }
+      if (P.st < 2 && (now() > end || !this.lake(P, end))) continue;   // the time of this frame is used up: on in the next one
+      if (P.st === 2 && (now() > end || !this.invade(P, end))) continue;
+      if (P.st === 3) { if (!this.flow(P, Math.min(dt, .1))) continue; if (P.dry) { P.st = 4; P.fq = null; } else { this.done(w, P, i--); continue; } }
+      if (P.st === 4 && now() <= end && this.dry(P, Math.min(dt, .1))) this.done(w, P, i--);
     }
     this.n = this.ps.length;
   },

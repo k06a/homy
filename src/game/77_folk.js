@@ -329,6 +329,7 @@ const Folk = {
         if (pl) { W.push({ fx: 1, p: pl, s, d, e: '👨‍👩‍👧', tx: '👨‍👩‍👧 ' + tr('гуляет всей семьёй', 'is out with the family'), w, hb: 1 }); if (p2) W.push({ fx: 1, p: p2, s: s + d + tt(pl, p2, hh.sp) + .05, d: R.range(.35, .55), e: VENUES[p2.sh.kind].e, tx: VENUES[p2.sh.kind].e + ' ' + tr('с семьёй', 'with the family'), sit: 1, w }); }
       }
     }
+    if (!tot && typeof Sport !== 'undefined') Sport.wish(P, ag, D, W);   // the games of the day: football in the yard, badminton in the meadow… (79_sport.js)
     let n = 0;
     for (const id in FOLK_DO) {
       const r = FOLK_DO[id]; n++;
@@ -506,6 +507,7 @@ const Folk = {
     if (B.home || B.rl) return null;   // at home; in the station hall or away by train (Train gives the body there)
     o.move = 0; const t0 = ed + tp.dur, t1 = k + 1 < V.length ? this.left(P, ag, day, k + 1) : 99, sh = B.sh;
     if (sh) { if (sh.v.y0) return null; this.inside(P, ag, v, t0, t1, h, o); }   // a house on stilts: gone inside
+    else if (B.game) return Sport.at(B.game, B.slot, ag, D, t0, t1, h, o, B);   // in a game: where its simulation has this player (79_sport.js)
     else if (B.seat) { o.x = B.x; o.z = B.z; o.yaw = B.seat.yaw; o.pose = 2; }
     else if (B.lp && v.id && FOLK_DO[v.id] && FOLK_DO[v.id].st) { o.x = B.x; o.z = B.z; o.yaw = (ag.seed % 628) / 100; }   // a kite, chalk, exercises: at one point of the walk
     else if (B.lp) {   // round and round the walk at a strolling pace (running games: faster), whole rounds that fit the stay; a short stay: halfway out and back
