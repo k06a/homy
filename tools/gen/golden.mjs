@@ -92,8 +92,11 @@ export const WORLDS = [
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
   { seed: 3, type: 'cottage', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
   // build 377: GENV gw 41 (the farming year: fields by the world clock, 79_farm.js FARM_GW; a golden world is made at clock 0);
-  //   build 379 redrew it (hay meadows and straw bales, a field's picture by its step: fields are drawn by the clock, nothing of them is saved)
+  //   build 382 redrew it (hay meadows and straw bales, a field's picture by its step: fields are drawn by the clock, nothing of them is saved)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 41 },
+  // build 380: GENV gw 42 (the road to town climbs evenly to a high or near town: 31_terrain.js GRADE_GW); 20261139 had a wall of 10 cells on it
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 6, gw: 42 },
+  { seed: 20546223, type: 'medit', site: ['town', 'river'], biome: 'autumn', gh: 9, gl: 6, gw: 42 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
