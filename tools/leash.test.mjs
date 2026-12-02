@@ -27,7 +27,11 @@ await sleep(4000);
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...TOWN, pets: 1 }, SEED);
 await sleep(8000); await until('G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
 await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w', 'the world');
-await page.evaluate(() => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); for (; !w._idle && performance.now() - t < 60000;) w.update(s.x, s.y, s.z, 200, w.fx, w.fz); return 1; });
+// the land of the whole test floor (see PAGE) made and ready before the teleports there: the columns come from the workers, whose answers
+// arrive only between the calls (a loop inside one call never sees them, and an animal on a column not ready stands still)
+await until(`(() => { const w = G.Walk.w, s = w.meta.spawn, X = Math.floor(s.x), Z = Math.floor(s.z); w.update(s.x, s.y, s.z, 200, w.fx, w.fz);
+  for (let x = X - 70; x <= X + 86; x += 16) for (let z = Z - 70; z <= Z + 106; z += 16) { const c = w.cols.get(G.ckey(Math.min(x, X + 70) >> 4, Math.min(z, Z + 90) >> 4)); if (!c || !c.ready) return false; }
+  return true; })()`, 'the land around the spawn');
 await until('G.Fauna.list.some(c => c.it.id === "pet_dog" && c.own)', 'the dog');
 
 // the page side
