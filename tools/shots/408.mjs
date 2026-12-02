@@ -1,4 +1,4 @@
-// v401: the near detail keeps up at speed (Land.plan / due / LEAD, the worker's priority list), tall grass on the 0.4 m far level (Land.lodGrass).
+// v408: the near detail keeps up at speed (Land.plan / due / LEAD, the worker's priority list), tall grass on the 0.4 m far level (Land.lodGrass).
 // Seed 20261129 has an open meadow at 3540, -3740. The drive is real time with the draws skipped (a software renderer spends seconds on a
 // frame, so a drawn drive would hardly move), then the land is stopped where it was and drawn: the picture shows what was ready at 18 m/s.
 import { game, LOAD } from './lib.mjs';
