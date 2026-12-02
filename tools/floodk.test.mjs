@@ -12,6 +12,11 @@
 // 14. a dam broken on a hillside: the water runs down as a front, fills a hollow, runs off the edge; no wall at land not loaded;
 // 16. the sea runs off nowhere: a crater by it fills up to its level even by a swell or at the edge of the land loaded;
 // 17. a cell where rubble is about to land does not stop the water: the pocket behind it fills (the same on every device);
+// 18. a crater by a river that steps down fills up to the level of its lower reach;
+// 19. a pocket of water in a cave that a crater cuts into is no way off: it is filled over like the land around it;
+// 20. a cell emptied again after the water was offered it (a block stood there) fills: no bubble;
+// 21. two pours at once (a river and a pond above it): no dry cells under the river's level when both have settled;
+// 22. water another pour of the same command let in first is no wall: the empty cells it closed in fill;
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -40,7 +45,7 @@ class Land {
   col(cx, cz) { return this.cols.get(ckey(cx, cz)); }
   get(x, y, z) { const c = this.col(x >> 4, z >> 4); if (!c || y < 0 || y >= LSY) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
   put(x, y, z, id) { const c = this.col(x >> 4, z >> 4); this.arr(c, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
-  set(x, y, z, id) { this.put(x, y, z, id); const D = this.dev; if (!id) (D ? D.F : Flood).near(this, x, y, z); if (D && !D.Net.mute) D.out.push([x, y, z, id, D.F.nk ? D.F.nk() : 0]); return true; }   // dev: a device of a game together (12)
+  set(x, y, z, id) { this.put(x, y, z, id); const cm = this.col(x >> 4, z >> 4); cm.mod |= 1 << (y >> 4); const D = this.dev; if (!id) (D ? D.F : Flood).near(this, x, y, z); if (D && !D.Net.mute) D.out.push([x, y, z, id, D.F.nk ? D.F.nk() : 0]); return true; }   // dev: a device of a game together (12)
   occAt(x, y, z) { const c = this.col(x >> 4, z >> 4), o = c && c.occ && c.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   furn(x, y, z) { const c = this.col(x >> 4, z >> 4); c.occ = c.occ || []; (c.occ[y >> 4] = c.occ[y >> 4] || new Uint8Array(4096))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 1; }
   modMark() {} modEdit() {}
@@ -213,14 +218,65 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
 { // 16. the sea has nowhere lower to run off to (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?"; a crater by
   // the sea stayed half dry with the sea standing as a wall). A sea (shades 12..15) with a swell by the shore (a cell higher there, so
   // the rest of the sea is lower than the water beside the crater) and a crater by the shore that reaches the edge of the land loaded: it fills up to the sea's level, every cell of it
-  for (const edge of [false, true]) {
-    const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 12;
+  for (const [edge, shade] of [[false, 12], [true, 12], [true, 8]]) {   // the sea; a lake so wide it runs on into land not loaded (build 457: a big lake on a new map)
+    const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = shade;
     w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0); w.box(26, 32, 40, 41, 20, 64, W);   // the swell by the shore: the sea there a cell higher than the rest of it
     const z1 = edge ? 64 : 50; dig(w, pit(w, 32, 56, 20, 44, 30, z1)); run([1 / 60], 60);   // the crater: it opens the shore (x 32), down to 20
-    assert(!Flood.busy(), 'the sea stops'); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, (edge ? 'at the edge of the land loaded' : 'by a swell') + ': the crater fills up to the sea, no cell below it dry');
+    assert(!Flood.busy(), 'the sea stops'); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, (edge ? 'at the edge of the land loaded' : 'by a swell') + (shade < 12 ? ', a lake' : '') + ': the crater fills up to the sea, no cell below it dry');
     assert.equal(w.count(W, 32, 56, 41, 44, 30, z1), 0, 'and never above it');
   }
   console.log('sea: ok (a swell, the edge of the land loaded)');
+}
+{ // 18. a crater by a river that steps down along it (Anton, build 457: "not all of it fills and not right"; a river below the garden): the
+  // lower reach is where the water runs off, but only from its surface up: the crater fills up to the level of the lower reach, not
+  // only as far as the first cell of river water lower than the source it touches deep down by the bed
+  const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 8;
+  w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 32, W); w.box(0, 32, 10, 36, 32, 64, W); w.box(0, 32, 40, 44, 0, 32, 0); w.box(0, 32, 36, 44, 32, 64, 0);   // the upper reach to 39, the lower to 35
+  dig(w, pit(w, 32, 56, 20, 44, 8, 56)); run([1 / 60], 60);   // the crater (from the upper reach)
+  if (process.env.DBG) for (let y = 20; y < 44; y++) console.log(y, w.count(0, 32, 56, y, y + 1, 8, 56), w.count(W, 32, 56, y, y + 1, 8, 56));
+  assert(!Flood.busy(), 'it stops'); assert.equal(w.count(0, 32, 56, 20, 36, 8, 56), 0, 'the crater fills up to the level of the lower reach');
+  assert.equal(w.count(W, 32, 56, 37, 44, 8, 56), 0, 'and not above it (the upper reach runs on through it)');
+  console.log('river: ok');
+}
+{ // 19. a pocket of water in a cave the crater cuts into is no way off (Anton, build 457, a big lake on a new map: a river stopped
+  // pouring into the crater after two cells, at a pocket of cave water lower than it). A wide lake and a crater whose wall opens a pocket
+  // of water 4 × 4 × 3 low down: the crater fills up to the lake, the pocket with it
+  const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 8;
+  w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0); w.box(56, 60, 22, 25, 30, 34, W);   // the lake (runs on past x 0) and the pocket
+  if (process.env.DBG) { const d0 = Flood.done.bind(Flood); Flood.done = (w, P, i) => { console.log('done', { L: P.L, f: P.f, end: P.end, out: P.out, n: P.n, dl: P.dl, keep: P.keep, dry: P.dry, lake: P.lake && P.lake.cols ? P.lake.cols.length / 3 : -1 }); return d0(w, P, i); }; }
+  dig(w, pit(w, 32, 56, 20, 44, 20, 44)); run([1 / 60], 60);
+  if (process.env.DBG) { for (let y = 18; y < 42; y++) console.log(y, w.count(0, 32, 60, y, y + 1, 20, 44), w.count(W, 56, 60, y, y + 1, 30, 34)); }
+  assert(!Flood.busy(), 'it stops'); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'the crater fills up to the lake, the pocket is no way off');
+  console.log('cave pocket: ok');
+}
+{ // 20. a cell the water was offered while a block stood in it, emptied again later (a falling block that moved on): it fills, no
+  // bubble under the water (build 457: single dry cells all along the wall of a big crater, ~60 a layer)
+  const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);
+  const c = dig(w, pit(w, 32, 48, 20, 44, 20, 36)); w.put(40, 22, 28, S);   // a block falls into the crater
+  for (let i = 0; i < 600 && Flood.ps.length && !(Flood.ps[0].st === 3 && Flood.ps[0].wn > Flood.ps[0].n * .8); i++) Flood.update(1 / 60);   // the way is found while it lies there, the water around it is written
+  Flood.cur = c; w.set(40, 22, 28, 0); Flood.cur = null; run([1 / 60]);   // and then it moves on (the blast's own command, as 79_boom.js does)
+  assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'no dry cell under the water');
+  console.log('emptied later: ok');
+}
+{ // 21. two pours at once (build 457: a power-14 crater on a new map cut into a river and into a small pond higher up the bank): the pond
+  // runs into the crater and off down a slope, then its stream runs out, but the crater cells it gave back stand beside the river's water
+  // that came in meanwhile: they fill again, no dry cells left under the river
+  const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 8;
+  w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);   // the river (runs on past x 0) to 39
+  w.box(60, 72, 41, 44, 24, 40, W); w.box(60, 72, 44, 48, 24, 40, 0);   // a pond higher up, 41..43, on the land beyond the crater
+  dig(w, pit(w, 32, 60, 20, 44, 20, 44)); run([1 / 60], 120);   // the crater opens both
+  assert(!Flood.busy(), 'it stops'); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'no dry cell under the river\'s level');
+  console.log('two pours: ok');
+}
+{ // 22. water another pour of the same command let in first is no wall (build 457, a power-14 crater by a river: pockets of cave water
+  // the crater opened poured too, their water closed in single cells along the wall, and the river's water could not get to them: ~60
+  // dry cells a layer under the river). A shell of such water round one empty cell of the crater: the river's water goes through it
+  const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 8;
+  w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);
+  const c = dig(w, pit(w, 32, 56, 20, 44, 20, 44)); c.wet = new Wet();
+  for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const x = 44 + dx, y = 25 + dy, z = 30 + dz, e = c.wet.ent(x >> 4, y >> 4, z >> 4, 0, W), i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); w.put(x, y, z, W); e.bits[i >> 5] |= 1 << (i & 31); c.wet.n++; }
+  run([1 / 60], 60); assert.equal(w.get(44, 25, 30), W, 'the cell inside the shell fills'); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'no dry cell under the river');
+  console.log('through our own water: ok');
 }
 { // 17. a cell where rubble is about to land is on the way all the same (floodnet, build 452: the guest's water stopped at the cells its
   // own rubble was flying to, the owner's, where that rubble comes later over the net, went on behind them: 650 cells apart). A pit by the
@@ -229,6 +285,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   w.box(48, 56, 20, 30, 20, 28, 0); const k = (x, y, z) => (y * 65536 + z + 32768) * 65536 + x + 32768; Crash.rc = new Set([k(44, 22, 24)]);
   const cells = pit(w, 32, 44, 20, 44, 20, 28); for (let x = 44; x < 48; x++) cells.push([x, 22, 24, S]); dig(w, cells); run([1 / 60]); const rcw = w.get(44, 22, 24); Crash.rc = null;
   assert.equal(rcw, 0, 'the cell of the rubble is left to it'); assert.equal(w.count(0, 48, 56, 20, 30, 20, 28), 0, 'the pocket behind it fills');
+  for (let i = 0; i < 4; i++) Flood.update(1 / 60); run([1 / 60]); assert.equal(w.get(44, 22, 24), W, 'the rubble went elsewhere (turned to dust): once the water has settled the cell fills too, no bubble (build 457: single dry cells along the wall of a big crater)');
   console.log('rubble on the way: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea

@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  467: {
+    ru: ['💧 Воронка у широкой мелкой реки теперь заполняется водой до уровня реки целиком: раньше на большой карте оставалось больше миллиона сухих клеток. Причины были в самом движке воды: раскопанный край загруженной земли считался местом, куда вода утекает; маленький карман воды в пещере тоже считался стоком; вода, уже налитая этим же взрывом через другой пролом, запирала пустые клетки; дно озера, которое опустилось, пока текла другая струя, оставалось сухим',
+      '🧱 Клетки, куда падали обломки, заполняются водой, когда обломки легли',
+      '🧪 Тесты floodk 16-22 ловят каждую из причин'],
+    en: ['💧 A crater by a wide shallow river now fills all the way to the river\'s level: on a big map over a million cells stayed dry before. The causes were in the water engine itself: the dug edge of the loaded land counted as a place the water runs off to; a small pocket of water in a cave counted as a runoff too; water this same blast had already let in through another breach closed off empty cells; the bed of a lake that sank while another stream still ran stayed dry',
+      '🧱 The cells the rubble was falling into fill with water once the rubble has landed',
+      '🧪 Tests floodk 16-22 catch each of these causes'],
+  },
   456: {
     ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
       '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],

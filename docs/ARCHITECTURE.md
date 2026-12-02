@@ -504,6 +504,20 @@ Design and migration: `docs/WORLDGEN.md`.
   the water runs down to the far end, no water stands against the unloaded edge, a hollow on the way fills to its lip, no sheet above
   it) and 15 (a pond behind the same dam: it keeps what lies below the floor of the breach, the slope is dry at the end, the hollow
   stays full, undo gives the world back exactly).
+- **A hole by water fills to the level of the water it is open to, and only real runoffs count as an outlet.** Anton, 2026-12-02,
+  build 457, reported that a power-14 crater by a wide shallow river on his map filled only in part and in the wrong way (about 1.2
+  million cells stayed dry). Four causes, each a rule now (`src/game/77_flood.js`): (1) land not loaded is a runoff only along natural
+  ground; a column dug by the player (`col.mod`) at the edge of the loaded land is a wall, the hole itself is never its own way out;
+  (2) lower water is a runoff only when it is wide (it reaches land not loaded or holds more than `FLOOD.wide` cells; a cave pocket is
+  not) and only from one cell above its surface, so the layer at its level still fills; (3) water the same command already let in
+  through another breach is passable for every pour of that command ("through" cells: no shell of our own water closes off a hollow);
+  (4) a lake bed that sank while another pour of the same command still ran, and a cell skipped for landing rubble, are checked again
+  once every pour has settled (`Flood.rq`), never right away (a check while the water still runs reads a level that is not final, and
+  a bed checked after every pour that drains it makes two pours feed each other forever). Generalized: a spreading thing treats as an
+  exit only what is an exit in the world (open ground, a body that really takes the volume), its own earlier output as part of itself,
+  and it settles leftovers once, after everything has run. Tests: `tools/floodk.test.mjs` 16 (dug edge), 17 (rubble cells fill after
+  the rubble), 18 (a river with an upper and a lower reach: the crater fills to the lower level), 19 (a cave pocket next to a wide lake),
+  20, 21 (a cell emptied later, two pours one above another), 22 (a shell of our own water round an empty cell).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
   2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
