@@ -2,6 +2,38 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  388: {
+    ru: ['🪝 Эвакуатор: в каталоге машин и на улицах (там он часто везёт чью-то машину). Сзади стрела с лебёдкой и подъёмник колёс. Подъедь задом к любой машине и нажми 🪝 (или T): трос цепляется, лебёдка подтягивает её к подъёмнику, он поднимает её за колёса, и ты везёшь её за собой',
+      '🧲 Буксир живёт в той же физике, что и все машины: её масса прибавляется к эвакуатору, он медленнее разгоняется, в поворотах машина на подъёмнике заносится внутрь и выпрямляется, машина задом наперёд поднимается за задние колёса',
+      '🕳️ Из канавы и из пруда: лебёдка тянет машину по дну и вверх по склону к эвакуатору, а дальше эвакуатор отъезжает вперёд и вытягивает её на ровное. Машину за высокой стеной трос не протащит: он натягивается и держит эвакуатор',
+      '🔗 Сцепка общая для всего, что тянут: та же связь пойдёт для прицепов, автодомов и лодок на прицепе. Машина на буксире видна другим игрокам и остаётся на подъёмнике после перезагрузки. Автобус слишком тяжёл: подъёмник берёт до 4,5 т'],
+    en: ['🪝 Tow truck: in the cars catalog and on the streets (often with somebody’s car on the lift). A boom with a winch and a wheel-lift at the back. Back up to any car and press 🪝 (or T): the cable goes on, the winch pulls the car to the lift, the lift raises it by its wheels and you tow it away',
+      '🧲 Towing lives in the same physics as every car: its mass adds to the truck, which accelerates slower; in a bend the car on the lift swings inside and straightens out; a car facing away is lifted by its rear wheels',
+      '🕳️ Out of a ditch or a pond: the winch drags the car along the bottom and up the bank to the truck, then the truck drives on and pulls it out onto the level. A car behind a high wall cannot be dragged through: the cable goes taut and holds the truck',
+      '🔗 One hitch for everything that is towed: the same link will carry trailers, campers and boats on trailers. The towed car shows for other players and stays on the lift after a reload. A bus is too heavy: the lift takes up to 4.5 t'],
+  },  385: {
+    ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
+      '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
+      '🚗 Один механизм для всех: машины из деталей всех классов, обвесы, трёхколёсные, монстр-траки, автобус, трактор, пожарная. Вмятина вдавливает воксели самой модели: краска остаётся, складки темнее, стекло в центре удара бьётся, а между вмятиной и салоном не открывается дыр',
+      '💾 Вмятины сохраняются вместе с машиной, видны другим игрокам и возвращаются назад, если отменить аварию. Помятая своя машина остаётся машиной, пока её не починят',
+      '🛠️ Автосервис в городе выправляет вмятины: остановитесь перед ним, и через несколько секунд кузов как новый. Пожарные, потушив машину после взрыва, тоже её чинят'],
+    en: ['💥 Cars crumple where the blow lands: nose first into a wall the bonnet and bumper fold, reversing into a post the boot does, a corner gets cut off, a door caves in when another car hits its side, and a car that rolls over lands on its side and crushes the edge of its roof',
+      '⚖️ The depth of a dent comes from the energy of the blow along the contact normal: ½·m·v² against the stiffness of the body. A narrow blow (a post, the corner of another bumper) goes deeper than a whole wall; a glancing blow along a wall only scrapes. Several blows in one place push it further in',
+      '🚗 One mechanism for all of them: the cars from parts of every class and kit, the three-wheelers, the monster trucks, the bus, the tractor, the fire engine. The dent presses in the voxels of the model itself: the paint stays, the folds are darker, the glass in the middle of the blow shatters, and no hole opens between the dent and the cabin',
+      '💾 Dents are saved with the car, seen by the other players and go away when you undo the crash. A dented car of your own stays a car until it is repaired',
+      '🛠️ A car repair shop in town beats the dents out: stop in front of it and in a few seconds the body is as good as new. The fire brigade also repairs a car after putting it out'],
+  },  387: {
+    ru: ['🎪 Бродячий цирк: шапито ездит по городам своего края, неделя в каждом. В среду приезжает, к полудню шатёр стоит, вечером премьера, дальше представления днём и вечером, в выходные три. В понедельник утром его снимают, во вторник цирк в дороге',
+      '🐘 За шатром стоят цирковые фургоны и загон со слоном, зебрами, ламой и верблюдом. На манеже шпрехшталмейстер, клоун-жонглёр и лошади по кругу, играет марш',
+      '👨‍👩‍👧 Жители сами выбирают представление и садятся вокруг манежа, велосипеды оставляют у входа. Тап по шатру скажет, во сколько сегодня представления',
+      '🌲 У каждого города своя площадка под цирк на самой широкой свободной земле, и дикий лес на ней не растёт. Это в новых мирах',
+      '🧪 Новый тест circus.test проверяет площадку, расписание недели и зрителей на местах во всех 46 культурах'],
+    en: ['🎪 A travelling circus: the big top tours the towns of its region, a week in each. It comes on Wednesday, the tent is up by noon, the premiere is that evening, then shows every afternoon and evening, three on the weekend. On Monday morning it comes down, on Tuesday the circus is on the road',
+      '🐘 Behind the tent stand the circus wagons and a pen with an elephant, zebras, a llama and a camel. In the ring: the ringmaster, a juggling clown and horses running round, with a march',
+      '👨‍👩‍👧 The residents pick a show themselves and sit round the ring, leaving their bikes by the way in. Tap the tent to see today\'s show times',
+      '🌲 Every town has its circus ground on its widest free land, and no wild forest grows on it. This is in new worlds',
+      '🧪 A new test, circus.test, checks the ground, the week and the audience in their seats for all 46 cultures'],
+  },
   386: {
     ru: ['🏠 Дома в деревнях и городах стали умнее внутри: планировку каждого дома теперь проверяет тот же критик архитектуры, что и твой дом, и из вариантов лестницы строится тот, что он оценил лучше',
       '🪜 Комната с лестницей теперь огибает её буквой «Г»: угол рядом с лестницей больше не пропадает, там встаёт кухня, ванная или кровать',
