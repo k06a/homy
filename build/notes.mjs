@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  424: {
+    ru: ['🌙 Ночная дорога без ступеньки: дальний уровень земли (кубы 40 и 80 см) стоял на клетку выше точных вокселей. Там, где точная земля ещё не достроилась, поперёк дороги шла ступенька, фары высвечивали её яркой полосой, а дорога за ней освещалась только вскользь. Теперь дальние кубы стоят ровно на высоте настоящей земли, а 80-сантиметровые никогда не выше её.'],
+    en: ['🌙 No more step across the road at night: the far level of the land (40 and 80 cm cubes) stood one cell above the exact voxels. Where the exact land was not built yet, a step crossed the road, the head lights lit it as a bright line and the road beyond only at a graze. Now the far cubes stand at the height of the real ground, and the 80 cm ones are never above it.'],
+  },
   423: {
     ru: ['🐾 Каждый вид животных живёт по правилам настоящего зверя: свои часы (днём, ночью или в сумерках), своя еда (пасутся опустив голову, объедают листья, роются, клюют, охотятся), своя компания (стадо, стая, пара, колония или одиночка), своё расстояние бегства и своя манера убегать. Новый вид описывается одной строкой правил',
       '🐈 Кошки прыгают и лазают везде, дома и на улице: на диван, стол, полку, подоконник, забор, крышу сарая и на дерево. Путь ищется по настоящим вокселям, каждый прыжок в пределах кошачьего (до 1,4 м вверх), и кошка выбирает места с видом вниз: шкаф, подоконник, забор, край крыши. Белки бегают по стволам, козы скачут по уступам скал',
