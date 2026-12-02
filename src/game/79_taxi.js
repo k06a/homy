@@ -80,7 +80,7 @@ const Taxi = {
   // k: 'come' to the player, 'go' with them, 'leave' away; seen — a car that is nowhere yet appears this far before the end
   // o — after a reload (Taxi.restore): the same way again (from the same start, so the same line) and how far along it the car was
   road(k, x, z, seen, o) {
-    if (k !== 'leave') this.blocked = ''; const c = this.car, L = { k, l: null, s: 0, V: TAXI.V, o: o ? [o.ox, o.oz] : [c.x, c.z] }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; if (k === 'come') this.q = [x, z];
+    if (k !== 'leave') this.blocked = ''; const c = this.car, L = { k, l: null, s: 0, V: TAXI.V, o: o ? [o.ox, o.oz] : [c.x, c.z], ban: o && o.bn ? String(o.bn).split(';').map(q => q.split(',').map(Number)) : undefined }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; if (k === 'come') this.q = [x, z];
     Navi.way(Walk.w, L.o, [x, z], (l, raw) => {
       if (c.gen !== g || c !== this.car) return;
       L.l = k === 'leave' ? l : this.stop(l, raw, x, z); L.on = raw.filter(q => q[2] != null).length + '/' + raw.length;
@@ -88,7 +88,7 @@ const Taxi = {
       if (o) { const a = Navi.at(L.l, Math.min(o.ps, L.l.L)); if (Math.hypot(a.x - c.x, a.z - c.z) > 12) return this.road(k, x, z); L.s = Math.min(o.ps, L.l.L); L.V = o.V || L.V; c.v = o.v || 0; c.lo = o.off || 0; }   // (a way that came out otherwise: a new one from here)
       if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Law.ground(a.x, a.z); c.v = L.V; if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
-    });
+    }, L.ban);   // (a ride that took another way before a reload: the same places kept away from)
   },
   // a taxi from the nearest town that is not right here (so that it comes along the streets), else from somewhere along the roads
   send() {
@@ -130,7 +130,8 @@ const Taxi = {
     c.lq = [c.x, c.z, c.yaw, c.kt && { ...c.kt }, L.s, c.y, c.tilt || 0];   // the pose at the start of the frame (the guard against houses below)
     if (L.rq) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }   // looking for another way (Taxi.reroute): it waits
     let R = c.rnd, lim = A({ off: c.lo || 0 }), blk = c.blk, be = c.be;
-    if (c.hit) { lim = 0; blk = c.blk = 'wall'; be = c.be = 0; }   // the body itself touched a house last frame (the guard below): that is a wall too
+    if (c.hit) { lim = 0; blk = c.blk = 'wall'; be = c.be = 0; }
+    c.hT = c.hit ? (c.hT || 0) + dt : 0; if (R && c.hT > 2) c.rnd = R = null;   // going round does not get it free (the body touches at every step): give it up, the stuck steps below take over   // the body itself touched a house last frame (the guard below): that is a wall too
     if ((blk === 'car' || blk === 'me') && c.v < 1) { if ((c.hk = (c.hk || 0) + dt) > 1.2 && !c.honk) { c.honk = 1; Sfx.play('honk', c); } } else { c.hk = 0; c.honk = 0; }
     // a car that does not give way (it stands, or waits nose to nose): after a while the taxi nudges it aside at a crawl, as a player can
     // (Drive.shove below: it moves over and drives back to its lane by itself)
@@ -140,7 +141,7 @@ const Taxi = {
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
     // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
     if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
-      for (const sd of [-1, 1]) { const o = sd * 10; if (this.paved(c, l, L.s, o, be) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; } }
+      for (const o of [-4, 4, -7, 7, -10, 10]) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
       c.wt = 0; A({ off: c.lo || 0 });
     } else if (blk !== 'wall') c.wt = 0;
     if (R) {
@@ -175,8 +176,8 @@ const Taxi = {
     // the front axle on the way (73_kin.js: the rear one trails it, so the body turns as a car does), shifted to the side while going round
     // something; the shift grows only as the car rolls (a steer, not a slide)
     const o0 = c.lo || 0; c.lo = o0 + clamp(tgo - o0, -Math.abs(c.v) * .45 * dt, Math.abs(c.v) * .45 * dt);
-    { const g = Kin.geo(c), f = L.s + g.af, A = Navi.at(l, Math.min(f, l.L)), ex = Math.max(0, f - l.L), sy = Math.sin(A.yaw), cy = Math.cos(A.yaw);
-      Kin.track(c, A.x + sy * ex + cy * c.lo, A.z + cy * ex - sy * c.lo, A.yaw, c.v < 0, dt); }
+    { const g = Kin.geo(c), rv = c.v < 0, f = L.s + (rv ? g.ar : g.af), A = Navi.at(l, clamp(f, 0, l.L)), ex = rv ? 0 : Math.max(0, f - l.L), sy = Math.sin(A.yaw), cy = Math.cos(A.yaw);
+      Kin.track(c, A.x + sy * ex + cy * c.lo, A.z + cy * ex - sy * c.lo, A.yaw, rv, dt); }   // (backing up: the rear axle leads, on its own point of the way)
     // never a jump: the car moves no further in a frame than its speed takes it (a new way from where it stands, a lane offset: it steers
     // over in a moment instead); Kin keeps its axles moved by the same amount
     if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25;
@@ -210,6 +211,12 @@ const Taxi = {
     return false;
   },
   // was the body free at the last pose (its own height and tilt)
+  // the body free all along a shifted way (the same test as the guard below: a post or a fence the look ahead misses counts too)
+  // (from s on, over d cells: the shift grows from o0 to o as the car rolls, as in drive; from where it backs up to first when it is close)
+  clear(c, l, s, o, d, o0) {
+    for (let e = 0; e <= d; e += 3) { const a = Navi.at(l, s + e), k = o0 + clamp(o - o0, -.45 * e, .45 * e), x = a.x + Math.cos(a.yaw) * k, z = a.z - Math.sin(a.yaw) * k; if (this.core(c, x, z, a.yaw, Law.ground(x, z, c.y), 0)) return false; }
+    return true;
+  },
   buried0(c) { const q = c.lq; return this.core(c, q[0], q[1], q[2], q[5], q[6]); },
   // a side shift that keeps the car on the carriageway: where the way runs along a road of the network, the whole width of the car at offset o
   // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); in town streets
@@ -235,13 +242,13 @@ const Taxi = {
   // another way to the same place that keeps away from where it is stuck (and from the places it was stuck before on this ride); taken when it
   // is at most half as long again as what is left (plus a little), else the player gets out here
   reroute(c, L, bw) {
-    const rest = L.l.L - L.s, k = L.k, to = k === 'go' ? [this.x, this.z] : this.q, g = c.gen; if (!to) return;
+    const rest = L.l.L - L.s, k = L.k, to = k === 'go' ? [this.x, this.z] : this.q, g = c.gen, o0 = [c.x, c.z]; if (!to) return;
     L.rq = 1; L.rr = (L.rr || 0) + 1; (L.ban || (L.ban = [])).push([bw[0], bw[2], 12]);
     Navi.way(Walk.w, [c.x, c.z], to, (l, raw) => {
       if (c.gen !== g || c !== this.car || c.lg !== L) return; L.rq = 0;
       const nl = this.stop(l, raw, to[0], to[1]);
       if (nl.L > rest * TAXI.far2[Math.min(L.rr, TAXI.far2.length) - 1] + 60 || nl.L < 20) { c.stk = 5.01; return; }   // too far round for now: the next try allows more (the stuck test fires it)
-      L.l = nl; L.s = 0; c.rnd = null; c.stk = 0; c.pl = null; c.lo = 0; L.tried = {};
+      L.l = nl; L.o = o0; L.s = 0; c.rnd = null; c.stk = 0; c.pl = null; c.lo = 0; L.tried = {};
       if (k === 'go') toast(tr('🚕 Тут не проехать: едем в объезд', '🚕 No way through here: taking a detour'), 2400);
     }, L.ban);
   },
@@ -335,7 +342,7 @@ Ent.reg('taxi', { v: 1, own: 1, q: { cx: 8, cz: 8, yaw: 40, t: 4, ox: 8, oz: 8, 
     const T = Taxi; if (T.pend) return [T.pend]; const c = T.car; if (!c || T.st < 1 || T.st > 3) return [];
     const r = { s: T.st, x: Math.round(T.x), z: Math.round(T.z), n: T.n, seed: c.seed >>> 0, t: T.st === 2 ? T.t : 0 };
     if (!c.hid) Object.assign(r, { cx: c.x, cz: c.z, yaw: _ang(c.yaw), seat: T.st === 3 && Walk.ride === T.unit() ? Walk.seat : 0 });
-    const L = c.lg; if (!c.hid && L && L.l && L.o && (T.st === 1 || T.st === 3)) Object.assign(r, { ox: L.o[0], oz: L.o[1], ps: L.s, V: L.V, v: Math.max(0, c.v || 0), off: c.lo || 0 });
+    const L = c.lg; if (!c.hid && L && L.l && L.o && (T.st === 1 || T.st === 3)) Object.assign(r, { ox: L.o[0], oz: L.o[1], ps: L.s, V: L.V, v: Math.max(0, c.v || 0), off: c.lo || 0 }); if (L && L.ban && r.ox != null) r.bn = L.ban.map(q => q.map(Math.round).join(',')).join(';');
     if (T.q) { r.qx = T.q[0]; r.qz = T.q[1]; }
     return [r];
   },
