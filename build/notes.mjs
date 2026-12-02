@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🐕 Исправлен сбой загонов: в половине миров собака пастуха не получала окраску, и загон падал с ошибкой на каждом кадре, пока рядом летаешь. Новый тест будит настоящие загоны для любых зёрен мира'],
+    en: ['🐕 Fixed a crash of the pens: in half the worlds the shepherd\'s dog got no coat and the pen threw an error on every frame while you flew nearby. A new test wakes real pens for any seed of the world'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
