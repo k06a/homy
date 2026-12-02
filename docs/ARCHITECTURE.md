@@ -729,11 +729,19 @@ Design and migration: `docs/WORLDGEN.md`.
   red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
   a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
 - **A feature is never cut down to fit a device: its cost is made smaller instead.** Build 452 capped dynamite on phones at power 10
-  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02): "Не ограничивай динамит, сейчас
-  нормально уже работал на айфоне", and the cap was taken back. What an action costs is measured and held by a ratchet that may only
+  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02) asked not to limit
+  the dynamite, since it already worked fine on his iPhone, and the cap was taken back. What an action costs is measured and held by a ratchet that may only
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
-  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once stays under
-  `tools/boommem.json`; `UPDATE=1` lowers the ceiling after a saving).
+  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once and what it keeps
+  after a collection stay under `tools/boommem.json`; `UPDATE=1` lowers the ceilings after a saving).
+- **Work lists of millions of cells are typed arrays, and nothing kept for later closes over them.** A blast of the top power (Anton's
+  iPhone killed again after ×12 ➕, build 461) took 215-286 MB at once and kept ~100 MB: its cell lists were JS arrays (8 bytes a number
+  plus the doubling slack), the undo record kept 16 bytes a change and the slack the gravity left, and the undo steps of the things it
+  blew away were closures made inside `Boom.blast`: V8 keeps one context per function for all its closures, so each step held the cell
+  list of the whole ball for as long as it stayed in the history. Big lists are typed (`Int32Array`, `Recs` at 10 bytes a change with
+  16-bit offsets, packed after each batch); a closure that outlives its call (an undo step, a timer, a handler) is made by a small
+  helper of its own (`Boom.opInst`, `Boom.opCar`), never inside a function that holds big data. Tests: `tools/boommem.test.mjs` (what
+  stays after a collection), `tools/recs.test.mjs`.
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
