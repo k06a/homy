@@ -115,7 +115,7 @@ const Cars = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
-  reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset();
+  reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset(); Occ.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Volc.reset(w); Ferry.reset(w); Train.reset(w); Plane.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Art.reset(w);
   },
@@ -904,6 +904,7 @@ const Town = {
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdFill)
     const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.r(320) && e.y < LG + 260;   // e: where the cars are made, the player or the middle of the big map (Sim.E)
     if (this.pend) { const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1)))); }   // (links of the hitch: 78_hitch.js)
+    Occ.tick();   // vehicles let in before their land had loaded: checked now that it has (71_occ.js)
     this.cross.length = 0;
     // neighbours live their own lives (see Life); here is the list of those who can be seen
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world

@@ -18,6 +18,7 @@
 const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bumper to bumper, a person leaning on a car)
 const Occ = {
   miss: 0, last: null, at: null,
+  reset() { this.pend = []; this.miss = 0; this.last = null; },
   // foliage is passable: a crown over a bus roof, reeds and lilies round a hull, grass tufts under a car
   soft(w, X, Y, Z) { const m = w.pm[w.get(X, Y, Z)]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum; },
   wet(w, X, Y, Z) { const id = w.get(X, Y, Z); return !!id && w.transp[id] === 2; },
@@ -69,14 +70,27 @@ const Occ = {
     return ok ? wl : 0;
   },
   // ---- vehicle among the others ----
-  // do units u (at ux, uz heading uy) and o overlap by more than a touch
+  // the body of unit u in its own frame: the box round the columns of its model that have a height (u.hc), [a0, a1, b0, b1] along and
+  // across it from its middle. Not the box of the whole model: a kayak's paddle or a boat's oars (moving parts, out of u.hc) stick
+  // far out to the sides, and two kayaks side by side at the jetty touch paddles, not hulls
+  box(u) {
+    const m = u.it && u.it.model; if (!m || !u.hc || !m.cw) return [-u.len / 2, u.len / 2, -u.wid / 2, u.wid / 2];
+    if (m.hb) return m.hb; let k0 = m.cd, k1 = -1, i0 = m.cw, i1 = -1;
+    for (let k = 0; k < m.cd; k++) for (let i = 0; i < m.cw; i++) if (u.hc[k * m.cw + i]) { if (k < k0) k0 = k; if (k > k1) k1 = k; if (i < i0) i0 = i; if (i > i1) i1 = i; }
+    return m.hb = k1 < 0 ? [-u.len / 2, u.len / 2, -u.wid / 2, u.wid / 2] : [k0 - u.len / 2, k1 + 1 - u.len / 2, i0 - u.wid / 2, i1 + 1 - u.wid / 2];
+  },
+  // is (x, z) inside the body of unit u at (ux, uz) heading yaw, the box grown by pad (shrunk when pad < 0)
+  inBox(u, ux, uz, yaw, x, z, pad) { const B = this.box(u), s = Math.sin(yaw), c = Math.cos(yaw), dx = x - ux, dz = z - uz, a = dx * s + dz * c, b = dx * c - dz * s; return a > B[0] - pad && a < B[1] + pad && b > B[2] - pad && b < B[3] + pad; },
+  // do units u (at ux, uz heading uy) and o overlap by more than a touch: points along the outline of each body inside the other
   units(u, ux, uz, uy, o, pad) {
     if (Math.abs(o.x - ux) > (o.len + u.len) / 2 + 1 || Math.abs(o.z - uz) > (o.len + u.len) / 2 + 1) return false;
-    const s = Math.sin(uy), cs = Math.cos(uy), hl = u.len / 2 - pad, hw = u.wid / 2 - pad, na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw));
-    for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) { if (i > -na && i < na && j > -nb && j < nb) continue; const a = hl * i / na, b = hw * j / nb; if (Drive.inside(o, o.x, o.z, o.yaw, ux + s * a + cs * b, uz + cs * a - s * b, -pad)) return true; }
-    const os = Math.sin(o.yaw), oc = Math.cos(o.yaw), ol = o.len / 2 - pad, ow = o.wid / 2 - pad, ma = Math.max(1, Math.ceil(ol)), mb = Math.max(1, Math.ceil(ow));
-    for (let i = -ma; i <= ma; i++) for (let j = -mb; j <= mb; j++) { if (i > -ma && i < ma && j > -mb && j < mb) continue; const a = ol * i / ma, b = ow * j / mb; if (Drive.inside(u, ux, uz, uy, o.x + os * a + oc * b, o.z + oc * a - os * b, -pad)) return true; }
-    return false;
+    const edge = (A, ax, az, ay, Q, qx, qz, qy) => {
+      const B = this.box(A), s = Math.sin(ay), c = Math.cos(ay), a0 = B[0] + pad, a1 = B[1] - pad, b0 = B[2] + pad, b1 = B[3] - pad;
+      if (a1 <= a0 || b1 <= b0) return false; const na = Math.max(1, Math.ceil(a1 - a0)), nb = Math.max(1, Math.ceil(b1 - b0));
+      for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) { if (i > 0 && i < na && j > 0 && j < nb) continue; const a = a0 + (a1 - a0) * i / na, b = b0 + (b1 - b0) * j / nb; if (this.inBox(Q, qx, qz, qy, ax + s * a + c * b, az + c * a - s * b, -pad)) return true; }
+      return false;
+    };
+    return edge(u, ux, uz, uy, o, o.x, o.z, o.yaw) || edge(o, o.x, o.z, o.yaw, u, ux, uz, uy);
   },
   // linked bodies are one: the units of a vehicle, a vehicle and what hangs on its hitch (78_hitch.js), a ferry and what it carries
   linked(c, k) { return c === k || c.hk === k || k.hk === c || c.tow === k || k.tow === c || c.on === k || k.on === c; },
@@ -151,10 +165,29 @@ const Occ = {
   // nothing can be known: it is made and the scan watches it. Returns c or null ----
   add(c, how) {
     if (Town.cars.indexOf(c) >= 0) return c;
-    if (Fauna.loaded(c.x, c.z) && !this.free(c, c.x, c.z, c.yaw)) {
+    if (!this.ready(c)) { this.pend.push([c, how]); Town.cars.push(c); return c; }   // its blocks are not all loaded: looked at again when they are (tick)
+    if (!this.free(c, c.x, c.z, c.yaw)) {
       if (how === 'skip' || !this.fit(c, { R: how === 'must' ? 48 : 24 })) { this.last = { id: c.units[0].id, x: c.x, z: c.z, why: this.why, at: this.at }; if (how !== 'must') return null; this.miss++; }
     }
     Town.cars.push(c); return c;
+  },
+  // are the blocks under every unit of vehicle c loaded (its whole outline): only then can anything be known about it
+  ready(c) {
+    for (const u of c.units) { const s = Math.sin(u.yaw), k = Math.cos(u.yaw), a = u.len / 2, b = u.wid / 2; for (const [i, j] of [[a, b], [a, -b], [-a, b], [-a, -b], [0, 0]]) if (!Fauna.loaded(u.x + s * i + k * j, u.z + k * i - s * j)) return false; }
+    return true;
+  },
+  // vehicles let in before their blocks were loaded: once they are, the same question as at the door (from Town.update). One that is in
+  // something then: a car of the stream or a parked one goes (it was never seen: it is at the edge of the loaded land), the others take the nearest free place
+  pend: [],
+  tick() {
+    const P = this.pend; if (!P.length) return;
+    for (let i = P.length - 1; i >= 0; i--) {
+      const [c, how] = P[i], k = Town.cars.indexOf(c); if (k < 0) { P.splice(i, 1); continue; }
+      if (!this.ready(c)) continue; P.splice(i, 1);
+      if (c.mode === 'you' || Walk.ride && Walk.ride.car === c || this.free(c, c.x, c.z, c.yaw)) continue;
+      if (how === 'skip') { Town.cars.splice(k, 1); continue; }
+      if (!this.fit(c, { R: how === 'must' ? 48 : 24 })) { this.last = { id: c.units[0].id, x: c.x, z: c.z, why: this.why, at: this.at }; if (how === 'must') this.miss++; else Town.cars.splice(k, 1); }
+    }
   },
   // ---- on foot: the column of a body from its feet up (hh cells: Nav.MAN.hh for a person) over a disc of radius r. The cell the feet
   // stand in may hold a slab or a step (they climb it); null — clear, else the cell ----
@@ -164,7 +197,8 @@ const Occ = {
     return null;
   },
   // the size of a body on foot: [height in cells, radius]
-  size(q) { if (q === Walk.p) return [Math.floor(PH), .5]; if (q.no) return [q.no.hh, Math.min(.5, q.rad * .5 || .3)]; return [Nav.MAN.hh, .45]; },
+  // (the same walker profile Nav keeps it on its feet with: a creature its own (Fauna c.no), dogs Nav.DOG (one goes under a table), people Nav.MAN)
+  size(q) { if (q === Walk.p) return [Math.floor(PH), .5]; const o = q.no || (q.dog ? Nav.DOG : null); if (o) return [o.hh, Math.min(.5, q.rad * .5 || .3)]; return [Nav.MAN.hh, .45]; },
   // the nearest place for a body on foot to stand (the player getting out of a vehicle, a creature made at a spot): rings half a cell
   // apart up to R; the feet go onto the floor found within a step or two. [x, y, z] or null
   stand(x, y, z, R = 12, q) {
