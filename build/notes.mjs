@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  486: {
+  488: {
     ru: ['⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, водитель, щупавший стену впереди, пешеход, спрашивавший про пол перед собой, могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра',
       '🧱 Теперь это свойство самой земли, а не список исправленных мест: внутри кадра чтение незагруженной колонки у любой системы даёт «ничего» и ничего не строит. Колонки делает только сама земля (поток, сетка, свет, любая запись) и тело игрока, пешком и в машине',
       '✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь это невозможно по построению',
@@ -14,6 +14,24 @@ export const NOTES = {
       '✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now that cannot happen by construction',
       '🔎 ?perf shows who looks past the loaded land (blind reads), and the speed check of every PR stops a column made inside a frame around the rule',
       '🧪 New test readgen.test checks the rule itself inside a frame and outside one, then the start, idle, driving, flying, the tunnel and a taxi ride'],
+  },
+  487: {
+    ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
+    en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
+  },
+  486: {
+    ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
+      "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
+      "❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним",
+      "〰️ Разметка рисуется ровными пиксельными линиями: на повороте линия ровно в одну клетку, разделительная полоса везде одной ширины. Раньше линия была то в одну клетку, то в две, а края полосы рваные",
+      "🌉 Мосты в новых мирах больше не лестница: настил любого покрытия (асфальт, доски), который поднимается, выложен скошенными блоками, как дорога на земле. На мостах в 2500 клетках от дома ступенек больше половины кубика было 1553, теперь 12, и те там, где сама земля подходит к низкому настилу",
+      "🚜 Полоса травы между колеями грунтовки тоже рампа и зимой лежит под тем же снегом, что и колеи: ступенек вдоль грунтовок вдвое меньше"],
+    en: ["🛣️ No more steps on the bends of roads in new worlds: on a wide road that turns as it climbs, the height jumped by up to 1.3 cells across the lanes on the inner side of the bend. Now it runs on smoothly",
+      "🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them",
+      "❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it",
+      "〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged",
+      "🌉 Bridges in new worlds are no longer stairs: a deck of any surface (asphalt, planks) that rises is laid with sloped blocks, like the road on the land. On the bridges within 2500 cells of the home there were 1553 steps of more than half a cell, now 12, and those where the land itself comes up to a low deck",
+      "🚜 The grass between the ruts of a track is a ramp too, and in winter it lies under the same snow as the ruts: half as many steps along tracks"],
   },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
