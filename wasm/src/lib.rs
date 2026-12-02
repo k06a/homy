@@ -1,6 +1,7 @@
 //! Homy core kernels: an experimental Rust port of the hottest pure functions of the game (see docs/WASM_SPIKE.md).
 //! Every kernel is a 1:1 port of its JS twin and must give the same bytes: the world is a deterministic function of the seed.
-//!   mesh  — greedyQuads + quadsToVerts of src/game/10_vox.js for one 16³ chunk with its border (Land.meshChunk)
+//!   mesh  — greedyQuads + quadsToVerts of src/game/10_vox.js for one 16³ chunk with its border (Land.meshChunk); greedyQuads
+//!           of item models of any size (decodeItem in src/game/62_items.js: cars, people, catalog items)
 //!   noise — hash2 / vnoise / fbm of src/game/31_terrain.js, one point or a whole grid
 //!   store — cold chunks of the world palette-packed in this module's memory (src/game/33_cold.js); the only part that grows the memory
 //!   world — blasts over a box of chunks staged here (src/game/79_boom.js): the picture for gravity and the cells a charge tears out
@@ -43,6 +44,38 @@ mod exports {
         }
     }
 
+    // ---- the model mesher (mesh::mesh_box): a scratch block from the top of the heap, as large as the biggest model asked for so far
+    // (a bigger one replaces it, the old one is not reused). JS lays out in it: the voxels (bytes), the mask, the opaque and the
+    // transparent quads; it takes fresh views after box_scratch (the memory may have grown).
+    static mut SCR: usize = 0;
+    static mut SCAP: usize = 0;
+    static mut BOX_TR: [u8; 256] = [0; 256];
+    static mut BOX_N: [usize; 2] = [0; 2];
+    #[no_mangle]
+    pub extern "C" fn box_scratch(bytes: usize) -> usize {
+        unsafe {
+            if SCAP < bytes {
+                let b = bytes.next_power_of_two().max(1 << 20); let a = bump(b);
+                if a == 0 { return 0; }
+                SCR = a; SCAP = b;
+            }
+            SCR
+        }
+    }
+    #[no_mangle] pub extern "C" fn box_tr() -> *mut u8 { addr_of_mut!(BOX_TR) as *mut u8 }
+    #[no_mangle] pub extern "C" fn box_no() -> usize { unsafe { BOX_N[0] } }
+    #[no_mangle] pub extern "C" fn box_nt() -> usize { unsafe { BOX_N[1] } }
+    /// mesh the box of a model part laid out in the scratch block: voxels at data, then mask, out_o and out_t (cap quads each)
+    /// → 1, or 0 when cap was too small (box_no / box_nt hold the counts)
+    #[no_mangle]
+    pub extern "C" fn mesh_box(data: usize, mask: usize, out_o: usize, out_t: usize, cap: usize, sx: i32, sy: i32, sz: i32, x0: i32, y0: i32, z0: i32, x1: i32, y1: i32, z1: i32) -> i32 {
+        unsafe {
+            let (mut no, mut nt) = (0usize, 0usize);
+            let ok = mesh::mesh_box(data as *const u8, [sx, sy, sz], [x0, y0, z0], [x1, y1, z1], addr_of_mut!(BOX_TR) as *const u8, mask as *mut i32, out_o as *mut i32, out_t as *mut i32, cap, &mut no, &mut nt);
+            BOX_N = [no, nt]; ok as i32
+        }
+    }
+
     #[no_mangle] pub extern "C" fn vnoise(x: f64, z: f64, s: f64) -> f64 { noise::vnoise(x, z, noise::to_int32(s)) }
     #[no_mangle] pub extern "C" fn fbm(x: f64, z: f64, s: f64, oct: i32, keep: i32) -> f64 { noise::fbm(x, z, s, oct, keep) }
     /// fbm at n×n points (x0 + i·step, z0 + k·step) into GRID, row by row
@@ -69,8 +102,11 @@ mod exports {
 
     unsafe fn alloc(c: usize) -> usize {
         let f = FREE[c]; if f != 0 { FREE[c] = *(f as *const usize); return f; }
+        bump(store::SIZES[c] * 4)
+    }
+    /// b bytes from the top of the heap, growing the memory when needed (the store's blocks and the model mesher's scratch)
+    unsafe fn bump(b: usize) -> usize {
         if TOP == 0 { TOP = (core::ptr::addr_of!(__heap_base) as usize + 7) & !7; END = core::arch::wasm32::memory_size(0) * 65536; }
-        let b = store::SIZES[c] * 4;
         if TOP + b > END {
             let pages = ((TOP + b - END + 65535) / 65536).max(16);   // at least 1 MB at a time
             if core::arch::wasm32::memory_grow(0, pages) == usize::MAX { return 0; }

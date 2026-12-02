@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
@@ -12,7 +13,7 @@ export function wood(o) {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
     addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 0 }, Fire: { list: [] } });
   const code = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '36_arch', '36_cult', '47_venue', '49_dwell'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(code + '\n;globalThis.X = { SP, Sp, Terr, BIOMES, getWL: () => WL };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, Sp, Terr, BIOMES, getWL: () => WL };', ctx);
   const X = ctx.X, L = fakeLand(), T = L.T = new X.Terr(o.seed, 120, 124, { site: o.site, biome: o.biome, gw: 3, town: 1 }), N = o.size, x0 = o.x, z0 = o.z;
   const hs = new Int16Array(N * N), wl = new Int16Array(N * N), bs = new Uint8Array(N * N), cr = new Uint8Array(N * N); let lo = 1e9, hi = 0;
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const h = Math.floor(T.at(x0 + i, z0 + k)), q = k * N + i; hs[q] = h; wl[q] = X.getWL(); bs[q] = T.sand ? 9 : T.rk ? 10 : T.flat > 0 ? 11 : T.b === 0 && T.f > .45 ? 12 : T.b; cr[q] = T.flat > 0 || T.pool || T.sand || T.rk ? 0 : T.crop(x0 + i, z0 + k, T.b, T.m, T.f); if (h < lo) lo = h; if (h > hi) hi = h; }
@@ -30,7 +31,7 @@ export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
     addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout });
   const code = ['00_util', '08_mats', '31_terrain', '33_flora', '33_species'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(code + '\n;globalThis.X = { SP, SP_BIOME, Sp, Flora, MAT, hash2 };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, SP_BIOME, Sp, Flora, MAT, hash2 };', ctx);
   return ctx.X;
 }
 // a stand-in for Land: block ids are [material, colour] pairs, the ground is flat at y = GY

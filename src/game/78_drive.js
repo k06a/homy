@@ -452,16 +452,16 @@ const Drive = {
     const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05, sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
     // under water above the hubs the wheels grip nothing: the pedals and the wheel do nothing, the water holds it back
     if (sub) { thr = 0; st = 0; c.v *= Math.exp(-2.5 * dt); c.nq = 0; }
-    // lying on its side the wheels touch nothing: it slides to a stop on the body, the pedals and the wheel do nothing (tip);
-    // in the air the wheels push on nothing: no pull, no brakes, no turning (the front wheels still turn in the hands)
-    if (c.tpd) { thr = 0; st = 0; c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 26 * dt); } else if (!air) this.pedal(c, K, thr, dt); else c.v -= c.v * Math.min(1, dt * .05);
+    // over on its side or its roof the wheels push on nothing: the body tumbles and slides as it will, the pedals and the wheel do nothing
+    // (78_roll.js); in the air the wheels push on nothing either: no pull, no brakes, no turning (the front wheels still turn in the hands)
+    if (c.rl) { thr = 0; st = 0; } else if (!air) this.pedal(c, K, thr, dt); else c.v -= c.v * Math.min(1, dt * .05);
     // a bicycle (73_kin.js): the steering turns the front wheels, the car turns about its rear axle by v·tan(δ)/wb, its middle drifts inwards by β
-    let rate = c.tpd ? 0 : Kin.drive(c, st, dt); if (air) rate = 0; const b = air ? 0 : c.kb, d = c.v * dt;
-    this.turn(c, st, rate, dt); if (!air) this.tip(c, rate, dt);
-    const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b);   // in steps shorter than a cell: a long frame does not jump a thin fence
+    let rate = c.rl ? 0 : Kin.drive(c, st, dt); if (air) rate = 0; const b = air ? 0 : c.kb, d = c.v * dt;
+    this.turn(c, st, rate, dt); if (!c.rl && (!air || c.tp > 0)) this.tip(c, rate, dt);
+    const n = c.rl ? 0 : Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b);   // in steps shorter than a cell: a long frame does not jump a thin fence (tumbling, the body moves itself: Roll.step)
     if (you || Math.abs(c.v) > 1) this.shove(c, dt, v0, !you);
     c.dist += c.v * dt;
-    this.ride(c, rate, v0, dt);
+    if (!(c.rl && Roll.step(c, dt))) this.ride(c, rate, v0, dt);
     Ice.load(c, dt);   // the ice of a lake under the wheels takes the weight of the class, or gives way (79_ice.js)
     return rate;
   },
@@ -536,24 +536,22 @@ const Drive = {
   // ---- tipping in a turn (Kin.tip: from the geometry of the vehicle, the same rule for all of them) ----
   // The roll about the outer contact line: the turn pushes the weight out at its height, gravity pulls it back at its distance inside the
   // line, φ'' = (a·(h·cosφ + d·sinφ) − g·(d·cosφ − h·sinφ)) / (k² + d² + h²). Below the limit nothing happens; above it the inner wheels lift
-  // (a tuk-tuk on two wheels), easing off the wheel brings it back down with a thump, held on past the balance point (the weight over the
-  // line) it falls on its side, slides to a stop and is rocked back onto its wheels by those inside (c.tpd: the time it has lain).
+  // (a tuk-tuk on two wheels), easing off the wheel brings it back down with a thump; past the balance point (the weight over the line)
+  // it goes over and tumbles as a free body until it rests (Roll, 78_roll.js; c.tpd: the time since it went over).
   // c.tp — the roll, c.tpw — its rate, c.ts — the side that lifts (+1: the model's +x side); drawn as c.bank about the line (c.bx).
   tip(c, rate, dt) {
     const T = Kin.tip(c); if (!T) return;
     let ph = c.tp || 0, om = c.tpw || 0;
-    if (c.tpd) {   // on its side: lies there, then is put back on its wheels in a second and a half
-      c.tpd += dt; if (c.tpd > 3 && Math.abs(c.v) < .3) { ph = Math.max(0, ph - dt * 1.1); if (!ph) { c.tpd = 0; Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .5); } }
-    } else {
-      const a = c.v * rate + KIN_G * Math.sin(c.gsl || 0);   // > 0: the turn goes towards +x, the weight is pushed to −x, the +x wheels lift; across a slope (c.gsl: + the right side up, Susp) gravity pushes it the same way
-      if (ph <= 0) c.ts = a >= 0 ? 1 : -1;
-      const al = a * c.ts, cs = Math.cos(ph), sn = Math.sin(ph), acc = (al * (T.h * cs + T.d * sn) - KIN_G * (T.d * cs - T.h * sn)) / (T.k2 + T.d * T.d + T.h * T.h);
-      if (ph > 0 || acc > 0) { om += acc * dt; ph += om * dt; }
-      if (ph <= 0) { if (om < -1.2) { Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .4); } ph = 0; om = 0; }   // back on all its wheels
-      if (ph >= 1.45) { ph = 1.45; om = 0; c.tpd = dt; Sfx.play('crash', c); c.shake = 1; Dent.roll(c, -(c.ts || 1), T); if (c === (Walk.ride && Walk.ride.car)) toast(tr('💥 Перевернулись! Сейчас поставим на колёса', '💥 Tipped over! Putting it back on its wheels'), 2600); }
-    }
+    const a = c.v * rate + KIN_G * Math.sin(c.gsl || 0);   // > 0: the turn goes towards +x, the weight is pushed to −x, the +x wheels lift; across a slope (c.gsl: + the right side up, Susp) gravity pushes it the same way
+    if (ph <= 0) c.ts = a >= 0 ? 1 : -1;
+    const al = a * c.ts, cs = Math.cos(ph), sn = Math.sin(ph), acc = (al * (T.h * cs + T.d * sn) - KIN_G * Math.cos(c.gsl || 0) * (T.d * cs - T.h * sn)) / (T.k2 + T.d * T.d + T.h * T.h);   // (on a side slope gravity holds it down by its part across the ground)
+    if (ph > 0 || acc > 0) { om += acc * dt; ph += om * dt; }
+    if (ph <= 0) { if (om < -1.2) { Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .4); } ph = 0; om = 0; }   // back on all its wheels
+    // the weight past the line of the outer wheels and still going: over it goes, a free body from here on (78_roll.js)
+    // (and on two wheels with the body near upright on its side, or with no wheel on the ground: the springs no longer carry it)
+    if (ph > 0 && (ph > Math.atan2(T.d, T.h) + .03 && om > 0 || Math.abs((c.gsl || 0) + ph * c.ts) > 1.1 || c.air > .05)) return Roll.start(c, T, ph, om);
     // up on two wheels the roll is the tip's, about the outer wheels; on all four it is the springs' (Drive.ride), about the middle
-    if (ph || c.tp) { c.bank = ph * (c.ts || 1); c.bx = ph ? -(c.ts || 1) * T.w * 4 : 0; c.bp = 0; c.bw = 0; }
+    if (ph || c.tp) { c.bank = (c.gsl || 0) + ph * (c.ts || 1); c.bx = ph ? -(c.ts || 1) * T.w * 4 : 0; c.bp = 0; c.bw = 0; }
     c.tp = ph; c.tpw = om;
   },
   // the steering wheel or the handlebars follow the hands; a two-wheeler leans into the turn, and the view of its rider with it (see up)
