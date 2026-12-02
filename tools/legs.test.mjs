@@ -46,6 +46,23 @@ const deg = a => (a * 180 / Math.PI).toFixed(0) + '°', PI = Math.PI;
   { const o = Legs.ik2(7, 6.5, 2, -10, [0, 0]), kz = -7 * Math.sin(o[0]), ky = -7 * Math.cos(o[0]); ok(2 * ky + 10 * kz > 1, `the knee comes forward of the hip–foot line (knee at z ${kz.toFixed(2)}, y ${ky.toFixed(2)})`); }
 }
 
+// ---- one draw per leg: a shin is drawn in the call of its thigh (bone 2, decodeItem / partSet) ----
+{
+  let people = 0;
+  for (const id of Object.keys(W.Lib.byId)) {
+    const it = W.Lib.get(id), m = it ? it.model : null; if (!m || !m.parts) continue;
+    const shins = m.parts.filter(p => p.a && p.a.hy != null); if (!shins.length) continue; people++;
+    for (const s of shins) {
+      const i = m.parts.indexOf(s), t = m.parts[i - 1];
+      if (!ok(s.jo && t && t.j === s, `${id}: the shin is drawn with its thigh, one call per leg`)) continue;
+      let flag = 0, other = 0; const u8 = m.u8 || null;
+      if (u8) { for (let v = s.q0 * 4; v < (s.q0 + s.no) * 4; v++) if (u8[v * 16 + 12] >= 8) flag++; for (let v = t.q0 * 4; v < (t.q0 + t.no) * 4; v++) if (u8[v * 16 + 12] >= 8) other++; }
+      ok(!u8 || (flag === s.no * 4 && !other), `${id}: every vertex of the shin and none of the thigh is on the second matrix (${flag}/${s.no * 4}, ${other})`);
+    }
+  }
+  ok(people >= 4, `the people with knees are found among the items (${people})`);
+}
+
 // ---- the people: thigh + shin, of the same column ----
 const legsOf = b => {
   const size = [14, b.leg + b.body + b.head, b.hd + 3], m = new Model('ppl', { size, slots: PPL.slots }), hair = () => {};

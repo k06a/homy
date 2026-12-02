@@ -31,6 +31,13 @@ function decodeItem(it, meta, chunks, keep) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
+  // A part that hangs from the part before it at a joint (a shin from its thigh: anim.hy, 63_legs.js) is drawn in the same call as that part:
+  // its vertices carry bone 2 (8 added to the side byte) and the vertex shader moves them by uModel2 (partSet). One draw per leg, not two
+  for (let i = 1; i < parts.length; i++) {
+    const s = parts[i], h = parts[i - 1]; if (!(s.a && s.a.hy != null && h.a && !h.j && !h.nt && !s.nt && h.q0 + h.no === s.q0)) continue;
+    for (let v = s.q0 * 4, e = (s.q0 + s.no) * 4; v < e; v++) u8[v * 16 + 12] |= 8;
+    h.j = s; s.jo = 1;
+  }
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
   it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
@@ -171,14 +178,21 @@ function partState(a, inst) {
   if (ang === null) _PM.set(inst.M); else { rotL(a.axis, ang, a.p); M4.mul(_PM, inst.M, _L); }
   return lit;
 }
+// the matrices of a moving part into uModel, and of the part joined to it (its shin, see decodeItem) into uModel2; its light, or -1 when hidden
+function partSet(p, inst, u) {
+  if (p.j && partState(p.j.a, inst) >= 0) gl.uniformMatrix4fv(u.uModel2, false, _PM);
+  const lit = partState(p.a, inst); if (lit >= 0) gl.uniformMatrix4fv(u.uModel, false, _PM); return lit;
+}
+// how many quads of a part one call draws: with the part joined to it (opaque only: a joined pair has no glass)
+const partN = (p, pass) => pass ? p.nt : p.j ? p.no + p.j.no : p.no;
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
   for (const p of mdl.parts) {
-    const n = pass ? p.nt : p.no; if (!n) continue;
+    const n = partN(p, pass); if (!n || p.jo) continue;
     if (!p.a) { gl.uniformMatrix4fv(u.uModel, false, inst.M); gl.uniform1f(u.uLit, 1); }
-    else { const lit = partState(p.a, inst); if (lit < 0) continue; gl.uniformMatrix4fv(u.uModel, false, _PM); gl.uniform1f(u.uLit, lit); }
+    else { const lit = partSet(p, inst, u); if (lit < 0) continue; gl.uniform1f(u.uLit, lit); }
     mdl.mesh.draw(p.q0 + (pass ? p.no : 0), n);
   }
 }
@@ -187,11 +201,11 @@ function drawInst(inst, pass) {
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false;
   for (const p of mdl.parts) {
-    if (!p.a) continue;
-    const n = pass ? p.nt : p.no; if (!n) continue;
-    const lit = partState(p.a, inst); if (lit < 0) continue;
+    if (!p.a || p.jo) continue;
+    const n = partN(p, pass); if (!n) continue;
+    const lit = partSet(p, inst, u); if (lit < 0) continue;
     if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; }
-    gl.uniformMatrix4fv(u.uModel, false, _PM); gl.uniform1f(u.uLit, lit);
+    gl.uniform1f(u.uLit, lit);
     mdl.mesh.draw(p.q0 + (pass ? p.no : 0), n);
   }
 }

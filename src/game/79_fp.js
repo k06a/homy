@@ -102,10 +102,10 @@ const Fp = {
     gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); gl.uniform1f(u.uLit, 1);
     const arms = [];
     for (const pt of mdl.parts) {
-      if (!pt.no) continue;
+      if (!pt.no || pt.jo) continue;
       if (pt.a && pt.a.walk && pt.a.p[1] > inst.hip) { arms.push(pt); continue; }
-      if (!pt.a) gl.uniformMatrix4fv(u.uModel, false, this.M); else { if (partState(pt.a, inst) < 0) continue; gl.uniformMatrix4fv(u.uModel, false, _PM); }
-      mdl.mesh.draw(pt.q0, pt.no);
+      if (!pt.a) gl.uniformMatrix4fv(u.uModel, false, this.M); else if (partSet(pt, inst, u) < 0) continue;
+      mdl.mesh.draw(pt.q0, partN(pt, 0));
     }
     // the arms and what they hold: over the world
     const g = Math.min(1.2, inst.gait), ph = TAU * Anim.t / .55, mode = Build.mode, tool = W.fov >= 80 && !p.hung && !Jam.on && !(W.wet && !p.fly) && !(v && qs > .5) ? this.tool(mode) : null;
