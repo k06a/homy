@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  421: {
+  422: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
       '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
@@ -15,6 +15,10 @@ export const NOTES = {
       '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
       '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
       '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
+  421: {
+    ru: ['🎒 Рюкзак переехал наверх, к ☰: нижний ряд рук снова в одну строку на телефоне, а зелёная кнопка и прыжок не наезжают на 🎥👁️🔭 на маленьком экране'],
+    en: ['🎒 The backpack moved up beside ☰: the bottom row of hands fits one line on a phone again, and the green button and jump no longer cover 🎥👁️🔭 on a small screen'],
   },
   420: {
     ru: ['🏎️ На скорости кадр легче: дальние плитки над улицей с соседскими домами теперь строят фоновые потоки, а не основной. Раньше одна такая плитка могла занять до 130 мс кадра; в езде CPU кадра на 14–29% меньше, на такси и в полёте тоже меньше. Картинка та же байт в байт',
