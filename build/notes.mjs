@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  394: {
+  396: {
     ru: ['🚐 Прицепы для отдыха: большой караван с дверью, окнами и подножкой и маленький кемпер-капля с откидной кухней сзади. Стоят в каталоге (Улица, Велосипеды и повозки) как мебель, а на улицах иногда едут за машинами горожан',
       '🔗 Подъедьте задом к прицепу на своей машине и нажмите 🪝 (или T): он садится на шаровой фаркоп и едет следом в той же физике, что и все машины. Его масса прибавляется к машине, в повороте он уходит внутрь и выпрямляется. Ещё раз 🪝, и прицеп стоит там, где его оставили',
       '⛺ Тап 👆 по прицепу разбивает лагерь: дверь открывается, выдвигается подножка, у двери встаёт тент над ковриком со столиком, фонарём и двумя стульями (на них можно сесть), чуть дальше костёр. Рядом с водой это лагерь у озера. Ещё тап, и лагерь свёрнут, а прицеплённый прицеп сворачивает его сам',
@@ -11,6 +11,24 @@ export const NOTES = {
       '🔗 Back your own car up to a trailer and press 🪝 (or T): it goes onto the ball hitch and follows in the same physics as every car. Its mass adds to the car, in a bend it swings inside and straightens out. Press 🪝 again and the trailer stands where you leave it',
       '⛺ A 👆 tap on a trailer makes camp: the door opens, the step comes out, an awning goes up by the door over a rug with a table, a lantern and two chairs you can sit in, and a fire pit a little further out. Near water it is a camp by the lake. Another tap packs it up, and hitching the trailer packs it up too',
       '🛞 Fixed: the ruts of the tow truck and other cars use the width of the tyres again'],
+  },
+  395: {
+    ru: ['💡 Фары, стоп-сигналы, мигалки и налобные фонари больше не теряются: светят все огни в кадре (до 256), а не 16 самых важных (на телефоне 8). Раньше в оживлённой ночной сцене фары мигали и пропадали',
+      '🧩 Свет движущихся огней раскладывается по клеткам земли 1,6 × 1,6 м, и каждый пиксель смотрит только на огни своей клетки. При том же числе огней это на 11–26% легче для видеокарты (замер на M5 Max), а 50–200 огней стоят как прежние 16',
+      '📏 Замерили и то, что переносить не стали: частицы, волны и облака стоят меньше 1% кадра, и WebGPU тут не выигрывает. Бенчмарк света открывается с ?lbench'],
+    en: ['💡 Head lights, brake lamps, beacons and head torches are no longer lost: every light in view shines (up to 256), not only the 16 that matter most (8 on a phone). A busy night scene used to make head lights blink in and out',
+      '🧩 The light of moving lamps is binned on 1.6 × 1.6 m tiles of the ground, and each pixel looks only at the lights of its own tile. At the same number of lights that is 11–26% lighter on the GPU (measured on an M5 Max), and 50–200 lights cost what the old 16 did',
+      '📏 Measured too, and left as it is: particles, waves and clouds cost under 1% of a frame, so WebGPU compute wins nothing there. The light bench opens with ?lbench'],
+  },
+  394: {
+    ru: ['🚚 Цирковой караван: в среду утром, когда цирк приезжает в город, с края города, обращённого к прошлому городу маршрута, въезжают грузовики с цирковыми фургонами на прицепе, едут по улицам, съезжают на площадку и встают в ряд. В полдень, пока никто не смотрит, на их месте вырастает шапито',
+      '👋 В понедельник утром, когда шатёр сняли, грузовики с фургонами снова стоят на площадке носом к улице и по одному уезжают к краю города, что смотрит на следующий город',
+      '🛞 Водят их такие же водители, на той же физике, что и все машины города: тормозят перед пешеходами и машинами, прицеп заносит на поворотах. Путь с улицы на площадку генератор прокладывает по свободной земле шириной в грузовик: мимо домов, дворов, столбов и стволов деревьев',
+      '🧪 Тест circus.test теперь проверяет и караван: пути с улицы на площадку и обратно, место для каждого грузовика и расписание'],
+    en: ['🚚 The circus caravan: on the Wednesday morning when the circus comes to town, trucks towing circus wagons come in at the end of the town that looks towards the last town of the tour, drive the streets, turn onto the ground and pull up side by side. At noon, while nobody looks, the big top stands in their place',
+      '👋 On the Monday morning, with the tent down, the trucks and wagons stand on the ground again facing the street and leave one by one for the end of the town that looks towards the next town',
+      '🛞 Their drivers are like everybody else in town, on the same physics: they brake for people and cars and the wagon swings in the bends. The way from the street onto the ground is laid by the generator over free ground as wide as a truck: past houses, yards, posts and tree trunks',
+      '🧪 circus.test now checks the caravan as well: the ways from the street to the ground and back, room for every truck, the timetable'],
   },
   393: {
     ru: ['🙃 Кувырки: перевернувшаяся машина катится как твёрдое тело. Она ложится на бок, на крышу и снова на колёса, с ребра на ребро, как велят сила тяжести, склон и набранная скорость',
