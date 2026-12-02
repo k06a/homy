@@ -177,10 +177,10 @@ const Taxi = {
     // something; the shift grows only as the car rolls (a steer, not a slide)
     const o0 = c.lo || 0; c.lo = o0 + clamp(tgo - o0, -Math.abs(c.v) * .45 * dt, Math.abs(c.v) * .45 * dt);
     { const g = Kin.geo(c), rv = c.v < 0, f = L.s + (rv ? g.ar : g.af), A = Navi.at(l, clamp(f, 0, l.L)), ex = rv ? 0 : Math.max(0, f - l.L), sy = Math.sin(A.yaw), cy = Math.cos(A.yaw);
-      Kin.track(c, A.x + sy * ex + cy * c.lo, A.z + cy * ex - sy * c.lo, A.yaw, rv, dt); }   // (backing up: the rear axle leads, on its own point of the way)
+      Kin.track(c, A.x + sy * ex + cy * c.lo, A.z + cy * ex - sy * c.lo, A.yaw, rv, dt * clamp(Math.abs(c.v) / 8, .001, 1)); }   // (Kin closes a gap to the way as the car rolls, never while it stands: a standing car does not slide)   // (backing up: the rear axle leads, on its own point of the way)
     // never a jump: the car moves no further in a frame than its speed takes it (a new way from where it stands, a lane offset: it steers
     // over in a moment instead); Kin keeps its axles moved by the same amount
-    if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25;
+    if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25 * Math.min(1, Math.abs(c.v) / 2);
       if (d > mx) { const k = c.kt, ox = dx * (mx / d - 1), oz = dz * (mx / d - 1); c.x += ox; c.z += oz; if (k) { k.fx += ox; k.rx += ox; k.fz += oz; k.rz += oz; } } }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
     c.dist = (c.dist || 0) + Math.abs(c.v) * dt;
@@ -189,7 +189,12 @@ const Taxi = {
     // free is not taken; the car stays, stopped, and the next frame sees a wall (round it, off the road, another way)
     c.hit = 0;
     if (dt && !c.hid && c.lq && Town.loaded(c.x, c.z) && this.core(c, c.x, c.z, c.yaw, c.y, c.tilt) && !this.buried0(c)) {
-      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hit = 1; c.bw = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)];
+      // straight on (or straight back) from where it was, without the turn toward the way: free, then that is taken (a car touching a wall
+      // with a corner backs away from it, instead of standing there for good)
+      const q = c.lq, d = c.v * dt, sx = Math.sin(q[2]) * d, sz = Math.cos(q[2]) * d;
+      if (Math.abs(d) > 1e-4 && !this.core(c, q[0] + sx, q[1] + sz, q[2], q[5], q[6])) { const k = q[3] && { ...q[3] }; if (k) { k.fx += sx; k.rx += sx; k.fz += sz; k.rz += sz; } c.x = q[0] + sx; c.z = q[1] + sz; c.yaw = q[2]; c.kt = k; c.y = q[5]; c.tilt = q[6]; }
+      else {
+      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hit = 1; c.bw = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }
     }
     c.lp = [c.x, c.z];
     if (Math.abs(c.v) > .3) Drive.shove(c, dt, c.v);   // whatever it touches moves over (a car it nudges, a person who did not step aside)
