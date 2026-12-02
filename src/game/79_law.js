@@ -824,6 +824,9 @@ const Law = {
     this.heliTick(dt, p);
     this.airTick(dt, p);
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.lgT > 0 && (c.lgT -= dt) <= 0) this.gone(c); else if (c.lg && c.lg.k === 'leave' && c.lg.l && Math.hypot(c.x - p.x, c.z - p.z) > LAW.gone && c !== this.car) this.drop(c); }
+    // the car that carries the arrested player was destroyed on the way (a charge of theirs by the road, a fire): another one takes them
+    // from where they are, as after a reload (restore). Without it the arrest stood still for good: handcuffed, no car, no cell
+    if ((this.st === 3 || this.st === 5) && this.car && Boom.gone.has(this.car)) { const S = this.sta; this.drop(this.car); this.car = null; this.pend = { s: this.st, sx: S ? S.x : null, sz: S ? S.z : null }; if (this.restore(p)) toast(tr('🚓 Машина разбита: вас забирает другая', '🚓 The car is wrecked: another one takes you'), 3200); return this.ui(); }
     if (this.st === 3 || this.st === 5) { const c = this.car; if (c && Walk.ride !== c.units[0] && !Drive.tr && !this.fade) Drive.enter({ u: c.units[0], n: 2, now: 1 }); }   // nobody gets out on the way
     const U = this.units; U.length = 0; for (const o of this.cops) U.push(o); for (const o of this.ins) U.push(o); if (this.H) for (const o of this.H.sw) U.push(o); for (const o of this.rp) U.push(o);
     if ((this.uiT = (this.uiT || 0) - dt) <= 0) { this.uiT = .25; this.ui(); }
