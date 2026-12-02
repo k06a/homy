@@ -2,6 +2,41 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  425: {
+    ru: ['🪟 Окна всех машин, автобусов и поездов теперь прозрачные: стекло моделей рисуется чистым, почти невидимым, с редким бликом, а не тонированным в полоску, как окно дома. У пожарной машины, автокрана, самосвала и снегоуборочного грузовика стекло лежало поверх сплошной стены кабины, и окно было картинкой: теперь оно сквозное. Новый тест windows.test проверяет так каждую машину с пассажирами',
+      '🚆 Поезд в размер настоящего магистрального вагона рядом с игроком: вагон 4,3 м над рельсом (был 3,9) и 22 м длиной (был 20), салон высотой 3 м, окна выше и больше, двери 2,6 м. В вагоне 11 рядов, 88 мест; тепловоз вырос так же. Шкала размеров (scale.test) теперь не пустит вагон ниже 4,1 м'],
+    en: ['🪟 The windows of every car, bus and train are clear now: the glass of a model is drawn clean, nearly invisible, with a rare glint, not tinted and streaked like the pane of a house. On the fire engine, the truck crane, the dump truck and the snow plough truck the glass lay over a solid cab wall, so the window was a picture: now it goes through. A new test, windows.test, checks this for every vehicle that carries people',
+      '🚆 The train is the size of a real mainline coach beside the player: a coach is 4.3 m over the rail (was 3.9) and 22 m long (was 20), the saloon 3 m high, the windows higher and bigger, the doors 2.6 m. A coach has 11 rows, 88 seats; the loco grew the same way. The scale check (scale.test) no longer lets a coach be lower than 4.1 m'],
+  },  424: {
+    ru: ['🌙 Ночная дорога без ступеньки: дальний уровень земли (кубы 40 и 80 см) стоял на клетку выше точных вокселей. Там, где точная земля ещё не достроилась, поперёк дороги шла ступенька, фары высвечивали её яркой полосой, а дорога за ней освещалась только вскользь. Теперь дальние кубы стоят ровно на высоте настоящей земли, а 80-сантиметровые никогда не выше её.'],
+    en: ['🌙 No more step across the road at night: the far level of the land (40 and 80 cm cubes) stood one cell above the exact voxels. Where the exact land was not built yet, a step crossed the road, the head lights lit it as a bright line and the road beyond only at a graze. Now the far cubes stand at the height of the real ground, and the 80 cm ones are never above it.'],
+  },
+  423: {
+    ru: ['🐾 Каждый вид животных живёт по правилам настоящего зверя: свои часы (днём, ночью или в сумерках), своя еда (пасутся опустив голову, объедают листья, роются, клюют, охотятся), своя компания (стадо, стая, пара, колония или одиночка), своё расстояние бегства и своя манера убегать. Новый вид описывается одной строкой правил',
+      '🐈 Кошки прыгают и лазают везде, дома и на улице: на диван, стол, полку, подоконник, забор, крышу сарая и на дерево. Путь ищется по настоящим вокселям, каждый прыжок в пределах кошачьего (до 1,4 м вверх), и кошка выбирает места с видом вниз: шкаф, подоконник, забор, край крыши. Белки бегают по стволам, козы скачут по уступам скал',
+      '🦌 Олень убегает далеко, заяц сначала замирает, потом петляет, ёж сворачивается в клубок, лягушка ныряет, воробей взлетает, медведь стоит на месте и делает ложный выпад, овцы сбиваются в кучу и бегут вместе',
+      '📣 Сигналы тревоги: олень мелькает белым хвостом, заяц стучит лапой, белка цокает, лиса лает, курица кудахчет. Вся группа срывается разом, а другие звери рядом настораживаются',
+      '🦊 Хищник и добыча: лиса и волк подкрадываются низко и медленно, потом рывок, и удаётся он не всегда; ёж в клубке неуязвим, стая волков гонит одну добычу. Собака гоняет кошку, та запрыгивает на забор, собака лает снизу',
+      '🚗 Ночью олень замирает в свете фар и срывается, только когда машина совсем близко. Бегущий человек пугает зверей издалека, а к спокойному любопытные коровы и козы подходят посмотреть',
+      '🍂 У мира есть год из 8 дней: медведи и ежи спят зимой, бабочек и пчёл зимой нет, осенью олени трубят гон, весной поют птицы и квакают лягушки',
+      '🐉 Драконы стали редкой находкой: они больше не прилетают ниоткуда, а живут в своих пещерах с золотом высоко в горах, одна пещера примерно на 10 км² мира. Единорог пасётся на своей поляне в кольце цветов, феи по ночам кружат над ведьминым кругом из грибов. Найди логово дракона, коснись его, и он станет твоим (в новых мирах видно и саму пещеру)'],
+    en: ['🐾 Every animal species lives by the rules of the real animal: its own hours (by day, by night or at dusk), its own food (grazing with the head down, browsing leaves, rooting, pecking, hunting), its own company (herd, pack, pair, colony or alone), its own flight distance and its own way of running. A new species is one line of rules',
+      '🐈 Cats jump and climb everywhere, indoors and out: onto the sofa, the table, a shelf, a sill, a fence, a shed roof and up a tree. The way is found over the real voxels, every jump within a cat\'s leap (up to 1.4 m), and a cat picks places with a view down: a bookcase, a sill, a fence, the edge of a roof. Squirrels run up trunks, goats leap up rock ledges',
+      '🦌 A deer bolts far, a hare first freezes and then zigzags, a hedgehog rolls into a ball, a frog dives, a sparrow takes off, a bear stands its ground and bluff-charges, sheep bunch up and run together',
+      '📣 Alarm signals: a deer flashes its white tail, a rabbit thumps, a squirrel chatters, a fox barks, a hen clucks. The whole group bolts at once, and other animals nearby grow watchful',
+      '🦊 Predator and prey: foxes and wolves stalk low and slow, then sprint, and not every hunt succeeds; a rolled-up hedgehog is safe, a wolf pack runs down one quarry. The dog chases the cat, the cat leaps onto the fence, the dog barks below',
+      '🚗 At night a deer freezes in the headlights and bolts only when the car is close. A running person scares animals from far away, while curious cows and goats walk up to a calm one to have a look',
+      '🍂 The world has a year of 8 days: bears and hedgehogs sleep through the winter, butterflies and bees are gone in winter, deer bellow in the autumn rut, birds sing and frogs croak in spring',
+      '🐉 Dragons are a rare find now: they no longer fly in out of nowhere, each lives in its own cave with a hoard of gold high in the mountains, about one cave per 10 km² of the world. A unicorn grazes on its own glade in a ring of flowers, fairies circle over a fairy ring at night. Find a dragon\'s lair, touch the dragon and it is yours (new worlds show the cave itself)'],
+  },
+  422: {
+    ru: ['🎪 Игра больше не замирает возле городов с уличными артистами, если часы перевели назад в первый день мира: номер дня там бывает отрицательным, и жители выбирали место у артиста или ярмарки по несуществующему расписанию'],
+    en: ['🎪 The game no longer freezes near towns with street performers when the clock is set back on the world\'s first day: the day number there can be negative, and residents picked their place at an act or a fair from a set that did not exist'],
+  },
+  421: {
+    ru: ['🎒 Рюкзак переехал наверх, к ☰: нижний ряд рук снова в одну строку на телефоне, а зелёная кнопка и прыжок не наезжают на 🎥👁️🔭 на маленьком экране'],
+    en: ['🎒 The backpack moved up beside ☰: the bottom row of hands fits one line on a phone again, and the green button and jump no longer cover 🎥👁️🔭 on a small screen'],
+  },
   420: {
     ru: ['🏎️ На скорости кадр легче: дальние плитки над улицей с соседскими домами теперь строят фоновые потоки, а не основной. Раньше одна такая плитка могла занять до 130 мс кадра; в езде CPU кадра на 14–29% меньше, на такси и в полёте тоже меньше. Картинка та же байт в байт',
       '📏 Храповик производительности считает рывками кадры дольше 50 мс, а не кадры «в три раза дольше медианы»: ускорение всех кадров больше не выглядит как регрессия'],
