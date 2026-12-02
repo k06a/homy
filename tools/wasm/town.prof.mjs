@@ -1,5 +1,5 @@
 // Where the CPU goes in a busy town, standing and riding fast through it (taxi: the real car physics of every driver), with the
-// voxel physics (Drive.worldFree / buried / free, Town.ground, Land.get / solid) and the meshing measured apart.
+// voxel physics (Drive.worldFree / buried / free, Ground.at, Land.get / solid) and the meshing measured apart.
 // node tools/wasm/town.prof.mjs [html]   (html: best a MINIFY=0 build, so the names in the CPU profile are readable)
 // Env: SEED (20261139), SEC (seconds per scenario, 10), SCEN (town,taxi), OUT (/tmp/townprof), PRE (JS run in the page first: an A/B
 // switch such as "G.Core.on=false"), NOWORK=1 (no far-tile workers), TAXI (x,z of the mark relative to the player, default 700,500).
@@ -40,7 +40,7 @@ await page.evaluate(() => {
   for (const k of ['meshChunk', 'gen', 'buildGroup', 'remesh', 'lodPump', 'lodTile', 'lightTick', 'modPump', 'populate', 'trim']) wrap(L, k, 'land.' + k);
   wrap(L, 'update', 'land.update (rest)');
   for (const k of ['worldFree', 'buried', 'free', 'glide', 'shove', 'phys', 'pilot', 'step', 'horse']) wrap(D, k, 'drive.' + k);
-  for (const k of ['ground']) wrap(G.Town, k, 'town.' + k);
+  for (const k of ['at']) wrap(G.Ground, k, 'ground.' + k);
   for (const k of ['update', 'tick']) wrap(G.Town, k, 'town.' + k);
   wrap(G.Taxi, 'drive', 'taxi.drive'); wrap(G.Pilot, 'step', 'pilot.step');
   for (const o of ['Folk', 'Fauna', 'Life', 'Sim', 'Law', 'Fix', 'Lock']) if (G[o]) for (const k of ['tick', 'update']) wrap(G[o], k, o.toLowerCase() + '.' + k);
@@ -80,22 +80,22 @@ const measure = async (name, js) => {
   for (const [k, v] of m.list.slice(0, 30)) out.push(`   ${k.slice(0, 54).padEnd(54)} ${v.toFixed(0).padStart(6)} ms ${(v / fr).toFixed(3).padStart(8)} ms/frame`);
   console.log(out.join('\n')); report[name] = { r, st, wall, top: m.list.slice(0, 60) };
 };
-// the voxel queries of the frames as they came (Land.solid, Land.get, Town.ground with their arguments), recorded for a few seconds of
+// the voxel queries of the frames as they came (Land.solid, Land.get, Ground.at with their arguments), recorded for a few seconds of
 // the scenario and replayed on the frozen world: ns per query now and with other lookups of the column
 const QBENCH = async () => page.evaluate(async () => {
-  const w = G.Walk.w, L = Object.getPrototypeOf(w), T = G.Town, S0 = L.solid, G0 = L.get, TG = T.ground, rs = [], rg = [], rt = [];
+  const w = G.Walk.w, L = Object.getPrototypeOf(w), T = G.Ground, S0 = L.solid, G0 = L.get, TG = T.at, rs = [], rg = [], rt = [];
   L.solid = function (x, y, z) { if (rs.length < 3e6) rs.push(x, y, z, this.veh | 0); return S0.call(this, x, y, z); };
   L.get = function (x, y, z) { if (rg.length < 3e6) rg.push(x, y, z); return G0.call(this, x, y, z); };
-  T.ground = function (x, z, y) { if (rt.length < 3e6) rt.push(x, z, y, w.veh | 0); return TG.call(this, x, z, y); };
+  T.at = function (x, z, y, o) { if (!o && rt.length < 3e6) rt.push(x, z, y, w.veh | 0); return TG.call(this, x, z, y, o); };
   const t0 = performance.now(); let n = 0; while (performance.now() - t0 < 4000) { const t1 = performance.now(); n += RUN(() => performance.now() - t1 > 250, 1); await new Promise(r => setTimeout(r, 20)); }
-  L.solid = S0; L.get = G0; T.ground = TG;
+  L.solid = S0; L.get = G0; T.at = TG;
   const S = Int32Array.from(rs), Gq = Int32Array.from(rg), Tq = Float64Array.from(rt), res = { frames: n, solid: S.length / 4 / n, get: Gq.length / 3 / n, ground: Tq.length / 4 / n };
   // replays: the same calls in the same order, best of 5
   const best = f => { let b = 1e9, r; for (let k = 0; k < 5; k++) { const t = performance.now(); r = f(); b = Math.min(b, performance.now() - t); } return [b, r]; };
   const play = () => ({
     solid: best(() => { let s = 0; for (let i = 0; i < S.length; i += 4) { w.veh = S[i + 3]; s += w.solid(S[i], S[i + 1], S[i + 2]) ? 1 : 0; } w.veh = 0; return s; }),
     get: best(() => { let s = 0; for (let i = 0; i < Gq.length; i += 3) s += w.get(Gq[i], Gq[i + 1], Gq[i + 2]); return s; }),
-    ground: best(() => { let s = 0; for (let i = 0; i < Tq.length; i += 4) { w.veh = Tq[i + 3]; const g = T.ground(Tq[i], Tq[i + 1], Tq[i + 2]); s += g == null ? -1 : g; } w.veh = 0; return s; }),
+    ground: best(() => { let s = 0; for (let i = 0; i < Tq.length; i += 4) { w.veh = Tq[i + 3]; const g = T.at(Tq[i], Tq[i + 1], Tq[i + 2]); s += g == null ? -1 : g; } w.veh = 0; return s; }),
   });
   const ns = (r, len, k) => +(r[0] * 1e6 / (len / k)).toFixed(1);
   const show = (p, tag) => ({ tag, solid: ns(p.solid, S.length, 4), get: ns(p.get, Gq.length, 3), ground: ns(p.ground, Tq.length, 4), sums: [p.solid[1], p.get[1], p.ground[1]] });

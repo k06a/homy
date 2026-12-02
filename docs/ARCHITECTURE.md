@@ -25,7 +25,7 @@ The layers of `src/game`, bottom up:
 | `30–39` | **The world generator**: blocks, terrain, land streaming, flora, settlements, roads, bridges, tunnels, rail, architecture, cultures, town plans, airports, squares | `31_terrain`, `32_land` (LodPool workers), `34_settle`, `35_roads`, `36_arch`, `37_urban`, `38_air` |
 | `40–50` | The house and its lot: house and villa plans, furniture, shops, venues, building interiors, the start-screen model | `40_house`, `41_villa`, `45_furnish`, `49_dwell` |
 | `59–69` | Catalog, item models, edit history, the quality controller | `60_lib`, `62_items`, `68_hist`, `69_quality` |
-| `70–71` | The player and the shared core of the living world: walking/building, the Ent store, Lock, navigation, simulation radius | `70_walk`, `71_ent`, `71_lock`, `71_nav`, `71_sim` |
+| `70–71` | The player and the shared core of the living world: walking/building, the Ent store, Lock, the ground, navigation, simulation radius | `70_walk`, `71_ent`, `71_lock`, `71_ground`, `71_nav`, `71_sim` |
 | `72–79` | **Living systems**, each its own rule set: animals, water life, drivers and vehicle classes, maps, street life, saves, seed, gestures, neighbours, VR, gravity, ferry, flood, townsfolk, planes, crashes, driving, sitting, events, fire, repairs, jets, lava, police, characters, taxi, trains, volcanoes… | `73_pilot`, `74_town`, `76_life`, `77_folk`, `78_drive`, `79_*` |
 | `80–83` | Catalog UI, multiplayer, voice, friends | `81_net`, `82_voice`, `83_pals` |
 | `90–99` | Start screen, the main loop | `90_ui_start`, `99_main` (`window.G`: the debug handle every test uses) |
@@ -193,9 +193,23 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   of a drive), police officers and builders all use it; what differs is only who decides when. A taxi gives the free back seat nearest
   the player, so the door that opens is the one on their side. `tools/board.test.mjs` checks the geometry, the door and the taxi seat on
   a car turned four ways, and that no file takes a person out of a vehicle without it.
+- **The ground is asked in one place: `Ground` (`71_ground.js`).** The height a foot, a paw or a wheel stands on is found by
+  `Ground.at(x, z, y, o)` and nowhere else; no module walks down a column of blocks by itself. Who asks says what it needs as data, never
+  as code: `GROUND.walk` (a floor within a step or two, or the bottom of a pit; the default), `GROUND.fall`, `GROUND.roll`, `GROUND.fly`,
+  `GROUND.hover` give how far up a floor still counts, how deep the search goes and what water is (waded, fallen into, passed, stood
+  on). Around it: `Ground.drop` and `Ground.top` answer in whole cells (where an animal or a nest is put), `Ground.land` is the
+  generator's answer where no blocks are made yet, `Ground.under` and `Ground.road` join the two for what comes from afar (a plane, a
+  police car that drives into view), and `Ground.cell / roof / room` are the kernel in whole cells for the searches that walk thousands
+  of columns (`Nav`, the walking grid of a lot, a driver's look ahead). So a rule about the ground is written once and holds for
+  everybody: the sloped top of a road ramp, no digging through a hill for the cave under it, a vehicle that is put somewhere never
+  under a slab with no room. A new body that stands on something adds a row to `GROUND` at most. `tools/ground.test.mjs` checks the
+  meaning on columns built by hand and asks the finders that were folded in, kept in the test as they were written, the same questions on
+  60 000 random columns: a refactor of the ground may not change an answer by accident.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
-  inline ones (loops that scan a column down for the ground, places that integrate gravity). Their numbers live in
+  inline ones (loops that walk down a column of blocks, places that integrate gravity). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
+  A way that was folded in is listed as `gone` and may not come back under its old name; the file of the shared way is the only one a
+  detector does not count.
 
 ### Light
 

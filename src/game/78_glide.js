@@ -1,7 +1,7 @@
 // ---------- a skateboard and roller skates: rolling on one's own legs ----------
 // Both are vehicles of the street (Town.cars) the player stands on (Drive.enter; TOWN_VEH.*.glide), with physics of their own (Glide.step,
 // from Drive.step) built on the shared pieces of every vehicle: the class (73_vcls.js: how hard a push is, the top a push gets to, the
-// brake), Drive.glide against walls and fences (slide along them, or bump), Town.ground under the wheels. What is their own:
+// brake), Drive.glide against walls and fences (slide along them, or bump), Ground.at under the wheels. What is their own:
 //   · momentum: let go of the stick and it rolls on, slowly losing speed to the bearings and the air (and a lot more on grass, dirt or sand:
 //     GLIDE_SOFT, so it is a thing for streets, paths and squares); pushing only goes up to the
 //     class top, but a slope adds g·sin(slope) both ways: down a hill it runs past the top, up a ramp it slows and rolls back;
@@ -52,7 +52,7 @@ const Glide = {
   // on the ground: push, brake, the slope, the turn, the wheels over the ground
   roll(c, dt, G, K, st, thr, pop) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = Math.max(1, c.len * .4);
-    const gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
+    const gf = Ground.at(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Ground.at(c.x - fx * hl, c.z - fz * hl, c.y + 1);
     // the push: as hard as the class pulls, fading towards its top; behind it the rolling and the air; the slope both ways
     c.push = thr > .05 && c.v < K.top && c.v > -1;
     if (c.push) { c.v += K.acc * thr * (1 - .6 * Math.max(0, c.v / K.top) ** 2) * dt; c.pp = ((c.pp || 0) + dt * (.9 + c.v / 20)) % 1; }
@@ -65,8 +65,8 @@ const Glide = {
     const y0 = c.y, n = Math.max(1, Math.ceil(a * dt / .8));
     for (let i = 0; i < n; i++) Drive.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, 0);
     // the wheels on the ground: the board follows it; off a lip or a ledge it flies on with the way it was going
-    const gm = Town.ground(c.x, c.z, c.y + 1.5), f2 = Math.sin(c.yaw), g2 = Math.cos(c.yaw);
-    const a1 = Town.ground(c.x + f2 * hl, c.z + g2 * hl, c.y + 1.5), b1 = Town.ground(c.x - f2 * hl, c.z - g2 * hl, c.y + 1.5);
+    const gm = Ground.at(c.x, c.z, c.y + 1.5), f2 = Math.sin(c.yaw), g2 = Math.cos(c.yaw);
+    const a1 = Ground.at(c.x + f2 * hl, c.z + g2 * hl, c.y + 1.5), b1 = Ground.at(c.x - f2 * hl, c.z - g2 * hl, c.y + 1.5);
     // a step down of a curb or a stair (up to 1.2 cells under the ground it was on) it rolls down; off anything higher it flies
     const gy = c.gy != null ? c.gy : c.y;
     if (gm == null || gm < gy - 1.2 && (a1 == null || a1 < gy - 1.2)) { c.air = true; c.vy = c.vg || 0; return; }
@@ -83,7 +83,7 @@ const Glide = {
     c.tilt = (c.tilt || 0) * (1 - Math.min(1, dt * 3));
     if (c.vy < 0) {   // coming down: a rail under the board, or the ground
       const r = this.rail(c, c.x, c.z, c.y, y1); if (r) return this.lock(c, r);
-      const g = Drive.bed(c.x, c.z, c.y + 1);
+      const g = Ground.drop(c.x, c.z, c.y + 1, 72);
       if (g != null && y1 <= g) { if (c.vy < -32) { c.v *= .6; c.shake = 1; } c.y = c.gy = g; c.vy = 0; c.air = false; c.vg = 0; Sfx.play('step', c); return; }
     }
     if (c.vy > 0 && this.hit(c, c.x, c.z, y1)) c.vy = 0;   // a head against a ceiling
@@ -92,7 +92,7 @@ const Glide = {
   // the body of the board and its rider at (x, z) with the feet at y: does it run into blocks? (the lowest half cell is the wheels: they roll over it)
   // dir: moving forwards (1) or backwards (-1) only the leading half can run into something: the trailing end may still hang over the step it left
   hit(c, x, z, y, dir) {
-    const w = Walk.w, s = Math.sin(c.yaw), cs = Math.cos(c.yaw), hl = c.len / 2 - .2, y0 = Math.floor(y + .45);   // a lip lower than the wheels does not stop it: it lands on it (Drive.bed)
+    const w = Walk.w, s = Math.sin(c.yaw), cs = Math.cos(c.yaw), hl = c.len / 2 - .2, y0 = Math.floor(y + .45);   // a lip lower than the wheels does not stop it: it lands on it (Ground.drop)
     for (const a of dir > 0 ? [0, hl] : dir < 0 ? [-hl, 0] : [-hl, 0, hl]) { const X = Math.floor(x + s * a), Z = Math.floor(z + cs * a); for (let Y = y0; Y < y0 + 9; Y++) if (w.solid(X, Y, Z)) return true; }
     return false;
   },

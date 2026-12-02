@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ["🌍 Одна земля для всех: высоту, на которой стоит нога, лапа или колесо, теперь находит один модуль. Раньше её искали 11 модулей, каждый по-своему, и ещё 18 циклов шли вниз по колонке блоков вручную: один знал наклон пандуса, другой нет, один проваливался сквозь воду, другой вставал на неё",
+      "🛣️ Что видно: перевернувшаяся машина лежит на наклонной поверхности пандуса, а не на клетке под ним; полицейская машина и грузовик ремонтников, появляясь под настилом моста, встают на настил, а не внутрь него (как уже умело такси); самолёт и машина вдали больше не считают траву и колосья полом",
+      "🧪 Новый тест ground.test: смысл на колонках, собранных вручную (ступень, стена, яма, брод, пандус, пещера под холмом, плита без места под ней), и 60 000 случайных колонок, где новый модуль обязан ответить так же, как прежние искатели, сохранённые в тесте дословно",
+      "🔎 Мест, где одно и то же сделано по-разному, стало 45 вместо 67. Счётчик циклов по колонке стал строже и нашёл ещё 7, которых раньше не видел: они следующие"],
+    en: ["🌍 One ground for everybody: the height a foot, a paw or a wheel stands on is now found by one module. Eleven modules used to look for it, each in its own way, and eighteen more loops walked down a column of blocks by hand: one knew the slope of a ramp and the next did not, one fell through water and the next stood on it",
+      "🛣️ What shows: a car that rolled over lies on the sloped top of a ramp, not on the cell under it; a police car and a builders' truck that appear under a bridge deck stand on the deck, not inside it (as the taxi already did); a plane and a car far away no longer take grass and crops for a floor",
+      "🧪 A new test, ground.test: the meaning on columns built by hand (a step, a wall, a pit, a ford, a ramp, a cave under a hill, a slab with no room under it), and 60,000 random columns where the new module must answer as the old finders did, kept in the test word for word",
+      "🔎 The places where one thing is done in different ways are down to 45 from 67. The counter of column loops got stricter and found 7 more it had not seen: they are next"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",

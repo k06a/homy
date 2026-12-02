@@ -12,7 +12,7 @@ window.crane = (kind, x, z, yaw, seed, col) => { const W = G.Walk, p = W.p, T = 
 window.other = (kind, x, z, yaw, seed, col) => { const T = G.Town, c = T.build(kind, x, z, yaw, { solo: 1, seed, col }); T.cars.push(c); const g = T.ground(x, z, G.Walk.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(G.Walk.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0); return c; };
 window.cam = (yaw, pitch, z) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; if (z != null) W.setZoom(z); return 1; };
 window.aim = (x, y, z) => { G.Arm.at = [x, y, z]; return 1; };
-window.pile = (x, z, n) => { const w = G.Walk.w, M = G.MAT, g = G.Town.ground(x, z, 90), ids = ['#9a4a32', '#b0603e', '#7c7a74', '#c9c3b6'].map(c => w.bid(c === '#7c7a74' ? M.concrete : M.brick, c)); let k = 0;
+window.pile = (x, z, n) => { const w = G.Walk.w, M = G.MAT, g = G.Ground.at(x, z, 90), ids = ['#9a4a32', '#b0603e', '#7c7a74', '#c9c3b6'].map(c => w.bid(c === '#7c7a74' ? M.concrete : M.brick, c)); let k = 0;
   for (let dx = 0; dx < n; dx++) for (let dz = 0; dz < n; dz++) { const h = 1 + ((dx * 7 + dz * 3) % 3 === 0 ? 1 : 0) + (dx > 0 && dz > 0 && dx < n - 1 && dz < n - 1 ? 1 : 0); for (let dy = 0; dy < h; dy++) { w.set(x + dx, g + dy, z + dz, ids[(dx * 5 + dz * 3 + dy) % 4]); k++; } }
   window.PG = g; return k; };
 window.tree = (k = 0) => { const W = G.Walk, T = W.w.T, t = T.smalls(-500, -500, 500, 500, []).filter(t => !G.Law.own(t.x, t.z) && !t.palm).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[k]; G.Fire.tap({ x: t.x, y: Math.floor(T.at(t.x, t.z)), z: t.z }); window.TT = t; window.FF = G.Fire.list[G.Fire.list.length - 1]; return t.x + ',' + t.z; };

@@ -135,15 +135,6 @@ const Town = {
     const s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots), vs = it.model.vs || .25;   // vs: cells per voxel (a big ship is drawn in coarser voxels, 72_ships.mjs)
     return { it, inst, x, y, z, yaw, rad: Math.max(s[0], s[2]) * vs / 2, ht: s[1] * vs, ph: Math.random() * 9, gait: 0 };
   },
-  // ground under a walker: the first free cell above something solid around the street level
-  ground(x, z, y) {
-    const w = this.w, X = Math.floor(x), Z = Math.floor(z); let Y = Math.floor(y) + 3;
-    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y + Shape.lift(w, x, Y, z);   // on a road ramp: its sloped top (10_shape.js)
-    // nothing within a step or two, only air below: a pit (a crater, a hole blown or dug). What stands here goes down to its bottom;
-    // water on the way means a lake or the sea, where nothing walks
-    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y + Shape.lift(w, x, Y, z); }
-    return null;
-  },
   loaded(x, z) { return Fauna.loaded(x, z); },
   // may a walker start crossing at x? Only if every car coming towards the crossing can still stop in front of it
   safe(x) {
@@ -400,7 +391,7 @@ const Town = {
       if (l) { Kin.follow(c, l, s, mv ? dt : 0); x = c.x; z = c.z; yaw = c.yaw; }   // front axle on the way, the rear one trailing (73_kin.js)
       else { x = a[0]; z = a[1]; yaw = a[2]; }
       const fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
-      const gy = (x, z) => { const h = Math.ceil(Math.max(this.w.T.at(x, z), WL)); return this.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
+      const gy = (x, z) => { const h = Ground.land(x, z); return this.loaded(x, z) ? Ground.under(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
       c.x = x; c.z = z; c.yaw = yaw; c.dist += c.v * dt; c.y += (y - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1);
     }
     if (!back && rest < 2 && Math.abs(c.v) < .5) c.cAt = 1;   // on the spot: the crew gets out (79_fire.js)
@@ -615,14 +606,14 @@ const Town = {
   // where the wheels stand at (x, z): the real ground where the world is built, otherwise what the generator will make there
   hAt(x, z, P, y) {
     if (P && P.rd) {   // a path of the road network: the blocks where they are loaded (a bridge deck too), the generator's road level further away
-      if (y != null && this.loaded(x, z)) { const g = this.ground(x, z, y); if (g != null) return g; }
+      if (y != null && this.loaded(x, z)) { const g = Ground.at(x, z, y); if (g != null) return g; }
       const T = this.w.T, h = T.at(x, z);
       if (T.tn && T.tnr === P.rd) return Math.floor(T.tn);   // the floor of a tunnel of this road (35_tunnel.js)
       if (T.dk) { for (const e of T.dk) if (e.r === P.rd) return Math.floor(e.y); return Math.floor(h); }   // the deck of this very road, or the ground under somebody else's bridge
       return Math.floor(T.rdb > h ? T.rdb : h);
     }
     const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
-    if (this.loaded(x, z)) { const g = this.ground(x, z, a); if (g != null) return g; }
+    if (this.loaded(x, z)) { const g = Ground.at(x, z, a); if (g != null) return g; }
     return a;
   },
   // the indices at which a path comes into the circle of radius r around the player

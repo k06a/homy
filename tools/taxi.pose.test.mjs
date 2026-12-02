@@ -30,7 +30,7 @@ const r = await page.evaluate(() => {
   const { Walk, Town, Taxi, Navi, Nav, Law, RNG } = G, p = Walk.p, x0 = Math.round(p.x), z0 = Math.round(G.dbg.ROAD.ln[1]), out = { fin: true, hit: 0, maxdx: 0 };
   Taxi.drop();
   const c = Town.build('car_taxi', x0, z0, Math.PI / 2, { R: RNG(7), seed: 7, solo: true, col: '#f2c230' });
-  Object.assign(c, { mode: 'taxi', ghost: true, v: 10, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(x0, z0); Town.place(c, 0); Town.cars.push(c);
+  Object.assign(c, { mode: 'taxi', ghost: true, v: 10, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Ground.road(x0, z0); Town.place(c, 0); Town.cars.push(c);
   Taxi.car = c; Taxi.st = 3;
   const l = Navi.line([[x0 - 20, z0], [x0 + 300, z0]]), L = c.lg = { k: 'go', l, s: 20, V: 40, o: [x0 - 20, z0] };
   // somebody standing on the way just ahead of the bumper
