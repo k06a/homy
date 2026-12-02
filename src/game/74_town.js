@@ -649,8 +649,9 @@ const Town = {
     if ((c.wdT = (c.wdT || 0) - dt) > 0) return c.wd - (c.dist - c.wdS);
     c.wdT = .25; c.wdS = c.dist; c.wd = 1e9;
     const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260) return 1e9;   // (cyclists at the edge too: the physics would run them into it, 73_pilot.js)
+    // (only where the blocks are made: a look ahead never makes land on this thread; past the land around the player nothing is known)
     const y = Math.round(c.y), hw = c.wid / 2 - .5;
-    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
+    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
     return 1e9;
   },
   // an angry driver: back up for a run, then drive at the wall as hard as the vehicle can, through the same blow as the player's (Crash.hit,
@@ -707,12 +708,12 @@ const Town = {
   rdT: 0, rdN: 0,
   rdPath(r, dir, lane) {
     const tp = r.tp || (r.tp = []), k = dir * 4 + lane; if (tp[k]) return tp[k];
-    const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.w * .5, V = [], n = r.n;
+    const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.ln ? C.w * .5 : 0, V = [], n = r.n;   // (a road with no lanes marked, a dirt track: down the middle, both ways; see pass)
     for (let j = 0; j < n; j += 2) { const i = dir ? n - 1 - j : j, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), sg = dir ? -1 : 1, dx = (r.px[b] - r.px[a]) * sg, dz = (r.pz[b] - r.pz[a]) * sg, l = Math.hypot(dx, dz) || 1; V.push(r.px[i] - dz / l * off, r.pz[i] + dx / l * off); }
     if (r.isl) for (let q = 0; q < V.length; q += 2) for (const s of r.isl) {   // gw 15: round the island of a roundabout on the right-hand side, like the ring lane
       const dx = V[q] - s.x, dz = V[q + 1] - s.z, d = Math.hypot(dx, dz), R = s.ri + 4.5; if (d < R && d > .01) { V[q] = s.x + dx / d * R; V[q + 1] = s.z + dz / d * R; }
     }
-    const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.lt = -1e9; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
+    const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.lt = -1e9; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
   },
   rdTraffic(p) {
     const T = this.w.T; if (!Roads.ok(T)) return;
@@ -816,6 +817,164 @@ const Town = {
     }
     Sfx.play('door', c);
   },
+  // Passing on a track with no lanes (a dirt road): both drivers keep to the middle; one coming the other way makes each move over to its
+  // right as they roll, half the room the two need each (their widths and 1.5 cells between), or more when the other has no room for its
+  // half (a wall, a ditch, the player who does not move over). The room to the right is felt for where the body will be (Drive.worldFree:
+  // a verge the wheels take is room, a fence, a ditch or water is not).
+  // When there is too little room for both, or they meet too close to move over as they roll (a bend, a lane between walls), they do as
+  // drivers on a single-track road do: one of them pulls into a place with room (a passing place) and waits there, the other drives by.
+  // The place is the cheapest one either of them can get to: ahead on its way short of the other, or behind it (backing up costs double);
+  // the other holds back clear of it meanwhile. The two share the plan (c.enc, made once, so they never both wait or both go).
+  // c.lo: the line it steers for (loWay), c.lroom: the room it found, c.pyb: backing up (1 to the passing place, 2 to get unstuck)
+  pass(c, P, s, dt) {
+    // (along the way, not the car: one turned to pull over still sees the other; and one it is passing with stays seen till it is by)
+    const q0 = Pilot.arr(P).at(s), fx = Math.sin(q0[2]), fz = Math.cos(q0[2]), look = 40 + Math.abs(c.v) * 2.5 + c.len, E0 = c.enc; let k0 = null, best = 1e9;
+    for (const k of this.cars) {
+      if (k === c || k.edge || k.hid || Math.abs(k.y - c.y) > 8 || Math.cos(k.yaw - q0[2]) > -.3) continue;   // (the same way: following, the probe)
+      const ek = E0 && E0.cars.includes(k), dx = k.x - c.x, dz = k.z - c.z, a = dx * fx + dz * fz; if (a <= 0 || a > look + k.len / 2 + Math.abs(k.v) * 2.5 + (ek ? 120 : 0)) continue;
+      if (Math.abs(dx * fz - dz * fx) > (c.wid + k.wid) / 2 + (ek ? 24 : 10)) continue;
+      if (a < best) { best = a; k0 = k; }
+    }
+    c.loA = -(c.x - q0[0]) * Math.cos(q0[2]) + (c.z - q0[1]) * Math.sin(q0[2]);   // (how far over it is now)
+    let tgt = 0; c.phold = 1e9; c.pvm = 0; const pyb0 = c.pyb; c.pyb = 0;
+    if (!k0) {
+      c.enc = null; c.lroom = null; c.pk0 = null;
+      // back to the middle, but no S from here is free (it stands at the mouth of a lane it pulled over before): back up along its line
+      // till one is
+      if (Math.abs(c.loA) > 1 && Math.abs(c.lo || 0) < .5 && (c.rbk || s < (c.loS || 0) + 2)) {   // (before it sets off back, not on the way)
+        if ((c.rbT = (c.rbT || 0) - dt) <= 0) { c.rbT = .4; c.rbk = !this.backLen(c, P, s, c.loA, 0, true); } if (c.rbk && s > 5) c.pyb = 1; }
+      else c.rbk = false;
+    }
+    else {
+      const ko = !!(k0.route && k0.route.path.one && k0.mode === 'route'), need = (c.wid + k0.wid) / 2 + 1.5, gap0 = best - (c.len + k0.len) / 2;
+      if (c.pk0 !== k0) { c.pk0 = k0; c.prT = 0; c.pid = c.pid || ++this.pidN; c.pst = 0; }
+      let E = c.enc; if (!E || !E.cars.includes(k0)) E = c.enc = ko && k0.enc && k0.enc.cars.includes(c) ? k0.enc : { cars: [c, k0], mode: 0, t: 0 };
+      if (ko) k0.enc = E;
+      if ((c.prT -= dt) <= 0) { c.prT = .4; c.lroom = Pilot.near(c) ? this.passRoom(c, P, s, need, best / 2 + c.len / 2) : need / 2; }
+      const other = ko ? k0.lroom == null ? need / 2 : k0.lroom : 0;
+      if (!E.mode) {
+        // each moves over as it rolls; too little room, or too close to finish that: a passing place (decided once, by whichever sees it first)
+        tgt = Math.min(c.lroom, Math.max(need / 2, need - other));
+        // (the way each still needs to get over: what is left of the turn it is on, or a whole one)
+        const kt = ko ? Math.min(other, Math.max(need / 2, need - c.lroom)) : 0, rest = (x, t) => { const d = Math.abs(t - (x.loA || 0)); return d < .5 ? 0 : x.loS != null && (x.lo || 0) > need / 4 ? Math.max(0, x.loS + x.loL - x.route.s) : this.loLen(x, d); };
+        const rs = rest(c, tgt) + (ko ? rest(k0, kt) : 0);
+        if ((E.wait = (E.wait || 0) - dt) <= 0 && (c.lroom + other < need - .3 || rs > 0 && gap0 - 4 < rs)) this.passPlan(E, c, k0, need, ko, best, other);
+        // both standing a while (it went wrong somehow): the one with less room backs up two lengths
+        c.pst = Math.abs(c.v) < .3 && Math.abs(k0.v) < .3 ? c.pst + dt : 0;
+        const far = gap0 >= Math.max(c.len, k0.len) * 2;
+        if (pyb0 === 2 && !far && s > 5 || c.pst > 3 && !far && (!ko || c.lroom < other - .5 || Math.abs(c.lroom - other) <= .5 && c.pid > (k0.pid || 0))) c.pyb = 2;
+      }
+      if (E.mode) {
+        E.t += dt / (ko ? 2 : 1);   // (both step it)
+        if (E.pl === c) {
+          // to the passing place (backing up to it, or on along the middle), then over, then wait there till the other is by
+          const Lc = this.loLen(c, E.o);
+          if (s > E.sp + .5 && E.back) { c.pyb = 1; tgt = c.lo || 0; }
+          else {
+            E.back = false; tgt = s >= E.sp ? E.o : 0; const end = E.sp + Lc + c.len * .6; c.pvm = 9;   // (at an easy pace; it stands once straight, a little over half a length on from the end of its turn at most)
+            c.phold = Math.max(0, end - s) + 3;
+            if (tgt && (Math.abs(c.loA - E.o) < .6 && Math.abs(Math.sin(c.yaw - q0[2])) < .03 && s >= E.sp + Lc - 1 || s >= end - 1 && Math.abs(c.v) < .3 || E.over)) { c.phold = 0; E.over = true; }   // (waits once over and straight)
+          }
+          c.lroom = E.o;
+        } else {
+          // the one that drives by: holds back clear of where the other moves over, then goes by in what room is left
+          const pl = E.pl, ps = pl.route ? pl.route.s : 0, Lp = this.loLen(pl, E.o);
+          // (how far the other still comes this way: to the end of its place; and the way this one needs to move over for the rest, if any)
+          const rest = need - E.o > .5 ? this.loLen(c, need - E.o) : 0;
+          if (!E.over) c.phold = Math.max(0, gap0 - Math.max(0, E.sp + Lp + pl.len * .6 - ps) - rest - 4);
+          tgt = Math.min(c.lroom, Math.max(0, need - E.o));
+        }
+        if (E.t > 40) { c.enc = null; if (ko) k0.enc = null; }   // (it did not work out: think again)
+      }
+    }
+    // the line: from where the plan had it (or where the car is, when it starts backing up or is off it) over to tgt along the way (loLen)
+    const yb = c.pyb === 1 || c.pyb === 2, re = c.loS == null || yb !== !!c.loB || Math.abs(c.loA - this.loOf(c, s)) > 4;   // (far off it: pushed, or a new path)
+    if (re || Math.abs(tgt - (c.lo || 0)) > .05) { c.loE = re ? c.loA : this.loOf(c, s); c.loS = s; c.lo = tgt; c.loB = yb; c.loL = Math.abs(tgt) < Math.abs(c.loE) - .5 ? this.backLen(c, P, s, c.loE, tgt) : this.loLen(c, tgt - c.loE); }
+    // on the turn over, no faster than a gentle sway takes it (the sideways pull of the S at most 6 cells/s², about 1.2 m/s²: the wheel
+    // keeps up, the nose does not swing past the line)
+    const kq = 6 * Math.abs((c.lo || 0) - (c.loE || 0)) / ((c.loL || 1) * (c.loL || 1)); if (kq > 1e-4 && s < c.loS + c.loL) { const vm = Math.max(5, Math.sqrt(6 / kq)); c.pvm = c.pvm ? Math.min(c.pvm, vm) : vm; }
+    return c.lo;
+  },
+  // the passing place for the two of E: for each of them that can pull over (a car of the road traffic on a track like this) the cheapest
+  // place on its own way where it can move over far enough (`need` less the room the other has where it stands, never less than half of
+  // it) and stand: ahead, short of the other with room to spare, costs the way to it; behind costs twice that (backing up). The cheaper wins
+  passPlan(E, c, k0, need, ko, best, other) {
+    let win = null;
+    for (const full of [1, 0]) for (const x of win ? [] : ko ? [c, k0] : [c]) {   // (all the way over first: the other may have no room where they meet)
+      const y = x === c ? k0 : c, oth = x === c ? other : c.lroom || 0, R = x.route, P = R.path, s = R.s;
+      const ahead = best - (c.len + k0.len) / 2 - y.v * y.v / 24 - 6, oMin = full ? need : Math.max(need / 2, need - oth), Lx = this.loLen(x, need);
+      const fwd = Math.min(ahead - Lx - x.len / 2, P.n - 40 - s), back = Math.min(220, s - 6), cand = [];
+      for (let d = 0; d <= fwd; d += 3) cand.push([s + d, d]);
+      for (let d = 3; d <= back; d += 3) cand.push([s - d, d * 2 + 12]);
+      cand.sort((p, q) => p[1] - q[1]);
+      for (const [sp, cost] of cand) {
+        if (win && cost >= win.cost) break;
+        const o = this.placeFits(x, P, sp, need + 2, oMin);   // (two cells over the need where it can: it may stand not quite straight)
+        if (o != null) { win = { x, sp, o, cost, back: sp < s - .5 }; break; }
+      }
+    }
+    if (!win) { E.wait = 1.5; return; }   // (nowhere: look again in a while, the two may have moved)
+    E.mode = 1; E.pl = win.x; E.sp = win.sp; E.o = win.o; E.back = win.back; E.over = false; E.t = 0;
+  },
+  // can x move over to the right of P from sp on, as far as want (or less, down to oMin), stand there and get back to the middle after: the
+  // largest that fits, or null
+  placeFits(x, P, sp, want, oMin) {
+    const W = Pilot.arr(P);
+    const os = [want, (want + oMin) / 2, oMin, want * .85, want * .7, want * .55].filter(o => o >= oMin - .01).sort((p, q) => q - p);
+    for (const o of os) {
+      const Lc = this.loLen(x, o), Lb = this.loLen(x, o); let ok = true;   // (back with the usual S: backLen takes a gentler one where there is room)
+      for (let a = 0, h = x.len * .6; a <= Lc + h + Lb && ok; a += 1.5) {   // (over, a little more than half a length standing (it stops there once straight), back)
+        const i = a <= Lc, b = Math.max(0, a - Lc - h), q = W.at(sp + a), e = i ? this.loAt(0, o, a, Lc) : this.loAt(o, 0, b, Lb), y = q[2] - Math.atan(i ? this.loSl(0, o, a, Lc) : this.loSl(o, 0, b, Lb)), m = e + Math.max(.8, Math.min(2, e * .6));   // (two cells to spare on the side it moves to, once it is over: the nose swings a little past the line)
+        if (!Drive.worldFree(x, q[0] - Math.cos(q[2]) * m, q[1] + Math.sin(q[2]) * m, y, DRIVE_STEP + .6)) ok = false;
+      }
+      if (ok) return o;
+    }
+    return null;
+  },
+  pidN: 0,
+  // the wheel on a track with no lanes (the S over to the side and back): pursuit and the heading of the line half and half (Pilot.steer;
+  // the S curves of pass, picked on tools/escape.mjs meet: pursuit alone swings the nose past the line at the end of each S)
+  loCtl: { ...PILOT_CTL, pp: .7, st: .7 },
+  // how far to the right of P (cells, up to want) the body stands free all the way from where it is now to `ahead` cells on (where the two
+  // will be beside each other), moving over as it rolls (loAt): a car still in a narrow stretch finds the room it has there, not the
+  // room past its end (moving over early would put its tail into the side)
+  passRoom(c, P, s, want, ahead) {
+    const W = Pilot.arr(P), a1 = Math.max(4, ahead), e0 = c.loA || 0;
+    for (const f of [1, .8, .6, .45, .3, .15, 0]) {
+      const o = want * f, Lc = this.loLen(c, o - e0); let ok = true;
+      for (let a = 3; a <= a1 + 1e-6 && ok; a += a < Lc ? 3 : 6) {
+        const q = W.at(s + a), e = this.loAt(e0, o, a, Lc), y = q[2] - Math.atan(this.loSl(e0, o, a, Lc)), m = e + Math.sign(e - e0 || 1) * 1.2;   // (a cell to spare past it on the side it moves to: the wheel wanders a little)
+        if (!Drive.worldFree(c, q[0] - Math.cos(q[2]) * m, q[1] + Math.sin(q[2]) * m, y, DRIVE_STEP + .6)) ok = false;
+      }
+      if (ok) return o;
+    }
+    return 0;
+  },
+  // how far over the line is `a` cells on, from e0 (where the car is) to o, a smooth turn over Lc cells; and its slope (over per cell)
+  loAt(e0, o, a, Lc) { const t = clamp(a / Lc, 0, 1); return e0 + (o - e0) * t * t * (3 - 2 * t); },
+  loOf(c, u) { return c.loS == null ? c.loA || 0 : this.loAt(c.loE, c.lo || 0, u - c.loS, c.loL || c.len * 2); },
+  // how long a way it takes to move over by d: two turns of the wheel the other way each (an S of two arcs of the tightest circle takes
+  // 2·√(R·d)), a fifth again for an easy hand on the wheel; never under a length, never over two. Back to the middle (back) there is no
+  // hurry: a quarter as long again, the body sways less (the wheel lags behind the line on the way out of the S)
+  loLen(c, d, back) { const k = back ? 1.25 : 1; return clamp(2.4 * k * Math.sqrt(Kin.rmin(c) * Math.abs(d)), c.len * k, c.len * 2 * k); },
+  // the way back towards the middle (from e0 to o at s): the longest of a gentle, a usual and a short S that the body sweeps free (a lane
+  // or a wall just ahead makes it come back sooner and steeper); the short one when none is free
+  backLen(c, P, s, e0, o, strict) {
+    const W = Pilot.arr(P), Ls = [this.loLen(c, o - e0, true), this.loLen(c, o - e0), Math.max(c.len * .8, 2 * Math.sqrt(Kin.rmin(c) * Math.abs(o - e0)))];
+    for (const L of strict ? Ls.slice(0, 2) : Ls) {   // (strict: the short one is a last resort, the wheel cannot quite follow it)
+      let ok = true;
+      for (let a = 3; a <= L + 3 && ok; a += 3) { const q = W.at(s + a), e = this.loAt(e0, o, a, L), y = q[2] - Math.atan(this.loSl(e0, o, a, L)); for (const m of [e + 1.2, e - 1.2]) if (ok && !Drive.worldFree(c, q[0] - Math.cos(q[2]) * m, q[1] + Math.sin(q[2]) * m, y, DRIVE_STEP + .6)) ok = false; }   // (a cell to spare either side: the wheel lags the line)
+      if (ok) return L;
+    }
+    return strict ? 0 : Ls[2];
+  },
+  loSl(e0, o, a, Lc) { const t = clamp(a / Lc, 0, 1); return (o - e0) * 6 * t * (1 - t) / Lc; },
+  // the way the car steers along: from where the plan put it (c.loE at c.loS, see pass) over to c.lo to the right of P in two lengths, and
+  // behind that the line it was on (backing up goes straight back, not swinging its nose over)
+  loWay(c, P) {
+    const B = Pilot.arr(P), W = c.loW && c.loW.P === P ? c.loW : (c.loW = { P, L: B.L, at(s) { const q = B.at(s), o = Town.loOf(c, s), sl = c.loS == null ? 0 : Town.loSl(c.loE, c.lo || 0, s - c.loS, c.loL || c.len * 2); return [q[0] - Math.cos(q[2]) * o, q[1] + Math.sin(q[2]) * o, q[2] - Math.atan(sl)]; } });   // (heading along the turn over: the wheel follows it)
+    return W;
+  },
   // one step along the path; false — the end of the path is reached
   stepRoute(c, dt, p) {
     const R = c.route, P = R.path, front = R.s + c.len / 2 + c.head;
@@ -824,14 +983,25 @@ const Town = {
     const st = R.stops[R.i]; if (st) lim = Math.max(0, st.s - R.s);
     for (const l of P.lights) { const d = l.s - front; if (d > -2 && d < 90) { const g = this.sigState(l.g); if (g === 0 || g === 1 && d > c.v * c.v / 50) lim = Math.min(lim, Math.max(0, d)); } }
     lim = Math.min(lim, Train.stop(c, P, front));   // a level crossing with its lights on (79_train.js)
+    // on a track with no lanes the car keeps to the middle and moves over to the right for one coming the other way (pass): its line is
+    // the path moved by c.lo, for the wheel and for what is ahead
+    const lo = P.one ? this.pass(c, P, R.s, dt) : 0, W = P.one ? this.loWay(c, P) : Pilot.arr(P);
     // whoever is on the path ahead: vehicles (a row of discs each), people, dogs and the player
     const hw = c.wid / 2 + .3, s0 = Math.min(P.n - 1, front | 0); let gap = 1e9;
     const probe = (x, z, r, who) => {
       if (Math.abs(x - c.x) > 110 || Math.abs(z - c.z) > 110) return; const q = (hw + r) * (hw + r);
-      for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), dx = P.x[j] - x, dz = P.z[j] - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
+      for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), a = P.one ? W.at(j) : null, dx = (a ? a[0] : P.x[j]) - x, dz = (a ? a[1] : P.z[j]) - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
     };
     const inLot = P.rv && R.s > P.rv[0] - 50 && R.s < P.rv[1] + 4;   // in a car park the neighbours stand a hand's breadth from the way in
-    for (const k of this.cars) if (k !== c && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
+    // the one coming the other way while the two pass: its body as it stands against this one's as it rolls along its line (discs round
+    // either would see a corner of a car still turning over as a wall, and the two would wait for each other for good)
+    const k0 = P.one && c.pk0, me = k0 && { len: c.units[0].len + 1, wid: c.units[0].wid + .6 };   // (half a hand's breadth round it)
+    if (k0) {
+      const B0 = Pilot.arr(P);   // (e0: how far over it is now; it gets to its line over two lengths)
+      if (c.phold < gap) { gap = c.phold; why = null; }   // (the other backs up or moves over: wait well short of it)
+      for (let d = 0; d < 60 && d < gap; d += 1.5) { const q = B0.at(R.s + d), o = this.loOf(c, R.s + d), x = q[0] - Math.cos(q[2]) * o, z = q[1] + Math.sin(q[2]) * o; if (k0.units.some(u => Drive.rects(me, x, z, q[2], u))) { gap = Math.max(0, d - 1); why = null; break; } }
+    }
+    for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
     // people and animals: where they are, and where they will be in a moment (so the vehicle brakes for somebody who is stepping onto the road)
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
@@ -853,8 +1023,10 @@ const Town = {
     }
     // the driver works the pedals and the wheel, the physics moves the car (73_pilot.js); far from the player, and in a car park where it
     // squeezes out between the neighbours, the car goes along its path at the speed the same pedals give
-    if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, Pilot.arr(P), R.s));   // people and animals: let them go, behind them only (73_pilot.js)
-    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, Pilot.arr(P), R.s, vt, dt, PILOT_TR);
+    if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, W, R.s));   // people and animals: let them go, behind them only (73_pilot.js)
+    if (c.pvm) vt = Math.min(vt, c.pvm);   // (pulling over at an easy pace, pass)
+    if ((c.pyb === 1 || c.pyb === 2) && !stand) vt = -Math.min(5, Math.sqrt(24 * Math.max(0, R.s - 4)));   // giving way: backing up to where the two can pass (pass)
+    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, P.one && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
     if (R.s >= P.n - 30) return false;
@@ -868,7 +1040,7 @@ const Town = {
   // path, the rear one trailing and cutting the bends inwards; backing out of a parking place the rear axle leads
   placeRoute(c, dt) {
     const R = c.route, P = R.path, k = dt ? Math.min(1, dt * 10) : 1;
-    const at = s => { s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i; return [P.x[i] + (P.x[i + 1] - P.x[i]) * t, P.z[i] + (P.z[i + 1] - P.z[i]) * t]; };
+    const lo = P.one && c.lo || 0, at = s => { s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i, dx = P.x[i + 1] - P.x[i], dz = P.z[i + 1] - P.z[i], l = lo ? Math.hypot(dx, dz) || 1 : 1; return [P.x[i] + dx * t - dz / l * lo, P.z[i] + dz * t + dx / l * lo]; };   // (lo: over to the right, see pass)
     const kin = Kin.geo(c).st;
     for (const u of c.units) {
       const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), rv = P.rv, back = rv && su >= rv[0] && su < rv[1], lo = !rv || su < rv[0] ? 0 : back ? rv[0] : rv[1], hi = !rv || su >= rv[1] ? P.n - 1 : back ? rv[1] : rv[0];
