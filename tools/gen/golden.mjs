@@ -17,7 +17,7 @@ import { house, land, fnv, hashArr, colHash, worldHash, instHash } from './lib.m
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'golden.json');
 // one line per world; never edit a line (a changed spec is a new world): add new lines instead (only the floor takes lines away)
 export const WORLDS = [
-  // the floor gw 60 (build 446): the worlds of the older builds below it, lifted to the numbers of build 445 (gh 9, gl 8, gw 62)
+  // the floor gw 60 (build 450): the worlds of the older builds below it, lifted to the numbers of build 445 (gh 9, gl 8, gw 62)
   { seed: 4242, type: 'japan', site: ['sea', 'cliff'], biome: 'sakura', relief: ['volcano', 'cave'], gh: 9, gl: 8, gw: 62 },
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 62 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', gh: 9, gl: 8, gw: 62 },

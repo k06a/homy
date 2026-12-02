@@ -286,7 +286,7 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
 ### Generator version floor: old rules are deleted, old worlds are rebuilt
 
 Anton (2026-12-02), on collapsing ancient generator versions: "Давай… Я новые миры сделаю, не проблема". Version gates keep old worlds
-the same, but every gate is a second code path that is never run in a new world (by build 446: ~40 constants and ~335 lines of checks in
+the same, but every gate is a second code path that is never run in a new world (by build 450: ~40 constants and ~335 lines of checks in
 40 files, 2–3% of the game). So the gates are temporary:
 
 - `GFLOOR` (`src/game/75_seed.js`) is the oldest `gh` / `gl` / `gw` this build still makes. Now and then it is raised (all three
@@ -303,7 +303,7 @@ the same, but every gate is a second code path that is never run in a new world 
 - **A collapse proves itself.** The golden worlds below the floor leave `tools/gen/golden.mjs`; each spec not already there comes back once
   with the current numbers (what `Seed.lift` makes of it), and its hashes are written by the code **before** the collapse (a worktree of
   `main`, `UPDATE=new`). The same hashes after the collapse show the current rules were kept. The house hashes of `tools/villa.test.mjs` and
-  `tools/roomy.test.mjs` are made the same way (build 446: 40 worlds and both house hashes equal before and after).
+  `tools/roomy.test.mjs` are made the same way (build 450: 41 worlds and both house hashes equal before and after).
 - **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
   number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
   checks of the current one.
@@ -435,6 +435,11 @@ Design and migration: `docs/WORLDGEN.md`.
   only after `Guard.stale()` has read the last visit's note, and arms on its first beat (a drawn frame), so a slow start (a phone
   building the world before its first frame) is neither a hang nor able to overwrite or take back the note of the visit that really
   hung. Test: `tools/guard.test.mjs` page part 9 (the reopened page stands 5.5 s before its first frame).
+- **Watching the game costs nothing: no timer reads the GPU's state.** `gl.getError()`, `readPixels`, `finish` and state queries make
+  the main thread wait until the GPU has drawn everything queued. Build 434 polled `gl.getError()` every 2 s: each read held the page
+  2 to 9 s on a software GPU, two players never got a direct link in time and the world clock and the horn ran late (lockfix and pax
+  red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
+  a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
 
 ## Liquids in the voxel world
 

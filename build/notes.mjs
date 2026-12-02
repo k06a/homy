@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  449: {
+  450: {
     ru: ['🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после',
       '🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет',
       '🌱 Сид из старой версии, введённый на стартовом экране, поднимается до нынешних правил, и об этом говорит подсказка',
@@ -13,6 +13,10 @@ export const NOTES = {
       '🌱 A seed of an old version typed on the start screen is lifted to the current rules, and a hint says so',
       '🔢 The generator version counter no longer stops at 63: the seed has room for the high digits, old seeds read as before',
       '📐 A rule in ARCHITECTURE.md: version forks are temporary, the floor GFLOOR is raised now and then. genv.test catches leftovers of old branches and tools that build a world below the floor'],
+  },
+  449: {
+    ru: ['🤝 Игра вдвоём снова соединяется напрямую и держит общие часы: окно ошибок раз в 2 с спрашивало у видеокарты флаг ошибки, а этот вопрос ждёт, пока GPU дорисует всё из очереди. На слабой графике главный поток вставал на 2–9 с, прямой канал не успевал, время мира и гудок у гостя плыли. Теперь флаг читается только когда собирается отчёт'],
+    en: ['🤝 Playing together links directly again and keeps the shared clock: the error guard asked the graphics card for its error flag every 2 s, and that question waits until the GPU has drawn everything queued. On weak graphics the main thread stood for 2–9 s, the direct link timed out, and a guest\'s world time and horn ran late. Now the flag is read only when a report is made'],
   },
   448: {
     ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
