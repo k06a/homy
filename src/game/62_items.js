@@ -9,12 +9,15 @@ function decodeItem(it, meta, chunks, keep) {
   const mask = new Uint8Array(cw * ch * cd), hmap = new Uint8Array(cw * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
   let any = false;
   for (const p of meta.parts) {
-    const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = n ? chunks[ci++] : null;
-    const qo = new QuadBuf(), qt = new QuadBuf();
-    if (n) greedyQuads(data, w, h, d, 0, 0, 0, w, h, d, _mt, qo, qt);
-    for (const q of [qo, qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
-    parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt }); total += qo.n + qt.n;
-    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+    const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = n ? chunks[ci++] : null, M = p.m || [0, 0, 0, w, h, d];   // m: the own box of a chunk of a big model (59_dsl.js)
+    // the still chunks of a big model go on growing one part (its first): one draw for the whole body
+    const join = p.m && !p.a && parts.length && parts[parts.length - 1].big, last = join ? parts[parts.length - 1] : null;
+    const qo = last ? last.qo : new QuadBuf(), qt = last ? last.qt : new QuadBuf(), n0 = qo.n, t0 = qt.n;
+    if (n) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt);
+    for (const [q, k0] of [[qo, n0], [qt, t0]]) for (let i = k0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
+    if (last) { total += qo.n - n0 + qt.n - t0; last.no = qo.n; last.nt = qt.n; }
+    else { parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt, big: !!(p.m && !p.a) }); total += qo.n + qt.n; }
+    for (let y = M[1]; y < M[4]; y++) for (let z = M[2]; z < M[5]; z++) for (let x = M[0]; x < M[3]; x++) {
       const v = data[(y * d + z) * w + x]; if (!v) continue;
       const sm = sums[(v - 1) >> 3]; sm[0] += x + p.o[0] + .5; sm[1] += y + p.o[1] + .5; sm[2] += z + p.o[2] + .5; sm[3]++;
       if (!p.a) {

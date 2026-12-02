@@ -10,9 +10,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Model, itemDef } from '../build/dsl.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of fs.readdirSync(path.join(ROOT, 'build/items')).sort()) await import(pathToFileURL(path.join(ROOT, 'build/items', f)));
-const { PPL } = await import('../build/items/96_town.mjs'), { CAR } = await import('../build/items/71_cars.mjs');
+const { PPL, BUS, PLANE } = await import('../build/items/96_town.mjs'), { CAR } = await import('../build/items/71_cars.mjs');
 const src = fs.readFileSync(path.join(ROOT, 'src/game/74_town.js'), 'utf8'), a = src.indexOf('const TOWN_VEH'), b = src.indexOf('const TOWN_EMO');
-const VEH = new Function('CAR', src.slice(a, b) + '; return TOWN_VEH;')(CAR);
+const VEH = new Function('CAR', 'BUS', 'PLANE', src.slice(a, b) + '; return TOWN_VEH;')(CAR, BUS, PLANE);
+{ const t = fs.readFileSync(path.join(ROOT, 'src/game/79_train.js'), 'utf8'); new Function('TOWN_VEH', 'TOWN_EMO', t.slice(t.indexOf('TOWN_VEH.train_loco'), t.indexOf('const TRAIN_LOOK')))(VEH, {}); }   // the trains
 const B = PPL.build.reduce((m, q) => ({ hw: Math.max(m.hw, q.hw), hd: Math.max(m.hd, q.hd), head: Math.max(m.head, q.head), body: Math.max(m.body, q.body), leg: Math.max(m.leg, q.leg) }));
 // the boxes of a person at a place: [x0, x1, y0, y1, z0, z1] in model voxels; the torso is 8 wide and 5 deep under a head of hw × hd
 const boxes = (v, st, cx, up) => {
@@ -26,7 +27,7 @@ const ALL = Object.entries(VEH).map(([id, v]) => [id, v]);
 for (const c in CAR.body) for (let n = 0; n < 24; n++) { const mk = CAR.make(CAR.look(c, n)); ALL.push([c + '~' + n, mk.veh, { meta: { size: mk.size, slots: mk.slots }, fn: mk.draw }]); }
 for (const [id, v, look] of ALL) {
   if (!v.seats) continue; const def = look || itemDef(id); assert(def, 'no model: ' + id);
-  const m = new Model(id, def.meta); def.fn(m); const [W, H, D] = def.meta.size, solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D && m.parts.some(p => p.g && p.g[(y * D + z) * W + x]);
+  const m = new Model(id, def.meta); def.fn(m); const [W, H, D] = def.meta.size, solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D && m.parts.some(p => p.g && (m.big ? p.g.get(x, y, z) : p.g[(y * D + z) * W + x]));   // a big model keeps its voxels in tiles (59_dsl.js)
   const places = [...v.seats.map((st, i) => ({ n: 'seat ' + i, bx: boxes(v, st, W / 2, 0) })), ...(v.stand || []).map((st, i) => ({ n: 'standing place ' + i, bx: boxes(v, st, W / 2, 1) }))];
   // 1. two places never overlap. Riders in a row on a horse, a bicycle, a motorcycle or a quad hold on to each other: there only the heads count, 3 voxels closer
   const row = !v.wr || v.lean || v.off, slack = q => row ? [q[0], q[1], q[2], q[3], q[4] + 1.5, q[5] - 1.5] : q;

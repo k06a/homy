@@ -27,7 +27,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 26;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN = 28;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
 // World file (.homy): gzip of JSON { hsh: FILE_VER, build, name, pl: player, data: the world record as stored (Save.pack) }.
 // It grows by new keys only, so a newer game reads every older file (missing keys = old behaviour, `gen` rebuilds outdated surroundings);
 // FILE_VER and data.v change only when an older game could misread the file, and such a file is refused there.
@@ -163,10 +163,12 @@ const Save = {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
       // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
-      let ent = null; if (!w.old) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
+      // (the player's own story, as the police holding them, goes on even then: Ent own kinds)
+      let ent = null; try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;
+      const mine = w.old ? Ent.mine(ent) : undefined; if (w.old) ent = null;
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
       UIStart.hide(); Picker.close();
-      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
+      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent, ...(w.old ? { mine } : {}) });
       if (pl) { if (pl.night && !(Walk.dayT > DAY_S)) Walk.dayT = DAY_S + .01;   // a save from before the cycle became permanent: its night stays a night
         Walk._night = Walk.dayT > DAY_S; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
       if (w.old) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }

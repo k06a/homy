@@ -23,7 +23,23 @@ const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
+// Sine, cosine and arctangent from + − × ÷ and floor alone, so the Rust core (wasm/src/world.rs) gives the very same bits: Math.sin and
+// Math.atan2 differ in the last bits between engines. For what must come out the same on both sides (where rubble lands); error below
+// 1e-7 (dsin, dcos) and 1e-5 (datan2)
+function dsin(x) {
+  let r = x - Math.floor(x / TAU + .5) * TAU;   // -π … π
+  if (r > HALF_PI) r = Math.PI - r; else if (r < -HALF_PI) r = -Math.PI - r;
+  const q = r * r;
+  return r * (1 + q * (-1 / 6 + q * (1 / 120 + q * (-1 / 5040 + q * (1 / 362880 + q * (-1 / 39916800))))));
+}
+function dcos(x) { return dsin(x + HALF_PI); }
+function datan2(y, x) {
+  const ax = Math.abs(x), ay = Math.abs(y), mx = ax > ay ? ax : ay; if (mx === 0) return 0;
+  const z = (ax > ay ? ay : ax) / mx, q = z * z;
+  let r = z * (.999866 + q * (-.3302995 + q * (.180141 + q * (-.085133 + q * .0208351))));
+  if (ay > ax) r = HALF_PI - r; if (x < 0) r = Math.PI - r; return y < 0 ? -r : r;
+}
 const now = () => performance.now();
 
 function mulberry(seed) {
@@ -58,6 +74,80 @@ const store = {
   del(k) { try { localStorage.removeItem('hsh.' + k); } catch (e) {} },
 };
 
+// ---------- Log: what happened on this device, kept for after a crash ----------
+// A phone browser has no console at hand, and a page killed for memory leaves nothing behind. So the page keeps the last
+// lines of its own story in localStorage: errors (with stacks), rejected promises, console output, a lost graphics context,
+// worker failures, taps on the HUD (`crumb`), plus a snapshot of the state every 2 s (what was on screen, memory, quality).
+// The next start moves the story of a visit that ended without a goodbye (see Mem.init) to `logc` and offers it (News 'log'
+// card: show, copy, share); ☰ → Screen and sound → 🧾 shows it at any time. Nothing here may throw or block: every write is
+// capped, repeated lines fold into one with a count, storage is written at most every 2 s (at once for an error).
+const Log = {
+  N: 160, t0: Date.now(), lines: [], ctx: '', dev: '', gl: false, dirty: false, end: '', crash: null, fresh: false,
+  add(k, s) {
+    if (IN_WORKER) return;
+    s = String(s == null ? '' : s).slice(0, k === 'err' ? 1500 : 400);
+    const L = this.lines, l = L[L.length - 1];
+    if (l && l[1] === k && l[2] === s) { l[3] = (l[3] || 1) + 1; l[0] = Date.now() - this.t0; }
+    else { L.push([Date.now() - this.t0, k, s]); if (L.length > this.N) L.splice(0, L.length - this.N); }
+    this.dirty = true; if (k === 'err' || k === 'gl' || k === 'worker') this.save();
+  },
+  crumb(s) { this.add('ui', s); },
+  // one line from anything (an Error with its stack, an event, an object)
+  str(v) {
+    if (v && v.stack) return (v.message && !String(v.stack).includes(v.message) ? v.message + '\n' : '') + v.stack;
+    if (v && typeof v === 'object') { try { return JSON.stringify(v).slice(0, 400); } catch (e) { return String(v); } }
+    return String(v);
+  },
+  rec() { return { n: BUILD.n, t0: this.t0, end: this.end, ctx: this.ctx, dev: this.dev, lines: this.lines }; },
+  save() { if (IN_WORKER) return; this.dirty = false; if (!store.set('log', this.rec())) { this.lines.splice(0, this.lines.length >> 1); store.set('log', this.rec()); } },
+  // the state right now, one line (each part guarded: the modules may not exist yet, or be half way)
+  snap() {
+    const p = [], q = f => { try { const v = f(); if (v) p.push(v); } catch (e) {} };
+    q(() => Game.state); q(() => Walk.p && Game.state === 'walk' && `@${Walk.p.x | 0},${Walk.p.y | 0},${Walk.p.z | 0}`);
+    q(() => BigMap.on && 'bigmap z' + (+BigMap.z).toFixed(2)); q(() => Walk.ride && 'ride'); q(() => VR.two && 'vr'); q(() => Net.role && 'net ' + Net.role);
+    q(() => `Q${Quality.cur().toFixed(1)}`); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
+    q(() => performance.memory && `heap ${Math.round(performance.memory.usedJSHeapSize / 1048576)}/${Math.round(performance.memory.jsHeapSizeLimit / 1048576)} MB`);
+    q(() => Render.rt && `${Render.rt.w}×${Render.rt.h}`); q(() => document.hidden && 'hidden');
+    return new Date().toTimeString().slice(0, 8) + ' ' + p.join(' · ');
+  },
+  device() {
+    const n = navigator, p = [n.userAgent];
+    try { p.push(`${screen.width}×${screen.height} @${devicePixelRatio} view ${innerWidth}×${innerHeight}`, 'lang ' + (n.language || '?')); } catch (e) {}
+    if (n.deviceMemory) p.push('deviceMemory ' + n.deviceMemory + ' GB'); if (n.hardwareConcurrency) p.push(n.hardwareConcurrency + ' cores');
+    try { if (matchMedia('(display-mode: standalone)').matches || n.standalone) p.push('home screen app'); } catch (e) {}
+    try { const x = gl.getExtension('WEBGL_debug_renderer_info'); p.push('GL ' + (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) + ', max tex ' + gl.getParameter(gl.MAX_TEXTURE_SIZE)); } catch (e) {}
+    return p.join(' · ');
+  },
+  init() { if (!IN_WORKER) try { this.start(); } catch (e) {} },   // the log must never stop the game
+  start() {
+    const prev = store.get('log', null);
+    // the last visit ended without a goodbye (killed, crashed) or by a lost graphics context: its story is the crash log
+    if (prev && prev.lines && (Mem.gone || prev.end === 'lost')) { prev.why = prev.end === 'lost' ? 'gl' : 'gone'; prev.at = Date.now(); store.set('logc', prev); this.fresh = true; }
+    this.crash = store.get('logc', null);
+    this.dev = this.device(); this.ctx = this.snap(); this.save();
+    const C = console;
+    for (const k of ['error', 'warn', 'log', 'info']) { const f = C[k]; if (typeof f === 'function') C[k] = function () { try { Log.add(k === 'error' ? 'cerr' : k, [...arguments].map(v => Log.str(v)).join(' ')); } catch (e) {} return f.apply(this, arguments); }; }
+    // (Chrome's stack starts with "Error: message" again, Safari's has only the frames)
+    addEventListener('error', e => { const x = e.error, st = x && x.stack ? String(x.stack).replace(x.name + ': ' + x.message + '\n', '') : ''; this.add('err', (e.message || 'error') + (e.filename ? ` @ ${e.filename.split('/').pop().slice(0, 40)}:${e.lineno}:${e.colno}` : '') + (st ? '\n' + st : '')); }, true);
+    addEventListener('unhandledrejection', e => this.add('err', 'promise: ' + this.str(e.reason)));
+    addEventListener('pagehide', () => { if (!this.end) this.end = 'bye'; this.ctx = this.snap(); this.save(); });
+    addEventListener('pageshow', () => { if (this.end === 'bye') this.end = ''; });
+    document.addEventListener('visibilitychange', () => { this.add('vis', document.hidden ? 'hidden' : 'shown'); this.ctx = this.snap(); this.save(); });
+    setInterval(() => { if (!this.gl) { this.dev = this.device(); this.gl = /GL /.test(this.dev); } this.ctx = this.snap(); this.save(); }, 2000);
+  },
+  // a lost graphics context: written at once, the reload that follows must not hide it
+  lost() { this.add('gl', 'webglcontextlost · ' + this.snap()); this.end = 'lost'; this.save(); },
+  // the whole text of a log, for the eyes and for sharing
+  text(r) {
+    if (!r) return '';
+    const d = t => { const x = new Date(t); return x.toLocaleDateString() + ' ' + x.toTimeString().slice(0, 8); };
+    const why = r.why === 'gl' ? 'graphics context lost' : r.why === 'gone' ? 'ended without a goodbye (killed or crashed)' : r.end === 'bye' ? 'closed normally' : 'running';
+    return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?'), '']
+      .concat((r.lines || []).map(l => `+${(l[0] / 1000).toFixed(1)}s [${l[1]}]${l[3] > 1 ? ' ×' + l[3] : ''} ${l[2]}`)).join('\n');
+  },
+  all() { return (this.crash ? '=== CRASH ===\n' + this.text(this.crash) + '\n\n' : '') + '=== NOW ===\n' + this.text((this.ctx = this.snap(), this.rec())); },
+};
+
 let toastT = 0;
 function toast(msg, ms) {
   let t = $('#toast');
@@ -89,6 +179,7 @@ const Mem = {
     const tab = { get() { try { return sessionStorage.getItem('hsh.run'); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem('hsh.run', v) : sessionStorage.removeItem('hsh.run'); } catch (e) {} } };
     const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
     if (st.n !== BUILD.n) { st.lvl = Math.max(0, st.lvl - 1); st.n = BUILD.n; }
+    this.gone = !!run;   // (Log keeps the story of such a visit, tests included)
     if (run && !navigator.webdriver) { st.lvl = Math.min(6, st.lvl + 1); this.died = true; }   // the last visit ended without a goodbye
     this.lvl = st.lvl; store.set('mem', st); store.del('run'); tab.set(null); this.tab = tab;
     this.budget = Math.max(90, base * Math.pow(.65, this.lvl));
@@ -109,6 +200,7 @@ const Mem = {
   small() { return this.budget < 400; },
 };
 Mem.init();
+Log.init();
 
 // ---------- 4x4 matrices (column-major) ----------
 const M4T = new Float32Array(16);

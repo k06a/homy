@@ -7,46 +7,75 @@ import { steerWheel } from './71_cars.mjs';
 // Same conventions as the animals: the model faces +z (front at max z), stands on y = 0, centred on x.
 
 // ---------- cars ----------
+// A painter that draws a model made for one size into a bigger box: every box keeps its place and share of the old one (the fire engine
+// and the tractor grew to the real proportions of a person 1.75 m tall; wheels, doors and the steering wheel are drawn by hand at the new size)
+const grow = (m, kx, ky, kz) => {
+  const sp = (k, a, n) => { const a0 = Math.round(a * k), a1 = Math.round((a + n) * k); return [a0, Math.max(1, a1 - a0)]; };
+  const at = (x, y, z, w, h, d) => [...sp(kx, x, w), ...sp(ky, y, h), ...sp(kz, z, d)];
+  const g = {
+    X: v => Math.round(v * kx), Y: v => Math.round(v * ky), Z: v => Math.round(v * kz),
+    box(x, y, z, w, h, d, sl, sh) { const [x0, ww, y0, hh, z0, dd] = at(x, y, z, w, h, d); m.box(x0, y0, z0, ww, hh, dd, sl, sh); },
+    del(x, y, z, w, h, d) { const [x0, ww, y0, hh, z0, dd] = at(x, y, z, w, h, d); m.del(x0, y0, z0, ww, hh, dd); },
+    set(x, y, z, sl, sh) { g.box(x, y, z, 1, 1, 1, sl, sh); },
+    part(a, fn) { m.part(a.p ? Object.assign({}, a, { p: [a.p[0] * kx, a.p[1] * ky, a.p[2] * kz] }) : a, fn); },
+  };
+  return g;
+};
 // a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
-item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
-  m.box(1, 6, 1, 38, 30, 69, 0);   // the body
-  m.box(3, 6, 70, 34, 27, 2, 7);
-  m.box(1, 6, 72, 38, 32, 30, 0); m.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
-  m.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
-  for (const x of [1, 38]) { m.box(x, 22, 78, 1, 11, 18, 1); m.box(x, 22, 86, 1, 11, 1, 0); m.box(x, 16, 1, 1, 2, 69, 8); m.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) m.box(x, 20, z, 1, 13, 1, 0); }
-  m.box(1, 16, 72, 38, 2, 30, 8, 5); m.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
-  m.box(7, 9, 80, 26, 8, 8, 6); m.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
-  m.box(2, 20, 0, 36, 13, 1, 8); m.box(2, 12, 0, 5, 6, 1, 5); m.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
-  m.box(3, 11, 102, 7, 4, 1, 4); m.box(30, 11, 102, 7, 4, 1, 4); m.box(1, 5, 102, 38, 5, 2, 7); m.box(1, 5, 0, 38, 3, 1, 7);
-  for (const x of [11, 27]) m.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) m.box(13, 37, z, 14, 1, 1, 10);   // the ladder
-  m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
-  for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
-  for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3, z > 50);
-  m.box(4, 9, 96, 32, 13, 5, 7, 3); m.box(24, 19, 96, 3, 2, 1, 4, 3); m.box(29, 19, 96, 3, 2, 1, 4, 3); m.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
-  carDoors(m, [[0, 1, 3, 16, 33, 78, 95]]);
-  steerWheel(m, 28, 23, 92, 7, 8);
+item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [56, 64, 168], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, M => {
+  const m = M, g = grow(M, 1.4, 1.39, 1.62);
+  g.box(1, 6, 1, 38, 30, 69, 0);   // the body
+  g.box(3, 6, 70, 34, 27, 2, 7);
+  g.box(1, 6, 72, 38, 32, 30, 0); g.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
+  g.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
+  for (const x of [1, 38]) { g.box(x, 22, 78, 1, 11, 18, 1); g.box(x, 22, 86, 1, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
+  g.box(1, 16, 72, 38, 2, 30, 8, 5); g.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
+  g.box(7, 9, 80, 26, 8, 8, 6); g.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
+  g.box(2, 20, 0, 36, 13, 1, 8); g.box(2, 12, 0, 5, 6, 1, 5); g.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
+  g.box(3, 11, 102, 7, 4, 1, 4); g.box(30, 11, 102, 7, 4, 1, 4); g.box(1, 5, 102, 38, 5, 2, 7); g.box(1, 5, 0, 38, 3, 1, 7);
+  for (const x of [11, 27]) g.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) g.box(13, 37, z, 14, 1, 1, 10);   // the ladder
+  g.box(5, 38, 86, 9, 3, 6, 9); g.box(26, 38, 86, 9, 3, 6, 9); g.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
+  for (const z of [20, 84]) for (const x0 of [0, 34]) g.del(x0, 4, z - 9, 6, 12, 18);
+  for (const z of [20, 84]) wheelPair(m, g.Z(z), 10, 9.9, [[0, 0], [50, 55]], 6, 2, 3, z > 50);
+  g.box(4, 9, 96, 32, 13, 5, 7, 3); g.box(24, 19, 96, 3, 2, 1, 4, 3); g.box(29, 19, 96, 3, 2, 1, 4, 3); g.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
+  carDoors(m, [[0, g.X(1), g.X(3), g.Y(16), g.Y(33), g.Z(78), g.Z(95)]]);
+  steerWheel(m, g.X(28), g.Y(23), g.Z(92), 7, 8);
+
 });
 
-// a city bus: rows of seats behind big windows, two doors on the kerb side
-item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [44, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
-  m.box(1, 5, 1, 42, 45, 166, 0); m.del(2, 8, 2, 40, 40, 164);
-  for (const x of [1, 42]) for (const z of [1, 166]) m.del(x, 5, z, 1, 45, 1);
-  m.box(2, 49, 2, 40, 1, 164, 0, 5); m.del(1, 49, 1, 42, 1, 1); m.del(1, 49, 166, 42, 1, 1); for (const x of [1, 42]) m.del(x, 49, 1, 1, 1, 166);
-  // the stripe, the windows between the pillars and the doors
-  for (const x of [1, 42]) {
-    m.box(x, 19, 2, 1, 3, 164, 8);
-    for (let z = 6; z < 146; z++) if ((z - 6) % 16 < 13) m.box(x, 26, z, 1, 15, 1, 1);
-    m.box(x, 26, 150, 1, 15, 13, 1);
+// a city bus, 2.9 × 3.2 × 11.8 m (a real one is 2.55 × 3 × 12 m; the width follows the person, who is 0.6 m wide): rows of 2 + 1 seats
+// behind big windows (the pair on the driver's side, +x), an aisle of 16 where people stand, two doors on the kerb side (x 1): the front
+// one by the driver and one in the middle. BUS gives the measures; the places are listed in TOWN_VEH.car_bus (src/game/74_town.js)
+export const BUS = { W: 58, H: 64, D: 236, floor: 8, hip: 18, pitch: 16, z0: 10, zr: 196, single: -20, pair: [8, 20], doors: [[100, 122], [204, 224]], axles: [46, 186], wr: 10 };
+item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [BUS.W, BUS.H, BUS.D], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'metal'], ['Полоса', '#e8604c', 'metal']] }, m => {
+  const B = BUS, W = B.W, D = B.D, cx = W / 2, top = B.H - 4, wy = 28, wh = 20;   // wy, wh: the windows
+  m.box(1, 5, 1, W - 2, top - 4, D - 2, 0); m.del(2, B.floor, 2, W - 4, top - B.floor - 1, D - 4);
+  for (const x of [1, W - 2]) for (const z of [1, D - 2]) m.del(x, 5, z, 1, top - 4, 1);
+  m.box(2, top + 1, 2, W - 4, 1, D - 4, 0, 5);
+  m.box(cx - 10, top + 2, 30, 20, 2, 60, 0, 5);   // the roof box of the air conditioning
+  // the stripe, the windows between the pillars, the doors
+  for (const x of [1, W - 2]) {
+    m.box(x, wy - 7, 2, 1, 3, D - 4, 8);
+    for (let z = 6; z < D - 30; z++) if ((z - 6) % B.pitch < B.pitch - 3) m.box(x, wy, z, 1, wh, 1, 1);
+    m.box(x, wy, D - 28, 1, wh + 2, 24, 1);
   }
-  for (const z of [72, 148]) { m.box(1, 9, z, 1, 34, 14, 1); m.box(1, 9, z + 6, 1, 34, 2, 0, 3); m.box(1, 8, z, 1, 1, 14, 7); }
-  m.box(4, 22, 166, 36, 21, 1, 1); m.box(6, 28, 1, 32, 13, 1, 1); m.box(8, 44, 166, 28, 3, 1, 4, 3);
-  m.box(1, 5, 167, 42, 4, 1, 7); m.box(1, 5, 0, 42, 4, 1, 7); m.box(3, 11, 166, 6, 4, 1, 4); m.box(35, 11, 166, 6, 4, 1, 4); m.box(2, 12, 1, 4, 6, 1, 5); m.box(38, 12, 1, 4, 6, 1, 5);
-  // seats: one at each window, as wide as a person (12), and an aisle of 14 between them where people stand; no seats at the middle door;
-  // the driver's seat in front. The places themselves are listed in TOWN_VEH.car_bus (src/game/74_town.js)
-  for (let z = 8; z < 140; z += 16) for (const x of [3, 29]) { if (x === 3 && z > 60 && z < 90) continue; m.box(x, 8, z + 2, 12, 9, 7, 6); m.box(x, 17, z, 12, 10, 2, 6, 5); }
-  m.box(29, 8, 150, 12, 9, 7, 6); m.box(29, 17, 148, 12, 10, 2, 6, 5); m.box(28, 22, 162, 13, 2, 3, 7, 3);
-  m.box(34, 25, 162, 2, 2, 1, 7); steerWheel(m, 35, 27, 161, 7, 3);   // the driver's wheel
-  for (const z of [30, 132]) { for (const x of [1, 42]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(37, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [38, 43]], 6, 2, 3, z > 80); }
+  for (const [z0, z1] of B.doors) { m.box(1, B.floor + 1, z0, 1, top - B.floor - 6, z1 - z0, 1); m.box(1, B.floor + 1, (z0 + z1) >> 1, 1, top - B.floor - 6, 2, 0, 3); m.box(1, B.floor, z0, 1, 1, z1 - z0, 7); }
+  m.box(4, 22, D - 2, W - 8, 30, 1, 1); m.box(6, 30, 1, W - 12, 16, 1, 1); m.box(10, top - 5, D - 2, W - 20, 3, 1, 4, 3);   // the windscreen, the rear window, the route sign
+  m.box(1, 5, D - 1, W - 2, 5, 1, 7); m.box(1, 5, 0, W - 2, 5, 1, 7); m.box(3, 12, D - 2, 8, 5, 1, 4); m.box(W - 11, 12, D - 2, 8, 5, 1, 4); m.box(2, 13, 1, 5, 8, 1, 5); m.box(W - 7, 13, 1, 5, 8, 1, 5);
+  // seats as wide as a person (12): a single one by the door side, a pair by the driver's side, an aisle between them; no single seats at the
+  // doors, none of the pair beside the driver
+  const seat = (x, z) => { m.box(x, B.floor + 1, z + 2, 12, B.hip - B.floor - 2, 7, 6); m.box(x, B.hip - 1, z, 12, 12, 2, 6, 5); };
+  for (let z = B.z0; z <= B.zr; z += B.pitch) {
+    if (!B.doors.some(([z0, z1]) => z + 10 > z0 - 2 && z < z1 + 2)) seat(cx + B.single - 6, z);
+    for (const x of B.pair) seat(cx + x - 6, z);
+  }
+  const dz = D - 24; seat(cx + 14, dz); m.box(cx + 13, 22, D - 10, 14, 2, 3, 7, 3);   // the driver
+  m.box(cx + 18, 25, D - 10, 2, 2, 1, 7); steerWheel(m, cx + 20, 27, D - 11, 7, 3);   // the driver's wheel
+  for (const z of B.axles) {
+    for (const x of [1, W - 2]) m.del(x, 5, z - 12, 1, 15, 24);
+    m.box(2, B.floor, z - 13, 7, 12, 26, 7, 2); m.box(W - 9, B.floor, z - 13, 7, 12, 26, 7, 2);
+    wheelPair(m, z, B.wr, B.wr - .1, [[0, 0], [W - 6, W - 1]], 6, 2, 3, z > D / 2);
+  }
 });
 // a horse trailer: solid below, open above the walls, so the horses look out
 item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴', size: [36, 56, 72], slots: [['Кузов', '#e9ecef', 'metal'], ['Крыша', '#3a5fa8', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Настил', '#8a6a48', 'wood'], ['Рама', '#2a2a30', 'metal']] }, m => {
@@ -62,17 +91,19 @@ item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴',
   for (const z of [20, 32]) wheelPair(m, z, 5, 4.9, [[0, 0], [32, 35]], 4, 2, 3);
 });
 // a farm tractor: big rear wheels, a roof on posts, an exhaust pipe
-item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [32, 48, 56], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
-  m.box(8, 8, 4, 16, 8, 48, 0, 3); m.box(6, 14, 4, 20, 2, 24, 0, 3);
-  m.box(9, 16, 28, 14, 10, 24, 0); m.box(10, 26, 29, 12, 1, 22, 0, 5); m.box(11, 17, 51, 10, 7, 1, 6, 2); m.box(9, 22, 51, 2, 2, 1, 5); m.box(21, 22, 51, 2, 2, 1, 5);
-  m.box(20, 27, 44, 2, 10, 2, 6); m.box(20, 37, 44, 2, 1, 3, 6, 2);
-  for (const x of [0, 25]) { m.box(x, 22, 3, 7, 2, 22, 0); m.box(x, 18, 24, 7, 5, 2, 0); }   // mudguards over the rear wheels
-  m.box(11, 16, 8, 10, 4, 8, 4); m.box(11, 20, 6, 10, 8, 2, 4, 5);
-  m.box(15, 26, 26, 2, 3, 1, 6); m.part({ t: 'spin', axis: 'y', p: [16, 0, 25.5], steer: -1.6 }, () => { m.box(13, 28, 24, 6, 1, 3, 6, 2); m.box(15, 28, 23, 2, 1, 5, 6, 2); });
-  for (const x of [7, 24]) for (const z of [5, 27]) m.box(x, 16, z, 1, 30, 1, 6);
-  m.box(5, 46, 3, 22, 2, 28, 3);
-  m.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
-  wheelPair(m, 14, 11, 10.9, [[0, 0], [26, 31]], 6, 1, 2); wheelPair(m, 46, 6, 5.9, [[2, 2], [26, 29]], 4, 1, 2, 1);
+item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44, 58, 80], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, M => {
+  const m = M, g = grow(M, 1.375, 1.2, 1.43);   // 2.2 × 2.9 × 4 m
+  g.box(8, 8, 4, 16, 8, 48, 0, 3); g.box(6, 14, 4, 20, 2, 24, 0, 3);
+  g.box(9, 16, 28, 14, 10, 24, 0); g.box(10, 26, 29, 12, 1, 22, 0, 5); g.box(11, 17, 51, 10, 7, 1, 6, 2); g.box(9, 22, 51, 2, 2, 1, 5); g.box(21, 22, 51, 2, 2, 1, 5);
+  g.box(20, 27, 44, 2, 10, 2, 6); g.box(20, 37, 44, 2, 1, 3, 6, 2);
+  for (const x of [0, 25]) { g.box(x, 22, 3, 7, 2, 22, 0); g.box(x, 18, 24, 7, 5, 2, 0); }   // mudguards over the rear wheels
+  g.box(11, 16, 8, 10, 4, 8, 4); g.box(11, 20, 6, 10, 8, 2, 4, 5);
+  g.box(15, 26, 26, 2, 3, 1, 6); g.part({ t: 'spin', axis: 'y', p: [16, 0, 25.5], steer: -1.6 }, () => { g.box(13, 28, 24, 6, 1, 3, 6, 2); g.box(15, 28, 23, 2, 1, 5, 6, 2); });
+  for (const x of [7, 24]) for (const z of [5, 27]) g.box(x, 16, z, 1, 30, 1, 6);
+  g.box(5, 46, 3, 22, 2, 28, 3);
+  g.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
+  wheelPair(m, g.Z(14), 13, 12.9, [[0, 0], [36, 43]], 8, 1, 2); wheelPair(m, g.Z(46), 7, 6.9, [[3, 3], [36, 40]], 5, 1, 2, 1);
+
 });
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
 item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
@@ -126,13 +157,13 @@ export const pplDraw = (m, size, o) => {
 const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '🧑', size, slots }, m => pplDraw(m, size, o));
 const SKIN = ['Кожа', '#f2c9a0', 'plain'], HAIR = ['Волосы', '#5a3a22', 'fabric'], TOP = ['Кофта', '#e8604c', 'fabric'], LEGS = ['Брюки', '#3a5fa8', 'fabric'], SHOES = ['Обувь', '#3a2a22', 'leather'], EYES = ['Глаза', '#1b1b1f', 'plain'];
 // short hair
-ppl('npc_short', 'Сосед', [14, 33, 10], [SKIN, HAIR, TOP, LEGS, SHOES, EYES], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_short', 'Сосед', [14, 39, 10], [SKIN, HAIR, TOP, LEGS, SHOES, EYES], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => { m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 6, h.hz, 1, h.head - 8, h.hd - 3, 1); m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 5, 1, 1, 1); },
 });
 // long hair and a skirt
-ppl('npc_long', 'Соседка', [14, 33, 10], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#68386c', 'fabric'], SHOES, EYES], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10, skirt: 1,
+ppl('npc_long', 'Соседка', [14, 39, 10], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#68386c', 'fabric'], SHOES, EYES], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9, skirt: 1,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 - 3, h.hz, h.hw, h.head + 1, 3, 1);
     for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 - 2, h.hz, 1, h.head - 2, h.hd - 2, 1);
@@ -140,14 +171,14 @@ ppl('npc_long', 'Соседка', [14, 33, 10], [SKIN, HAIR, ['Платье', '#
   },
 });
 // a kid in a cap
-ppl('npc_kid', 'Ребёнок', [12, 25, 11], [SKIN, HAIR, ['Футболка', '#feae34', 'fabric'], ['Шорты', '#3e8948', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Кепка', '#d8443c', 'fabric']], {
-  leg: 5, body: 7, head: 11, hw: 10, hd: 9,
+ppl('npc_kid', 'Ребёнок', [12, 28, 11], [SKIN, HAIR, ['Футболка', '#feae34', 'fabric'], ['Шорты', '#3e8948', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Кепка', '#d8443c', 'fabric']], {
+  leg: 6, body: 8, head: 11, hw: 10, hd: 9,
   hair: (m, h) => { m.box(h.x0, h.y0 + 5, h.hz, h.hw, h.head - 7, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 6, h.hz, 1, 3, h.hd - 4, 1); m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 6); },
   extra: (m, h) => m.box(h.x0 + 1, h.y0 + h.head - 2, h.hz + h.hd, h.hw - 2, 1, 2, 6, 3),   // the peak of the cap
 });
 // a grandpa with a hat and a white beard
-ppl('npc_old', 'Дедушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Пиджак', '#6e5a48', 'fabric'], ['Брюки', '#4a4e58', 'fabric'], SHOES, EYES, ['Шляпа', '#3a3a40', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_old', 'Дедушка', [14, 40, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Пиджак', '#6e5a48', 'fabric'], ['Брюки', '#4a4e58', 'fabric'], SHOES, EYES, ['Шляпа', '#3a3a40', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + 4, h.hz, h.hw, 4, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 4, h.hz, 1, 4, h.hd - 3, 1);
     m.box(h.x0 + 2, h.y0, h.zf, h.hw - 4, 3, 1, 1); m.box(h.cx - 1, h.y0 + 3, h.zf, 2, 1, 1, 1);   // beard and moustache
@@ -155,24 +186,24 @@ ppl('npc_old', 'Дедушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6'
   },
 });
 // a girl with pigtails, bows and a dress
-ppl('npc_girl', 'Девочка', [16, 25, 11], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#e8604c', 'fabric'], ['Туфли', '#f4f4f0', 'fabric'], EYES, ['Бантики', '#feae34', 'fabric']], {
-  leg: 5, body: 7, head: 11, hw: 10, hd: 9, skirt: 1,
+ppl('npc_girl', 'Девочка', [16, 28, 11], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#e8604c', 'fabric'], ['Туфли', '#f4f4f0', 'fabric'], EYES, ['Бантики', '#feae34', 'fabric']], {
+  leg: 6, body: 8, head: 11, hw: 10, hd: 9, skirt: 1,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 3, h.hz, h.hw, h.head - 5, 2, 1); m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1);
     for (const x of [h.x0 - 2, h.x0 + h.hw]) { m.box(x, h.y0 + 2, h.hz + 3, 2, 5, 2, 1); m.box(x, h.y0 + 7, h.hz + 3, 2, 2, 2, 6); }
   },
 });
 // a teenager with a side fringe and headphones
-ppl('npc_teen', 'Подросток', [14, 30, 10], [SKIN, HAIR, ['Худи', '#3a5fa8', 'fabric'], ['Джинсы', '#2a2a30', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Наушники', '#e43b44', 'plain']], {
-  leg: 7, body: 9, head: 11, hw: 11, hd: 10,
+ppl('npc_teen', 'Подросток', [14, 34, 10], [SKIN, HAIR, ['Худи', '#3a5fa8', 'fabric'], ['Джинсы', '#2a2a30', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Наушники', '#e43b44', 'plain']], {
+  leg: 11, body: 10, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); m.box(h.x0, h.y0 + h.head - 4, h.zf, h.hw - 4, 2, 1, 1); m.box(h.x0, h.y0 + 5, h.hz, 1, h.head - 7, h.hd - 2, 1);
     for (const x of [h.x0 - 1, h.x0 + h.hw]) m.box(x, h.y0 + 3, h.hz + 4, 1, 5, 3, 6); m.box(h.x0, h.y0 + h.head, h.hz + 4, h.hw, 1, 2, 6);
   },
 });
 // a grandma: a grey bun, glasses and a shawl
-ppl('npc_gran', 'Бабушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Кофта', '#8a5a7a', 'fabric'], ['Юбка', '#4a4e58', 'fabric'], SHOES, EYES, ['Шаль и очки', '#c9785a', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10, skirt: 1,
+ppl('npc_gran', 'Бабушка', [14, 40, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Кофта', '#8a5a7a', 'fabric'], ['Юбка', '#4a4e58', 'fabric'], SHOES, EYES, ['Шаль и очки', '#c9785a', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9, skirt: 1,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 3, h.hz, h.hw, h.head - 5, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 5, h.hz, 1, h.head - 7, h.hd - 3, 1);
     m.box(h.cx - 2, h.y0 + h.head, h.hz + 1, 4, 3, 4, 1); m.box(h.x0 + 1, h.y0 + 7, h.zf, h.hw - 2, 1, 1, 6, 2);
@@ -180,8 +211,8 @@ ppl('npc_gran', 'Бабушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6
   extra: (m, h) => m.box(h.cx - 5, h.leg + h.body - 3, h.bz - 1, 10, 2, 7, 6),
 });
 // a man with a beard and a baseball cap
-ppl('npc_beard', 'Сосед в кепке', [14, 33, 12], [SKIN, HAIR, ['Рубашка', '#3e8948', 'fabric'], LEGS, SHOES, EYES, ['Кепка', '#3a5fa8', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_beard', 'Сосед в кепке', [14, 39, 12], [SKIN, HAIR, ['Рубашка', '#3e8948', 'fabric'], LEGS, SHOES, EYES, ['Кепка', '#3a5fa8', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 1, h.hz + 2, 1, h.head - 3, h.hd - 3, 1);
     m.box(h.x0 + 1, h.y0, h.zf, h.hw - 2, 3, 1, 1); m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 6);
@@ -189,8 +220,8 @@ ppl('npc_beard', 'Сосед в кепке', [14, 33, 12], [SKIN, HAIR, ['Руб
   extra: (m, h) => m.box(h.x0 + 1, h.y0 + h.head - 2, h.hz + h.hd, h.hw - 2, 1, 2, 6, 3),
 });
 // a woman with a bob haircut, trousers and a beret
-ppl('npc_beret', 'Соседка в берете', [14, 34, 10], [SKIN, HAIR, ['Пальто', '#c9785a', 'fabric'], ['Брюки', '#2a2a30', 'fabric'], SHOES, EYES, ['Берет', '#b8443c', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_beret', 'Соседка в берете', [14, 40, 10], [SKIN, HAIR, ['Пальто', '#c9785a', 'fabric'], ['Брюки', '#2a2a30', 'fabric'], SHOES, EYES, ['Берет', '#b8443c', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 1, h.hz, h.hw, h.head - 3, 3, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 1, h.hz, 1, h.head - 3, h.hd - 2, 1);
     m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.set(h.cx, h.y0 + h.head + 1, h.hz + 5, 6);
@@ -206,7 +237,7 @@ const sides = (m, h, y, n, d) => { for (const x of [h.x0, h.x0 + h.hw - 1]) m.bo
 const fringe = (m, h, n) => m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, n, 1, 1, 1);
 export const PPL = {
   slots: [SKIN, HAIR, TOP, LEGS, SHOES, EYES, ['Шляпа', '#d8443c', 'fabric'], ['Кепка', '#1b1b1f', 'plain'], ['Берет', '#feae34', 'fabric']],
-  build: [{ leg: 5, body: 7, head: 11, hw: 10, hd: 9 }, { leg: 7, body: 9, head: 11, hw: 11, hd: 10 }, { leg: 8, body: 9, head: 12, hw: 12, hd: 10 }, { leg: 10, body: 10, head: 12, hw: 12, hd: 10 }],
+  build: [{ leg: 6, body: 8, head: 11, hw: 10, hd: 9 }, { leg: 11, body: 10, head: 10, hw: 10, hd: 9 }, { leg: 14, body: 11, head: 10, hw: 10, hd: 9 }, { leg: 16, body: 12, head: 10, hw: 10, hd: 9 }],
   hair: [
     () => {},                                                                                             // bald
     (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); sides(m, h, 6, h.head - 8, h.hd - 3); fringe(m, h, h.hw - 5); },   // short
@@ -321,19 +352,22 @@ item('rowboat', { name: 'Лодка', cat: 'town', emoji: '🚣', size: [68, 14,
 });
 
 // ---------- the airliner (src/game/77_plane.js) ----------
-// A short-haul jet of the toy world: 12.8 m of wing, 13.6 m long, two engines under a low swept wing, a T-less tail. The cabin has nine
-// rows of 2 + 2 seats (a person is 12 wide, so the places are 12 apart: x ±9 and ±21, an aisle of 6 between) and the two pilots sit in the
-// nose. Doors on the left (−x, the port side): one behind the cockpit (z 214…228), one at the back. The places are listed in TOWN_VEH.plane
-// (src/game/74_town.js) and checked by tools/seats.test.mjs; the stairs at the stands of an airport meet the front door (38_air.js).
-// (models are at most 250 voxels along every side: a small regional jet, 12.4 × 12.5 m, nine rows of 2 + 2 at a pitch of 70 cm)
-export const PLANE = { W: 248, H: 128, D: 250, floor: 26, hip: 36, rows: [76, 90, 104, 118, 132, 146, 160, 174, 188], cols: [-21, -9, 9, 21], pilots: 224, door: [192, 206] };
+// A regional jet of real size (E-Jet, A220): 30 m long, 28 m of wing, 10 m to the top of the fin: a big model (59_dsl.js), wider and longer
+// than 250 voxels, drawn in chunks and still one model. The fuselage is a rounded box section (a superellipse) 3.6 m wide and 3.4 m tall
+// (a person is 12 voxels wide: real × 1.15); the nose closes as a half ellipsoid, the tail cone rises and narrows. The cabin has twenty
+// rows of 2 + 2 seats (x ±12 and ±24, 12 apart; the aisle between them is 12 wide, one person) at a pitch of 80 cm, the two pilots sit in
+// the nose. Doors on the model's −x (the right, starboard side in the world: the model's +x shows as the left): one behind the cockpit,
+// one at the back; the floor is 2 m over the ground, so the stairs at the stands of an airport (38_air.js) have ten steps. The places are
+// listed in TOWN_VEH.plane (src/game/74_town.js) and checked by tools/seats.test.mjs; the scale by tools/scale.test.mjs.
+export const PLANE = { W: 560, H: 200, D: 600, floor: 40, hip: 50, a: 36, b: 34, c: 60, rows: Array.from({ length: 20 }, (_, k) => 182 + 16 * k), cols: [-24, -12, 12, 24], pilots: 548, door: [500, 520], door2: [158, 178], cock: 526, gear: [300, 540] };
 item('plane', { name: 'Самолёт', en: 'Airliner', cat: 'town', emoji: '✈️', size: [PLANE.W, PLANE.H, PLANE.D], slots: [['Корпус', '#f4f1ea', 'metal'], ['Стёкла', '#2f4f6a', 'glass'], ['Хвост', '#3a5fa8', 'metal'], ['Полоса', '#d8443c', 'metal'], ['Двигатели', '#c9ccd2', 'metal'], ['Шасси', '#2a2a30', 'plain'], ['Кресла', '#3a5fa8', 'fabric'], ['Пол', '#6e7480', 'fabric'], ['Красный огонь', '#ff3a2a', 'glow'], ['Зелёный огонь', '#3cff6a', 'glow'], ['Белый огонь', '#fff2c0', 'glow'], ['Приборы', '#22242a', 'plain'], ['Салон', '#e9ecef', 'plain']] }, m => {
-  const P = PLANE, cx = P.W / 2, pw = 2.4;
-  // the fuselage: a rounded box section (a superellipse of power pw) along z; the nose closes as a half ellipsoid, the tail cone rises and narrows
+  const P = PLANE, cx = P.W / 2, pw = 2.4, F = P.floor;
+  // the fuselage: the section at z (a — half width, b — half height, c — the middle over the ground)
   const sec = z => {
-    if (z >= 210) { const t = Math.min(.999, (z - 210) / 40), k = Math.sqrt(1 - t * t); return { a: 32 * k, b: 30 * k, c: 48 - 8 * t }; }
-    if (z >= 56) return { a: 32, b: 30, c: 48 };
-    const t = (56 - z) / 52, lo = 18 + 38 * t; return { a: 32 - 22 * t, b: (78 - lo) / 2, c: (78 + lo) / 2 };
+    // the nose: the crown stays high over the cockpit (the pilots look out level through the windscreen) while the chin sweeps up to the tip
+    if (z >= 490) { const t = Math.min(.999, (z - 490) / 110), top = P.c + P.b - (P.b + 6) * (1 - Math.sqrt(1 - t ** 2.2)), lo = P.c - P.b + (P.b - 6) * (1 - Math.sqrt(1 - t ** 1.6)); return { a: P.a * Math.sqrt(1 - t * t), b: (top - lo) / 2, c: (top + lo) / 2 }; }
+    if (z >= 150) return { a: P.a, b: P.b, c: P.c };
+    const t = (150 - z) / 146, lo = 26 + 48 * t, top = P.c + P.b; return { a: P.a - 27 * t, b: (top - lo) / 2, c: (top + lo) / 2 };
   };
   const ext = (a, b, dy) => { const q = 1 - Math.abs(dy / b) ** pw; return q > 0 ? a * q ** (1 / pw) : -1; };
   for (let z = 4; z < P.D; z++) {
@@ -346,41 +380,53 @@ item('plane', { name: 'Самолёт', en: 'Airliner', cat: 'town', emoji: '✈
       else if (o > i) { m.box(cx - o, y, z, o - i, 1, 1, 0, sh); m.box(cx + i, y, z, o - i, 1, 1, 0, sh); }
     }
   }
-  // the livery: a stripe under the windows, the cheat line along the nose
-  for (let z = 30; z < 214; z++) { const s = sec(z), y = 44, xo = Math.round(ext(s.a, s.b, y + .5 - s.c)); if (xo > 2) for (const x of [cx - xo, cx + xo - 1]) m.box(x, y, z, 1, 3, 1, 3); }
-  // the cabin: a floor, a lining, the windows (one per row), the seats, overhead bins
-  m.box(cx - 30, 24, 40, 60, 2, 174, 7);
+  const side = (z, y) => { const s = sec(z); return Math.round(ext(s.a, s.b, y + .5 - s.c)); };
+  // the livery: the cheat line under the windows
+  for (let z = 60; z < 540; z++) { const xo = side(z, 56); if (xo > 2) for (const x of [cx - xo, cx + xo - 1]) m.box(x, 56, z, 1, 3, 1, 3); }
+  // the cabin: the floor, the seats with a window by every row, the bins over the seats, a strip of light along the ceiling
+  m.box(cx - 28, F - 2, 150, 56, 2, P.cock - 150, 7);
   for (const zr of P.rows) {
-    for (const x of [cx - 32, cx + 29]) m.box(x, 48, zr + 4, 3, 7, 6, 1);
-    for (const sx of P.cols) { const x = cx + sx - 6; m.box(x, 26, zr + 2, 12, 9, 7, 6); m.box(x, 35, zr, 12, 12, 2, 6, 3); m.box(x, 35, zr + 2, 1, 3, 6, 6, 2); m.box(x + 11, 35, zr + 2, 1, 3, 6, 6, 2); }
+    for (let y = F + 22; y < F + 29; y++) { const xo = side(zr + 5, y); m.box(cx - xo, y, zr + 5, 3, 1, 6, 1); m.box(cx + xo - 3, y, zr + 5, 3, 1, 6, 1); }
+    for (const sx of P.cols) { const x = cx + sx - 6; m.box(x, F, zr + 2, 12, 9, 7, 6); m.box(x, F + 9, zr, 12, 12, 2, 6, 3); m.box(x, F + 9, zr + 2, 1, 3, 6, 6, 2); m.box(x + 11, F + 9, zr + 2, 1, 3, 6, 6, 2); }
   }
-  m.box(cx - 30, 26, 210, 60, 44, 2, 12, 4); m.del(cx - 4, 26, 210, 8, 34, 2);   // the cockpit wall with its door
-  m.box(cx - 30, 26, 70, 60, 6, 2, 12, 5);   // the galley at the back
-  // the doors: outlined on the port side (front and back)
-  for (const [z0, z1] of [[P.door[0], P.door[1]], [58, 70]]) { const s = sec((z0 + z1) / 2); for (let y = 26; y < 64; y++) { const xo = Math.round(ext(s.a, s.b, y + .5 - s.c)); m.set(cx - xo, y, z0, 0, 2); m.set(cx - xo, y, z1, 0, 2); } for (let z = z0; z <= z1; z++) { m.set(cx - 30, 64, z, 0, 2); m.set(cx - 30, 25, z, 0, 2); } }
-  // the cockpit: two seats, the panel, the windscreen
-  for (const sx of [-9, 9]) { const x = cx + sx - 6, z = P.pilots - 6; m.box(x, 26, z + 2, 12, 9, 7, 5, 5); m.box(x, 35, z, 12, 14, 2, 5, 5); }
-  m.box(cx - 18, 34, 232, 36, 10, 6, 11); m.box(cx - 12, 44, 233, 24, 3, 3, 11, 6);
-  for (const sx of [-9, 9]) { m.box(cx + sx - 1, 34, 230, 2, 8, 2, 5); m.box(cx + sx - 4, 41, 229, 8, 2, 2, 5); }
-  for (let z = 216; z < 244; z++) { const s = sec(z); for (let y = 54; y < 64; y++) { const dy = y + .5 - s.c, xo = ext(s.a, s.b, dy); if (xo < 0) continue; const o = Math.round(xo), i = Math.max(0, Math.round(ext(s.a - 2, s.b - 2, dy))); if (z < 232) { if (o > i) { m.box(cx - o, y, z, Math.max(1, o - i), 1, 1, 1); m.box(cx + Math.max(i, o - 2), y, z, Math.max(1, o - Math.max(i, o - 2)), 1, 1, 1); } } else if (o > 0) { if (z === 232) continue; m.box(cx - o, y, z, 2 * o, 1, 1, 1); } } }
-  // the wings: swept back, a little dihedral, thinner towards the tips, winglets in the colour of the tail; navigation lights at the tips
-  for (const sg of [-1, 1]) {
-    for (let e = 30; e <= 122; e++) {
-      const t = (e - 30) / 92, zle = Math.round(168 - 30 * t), ch = Math.round(56 - 32 * t), yb = Math.round(22 + 8 * t), th = Math.max(2, Math.round(5 - 3 * t)), x = sg < 0 ? cx - 1 - e : cx + e;
-      m.box(x, yb, zle - ch, 1, th, ch, 0, 5); m.box(x, yb, zle - ch, 1, 1, ch, 0, 3);
-      if (e > 118) m.box(x, yb + th, zle - ch + 4, 1, 14, ch - 6, 2);
-      if (e === 122) m.box(x, yb + 1, zle - 3, 1, 2, 2, sg > 0 ? 8 : 9);   // the model's +x is the left (port) side in the world: red light there, green on the right
+  for (const sg of [-1, 1]) m.box(sg < 0 ? cx - 26 : cx + 16, 79, P.rows[0] - 2, 10, 6, P.rows[P.rows.length - 1] - P.rows[0] + 14, 12, 5);
+  m.box(cx - 2, 91, 150, 4, 1, P.cock - 150, 10);
+  m.box(cx - 24, F, 140, 48, 20, 10, 12, 5);   // the galley at the back
+  m.box(cx - 28, F, P.cock, 56, 44, 2, 12, 4); m.del(cx - 5, F, P.cock, 10, 38, 2);   // the cockpit wall with its door
+  // the doors: outlined on the model's −x side (front and back)
+  for (const [z0, z1] of [P.door, P.door2]) { for (let y = F; y < F + 41; y++) { m.set(cx - side(z0, y), y, z0, 0, 2); m.set(cx - side(z1, y), y, z1, 0, 2); } for (let z = z0; z <= z1; z++) { m.set(cx - side(z, F + 40), F + 40, z, 0, 2); m.set(cx - side(z, F - 1), F - 1, z, 0, 2); } }
+  // the cockpit: two seats, the panel with the yokes, the windows round the nose
+  for (const sx of [-9, 9]) { const x = cx + sx - 6, z = P.pilots - 6; m.box(x, F, z + 2, 12, 9, 7, 5, 5); m.box(x, F + 9, z, 12, 14, 2, 5, 5); m.box(cx + sx - 1, F + 8, 562, 2, 10, 2, 5); m.box(cx + sx - 4, F + 17, 561, 8, 2, 2, 5); }
+  m.box(cx - 22, F + 8, 566, 44, 12, 6, 11); m.box(cx - 16, F + 20, 568, 32, 3, 3, 11, 6);
+  for (let z = 544; z < 592; z++) {
+    if (z === 574) continue;   // the frame between the side windows and the windscreen
+    const s = sec(z), y0 = Math.round(s.c + s.b * .1), y1 = Math.round(s.c + s.b * .75);   // the seated pilot's eye is 72 voxels up
+    for (let y = y0; y < y1; y++) {
+      const dy = y + .5 - s.c, xo = ext(s.a, s.b, dy); if (xo < 0) continue; const o = Math.round(xo), i = Math.max(0, Math.round(ext(s.a - 2, s.b - 2, dy)));
+      if (z < 574) { if (o > i) { m.box(cx - o, y, z, o - i, 1, 1, 1); m.box(cx + i, y, z, o - i, 1, 1, 1); } }
+      else if (o > 0) m.box(cx - o, y, z, 2 * o, 1, 1, 1);
     }
-    // the engine under the wing: a nacelle, a dark intake, a pylon
-    const ex = cx + sg * 56; m.cyl(ex, 150, 13, 9, 36, 4, 4, 'z'); m.cyl(ex, 185, 13, 7, 1, 5, 2, 'z'); m.cyl(ex, 150, 13, 6, 1, 5, 1, 'z');
-    m.box(ex - 1, 21, 160, 2, 4, 18, 4, 3);
   }
-  // the tail: the fin (with a strobe on top) and the horizontal stabilisers
-  for (let y = 70; y < 126; y++) { const t = Math.max(0, (y - 76) / 50), zl = Math.round(58 - 34 * t), zt = Math.round(8 - 6 * t); m.box(cx - 2, y, zt, 4, 1, zl - zt, 2); }
-  m.box(cx - 1, 126, 4, 2, 2, 4, 10);
-  for (const sg of [-1, 1]) for (let e = 0; e <= 56; e++) { const t = e / 56, zl = Math.round(46 - 16 * t), ch = Math.round(28 - 12 * t), x = sg < 0 ? cx - 1 - e : cx + e; m.box(x, 62, zl - ch, 1, 2, ch, 0, 5); }
+  // the wings: swept back, a little dihedral, thinner towards the tips, winglets in the colour of the tail; navigation lights at the tips.
+  // The wing box runs on through the belly under the floor.
+  for (const sg of [-1, 1]) {
+    for (let e = 10; e <= 278; e++) {
+      const t = Math.max(0, (e - 34) / 244), zle = Math.round(400 - 116 * t), ch = Math.round(120 - 84 * t), yb = Math.round(30 + 16 * t), th = Math.max(2, Math.round(10 - 8 * t)), x = sg < 0 ? cx - 1 - e : cx + e;
+      m.box(x, yb, zle - ch, 1, th, ch, 0, 5); m.box(x, yb, zle - ch, 1, 1, ch, 0, 3);
+      if (e > 120 && e < 250 && (e & 31) < 30) m.box(x, yb + th - 1, zle - ch, 1, 1, 10, 4, 3);   // the flaps and the ailerons: a lighter band at the trailing edge
+      if (e > 270) m.box(x, yb + th, zle - ch + 6, 1, 30, ch - 10, 2);
+      if (e === 278) m.box(x, yb + 1, zle - 4, 1, 3, 3, sg > 0 ? 8 : 9);   // the model's +x is the left (port) side in the world: red light there, green on the right
+    }
+    // the engine under the wing: a nacelle, a dark intake with the fan, a nozzle, a pylon up into the wing
+    const ex = cx + sg * 100; m.cyl(ex, 340, 22, 15, 80, 4, 4, 'z'); m.cyl(ex, 419, 22, 12, 1, 5, 2, 'z'); m.cyl(ex, 419, 22, 3, 1, 4, 6, 'z'); m.cyl(ex, 336, 22, 9, 4, 5, 1, 'z');
+    m.box(ex - 1, 36, 350, 2, 6, 40, 4, 3);
+  }
+  // the tail: the fin (with a strobe on top) and the horizontal stabilisers low on the tail cone
+  for (let y = 90; y < 196; y++) { const t = Math.max(0, (y - 96) / 100), zl = Math.round(130 - 80 * t), zt = Math.round(16 - 6 * t); m.box(cx - 2, y, zt, 4, 1, zl - zt, 2); }
+  m.box(cx - 1, 196, 12, 2, 2, 6, 10);
+  for (const sg of [-1, 1]) for (let e = 0; e <= 104; e++) { const t = e / 104, zl = Math.round(84 - 40 * t), ch = Math.round(56 - 30 * t), x = sg < 0 ? cx - 1 - e : cx + e; m.box(x, 80, zl - ch, 1, 3, ch, 0, 5); }
   // the landing gear: two wheels under the nose, two pairs under the wings
-  m.box(cx - 1, 6, 217, 2, 14, 2, 4, 3); m.cyl(5, cx - 5, 218, 5, 3, 5, 2, 'x'); m.cyl(5, cx + 2, 218, 5, 3, 5, 2, 'x');
-  for (const sg of [-1, 1]) { const x = cx + sg * 22; m.box(x - 1, 8, 131, 2, 16, 2, 4, 3); m.cyl(6, x - 5, 132, 6, 3, 5, 2, 'x'); m.cyl(6, x + 2, 132, 6, 3, 5, 2, 'x'); }
-  m.box(cx - 2, 76, 150, 4, 1, 3, 8);   // the red beacon on the back
+  { const z = P.gear[1]; m.box(cx - 1, 10, z - 1, 2, 22, 3, 4, 3); m.cyl(7, cx - 6, z, 7, 4, 5, 2, 'x'); m.cyl(7, cx + 2, z, 7, 4, 5, 2, 'x'); }
+  for (const sg of [-1, 1]) { const x = cx + sg * 46, z = P.gear[0]; m.box(x - 1, 12, z - 1, 2, 24, 3, 4, 3); m.cyl(10, x - 6, z, 10, 4, 5, 2, 'x'); m.cyl(10, x + 2, z, 10, 4, 5, 2, 'x'); }
+  m.box(cx - 2, P.c + P.b, 300, 4, 1, 3, 8);   // the red beacon on the back
 });

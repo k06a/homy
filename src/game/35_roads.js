@@ -18,12 +18,21 @@
 // tiles and the maps read the same flags: T.rd the class under the point, T.rdl the signed distance from the axis, T.rdt the distance along,
 // T.rdb the deck height on a bridge.
 // half width, skirt (the land blends back over it), slope per cell, lanes each way, median half width
-const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 7, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
+const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 12, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
+// Since GENV.gw RDW_GW the roads are built for the grown cars (10.5 cells, 11.5 with the mirrors; 34_settle.js CAR_GW): a lane is 20 cells
+// (4 m, 1.9 cars; build/scale.mjs road.lane) between the edge lines, with a shoulder; a dirt track is 4 m whole, a footpath 1.6 m (two people
+// pass). Ramps keep theirs (35_span.js). RD_CLS is shared by everything that draws or drives a road, so the widths of the world in use are
+// put into it (Roads.use, from the Terr of that world)
+const RDW_GW = 27, RD_W0 = RD_CLS.map(c => c && { w: c.w, md: c.md, sk: c.sk }), RD_W1 = [null, { w: 10, md: 0, sk: 22 }, { w: 24, md: 0, sk: 44 }, { w: 48, md: 4, sk: 50 }, { w: 68, md: 4, sk: 54 }, { w: 4, md: 0, sk: 4 }, null];
+let RD_WV = 0;
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
+const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js), worlds since GENV.gw GEO_GW
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
   on: true,
-  ok(T) { return this.on && T.gw >= 5 && Settle.on; },
+  ok(T) { this.use(T); return this.on && T.gw >= 5 && Settle.on; },
+  // the widths of the classes for the world of T (old worlds keep theirs)
+  use(T) { const v = T && T.gw >= RDW_GW ? 1 : 0; if (v === RD_WV) return; RD_WV = v; RD_CLS.forEach((c, i) => c && (v ? RD_W1 : RD_W0)[i] && Object.assign(c, (v ? RD_W1 : RD_W0)[i])); },
   init(T) {
     if (T.link === undefined) T.mkLink();
     // the home and its street: the roads between the settlements keep away from it
@@ -47,7 +56,9 @@ const Roads = {
         if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d) { free = false; break; }
       }
       if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
-      if (free) L.push({ a, b, d, cls: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key: 'e' + k + ':' + this.key(gx + dx, gz + dz), r: null });
+      if (free) { const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key = 'e' + k + ':' + this.key(gx + dx, gz + dz);
+        // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (worlds since GENV.gw GEO_GW; more of the big roads)
+        L.push({ a, b, d, cls, key, r: null, tn: T.gw >= GEO_GW && hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }); }
     }
     return L;
   },
@@ -65,25 +76,26 @@ const Roads = {
     for (let i = 0; i < 3; i++) o[i] = (a[i] * (1 - u) + b[i] * u) * (1 - v) + (c[i] * (1 - u) + d[i] * u) * v;
   },
   // the price of a straight piece: its length, more over water, in the mountains, up and down, near a settlement it does not go to, near the home
-  cost(T, N, px, pz, qx, qz, A, B) {
+  // tn: a bold road (see own): a mountain costs it a tunnel, not a climb (3 instead of 14, and its ups and downs count for a quarter there)
+  cost(T, N, px, pz, qx, qz, A, B, tn) {
     const L = Math.hypot(qx - px, qz - pz), n = Math.max(2, Math.ceil(L / 150)), o = N.o, hz = N.hz, k = T.link; let c = 0, h0 = 0;
     for (let i = 0; i <= n; i++) {
       const x = px + (qx - px) * i / n, z = pz + (qz - pz) * i / n; this.lat(T, N, x, z, o);
-      let w = 1 + (o[1] < 1 ? 4 : 0) + o[2] * 14;
+      let w = 1 + (o[1] < 1 ? (o[1] < -6 && T.gw >= GEO_GW ? 9 : 4) : 0) + o[2] * (tn ? 3 : 14);   // GEO_GW: the open sea is dearer than a river or a lake
       const s = Settle.at(T, x, z); if (s && s !== A && s !== B && Math.hypot(x - s.x, z - s.z) < s.R + 210) w += 12;
       if (x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3]) w += 14;
       if (k && Math.abs(x - k.x) < 80 && z < k.z0 && z > k.z1 - 60) w += 4;
-      c += w * L / (n + 1); if (i) c += Math.abs(o[0] - h0) * 16; h0 = o[0];
+      c += w * L / (n + 1); if (i) c += Math.abs(o[0] - h0) * (tn ? 16 - 12 * o[2] : 16); h0 = o[0];
     }
     return c;
   },
   // level 3: the line from p to q as corner points, bent at the midpoints coarse to fine
-  bend(T, N, px, pz, qx, qz, A, B, dep, out) {
+  bend(T, N, px, pz, qx, qz, A, B, dep, out, tn) {
     const L = Math.hypot(qx - px, qz - pz); if (L < 300 || dep > 4) return;
     const mx = (px + qx) / 2, mz = (pz + qz) / 2, nx = -(qz - pz) / L, nz = (qx - px) / L, F = dep ? [0, .1, -.1, .2, -.2] : [0, .13, -.13, .26, -.26];
     let bx = mx, bz = mz, bc = 1e18;
-    for (const f of F) { const x = mx + nx * f * L, z = mz + nz * f * L, c = (this.cost(T, N, px, pz, x, z, A, B) + this.cost(T, N, x, z, qx, qz, A, B)) * (1 + Math.abs(f) * .25); if (c < bc) { bc = c; bx = x; bz = z; } }
-    this.bend(T, N, px, pz, bx, bz, A, B, dep + 1, out); out.push(bx, bz); this.bend(T, N, bx, bz, qx, qz, A, B, dep + 1, out);
+    for (const f of F) { const x = mx + nx * f * L, z = mz + nz * f * L, c = (this.cost(T, N, px, pz, x, z, A, B, tn) + this.cost(T, N, x, z, qx, qz, A, B, tn)) * (1 + Math.abs(f) * .25); if (c < bc) { bc = c; bx = x; bz = z; } }
+    this.bend(T, N, px, pz, bx, bz, A, B, dep + 1, out, tn); out.push(bx, bz); this.bend(T, N, bx, bz, qx, qz, A, B, dep + 1, out, tn);
   },
   // corner points → a rounded line with a point every RD_STEP cells
   smooth(V) {
@@ -105,9 +117,9 @@ const Roads = {
   // the line of an edge (no heights yet): centre to centre, then cut where it enters the two settlements
   edge(T, N, e) {
     if (e.r) return e.r;
-    const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V); V.push(b.x, b.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+    const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
     const W = this.clip(this.clip(this.smooth(V), a, 0), b, 1);
-    const r = e.r = this.mk(e.key, e.cls, W, a, b); N.roads.set(e.key, r); return r;
+    const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; N.roads.set(e.key, r); return r;
   },
   // cut the part of the line inside the settlement s (end 0: the start, 1: the end)
   clip(V, s, end) {
@@ -158,6 +170,7 @@ const Roads = {
   // level 4: the heights of a road along its line
   prof(T, N, r) {
     if (r.hy) return r;
+    if (r.rail) return Rail.prof(T, N, r);   // a railway (35_track.js, gw 23)
     if (T.gw >= 15) return Span.prof(T, N, r);   // bridges over gorges, junctions at their own heights (35_span.js)
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     if (r.ring) { const y = r.ring.y; for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); if (h < WL - 1 && y > WL + 4) br[i] = br[Math.min(n - 1, i + 1)] = 1; } hy.fill(y); return r; }
@@ -205,13 +218,14 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0;
     const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), roads = this.cand(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, []);
     if (T.gw >= 6) this.feet(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, roads);
+    if (T.gw >= RL_GW) Rail.cand(T, X0, Z0, X0 + ST_G, Z0 + ST_G, roads);   // the railways (35_track.js)
     let isl = null;
     if (T.gw >= 15) {   // the ramps and roundabouts of the junctions around (35_span.js)
       isl = [];
       for (const j of Xing.near4(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G)) { for (const r of Xing.ramps(T, N, j)) if (r.x0 <= X0 + ST_G && r.x1 >= X0 && r.z0 <= Z0 + ST_G && r.z1 >= Z0) roads.push(r); for (const s of j.isl) isl.push(s); }
     }
     for (const r of roads) {
-      if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e = RD_CLS[r.cls].w + RD_CLS[r.cls].sk + 3;
+      if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e = (r.rail ? RL_PW[1] + 1 : RD_CLS[r.cls].w) + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {
         const bx0 = Math.max(0, Math.floor((Math.min(r.px[i], r.px[i + 1]) - e - X0) / RD_BK)), bx1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.px[i], r.px[i + 1]) + e - X0) / RD_BK)), bz0 = Math.max(0, Math.floor((Math.min(r.pz[i], r.pz[i + 1]) - e - Z0) / RD_BK)), bz1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.pz[i], r.pz[i + 1]) + e - Z0) / RD_BK));
         for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (bk[o] = [])).push(r, i); }
@@ -244,7 +258,7 @@ const Roads = {
       if (d <= C.w + 1) { T.rdb = hr; if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; } }
       return bf < 1 && hr > h ? h + (hr - h) * w * (1 - bf) : h;
     }
-    if (C.foot) { if (d <= C.w) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
+    if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
     h += (hr - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; }
@@ -380,7 +394,7 @@ const Roads = {
         if (bx > ox + S || bx + RD_BK < ox || bz > oz + S || bz + RD_BK < oz) continue;
         for (let q = 0; q < bk.length; q += 2) {
           const r = bk[q], i = bk[q + 1]; let u = seen.get(r); if (!u) seen.set(r, u = new Uint8Array(r.n)); if (u[i]) continue; u[i] = 1;
-          const w = RD_CLS[r.cls].w + (r.cls === 5 ? 1.5 : 3), ax = r.px[i] - ox, az = r.pz[i] - oz, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], ll = dx * dx + dz * dz || 1;
+          const w = (r.wd ? r.wd[i] : RD_CLS[r.cls].w) + (r.cls === 5 ? 1.5 : 3), ax = r.px[i] - ox, az = r.pz[i] - oz, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], ll = dx * dx + dz * dz || 1;
           const x0 = Math.max(0, Math.floor(Math.min(ax, ax + dx) - w)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, ax + dx) + w)), z0 = Math.max(0, Math.floor(Math.min(az, az + dz) - w)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, az + dz) + w));
           for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
             const k = z * S + x; if (m[k]) continue; const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1);

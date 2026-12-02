@@ -25,7 +25,7 @@ const Arch = {
   // the bay of wall cell u on storey fa: this.b — its number (−1: none), this.p — the cell in it (0..ww−1 the window, ww and −1 / wp−1 its jambs)
   bay(v, F, len, u, fa, nfa) {
     let wp = F.wp, ww = F.ww, ws = F.ws, wh = F.wh;
-    if (!fa) { if (v.gf) { wp = F.sp || wp + 3; ww = wp - 2; ws = 2; wh = 8; } else if (F.gh) { ws = F.gs; wh = F.gh; } }
+    if (!fa) { if (v.gf) { wp = F.sp || wp + 3; ww = wp - 2; ws = 2; wh = v.gs || 8; } else if (F.gh) { ws = F.gs; wh = F.gh; } }
     else if (fa === nfa - 1 && nfa > 2 && F.th) { ws = F.ts; wh = F.th; }
     else if (fa === 1 && nfa > 2 && F.nh) wh = F.nh;
     const cm = F.cm == null ? 2 : F.cm, sp = len - 2 * cm, n = Math.max(1, Math.floor((sp + wp - ww) / wp)), p = u - cm - ((sp - (n * wp - (wp - ww))) >> 1);
@@ -106,7 +106,7 @@ const Arch = {
     const fh = v.fh, f = (yy / fh) | 0, fy = yy - f * fh, f0 = v.f0 | 0, fa = f + f0, nfa = v.nf || Math.round(v.h / fh) + f0, front = side === v.door, I = F.I;
     if (F.ck && d <= F.ck && yy === v.h - 1 && fa === nfa - 1) return v.w2;
     if (v.pw >> side & 1) return 0;
-    if (v.aw && front && !fa) return ((yy === 12 && d <= 3) || (yy === 11 && d === 3)) && u > 0 && u < len - 1 ? ((u >> 1) & 1 ? v.aw : I.white) : 0;
+    if (v.aw && front && !fa) return ((yy === (v.gs || 8) + 4 && d <= 3) || (yy === (v.gs || 8) + 3 && d === 3)) && u > 0 && u < len - 1 ? ((u >> 1) & 1 ? v.aw : I.white) : 0;
     if (F.pr) return 0;
     this.bay(v, F, len, u, fa, nfa); const b = this.b, p = this.p, ww = this.ww, ws = this.ws, wh = this.wh;
     if (v.orm && front && b >= 0 && d <= (F.od || 2) && this.orb(v, F, b, this.n, fa, nfa)) {

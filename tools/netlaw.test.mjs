@@ -4,6 +4,8 @@
 // LINK=relay: only the way round through the meeting point (v278), as on a network with no direct way between the devices.
 // 1. the owner is wanted: the guest sees the same patrol cars at the same places, a helicopter and the officers on foot;
 // 2. the guest is wanted: the owner sees the guest's police (the owner passes it on); 3. called off: the copies go.
+// 4. the police are each player's own: the guest, driven home by the police, reloads the page (as when the owner updates the game and the
+// guests follow): the ride goes on, and the owner's parole (sent to the guest inside the world) never becomes the guest's.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -102,5 +104,22 @@ try {
     await until(other, `(() => { const E = G.Law.rem.get(${from}); return (!E || !E.m.size) && !G.Town.cars.some(c => c.nrem && c.net === ${from}); })()`, `${who}'s police gone on the other side`, 30000);
     console.log(`${who}: called off, the copies are gone`);
   }
+  // 4. a guest's own police story outlives a reload; the owner's stays the owner's
+  await host.evaluate(() => { const L = G.Law; L.st = 6; L.t = 150; });
+  await guest.evaluate(() => { const L = G.Law, w = G.Walk.w; L.reset(w); G.Ent.kinds.law.load([{ s: 5 }], 2, w); });
+  await until(guest, '!G.Law.pend && G.Law.st === 5 && !!G.Walk.ride && G.Law.car && G.Walk.ride.car === G.Law.car', 'the guest on the ride home', 120000);
+  await sleep(3000);
+  const rid = await guest.evaluate(() => { const c = G.Law.car; return [c.x, c.z]; });
+  await guest.reload({ waitUntil: 'domcontentloaded', timeout: 0 });
+  for (let i = 0; i < 240; i++) {
+    if (await guest.evaluate(() => !!(window.G && G.Net.inWorld && G.Game.state === 'walk' && G.Net.st === 'on')).catch(() => false)) break;
+    await host.evaluate(() => { const b = G.Net.knocks.size && document.querySelector('#netk [data-act=net-yes]'); if (b) b.click(); }).catch(() => {}); await sleep(1000);
+  }
+  await until(guest, '!G.Law.pend && G.Law.st === 5', 'the guest\'s ride comes back after the reload', 180000);
+  const back = await guest.evaluate(() => { const L = G.Law, c = L.car, W = G.Walk; return { st: L.st, k: c && c.lg && c.lg.k, ride: !!(W.ride && c && W.ride.car === c), at: c && [c.x, c.z] }; });
+  assert.ok(back.st === 5 && back.ride && back.k === 'home', 'the guest rides home again after the reload: ' + JSON.stringify(back));
+  assert.ok(Math.hypot(back.at[0] - rid[0], back.at[1] - rid[1]) < 40, 'from where the car was: ' + JSON.stringify({ back, rid }));
+  assert.equal(await host.evaluate(() => G.Law.st), 6, 'the owner is still on parole');
+  console.log('guest reload: the ride home goes on, the owner\'s parole stays the owner\'s');
   console.log('ok');
 } finally { await browser.close(); server.close(); }
