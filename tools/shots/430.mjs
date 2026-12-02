@@ -1,28 +1,25 @@
-// Build 430: playing together a guest's crater floods on the owner's device too (77_flood.js Flood.remote / Flood.fu, 81_net.js):
-// the blocks of the guest's blast come in as one batch with the number of the guest's command, exactly as Net.blocksIn applies them
-// (under Net.mute, inside Flood.remote), and the owner's own engine lets the sea in; the guest's undo ('fu') takes this water back.
-import { game } from './lib.mjs';
-const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
-// beach(): a land cell by the sea; guest(n): the cells a charge of power n takes there, applied as a guest's 'b' batch (player 3,
-// command 77); flow(s): s game seconds; undo(): the guest's 'fu' and the blocks back; eye(): the camera high on the land side
-const LIB = `window.ytop = (x, z) => { const w = G.Walk.w; for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; };
-window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, px = Math.floor(p.x), pz = Math.floor(p.z);
-  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = ytop(x, z); if (!t[1] || water(t[1])) continue;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = ytop(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
-window.guest = n => { const W = G.Walk, w = W.w, [x, y, z] = B; window.R = G.BOOM.R(n); window.C = G.Boom.scan(w, { x, y, z }, R, Math.ceil(R * 1.1), (x * 73 + z * 31 + y * 7) | 0);
-  G.Flood.remote(3, 77, () => { G.Net.mute++; try { w.clear(C); } finally { G.Net.mute--; } }); return C.length / 4; };
-window.flow = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.busy() ? 'pouring' : 'still'; };
-window.undo = () => { const w = G.Walk.w; G.Flood.fu(3, 77, 1); G.Flood.remote(3, -1, () => { G.Net.mute++; try { for (let i = C.length - 4; i >= 0; i -= 4) w.set(C[i], C[i + 1], C[i + 2], C[i + 3]); } finally { G.Net.mute--; } }); return G.Flood.busy() ? 'pouring' : 'still'; };
-window.eye = (back, up, side) => { const W = G.Walk, p = W.p, [x, y, z, dx, dz] = B, ex = x - dx * back + dz * side, ez = z - dz * back - dx * side; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
-  Object.assign(p, { x: ex, y: y + up, z: ez, vy: 0, yaw: Math.atan2(x - ex, z - ez), pitch: -Math.atan2(up + R * .3, Math.hypot(x - ex, z - ez)) }); return 1; }; 1`.replace(/\n/g, ' ');
-const Q = '(()=>{ G.Quality.lock = 7; G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; return 1 })()';
+// v430: interchanges planned by nodes (35_span.js Xplan, gw 56), roads into a city along a radius onto a roundabout on its ring
+// (35_roads.js radial), two roads that leave a town the same way as one road with a fork (35_roads.js fork). The same places of the
+// same worlds made by the generators before (gw 55) and now (gw 56), from above.
+import { READY, LOAD, TOWN } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// a new game of these options and seed, built by the world generator gw
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
+// from above: the eye E cells up and back (south-west) of (x, z), looking down at it
+const above = (x, z, E = 520) => [`(()=>{ const T = G.Walk.w.T, y = T.at(${x}, ${z}); return camAt(${x} - ${E} * .45, ${z} - ${E} * .45, y + ${E}, ${x}, ${z}, y); })()`, LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const pair = (id, seed, shots) => [55, 56].map(gw => ({ id: `${id}-${gw === 55 ? 'before' : 'after'}`, w: 1280, h: 720, dpr: 1, start: start(TOWN, seed, gw),
+  shots: shots.filter(s => !s.only || s.only === gw).map(s => ({ name: `${s.name}-${gw === 55 ? 'before' : 'after'}`, title: (gw === 55 ? 'Before: ' : 'After: ') + s[gw], steps: s.steps })) }));
 export default {
   scenes: [
-    { id: 'guest', start: [...game(SEA, 3), LIB, Q, 'wait:8000', '(()=>String(beach()))()'],
-      shots: [
-        { name: 'guest-crater-in', title: '🤝 The owner\'s screen: the blocks of a guest\'s blast have just come over the net (only the blocks, no water). Before build 426 this crater stayed dry here for good', steps: ['guest(10)', 'flow(.3)', 'eye(R * .55, R * 1.1, R * .75)', 'wait:25000'] },
-        { name: 'guest-crater-full', title: 'Three seconds later: the owner\'s own engine has let the sea in, the same water as on the guest\'s device', steps: ['flow(3)', 'wait:25000'] },
-        { name: 'guest-undo', title: 'The guest undoes the blast: one small message, and the owner\'s device takes its own water back before the blocks return', steps: ['undo()', 'flow(.5)', 'wait:25000'] },
-      ] },
+    ...pair('ring', 99, [
+      { name: 'ring-radial', steps: above(2073, 1703, 420), 55: 'a road into the city met its ring on a diamond whose ramps lay across the roads beside it', 56: 'the road comes into the city along a radius and meets the ring on a roundabout, level with it' },
+      { name: 'corridor', steps: above(1976, 1906, 480), 55: 'two roads out of the city ran side by side, one on top of the other at another height', 56: 'one road out of the city, the lesser leaves it at a fork the way an exit leaves a motorway' },
+    ]),
+    ...pair('tangent', 123456, [
+      { name: 'tangent', steps: above(830, -1420, 560), 55: 'a road grazed the ring of the city and lay on top of it before it crossed', 56: 'the road comes in square to the ring' },
+      { name: 'motorway', steps: above(150, -930, 640), 55: 'a motorway into the city met its ring on a diamond squeezed between the ring and the streets', 56: 'the motorway comes in along a radius and meets the ring on a roundabout, level with it' },
+    ]),
   ],
 };

@@ -16,7 +16,7 @@
 // the order of the flood fill, the same water everywhere. The water that ran in (and the lake that ran out) belongs to the command that
 // opened the way (c.wet, chunk bitsets): one undo step takes it away together with the hole, redo brings both back. Cells where
 // flying rubble is about to land (Crash.rc) are left to it.
-// Playing together (build 430, Anton: only the player's input travels, every device works out the world itself): no water goes over the
+// Playing together (build 431, Anton: only the player's input travels, every device works out the world itself): no water goes over the
 // net. The edits travel as they always did ('b', 81_net.js), each batch with the number of the command that made it (nk: who + number);
 // every device, the owner's and the guests', lets the water run into the hole with this same engine and keeps it in a record of that
 // command (ext: the commands of the others). An undo or a redo is one 'fu' message: each device takes back or brings back its own water.

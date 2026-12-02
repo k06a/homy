@@ -134,7 +134,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
       if (e[0] === 'fu') { if (B.F.fu) B.F.fu(A.pid, e[1], e[2]); i++; continue; }
       const k = e[4], cells = []; while (i < q.length && q[i][0] !== 'fu' && q[i][4] === k) cells.push(q[i++]);
       const put = () => { B.Net.mute++; try { for (const [x, y, z, id] of cells) B.w.set(x, y, z, id); } finally { B.Net.mute--; } };
-      if (B.F.remote) B.F.remote(A.pid, k, put); else put();   // (before build 430 the cells came under Net.mute and no water ran)
+      if (B.F.remote) B.F.remote(A.pid, k, put); else put();   // (before build 431 the cells came under Net.mute and no water ran)
     }
   };
   const lake = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 44, 0, 64, S); w.box(20, 32, 34, 40, 20, 32, W); return w; };
