@@ -710,7 +710,10 @@ const Net = {
   },
   rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them
     const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? [e[0], e[1], e[2], e[5] || 0] : e));   // (other dents: the units are made anew)
-    if (key(d) !== key(pl.vd)) pl.vu = null; else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
+    // pl.vn (how many of pl.vu are posed, set in tick) belongs to pl.vu: dropping the units drops the count with them, or every reader
+    // that trusts `pl.vn ? pl.vu[i]` (lamps, radio, bodies, drive) throws until the next tick, and a tick that never comes (Bg.step
+    // stopped by that very throw, build 392) turns it into a freeze
+    if (key(d) !== key(pl.vd)) { pl.vu = null; pl.vn = 0; } else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
     pl.vd = d; if (pl.vu && d) pl.vu.forEach((v, i) => { v.tilt = d[i] && +d[i][6] || 0; });
   },
   // the units of that vehicle here: real units of the street (seats, doors, size) that only follow the poses; units[0].net = whose it is
@@ -1097,7 +1100,7 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 320)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; const a = [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; if (c.dnS) a.push(Dent.row(c)); return a; },   // (13th: its dents, once it has had any: 78_dent.js)
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;
