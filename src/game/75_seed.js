@@ -96,7 +96,9 @@
 //   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
 // gw 45: a town keeps the ground of the travelling circus (its widest free ground) clear of wild plants, and the circus tours the towns
 //   of the region week by week (79_circus.js CIRCUS_GW)
-const GENV = { gh: 9, gl: 7, gw: 45 };
+// gw 46: a roller coaster round the inside of the fence of a funfair (79_bldg.js fair, 79_coaster.js COAST_GW); the Ferris wheel stays
+//   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
+const GENV = { gh: 9, gl: 7, gw: 46 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

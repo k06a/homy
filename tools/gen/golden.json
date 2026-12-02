@@ -716,5 +716,17 @@
   "town rustic": "7485c7d2",
   "land in the town": "39e054f1",
   "roads": "3770d4fb"
+ },
+ "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":7,\"gw\":46}": {
+  "house": "d809ea86",
+  "furniture": "ca81de70",
+  "terrain": "31722f8c",
+  "land at home": "cf7e73f3",
+  "land in the wild": "6bb7bc1b",
+  "far tile level 2": "a68980d9",
+  "far tile level 5": "fd2adf6c",
+  "town rustic": "7485c7d2",
+  "land in the town": "39e054f1",
+  "roads": "3770d4fb"
  }
 }

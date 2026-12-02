@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  389: {
+    ru: ['🎢 Американские горки на ярмарке: в городах с ярмаркой вдоль забора изнутри идёт трасса со станцией, цепным подъёмом, первым спуском, «верблюжьим горбом» и пролётом над входом (люди проходят под ним). Поезд из двух вагончиков ходит по часам мира: у всех игроков он в одном и том же месте',
+      '🪢 Садись в свободное кресло, пока поезд стоит на станции: рама опускается, поезд сам уезжает на подъём. Скорость честная, от высоты и трения: на гребне почти стоит, внизу первого спуска около 39 км/ч, перегрузка в виражах до 1,9 g. Выйти можно только на станции',
+      '🎥 Камера едет вместе с вагончиком: от первого лица и в VR взгляд наклоняется со спуском и заваливается в виражах вместе с креном, так что падение с горки чувствуется телом',
+      '🎡 Колесо обозрения стоит внутри трассы, а вывески соседних магазинов больше не висят над путями: генератор ярмарки сам освобождает место для вагонов. Тест tools/coaster.test.mjs проверяет разгон, подъёмы, перегрузку, свободное место вдоль всей трассы и проход под пролётом во всех стилях городов'],
+    en: ['🎢 Roller coasters at the funfair: in towns with a funfair a track runs along the inside of the fence, with a station, a chain lift, the first drop, a camel hump and a span over the entrance (people walk in under it). A train of two cars runs by the world clock: every player sees it in the same place',
+      '🪢 Take a free seat while the train waits at the station: the lap bar comes down and the train sets off up the lift by itself. The speed is honest, from height and friction: nearly still on the crest, about 39 km/h at the foot of the first drop, up to 1.9 g in the turns. You get off only at the station',
+      '🎥 The camera rides with the car: in first person and in VR the view pitches with the drop and rolls with the banking of the turns, so the fall is felt in the body',
+      '🎡 The Ferris wheel stands inside the track and signs of nearby shops no longer hang over the rails: the funfair generator makes room for the cars itself. tools/coaster.test.mjs checks the run, the climbs, the g forces, the room along the whole track and the way in under the span in every town style'],
+  },
   388: {
     ru: ['🪝 Эвакуатор: в каталоге машин и на улицах (там он часто везёт чью-то машину). Сзади стрела с лебёдкой и подъёмник колёс. Подъедь задом к любой машине и нажми 🪝 (или T): трос цепляется, лебёдка подтягивает её к подъёмнику, он поднимает её за колёса, и ты везёшь её за собой',
       '🧲 Буксир живёт в той же физике, что и все машины: её масса прибавляется к эвакуатору, он медленнее разгоняется, в поворотах машина на подъёмнике заносится внутрь и выпрямляется, машина задом наперёд поднимается за задние колёса',
