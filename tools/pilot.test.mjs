@@ -41,7 +41,7 @@ for (const seed of SEEDS) {
             S.near++; if (!c.phy) continue; S.phy++; if (!(c.route && (c.route.at || c.route.path.vm[c.route.s | 0] < 12))) { S.mv++; S.vs += Math.abs(c.v); }   // (a car at its stop, or creeping about a car park, is not the traffic)
             let d = 0;
             if (c.mode === 'route' && c.route) { const q = Pi.arr(c.route.path).at(c.route.s); d = Math.hypot(q[0] - c.x, q[1] - c.z); }
-            else if (c.mode === 'lane') d = Math.abs(c.z - ({ 1: -13.5, '-1': -27.5 })[c.dir]) * (c.edge ? 0 : 1);
+            else if (c.mode === 'lane') d = Math.abs(c.z - G.dbg.ROAD.ln[c.dir]) * (c.edge ? 0 : 1);
             if (d > S.dev) { S.dev = d; S.who = c.kind + ' ' + c.mode; if (c.route) { const W = Pi.arr(c.route.path), s = c.route.s, y = k => W.at(s + k)[2], bend = Math.abs(((y(8) - y(-8) + 9.42) % 6.283) - 3.14) / 16; S.who += ` v ${c.v.toFixed(1)} R ${(1 / Math.max(bend, 1e-3)).toFixed(0)} rmin ${G.Kin.rmin(c).toFixed(1)} vm ${c.route.path.vm[s | 0].toFixed(0)} wa ${(c.wa || 0).toFixed(2)}`; } }
             if (D.buried(c, c.x, c.z, c.yaw, 1)) S.bur++;
           }

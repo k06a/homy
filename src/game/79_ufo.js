@@ -41,7 +41,7 @@ const Ufo = {
       // where it goes: a town in the cell, else the houses of the home street, else open country
       const n = 3 + (H(2) < .5 ? 1 : 0), st = [], x0 = gx * G, z0 = gz * G; let s = null;
       for (let i = 0; i < 5 && !s; i++) { const x = x0 + (i ? H(10 + i) : .5) * G, z = z0 + (i ? H(20 + i) : .5) * G, t = Settle.at(T, x, z); if (t && Math.hypot(x - t.x, z - t.z) < t.R) s = t; }
-      const street = !s && z0 < 60 && z0 + G > -40;
+      const street = !s && z0 < 60 && z0 + G > ROAD.side0;
       for (let i = 0; i < n; i++) {
         const a = H(30 + i), b = H(40 + i);
         if (s) { const r = Math.sqrt(a) * s.R * .55, q = b * TAU; st.push({ x: s.x + Math.cos(q) * r, z: s.z + Math.sin(q) * r }); }
@@ -249,7 +249,7 @@ const Ufo = {
     const T = this.w.T, q = T.q, H = k => hash2(s.v.hs + (s.nab || 0) * 13, Math.imul(s.v.nid, 977), 4600 + k), P = V.k === 'folk' ? V.c && Folk.P : null; T.q = 0;
     let best = null;
     for (let t = 0; t < 12 && !best; t++) {
-      const a = H(t) * TAU, r = 50 + 100 * H(20 + t), nb = V.k === 'nb', x = s.x + (nb ? (H(t) < .5 ? -1 : 1) * r : Math.cos(a) * r), z = nb ? (H(40 + t) < .5 ? TOWN_SW - 1 : TOWN_FW + 1) : s.z + Math.sin(a) * r;   // a neighbour: on a sidewalk up or down the street, so the way home is the street
+      const a = H(t) * TAU, r = 50 + 100 * H(20 + t), nb = V.k === 'nb', x = s.x + (nb ? (H(t) < .5 ? -1 : 1) * r : Math.cos(a) * r), z = nb ? (H(40 + t) < .5 ? TOWN_SW - 1 : ROAD.fw + 1) : s.z + Math.sin(a) * r;   // a neighbour: on a sidewalk up or down the street, so the way home is the street
       if (P && (x < P.ox + 8 || z < P.oz + 8 || x > P.ox + P.S - 8 || z > P.oz + P.S - 8 || !Folk.open(P, x, z))) continue;
       if (T.at(x, z) < T.wl + .5) continue;
       if (!Fauna.loaded(x, z)) { best = { x, z, y: P ? P.s.y : T.at(x, z) }; break; }   // not built yet: the landscape (or the town's level) will do

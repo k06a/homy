@@ -45,9 +45,9 @@ const TOWN_EMO = { ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car
 const BUS_EVERY = 20, BUS_SEE = 220;
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
-const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
-const TOWN_LANE = { 1: -13.5, '-1': -27.5 };    // lane centre by driving direction: +x next to the houses, −x on the far side
-const TOWN_EDGE = { 1: -6.9, '-1': -33.1 };     // cyclists keep to the very edge of the road, the cars pass them
+const TOWN_SW = -3.5;                           // the walking line on the near (house side) sidewalk; the far one is ROAD.fw
+const TOWN_LANE = ROAD.ln;                      // lane centre by driving direction: +x next to the houses, −x on the far side (per world, ROAD.use)
+const TOWN_EDGE = ROAD.ed;                      // cyclists keep to the very edge of the road, the cars pass them
 const TOWN_COL = {
   car: ['#d8443c', '#3a5fa8', '#f4f1ea', '#2a2a30', '#3e8948', '#feae34', '#8a8f98', '#68386c', '#2ce8f5'],
   skin: ['#f6d5b4', '#f2c9a0', '#e0ac7e', '#c68a5c', '#9a6440', '#6e4630'],
@@ -554,7 +554,7 @@ const Town = {
     const it = this.it('traffic_light'); if (!it) return null;
     const cols = [['#ff3b30', '#4a1512'], ['#ffc400', '#4a3c10'], ['#35d04a', '#12401c']];
     const mk = (x, z, yaw, g) => ({ g, st: [0, 1, 2].map(q => { const sl = defSlots(it); for (let i = 0; i < 3; i++) sl[i][0] = cols[i][i === q ? 0 : 1]; return this.make(it, sl, x, LG, z, yaw); }) });
-    return N.lamps = [mk(N.kx - 14.5, -3.5, -Math.PI / 2, 0), mk(N.kx + 14.5, -37.5, Math.PI / 2, 0), mk(N.kx - 14.5, -39.5, Math.PI, 1)];
+    return N.lamps = [mk(N.kx - 14.5, -3.5, -Math.PI / 2, 0), mk(N.kx + 14.5, ROAD.side0 + 2.5, Math.PI / 2, 0), mk(N.kx - 14.5, ROAD.fw, Math.PI, 1)];
   },
   // where the wheels stand at (x, z): the real ground where the world is built, otherwise what the generator will make there
   hAt(x, z, P, y) {
