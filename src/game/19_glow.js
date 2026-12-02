@@ -5,7 +5,8 @@
 // includes. Nothing else may push a colour over white.
 //   emit(c, L) = c · (1 + (L − 1)·X)^(1/γ): the picture keeps its sRGB-like values (the shaders work in them), so a light L times
 //   brighter than white is the value L^(1/γ). X is the eye's adaptation: at night it takes the lights at their full strength, by day
-//   (Render.day = 1) only GLOW.day of their excess over white, the way a street lamp hardly glows in sunshine.
+//   (Render.day = 1) only GLOW.day of their excess over white, the way a street lamp hardly glows in sunshine; times the player's
+//   ✨ Glow (Glow.k, ☰ → Screen and sound), the one setting of light.
 // The picture is then drawn into a float target (Glow.fmt), so values over 1 live on to the post pass, which makes of them:
 //   · on an HDR screen (20_hdr.js, WebGPU canvas in 'extended' tone mapping, Chrome 129+): the values themselves, up to GLOW.E
 //     (5 → 5^2.2 ≈ 34× SDR white), the display clips at its own peak;
@@ -22,22 +23,27 @@ const GLOW = {
   white: 4,         // SDR: a value this far over white is washed WMAX of the way to white
   wmax: .75,
   bloom: 1, bloomHdr: .25,   // the bloom on an ordinary screen and on an HDR one (there the light itself is bright; a little glare stays)
-  thr: 1, knee: .5,          // the bloom takes what is over white, with a soft knee
+  thr: 1.5, knee: .5,        // the bloom takes what is over white, with a soft knee that starts at white (thr − knee = 1): nothing up to white blooms
   mips: 5,
   hdrMs: 4,        // the HDR hand-over may take this much of the main thread per frame (an average), or it is switched off
+  ks: [0, .25, .5, .75, 1, 1.5, 2],   // the stops of the ✨ Glow slider (☰ → Screen and sound): how much of its excess over white a light keeps
 };
 const Glow = {
   ok: false,   // float colour targets: the picture keeps values over white
   on: true,    // ?glow=0 switches it all off (to measure what it costs)
+  k: 1,        // the player's ✨ Glow (store 'glow'): multiplies every light's excess over white, on an ordinary screen and an HDR one alike;
+               // 0 = lights stop at white (no bloom, nothing for HDR), 2 = twice the excess. The one knob of light, not a switch per kind.
   init() {
     if (this.inited) return; this.inited = true;
+    this.k = clamp(+store.get('glow', 1) || 0, 0, 2);
     if (!IN_WORKER && /[?&]glow=0/.test(location.search)) this.on = false;
     this.ok = this.on && !!gl && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   },
   // the format of a colour target that holds the picture before the post pass
   fmt() { this.init(); return this.ok ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]; },
   lum(m) { return GLOW.lum[m] || 1; },
-  expo(day) { return 1 - (1 - GLOW.day) * clamp(day, 0, 1); },
+  expo(day) { return (1 - (1 - GLOW.day) * clamp(day, 0, 1)) * this.k; },
+  setK(k) { this.init(); this.k = clamp(+k || 0, 0, 2); store.set('glow', this.k); },
   // the value multiplier emit() gives a light L (mirror of the GLSL)
   scale(L, day) { return this.ok ? Math.pow(1 + (L - 1) * this.expo(day), 1 / GLOW.gamma) : 1; },
   // the uniforms of emit() for a program that includes GLOW_GLSL

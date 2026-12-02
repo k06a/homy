@@ -2,40 +2,30 @@
 const FH = 15;   // storey height in cells (3 m: 13 clear cells + ceiling + floor)
 const GY = 10;   // ground level (top of the grass)
 // Interior metrics, measured against the body: the player is 8.6 cells tall with the eyes at 8 and collides as a 1.6-cell column (70_walk.js PH, EYE, PW),
-// a person is 3 cells wide with the arms (PPL, see tools/seats.test.mjs). The old metrics were real-life ones (a 1.2 m hallway, 1 m doors),
-// which feel cramped through a camera. Houses made since GENV.gh 2 are about 25% roomier: k — the linear factor of rooms and room depths (×1.56 in area),
-// cw — the hallway (1.2 → 1.6 m, 2.7 bodies: two people pass), hw — the entrance hall, g — the gallery of a villa, dw × dh — a door (1.0 × 2.2 → 1.2 × 2.4 m,
-// two bodies wide; the ceiling is 2.6 m), door / glass — the library items that fill such a door. The stairs keep their 1 m flights.
-// The floor area the player picks stays the nominal one: plan.area counts cells / k².
-// Houses made since GENV.gh 5 (HM_XL) are 50% bigger again in all three directions, so that the furniture looks in place: rooms ×1.875 against the old
-// ones (×3.5 in area), a 2.4 m hallway, fh — a storey of 21 cells (3.8 m clear instead of 2.6 m) with stairs of more steps, windows ×1.5 (wk across, by fh up).
-// The doors keep their size: a 2.4 m door under a 3.8 m ceiling is a real one.
-// Houses made since GENV.gh 6 (HM_REAL) are true to the scale of the person (1.75 m tall, 0.6 m wide as drawn) and of the furniture, which is
-// drawn to real sizes (a double bed 1.8 × 2.2 m, a 2.2 m sofa, a 0.75 m table): rooms ×1.2 of the old real-size ones (the person is drawn a
-// little wider than a real one), a 1.6 m hallway, 1.0 × 2.2 m door openings (a 0.9 × 2.1 m leaf in its frame), a storey of 17 cells (3.0 m clear)
-// and stairs of real steepness: st — the tread of a step, 2 cells (20 cm risers on 40 cm treads, about 27°; one-cell treads made a 45° ladder of them)
-const HM_OLD = { k: 1, cw: 6, hw: 10, g: 7, dw: 5, dh: 11, door: 'door', glass: 'door_glass', fh: 15, wk: 1 }, HM_NEW = { k: 1.25, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 15, wk: 1 };
-const HM_XL = { k: 1.875, cw: 12, hw: 18, g: 13, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 21, wk: 1.5 };
-const HM_REAL = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 5, dh: 11, door: 'door', glass: 'door_glass', fh: 17, wk: 1, st: 2 };
-// Since GENV.gh 7 (HM_R7, build/scale.mjs): door openings 1.2 × 2.4 m, 1.0 × 2.2 m clear inside the frame (widths are ×1.15 of real, as the
-// person is drawn 0.6 m wide), and a garage a 2.1 m tall van gets into: ga — the garage, w × d cells outside, h — its wall, di — the door
-// inset from each side wall, dh — the door height (old garages: a door 2.6 × 2.0 m, now 3.0 × 2.4 m)
-const HM_R7 = Object.assign({}, HM_REAL, { dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } });
-const GA0 = { w: 18, d: 30, h: 12, di: 3, dh: 10 };
-const houseM = P => (P && P.gh | 0) >= 7 ? HM_R7 : (P && P.gh | 0) >= 6 ? HM_REAL : (P && P.gh | 0) >= 5 ? HM_XL : (P && P.gh | 0) >= 2 ? HM_NEW : HM_OLD;
-const outM = P => (P.gl | 0) >= 6 ? HM_R7 : (P.gl | 0) >= 5 ? HM_REAL : (P.gl | 0) >= 4 ? HM_XL : (P.gl | 0) >= 2 ? HM_NEW : HM_OLD;   // outM — the outbuildings of a lot
+// a person is 3 cells wide with the arms (PPL, see tools/seats.test.mjs). Houses are true to the scale of the person (1.75 m tall, 0.6 m wide as
+// drawn) and of the furniture, which is drawn to real sizes (a double bed 1.8 × 2.2 m, a 2.2 m sofa, a 0.75 m table) (build/scale.mjs):
+// k — the linear factor of rooms and room depths against the old real-size ones (×1.2: the person is drawn a little wider than a real one;
+// the floor area the player picks stays the nominal one, plan.area counts cells / k²), cw — the hallway (1.6 m, two people pass), hw — the
+// entrance hall, g — the gallery of a villa, dw × dh — a door opening (1.2 × 2.4 m, 1.0 × 2.2 m clear inside the frame: widths are ×1.15 of
+// real), door / glass — the library items that fill such a door, fh — a storey of 17 cells (3.0 m clear), wk — the window factor across,
+// st — the tread of a step, 2 cells (20 cm risers on 40 cm treads, about 27°), ga — the garage a 2.1 m tall van gets into: w × d cells
+// outside, h — its wall, di — the door inset from each side wall, dh — the door height (3.0 × 2.4 m). The house and the outbuildings of its
+// lot share them (HM).
+const HM = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 17, wk: 1, st: 2, ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } };
+const houseM = () => HM, outM = () => HM;
+const LOTTREE_GL = 9;   // lots since this GENV.gl plant their big trees on sites of the lot alone (Poisson-disk from the lot seed): another house leaves them where they are
 // the stairs of a storey fh cells tall: two flights 5 cells wide with a landing at the end ze of the stairwell (12 cells wall to wall across).
 // The first flight climbs n1 steps of one cell, the landing one more, the second flight (n2 steps) the rest; t — the tread of a step in cells.
 // sd — the depth of the stairwell (where the second flight comes out), s1 — where the first flight starts, both counted back from the landing end.
 // Treads of one cell keep the old rule n1 = (fh - 3) >> 1 (old houses stay the same blocks)
 const stairOf = (fh, t = 1) => { const n1 = t > 1 ? (fh - 2) >> 1 : (fh - 3) >> 1, n2 = fh - n1 - 2; return { n1, n2, t, sd: n2 * t + 5, s1: n1 * t + 5 }; };
-const stairM = plan => stairOf(fhOf(plan), (plan.hm || HM_OLD).st || 1);
-const fhOf = plan => (plan.hm || HM_OLD).fh || FH;
-const planM = plan => plan.hm || HM_OLD;
+const stairM = plan => stairOf(fhOf(plan), planM(plan).st || 1);
+const fhOf = plan => planM(plan).fh || FH;
+const planM = plan => plan.hm || HM;
 // a window n in a wall of room r; GR_LIVE — the rooms one lives in (they need daylight, 42_plan.js)
 const winOf = (r, n) => n.ax === 'x' ? (n.z === r.z0 || n.z === r.z1) && n.x < r.x1 && n.x + n.w > r.x0 + 1 : (n.x === r.x0 || n.x === r.x1) && n.z < r.z1 && n.z + n.w > r.z0 + 1;
 const GR_LIVE = { bed: 1, living: 1, dining: 1, kitchen: 1, office: 1, play: 1, gym: 1 };
-// gh 8: the widest a service room grows along its strip, in cells of HM_OLD (× k)
+// the widest a service room grows along its strip, in cells of the old real-size metrics (× k)
 const HM_MAXW = { wc: 9, bath: 15, storage: 13, laundry: 14, wardrobe: 15 };
 const ROOM = {
   living: { n: tr('Гостиная', 'Living room'), e: '🛋️', fl: [MAT.wood, '#b07a48'] },
@@ -53,7 +43,7 @@ const ROOM = {
   storage: { n: tr('Кладовая', 'Storage'), e: '📦', fl: [MAT.concrete, '#b9b4aa'] },
   laundry: { n: tr('Постирочная', 'Laundry'), e: '🧺', fl: [MAT.tile, '#e6e6e0'] },
   wardrobe: { n: tr('Гардероб', 'Walk-in closet'), e: '👗', fl: [MAT.wood, '#c9a273'] },
-  // the rooms of a Gulf villa (41_villa.js, GENV.gh 9): the reception room for guests by the entrance, the room of a live-in helper by the kitchen
+  // the rooms of a Gulf villa (41_villa.js): the reception room for guests by the entrance, the room of a live-in helper by the kitchen
   majlis: { n: tr('Маджлис', 'Majlis'), e: '🫖', fl: [MAT.tile, '#d8c8a8'] },
   maid: { n: tr('Комната помощницы', "Maid's room"), e: '🧹', fl: [MAT.tile, '#e2d8c4'] },
 };
@@ -128,10 +118,10 @@ const HTYPES = {
   // villas: the plan is composed of bars around outdoor rooms (41_villa.js); vil — the partis the seed picks from, the glazing, the loggia
   patio: HT('south', '⛲', tr('Вилла с патио', 'Patio villa'), 'medit', ['stucco'], ['hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0], vil: { pt: { court: 4, atrium: 4, ell: 2, aitch: 1 }, gl: 'arch', log: 'arch', cant: 0 } }),
   pavilion: HT('asia', '🏝️', tr('Тропическая вилла', 'Tropical villa'), 'tropic', ['bamboo'], ['hip'], { ov: 4, sl: .8, cap: 13, wg: 'none', fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5], vil: { pt: { court: 4, ell: 3, aitch: 2, bar: 2 }, gl: 'open', log: 'post', cant: .3 } }),
-  // since GENV.gh 9 (gh — the first generator that knows the type: the seed never picks it for an older house). The villa of Dubai and the Gulf:
+  // the villa of Dubai and the Gulf:
   // a flat roof behind a parapet, glass to the court and the pool, a screen of mashrabiya before the street face, a majlis for the guests by the
   // entrance with a door of its own, the maid's room with a shower behind the kitchen, a garage, a solid wall round the lot (41_villa.js gulf)
-  gulf: HT('south', '🌇', tr('Дубайская вилла', 'Dubai villa'), 'arab', ['sand'], ['flat'], { gh: 9, w2: .7, win: 'wide', par: 'gulf', mull: 1, ov: 1, big: SOUTH_T[0], small: ['palm', 'palm', 'palm', 'oak'], fence: [MAT.plain, '#e4d2b2'], th: [1, 4, 0], vil: { pt: { court: 3, atrium: 3, ell: 2, bar: 1.5, aitch: 1 }, cant: .35, pil: .15, bold: 1, gulf: 1 } }),
+  gulf: HT('south', '🌇', tr('Дубайская вилла', 'Dubai villa'), 'arab', ['sand'], ['flat'], { w2: .7, win: 'wide', par: 'gulf', mull: 1, ov: 1, big: SOUTH_T[0], small: ['palm', 'palm', 'palm', 'oak'], fence: [MAT.plain, '#e4d2b2'], th: [1, 4, 0], vil: { pt: { court: 3, atrium: 3, ell: 2, bar: 1.5, aitch: 1 }, cant: .35, pil: .15, bold: 1, gulf: 1 } }),
 };
 const HTYPE_IDS = Object.keys(HTYPES);
 // groups of the menu: the seed picks inside a group when the option names a group rather than a type
@@ -144,18 +134,15 @@ for (const g in HGROUPS) HGROUPS[g].ids = HTYPE_IDS.filter(k => HTYPES[k].g === 
 const HG_BIO = { west: [4, 1, 0, 0, 4, 1, 1, 2, 2], north: [2, 6, 0, 0, 3, 1, 0, 3, 2], south: [1, 0, 6, 2, 1, 0, 4, 0, 0], asia: [1, 0, 0, 5, 1, 6, 1, 2, 2], new: [2, 1, 1, 1, 2, 1, 1, 0, 1] };
 // the type the seed picks: of a group, or of any group weighted by the biome; h — a number 0..1
 function pickGroup(bio, h) { const gs = Object.keys(HGROUPS), wt = gs.map(g => HG_BIO[g][bio | 0] + .5), tot = wt.reduce((a, b) => a + b, 0); let p = h * tot, i = 0; while (i < gs.length - 1 && p >= wt[i]) p -= wt[i++]; return [gs[i], p / wt[i]]; }
-// gh — the house generator version (GENV.gh): since 3 the villas of 41_villa.js are no longer one type in twenty-two. When the seed picks the type
-// (want = 'any') a good part of the houses are villas: mostly the modern one with its bold moves, a patio villa in the south, a tropical one in the tropics
+// The villas of 41_villa.js are not one type in twenty-two: when the seed picks the type (want = 'any') a good part of the houses are villas: mostly the modern one with its bold moves, a patio villa in the south, a tropical one in the tropics
 const VIL_FAM_ = [['villa', () => 4], ['patio', b => HG_BIO.south[b] * .5], ['pavilion', b => HG_BIO.asia[b] * .4], ['gulf', b => Math.max(0, HG_BIO.south[b] - 2) * 1.2]];   // the Dubai villa: the desert and the savanna only
-// a type that came with a later generator (gh) is not there for an older one: the older houses pick among the very same types as before
-const htOf = (gh, ids) => ids.filter(k => !(HTYPES[k].gh > (gh | 0)));
-function pickType(want, bio, h, gh) {
-  const VIL_FAM = VIL_FAM_.filter(v => !(HTYPES[v[0]].gh > (gh | 0)));
-  const pv = (gh | 0) < 3 ? 0 : want === 'any' || want == null ? .45 : want === 'new' ? .55 : 0;
+function pickType(want, bio, h) {
+  const VIL_FAM = VIL_FAM_;
+  const pv = want === 'any' || want == null ? .45 : want === 'new' ? .55 : 0;
   if (h < pv) { const wt = VIL_FAM.map(([, f]) => f(bio | 0)), tot = wt.reduce((a, b) => a + b, 0); let p = h / pv * tot, i = 0; while (i < wt.length - 1 && p >= wt[i]) p -= wt[i++]; return VIL_FAM[i][0]; }
   if (pv) h = (h - pv) / (1 - pv);
   let g = want; if (!HGROUPS[g]) [g, h] = pickGroup(bio, h);
-  const ids = htOf(gh, HGROUPS[g].ids); return ids[Math.min(ids.length - 1, Math.floor(h * ids.length))];
+  const ids = HGROUPS[g].ids; return ids[Math.min(ids.length - 1, Math.floor(h * ids.length))];
 }
 // lot ground per biome (the same colours as the landscape around)
 const LOT_GROUND = [[MAT.grass, '#62b046'], [MAT.plain, '#f2f5f9'], [MAT.sand, '#e0d0a0'], [MAT.grass, '#3fa83c'], [MAT.grass, '#9aa843'], [MAT.grass, '#86c765'], [MAT.grass, '#b3a94a'], [MAT.grass, '#4f7a3c'], [MAT.grass, '#8f6aa0']];
@@ -166,7 +153,7 @@ const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col ||
 function tryPlan(P, seed, kind, ht, cut = Infinity) {
   // P.cabin — a garden house: one storey, a small living room, a kitchenette, a bedroom and a toilet.
   // P.am / P.dk / P.extra — room area and depth multipliers and extra rooms: genPlan tunes them to reach the target house area
-  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, G8 = (P.gh | 0) >= 8, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
+  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
   const M = houseM(P), k = M.k, df = Math.round(R.int(17, 22) * dk * k), db = Math.max(Math.round(R.int(18, 23) * dk * k), F > 1 && M.st ? stairOf(M.fh, M.st).sd + 1 : 0), cw = M.cw, hw = M.hw, oh = M.fh - 2;   // oh — an opening as tall as the storey
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // room programme per floor
@@ -186,14 +173,14 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
   const order = []; for (let f = 1; f < F; f++) if (bedsOn[f]) order.push(f); order.push(0);
   const bathsOn = new Array(F).fill(0);
   for (let i = 0; i < baths; i++) bathsOn[order[i % order.length]]++;
-  if (G8) for (let f = 1; f < F; f++) if (bedsOn[f] && !bathsOn[f]) bathsOn[f] = 1;   // gh 8: every storey with bedrooms has a bathroom of its own (42_plan.js wetfloor)
+  for (let f = 1; f < F; f++) if (bedsOn[f] && !bathsOn[f]) bathsOn[f] = 1;   // every storey with bedrooms has a bathroom of its own (42_plan.js wetfloor)
   for (let f = 0; f < F; f++) {
     for (let i = 0; i < bedsOn[f]; i++) i === 0 ? add(f, 'bed', 380, 470, 14) : add(f, 'bed', 280, 350, 13);
     for (let i = 0; i < bathsOn[f]; i++) bedsOn[f] ? add(f, 'bath', 150, 200, 9) : add(f, 'wc', 70, 95, 6);
   }
   if (!cabin) {
     if (R.chance(.35)) add(0, 'dining', 260, 340, 12);
-    if (G8 && F > 1 && !prog[0].some(r => r.type === 'wc' || r.type === 'bath')) add(0, 'wc', 70, 95, 6);   // gh 8: a toilet by the living rooms (42_plan.js guestwc)
+    if (F > 1 && !prog[0].some(r => r.type === 'wc' || r.type === 'bath')) add(0, 'wc', 70, 95, 6);   // a toilet by the living rooms (42_plan.js guestwc)
     if (R.chance(.3)) add(0, R.pick(['storage', 'laundry']), 90, 130, 7);
   }
   const fillers = R.shuffle(['office', 'play', 'gym', 'wardrobe']);
@@ -208,7 +195,7 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
     if (f === 0) bi = rs.findIndex(r => r.type === 'living'); else rs.forEach((r, i) => { if (r.area > rs[bi].area) bi = i; });
     const r = rs.splice(bi, 1)[0]; cols[f] = r; cx = Math.max(cx, clamp(Math.round(r.area * 1.25 / (D - 1)), Math.round(17 * k), Math.round(26 * k)));
   }
-  if (hasCol && G8) cx = Math.max(cx, Math.ceil((D - 1) / 2) + 1);   // gh 8: a room through the whole depth is at most twice as long as wide (no pencil case)
+  if (hasCol) cx = Math.max(cx, Math.ceil((D - 1) / 2) + 1);   // a room through the whole depth is at most twice as long as wide (no pencil case)
   let Ws = Math.round((cabin ? 30 : 36) * k);
   for (let f = 0; f < F; f++) {
     let a = 0; for (const r of prog[f]) a += r.area;
@@ -239,14 +226,14 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
     const used = new Set(rs.map(r => r.type));
     while (rs.length < bins.length) { const t = fl.find(t => !used.has(t)) || 'storage'; used.add(t); rs.push({ type: t, area: Math.round(260 * k * k), minW: Math.round(9 * k) }); pen += .5; }
     bins.sort((a, b) => (b.x1 - b.x0) * b.dep - (a.x1 - a.x0) * a.dep);
-    // gh 8: the zones of a house. The day rooms (living, dining, kitchen) are one run along the garden, in the order living – dining – kitchen,
+    // the zones of a house. The day rooms (living, dining, kitchen) are one run along the garden, in the order living – dining – kitchen,
     // so they open into each other; the rest fills the street side and what is left (42_plan.js kitchen, privacy)
-    const PUB = { living: 0, dining: 1, kitchen: 2 }, run = G8 && f === 0 ? rs.filter(r => r.type in PUB).sort((a, b) => PUB[a.type] - PUB[b.type]) : [];
+    const PUB = { living: 0, dining: 1, kitchen: 2 }, run = f === 0 ? rs.filter(r => r.type in PUB).sort((a, b) => PUB[a.type] - PUB[b.type]) : [];
     // a living room through the whole depth (an end room) heads the run: the run starts at its wall, dining first
-    const head = G8 && f === 0 && hasCol && cols[0].type === 'living'; let garden = run.length > (head ? 0 : 1) ? bins.filter(bn => bn.s === 'b').sort((a, b) => (head ? (a.x0 === xa) - (b.x0 === xa) : 0) || (b.x1 - b.x0) - (a.x1 - a.x0))[0] : null;
+    const head = f === 0 && hasCol && cols[0].type === 'living'; let garden = run.length > (head ? 0 : 1) ? bins.filter(bn => bn.s === 'b').sort((a, b) => (head ? (a.x0 === xa) - (b.x0 === xa) : 0) || (b.x1 - b.x0) - (a.x1 - a.x0))[0] : null;
     if (head && garden && garden.x0 !== xa) garden = null;
     const runW = run.reduce((a, r) => a + r.minW + 1, 0);
-    if (G8 && !head && run.length > 1 && !(garden && runW <= garden.x1 - garden.x0)) garden = bins.filter(bn => runW <= bn.x1 - bn.x0).sort((a, b) => (b.s === 'b') - (a.s === 'b') || (b.x1 - b.x0) - (a.x1 - a.x0))[0] || null;   // too narrow behind the stairs: the run looks at the street
+    if (!head && run.length > 1 && !(garden && runW <= garden.x1 - garden.x0)) garden = bins.filter(bn => runW <= bn.x1 - bn.x0).sort((a, b) => (b.s === 'b') - (a.s === 'b') || (b.x1 - b.x0) - (a.x1 - a.x0))[0] || null;   // too narrow behind the stairs: the run looks at the street
     if (garden && runW <= garden.x1 - garden.x0) {
       if (!head && R.chance(.5)) run.reverse();
       garden.rooms.push(...run); garden.run = head ? 2 : 1;
@@ -265,12 +252,12 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
         best.rooms.push(rs[i]);
       }
     }
-    // gh 8: a bathroom, a toilet, a closet do not grow without end (a 36 m² bathroom is a waste): a bin of such rooms only gets a spare room
+    // a bathroom, a toilet, a closet do not grow without end (a 36 m² bathroom is a waste): a bin of such rooms only gets a spare room
     // one lives in too (a study, a playroom), which takes the rest
-    // gh 8: and a room one lives in stays between half and twice the depth of its strip wide (no pencil case either way)
-    const LIVE = GR_LIVE, capOf = (r, dep) => !G8 ? 1e9 : HM_MAXW[r.type] ? Math.round(HM_MAXW[r.type] * k) : LIVE[r.type] ? 2 * dep - 1 : 1e9, cap = r => capOf(r, r._dep || 99);
-    if (G8) for (const bn of bins) for (const r of bn.rooms) { r._dep = bn.dep - 1; if (LIVE[r.type]) r.minW = Math.max(r.minW, Math.ceil((bn.dep - 1) / 2)); }
-    if (G8) for (const bn of bins) {
+    // and a room one lives in stays between half and twice the depth of its strip wide (no pencil case either way)
+    const LIVE = GR_LIVE, capOf = (r, dep) => HM_MAXW[r.type] ? Math.round(HM_MAXW[r.type] * k) : LIVE[r.type] ? 2 * dep - 1 : 1e9, cap = r => capOf(r, r._dep || 99);
+    for (const bn of bins) for (const r of bn.rooms) { r._dep = bn.dep - 1; if (LIVE[r.type]) r.minW = Math.max(r.minW, Math.ceil((bn.dep - 1) / 2)); }
+    for (const bn of bins) {
       const tot = bn.x1 - bn.x0 - bn.rooms.length; let cs = 0; for (const r of bn.rooms) cs += cap(r);
       if (cs < tot - Math.round(10 * k)) { const t = (f ? ['office', 'play', 'gym'] : ['office', 'play', 'gym']).find(t => !rooms.some(q => q.type === t) && !bins.some(b => b.rooms.some(q => q.type === t))) || 'office'; bn.rooms.push({ type: t, area: Math.round((tot - cs) * bn.dep), minW: Math.round(9 * k) }); pen += .3; }
     }
@@ -280,8 +267,8 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
       if (need > tot) return null;
       if (bn.run) { const rn = bn.rooms.filter(r => r.type in PUB), ot = R.shuffle(bn.rooms.filter(r => !(r.type in PUB))); bn.rooms = bn.run === 2 || R.chance(.5) ? rn.concat(ot) : ot.concat(rn); }   // the run stays whole, the others at one end
       else R.shuffle(bn.rooms);
-      // gh 8: a bathroom upstairs goes to the end of its strip that stands over a wet room of the ground floor (one stack of pipes)
-      if (G8 && f > 0) for (const t of ['bath', 'wc']) {
+      // a bathroom upstairs goes to the end of its strip that stands over a wet room of the ground floor (one stack of pipes)
+      if (f > 0) for (const t of ['bath', 'wc']) {
         const i = bn.rooms.findIndex(r => r.type === t); if (i < 0 || bn.rooms.length < 2) continue;
         const z0 = bn.s === 'f' ? 0 : zc, wet = floors[0].rooms.filter(q => (q.type === 'bath' || q.type === 'wc' || q.type === 'kitchen' || q.type === 'laundry') && q.z0 === z0), w = bn.rooms[i].minW + 2;
         const over = (a, b) => wet.some(q => q.x0 < b - 1 && a < q.x1 - 1), r = bn.rooms.splice(i, 1)[0];
@@ -289,9 +276,9 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
       }
       const extra = tot - need, tgt = bn.rooms.map(r => Math.max(0, tot * r.area / wsum - r.minW)), ts = tgt.reduce((a, b) => a + b, 0) || 1;
       let given = 0, cum = 0, x = bn.x0;
-      // gh 8: the extra width is poured in by the same shares, but a capped room is full at its cap and the rest goes on to the others
+      // the extra width is poured in by the same shares, but a capped room is full at its cap and the rest goes on to the others
       let gw = null;
-      if (G8) {
+      {
         gw = bn.rooms.map(() => 0); let left = extra;
         for (let it = 0; it < 6 && left > 0; it++) {
           const open = bn.rooms.map((r, i) => i).filter(i => r_ok(i)); if (!open.length) break;
@@ -333,7 +320,7 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
     if (sx0 >= 0) sx0 = W - sx0 - 12;
   }
   const plan = { seed, kind, W, D, F, zf, zc, floors, cabin, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage && !cabin, pen, area: Math.round((W - 1) * (D - 1) * .04 * F / (k * k)) };
-  if (k !== 1) plan.hm = M;
+  plan.hm = M;
 
   // --- doors ---
   floors.forEach((fl, f) => {
@@ -343,7 +330,7 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
       if (r.col) { const open = f === 0; fl.doors.push({ ax: 'z', x: r.x0 === 0 ? r.x1 : r.x0, z: zf + 1, w: open ? M.dw + 1 : M.dw, h: open ? oh : M.dh }); continue; }
       const z = r.z0 === 0 ? zf : zc;
       if (r.type === 'hall' || r.type === 'stairs') { fl.doors.push({ ax: 'x', x: r.x0 + 1, z, w: iw, h: oh }); continue; }
-      const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && (R.chance(.6) || G8)));   // gh 8: the kitchen always opens wide (to the living room across the hallway)
+      const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && (R.chance(.6), true)));   // the kitchen always opens wide (to the living room across the hallway; the dice stay thrown, so the plans keep their shape)
       if (pub && iw >= 9) fl.doors.push({ ax: 'x', x: r.x0 + 2, z, w: iw - 2, h: oh });
       else { const w = Math.min(M.dw, iw), x = iw >= 9 ? (R.chance(.5) ? r.x0 + 2 : r.x1 - 1 - w) : r.x0 + 1 + ((iw - w) >> 1); fl.doors.push({ ax: 'x', x, z, w, h: M.dh }); }
     }
@@ -353,7 +340,7 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
     for (const a of fl.rooms) for (const b of fl.rooms) {
       if (a === b || a.x1 !== b.x0 || !planAdj(a, b)) continue;
       const s = a.col ? b : b.col ? a : a;   // in depth the opening stays within the smaller of the two rooms
-      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && (R.chance(.8) || G8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: oh }); a.open = b.open = 1; }   // open plan
+      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && (R.chance(.8), true)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: oh }); a.open = b.open = 1; }   // open plan
       else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: M.dw, h: M.dh }); suite = true; }   // ensuite bathroom
     }
   });
@@ -410,7 +397,7 @@ function tryPlan(P, seed, kind, ht, cut = Infinity) {
 // Wings: rectangular extensions of the main block, one room per storey each, so that houses are L-, T- or U-shaped rather than plain boxes.
 // A back wing opens from a room at the garden side, a side wing from the end of the hallway; the bigger the house, the more wings.
 // A wing is { side: 'back' | 'left' | 'right', x0, x1, z0, z1 (wall lines, in house coordinates), F (storeys) }.
-function addWings(plan, seed, ht, G8) {
+function addWings(plan, seed, ht) {
   const M = planM(plan), k = M.k, sc = v => Math.round(v * k), R = RNG(seed ^ 0x51ed27), { W, D, F, zf, zc } = plan, fa = W * D * .04 / (k * k), wings = [], K = HTYPES[ht] || HTYPES.cottage, edge = K.edge || 0;   // corners that belong to towers
   // wg: 'none' — a plain block; 'court' — two wings at the garden side with a courtyard between them; 'low' — one-storey wings (stepped cubes)
   const court = K.wg === 'court', n = K.wg === 'none' ? 0 : court ? 2 : fa < 70 ? (R.chance(.45) ? 1 : 0) : fa < 110 ? R.pick([0, 1, 1, 1, 2]) : R.pick([1, 1, 2, 2, 3]);
@@ -431,11 +418,11 @@ function addWings(plan, seed, ht, G8) {
         const doors = [], want = tall(), host = [];
         for (let f = 0; f < want; f++) {
           const r = plan.floors[f].rooms.find(r => r.z1 === D && r.z0 < D && r.type !== 'stairs' && Math.min(r.x1, x1) - Math.max(r.x0, x0) >= 8);
-          if (!r || (G8 && (r.type === 'bath' || r.type === 'wc'))) break;   // gh 8: nobody walks through a bathroom into a wing
-          if (G8 && r.type === 'bed' && (x1 - x0 > sc(16) || wd > sc(14))) break;   // gh 8: a big wing never hangs off a bedroom (only its bathroom or closet does)
+          if (!r || r.type === 'bath' || r.type === 'wc') break;   // nobody walks through a bathroom into a wing
+          if (r.type === 'bed' && (x1 - x0 > sc(16) || wd > sc(14))) break;   // a big wing never hangs off a bedroom (only its bathroom or closet does)
           const a = Math.max(r.x0, x0) + 1, b = Math.min(r.x1, x1) - M.dw - 1; doors.push(a + ((b - a) >> 1)); host.push(r.type);
         }
-        if (doors.length) { const wg = { side, x0, x1, z0: D, z1: D + wd, F: doors.length, doors }; if (G8) wg.host = host; wings.push(wg); break; }
+        if (doors.length) { const wg = { side, x0, x1, z0: D, z1: D + wd, F: doors.length, doors }; wg.host = host; wings.push(wg); break; }
       }
     } else {
       const left = side === 'left';
@@ -449,13 +436,13 @@ function addWings(plan, seed, ht, G8) {
   wings.forEach((w, wi) => {
     const back = w.side === 'back', left = w.side === 'left';
     for (let f = 0; f < w.F; f++) {
-      // gh 8: a wing room belongs to the room it opens from (42_plan.js privacy): behind a bedroom its bathroom or its dressing room,
+      // a wing room belongs to the room it opens from (42_plan.js privacy): behind a bedroom its bathroom or its dressing room,
       // behind a day room another day room, never a bedroom one has to cross the living room to reach
       const fl = plan.floors[f], hs = w.host && w.host[f], has = t => fl.rooms.some(r => r.type === t), day = ['dining', 'office', 'play', 'gym', 'office'].filter(t => t !== 'dining' || !has('dining'));
-      const type = !G8 || !hs ? types[(wi * 3 + f) % types.length] : hs === 'bed' ? (fl.rooms.filter(r => r.type === 'bath').length < fl.rooms.filter(r => r.type === 'bed').length ? 'bath' : 'wardrobe') : day[(wi * 3 + f) % day.length], [sill, h, maxW, arch] = spec(type);
-      // the main block loses the windows that the wing covers; gh 8: a wing stops below a storey where it would take the last window of a room
+      const type = !hs ? types[(wi * 3 + f) % types.length] : hs === 'bed' ? (fl.rooms.filter(r => r.type === 'bath').length < fl.rooms.filter(r => r.type === 'bed').length ? 'bath' : 'wardrobe') : day[(wi * 3 + f) % day.length], [sill, h, maxW, arch] = spec(type);
+      // the main block loses the windows that the wing covers; a wing stops below a storey where it would take the last window of a room
       const kept = fl.wins.filter(n => back ? !(n.ax === 'x' && n.z === D && n.x < w.x1 + 2 && n.x + n.w > w.x0 - 2) : !(n.ax === 'z' && n.x === (left ? 0 : W) && n.z < w.z1 + 2 && n.z + n.w > w.z0 - 2));
-      if (G8 && kept.length < fl.wins.length && fl.rooms.some(r => !r.wing && GR_LIVE[r.type] && fl.wins.some(n => winOf(r, n)) && !kept.some(n => winOf(r, n)))) { w.F = f; break; }
+      if (kept.length < fl.wins.length && fl.rooms.some(r => !r.wing && GR_LIVE[r.type] && fl.wins.some(n => winOf(r, n)) && !kept.some(n => winOf(r, n)))) { w.F = f; break; }
       fl.rooms.push({ type, x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, wing: 1 });
       fl.wins = kept;
       fl.doors.push(back ? { ax: 'x', x: w.doors[f], z: D, w: M.dw, h: M.dh, wing: 1 } : { ax: 'z', x: left ? 0 : W, z: zf + 1, w: M.dw, h: M.dh, wing: 1 });
@@ -466,9 +453,9 @@ function addWings(plan, seed, ht, G8) {
     }
     plan.area += Math.round((w.x1 - w.x0 - 1) * (w.z1 - w.z0 - 1) * .04 * w.F / (k * k));
   });
-  if (G8) for (let i = wings.length - 1; i >= 0; i--) if (!wings[i].F) wings.splice(i, 1);
-  // gh 8: a room the wings took every window from gets one back on a stretch of its outer wall they left free (42_plan.js daylight)
-  if (G8) plan.floors.forEach((fl, f) => {
+  for (let i = wings.length - 1; i >= 0; i--) if (!wings[i].F) wings.splice(i, 1);
+  // a room the wings took every window from gets one back on a stretch of its outer wall they left free (42_plan.js daylight)
+  plan.floors.forEach((fl, f) => {
     const cov = (ax, line, a) => wings.some(w => f < w.F && (ax === 'x' ? line === (w.side === 'back' ? D : -1) && a >= w.x0 - 1 && a <= w.x1 + 1 : (w.side === 'left' ? line === 0 : w.side === 'right' ? line === W : false) && a >= w.z0 - 1 && a <= w.z1 + 1));
     for (const r of fl.rooms) {
       if (r.wing || !GR_LIVE[r.type] || fl.wins.some(n => winOf(r, n))) continue;
@@ -486,15 +473,15 @@ function addWings(plan, seed, ht, G8) {
 
 // hint — number of the house type when the type is not set
 function genPlan(P, seed, kind, hint) {
-  const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint, P.gh), T = HTYPES[type];
+  const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint), T = HTYPES[type];
   const gen = Q => {
     let b = null;
-    // gh 8: the candidates are finished (wings) and graded by the critic of 42_plan.js; the best house wins, not the best fit of areas only
-    if ((Q.gh | 0) >= 8) {
+    // the candidates are finished (wings) and graded by the critic of 42_plan.js; the best house wins, not the best fit of areas only
+    {
       let bc = 1e9;
       for (let i = 0; i < 40; i++) {
         const p = tryPlan(Q, seed + i * 7919, kind, type, bc); if (!p) continue;
-        p.wings = []; p.wl = p.wr = p.wb = 0; if (Q.wings && !p.cabin) addWings(p, seed, type, true);
+        p.wings = []; p.wl = p.wr = p.wb = 0; if (Q.wings && !p.cabin) addWings(p, seed, type);
         // the critic costs ≥ 0 (42_plan.js GR_COST), so a try whose own penalty is already no better than the best cost cannot win: it is
         // not graded. The same house wins as when every try is graded (tools/plan.test.mjs); the critic ran 40 times a house, ~half the time
         if (p.pen >= bc) continue;
@@ -504,7 +491,7 @@ function genPlan(P, seed, kind, hint) {
     }
     for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type, b ? b.pen : Infinity); if (p && (!b || p.pen < b.pen)) b = p; }
     for (let i = 40; !b && i < 300; i++) b = tryPlan(Q, seed + i * 7919, kind, type);
-    if (b) { b.wings = []; b.wl = b.wr = b.wb = 0; if (Q.wings && !b.cabin) addWings(b, seed, type, (Q.gh | 0) >= 8); }
+    if (b) { b.wings = []; b.wl = b.wr = b.wb = 0; if (Q.wings && !b.cabin) addWings(b, seed, type); }
     return b;
   };
   let best = T.vil && !P.cabin ? villaPlan(P, seed, kind, type) : null;   // a villa has a generator of its own; when its rooms do not fit, the house is an ordinary block
@@ -523,7 +510,7 @@ function genPlan(P, seed, kind, hint) {
     }
   }
   if (!best) best = gen(P);
-  // a narrow type with many rooms on a tiny area may find no plan at all (seen with real-size stairs, HM_REAL): fewer bedrooms, then fewer baths
+  // a narrow type with many rooms on a tiny area may find no plan at all (seen with real-size stairs): fewer bedrooms, then fewer baths
   for (let Q = P; !best && (Q.beds > 1 || Q.baths > 1);) { Q = Object.assign({}, Q, Q.beds > 1 ? { beds: Q.beds - 1 } : { baths: Q.baths - 1 }); best = gen(Q); }
   const R = RNG(seed ^ 0x9e3779b9);
   best.type = type;
@@ -539,7 +526,7 @@ function genPlan(P, seed, kind, hint) {
   return best;
 }
 
-// Lots made since GENV.gl 1 grow the species of the world (33_species.js) at every size. A tree or a bush that fits the dense
+// Lots grow the species of the world (33_species.js) at every size. A tree or a bush that fits the dense
 // world of the lot is written into it; a taller tree goes to the list `flora` and the land draws it over the lot (Land.trees).
 const LOT_T = { at: () => GY }, LOT_SP = { snowy: 'spruce', pine: 'pine', oak: 'oak', maple: 'maple', birch: 'birch', sakura: 'sakura', willow: 'willow', apple: 'apple' };
 function lotPlant(w, t, flora) {
@@ -579,50 +566,6 @@ function growTree(w, R, x, z, kind) {
   }
 }
 
-// a majestic tree: a thick trunk with roots, branches and a crown of several "clouds". rad — crown radius in cells.
-// Returns { h — height above the ground, c — leaf colour, r — radius } for the simplified view from afar.
-const BIG_TREES = {
-  oak: ['#5b3d27', ['#3f8a3a', '#4f9a3c', '#357a36']], maple: ['#4f3524', ['#d9772b', '#c8502c', '#e2a33a']], birch: ['#e8e4d8', ['#8fc75a', '#a4d468', '#7ab650']],
-  sakura: ['#5a3a30', ['#f4a6c8', '#f7b9d2', '#ee8fb8']], willow: ['#5e4a2e', ['#7fae4a', '#93bd58', '#6f9e40']], pine: ['#4e3524', ['#2f6b3a', '#2a5f3f', '#3a7a44']],
-  snowy: ['#4e3524', ['#2f6b3a', '#eef3f7', '#3a7a44']],
-};
-function bigTree(w, R, x, z, kind, rad) {
-  const K = BIG_TREES[kind] || BIG_TREES.oak, bark = w.bid(MAT.wood, K[0]), lf = K[1].map(c => w.bid(MAT.leaves, c)), sd = (R() * 1e9) | 0;
-  const put = (X, Y, Z, id, soft) => { if (w.inb(X, Y, Z) && (!soft || !w.get(X, Y, Z))) w.put(X, Y, Z, id); };
-  const disc = (cx, y, cz, r, id, soft) => { const r2 = r * r, n = Math.ceil(r) + 1; for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const X = Math.floor(cx) + dx, Z = Math.floor(cz) + dz; if ((X + .5 - cx) * (X + .5 - cx) + (Z + .5 - cz) * (Z + .5 - cz) <= r2) put(X, y, Z, id, soft); } };
-  const cx = x + 1, cz = z + 1;
-  if (kind === 'pine' || kind === 'snowy') {
-    rad = Math.min(rad, 10); const H = Math.min(48, Math.round(rad * 4.2)), t0 = Math.max(1.4, rad * .2);
-    for (let y = 0; y < H - 3; y++) disc(cx, GY + y, cz, t0 * (1 - y / H * .7) + (y < 3 ? (3 - y) * .5 : 0), bark);
-    for (let y = 7; y <= H; y++) { const k = (y - 7) / (H - 7), tier = (y - 7) % 6, r = rad * (1 - k) * (1 - tier * .08) + (tier < 2 ? 1.5 : 0) + .6; disc(cx, GY + y, cz, r, kind === 'snowy' && tier === 5 ? lf[1] : lf[(y >> 2) % 2 ? 0 : 2], true); }
-    return { h: H, c: K[1][0], r: rad };
-  }
-  if (kind === 'birch') rad = Math.min(rad, 12);
-  const H = Math.max(14, Math.round(rad * (kind === 'birch' ? 2.1 : kind === 'sakura' ? 1.3 : 1.6))), t0 = Math.max(1.4, rad * (kind === 'birch' ? .12 : .18)), top = GY + H;
-  for (let y = 0; y <= H + 2; y++) disc(cx, GY + y, cz, t0 * (1 - y / H * .5) + (y < 4 ? (4 - y) * .45 : 0), bark);
-  if (kind === 'birch') for (let y = 2; y < H; y += 3) put(x + (y % 2), GY + y, z + ((y >> 1) % 2), w.bid(MAT.wood, '#3a3530'));
-  const n = kind === 'birch' ? 4 : rad > 13 ? 6 : 5, cl = [[cx, top + rad * .48, cz, rad * .6, rad * .5]];
-  for (let i = 0; i < n; i++) {
-    const a = (i + R() * .6) / n * TAU, rc = rad * R.range(.42, .52), rho = rad - rc - .5 - R() * rad * .08, cy = top + rad * R.range(.06, .32);
-    cl.push([cx + Math.cos(a) * rho, cy, cz + Math.sin(a) * rho, rc, rc * R.range(.68, .82)]);
-    const st = Math.ceil(rho * 1.3), y0 = top - 4;   // a branch from the trunk to a cloud
-    for (let s = 0; s <= st; s++) { const k = s / st, X = Math.floor(cx + Math.cos(a) * rho * k), Y = Math.round(y0 + (cy - y0) * k * (.4 + .6 * k)), Z = Math.floor(cz + Math.sin(a) * rho * k); put(X, Y, Z, bark); if (rad > 11 && k < .6) put(X, Y - 1, Z, bark); }
-  }
-  cl.forEach((c, ci) => {
-    const rx = c[3], ry = c[4];
-    for (let Y = Math.floor(c[1] - ry); Y <= Math.ceil(c[1] + ry); Y++) for (let Z = Math.floor(c[2] - rx); Z <= Math.ceil(c[2] + rx); Z++) for (let X = Math.floor(c[0] - rx); X <= Math.ceil(c[0] + rx); X++) {
-      const ex = (X + .5 - c[0]) / rx, ey = (Y + .5 - c[1]) / ry, ez = (Z + .5 - c[2]) / rx, nz = hash2((X >> 1) * 31 + (Y >> 1) * 17, Z >> 1, sd);
-      if (ex * ex + ey * ey + ez * ez < 1 - nz * .34) put(X, Y, Z, lf[ey > .15 && nz > .45 ? 1 : ci % 2 ? 2 : 0], true);
-    }
-  });
-  if (kind === 'willow') for (let i = 0; i < rad * rad * 1.2; i++) {   // weeping strands
-    const a = R() * TAU, rr = Math.sqrt(R()) * (rad - 1), X = Math.floor(cx + Math.cos(a) * rr), Z = Math.floor(cz + Math.sin(a) * rr);
-    let y = top + rad; while (y > GY + 9 && !w.get(X, y, Z)) y--;
-    if (y > GY + 9 && w.get(X, y, Z) !== bark) for (let k = 1, L = R.int(4, 11); k <= L && y - k > GY + 8; k++) put(X, y - k, Z, lf[k % 3 === 0 ? 1 : 0], true);
-  }
-  return { h: Math.round(H + rad), c: K[1][0], r: rad };
-}
-
 // the stairs of a storey (see stairOf), shared with villas: x0 — the stairwell, a0 / b0 — the first and the second flight, mid — the wall between them,
 // ze — the end of the stairwell the landing stands at; the second flight comes out sd cells before it
 function stairRun(hf, fy, S, x0, a0, b0, mid, ze, stepId, inner) {
@@ -641,9 +584,9 @@ function buildHouse(plan, P) {
   // Every part of the lot (pool, pond, sheds, beds, each tree) has a stream of its own, so another house leaves the rest of the lot where it was
   const LS = (P.ls != null ? P.ls : plan.seed) >>> 0, sub = n => RNG((LS ^ Math.imul(n, 0x9E3779B1)) >>> 0);
   let R = RNG(plan.seed * 31 + 7); const { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage', K = HTYPES[ht] || HTYPES.cottage;
-  // fh — the storey of this plan (FH before GENV.gh 5), ct — the top of its walls over the floor, wk / vs — the window factors (see HM_XL)
+  // fh — the storey of this plan, ct — the top of its walls over the floor, wk / vs — the window factors (see HM)
   const hmB = planM(plan), fh = hmB.fh || FH, ct = fh - 2, wk = hmB.wk || 1, vs = v => Math.round(v * ct / 13), sO = stairM(plan);
-  const GA = planM(plan).ga || GA0, gar = plan.garage ? GA.w : 0, V = plan.vil;   // V — a villa: its storeys, roofs and courts are built by villaBody
+  const GA = planM(plan).ga, gar = plan.garage ? GA.w : 0, V = plan.vil;   // V — a villa: its storeys, roofs and courts are built by villaBody
   let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden, mF = 32;
   // P.lot — the target lot area in m²: the side margins grow a little with the lot, the rest goes into the depth of the garden.
   // G — garden level 0..2 (as the old "garden" option): it decides the terrace, the pool, how much is planted
@@ -676,7 +619,7 @@ function buildHouse(plan, P) {
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
   const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
   const SY = Math.max(GY + F * fh + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
-  const w = new World(SX, SY, SZ); w.tie = (P.gl | 0) >= 3; w.hang = (P.gl | 0) >= 8;   // trees of the lot hang together (Sp.tie), their strands hang from a leaf (Sp.hang)
+  const w = new World(SX, SY, SZ);
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
   const hp = (x, y, z, id) => w.put(ox + x, y, oz + z, id), hg = (x, y, z) => w.get(ox + x, y, oz + z);
@@ -1080,13 +1023,12 @@ function buildHouse(plan, P) {
   };
   // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo, a panoramic house. The door looks at the street side (-z) ---
   const OUT_KEYS = ['shed', 'hut', 'bath', 'green', 'gazebo'];
-  // outbuildings of lots made since GENV.gl 2 are roomier by the same metrics as the house (HM_NEW): k × the size, wider and taller doors, a wall one cell taller
-  // since GENV.gl 4 (HM_XL) half as big again, with walls 3.8 m tall
+  // outbuildings share the metrics of the house (HM): k × the size, its doors, a wall one cell taller than a door
   const OM = outM(P), ok1 = v => Math.round(v * OM.k), odw = OM.dw - 1;
-  const outs = [], xdoors = [], OUT_SIZE = OM.k === 1 ? { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14], glass: [30, 18] } : OM === HM_XL ? { shed: [40, 30], hut: [24, 21], bath: [32, 24], green: [27, 38], gazebo: [27, 27], glass: [54, 36] } : { shed: [27, 20], hut: [16, 14], bath: [21, 16], green: [18, 25], gazebo: [18, 18], glass: [36, 24] };
+  const outs = [], xdoors = [], OUT_SIZE = { shed: [27, 20], hut: [16, 14], bath: [21, 16], green: [18, 25], gazebo: [18, 18], glass: [36, 24] };
   const plank = B(MAT.wood, '#a47b52');
   const mkOut = (k, x0, z0, bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1]) => {
-    const x1 = x0 + bw, z1 = z0 + bd, wh = OM === HM_XL ? 19 : OM.dh + 1, yt = GY + wh;
+    const x1 = x0 + bw, z1 = z0 + bd, wh = OM.dh + 1, yt = GY + wh;
     if (k === 'glass') {
       // A panoramic house: every wall is glass from the floor to the ceiling. Thin dark posts stand PANE cells apart (the sizes are multiples of it),
       // a flat slab with an overhang floats on top, a deck runs around; the glass door sits in the middle bay of the street side.
@@ -1164,7 +1106,7 @@ function buildHouse(plan, P) {
   const want = k => (P.outs || []).includes(k);
   R = sub(3);
   // the panoramic house is the biggest, so it picks its place first, before the pond (worlds without it stay as they were); on a tight lot it shrinks to a cube of three bays
-  if (want('glass')) for (const [bw, bd] of [OUT_SIZE.glass, OM.k === 1 ? [18, 18] : OM === HM_XL ? [36, 36] : [24, 24]]) { const q = spot(bw + 2, bd + 2, true); if (q) { mkOut('glass', q[0] + 1, q[1] + 1, bw, bd); break; } }
+  if (want('glass')) for (const [bw, bd] of [OUT_SIZE.glass, [24, 24]]) { const q = spot(bw + 2, bd + 2, true); if (q) { mkOut('glass', q[0] + 1, q[1] + 1, bw, bd); break; } }
   R = sub(4);
   if (P.pond) {
     // with a fishing hut the pond lies right in front of it, with a jetty from the porch over the water
@@ -1197,17 +1139,31 @@ function buildHouse(plan, P) {
     for (let i = 0, t = 0; i < (G + lotK) * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
   }
   const trees = [];   // big trees of the lot: [x, z, height, crown radius, leaf colour], for the view from afar
-  const flora = [];   // lots since GENV.gl 1: the trees too tall for the dense world of the lot, drawn by the land
-  if (P.trees && (P.gl | 0) >= 1) {
+  const flora = [];   // the trees too tall for the dense world of the lot, drawn by the land
+  if (P.trees) {
     // The main trees take the roomiest spots and grow as tall as the room lets their kind: a slim birch or a spruce rises high in a
     // corner, an oak needs a lawn to spread. Fruit and ornamental trees fill smaller gaps, bushes of the biome stand between.
     const hx0 = ox - wl - 2, hz0 = oz - 8, hx1 = ox + W + gar + wr + 2, hz1 = backZ + 1, sb = bio === 2 ? 0 : bio;
     const bigKinds = bio === 1 ? ['spruce', 'spruce', 'fir', 'birch', 'pine', 'larch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak', 'linden', 'larch'] : bio === 5 ? ['sakura', 'sakura', 'willow', 'ginkgo', 'bpine'] : bio === 6 ? ['acacia', 'acacia', 'baobab'] :
       bio === 3 ? ['jtree', 'fig', 'kapok', 'jtree'] : bio === 7 ? ['willow', 'cypress'] : K.big ? K.big.map(k => LOT_SP[k] || 'oak') : ['oak', 'oak', 'maple', 'birch', 'linden', 'willow', 'pine', 'elm', 'spruce', 'aspen', 'sakura'];
     const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2, hcap = [56, 74, 92][Math.min(2, G)] + lotK * 16;
-    for (let i = 0; i < nBig; i++) {
+    // Since LOTTREE_GL the big trees stand on sites of the lot alone: a Poisson-disk set drawn from the lot seed (dart throwing in a fixed
+    // order, at least SITE_D apart), taken in that order where the house, the water and the outbuildings leave room. A site the house
+    // covers is skipped and the next one comes in, so every other tree stays exactly where it was when the house changes (the three
+    // layers: another house leaves the trees of the lot). Its kind and height are keyed to the site, not to its place in the list.
+    const sites = []; { const RS = sub(19), SITE_D = 22; for (let t = 0; t < 600 && sites.length < 48; t++) { const x = RS.int(10, SX - 12), z = RS.int(10, SZ - 12); if (sites.every(c => Math.hypot(c[0] - x, c[1] - z) >= SITE_D)) sites.push([x, z]); } }
+    const room = (x, z) => {   // how much room a tree at x, z has (the lot edge, the house, the water, the outbuildings, the trees already there), or 0
+      if (!isFree(x - 3, z - 3, x + 4, z + 4)) return 0;
+      let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z) * 1.3, rh = dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1; if (rh < 8) return 0; r = Math.min(r, rh * 1.25);
+      for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
+      for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .7);
+      return r >= 9 ? Math.min(r, 24) : 0;
+    };
+    const bySite = (P.gl | 0) >= LOTTREE_GL;
+    for (let i = 0, k = 0; i < nBig; i++) {
       R = sub(20 + i); let best = null;
-      for (let t = 0; t < 70; t++) {
+      if (bySite) { for (; k < sites.length && !best; k++) { const [x, z] = sites[k], r = room(x, z); if (r) { best = [x, z, r]; R = sub(200 + k); } } if (!best) break; }
+      else for (let t = 0; t < 70; t++) {
         const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
         let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z) * 1.3, rh = dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1; if (rh < 8) continue; r = Math.min(r, rh * 1.25);
         for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
@@ -1233,39 +1189,12 @@ function buildHouse(plan, P) {
     }
     R = sub(8);
     for (let i = 0, t = 0; i < n + 3 + G * 2 && t < 240; t++) { const x = R.int(6, SX - 8), z = R.int(6, SZ - 8); if (isFree(x - 4, z - 4, x + 4, z + 4)) { lotPlant(w, { x, z, y: GY, kind: 'bush', b: sb, th: 0, seed: (R() * 1e9) | 0, v: R(), a: 0, R: 6 }, null); mark(x - 3, z - 3, x + 3, z + 3); i++; } }
-  } else if (P.trees) {
-    // majestic trees: look for the most spacious spots; the crown does not touch the house and does not hang over the pool
-    const hx0 = ox - wl - 2, hz0 = oz - 8, hx1 = ox + W + gar + wr + 2, hz1 = backZ + 1;
-    const bigKinds = bio === 1 ? ['snowy', 'snowy', 'birch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak'] : bio === 5 ? ['sakura', 'sakura', 'willow'] : bio === 2 || bio === 6 ? ['oak'] : bio === 3 ? ['oak', 'willow'] : bio === 7 ? ['willow', 'oak'] :
-      K.big || ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
-    const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2;
-    for (let i = 0; i < nBig; i++) {
-      R = sub(20 + i); let best = null;
-      for (let t = 0; t < 70; t++) {
-        const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
-        let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z, dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1);
-        for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
-        for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .75);
-        if (r >= 9 && (!best || r > best[2])) best = [x, z, r];
-        if (best && best[2] >= 15) { best[2] = 15; break; }   // roomy enough: the first such spot is taken, so the tree stays where it is when the house beside it changes
-      }
-      if (!best) break;
-      const info = bigTree(w, R, best[0], best[1], R.pick(bigKinds), Math.min(Math.floor(best[2]), R.int(12, 17)));
-      mark(best[0] - 3, best[1] - 3, best[0] + 4, best[1] + 4); trees.push([best[0] + 1, best[1] + 1, info.h, info.r, info.c]);
-    }
-    const kinds = bio === 1 ? ['pine'] : bio === 2 ? ['palm'] : bio === 3 ? ['palm', 'palm', 'oak'] : bio === 4 ? ['maple', 'maple', 'birch'] : bio === 5 ? ['sakura'] : bio === 6 ? ['palm', 'oak'] : K.small ? K.small : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'];
-    const n = (P.trees === 1 ? 1 + G + lotK : 3 + (G + lotK) * 2) + (bio === 2 ? 2 + G : 0);
-    const clear = (x, z) => trees.every(o => Math.hypot(x - o[0], z - o[1]) > o[3] + 4);
-    for (let i = 0, t = 0; i < n && t < 300; t++) { R = sub(100 + t); const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7) && clear(x, z)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
-    const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
-    R = sub(8);
-    for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
   R = sub(9);
   if (P.fence === 1) {
     const fc = K.fence ? B(K.fence[0], K.fence[1]) : B(MAT.wood, R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
-    // a Gulf villa (gh 9) stands behind a solid wall of about 1.8 m with a coping: the gate, the garage and the back gate stay open
-    const wall = K.par === 'gulf' && (P.gh | 0) >= 9, cap = wall ? B(MAT.plain, '#f4eee2') : 0;
+    // a Gulf villa stands behind a solid wall of about 1.8 m with a coping: the gate, the garage and the back gate stay open
+    const wall = K.par === 'gulf', cap = wall ? B(MAT.plain, '#f4eee2') : 0;
     const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; if (wall) { w.fill(x, GY, z, x, GY + 8, z, fc); w.put(x, GY + 9, z, cap); return; } w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
     for (let x = 0; x < SX; x++) { post(x, 0); post(x, SZ - 1); } for (let z = 1; z < SZ - 1; z++) { post(0, z); post(SX - 1, z); }
   } else if (P.fence === 2) {

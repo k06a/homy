@@ -1,16 +1,18 @@
-// The town planner made faster without changing a town (build 421): the summed-area table of the taken cells (Settle.plan resat) is summed
-// again only from the first changed row and column, and the basement passages ask only the tunnels of their 32-cell bucket (Under.lay inT).
+// The town planner made faster without changing a town (builds 421, 447): the running counts of the taken cells (Settle.plan resat) are
+// counted again only in the rows a lot changed, from its first changed cell, and the basement passages ask only the tunnels of their 32-cell bucket (Under.lay inT).
 // Here a copy of the game with the old code (the whole table summed after every lot, every tunnel and chamber of the town looked through for
 // every cell) plans the same towns: the map of the town, its buildings and its underground must be the same, byte for byte.
 import { game, land, seeds, many, fnv } from './lib.mjs';
-const OLD_RESAT = "    const resat = own => { for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } } if (!own) satS.set(sat); };";
+// the plain way: every row's running counts again after every lot (build 447 recounts only the rows that changed, from the first changed cell)
+const OLD_RESAT = "    const resat = own => { for (let z = 0; z < S; z++) rpRow(z, 0); if (!own) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1]; };";
+const END = "satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1];\n    };\n";
 const OLD_INT = '    const inT = (x, z) => this.inside({ t: U.E.concat(U.C) }, x, z);';
 export async function run(R, W) {
   const old = await game({ patch: s => {
-    const a = s.indexOf('    const resat = own => {\n'), b = s.indexOf("      sh.set(m); resat.done = 1; if (!own) satS.set(sat);\n    };\n", a);
+    const a = s.indexOf('    const resat = own => {\n'), b = s.indexOf(END, a);
     const c = s.indexOf('    const TI = new Map(); for (const o of U.E.concat(U.C)) {'), d = s.indexOf('    const inT = (x, z) => { const a = TI.get(', c);
     if (a < 0 || b < 0 || c < 0 || d < 0) throw new Error('the fast resat / inT are not where this test expects them (34_settle.js plan, 35_under.js lay)');
-    const e = s.indexOf('\n', d) + 1, f = b + "      sh.set(m); resat.done = 1; if (!own) satS.set(sat);\n    };\n".length;
+    const e = s.indexOf('\n', d) + 1, f = b + END.length;
     return s.slice(0, a) + OLD_RESAT + '\n' + s.slice(f, c) + OLD_INT + '\n' + s.slice(e);
   } });
   const hash = (K, L, s) => {

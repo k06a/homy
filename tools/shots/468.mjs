@@ -1,28 +1,22 @@
-// build 468: no driver takes its vehicle into blocks (src/game/71_occ.js Occ.keep, Taxi.core = Occ.solid). World 20261129 (a town),
-// the steel truss bridge nearest the house: a taxi going round something on its right is pushed toward the girders with its look ahead
-// blinded (as in tools/truss.test.mjs): the shared guard stops it beside them. Before, its sides went a cell into the girders.
+// v468: the generator version floor (75_seed.js GFLOOR): a world saved by a version below it asks once to rebuild its surroundings
+// (75_save.js Save.ask, the #regen card); "Rebuild" keeps the house and the lot; an old seed typed on the start screen is lifted (a toast).
 import { game, TOWN, LOAD } from './lib.mjs';
-// the nearest steel truss bridge and the frame of its deck at mid span (kept in window._br); the watcher flies over it and the land loads
-const GO = `(()=>{ const { Walk, Span } = G, w = Walk.w, T = w.T, p = Walk.p; Walk.night = false;
-  const B = Span.find(T, p.x, p.z, 4000, 3).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!B) return 0;
-  const R = B.r, m = (B.sp.i0 + B.sp.i1) >> 1, dx = R.px[m + 1] - R.px[m - 1], dz = R.pz[m + 1] - R.pz[m - 1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, ry = Math.atan2(ux, uz);
-  window._br = { X0: R.px[m], Z0: R.pz[m], ux, uz, ry, nx: Math.cos(ry), nz: -Math.sin(ry), w: R.w, y: B.y }; p.fly = true; p.x = R.px[m]; p.z = R.pz[m]; p.y = B.y + 30; p.vy = 0; return 1 })()`;
-const THERE = `until:(()=>{ const { X0, Z0, ux, uz, nx, nz } = window._br, L = G.Town.loaded; return L(X0, Z0) && L(X0 + nx * 24, Z0 + nz * 24) && L(X0 + ux * 60, Z0 + uz * 60) && L(X0 - ux * 40, Z0 - uz * 40) })()`;
-const TAXI = `(()=>{ const { Walk, Town, Taxi, Navi, Occ, RNG } = G, { X0, Z0, ux, uz, ry, nx, nz, w: hw } = window._br;
-  if (Taxi.car) Taxi.drop(); const c = Town.build('car_taxi', X0, Z0, ry, { R: RNG(5), seed: 5, solo: true, col: '#f2c230' }); Object.assign(c, { mode: 'taxi', ghost: true, v: 8, edge: false, dir: 1, empty: false, hid: 0 }); c.x = X0; c.z = Z0; c.yaw = ry; c.y = Taxi.gnd(X0, Z0); Town.place(c, 0); Town.cars.push(c);
-  Taxi.car = c; Taxi.st = 3; c.lo = hw - c.wid / 2 - 3; const l = Navi.line([[X0 - ux * 40, Z0 - uz * 40], [X0 + ux * 120, Z0 + uz * 120]]), L = c.lg = { k: 'go', l, s: 40, V: 30, o: [X0 - ux * 40, Z0 - uz * 40] };
-  const ah = Town.ahead; Town.ahead = () => 1e9; let side = 0;
-  try { for (let f = 0; f < 50; f++) { c.rnd = { o: hw + 6, s: L.s + 200 }; c.wt = 0; c.v = Math.max(c.v, 6); const q = Occ.pose(c); Taxi.drive0(c, 1 / 30); Occ.keep(c, q, 1 / 30); side = Math.max(side, (c.x - X0) * nx + (c.z - Z0) * nz); } } finally { Town.ahead = ah; }
-  Taxi.hold = 1; c.v = 0; window._tx = [c.x, c.z, c.y, ry, nx, nz]; return side.toFixed(1) + (Occ.solid(c, c.x, c.z, c.yaw, { fine: 1, soft: 1 }) ? ' IN' : ' free') })()`;
-// the camera behind the taxi and to its left, a little above the deck, looking along the bridge past its right side at the girders
-const CAM = (back, left, up) => `(()=>{ const W = G.Walk, p = W.p, [x, z, y, ry, nx, nz] = window._tx; p.fly = true; W.night = false; G.Fp.on = false;
-  const cx = x - Math.sin(ry) * ${back} - nx * ${left}, cz = z - Math.cos(ry) * ${back} - nz * ${left}; p.x = cx; p.z = cz; p.y = y + ${up}; p.vy = 0; p.yaw = Math.atan2(x + nx * 3 - cx, z + nz * 3 - cz); p.pitch = -Math.atan2(${up} - 3, Math.hypot(${back}, ${left})); return 1 })()`;
+// the world of this shot, saved, then turned into a save of an old generator (its options and its seed say gw floor − 1)
+const OLDEN = `(async () => { const id = G.Save.id; G.Save.now(); await new Promise(r => setTimeout(r, 800)); G.Walk.exit(); await new Promise(r => setTimeout(r, 1500));
+  const d = await G.DB.get(id), old = G.GFLOOR.gw - 1; d.opt.gw = old; d.code = G.Seed.patch(d.code, { gw: old }); await G.DB.put(id, d); window.SID = id; return G.Save.stale(d) })()`.replace(/\n/g, ' ');
+const ASK = `(()=>{ window._v = undefined; G.Save.resume(SID).then(v => window._v = v); return 1 })()`;
 export default {
-  scenes: [{
-    id: 'truss',
-    start: [...game(TOWN, 20261129), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
-    shots: [
-      { name: 'taxi-truss', note: 1, title: 'A taxi going round something on a steel truss bridge, pushed toward the girders with its look ahead blinded: the guard every vehicle shares stops it beside them, its body never enters', steps: [GO, 'wait:15000', LOAD, THERE, TAXI, CAM(26, 8, 9), 'wait:4000', LOAD, 'wait:15000'] },
-    ],
-  }],
+  start: [...game(TOWN, 20261129, true), LOAD, 'wait:3000', OLDEN, 'wait:1500'],
+  shots: [
+    { name: 'regen-card', title: 'A world saved by an old version asks once: rebuild the surroundings (the house and the lot stay) or not now', note: 2,
+      steps: [ASK, 'until:!!document.querySelector("#regen")', 'wait:1200'] },
+    { name: 'regen-card-ru', title: 'The same card in Russian', note: 2,
+      steps: ['(()=>{ document.querySelector("#regen [data-act=no]").click(); return 1 })()', 'until:window._v === false', `(()=>{ G.I18N.set('ru'); return 1 })()`, 'wait:800', ASK, 'until:!!document.querySelector("#regen")', 'wait:1200'] },
+    { name: 'regen-rebuilt', title: 'After "Rebuild the surroundings": the same house and lot, the land around made by the current rules', note: 2,
+      steps: ['(()=>{ document.querySelector("#regen [data-act=yes]").click(); return 1 })()', 'until:window._v === true && G.Game.state === "walk" && G.Walk.w && G.Walk.w.inf', `(()=>{ G.I18N.set('en'); return 1 })()`,
+        `(()=>{ const W=G.Walk,p=W.p; W.night=false; p.fly=true; p.y+=40; p.z+=70; p.x+=30; p.yaw=Math.atan2(-30,-70); p.pitch=-.45; return G.Walk.w.old ? 'rebuilt' : 'not rebuilt' })()`, LOAD, 'wait:5000'] },
+    { name: 'seed-lifted', title: 'A seed of an old version typed on the start screen is lifted to the current rules, and a hint says so', note: 3,
+      steps: [`(()=>{ G.Walk.exit(); return 1 })()`, 'until:G.Game.state !== "walk"', 'wait:2000',
+        `(()=>{ const s = G.Seed.enc(Object.assign({}, G.P, { gw: 40, gh: 5, gl: 4 }), 4242); G.UIStart.typed(s); return [G.P.gw, G.P.gh, G.P.gl].join() })()`, 'wait:600'] },
+  ],
 };

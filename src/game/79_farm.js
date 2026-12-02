@@ -1,5 +1,5 @@
 // ---------- the farming year: fields are sown, grow, ripen and are harvested by the clock of the world ----------
-// Fields (Terr.crop, worlds since GENV.gw 3) are plots of 64 × 112 cells laid like bricks. In worlds since gw 41 (FARM_GW) a plot is not a picture
+// Fields (Terr.crop) are plots of 64 × 112 cells laid like bricks. A plot is not a picture
 // of one moment but a calendar: a function of the seed and the world clock (Life.T) alone, like the nests (72_nest.js), so every device
 // and every visit sees the same field at the same hour and nothing is saved.
 //   A cycle is FARM.L days. Plots come in blocks of 4 × 3 worked by one machine, plot after plot in a serpentine (j), so the harvest moves
@@ -17,7 +17,7 @@
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM_GW = 41, FARM_HL_GW = 70;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
+const FARM_HL_GW = 70;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
 const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 15.5, pre: .03, post: .03, catch: .4 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
 // the way of the machine over a plot (Farm.g): its middle goes up the first strip from z0 + A, S1 cells, round a U-turn of 15.5 and down the
@@ -29,7 +29,6 @@ const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
 const Farm = {
   T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: false, g: FARM_G0, seen: new Set(), said: '', chk: 0, n: 0,
   reset(w) { this.w = w; if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
-  on(T) { return T.gw >= FARM_GW; },
   geo(T) { this.hl = T.gw >= FARM_HL_GW; this.g = this.hl ? FARM_G1 : FARM_G0; },
   // the plot of cell (x, z) into o: its grid place and its corner (inside the balk)
   plot(x, z, o) { const gz = Math.floor(z / 112), sh = (gz & 1) * 32, gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
@@ -163,7 +162,7 @@ const Farm = {
     if (v) {   // nor under a tree of the field, in a thicket, on a prop or an animal's home (they would stand in the bale)
       const x0 = cx - rx - 1, z0 = cz - rz - 1, x1 = cx + rx + 1, z1 = cz + rz + 1, r = Math.max(rx, rz) + 1, d = o => Math.hypot(o.x - cx, o.z - cz);
       v = !T.smalls(x0, z0, x1, z1, []).some(t => d(t) < (t.R || 4) * .8 + r) && !T.unders(x0, z0, x1, z1, []).some(t => d(t) < (t.R || 4) + r)
-        && !T.props(x0 - 6, z0 - 6, x1 + 6, z1 + 6, []).some(t => d(t) < 6 + (t.d || 0) + r) && !(T.gw >= RARE_GW ? T.lairs(x0, z0, x1, z1, []) : T.lairs0(x0, z0, x1, z1, [])).some(t => d(t) < 6 + r);   // (the rare homes since they are drawn)
+        && !T.props(x0 - 6, z0 - 6, x1 + 6, z1 + 6, []).some(t => d(t) < 6 + (t.d || 0) + r) && !T.lairs(x0, z0, x1, z1, []).some(t => d(t) < 6 + r);   // (the rare homes since they are drawn)
     }
     T.q = q; WL = wl0; if (this.fit.size > 4096) this.fit.clear(); this.fit.set(key, v); return v;
   },
@@ -310,7 +309,7 @@ const Farm = {
   },
   drop() { for (const c of this.cars.values()) { const i = Town.cars.indexOf(c); if (i >= 0 && c.mode === 'farm') Town.cars.splice(i, 1); } this.cars.clear(); },
   update(dt, p, on) {
-    const w = this.w; this.T = Life.T; if (!w || !w.inf || !this.on(w.T)) { if (this.cars.size) this.drop(); return; }
+    const w = this.w; this.T = Life.T; if (!w || !w.inf || !w.T) { if (this.cars.size) this.drop(); return; }
     // the columns of fields around: a changed look is made again
     if ((this.chk -= dt) <= 0) {
       this.chk = .5; const s = w.T.s, T = this.T, R = FARM.R, pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;

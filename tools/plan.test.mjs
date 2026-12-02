@@ -4,15 +4,15 @@
 //    and they grade well: few plans with any error, a high mean score;
 // 2. nobody falls from an edge: in the blocks of built houses every edge one can walk to with a drop of 0.8 m has a wall or a rail;
 // 3. the same options give the same plan (the critic picks among candidates, it must not depend on anything else);
-// 4. prints the grades of the version before (gh 7) next to them: what the critic found there and what is left.
-// With out_dir: pictures (SVG and PNG, tools/plan.view.mjs) of the worst plans of both versions.
+// 4. prints what the critic still finds, by kind.
+// With out_dir: pictures (SVG and PNG, tools/plan.view.mjs) of the worst plans.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlans } from './plan.lib.mjs';
 const T = loadPlans(), { genPlan, buildHouse, HTYPES, Grade } = T, out = process.argv[2];
 const AREAS = [0, 60, 120, 160, 240, 320], N = +(process.env.N || 6), HARD = ['reach', 'broken', 'entry', 'landing', 'passbed', 'passwet', 'passmaj', 'dark', 'pencil'];
-const P0 = (type, floors, i, gh) => ({ type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, wings: 1, gh, gl: 6, biome: 'meadow', garden: 1, lot: [0, 900, 1600][i % 3], furnish: 0 });
+const P0 = (type, floors, i, gh) => ({ type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, wings: 1, gh, gl: 8, biome: 'meadow', garden: 1, lot: [0, 900, 1600][i % 3], furnish: 0 });
 const grade = gh => {
   const R = { n: 0, sum: 0, err: 0, kinds: {}, hard: [], worst: [] };
   for (const type of Object.keys(HTYPES)) for (let F = 1; F <= 3; F++) for (let i = 0; i < N; i++) {
@@ -24,10 +24,9 @@ const grade = gh => {
   R.worst.sort((a, b) => a.s - b.s); R.worst.length = 6; R.mean = R.sum / R.n;
   return R;
 };
-const NOW = 9, old = grade(7), now = grade(NOW);   // NOW — GENV.gh of the current build
-console.log(`gh 7: ${old.n} plans, mean score ${old.mean.toFixed(1)}, ${(100 * old.err / old.n).toFixed(1)}% with errors`);
+const NOW = +/GENV = \{ gh: (\d+)/.exec(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../src/game/75_seed.js'), 'utf8'))[1], now = grade(NOW);   // NOW — GENV.gh of the current build
 console.log(`gh ${NOW}: ${now.n} plans, mean score ${now.mean.toFixed(1)}, ${(100 * now.err / now.n).toFixed(1)}% with errors`);
-for (const k of Object.keys(Grade.TEXT)) if (old.kinds[k] || now.kinds[k]) console.log(`  ${String(old.kinds[k] || 0).padStart(4)} → ${String(now.kinds[k] || 0).padStart(4)}  ${Grade.TEXT[k]}`);
+for (const k of Object.keys(Grade.TEXT)) if (now.kinds[k]) console.log(`  ${String(now.kinds[k]).padStart(4)}  ${Grade.TEXT[k]}`);
 let bad = 0; const say = t => { bad++; if (bad < 25) console.log('✗ ' + t); };
 for (const h of now.hard) say(h);
 if (now.err / now.n > .02) say(`${(100 * now.err / now.n).toFixed(1)}% of the plans have errors (at most 2%)`);
@@ -45,7 +44,7 @@ for (const type of Object.keys(HTYPES)) for (let F = 2; F <= 3; F++) for (let i 
 console.log(`${nb} built houses walked for edges to fall from`);
 if (out) {
   const { planSVG, toPNG } = await import('./plan.view.mjs'), files = []; fs.mkdirSync(out, { recursive: true });
-  for (const [gh, R] of [[7, old], [NOW, now]]) R.worst.forEach((w, k) => { const f = path.join(out, `worst-gh${gh}-${k}.svg`); fs.writeFileSync(f, planSVG(w.plan, w.g, { title: `${w.type}, ${w.F} storeys, seed ${w.seed}, gh ${gh}`, say: Grade.say(w.plan, w.g) })); files.push(f); });
+  for (const [gh, R] of [[NOW, now]]) R.worst.forEach((w, k) => { const f = path.join(out, `worst-gh${gh}-${k}.svg`); fs.writeFileSync(f, planSVG(w.plan, w.g, { title: `${w.type}, ${w.F} storeys, seed ${w.seed}, gh ${gh}`, say: Grade.say(w.plan, w.g) })); files.push(f); });
   await toPNG(files); console.log(`pictures in ${out}`);
 }
 console.log(`${bad} problems`);

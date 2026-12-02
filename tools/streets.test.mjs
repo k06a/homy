@@ -1,17 +1,20 @@
-// Town streets with lanes (worlds since GENV.gw 17, Street in src/game/34_settle.js) without a browser.
+// Town streets with lanes (Street in src/game/34_settle.js) without a browser.
 //   node tools/streets.test.mjs            — the checks over towns of every culture, size and layout (env N: towns per culture and size, default 2)
-// Checked: every street piece has a profile, the streets are wider than before (gw 16), a city has avenues of two lanes each way and
+// Checked: every street piece has a profile, village streets two of the grown cars wide, a city has avenues of two lanes each way and
 // two-way streets, old centres keep one-way lanes; the car net is one where every place can be reached from every other (strongly
 // connected); the drives of the residents (Urban.drive) and the ways of the navigator and the services (Navi.town0) never go against a
 // one-way street and keep to the right half of a two-way one; markings are painted, kerb bays found.
-process.env.GW = process.env.GW || '21';
-const NG = +process.env.GW, RB = NG >= 21 ? 40 : 20;   // RB: out of a stall across a street (as wide as 62 cells since gw 21) to its lane is not judged   // the version under test (since gw 21 the cars are 25% wider and so are the streets: CAR_GW)
+import fs from 'node:fs';
+// The planned streets (Settle.plan without a land): worlds of gw 65, the last number before the towns grow from the land (34_weave.js,
+// WEAVE_GW 66), which needs a real Terr and has tools/weave.test.mjs. A town of gw 66 has no streets on the fake land of city.mjs.
+process.env.GW = process.env.GW || '65';
+const NG = +process.env.GW, RB = 40;   // RB: out of a stall across a street (as wide as 62 cells) to its lane is not judged; NG: the version under test
 const { load, fakeLand, town } = await import('./city.mjs');
 const X = load(['73_navi'], { Town: { loaded: () => false }, Roads: { into: () => [], ok: () => false }, RD_CLS: [], Walk: {} }, 'X.Navi = Navi; X.Street = Street');
 const { Settle, Urban, Navi, Street, SM } = X;
 Settle.tree = () => {};
 const NT = +process.env.N || 2, t0 = performance.now();
-const T = { b17: 0, bNG: 0, towns: 0, segs: 0, wide: 0, w15: 0, w16: 0, av: 0, two: 0, ow: 0, owTowns: 0, kerb: 0, lines: 0, drives: 0, pts: 0, wrong: 0, left: 0, navi: 0, nwrong: 0, nleft: 0, scc: 0, worst: 0 };
+const T = { towns: 0, segs: 0, wide: 0, av: 0, two: 0, ow: 0, owTowns: 0, kerb: 0, lines: 0, drives: 0, pts: 0, wrong: 0, left: 0, navi: 0, nwrong: 0, nleft: 0, scc: 0, worst: 0 };
 const fail = m => { console.error('FAIL', m); process.exitCode = 1; };
 const mk = (o, gw) => { process.env.GW = String(gw); const L = fakeLand(X, o.link || null), s = town(X, L, o), t = performance.now(), P = Settle.plan(L, s); if (gw === NG) T.worst = Math.max(T.worst, performance.now() - t); return { L, s, P }; };
 // the street piece under a point moving (dx, dz): { g, along, side } — side > 0: right of the piece's way
@@ -37,10 +40,8 @@ const list = [];
 for (const C of X.CULT) for (const kind of [1, 2]) if ((C.kd || X.ST_STYLES[C.f].kinds)[kind]) for (let i = 0; i < NT; i++) list.push({ style: C.f, cu: C.id, kind, layout: X.ST_LAYOUTS[kind][(C.i + i * 3 + kind) % 4], seed: 7 + i * 13 + C.i, link: (C.i + i) % 4 === 0 });
 for (const o of list) {
   const id = [o.cu, o.kind, o.layout, o.seed].join(' ');
-  const old = mk(o, 16).P; for (const g of old.sg) T.w15 += g[4] * g[6];
-  T.b17 += mk(o, 19).P.bld.length;
-  const { P } = mk(o, NG); T.towns++; T.bNG += P.bld.length;
-  let len = 0, ow = 0; for (const g of P.sg) { T.segs++; if (!g[7]) { fail('a piece without a profile: ' + id); break; } len += g[6]; T.w16 += g[4] * g[6]; if (g[7].c === 0) T.av += g[6]; else if (!g[7].ow) T.two += g[6]; else { T.ow += g[6]; ow += g[6]; } }
+  const { P } = mk(o, NG); T.towns++;
+  let len = 0, ow = 0; for (const g of P.sg) { T.segs++; if (!g[7]) { fail('a piece without a profile: ' + id); break; } len += g[6]; if (g[7].c === 0) T.av += g[6]; else if (!g[7].ow) T.two += g[6]; else { T.ow += g[6]; ow += g[6]; } }
   if (ow) T.owTowns++;
   let lines = 0; for (let i = 0; i < P.m.length; i++) if (P.m[i] === SM.LINE) lines++; T.lines += lines; if (!lines && P.sg.some(g => g[7] && g[7].mk > 1)) fail('no markings: ' + id);   // a town of dirt or sand streets: arrows and bay ends only, where there are any
   T.kerb += (P.kerb || []).length;
@@ -56,28 +57,24 @@ for (const o of list) {
   const pick = k => { const g = P.sg[(k * 31) % P.sg.length]; return [g[0] + P.ox + (g[2] - g[0]) / 2, g[1] + P.oz + (g[3] - g[1]) / 2]; };
   for (let k = 0; k < 12; k++) { const a = pick(k), b = pick(k + 5), J = { a, b, car: true }, q = Navi.town0(L, Object.assign({}, { plan: P, x: P.ox + (P.S >> 1), z: P.oz + (P.S >> 1), R: (P.S >> 1) }), a, b, J); if (!q || q.length < 3) continue; const ln = Navi.lane(q); judge(P, ln.slice(1, -1), 1); }
 }
-// villages (gw 19): every street two cars wide (a car is 8.5 cells), wider than at gw 18; the navigator keeps right there too
-const CW = NG >= 21 ? 11.5 : 8.5;   // a car with its mirrors, cells
-const V = { n: 0, w17: 0, w19: 0, narrow: 0, homes17: 0, homes19: 0 };
+// villages: every street two cars wide; the navigator keeps right there too
+const CW = 11.5;   // a car with its mirrors, cells
+const V = { n: 0, w: 0, narrow: 0, homes: 0 };
 for (const C of X.CULT) for (let i = 0; i < NT; i++) {
   if (!(C.kd || X.ST_STYLES[C.f].kinds)[0]) continue;
   const o = { style: C.f, cu: C.id, kind: 0, layout: 'organic', seed: 7 + i * 13 + C.i, link: (C.i + i) % 4 === 0 }, id = [o.cu, 0, o.seed].join(' ');
-  const a = mk(o, 18).P, { P } = mk(o, NG); V.n++; V.homes17 += a.homes.length; V.homes19 += P.homes.length;
-  for (const g of a.sg) V.w17 += g[4] * g[6];
-  for (const g of P.sg) { V.w19 += g[4] * g[6]; if (!g[7]) { fail('a village piece without a profile: ' + id); break; } if (g[4] < CW) V.narrow++; }
+  const { P } = mk(o, NG); V.n++; V.homes += P.homes.length;
+  for (const g of P.sg) { V.w += g[4] * g[6]; if (!g[7]) { fail('a village piece without a profile: ' + id); break; } if (g[4] < CW) V.narrow++; }
   const L = { opt: { gw: NG } }; Navi.full = 1;
   const pick = k => { const g = P.sg[(k * 31) % P.sg.length]; return [g[0] + P.ox + (g[2] - g[0]) / 2, g[1] + P.oz + (g[3] - g[1]) / 2]; };
   for (let k = 0; k < 8; k++) { const a = pick(k), b = pick(k + 5), J = { a, b, car: true }, q = Navi.town0(L, { plan: P, kind: 0, x: P.ox + (P.S >> 1), z: P.oz + (P.S >> 1), R: (P.S >> 1) }, a, b, J); if (!q || q.length < 3) continue; judge(P, Navi.lane(q).slice(1, -1), 1); }
 }
-console.log(`${V.n} villages: streets ${(V.w19 / V.w17).toFixed(2)}× the asphalt of gw 18 at gw ${NG}, ${V.narrow} pieces narrower than two cars, homes a village ${(V.homes17 / V.n).toFixed(1)} → ${(V.homes19 / V.n).toFixed(1)}`);
+console.log(`${V.n} villages at gw ${NG}: ${(V.w * .04).toFixed(0)} m² of streets, ${V.narrow} pieces narrower than two cars, ${(V.homes / V.n).toFixed(1)} homes a village`);
 if (V.narrow) fail('village streets narrower than two cars');
-if (V.homes19 < V.homes17 * .9) fail('villages lost their houses to the streets');
+if (V.homes < V.n * 6) fail('villages with hardly any houses');
 const pc = (a, b) => (100 * a / Math.max(1, b)).toFixed(2) + '%';
-console.log(`${T.towns} towns, ${T.segs} street pieces · asphalt ${(T.w16 / T.w15).toFixed(2)}× the width of gw 16 · avenues ${pc(T.av, T.av + T.two + T.ow)}, two-way ${pc(T.two, T.av + T.two + T.ow)}, one-way ${pc(T.ow, T.av + T.two + T.ow)} (in ${T.owTowns} towns) · ${T.kerb} kerb bays · ${T.lines} marking cells`);
+console.log(`${T.towns} towns, ${T.segs} street pieces · avenues ${pc(T.av, T.av + T.two + T.ow)}, two-way ${pc(T.two, T.av + T.two + T.ow)}, one-way ${pc(T.ow, T.av + T.two + T.ow)} (in ${T.owTowns} towns) · ${T.kerb} kerb bays · ${T.lines} marking cells`);
 console.log(`resident drives ${T.drives}: ${T.pts} pieces judged, against one-way ${pc(T.wrong, T.pts)}, left half ${pc(T.left, T.pts)} · navigator ${T.navi} pieces, against one-way ${pc(T.nwrong, T.navi)}, left half ${pc(T.nleft, T.navi)} · nets not strongly connected ${T.scc} · slowest plan ${Math.round(T.worst)} ms · ${Math.round((performance.now() - t0) / 1000)} s`);
-if (T.w16 < T.w15 * 1.6) fail('streets are not much wider');
-console.log(`buildings in towns: gw 19 ${T.b17} → gw ${NG} ${T.bNG} (${(T.bNG / Math.max(1, T.b17)).toFixed(2)}×)`);
-if (T.bNG < T.b17 * .9) fail('towns lost their buildings to the streets');
 if (T.av <= 0 || T.ow <= 0 || T.owTowns < T.towns * .2) fail('the hierarchy is missing a class (avenues, one-way lanes)');
 if (T.wrong > T.pts * .002 || T.nwrong > T.navi * .002) fail('cars go against one-way streets');
 if (T.left > T.pts * .01 || T.nleft > T.navi * .01) fail('cars drive on the left');

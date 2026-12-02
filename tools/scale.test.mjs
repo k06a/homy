@@ -44,22 +44,20 @@ M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M[
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
-const X = load([], {}, 'X.Street = Street; X.STR = { STR_GW, CAR_GW }; X.LAMP = typeof LAMP_H === "undefined" ? null : LAMP_H; X.STOP = typeof STOP_R === "undefined" ? null : STOP_R; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh');
+const X = load([], {}, 'X.Street = Street; X.LAMP = LAMP_H; X.STOP = STOP_R; X.PIT = PIT_W; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh');
 {
-  const ps = [1, 2].flatMap(k => X.Street.set(k, GENV.gw) || []), lane = p => Cl(p.lw);   // towns and cities; villages (kind 0) apart
-  const main = ps.filter(p => p.c <= 1 && !p.ow), side = ps.filter(p => p.c >= 2 || p.ow), vil = [].concat(X.Street.set(0, GENV.gw));
+  const ps = [1, 2].flatMap(k => X.Street.set(k) || []), lane = p => Cl(p.lw);   // towns and cities; villages (kind 0) apart
+  const main = ps.filter(p => p.c <= 1 && !p.ow), side = ps.filter(p => p.c >= 2 || p.ow), vil = [].concat(X.Street.set(0));
   M['street.lane.main'] = rng(main, lane); M['street.lane.side'] = rng(side, lane); M['street.lane.village'] = rng(vil, lane);
   M['street.parking'] = rng(ps.filter(p => p.pk), p => Cl(p.pk)); M['street.walk'] = rng(ps.filter(p => p.sw), p => Cl(p.sw)); M['street.walk.main'] = rng(main.filter(p => p.sw), p => Cl(p.sw));
 }
-M['street.stall'] = Cl(+grab('34_settle', /const PIT = \(\(P\.L\.opt \|\| 0\)\.gw \| 0\) >= CAR_GW \? (\d+) : \d+/, 'town stall PIT')[1]);
-M['street.stop'] = Cl(X.STOP ? X.STOP(GENV.gw) : +grab('34_settle', /P\.stops\.some\(q => Math\.hypot\(q\.x - P\.ox - x, q\.z - P\.oz - z\) < (\d+)\)/, 'kerb bay stop clearance')[1]);
-if (X.LAMP) { const L = X.LAMP(GENV.gw); M['lamp.town'] = Cl(L.town); M['lamp.city'] = Cl(L.city); M['lamp.village'] = Cl(L.village); }
-else { M['lamp.town'] = Cl(13 + 4); M['lamp.city'] = Cl(24 + 1); M['lamp.village'] = Cl(7 + 2); }   // the iron lamp of a town, the modern of a city, the rustic of a village (34_settle lamp())
-{ const g = X.GAR.dims(1, 4, GENV.gw); M['carpark.stall'] = Cl(g.PIT || 12); M['carpark.level'] = Cl(X.GAR.GAR_H); }
+M['street.stall'] = Cl(X.PIT);
+M['street.stop'] = Cl(X.STOP);
+{ const L = X.LAMP(); M['lamp.town'] = Cl(L.town); M['lamp.city'] = Cl(L.city); M['lamp.village'] = Cl(L.village); }
+{ const g = X.GAR.dims(1, 4); M['carpark.stall'] = Cl(g.PIT || 12); M['carpark.level'] = Cl(X.GAR.GAR_H); }
 
 // ---- roads between towns, bridges, interchanges ----
 const RD = new Function('return ' + grab('35_roads', /const RD_CLS = (\[.*?\]);/, 'RD_CLS')[1])();
-{ const g = +grab('35_roads', /const RDW_GW = (\d+)/, 'RDW_GW')[1], W1 = new Function('return ' + grab('35_roads', /RD_W1 = (\[.*?\]);/, 'RD_W1')[1])(); if (GENV.gw >= g) RD.forEach((c, i) => c && W1[i] && Object.assign(c, W1[i])); }   // the widths of the current worlds (Roads.use)
 const laneOf = C => (C.w - 2.6 - C.md - 1.4) / C.ln;   // the lane of a class (35_roads: the edge lines at w − 2.6, the median md, 1.4 to the first line)
 M['road.track'] = Cl(RD[1].w * 2); M['road.lane'] = rng([RD[2], RD[3], RD[4]], C => Cl(laneOf(C))); M['road.ramp'] = Cl(RD[6].w * 2);
 M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
@@ -70,7 +68,7 @@ M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.
 
 // ---- buildings ----
 {
-  const s = src('40_house'), lines = s.split('\n').filter(l => /^const (HM_\w+|houseM|stairOf)\b/.test(l)).join('\n');
+  const s = src('40_house'), lines = s.split('\n').filter(l => /^const (HM|HM_\w+|houseM|stairOf)\b/.test(l)).join('\n');
   const { hm, st } = new Function(lines + '; return { hm: houseM({ gh: ' + GENV.gh + ' }), st: stairOf };')();
   M['house.storey'] = Cl(hm.fh); M['house.room'] = hm.k; M['house.corridor'] = Cl(hm.cw); M['house.door.w'] = Cl(hm.dw); M['house.door.h'] = Cl(hm.dh);   // the clear opening (gw 22: 5 × 11 cells = 1.0 × 2.2 m)
   const t = hm.st || 1; M['house.stair'] = Math.atan2(1, t) * 180 / Math.PI;   // one cell of rise on t cells of tread
@@ -78,7 +76,7 @@ M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.
   const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
   M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
-M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh, GENV.gw))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
+M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
 // ---- furniture and animals ----
 const IT = { 'item.door': ['door', 1], 'item.bed_single': ['bed_single', 2], 'item.bed_double': ['bed_double', 0], 'item.chair': ['chair', 1], 'item.desk': ['desk', 1], 'item.fridge': ['fridge', 1],

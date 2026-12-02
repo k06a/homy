@@ -3,7 +3,7 @@
 //! Output: 4 vertices of 16 bytes per quad (int16 x,y,z,_ | u8 r,g,b,ao | u8 dir,mat,slot,sway), opaque and transparent apart.
 
 pub const SX: usize = 18;
-pub const SY: usize = 20;
+pub const SY: usize = 29;   // PADB (12) cells below the chunk, so a stem finds its root (09_core.js), 16, one above
 pub const SZ: usize = 18;
 pub const PAD_LEN: usize = SX * SY * SZ;
 /// the worst case: every voxel of the chunk shows all six faces
@@ -23,10 +23,11 @@ impl Tables {
     pub const fn new() -> Self { Tables { transp: [0; 65536], soft: [0; 65536], r: [0; 65536], g: [0; 65536], b: [0; 65536], mat: [0; 65536], wave: [0; 65536] } }
 }
 
+const PLANT_LV: i32 = 12;   // the tallest low plant (10_vox.js PLANT_LV = PADB): its vertices carry 16 + level, 16..28
 const AO_LIGHT: [u8; 4] = [150, 190, 225, 255];
 const DIMS: [i32; 3] = [SX as i32, SY as i32, SZ as i32];
-const LO: [i32; 3] = [1, 3, 1];
-const HI: [i32; 3] = [17, 19, 17];
+const LO: [i32; 3] = [1, 12, 1];
+const HI: [i32; 3] = [17, 28, 17];
 const STRIDES: [i32; 3] = [1, (SX * SZ) as i32, SX as i32];
 const S_Y: i32 = (SX * SZ) as i32;
 
@@ -34,7 +35,7 @@ const S_Y: i32 = (SX * SZ) as i32;
 #[inline(always)]
 unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32, h: i32, id: usize, aoi: i32) {
     let ax = (dir >> 1) as usize; let side = dir & 1; let u = (ax + 1) % 3; let v = (ax + 2) % 3;
-    let ao4 = aoi & 255; let lv = if aoi & 256 != 0 { aoi >> 9 & 3 } else { 3 };
+    let ao4 = aoi & 255; let lv0 = if aoi & 256 != 0 { aoi >> 9 & 15 } else { -1 };
     let a00 = ao4 & 3; let a10 = ao4 >> 2 & 3; let a01 = ao4 >> 4 & 3; let a11 = ao4 >> 6 & 3;
     let mut ord: [i32; 4] = if side != 0 { [0, 3, 2, 1] } else { [0, 1, 2, 3] };
     if a00 + a11 < a10 + a01 { ord = [ord[1], ord[2], ord[3], ord[0]]; }
@@ -51,7 +52,8 @@ unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32
         *o.add(8) = r; *o.add(9) = g; *o.add(10) = b;
         *o.add(11) = AO_LIGHT[(match cn { 0 => a00, 1 => a10, 2 => a11, _ => a01 }) as usize];
         *o.add(12) = dir as u8; *o.add(13) = m; *o.add(14) = 255;
-        *o.add(15) = if sw == 2 || sw == 16 { let e = lv + c[1] - p[1]; (sw as i32 + if e > 3 { 3 } else { e }) as u8 } else { sw };
+        *o.add(15) = if sw == 2 || sw == 16 { let cap = if sw == 16 { PLANT_LV } else { 3 }; let e = (if lv0 < 0 { cap } else { lv0 }) + c[1] - p[1]; (sw as i32 + if e > cap { cap } else { e }) as u8 } else { sw };
+        if sw == 16 { o16.add(3).write_unaligned(-1 - cn as i16); }   // a plant: which corner of its cell (as quadsToVerts)
     }
 }
 
@@ -100,9 +102,10 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
                                     let mut lv = 0i32;
                                     if *soft.add(id) != 0 {
                                         let yy = if a == 1 { l } else if u == 1 { cu } else { cv };
-                                        lv = 3;
+                                        let cap = if *soft.add(id) == 16 { PLANT_LV } else { 3 };
+                                        lv = cap;
                                         let mut k = 1;
-                                        while k <= 3 && yy - k >= 0 {
+                                        while k <= cap && yy - k >= 0 {
                                             let bb = at(idx - k * S_Y);
                                             if bb == 0 || *tr.add(bb) == 2 { break; }
                                             if *soft.add(bb) == 0 { lv = k - 1; break; }
@@ -134,7 +137,7 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
                             let mut p = [0i32; 3];
                             p[a] = l; p[u] = LO[u] + i; p[v] = LO[v] + j;
                             p[0] += ax; p[1] += ay; p[2] += az;
-                            let id = (m & 0xffff) as usize; let aoi = (m >> 16) & 0x7ff;
+                            let id = (m & 0xffff) as usize; let aoi = (m >> 16) & 0x1fff;
                             if *tr.add(id) != 0 { emit(out_t.as_mut_ptr(), nt, t, p, dir, w, h, id, aoi); nt += 1; }
                             else { emit(out_o.as_mut_ptr(), no, t, p, dir, w, h, id, aoi); no += 1; }
                             i += w;
@@ -227,7 +230,7 @@ pub unsafe fn mesh_box(data: *const u8, dims: [i32; 3], lo: [i32; 3], hi: [i32; 
                         let (out, n) = if tra(id) != 0 { (out_t, &mut *nt) } else { (out_o, &mut *no) };
                         if *n >= cap { return false; }
                         let q = out.add(*n * 8);
-                        *q = p[0]; *q.add(1) = p[1]; *q.add(2) = p[2]; *q.add(3) = dir; *q.add(4) = w; *q.add(5) = h; *q.add(6) = id as i32; *q.add(7) = (m >> 16) & 0x7ff;
+                        *q = p[0]; *q.add(1) = p[1]; *q.add(2) = p[2]; *q.add(3) = dir; *q.add(4) = w; *q.add(5) = h; *q.add(6) = id as i32; *q.add(7) = (m >> 16) & 0x1fff;
                         *n += 1;
                         i += w;
                     }
