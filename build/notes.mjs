@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  448: {
+  449: {
     ru: ['🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно',
       '🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика',
       '❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним',
@@ -11,6 +11,14 @@ export const NOTES = {
       '🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them',
       '❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it',
       '〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged'] },
+  448: {
+    ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
+      '🧭 Вода ищет путь сама: всегда занимает самое низкое свободное место рядом с собой, сначала заливает ямы и ложбины по дороге, а пруд за дамбой опускается до дна пролома. Когда пруд перестаёт отдавать воду, ручей стекает следом, склон высыхает сверху вниз, а вода остаётся только в ямах',
+      '🚫 Больше нет невидимой стены: раньше вода доходила до края загруженной земли и стояла там плоским листом с отвесной стенкой. Теперь там, где мир ещё не загружен, вода течёт дальше, а край пещеры остаётся стеной'],
+    en: ['🌊 A broken dam runs like real water: the stream goes as a front from the breach down the slope at a physical speed (faster with a higher head), instead of appearing at once as a whole layer',
+      '🧭 The water finds its way: it always takes the lowest free place next to it, fills the pits and hollows on the way first, and the pond behind the dam sinks to the floor of the breach. Once the pond stops giving, the stream runs off after it, the slope dries from the top down, and water stays only in hollows',
+      '🚫 No more invisible wall: before, the water ran up to the edge of the loaded land and stood there as a flat sheet with a sheer wall. Now where the world is not loaded yet the water runs on, and the edge of a cave stays a wall'],
+  },
   447: {
     ru: ["🏙️ Города вдали строятся почти вдвое быстрее: план города после каждого поставленного дома пересчитывал таблицу сумм по всему городу (до 1700² клеток), а поиск дверей заливал весь город, создавая массив на каждую клетку. Теперь пересчитываются только изменённые строки, заливка идёт по очереди без мусора, косые улицы рисуются только у своей линии",
       "📏 Кольцо дальних плиток 200 м в пустыне Антона: 2,5 → 1,5 с, из них планы городов 2,05 → 1,18 с. Миры те же байт в байт: golden, town и urban не изменились"],
