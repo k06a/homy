@@ -90,7 +90,9 @@
 // gw 43: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
 // gl 7: a skateboard and roller skates lie about the lot, to ride (45_furnish.js GLIDE_GL, 78_glide.js)
-const GENV = { gh: 9, gl: 7, gw: 43 };
+// gw 44: dirt tracks and footpaths 1.5 times wider (Anton): a track 6 m instead of 4 with the ruts under the wheels of the grown cars, a footpath
+//   2.4 m instead of 1.6, the plank and rope footbridges 3.3 m instead of 2.2, the 'track' home street 4.4 m instead of 2.8 (31_terrain.js TRK_GW)
+const GENV = { gh: 9, gl: 7, gw: 44 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

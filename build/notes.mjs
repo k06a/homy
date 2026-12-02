@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  386: {
+    ru: ['🌾 Проселочные дороги в 1,5 раза шире: 6 м вместо 4, колеи под колёсами нынешних машин, трава между ними',
+      '🌉 Деревянные мосты на проселках расширились вместе с ними, а дощатые и верёвочные мостики на тропинках стали 3,3 м вместо 2,2',
+      '🚶 Тропинки 2,4 м вместо 1,6, проселок у дома 4,4 м вместо 2,8',
+      '🆕 Это работает в новых мирах: уже созданные миры сохраняют свои дороги'],
+    en: ['🌾 Dirt tracks are 1.5 times wider: 6 m instead of 4, the ruts under the wheels of today\'s cars, grass between them',
+      '🌉 Wooden bridges on the tracks grew with them, and the plank and rope footbridges on the paths are 3.3 m instead of 2.2',
+      '🚶 Footpaths are 2.4 m instead of 1.6, the dirt track past the home 4.4 m instead of 2.8',
+      '🆕 This works in new worlds: worlds made before keep their roads'],
+  },
   385: {
     ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
       '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
