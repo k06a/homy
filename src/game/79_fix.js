@@ -13,7 +13,7 @@
 // yard, arrives, the crew gets out and works through the list at a pace that fits its length, and the truck drives off. Far from the
 // player the same clock runs without bodies: the blocks come back at the same pace, nobody is drawn.
 const FIX = {
-  wait: 30, V: 30, far: 420, near: 360, crew: 3, per: 20, dur: [18, 150], reach: 9, up: 16, run: 8, give: 5, back: 25, span: 2000, max: 16, pad: 12, pick: 48,
+  wait: 30, V: 30, far: 420, near: 360, crew: 3, per: 20, dur: [18, 150], reach: 9, up: 16, run: 8, give: 5, back: 25, span: 2000, max: 16, pad: 12, pick: 48, debs: 2e6,
 };
 // wait — seconds after the last blow before the truck leaves; V — its speed (cells/s); far — at most this far away it starts; near — bodies are
 // drawn this near the player; crew — builders; per, dur — cells a second for the whole crew, and the shortest / longest work in seconds;
@@ -22,13 +22,16 @@ const FIX = {
 // span — the largest site (cells); max — sites at once; pad — how close new damage must be to join a site; pick — how far a builder looks for
 // the fallen block of the same kind that goes back into a hole (farther, or none left: a new one from the truck)
 const FIX_COL = { vest: '#f07a1a', legs: '#2c3a52', hat: '#f6c516', boots: '#4a3626' };
-const FIX_PUT = { on: true }, FIX_TAKE = { on: false };   // the flying cubes (Crash.list): one lands as a block, the other only flies
+const FIX_PUT = { on: true, det: 1 }, FIX_TAKE = { on: false };   // the flying cubes (Crash.list): one lands as a block (on every device by itself: det), the other only flies
 const Fix = {
-  sites: [], units: [], gc: new Map(), cmds: new WeakMap(), looks: new Map(), n: 0, on: 1,
+  sites: [], units: [], gc: new Map(), rc: new Map(), bkc: [], cmds: new WeakMap(), looks: new Map(), n: 0, on: 1, later: [], got: new Map(), pf: 0,
+  deb: new Set(),   // debris (Crash.ck keys): the blocks a crash put down, here (rec) or on another device (its edits carry a mark, 81_net.js)
   reset(w) {
     for (const s of this.sites) this.unbody(s);
-    this.sites = []; this.units = []; this.gc.clear(); this.cmds = new WeakMap(); this.n = 0; this.w = w;
+    this.sites = []; this.units = []; this.gc.clear(); this.rc.clear(); this.bkc = []; this.cmds = new WeakMap(); this.n = 0; this.w = w; this.deb.clear(); this.later = []; this.got.clear();
   },
+  debAdd(k) { const D = this.deb; D.add(k); if (D.size > FIX.debs) D.delete(D.values().next().value); },
+  debIn(x, y, z) { this.debAdd(Crash.ck(x, y, z)); },
   // ---- what counts: a road, a street of the home, a town; never the player's own lot ----
   own(x, z) { return Law.own(x, z); },
   zone(T, x, z) {
@@ -42,6 +45,20 @@ const Fix = {
   wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
   // the ground of a road, of the home street or of a lot (the player's own one too): a tree lying on it is in the way
   paved(T, x, z) { if (this.own(x, z) || !T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return true; T.at(x, z); return T.rd > 0; },
+  // ---- what the builders mend (Anton, 2026-12-02: "only the shared infrastructure, roads, poles, stops, houses, not pits on a beach"): what
+  // people built (a block that is not nature's, Land.nat) and the ground that holds it up: under a road, a street or a lot, or under a built
+  // block of the generated column (a house, a pole, a stop). The ground anywhere else is nature's: a pit dug on a beach or in a meadow stays.
+  // The one place that says it: the work list (prep), the tests and whoever asks what counts as damage to the shared world ----
+  mends(x, y, z, v) { if (!v || this.own(x, z) || this.plant(v)) return false; return !this.wild(v) || this.paved(Walk.w.T, x, z) || y < this.roof(x, z); },
+  // a fallen block that is in the way: anything built; the ground's own blocks only on a road, a street, a lot or among built things
+  clears(x, z, u) { return !this.own(x, z) && (!this.wild(u) || this.paved(Walk.w.T, x, z) || this.roof(x, z) >= 0); },
+  // the highest block people built in the generated column (x, z); -1: nature's only
+  roof(x, z) {
+    const k = x * 65536 + z, R = this.rc; let r = R.get(k); if (r !== undefined) return r;
+    const g = this.gen(x >> 4, z >> 4), i0 = (z & 15) << 4 | (x & 15); r = -1;
+    for (let cy = g.length - 1; cy >= 0 && r < 0; cy--) { const b = g[cy]; if (typeof b === 'number') { if (b && !this.wild(b)) r = cy * 16 + 15; continue; } for (let y = 15; y >= 0; y--) { const v = b[y << 8 | i0]; if (v && !this.wild(v)) { r = cy * 16 + y; break; } } }
+    if (R.size > 65536) R.clear(); R.set(k, r); return r;
+  },
   // ---- the damage: rec = the changes (x, y, z, was, now) of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
   // a block put down (was = 0) by a crash is debris. A command keeps its site, so a collapse that comes a moment later joins it ----
   rec(cmd, from) {
@@ -65,7 +82,7 @@ const Fix = {
     for (let i = from; i < R.length; i++) {
       const r = R.at(i), x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z) && (r[3] || !this.plant(r[4]))) continue;   // on the lot: only a fallen tree
       if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (z < s.z0) s.z0 = z; if (z > s.z1) s.z1 = z; if (y < s.y0) s.y0 = y; if (y > s.y1) s.y1 = y;
-      if (!r[3]) s.rub.add(Crash.ck(x, y, z)); add++;
+      if (!r[3]) { const k = Crash.ck(x, y, z); s.rub.add(k); this.debAdd(k); } add++;
     }
     if (!add) return;
     s.rs = null; s.dirty = 1; if (s.ph === 0) s.a = 0;   // the list is made again; waiting: the clock starts again
@@ -112,7 +129,7 @@ const Fix = {
   route(s) {
     if (s.rq || !Navi.way) return; s.rq = 1; const Y = this.yard(s), pk = this.park(s), a = [Y.x, Y.z], b = [pk.x, pk.z], w = Walk.w, got = {};
     // the bends of the way near the stand (to the middle of the road and back to the kerb) are left out: it pulls over in one smooth line
-    const cut = l => Lock.way(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12));
+    const cut = l => Lock.way(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12), .25);   // (only the corners travel)
     const both = () => { if (got.rt && got.rb && this.sites.indexOf(s) >= 0 && s.lk) Lock.ev(s.lk, 'way', got); };
     Navi.way(w, a, b, l => { got.rt = cut(l); both(); });
     Navi.way(w, b, a, l => { got.rb = cut(l); both(); });
@@ -133,22 +150,22 @@ const Fix = {
   },
   prep(s) {
     const w = Walk.w;
-    if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [], pl: [] }; s.job = null; }
-    const P = s.P;
+    if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [], pl: [], bb: [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1] }; s.job = null; }
+    const P = s.P, [bx0, bx1, bz0, bz1, by0, by1] = P.bb, D = this.deb;   // (the debris: the same on every device, so the list is too)
     while (P.i < P.cols.length) {
       const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
-      const g = this.gen(cx, cz), X0 = Math.max(s.x0, cx * 16), X1 = Math.min(s.x1, cx * 16 + 15), Z0 = Math.max(s.z0, cz * 16), Z1 = Math.min(s.z1, cz * 16 + 15);
-      for (let cy = Math.max(0, s.y0 - 2) >> 4; cy <= Math.min(LNCY - 1, (s.y1 + 2) >> 4); cy++) {
+      const g = this.gen(cx, cz), X0 = Math.max(bx0, cx * 16), X1 = Math.min(bx1, cx * 16 + 15), Z0 = Math.max(bz0, cz * 16), Z1 = Math.min(bz1, cz * 16 + 15);
+      for (let cy = Math.max(0, by0 - 2) >> 4; cy <= Math.min(LNCY - 1, (by1 + 2) >> 4); cy++) {
         if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
-        for (let y = Math.max(cy * 16, s.y0 - 2); y <= Math.min(cy * 16 + 15, s.y1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
-          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v && !(u && this.plant(u) && s.rub.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
-          if (v && !own && !this.plant(v)) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in; a tree is not grown back)
-          else if (u && s.rub.has(Crash.ck(x, y, z))) { if (this.plant(u)) P.pl.push(x, y, z, u); else if (!own) P.out.push(x, y, z, u, 0); }   // a fallen tree: below, as a whole
+        for (let y = Math.max(cy * 16, by0 - 2); y <= Math.min(cy * 16 + 15, by1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v && !(u && this.plant(u) && D.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
+          if (!own && this.mends(x, y, z, v)) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in; a tree is not grown back, nor nature's ground)
+          else if (u && D.has(Crash.ck(x, y, z))) { if (this.plant(u)) P.pl.push(x, y, z, u); else if (this.clears(x, z, u)) P.out.push(x, y, z, u, 0); }   // a fallen tree: below, as a whole
         }
       }
       return false;   // one column a frame
     }
-    this.trees(P); this.split(s, Int32Array.from(P.out)); s.P = null; return true;   // typed: a crater holds a million cells for minutes
+    this.trees(P); this.split(s, Int32Array.from(P.out), P.bb); s.P = null; return true;   // typed: a crater holds a million cells for minutes
   },
   // the fallen trees among the debris: the blocks that lie together (two cells apart at most: a crown that broke on landing is still one
   // tree) are one tree. It goes away whole when any of its blocks lies on a road or a lot or touches a block that is not nature's (a wall,
@@ -178,7 +195,7 @@ const Fix = {
   // lie scattered around): that block goes back into it (J.src: hole → debris). Holes with no such block get a new one from the truck;
   // what is left over (broken furniture, what does not belong here) is gathered into the bed at the end. Shares along the long side of
   // the site; each builds up from the lowest blocks, sweeping along its share, then clears what is left from the top of a heap down
-  split(s, L) {
+  split(s, L, bb) {
     const N = L.length / 5, src = new Int32Array(N).fill(-1), used = new Uint8Array(N), P = FIX.pick, puts = [], fall = [];
     for (let i = 0; i < N; i++) (L[i * 5 + 4] ? puts : fall).push(i);
     if (puts.length * fall.length <= 4e7) {   // a house: each hole, from the lowest up, takes the nearest fallen block of its kind
@@ -190,7 +207,7 @@ const Fix = {
         if (bk < 0) continue; const j = a[bk]; a[bk] = a[a.length - 1]; a.pop(); src[i] = j; used[j] = 1;
       }
     }   // a crater of a huge blast (a million holes, most of it went to dust): the truck brings the blocks, the rubble is carted off
-    const ord = [], ax = s.x1 - s.x0 >= s.z1 - s.z0 ? 0 : 2, key = i => L[i * 5 + ax];
+    const ord = [], ax = bb[1] - bb[0] >= bb[3] - bb[2] ? 0 : 2, key = i => L[i * 5 + ax];
     for (let i = 0; i < N; i++) if (!used[i]) ord.push(i);
     const n = ord.length; s.mv = fall.reduce((c, j) => c + used[j], 0);
     let k0 = 1e9, k1 = -1e9, o0 = 1e9, o1 = -1e9, y0 = 1e9, y1 = -1e9; for (const i of ord) { const a = key(i), b = L[i * 5 + 2 - ax], y = L[i * 5 + 1]; if (a < k0) k0 = a; if (a > k1) k1 = a; if (b < o0) o0 = b; if (b > o1) o1 = b; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -205,7 +222,7 @@ const Fix = {
       parts.push({ q, i: 0, c: 0, tries: 0 });
     }
     const dur = clamp(n / FIX.per, FIX.dur[0], FIX.dur[1]);
-    s.job = { L, src, parts, n, dur, rate: n / dur / nb, done: 0 };
+    s.job = { L, src, parts, n, dur, rate: n / dur / nb, done: 0, bb, h: this.hashL(L) };
   },
   // a stable sort of the numbers a by key(v), a whole number from 0 below top, in place: the keys and the places packed into one typed
   // array of doubles (a sort with a function over a million cells of a crater took seconds); false when they do not fit into 53 bits
@@ -216,28 +233,32 @@ const Fix = {
   },
   // ---- one cell of the list: back to what the world made (k = 1) or debris taken away (k = 0); o — the builder (null: nobody is drawn) ----
   // returns false when the cell has to wait (somebody stands in it)
-  one(s, j, o, truck) {
-    const w = Walk.w, L = s.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3], k = L[j * 5 + 4], p = Walk.p;
+  one(V, j, o, truck) {
+    const w = Walk.w, J = V.job, L = J.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3], k = L[j * 5 + 4], p = Walk.p;
     if (k) {
-      const q = s.job.src[j], sx = q >= 0 ? L[q * 5] : 0, sy = q >= 0 ? L[q * 5 + 1] : 0, sz = q >= 0 ? L[q * 5 + 2] : 0;
-      if (w.get(x, y, z) === id) { if (q >= 0) this.one(s, q, o, truck); return true; }   // already there: its fallen block is just cleared
+      const q = J.src[j], sx = q >= 0 ? L[q * 5] : 0, sy = q >= 0 ? L[q * 5 + 1] : 0, sz = q >= 0 ? L[q * 5 + 2] : 0;
+      if (w.get(x, y, z) === id) { if (q >= 0) this.one(V, q, o, truck); return true; }   // already there: its fallen block is just cleared
       if (Math.abs(x + .5 - p.x) < 1.3 && Math.abs(z + .5 - p.z) < 1.3 && y >= Math.floor(p.y) - 1 && y <= p.y + EYE + 1) return false;   // the player stands there
       const fly = o && Crash.list.length < CRASH.max - 40;
-      { const u = w.get(x, y, z); if (u) { if (s.rub && s.rub.delete(Crash.ck(x, y, z))) { s.rs = null; if (fly) this.bed(s, x, y, z, u, o, truck); } Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; } }   // debris (or water let in) where the block belongs: away
+      { const u = w.get(x, y, z); if (u) { if (this.clean(V, x, y, z) && fly) this.bed(V, x, y, z, u, o, truck); this.put(x, y, z, 0); } }   // debris (or water let in) where the block belongs: away
       // its own block from the heap, when it is still lying there; else a new one from the truck (out of the builder's hands)
       const own = q >= 0 && w.get(sx, sy, sz) === id;
-      if (own) { Flood.cur = 0; w.set(sx, sy, sz, 0); Flood.cur = null; if (s.rub) s.rub.delete(Crash.ck(sx, sy, sz)); s.rs = null; }
-      else if (q >= 0) this.one(s, q, o, truck);   // something else lies there now: cleared like any debris
+      if (own) { this.put(sx, sy, sz, 0); this.clean(V, sx, sy, sz); }
+      else if (q >= 0) this.one(V, q, o, truck);   // something else lies there now: cleared like any debris
       if (!fly) { w.set(x, y, z, id); return true; }
       const hx = own ? sx : o.x + Math.sin(o.yaw) * .9 - .5, hy = own ? sy : o.y + o.ht * .62 - .5, hz = own ? sz : o.z + Math.cos(o.yaw) * .9 - .5, d = Math.hypot(x - hx, y - hy, z - hz);
       Crash.list.push({ x0: hx, y0: hy, z0: hz, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * (own ? .07 : .09), h: 1 + d * (own ? .18 : .12), id, cmd: FIX_PUT, s: 1 });
       return true;
     }
     const v = w.get(x, y, z); if (!v) return true;
-    Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; if (s.rub) s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
-    if (o && Crash.list.length < CRASH.max - 40) this.bed(s, x, y, z, v, o, truck);
+    this.put(x, y, z, 0); this.clean(V, x, y, z);
+    if (o && Crash.list.length < CRASH.max - 40) this.bed(V, x, y, z, v, o, truck);
     return true;
   },
+  // a block taken away by the builders: the water it lets in belongs to nobody (77_flood.js)
+  put(x, y, z, id) { Flood.cur = 0; try { Walk.w.set(x, y, z, id); } finally { Flood.cur = null; } },
+  // a cell of debris cleared: it is debris no more (true: it was); the owner's site forgets it too (what its save keeps)
+  clean(V, x, y, z) { const k = Crash.ck(x, y, z), was = this.deb.delete(k); if (V.rub && V.rub.delete(k) && V.S) V.S.rs = null; return was; },
   // a cube of what is left over flies into the bed of the truck when it is near, else into the builder's hands
   bed(s, x, y, z, v, o, truck) {
     const tb = truck && Math.hypot(truck.x - x, truck.z - z) < 40, tx = tb ? truck.x - Math.sin(truck.yaw) * truck.len * .3 : o.x, tz = tb ? truck.z - Math.cos(truck.yaw) * truck.len * .3 : o.z, ty = tb ? truck.y + 3 : o.y + o.ht * .6, d = Math.hypot(tx - x, tz - z);
@@ -246,31 +267,62 @@ const Fix = {
   // ---- the progress of the work is the same on every device: builder b has done idx(job, w, b) cells of his share after w ticks of work
   // (every share at the same pace, so they finish together; nothing waits for a walk). job: { L, src, P (shares), n, r (cells a tick) } ----
   idx(J, w, b) { return Math.min(J.P[b].length, Math.floor(w * J.r)); },
-  over(J, w) { let m = 0; for (const q of J.P) if (q.length > m) m = q.length; return w * J.r >= m && w >= Math.ceil(m / J.r) + FIX_T.tail * LOCK.HZ; },
-  // the owner writes the cells the progress has passed (they reach the others as edits); the others only see the cubes fly. A cell where
-  // the player stands waits for them to step aside
+  over(J, w) { const m = J.m; return w * J.r >= m && w >= Math.ceil(m / J.r) + FIX_T.tail * LOCK.HZ; },   // (m: the longest share)
+  // every device writes the cells the progress has passed, itself: the list, the pace and the world are the same everywhere, so are the
+  // blocks, and not one of them travels (Net.det). A cell where this device's player stands waits for them to step aside (Fix.later)
   work(V, crew) {
-    const J = V.job, a = V.a, mine = Lock.mine(a), truck = V.car; let snd = 0, at = null;
-    if (V.wj !== J) { V.wj = J; V.wr = J.parts.map(() => 0); V.later = []; }
-    if (mine && V.later.length) V.later = V.later.filter(j => !this.one(V, j, null, truck));
-    J.parts.forEach((P, b) => {
-      const o = crew ? V.crew[b] : null, to = P.i;
-      while (V.wr[b] < to) {
-        const j = P.q[V.wr[b]++];
-        if (mine) { if (!this.one(V, j, o, truck)) V.later.push(j); }
-        else if (o) this.ghost(V, j, o, truck);
-        snd++; if (o) at = o;
-      }
-    });
-    if (snd) { if (mine) Save.touch(); if (at && (this.sT = (this.sT || 0) - Lock.DT) <= 0) { this.sT = .22; Sfx.play('block', [at.x, at.y + 2, at.z]); } }
+    const J = V.job, truck = V.car; let snd = 0, at = null;
+    if (V.wj !== J) { V.wj = J; V.wr = J.parts.map(() => 0); }
+    Net.det++;
+    try {
+      J.parts.forEach((P, b) => {
+        const o = crew ? V.crew[b] : null, to = P.i;
+        while (V.wr[b] < to) { const j = P.q[V.wr[b]++]; if (!this.one(V, j, o, truck)) this.later.push(V, j); snd++; if (o) at = o; }
+      });
+    } finally { Net.det--; }
+    if (snd) { Save.touch(); if (at && (this.sT = (this.sT || 0) - Lock.DT) <= 0) { this.sT = .22; Sfx.play('block', [at.x, at.y + 2, at.z]); } }
   },
-  // a cube that only flies (the block itself comes from the owner): from the heap or the builder's hands into the hole, debris into the bed
-  ghost(V, j, o, truck) {
-    if (Crash.list.length >= CRASH.max - 40) return;
-    const L = V.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3];
-    if (!L[j * 5 + 4]) return this.bed(V, x, y, z, id, o, truck);
-    const q = V.job.src[j], own = q >= 0, hx = own ? L[q * 5] : o.x + Math.sin(o.yaw) * .9 - .5, hy = own ? L[q * 5 + 1] : o.y + o.ht * .62 - .5, hz = own ? L[q * 5 + 2] : o.z + Math.cos(o.yaw) * .9 - .5, d = Math.hypot(x - hx, y - hy, z - hz);
-    Crash.list.push({ x0: hx, y0: hy, z0: hz, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * (own ? .07 : .09), h: 1 + d * (own ? .18 : .12), id, cmd: FIX_TAKE, s: 1 });
+  // ---- the list of work of an agent on this device. The owner's event carries only its hash, length, pace and box: every device works the
+  // list out from the world, the generator and the debris it knows (Fix.deb), one column a frame, and checks it by the hash. A device that
+  // comes out different (it came in during the work: the world it got is half mended) asks for a copy (Lock.want) ----
+  // the hash of a list, the same on every device: a block by its name (material and colour), never by its id. Ids are numbered by each
+  // device as its palette grows (Land.bid), so the same brick is 699 here and 692 there (a list hashed by ids differed now and then)
+  hashL(L) { let h = 0x811c9dc5 | 0; for (let i = 0, j = 0; i < L.length; i++, j = j === 4 ? 0 : j + 1) h = Math.imul(h ^ (j === 3 ? this.bk(L[i]) : L[i]), 16777619); return h >>> 0; },
+  bk(id) { let h = this.bkc[id]; if (h === undefined) { const q = Walk.w.pal[id], t = q ? q[0] + '|' + q[1] : ''; h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); this.bkc[id] = h = h >>> 0; } return h; },
+  // a list as bytes for another device: the blocks as places in a palette of names (JSON) sent with it, then the cells (pack/unpack are the save's)
+  toBytes(L) {
+    const w = Walk.w, at = new Map(), pal = [], M = new Int32Array(L);
+    for (let i = 3; i < M.length; i += 5) { const id = M[i]; let k = at.get(id); if (k === undefined) { k = pal.length; pal.push(w.pal[id] || null); at.set(id, k); } M[i] = k; }
+    const head = new TextEncoder().encode(JSON.stringify(pal)), n = (head.length + 3) & ~3, out = new Uint8Array(4 + n + M.byteLength);
+    new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); out.set(new Uint8Array(M.buffer), 4 + n); return out;
+  },
+  fromBytes(b) {
+    try {
+      const len = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(0, true), n = (len + 3) & ~3; if (4 + n > b.length) return null;
+      const pal = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + len))), raw = b.slice(4 + n), M = new Int32Array(raw.buffer, 0, raw.byteLength >> 2), w = Walk.w;
+      if (!Array.isArray(pal) || M.length % 5) return null; const ids = pal.map(q => Array.isArray(q) ? w.bid(q[0], String(q[1])) : 0);
+      for (let i = 3; i < M.length; i += 5) M[i] = ids[M[i]] || 0; return M;
+    } catch (e) { return null; }
+  },
+  brief(J) { let m = 0; for (const q of J.parts) if (q.q.length > m) m = q.q.length; return { n: J.n, h: J.h, r: J.n ? J.n / J.dur / FIX.crew / LOCK.HZ : 0, m, bb: J.bb }; },
+  view(J, d) { return { L: J.L, src: J.src, P: J.parts.map(q => q.q), r: d.r, n: d.n, h: d.h, parts: J.parts.map(q => ({ q: q.q, i: 0 })) }; },
+  box(b) { return { x0: b[0], x1: b[1], z0: b[2], z1: b[3], y0: b[4], y1: b[5], P: null, dirty: 0, job: null }; },
+  want(V, a, d) {
+    if (!d.n || !Array.isArray(d.bb) || d.bb.length < 6) return;
+    const S = this.sites.find(q => q.lk === a.id), J = S && S.job && S.job.h === d.h ? S.job : this.got.get(d.h);
+    if (J) V.job = this.view(J, d); else V.mk = { s: this.box(d.bb), d };
+  },
+  figure(V, a) {
+    const M = V.mk; if (!this.prep(M.s)) return;
+    V.mk = null; const J = M.s.job;
+    if (J.h === M.d.h && J.n === M.d.n) V.job = this.view(J, M.d); else { this.miss = J; Lock.want(a.id, M.d.h); }   // (miss: what this device worked out, for the tests)
+  },
+  // the copy (71_lock.js): the cells only, the rest of the list follows from them
+  blob(a, h) { const S = this.sites.find(q => q.lk === a.id), J = S && S.job && S.job.h === h ? S.job : a.v && a.v.job && a.v.job.h === h ? a.v.job : this.got.get(h); return J ? this.toBytes(J.L) : null; },
+  blobIn(a, h, b) {
+    const L = this.fromBytes(b), d = a.s && a.s.job; if (!L || !d || d.h !== h || this.hashL(L) !== h) return;
+    const s = this.box(d.bb); this.split(s, L, d.bb); this.got.set(h, s.job); if (this.got.size > 8) this.got.delete(this.got.keys().next().value);
+    if (a.v && a.v.ja === d) { a.v.mk = null; a.v.job = this.view(s.job, d); }
   },
   within(o, L, j) { const x = L[j * 5] + .5, y = L[j * 5 + 1], z = L[j * 5 + 2] + .5; return Math.hypot(x - o.x, z - o.z) <= FIX.reach && y - o.y <= FIX.up && o.y - y <= FIX.up; },
   // ---- the bodies: a works truck with three builders in hard hats ----
@@ -364,21 +416,22 @@ const Fix = {
   update(dt, p) {
     const w = Walk.w; if (!w || !w.inf) { this.units.length = 0; return; }
     if (this.hold) return;   // frozen for a picture
-    let prepped = false;
+    let prepped = false; this.pf = 0;
+    if (this.later.length) { const L = this.later; this.later = []; Net.det++; try { for (let i = 0; i < L.length; i += 2) if (!this.one(L[i], L[i + 1], null, null)) this.later.push(L[i], L[i + 1]); } finally { Net.det--; } }   // cells that waited for the player to step aside
     for (let i = this.sites.length - 1; i >= 0; i--) {
       const S = this.sites[i]; S.a += dt;
       if (S.ph === 0) {   // the list is made before the truck sets out: nothing to do (a tree fell where it is in nobody's way), no truck
         if (S.a < FIX.wait) continue;
-        if (S.P || S.dirty || !S.job) { if (!prepped) { prepped = true; this.prep(S); } continue; }
+        if (S.P || S.dirty || !S.job) { if (!prepped) { prepped = true; this.pf = 1; this.prep(S); } continue; }
         if (!S.job.n) { this.sites.splice(i, 1); continue; }
         this.depart(S, p); S.sent = 0; continue;
       }
       const a = Lock.A.get(S.lk), A = a && a.s;
       if (S.ph === 1 && (!a || a.gone || A && A.ph >= 3)) S.ph = 3;   // (a site being finished takes nothing new; a.s is null until the tick the truck sets out)
       if (S.ph === 1 && !prepped && (S.P || S.dirty || !S.job)) {   // one column of one site a frame
-        prepped = true; if (this.prep(S)) S.sent = 0;
+        prepped = true; this.pf = 1; if (this.prep(S)) S.sent = 0;
       }
-      if (S.ph === 1 && S.job && !S.sent) { S.sent = 1; const J = S.job; Lock.ev(S.lk, 'job', { L: Array.from(J.L), src: Array.from(J.src), P: J.parts.map(q => q.q.slice()), n: J.n, r: J.n / J.dur / FIX.crew / LOCK.HZ }); }
+      if (S.ph === 1 && S.job && !S.sent) { S.sent = 1; Lock.ev(S.lk, 'job', this.brief(S.job)); }   // a few dozen bytes: the list itself never travels
       if (S.ph === 3 && (S.tid || (S.tid = this.tidy(S))) && (!a || a.gone)) this.sites.splice(i, 1);
     }
     const U = this.units; U.length = 0;
@@ -394,11 +447,12 @@ const Fix = {
   frame(a, dt, p) {
     const s = a.s, P0 = a.p, w = Walk.w;
     const V = a.v || (a.v = { a, id: s.sid, ph: -1, car: null, crew: null, rub: null, rq: 1 });
-    const S = this.sites.find(q => q.lk === a.id); V.rub = S ? S.rub : null;
+    const S = this.sites.find(q => q.lk === a.id); V.rub = S ? S.rub : null; V.S = S || null;
     if (V.pa !== s.pk) { V.pa = s.pk; V.pk = { x: s.pk[0], z: s.pk[1], ux: s.pk[2], uz: s.pk[3], D: s.pk[4], dT: s.dT * Lock.DT }; }
     if (V.ra !== s.rt) { V.ra = s.rt; V.rt = s.rt ? Navi.line(this.pts(s.rt)) : null; }
     if (V.rba !== s.rb) { V.rba = s.rb; V.rb = s.rb ? Navi.line(this.pts(s.rb)) : null; }
-    if (V.ja !== s.job) { V.ja = s.job; V.job = s.job ? { L: s.job.L, src: s.job.src, P: s.job.P, r: s.job.r, n: s.job.n, parts: s.job.P.map(q => ({ q, i: 0 })) } : null; }
+    if (V.ja !== s.job) { V.ja = s.job; V.job = null; V.mk = null; if (s.job) this.want(V, a, s.job); }
+    if (V.mk && !this.pf) { this.pf = 1; this.figure(V, a); }   // (one column of one list a frame)
     V.x0 = s.bb[0]; V.x1 = s.bb[1]; V.z0 = s.bb[2]; V.z1 = s.bb[3];
     // seconds into the phase, between the last two ticks
     V.t = (P0 && P0.ph === s.ph ? P0.t + (s.t - P0.t) * Lock.f : s.t) * Lock.DT;
@@ -409,6 +463,7 @@ const Fix = {
       if (was === 2 && s.ph === 3 && V.job && V.job.n) { toast(tr('✅ Строители всё починили и увезли мусор', '✅ The builders have repaired everything and taken the debris away'), 3200); Sfx.play('ok'); }
     }
     const J = V.job; if (J) for (let b = 0; b < J.parts.length; b++) J.parts[b].i = s.ph === 2 ? this.idx(J, s.w, b) : s.ph > 2 ? J.parts[b].q.length : 0;
+    if (V.car && Town.cars.indexOf(V.car) < 0) { V.car = null; V.crew = null; }   // the truck was taken off the road by something else: drawn anew
     if (near) this.body(V, p); else this.unbody(V);
     if (s.ph === 3 && V.car && V.crew) this.board(V, dt);
     if (J && s.ph >= 2) { if (near && s.ph === 2) this.crewTick(V, dt); this.work(V, near && !!V.crew); }
@@ -460,17 +515,18 @@ const Fix = {
   unpack(s, str) {
     if (!str) return; let b; try { b = Uint8Array.from(atob(str), c => c.charCodeAt(0)); } catch (e) { return; }
     const a = new Uint32Array(b.buffer, 0, b.length >> 2);
-    for (const v of a) s.rub.add(Crash.ck(s.x0 + (v & 2047), v >>> 22, s.z0 + (v >>> 11 & 2047)));
+    for (const v of a) { const k = Crash.ck(s.x0 + (v & 2047), v >>> 22, s.z0 + (v >>> 11 & 2047)); s.rub.add(k); this.debAdd(k); }
   },
 };
 // ---- the site on every device (71_lock.js): phases 1 on the way, 2 at work, 3 getting back in, 4 driving away; t — ticks in the phase,
-// w — ticks of work on the current list. Events: 'way' (both ways along the roads), 'job' (the list: a new one starts the count again)
+// w — ticks of work on the current list. Events: 'way' (both ways along the roads), 'job' (the list as { n cells, h its hash, r cells a tick
+// per builder, m the longest share, bb the box }: a new one starts the count again; the cells are worked out on every device, Fix.want)
 const FIX_T = { tail: 1, board: 4, lost: 90 };   // seconds: after the last cube; to get back in; at work with no list ever coming
 Lock.reg('fix', {
   make: d => ({ ph: 1, t: 0, dT: Math.max(1, Math.round(d.dT * LOCK.HZ)), pk: d.pk, bb: d.bb, sid: d.sid | 0, yn: String(d.yn || ''), rt: 0, rb: 0, job: 0, w: 0 }),
   on(s, e) {
     if (e.k === 'way' && e.d) { s.rt = e.d.rt || 0; s.rb = e.d.rb || 0; }
-    else if (e.k === 'job' && e.d && Array.isArray(e.d.P)) { s.job = e.d; s.w = 0; if (s.ph === 1 && !e.d.n) { s.ph = 4; s.t = Math.max(0, s.dT - s.t); } }   // nothing to do any more (undone): the truck turns back
+    else if (e.k === 'job' && e.d && typeof e.d.n === 'number' && typeof e.d.m === 'number' && typeof e.d.r === 'number') { s.job = e.d; s.w = 0; if (s.ph === 1 && !e.d.n) { s.ph = 4; s.t = Math.max(0, s.dT - s.t); } }   // nothing to do any more (undone): the truck turns back
   },
   step(s) {
     s.t++;
@@ -481,6 +537,7 @@ Lock.reg('fix', {
   },
   hash: s => [s.ph, s.t, s.w, s.job ? s.job.n : -1, s.rt ? s.rt.length : 0, s.rb ? s.rb.length : 0],
   gone: a => Fix.unview(a),
+  blob: (a, h) => Fix.blob(a, h), blobIn: (a, h, b) => Fix.blobIn(a, h, b),
 });
 Ent.reg('fix', { v: 1, q: { a: 4, t: 4 },
   save: () => Fix.sites.filter(s => s.ph < 3).map(s => ({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y0: s.y0, y1: s.y1, a: s.ph ? FIX.wait - 5 : s.a, t: 0, ph: 0, id: s.id, r: Fix.pack(s) })),   // (a truck already out sets out again)

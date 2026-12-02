@@ -215,7 +215,7 @@ const Law = {
     const bt = id === 'boat_police', sl = c.inst.slots.map(s => s.slice());
     if (bt) { c.inst.slots[6][0] = '#3a0a0a'; instColors(c.inst); sl[5][0] = '#101a3a'; } else { sl[11][0] = '#101a3a'; sl[12][0] = '#ff2a2a'; }
     c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl);
-    Object.assign(c, { mode: 'cop', ghost: !!bt, v: 0, edge: false, dir: 1, empty: false, boat: bt ? 1 : 0 }); if (bt) c.vmax = 105;   // (a boat: its top speed through the water, Boat.phys)
+    Object.assign(c, { mode: 'cop', ghost: !!bt, v: 0, edge: false, dir: 1, empty: false, boat: bt ? 1 : 0 });
     for (let k = 0; k < 2; k++) { const o = Town.sit(c, k, 'a', 1, k ? 0 : 4, null, R); if (!o) continue; o.inst.slots[2][0] = LAW_UNI[0]; o.inst.slots[3][0] = LAW_UNI[1]; instColors(o.inst); o.cop = c; o.blk = 0; o.ph = R() * 9; }
     return c;
   },
@@ -224,8 +224,9 @@ const Law = {
   boat() {
     const p = Walk.p, S = this.sta; if (!Town.it('boat_police')) return false;
     const P = Navi.sea(Walk.w, [p.x, p.z], S ? [S.x, S.z] : null, 120); if (!P) return false;
-    const l0 = Navi.line(P), e = Navi.at(l0, Math.max(0, l0.L - 18)), l = Navi.line([...P.slice(0, e.i + 1), [e.x, e.z]]), s = 0, a = Navi.at(l, s), c = this.make('boat_police', a.x, a.z, a.yaw); if (!c) return false;
-    c.y = this.float(a.x, a.z); c.gen = 1; c.lg = { k: 'come', l, s, V: clamp((l.L - s) / LAW.dash, LAW.bV, LAW.bV * 1.6) };
+    const l0 = Navi.line(P), e = Navi.at(l0, Math.max(0, l0.L - 18)), l = Navi.line([...P.slice(0, e.i + 1), [e.x, e.z]]); let s = 0, a = Navi.at(l, s); const c = this.make('boat_police', a.x, a.z, a.yaw); if (!c) return false;
+    while (s < Math.min(l.L, 80) && !Hull.free(c, a.x, a.z, a.yaw)) { s += 2; a = Navi.at(l, s); }   // it sets out where the whole hull floats (the way starts at the water's edge)
+    Object.assign(c, { x: a.x, z: a.z, yaw: a.yaw }); c.y = this.float(a.x, a.z); c.gen = 1; c.lg = { k: 'come', l, s, V: clamp((l.L - s) / LAW.dash, LAW.bV, LAW.bV * 1.6) };
     Town.cars.push(c); this.cars.push(c);
     if (!this.cars.some(q => q.boat && q !== c)) toast(tr('🚤 За вами вышел полицейский катер', '🚤 A police boat is coming after you'), 3200);
     return true;
@@ -247,7 +248,7 @@ const Law = {
     });
   },
   // a car on its way along its line, driven like every car (Pilot: the pedals and the wheel of the one physics, its class's engine and
-  // brakes; a boat by its helmsman through the physics of a boat, Law.helm). It never wants to go faster than the driver of any car takes
+  // brakes; a boat by the helm of every vessel through the physics of every hull, Law.helm). It never wants to go faster than the driver of any car takes
   // the bends ahead (Pilot.bend), than its brakes stop it before the end of its way or before whatever stands in it (Law.ahead: a wall,
   // a car, a person; the police never drive through them). With the player on board the whole way is driven, no black moment; where the
   // land ahead is not loaded yet it slows down. Blocked for a while: a way round (Law.detour)
@@ -312,29 +313,27 @@ const Law = {
   brk(c) { return Vcls.get(c).brk * .55; },
   // the siren of a vehicle on the move, every 1.3 s within 500 cells of the player (not on the way back)
   siren(c, L, dt, p) { return mv => { if (mv && L.k !== 'leave' && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 500) { c.sirT = 1.3; Sfx.play('siren', c); } }; },
-  // a police boat on its way: the helmsman gives the throttle and the helm, the physics of every small boat moves it (Boat.phys, 77_ferry.js:
-  // its engine, the drag of the water, its turn, never onto land or through a vessel). It steers at a point a little ahead on the way,
-  // slows down for a sharp turn and to stop at the end of the way (the engine astern brakes it); stuck against something it backs off and
-  // tries again. Where the water is not loaded yet the same engine gives its speed along the way (as a car far from the player)
+  // a police boat on its way: the physics of every hull (Hull.phys, 77_hull.js) and the helm of every vessel (Helm.follow) on a reference
+  // that runs along its way at the speed it wants: no faster than it slows down for a sharp turn and stops at the end of the way (astern).
+  // Stuck against something it backs off and tries again. Far from the player it lies on its way (Helm.keep), as the ferry does
   helm(c, L, dt, p) {
-    const l = L.l, W = Pilot.navi(l), R = c.veh.row, siren = this.siren(c, L, dt, p);
+    const l = L.l, W = Pilot.navi(l), siren = this.siren(c, L, dt, p);
     c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA;
-    const left = l.L - L.s, brk = R[0] * .7, la = Math.max(10, Math.abs(c.v) * .6), q = W.at(L.s + la), e = _wrap(Math.atan2(q[0] - c.x, q[1] - c.z) - c.yaw);
-    let vt = Math.min(L.V, Math.sqrt(2 * brk * Math.max(0, left - 1)) + (left > 1 ? 2 : 0), Math.max(8, L.V * (1 - Math.abs(e) / 1.6)));
-    const thrOf = v => clamp(((v - c.v) * 3 + c.v * R[1]) / R[0], -1, 1), ahead = [c.x + Math.sin(c.yaw) * c.len, c.z + Math.cos(c.yaw) * c.len];
-    if (!dt || !(Boat.wet(c.x, c.z) && Fauna.loaded(ahead[0], ahead[1]))) {   // far: the engine along the way
-      if (dt) c.v = clamp(c.v + (thrOf(vt) * R[0] - c.v * R[1]) * dt, -R[3], c.vmax); else c.v = vt;
-      L.s = clamp(L.s + Math.max(0, c.v) * dt, 0, l.L); const a = Navi.at(l, L.s), e2 = dt ? Math.min(1, dt * 8) : 1;
-      c.x = a.x; c.z = a.z; if (c.v > .2 || !dt) c.yaw = dt ? _turn(c.yaw, a.yaw, dt * R[2]) : a.yaw;
-      c.y += (this.float(a.x, a.z) - c.y) * e2; c.tilt = (c.tilt || 0) + (-(R[4] || 0) * Math.max(0, c.v) / c.vmax - (c.tilt || 0)) * e2; c.dist += c.v * dt;
-      Town.place(c, dt);
-    } else {
-      let thr = thrOf(vt), st = clamp(-e * 2.2, -1, 1);
-      if (c.bk > 0) { c.bk -= dt; thr = -1; st = -st; }   // backing off what it ran into
-      const ok = Boat.phys(c, thr, st, dt, 1);
+    if (!c.H) c.H = Hull.make(Object.assign({ len: c.len, wid: c.wid, draft: .45, fb: 0 }, c.veh.hull));
+    const H = c.H, left = l.L - L.s, brk = H.Ab * .5, q0 = W.at(L.s + Math.max(10, Math.abs(c.v || 0) * .6)), e = _wrap(Math.atan2(q0[0] - c.x, q0[1] - c.z) - c.yaw);
+    const vt = Math.min(L.V, Math.sqrt(2 * brk * Math.max(0, left - 1)) + (left > 1 ? 2 : 0), Math.max(8, L.V * (1 - Math.abs(e) / 1.6)));
+    const q = W.at(L.s), R = this._ref || (this._ref = {}); Object.assign(R, { x: q[0], z: q[1], yaw: q[2], vx: Math.sin(q[2]) * vt, vz: Math.cos(q[2]) * vt, r: 0, ax: 0, az: 0 });
+    if (dt > 0 && Hull.near(c, p)) {
+      const I = c.bk > 0 ? { thr: -1, rud: 0, tw: 0, side: 0 } : Helm.follow(c, R, null); if (c.bk > 0) c.bk -= dt;   // (backing off what it ran into)
+      const s0 = L.s; Hull.phys(c, I, dt, null);
       L.s = clamp(Pilot.proj(W, c.x, c.z, L.s, 6, 6 + Math.abs(c.v) * dt), 0, l.L);
-      if (vt > 2 && !(c.bk > 0)) { if (c.pgS == null || Math.abs(L.s - c.pgS) >= 1.5 || ok && Math.abs(c.v) > 3) { c.pgS = L.s; c.stT = 0; } else if ((c.stT += dt) > 2.5) { c.pgS = null; c.bk = 1.2; } }
+      if (vt > 2 && !(c.bk > 0)) { if (c.pgS == null || Math.abs(L.s - c.pgS) >= 1.5) { c.pgS = L.s; c.stT = 0; } else if ((c.stT = (c.stT || 0) + dt) > 2.5) { c.pgS = null; c.bk = 1.2; } }
+      else if (L.s !== s0) c.pgS = null;
+    } else {   // far: along its way at the speed it can make
+      c.v = dt > 0 ? (c.v || 0) + clamp(vt - (c.v || 0), -brk * dt, H.A * .5 * dt) : vt; L.s = clamp(L.s + Math.max(0, c.v) * dt, 0, l.L);
+      const a = W.at(L.s); Object.assign(R, { x: a[0], z: a[1], yaw: a[2], vx: Math.sin(a[2]) * c.v, vz: Math.cos(a[2]) * c.v }); Helm.keep(c, R);
     }
+    Hull.float(c, dt); Town.place(c, dt);
     const rest = l.L - L.s, mv = !(rest < Math.max(3, c.len * .3) && Math.abs(c.v) < 2);
     siren(mv); if (!mv && !L.done) { L.done = 1; c.v = 0; this.arrived(c, L.k); }
   },
