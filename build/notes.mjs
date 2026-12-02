@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  403: {
+  405: {
     ru: ['🚢 Большие корабли 20 видов, собранные генератором из частей, как машины: 📦 контейнеровоз, 🛢️ танкер, ⛏️ балкер, 🔵 газовоз с куполами, 🚗 ролкер, 🛳️ круизный лайнер, ⛴️ паром, 🚤 скоростной катамаран, 🏞️ речной теплоход, 🎡 колёсный пароход, 🎣 траулер, ⚓ буксир, 🧊 ледокол, 🔬 научное судно, ⚔️ эсминец, ⛵ парусник, 🛥️ яхта и суперъяхта, 🌀 судно на воздушной подушке и баржа. У каждого вида свои пропорции, надстройки, трубы и раскраска, а у каждого корабля свой облик',
       '⚓ Порты у городов на берегу моря: бетонный пирс на сваях уходит от берега на глубину, у причала углублено дно, стоят кнехты, фонари и навес для пассажиров. Длина пирса по размеру города: 76 м у деревни, 176 м у города, 228 м у большого города',
       '🗺️ Соседние порты, между которыми есть открытая вода, связаны линией: по ней ходят два корабля навстречу друг другу. Между большими городами ходят грузовые суда и лайнеры, между городками паромы, пароходы и катамараны. У каждого порта есть и свой корабль, который выходит в море и возвращается: траулер, буксир, научное судно, яхта или прогулочный рейс по заливу',
@@ -19,6 +19,32 @@ export const NOTES = {
       '🛳️ At a passenger ship by the pier a 🛳️ button appears: you are led up the gangway onto the deck. On the way the captain announces the port of call, and at the berth 🚶 takes you ashore. A 👆 tap on a ship tells its kind and its line',
       '⚡ Furniture and car models are several times lighter: a face shaded on one side only (by the floor or a wall) is now one strip instead of a scatter of small squares. The picture is the same. Ships are built in background threads and do not stall the game',
       '🏠 Your house and everything around it stay as they were; ports and ships appear in new worlds'],
+  },
+  404: {
+    ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
+      '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
+      '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
+      '🚛 Самосвал: стоя, нажми 🪣, и он наберёт землю, песок или снег из-за кузова (остаётся яма), отвези и нажми ⛰️: кузов поднимается, грунт высыпается и ложится кучей с откосом сыпучей земли. Куча из настоящих клеток мира, по ней можно заехать как по трамплину; отменяется одним шагом',
+      '❄️ В снежных краях дороги, улицы и тротуары теперь под слоем свежего снега (в новых мирах), и вблизи, и вдали',
+      '🚜 Снегоуборщик с опущенным отвалом расчищает свою полосу до асфальта и оставляет справа, на обочине, снежный вал. Через несколько часов мира дорогу снова заметает, а вал оседает',
+      '🧪 Новый тест tools/till.test.mjs: борозды, стерня, отрастание по часам, сеть, перезагрузка, самосвал без потери грунта, откос кучи, снег на дорогах и его уборка'],
+    en: ['🚜 A tractor with a plough: lower the plough with the 〰️ button or the T key, and behind the tractor the meadow turns into ridges and grooves of dark earth. A raised plough touches nothing',
+      '✂️ A tractor with a mower cuts tall grass and flowers down to the stubble in a swath as wide as the mower',
+      '🌱 Everything grows back by itself on the world clock: ploughland lies turned for a world day, then levels out and the grass comes back a cell at a time; a mown meadow too. The same for every player, and it survives a reload',
+      '🚛 A dump truck: standing still, press 🪣 and it loads earth, sand or snow from behind its body (a pit is left), drive off and press ⛰️: the body tips, the earth pours out and settles into a heap with the slope of loose earth. The heap is real cells of the world, you can drive up it like a ramp, and one undo step takes it away',
+      '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
+      '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
+      '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  403: {
+    ru: ['🌊 Волны больше не проступают сквозь пирс снизу. Вода видна только там, где над спокойной водой открыто: под настилом пирса волна остаётся под досками, а через камни, песок, лёд и постройки не проходит вовсе',
+      '🌬️ Набег и перехлёст: волна взбегает на фронт пирса, волнолома, камня или берега и переливается через верхний край белой водой, а когда гребень проходит, вода стекает обратно. Перелитая вода лежит одним ровным слоем: стойки перил и камни торчат из неё или чуть заливаются, без столбов воды на них. Об отвесную стенку волна отражается и взбегает выше, на пологом пляже разбивается и набегает тонким заплеском',
+      '🦆 То, что плавает, тоже держится этого правила: утки, лодки и пловцы не всплывают сквозь пирс',
+      '🧪 Новый тест seawash.test в шторм считывает с видеокарты каждый столбик воды и сверяет его с вокселями: ни одного сквозь твёрдое, палуба намокает и обсыхает, на пляже есть заплеск'],
+    en: ['🌊 Waves no longer seep up through a pier from below. Water shows only where the column over the still water is open: under a pier deck the wave stays below the planks, and it never comes through rocks, sand, ice or buildings',
+      '🌬️ Run-up and overtopping: a wave runs up the front of a pier, a seawall, a rock or the shore and spills over the top edge as white water, then drains back as the crest passes. The spilt water lies as one level: rail posts and rocks stick out of it or are just awash, with no pillars of water on them. Against a steep wall it is reflected and climbs higher, on a gentle beach it breaks and runs up as a thin sheet of swash',
+      '🦆 Whatever floats keeps the same rule: ducks, boats and swimmers no longer bob up through a pier',
+      '🧪 A new test, seawash.test, reads every water column back from the GPU in a storm and checks it against the voxels: none through a solid, the deck gets wet and dries, the beach gets swash'],
   },
   402: {
     ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',

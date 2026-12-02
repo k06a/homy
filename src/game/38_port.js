@@ -12,7 +12,7 @@
 //     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
-const PORT_GW = 50, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
+const PORT_GW = 51, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
 const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river', 'paddle', 'hover', 'ferry'], ['container', 'tanker', 'bulk', 'lng', 'carrier', 'cruise', 'cruise', 'ferry', 'container']];

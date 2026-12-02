@@ -104,9 +104,11 @@
 //   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
 // gw 49: continents, oceans and climate belts over the seas of gw 29, islands of 14 kinds, estuaries and tributaries, towns at river mouths,
 //   bays, confluences and on islands, no road over open sea (31_terrgeo.js MACRO_GW)
-// gw 50: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
+// gw 50: the roads, streets and pavements of a snowy land lie under a cell of fresh snow, near and from afar; a snowplough clears it and
+//   leaves banks on the verge, and the snow comes back with the world clock (31_terrain.js SNOWRD_GW, 32_land.js, 79_till.js)
+// gw 51: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
 //   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
-const GENV = { gh: 9, gl: 7, gw: 50 };
+const GENV = { gh: 9, gl: 7, gw: 51 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
