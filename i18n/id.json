@@ -330,7 +330,6 @@
 "Night": "Malam",
 "Realistic light": "Cahaya realistis",
 "Little planet": "Planet mungil",
-"Ray-traced horizon": "Cakrawala dengan sinar",
 "🪽 Flying: 🔼 🔽": "🪽 Terbang: 🔼 🔽",
 "🚶 Walking": "🚶 Berjalan",
 "🎥 Third person will turn on after leaving VR": "🎥 Sudut pandang orang ketiga menyala setelah keluar dari VR",
@@ -892,6 +891,7 @@
 "🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Joystick: maju dan mundur untuk gas dan rem, ke samping untuk membelok",
 " Riding as a passenger": " Menumpang sebagai penumpang",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Kursi ini sudah terisi dan tidak ada tempat untuk bergeser",
+" The rider stepped back on the deck and rides along until you get off": " Pengendaranya mundur di papan pijakan dan ikut sampai kamu turun",
 "🙋 Somebody gave you the seat": "🙋 Seseorang memberi Anda tempat duduk",
 "🙋 The driver lets you take the wheel and will wait": "🙋 Pengemudi memberi Anda kemudi dan akan menunggu",
 "🚃 The doors open at the next station": "🚃 Pintu terbuka di stasiun berikutnya",
@@ -2654,5 +2654,6 @@
 "Knitting": "Rajutan",
 "Walking stick": "Tongkat",
 "Chess board": "Papan catur",
-"Litter bag": "Kantong sampah"
+"Litter bag": "Kantong sampah",
+"Ray-traced horizon": "Cakrawala dengan sinar"
 }

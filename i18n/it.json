@@ -330,7 +330,6 @@
 "Night": "Notte",
 "Realistic light": "Luce realistica",
 "Little planet": "Piccolo pianeta",
-"Ray-traced horizon": "Orizzonte a tracciamento di raggi",
 "🪽 Flying: 🔼 🔽": "🪽 Volo: 🔼 🔽",
 "🚶 Walking": "🚶 A piedi",
 "🎥 Third person will turn on after leaving VR": "🎥 La vista esterna si attiverà all’uscita dalla VR",
@@ -892,6 +891,7 @@
 "🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Joystick: avanti e indietro per accelerare e frenare, di lato per sterzare",
 " Riding as a passenger": " Si viaggia da passeggeri",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Questo posto è occupato e non c’è dove spostarsi",
+" The rider stepped back on the deck and rides along until you get off": " Chi guidava è arretrato sulla pedana e viene con te finché non scendi",
 "🙋 Somebody gave you the seat": "🙋 Ti hanno ceduto il posto",
 "🙋 The driver lets you take the wheel and will wait": "🙋 L’autista ti cede il volante e aspetterà",
 "🚃 The doors open at the next station": "🚃 Le porte si aprono alla prossima stazione",
@@ -2654,5 +2654,6 @@
 "Knitting": "Lavoro a maglia",
 "Walking stick": "Bastone",
 "Chess board": "Scacchiera",
-"Litter bag": "Sacco dei rifiuti"
+"Litter bag": "Sacco dei rifiuti",
+"Ray-traced horizon": "Orizzonte a tracciamento di raggi"
 }

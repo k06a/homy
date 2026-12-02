@@ -330,7 +330,6 @@
 "Night": "Đêm",
 "Realistic light": "Ánh sáng chân thực",
 "Little planet": "Hành tinh nhỏ",
-"Ray-traced horizon": "Chân trời dò tia",
 "🪽 Flying: 🔼 🔽": "🪽 Bay: 🔼 🔽",
 "🚶 Walking": "🚶 Đi bộ",
 "🎥 Third person will turn on after leaving VR": "🎥 Góc nhìn thứ ba sẽ bật sau khi thoát VR",
@@ -892,6 +891,7 @@
 "🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Cần điều khiển: tiến lùi để chạy và phanh, sang hai bên để bẻ lái",
 " Riding as a passenger": " Đang đi nhờ ở ghế khách",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Ghế này có người rồi và không còn chỗ để dịch sang",
+" The rider stepped back on the deck and rides along until you get off": " Người lái lùi ra sau bàn đạp và đi cùng bạn cho đến khi bạn xuống",
 "🙋 Somebody gave you the seat": "🙋 Có người nhường ghế cho bạn",
 "🙋 The driver lets you take the wheel and will wait": "🙋 Tài xế nhường tay lái cho bạn và sẽ chờ",
 "🚃 The doors open at the next station": "🚃 Cửa sẽ mở ở ga tiếp theo",
@@ -2654,5 +2654,6 @@
 "Knitting": "Đồ đan len",
 "Walking stick": "Gậy chống",
 "Chess board": "Bàn cờ vua",
-"Litter bag": "Túi rác"
+"Litter bag": "Túi rác",
+"Ray-traced horizon": "Chân trời dò tia"
 }

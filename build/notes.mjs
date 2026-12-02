@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  358: {
+    ru: ['🛴 Самокатчик больше не спрыгивает, когда ты встаёшь на его самокат: он отступает на заднюю часть деки, держится за тебя и едет вторым, наклоняясь вместе с самокатом в поворотах',
+      '🔁 Сошёл с самоката — житель снова берётся за руль и уезжает дальше по своим делам. Так на кик-самокате и на электросамокате; на мотороллере он, как и раньше, пересаживается на заднее сиденье',
+      '🌐 Другие игроки видят жителей в твоём транспорте: того же человека на том же месте (раньше у них самокат, автобус или машина были пустыми)'],
+    en: ['🛴 A scooter rider no longer jumps off when you step on their scooter: they move back to the rear of the deck, hold on to you and ride along, leaning into the turns with it',
+      '🔁 Get off and the rider takes the bar again and rides on with their day. On a kick scooter and an electric one; on a moped they move to the back seat as before',
+      '🌐 Other players see the townsfolk in your vehicle: the same person in the same place (before, the scooter, bus or car was empty on their screens)'],
+  },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
       '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',
