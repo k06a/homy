@@ -92,7 +92,7 @@ const Susp = {
     for (let i = 0; i < 4; i++) G0[i] = G[i];
     // the slope of the ground across the vehicle (+ the right side up): the body may lean that much more, and gravity pushes it over (Drive.tip)
     const gl = (G[0] ?? G[1]) != null && (G[2] ?? G[3]) != null ? 1 : 0, wl = ((G[0] ?? G[1] ?? 0) + (G[2] ?? G[3] ?? 0)) / 2, wr = ((G[1] ?? G[0] ?? 0) + (G[3] ?? G[2] ?? 0)) / 2, bw = (B[1] - B[0] + B[3] - B[2]) / 2;
-    const gr = gl && bw > .5 ? Math.atan2(wr - wl, bw) : 0; c.gr = gr;
+    const gr = gl && bw > .5 ? Math.atan2(wr - wl, bw) : 0; c.gsl = gr;
     // on the ground the springs keep the body within its tilt; in the air nothing turns it but the spin it took off with (a little air drag)
     if (touch) { const m = P.max + Math.abs(Math.atan2(((G[2] ?? G[0] ?? 0) + (G[3] ?? G[1] ?? 0)) / 2 - ((G[0] ?? G[2] ?? 0) + (G[1] ?? G[3] ?? 0)) / 2, A[0] - A[2])); if (Math.abs(p) > m) { p = Math.sign(p) * m; pw *= .5; } const mr = P.max + Math.abs(gr); if (Math.abs(r) > mr) { r = Math.sign(r) * mr; rw *= .5; } }
     else { pw *= 1 - Math.min(1, dt * .4); rw *= 1 - Math.min(1, dt * .4); }

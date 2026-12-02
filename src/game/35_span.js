@@ -16,7 +16,7 @@ const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COV
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [];
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
-const CLIMB_GW = 43;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)
+const CLIMB_GW = 46;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)
 const SP_CLIMB = .22;   // the steepest any road climbs (since CLIMB_GW): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
 const SP_VR = 400;   // cells: the least radius of the vertical curve at a crest or a dip of a road (80 m), since CLIMB_GW (Span.vc)
 const SP_EASE = .1;   // the steepest a road may climb between two held heights that its class slope cannot join (a car climbs 1 in 4)

@@ -8,7 +8,7 @@ import { load } from './roads.mjs';
 const X = load(), SEEDS = (process.env.SEEDS || '20261129,7,123456,99,5150').split(',').map(Number), RAD = +(process.env.R || 3500);
 const lim = 16 * .22 + .05; let roads = 0, bad = 0, worst = 0, pts = 0, kink = 0;
 for (const seed of SEEDS) {
-  const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: 43 }); T.at(0, 0); let n = 0;
+  const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: 46 }); T.at(0, 0); let n = 0;
   for (const r of X.Roads.list(T, -RAD, -RAD, RAD, RAD, 1)) {
     if (r.cls > 4) continue; roads++; n++;
     // the crests and the dips are rounded (Span.vc): the profile bends no sharper than its vertical curve, except where held points leave no room

@@ -53,7 +53,7 @@ let bad = 0; const ok = (cond, what, r) => { if (!cond) bad++; console.log((cond
 // a 2-cell step at 30 cells/s: an ordinary wheel kicks, a monster wheel (17 voxels) rolls over it
 { H = (x, z) => z >= 20 ? 2 : 0; const a = run(car(), 1.5, () => 30), b = run(car({ wr: 17 }), 1.5, () => 30); ok(a.air < .25 && a.pmin > -20 && b.air === 0 && b.pmin > a.pmin, 'a 2-cell step at speed: a kick for a car, a bigger wheel rolls over it', { car: a, monster: b }); }
 // across a steep slope (1 in 1.4, 35°, the right side up): the body lies along the ground (not held to the spring limit, not in the hill)
-{ H = (x, z) => Math.floor(x * .7); const c = car({ y: 1 }); run(c, 2, () => 0); const want = Math.atan2(Math.floor(c.x + 5) * .7 - Math.floor(c.x - 5) * .7, 10); ok(Math.abs(c.bank - want) < .12 && Math.abs(c.gr - want) < .12, 'across a steep slope the body lies along the ground', { bank: deg(c.bank), ground: deg(c.gr), want: deg(want) }); }
+{ H = (x, z) => Math.floor(x * .7); const c = car({ y: 1 }); run(c, 2, () => 0); const want = Math.atan2(Math.floor(c.x + 5) * .7 - Math.floor(c.x - 5) * .7, 10); ok(Math.abs(c.bank - want) < .12 && Math.abs(c.gsl - want) < .12, 'across a steep slope the body lies along the ground', { bank: deg(c.bank), ground: deg(c.gsl), want: deg(want) }); }
 // off a 6-cell ledge at a crawl (4 cells/s): the front wheels roll off, the nose drops and it falls (no edge holds a vehicle back)
 { H = (x, z) => z < 20 ? 6 : 0; const c = car({ y: 6 }); const r = run(c, 9, () => 4); ok(c.y < .5 && Math.abs(c.tilt) < .1 && r.pmax > 10, 'off a ledge at a crawl the nose drops and it comes down', r); }
 console.log(bad ? `FAILED: ${bad}` : 'ok: the suspension');

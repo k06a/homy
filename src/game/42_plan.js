@@ -41,6 +41,11 @@ const ROOM_NEED = {
   living: { s: C_(3.4), a: 16, live: 1 },
   // a run of counters (0.6 m) and a working aisle (1.2 m × WIDE); with a table when there is no dining room
   kitchen: { s: C_(.6 + CL(1.2)), a: 7, live: 1 },
+  // a kitchen-diner, the day room of a small house (49_dwell.js): the counters, the aisle and a table for four at the end of it
+  kd: { s: C_(.6 + CL(1.2)), a: 10, live: 1 },
+  // the one room of a small flat or cottage: a studio — a living room with a double bed in it; a cottage room — a single bed (0.9 m)
+  // along one wall and the kitchen run (0.6 m) along the other with a way between them, a table for two at the end (about 2.2 × 4.5 m)
+  studio: { s: C_(3.4), a: 22, live: 1 }, cot: { s: C_(.9 + CL(.6) + .6), a: 10, live: 1 },
   // a table 0.9 m wide with a chair and a way behind it on both sides
   dining: { s: C_(.9 + 2 * CL(.9)), a: 9, live: 1 },
   // a bathtub 1.7 m across the room, a basin and a way
@@ -74,7 +79,7 @@ const GR_TEXT = {
 const Grade = {
   NEED: ROOM_NEED, COST: GR_COST, TEXT: GR_TEXT,
   // the need of a room: the biggest bedroom of the house is the double one, the others hold a single bed
-  need(r, master) { return ROOM_NEED[r.type === 'bed' && !master ? 'bed1' : r.type] || null; },
+  need(r, master) { return ROOM_NEED[r.type === 'bed' && (!master || r.one) ? 'bed1' : r.type] || null; },   // (one: planned for a single bed)
   // plan → { score, grade, errs, warns, list: [{ k, e, f, i, t, v, need }] }; o.noLight — skip the windows (a plan without them yet)
   plan(plan, o = {}) {
     const out = [], F = plan.floors.length, add = (k, e, f, i, t, v, need, x = 1) => out.push({ k, e, f, i, t, v, need, c: GR_COST[k] * (e ? 1 : .5) * x });
@@ -142,9 +147,9 @@ const Grade = {
     // --- privacy: a room that cuts others off from the entry is passed through; an ensuite or a closet behind a bedroom belongs to it ---
     if (entry != null && entry >= 0) for (const n of all) {
       const t = T(n); if (n === entry || !inside.has(n)) continue;
-      const pub = t === 'living' || t === 'dining' || t === 'kitchen';
+      const pub = t === 'living' || t === 'dining' || t === 'kitchen' || t === 'kd';
       if (t !== 'bed' && t !== 'maid' && t !== 'majlis' && t !== 'bath' && t !== 'wc' && !pub) continue;
-      const rest = walk(entry, n, false), lost = [...inside].filter(m => m !== n && !rest.has(m));
+      const zn = room(n).zn, rest = walk(entry, n, false), lost = [...inside].filter(m => m !== n && !rest.has(m) && (zn == null || m >> 8 !== n >> 8 || room(m).zn !== zn));   // (zn: the parts of one L-shaped room)
       if (!lost.length) continue;
       if (t === 'majlis') { if (lost.some(m => T(m) !== 'corr' && !(ROOM_NEED[T(m)] || {}).att)) add('passmaj', 1, n >> 8, n & 255, t, lost.map(T).join(',')); }
       else if (t === 'bed' || t === 'maid') { const own = lost.filter(m => !(ROOM_NEED[T(m)] || {}).att); if (own.length) add('passbed', 1, n >> 8, n & 255, t, own.map(T).join(',')); }
@@ -152,7 +157,7 @@ const Grade = {
       else if (lost.some(m => T(m) === 'bed')) add('vialiv', 0, n >> 8, n & 255, t);
     }
     // the bathrooms of each storey: a storey with bedrooms needs one, reached without crossing a bedroom when there are other bedrooms
-    let masterA = 0; for (const fl of plan.floors) for (const r of fl.rooms) if (r.type === 'bed') masterA = Math.max(masterA, (r.x1 - r.x0 - 1) * (r.z1 - r.z0 - 1));
+    let masterA = 0; for (const fl of plan.floors) { const za = {}; for (const r of fl.rooms) if (r.type === 'bed') { const a = (r.x1 - r.x0 - 1) * (r.z1 - r.z0 - 1); masterA = Math.max(masterA, r.zn != null ? (za[r.zn] = (za[r.zn] || 0) + a) : a); } }
     plan.floors.forEach((fl, f) => {
       const bi = [], wi = []; fl.rooms.forEach((r, i) => { if (r.type === 'bed') bi.push(i); if (r.type === 'bath' || r.type === 'wc') wi.push(i); });
       if (bi.length && !wi.length && !plan.cabin) add('wetfloor', 0, f, bi[0], 'bed');
@@ -190,7 +195,16 @@ const Grade = {
         const a = r.x1 - r.x0 - 1, b = r.z1 - r.z0 - 1, s = Math.min(a, b), A = a * b * .04, N = this.need(r, a * b === masterA), t = r.type;
         // a day room open wide to another day room is a zone of one space: the space as a whole must hold what its zones need
         const PUBT = { living: 1, dining: 1, kitchen: 1 }, zone = PUBT[t] && fl.rooms.some((q, j) => j !== i && PUBT[q.type] && find(j) === find(i));
-        if (N && zone) {
+        // the parts of one L-shaped room (zn, 49_dwell.js round its stairs): graded once, as one room (its area, the widest part)
+        const zp = r.zn != null && fl.rooms.some((q, j) => j !== i && q.zn === r.zn);
+        if (N && zp) {
+          if (!fl.rooms.some((q, j) => j < i && q.zn === r.zn)) {
+            let A2 = 0, s2 = 0; fl.rooms.forEach(q => { if (q.zn === r.zn) { const qa = q.x1 - q.x0 - 1, qb = q.z1 - q.z0 - 1; A2 += qa * qb * .04; s2 = Math.max(s2, Math.min(qa, qb)); } });
+            const N2 = this.need(r, A2 / .04 >= masterA);
+            if (s2 < N2.s * .85 || A2 < N2.a * .8) add('size', 1, f, i, t, `${(s2 * .2).toFixed(1)} m, ${A2.toFixed(1)} m²`, `${(N2.s * .2).toFixed(1)} m, ${N2.a} m²`);
+            else if (s2 < N2.s || A2 < N2.a) add('small', 0, f, i, t, `${(s2 * .2).toFixed(1)} m, ${A2.toFixed(1)} m²`, `${(N2.s * .2).toFixed(1)} m, ${N2.a} m²`);
+          }
+        } else if (N && zone) {
           if (!fl.rooms.some((q, j) => j < i && PUBT[q.type] && find(j) === find(i))) {   // once per space, at its first zone
             let need = 0, have = 0; fl.rooms.forEach((q, j) => { if (PUBT[q.type] && find(j) === find(i)) { need += ROOM_NEED[q.type].a; have += (q.x1 - q.x0 - 1) * (q.z1 - q.z0 - 1) * .04; } });
             if (have < need * .8) add('size', 1, f, i, t, have.toFixed(1) + ' m²', need + ' m²'); else if (have < need) add('small', 0, f, i, t, have.toFixed(1) + ' m²', need + ' m²');
@@ -216,6 +230,54 @@ const Grade = {
     let cost = 0; for (const q of out) cost += q.c;
     const score = Math.max(0, Math.round(100 - cost)), errs = out.filter(q => q.e).length;
     return { score, grade: errs ? (score >= 60 ? 'C' : 'F') : score >= 90 ? 'A' : score >= 75 ? 'B' : 'C', errs, warns: out.length - errs, cost, list: out, doors };
+  },
+  // the inside of a town or village building (49_dwell.js lay → d) as a plan in its own frame: x — u along the front, z — w into it; the
+  // partitions with their doorways, the stair room and the stairs (a room of their own the storeys join through), the front door in the
+  // middle of the front (a building over a shop is entered up its stairs: the door then opens into the stair room of its first storey).
+  // Its windows are drawn by the facades of 36_arch.js, so daylight is not graded (noLight). → { plan, g }
+  dwell(d) {
+    const T = { kl: 'living', bb: 'bed', bb1: 'bed', bed1: 'bed', work: 'office', kd: 'kd' }, st = d.st, floors = [];
+    for (const rm of d.rooms) {
+      const rooms = [], doors = [];
+      if (d.rs2 && d.rs2[rm.i]) { const q = d.rs2[rm.i]; rooms.push(...q.rooms); doors.push(...q.doors); }
+      else {
+        const k = rm.rs.length;
+        rm.rs.forEach((q, j) => {
+          const ua = j ? d.cuts[j - 1] + 1 : 1, ub = j < d.cuts.length ? d.cuts[j] - 1 : d.len - 2, stair = st && j === k - 1;
+          if (q.L) {   // the L round the stairs (DW3_GW): the part in front of them and the part beside them, one room (zn) or two zones of one
+            const [f, b] = q.L, two = q.t === 'kl' ? ['living', 'kitchen'] : q.t === 'bb' || q.t === 'bb1' ? ['bed', 'bath'] : null, ty = T[q.t] || q.t;
+            const F = { type: two ? two[0] : ty, x0: f[0] - 1, x1: f[2] + 1, z0: 0, z1: f[3] + 1 }, B = { type: two ? two[1] : ty, x0: b[0] - 1, x1: st.side ? b[2] + 1 : st.u0 - 1, z0: f[3] + 1, z1: b[3] + 1 };
+            if (!two) F.zn = B.zn = j; if (q.t === 'bed1' || q.t === 'bb1') F.one = B.one = 1;
+            const x0 = Math.max(F.x0, B.x0) + 1, x1 = Math.min(F.x1, B.x1) - 1;
+            rooms.push(F, B); doors.push(two && two[1] === 'bath' ? { ax: 'x', x: x0, z: B.z0, w: 4 } : { ax: 'x', x: x0, z: B.z0, w: x1 - x0 + 1 });
+            if (j < k - 1) doors.push({ ax: 'z', x: d.cuts[j], z: 2, w: 5 });
+            return;
+          }
+          const r = { type: T[q.t] || q.t, x0: ua - 1, x1: ub + 1, z0: 0, z1: stair ? (st.side ? st.u0 - 4 : st.wr) : d.e + 1 }; if (d.n3 && (q.t === 'bed1' || q.t === 'bb1')) r.one = 1;
+          // two rooms in one (kl — a kitchen with the living room, bb — a bed with its bath): two zones of one space, split along its
+          // longer side, the kitchen (or the bath, 1.8 m) in its far part; they share the light and are graded as one space (the size
+          // of both together) or the bath as one that belongs to its bedroom
+          const two = q.t === 'kl' ? 'kitchen' : q.t === 'bb' || q.t === 'bb1' ? 'bath' : null, along = r.x1 - r.x0 >= r.z1 - r.z0;
+          const cut = two && (along ? r.x1 - (two === 'bath' ? 10 : Math.max(9, (r.x1 - r.x0) / 3 | 0)) : r.z1 - (two === 'bath' ? 10 : Math.max(9, (r.z1 - r.z0) / 3 | 0)));
+          if (two && cut - (along ? r.x0 : r.z0) >= 6) {
+            const b = Object.assign({}, r, { type: two }); if (along) { b.x0 = cut; r.x1 = cut; } else { b.z0 = cut; r.z1 = cut; }
+            rooms.push(r, b); const w = along ? b.z1 - b.z0 - 1 : b.x1 - b.x0 - 1;
+            doors.push(two === 'bath' ? (along ? { ax: 'z', x: cut, z: b.z0 + 1, w: 4 } : { ax: 'x', x: b.x0 + 1, z: cut, w: 4 }) : along ? { ax: 'z', x: cut, z: b.z0 + 1, w } : { ax: 'x', x: b.x0 + 1, z: cut, w });
+          } else rooms.push(r);
+          if (j < k - 1) doors.push({ ax: 'z', x: d.cuts[j], z: 2, w: 5 });
+        });
+      }
+      if (st) {
+        const s = st.side ? { x0: d.len - 2 - st.e, x1: d.len - st.wr, z0: st.u0 - 4, z1: st.uE + 1 } : { x0: st.u0 - 1, x1: st.uE + 1, z0: st.wr, z1: st.e + 1 }, ov = q => Math.min(s.x1, q.x1) - Math.max(s.x0, q.x0), hr = rooms.reduce((p, q) => ov(q) > ov(p) ? q : p);
+        rooms.push(Object.assign({ type: 'stairs' }, s));
+        const a = Math.max(s.x0, hr.x0) + 1, b = Math.min(s.x1, hr.x1) - 1; if (b >= a) doors.push({ ax: 'x', x: a, z: s.z0, w: b - a + 1 });
+      }
+      floors.push({ rooms, doors, wins: [] });
+    }
+    const dw = d.base.dw | 0, dm = d.mr ? d.len - 1 - d.mid : d.mid, hr = floors[0].rooms.filter(r => r.type !== 'stairs' && !r.z0).pop();
+    const door = d.s0 ? { x: Math.max(hr.x0 + 1, Math.min(hr.x1 - 5, dm - 2)), w: 5 } : { x: dm - dw, w: 2 * dw + 1 };
+    const plan = { W: d.len - 1, D: d.e + 1, F: floors.length, floors, door, xd: [], stairs: st ? {} : null, dwell: 1 };
+    return { plan, g: Grade.plan(plan, { noLight: 1 }) };
   },
   // the edges one falls from, in blocks: walking from start (a cell over a floor) the way a person does (a step of one cell up or down),
   // every cell one reaches that has a drop of drop cells or more (0.8 m) beside it with nothing at the height of a hand rail (4 cells)
