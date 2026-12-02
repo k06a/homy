@@ -43,8 +43,8 @@ const GRADE_GW = 42;
 // worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
 // of a forest road, seen from afar)
-const CLEAR_GW = 51;
-const MOOR_GW = 51, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
+const CLEAR_GW = 53;
+const MOOR_GW = 53, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -650,6 +650,7 @@ class Terr {
     if (this.link === undefined) this.mkLink();
     const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;   // the road network (35_roads.js); looked up first as well
     const ap = this.gw >= 8 && this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
+    const pt = this.gw >= PORT_GW && this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
@@ -684,6 +685,7 @@ class Terr {
     }
     if (rn) h = Roads.apply(this, x, z, rn, h);
     if (ap) h = Air.pad(this, ap, x, z, h);
+    if (pt) h = Port.pad(this, pt, x, z, h);
     this.wl = wl; WL = wl; this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
@@ -724,7 +726,7 @@ class Terr {
   }
   // the branching skeleton of a giant tree (memoised): the crown volume is the union of its clumps
   giant(t) {
-    return Flora.get('g' + t.seed, () => {
+    return Flora.get('g' + Flora.wid(this) + ':' + t.seed + ':' + t.H + ':' + t.b + ':' + (t.kind || 0) + ':' + t.r + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, sak = t.b === 5, aut = t.b === 4, slim = t.b === 0 && t.kind;
       const env = this.clumps(t).map(c => [c[0], c[1], c[2], c[3] * (sak ? 1.25 : slim ? .95 : 1.08), c[4] * (sak ? .8 : 1.05)]);
       return Flora.grow({ x: t.x, y: t.y, z: t.z, seed: t.seed, top: H * (sak ? .28 : slim ? .46 : .33), env, n: 720, D: 4, di: H * .2, dk: 7, r0: t.r,
@@ -733,7 +735,7 @@ class Terr {
   }
   // the skeleton of an ordinary broadleaf tree (oak, maple, birch, sakura, acacia, jungle and swamp trees), memoised
   tree(t, kind) {
-    return Flora.get('t' + t.seed + kind, () => {
+    return Flora.get('t' + Flora.wid(this) + ':' + t.seed + kind + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5);
       const r0 = H > 26 ? 1.25 : H > 17 ? .9 : .6;
       let env, top = H * .38, tropism = [0, .1, 0], leaf = 2.6 + H * .05, n = 70 + H * 3;

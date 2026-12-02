@@ -227,17 +227,29 @@ const GpuT = {
   take() { if (this.n) { this.ms = this.sum / this.n; this.sum = this.n = 0; } return this.x ? this.ms : -1; },
 };
 let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
+// The loop must outlive any error of one frame: the next frame is asked for first (a throw below used to end the loop for good, a
+// frozen picture), and each error is written to the log once a second at most instead of once per frame
+const errSeen = new Map();
+function errOnce(e) { const s = String(e && e.message), t = now(); if (t - (errSeen.get(s) || -1e9) > 1000) { if (errSeen.size > 64) errSeen.clear(); errSeen.set(s, t); console.error(e); } }
 function frame() {
+  try { frameBody(); }
+  catch (e) {
+    errOnce(e);
+    if (VR.session && VR.mode === 'xr') throw e;   // (in a headset nobody reads it: VR.raf leaves the session to show it)
+  } finally { VR.raf(frame); }   // inside an XR session the frames come from the headset
+}
+function frameBody() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if (Perf.on) Perf.fb(t);   // the profiler (98_perf.js): one test per frame while it is off
   if (t - memT > 1000) { memT = t; Lib.trim(t / 1000); }
   Wind.tick(dt); Quality.tick(t, dt);
   if (VR.mode !== 'xr') GpuT.begin(); Render.frame(t / 1000, dt); GpuT.end();
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
   if (Game.state === 'start') UIStart.snap();   // a finished small picture of the start screen is copied off the canvas
   // frame counter (shown in the ☰ menu): what matters first (the rate and its target, the CPU and the GPU time), the line is cut on a narrow menu
+  if (Perf.on) Perf.fe();
   { const d = now() - t; fpsN++; fpsMs += d; Quality.ms += (d - Quality.ms) * .05; Quality.gpu = GpuT.x ? GpuT.ms : -1; }
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} → ${Math.round(Quality.target())}${Quality.lim ? '🔒' : ''} ${tr('к/с', 'fps')} · CPU ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')}${(g => g >= 0 ? ` · GPU ${g.toFixed(1)} ${tr('мс', 'ms')}` : '')(GpuT.take())} · Q${Quality.cur().toFixed(1)} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
-  VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // A hidden tab (the browser minimised, another app or tab in front) gets no frames, and its timers may be held back to one a second
 // or even one a minute. A shared world must go on there all the same: the owner sends what its residents, traffic and animals do,
@@ -256,8 +268,11 @@ const Bg = {
     for (const q of Mq.all) q.ping();
     if (!this.want()) return this.stop();
     const t = now(), dt = Math.min(.05, (t - this.t) / 1000); this.t = t; lastT = t; this.n++;
-    try { Walk.update(dt); Walk.meTick(dt); Anim.tick(t / 1000); Net.tick(dt); } catch (e) { console.error(e); }
+    // each part on its own: a throw in the world (Walk.update) must not stop Net.tick, which keeps the link and heals the shared state
+    // (build 392: a stale player vehicle threw in Lamps.tick every beat and Net.tick, which would have fixed it, never ran)
+    for (const f of this.parts) try { f(dt, t); } catch (e) { errOnce(e); }
   },
+  parts: [dt => Walk.update(dt), dt => Walk.meTick(dt), (dt, t) => Anim.tick(t / 1000), dt => Net.tick(dt)],
 };
 if (!IN_WORKER) { document.addEventListener('visibilitychange', () => Bg.sync()); setInterval(() => Bg.sync(), 1000); }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
@@ -266,7 +281,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Occ, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Occ, Ships, Port, SHIP, frame, Camera, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

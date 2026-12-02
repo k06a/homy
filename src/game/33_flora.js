@@ -8,8 +8,12 @@
 // along the ground, dipping in and out of the soil.
 // Everything is a pure function of the tree's seed and the landscape, so every device grows the same tree.
 const Flora = {
-  cache: new Map(), bytes: 0,
-  // a tree, memoised by key (columns of the same tree ask for it many times)
+  cache: new Map(), bytes: 0, wids: new WeakMap(), nw: 0,
+  // the number of a world (its terrain, which the roots follow): a key of the memo below names it, so that a tree of one world is never
+  // taken for the tree of another one with the same seed (a house of the start screen, the next world of the session, a golden world)
+  wid(T) { if (!T) return 0; let n = this.wids.get(T); if (!n) this.wids.set(T, n = ++this.nw); return n; },
+  // a tree, memoised by key (columns of the same tree ask for it many times); the key holds everything the tree is made of: the world
+  // (wid), the seed, the kind, the size and the place, so what comes out never depends on what was grown before
   get(key, make) {
     let t = this.cache.get(key);
     if (t) { this.cache.delete(key); this.cache.set(key, t); return t; }
@@ -148,32 +152,45 @@ const Flora = {
     }
     const F = t.leaf, m = mac || 1;
     for (let i = 0; i < F.length; i += 4) {
-      const cx = F[i], cy = F[i + 1], cz = F[i + 2], r = F[i + 3];
+      const cx = F[i], cz = F[i + 2], r = F[i + 3];
       const x0 = Math.max(Math.floor(X0 / m), Math.floor((cx - r) / m)), x1 = Math.min(Math.floor(X1 / m), Math.floor((cx + r) / m));
       const z0 = Math.max(Math.floor(Z0 / m), Math.floor((cz - r) / m)), z1 = Math.min(Math.floor(Z1 / m), Math.floor((cz + r) / m));
       if (x0 > x1 || z0 > z1) continue;
-      const y0 = Math.floor((cy - r * .75) / m), y1 = Math.floor((cy + r * .75) / m);
-      const out = (mx, my, mz) => { const ex = (mx * m + m / 2 - cx) / r, ey = (my * m + m / 2 - cy) / (r * .75), ez = (mz * m + m / 2 - cz) / r; return ex * ex + ey * ey + ez * ez > 1 - hash2(mx * 13 + my, mz * 7 - my, i) * .35; };
-      let keep = null;
-      if (tie) {   // memo over the whole clump (not only the asked columns, so every column agrees): 0 — not known yet, 1 — stays, 2 — goes
-        const bx = Math.floor((cx - r) / m), bz = Math.floor((cz - r) / m), nx = Math.floor((cx + r) / m) - bx + 1, nz = Math.floor((cz + r) / m) - bz + 1, ny = y1 - y0 + 1;
-        const Cx = Math.floor(cx / m), Cy = Math.floor(cy / m), Cz = Math.floor(cz / m), mem = new Uint8Array(nx * ny * nz), path = [];
-        keep = (x, y, z) => {
-          let v = 0; path.length = 0;
-          for (;;) {
-            if (x === Cx && y === Cy && z === Cz) { v = 1; break; }
-            const q = ((y - y0) * nz + z - bz) * nx + x - bx; if (mem[q]) { v = mem[q]; break; }
-            path.push(q); if (out(x, y, z) || !lf(x, y, z)) { v = 2; break; }
-            x += Math.sign(Cx - x); y += Math.sign(Cy - y); z += Math.sign(Cz - z);
-          }
-          for (const q of path) mem[q] = v; return v === 1;
-        };
-      }
+      const { y0, y1, out, keep } = this.clump(F, i, lf, m, tie);
       for (let my = y0; my <= y1; my++) for (let mz = z0; mz <= z1; mz++) for (let mx = x0; mx <= x1; mx++) {
         if (out(mx, my, mz)) continue;
         const id = lf(mx, my, mz); if (!id || (keep && !keep(mx, my, mz))) continue;
         for (let y = my * m; y < my * m + m; y++) for (let z = mz * m; z < mz * m + m; z++) for (let x = mx * m; x < mx * m + m; x++) if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, id, true);
       }
     }
+  },
+  // the leaf clump i of a skeleton in macro cells of m: its rows y0..y1, out(mx, my, mz) — outside its ragged rim, keep(mx, my, mz) — with tie,
+  // whether the cell hangs together with the middle (null without tie)
+  clump(F, i, lf, m, tie) {
+    const cx = F[i], cy = F[i + 1], cz = F[i + 2], r = F[i + 3];
+    const y0 = Math.floor((cy - r * .75) / m), y1 = Math.floor((cy + r * .75) / m);
+    const out = (mx, my, mz) => { const ex = (mx * m + m / 2 - cx) / r, ey = (my * m + m / 2 - cy) / (r * .75), ez = (mz * m + m / 2 - cz) / r; return ex * ex + ey * ey + ez * ez > 1 - hash2(mx * 13 + my, mz * 7 - my, i) * .35; };
+    let keep = null;
+    if (tie) {   // memo over the whole clump (not only the asked columns, so every column agrees): 0 — not known yet, 1 — stays, 2 — goes
+      const bx = Math.floor((cx - r) / m), bz = Math.floor((cz - r) / m), nx = Math.floor((cx + r) / m) - bx + 1, nz = Math.floor((cz + r) / m) - bz + 1, ny = y1 - y0 + 1;
+      const Cx = Math.floor(cx / m), Cy = Math.floor(cy / m), Cz = Math.floor(cz / m), mem = new Uint8Array(nx * ny * nz), path = [];
+      keep = (x, y, z) => {
+        let v = 0; path.length = 0;
+        for (;;) {
+          if (x === Cx && y === Cy && z === Cz) { v = 1; break; }
+          const q = ((y - y0) * nz + z - bz) * nx + x - bx; if (mem[q]) { v = mem[q]; break; }
+          path.push(q); if (out(x, y, z) || !lf(x, y, z)) { v = 2; break; }
+          x += Math.sign(Cx - x); y += Math.sign(Cy - y); z += Math.sign(Cz - z);
+        }
+        for (const q of path) mem[q] = v; return v === 1;
+      };
+    }
+    return { y0, y1, out, keep };
+  },
+  // the lowest cell y of clump i that gets a leaf in the column x, z (as draw puts it), or null when the column has none
+  bottom(t, i, x, z, lf, mac, tie) {
+    const F = t.leaf, m = mac || 1, { y0, y1, out, keep } = this.clump(F, i, lf, m, tie), mx = Math.floor(x / m), mz = Math.floor(z / m);
+    for (let my = y0; my <= y1; my++) if (!out(mx, my, mz) && lf(mx, my, mz) && (!keep || keep(mx, my, mz))) return my * m;
+    return null;
   },
 };

@@ -126,6 +126,25 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
 
+### Controls
+
+- **A stick is a direction, keys are pedals.** Whatever writes `Walk.joy` (a finger on the ring, a gamepad stick, a VR thumbstick or pinch
+  drag) asks for a heading on the screen and a speed; the arrow keys and WASD keep the pedals and the wheel. In a vehicle `Drive.input`
+  turns the stick into the same pedals and wheel a key gives (`Aim.pedals`, `src/game/73_aim.js`), so every vehicle keeps its one physics:
+  the wheel by a P-D on the heading error, the speed by how far it is pushed, slower in a sharp turn, pulled back on the move it brakes
+  first, still it backs up (on wheels) or turns where it stands (hooves, oars, boards). From above (north up) up on the stick is up on the
+  screen; in 3D the frame is the camera at the moment the stick leaves its dead zone, held fixed in the world while the stick is held (a
+  frame turning with a chase camera would keep the car circling). Not for what flies (it follows the gaze). Tests:
+  `tools/aim.test.mjs` (the mapping against the class physics in Node), `tools/aimplay.test.mjs` (the real game, 3D and from above).
+  Tests that drive by pedal numbers set `Drive.tank`.
+
+### HUD
+
+- **Only what can be seen takes room.** Layout code (`Walk.layoutHud`) measures obstacles by what is visible, not by boxes: a mode that
+  hides rows with `visibility: hidden` (playing from above) keeps their boxes, and the button column must not rise over buttons that are not
+  there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
+  `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
+
 ### Playing together
 
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:
@@ -173,6 +192,37 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
 
+## Performance
+
+- **Every system the frame runs is on a clock, found by its name, not by a list.** `Perf` (`src/game/98_perf.js`) puts a clock on every
+  per-frame entry (`tick`, `update`, `draw`, `frame`, `step`, …) of every object in `G`, on the hot methods of `Land` and on the GL
+  uploads; nested clocks count their own time only, so the labels add up to the frame and a new system shows up by itself. A new
+  per-frame entry is named like one of those (or added to `PERF_HOOK` / `PERF_LAND`), or its time turns into "dark" time.
+  Test: `tools/perf.test.mjs` (the main systems have clocks, own time adds up, spikes are caught).
+- **A performance claim is an A/B by turns on one machine.** Runs differ by up to 30% and machines by more, so a build is never compared
+  with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
+  turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
+  the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
+  (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
+  cause and merges only an objective win (docs/PERF.md).
+
+## Robustness
+
+- **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
+  derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
+  the next tick (build 392 freeze). Whoever clears the source clears what is derived from it. Test: `tools/netride.test.mjs` (random
+  join/ride/tick sequences keep `!pl.vn || pl.vu.length >= pl.vn`).
+- **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
+  parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
+  heals the shared state. An error is logged once a second per message (`errOnce`), not once per frame. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
+  reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
+  table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
+- **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
+  `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
+  constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+
 ### Nothing is inside anything
 
 Anton (2026-12-02, a rowing boat appeared on a rock): no object or agent may ever overlap solid blocks or another body, at the level
@@ -204,7 +254,7 @@ vehicles) are placed by their scripts, and the scan still watches them.
 **Generators first.** A generator places a body only on space that is free by construction, then the runtime checks again with the real
 blocks (layers, not trust). `Terr.open(x, z)` says where a hull may float; `Terr.moor()` chooses the mooring of the home's rowing boat
 (the boathouse berth, or the nearest place beside the boardwalk with open water under the whole hull) and `Land.gen` keeps that water
-clear of rocks, reeds and ice; kayak rentals are not put on frozen rivers (`GENV.gw` 51, `MOOR_GW`). Roads too: no tree, giant, bush or fallen trunk of the wild stands on a road or a footpath (`Terr.clear`, `CLEAR_GW` 51):
+clear of rocks, reeds and ice; kayak rentals are not put on frozen rivers (`GENV.gw` 53, `MOOR_GW`). Roads too: no tree, giant, bush or fallen trunk of the wild stands on a road or a footpath (`Terr.clear`, `CLEAR_GW` 53):
 up close the land cuts whatever reaches into a road (`_kp`), but the far tiles draw the trees whole, so a tree has to be left out by its
 generator, and the far tiles keep the same corridor clear of the crowns (`Land.lodTrees`). A new placer of bodies (ships,
 parked cars, herds) follows the same pattern: choose from the generator's own fields where the whole body fits, keep the space clear,

@@ -113,9 +113,14 @@ export const WORLDS = [
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
   // build 404: GENV gw 50 (the roads of a snowy land under a cell of fresh snow, near and in the far tiles: 31_terrain.js SNOWRD_GW)
   { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 9, gl: 7, gw: 50 },
-  // build 407: GENV gw 51 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
-  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 51 },
-  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 7, gw: 51 },
+  // GENV gl 8, gw 51 (strands hang right under a leaf: 33_species.js HANG_GW)
+  { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 8, gw: 51 },
+  { seed: 144965597, type: 'any', site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 51 },
+  // GENV gw 52 (sea ports with piers and dredged basins: 38_port.js PORT_GW)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 52 },
+  // build 412: GENV gw 53 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
+  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 53 },
+  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 53 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
