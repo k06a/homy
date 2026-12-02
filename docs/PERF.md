@@ -21,7 +21,7 @@ Anton (2026-12-02): "Добавь в пайплайн регулярное пр�
 
 - A number from one run means nothing: runs differ by up to 30% and machines by more. Compare two builds by turns on one machine
   (`node tools/perf.mjs base.html head.html`), never a build with a stored number.
-- Gating metrics: CPU mean and p95 per frame, spikes per minute, frames with the near land missing, columns made synchronously on
+- Gating metrics: CPU mean and p95 per frame, frames over 50 ms per minute (spikes, three times the running median, only point at the system that jumped: faster frames make the same hitches count as more spikes), frames with the near land missing, columns made synchronously on
   the main thread, draws. A change counts only past both its tolerance and its absolute floor (`METRICS` in `tools/perf.lib.mjs`).
 - Budgets (`PERF_BUDGET`): mean ms per frame at 60 fps. `Land.gen` has 0: the main thread never makes a column (workers do).
 - Fix causes, not symptoms (Anton): a spike is explained by the systems that grew in that frame (`spikeList[].top`), a slow system by
@@ -32,3 +32,5 @@ Anton (2026-12-02): "Добавь в пайплайн регулярное пр�
 
 | date | build | bottleneck | cause | change | A/B |
 |---|---|---|---|---|---|
+| 2026-12-02 | 413 | `Land.lodData` on the main thread, up to 130 ms a frame at speed | `lodLocal` kept every far tile of levels 0/1 over the street row on the main thread ("needs the furnished houses"), though a worker builds them byte for byte the same | only edited and lava tiles stay local; test `gen.test workers` (street tiles) | drive CPU mean −29% / −14% (two A/B sessions), p95 −20%, lodData 5.7 → 0.3 ms/frame; taxi lodData 0.43 → 0.04; flight −11%; frames over 50 ms unchanged (relight, other thread) |
+| 2026-12-02 | 413 | the ratchet failed a faster build | spikes counted against the running median: faster frames make the same hitches count as more spikes | gating on frames over 50 ms per minute instead; spikes stay as a pointer to the system | `tools/perf.test.mjs` |
