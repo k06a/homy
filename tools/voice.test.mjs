@@ -147,7 +147,11 @@ try {
   await A.evaluate(() => document.querySelector('#netl [data-act=net-vmic]').click()); assert.deepEqual(await A.evaluate(() => [G.Voice.mode, document.querySelector('#netl [data-act=net-vmic]').textContent]), [2, '📡']);
   await until(B, `G.Voice.wide.has(${a})`, 'B is told that A talks to everywhere');
   // B stands still and looks along +z; A is put around B
-  const yaw0 = 0; await B.evaluate(y => { const p = G.Walk.p; p.fly = true; p.y += 30; p.yaw = y; p.pitch = 0; window.B0 = [p.x, p.y, p.z]; }, yaw0);
+  const yaw0 = 0; await B.evaluate(y => { const p = G.Walk.p, w = G.Walk.w; p.fly = true; p.y += 30;
+    // in the open: no voxel on the lines to where A will stand (to the right and left, up to 40 m ahead), whatever houses and trees the world puts around the spot where B came in
+    const open = Y => { for (let x = Math.floor(p.x) - 10; x <= Math.floor(p.x) + 10; x++) for (let z = Math.floor(p.z) - 10; z <= Math.floor(p.z) + 190; z++) for (let k = -2; k <= 16; k++) if (w.solid(x, Math.floor(Y) + k, z)) return false; return true; };
+    for (let i = 0; i < 40 && !open(p.y); i++) p.y += 8;
+    p.yaw = y; p.pitch = 0; window.B0 = [p.x, p.y, p.z]; }, yaw0);
   const b0 = await B.evaluate(() => B0);
   const putA = async (dx, dy, dz) => { await A.evaluate((x, y, z) => { const p = G.Walk.p; p.fly = true; window.HOLD = [x, y, z]; if (!window.HT) window.HT = setInterval(() => { p.x = HOLD[0]; p.y = HOLD[1]; p.z = HOLD[2]; p.vy = 0; }, 30); }, b0[0] + dx, b0[1] + dy, b0[2] + dz);
     await until(B, `(()=>{ const t = G.Net.players.get(${a}).to; return t && Math.hypot(t[1] - ${b0[0] + dx}, t[3] - ${b0[2] + dz}) < 1 && Math.abs(G.Walk.cam.eye[0] - ${b0[0]}) < 1 })()`, 'A is seen at the new place'); await sleep(1500); };
