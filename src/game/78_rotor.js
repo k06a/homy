@@ -67,7 +67,7 @@ const Rotor = {
   // what the pilot sees ahead on the way to the point (as far as it takes to stop, at least 30 cells): a block anywhere from the skids
   // to the rotor (right under it: from 4 cells below the skids, it keeps that clear of roofs and walls it passes over). Returns [the height to fly at to clear it, how far it is] or null
   see(H, dx, dz, d) {
-    const w = Walk.w, vx = H.v > 4 ? H.vx / H.v : d > .01 ? dx / d : 0, vz = H.v > 4 ? H.vz / H.v : d > .01 ? dz / d : 0, far = Math.min(Math.max(30, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 20), d + 20);
+    const w = Walk.w, vx = d > .01 ? dx / d : H.v > 4 ? H.vx / H.v : 0, vz = d > .01 ? dz / d : H.v > 4 ? H.vz / H.v : 0, far = Math.min(Math.max(60, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 30), d + 20);
     if (!vx && !vz) return null;
     for (let k = 0; k <= far; k += k ? 8 : 10) {
       let top = -1;
@@ -95,8 +95,10 @@ const Rotor = {
     if (H.blk > 1.2 && !(H.esc > 0)) H.esc = 2;   // caught on something (a crown, a ledge): back off it and up, then on
     if (H.esc > 0) { H.esc -= dt; const ex = tx - H.x, ez = tz - H.z, ed = Math.hypot(ex, ez) || 1; tx = H.x - ex / ed * 30; tz = H.z - ez / ed * 30; ty = Math.max(ty, H.y + 30); V = 12; }
     const dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), see = o && o.land ? null : this.see(H, dx, dz, d);   // a tower, a hill, a tree in the way: over it
-    if (see) { ty = Math.max(ty, see[0]); }
-    const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aMax * .6 * d), d * 1.2, see && see[0] > H.y + 4 ? Math.max(4, Math.sqrt(2 * aMax * .6 * Math.max(0, see[1] - 22))) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
+    if (see) { H.clrY = see[0]; H.clrT = 3; } else if ((H.clrT = (H.clrT || 0) - dt) <= 0) H.clrY = null;   // it stays over what it saw until well past it
+    if (H.clrY != null) ty = Math.max(ty, H.clrY);
+    // as fast as it may go, as it can still stop at the point, and no faster than it climbs over what is ahead in time
+    const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aMax * .6 * d), d * 1.2, see && see[0] > H.y ? Math.max(0, (see[1] - 20) * (o && o.vy || 30) / (see[0] - H.y)) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
     let wx = ux + tvx, wz = uz + tvz; const wv = Math.hypot(wx, wz), cap = Math.max(V, Math.hypot(tvx, tvz) + 12); if (wv > cap) { wx *= cap / wv; wz *= cap / wv; }
     // the lean that gets that speed in about two thirds of a second, as far as the disc tilts
     let axw = (wx - H.vx) * 1.5, azw = (wz - H.vz) * 1.5; const am = Math.hypot(axw, azw); if (am > aMax) { axw *= aMax / am; azw *= aMax / am; }
