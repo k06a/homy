@@ -83,7 +83,11 @@
 //   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
 //   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
 // gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
-const GENV = { gh: 9, gl: 6, gw: 40 };
+// gw 41: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
+//   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
+//   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
+//   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
+const GENV = { gh: 9, gl: 6, gw: 41 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

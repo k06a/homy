@@ -2,6 +2,24 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  377: {
+    ru: ['🏠 Дома в деревнях и городах стали умнее внутри: планировку каждого дома теперь проверяет тот же критик архитектуры, что и твой дом, и из вариантов лестницы строится тот, что он оценил лучше',
+      '🪜 Комната с лестницей теперь огибает её буквой «Г»: угол рядом с лестницей больше не пропадает, там встаёт кухня, ванная или кровать',
+      '🍳 Где кухня и гостиная вместе не помещаются, внизу кухня-столовая со столом, а гостиная этажом выше (в домах от четырёх этажей)',
+      '🏘️ Узкий дом от четырёх этажей теперь один высокий дом для семьи, а не квартиры по одной комнате',
+      '🛏️ Кровать ставится в ту часть комнаты, где она помещается с проходом, ванная спальни в другой части',
+      '🏡 Одноэтажный домик в одну комнату и однокомнатная квартира над магазином: студия, если помещаются гостиная и двуспальная кровать, иначе комната коттеджа с кухней, столом и односпальной кроватью',
+      '📊 По 5781 дому: средний балл критика 87 → 94, дома с ошибкой планировки 56% → 23%. Остаток в основном в самых крошечных двухэтажных домиках (3-4 м в ширину): маршевая лестница съедает в них почти весь этаж, их черёд следующий',
+      '🆕 В новых мирах'],
+    en: ['🏠 Village and town houses got smarter inside: every house plan is now checked by the same architecture critic as your own house, and of the possible stairs the one it grades best is built',
+      '🪜 The room with the stairs now wraps round them in an L: the corner beside the stairs is no longer lost, a kitchen, a bathroom or a bed goes there',
+      '🍳 Where a kitchen and a living room do not fit together, the ground floor gets a kitchen-diner with its table and the living room goes a storey up (in houses of four storeys or more)',
+      '🛏️ A bed stands in the part of the room where it fits with a way round it, the bedroom\'s bath in the other part',
+      '🏡 A one-storey house of one room and a one-room flat over a shop: a studio where a living room and a double bed fit, else a cottage room with a kitchen, its table and a single bed',
+      '🏘️ A narrow house of four storeys and more is one family\'s tall house now, not flats of one room each',
+      '📊 Over 5781 houses: the mean critic score 87 → 94, houses with a plan error 56% → 23%. What is left is mostly the tiniest two-storey houses (3 to 4 m wide): the stairs with a landing eat almost a whole storey there, they come next',
+      '🆕 In new worlds'],
+  },
   376: {
     ru: ['🛞 Колеи по ширине колёс: каждая шина приминает траву на всю свою ширину. Монстр-трак оставляет в высокой траве две колеи по четыре клетки (у обычной машины по две), а траву между колёсами почти не трогает: под его мостами высокий просвет',
       '💥 Толкание по массе: когда машины толкаются, массы их классов делят удар. Пятитонный монстр-трак отодвигает легковушку и почти не теряет скорость, а легковушка, упёршаяся в автобус, едва сдвигает его и сама останавливается. Удар о стены и дома и раньше считался по ½mv² с массой класса',

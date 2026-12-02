@@ -3,6 +3,7 @@
 //   fall  — from no place to stand inside (solid with 1.2 m free over it) can one step off the stairs, a landing or the edge of a stairwell into a drop of 0.6 m (3 cells) or more:
 //           every such edge has a wall or a railing (anything solid up to 0.8 m over the feet)
 //   (a box of the plan's street furniture inside a house is told apart and not counted: it is not the house's own)
+//   grade — the plan critic (42_plan.js Grade.dwell): the mean score and the share of insides with an error (gw 41: at most GRADE_ERR)
 //   bed   — a bedroom holds its bed with a way round it: a double bed (1.8 x 2.2 m) wants 16 x 17 cells clear, a single bed 10 x 14;
 //           (a bath beside it: 10 cells more along the long side)
 // Anton (2026-12-02, Sundberg): "На лестницу вверх можно выпасть не с той стороны, стена получилась напротив двери, спальня слишком маленькая".
@@ -12,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, fakeLand } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GRADE_ERR = .25;   // gw 41: the share of insides the critic may still find an error in
 const FREE = 8, DROP = 3, GUARD = 4, BODY = 6;   // a place to stand has BODY free cells over it (1.2 m: the body, not the head, which may pass under a slab)
 const loc = (d, x, z) => { for (let u = -1; u <= d.len; u++) for (let w = -1; w <= d.dep; w++) { const p = d.pt(u, w); if (p[0] === x && p[1] === z) return [u, w]; } return [x, z]; };   // the frame (u along the front, w in) of a cell
 export const BED = { bed: [16, 17], bed1: [10, 14], bb: [16, 27], bb1: [10, 24] };   // the clear room a bed wants: short side, long side (bb: with a bath beside it)
@@ -51,8 +53,10 @@ export function checkHouse(X, L, s, P, b, d) {
   // bed: the bedrooms of the plan
   for (const r of d.rooms) for (const q of r.rs) {
     const m = BED[q.t]; if (!m) continue;
-    const a = q.r[2] - q.r[0] + 1, c = q.r[3] - q.r[1] + 1;
-    if (Math.min(a, c) < m[0] || Math.max(a, c) < m[1]) out.push({ k: 'bed', at: [r.i, q.t, a + 'x' + c] });
+    // (gw 41: a room in the L round the stairs holds its bed in one of its parts, the bath of a bb in the other)
+    const rs = q.L ? q.L.map(p => d.rect(...p)) : [q.r], mb = q.L ? BED[q.t === 'bb' ? 'bed' : q.t === 'bb1' ? 'bed1' : q.t] : m;
+    const ok = rs.some(r => { const a = r[2] - r[0] + 1, c = r[3] - r[1] + 1; return Math.min(a, c) >= mb[0] && Math.max(a, c) >= mb[1]; });
+    if (!ok) out.push({ k: 'bed', at: [r.i, q.t, rs.map(r => (r[2] - r[0] + 1) + 'x' + (r[3] - r[1] + 1)).join('+')] });
   }
   return out;
 }
@@ -60,7 +64,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   const KIND = process.env.KIND, list = process.argv[2] === 'list', t0 = performance.now();
-  let houses = 0; const by = { door: 0, fall: 0, bed: 0, street: 0 };
+  let houses = 0, score = 0, graded = 0; const by = { door: 0, fall: 0, bed: 0, street: 0 }, errk = {};
   for (const [n, seed] of seeds.entries()) {
     const site = SITES[n % SITES.length], T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
@@ -68,11 +72,16 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
       const P = X.Settle.plan(L, s);
       for (const b of P.bld) {
         const d = X.Dwell.lay(P, b); if (!d) continue; houses++;
+        const g = X.Grade.dwell(d).g; score += g.score; if (g.errs) graded++; for (const q of g.list) if (q.e) errk[q.k + ' ' + q.t] = (errk[q.k + ' ' + q.t] || 0) + 1;
         for (const f of checkHouse(X, L, s, P, b, d)) { by[f.k]++; if (list) console.log(`  seed ${seed} ${s.name} (kind ${s.kind}) ${b.x0},${b.z0}..${b.x1},${b.z1} len ${d.len} dep ${d.dep} n ${d.n}${d.st ? d.st.side ? ' side stairs' : ' stairs' : ''}: ${f.k} ${JSON.stringify(f.at)}${f.drop ? ' drop ' + f.drop : ''}`); }
       }
     }
   }
-  const bad = by.door + by.fall + by.bed;
+  // grade: the plan critic (42_plan.js Grade.dwell) on every inside: since gw 41 the plans are chosen by it, at most GRADE_ERR of them
+  // may keep an error (a room too small for what it is for, mostly: the smallest houses of the towns)
+  const share = graded / Math.max(1, houses), gbad = GW >= 41 && share > GRADE_ERR;
+  console.log(`grade: mean ${(score / Math.max(1, houses)).toFixed(1)}, ${(100 * share).toFixed(1)} % with an error${GW >= 41 ? ` (bar ${100 * GRADE_ERR} %)` : ''}; ` + Object.entries(errk).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v}`).join(', '));
+  const bad = by.door + by.fall + by.bed + (gbad ? 1 : 0);
   console.log(`${bad ? 'FAILED' : 'ok'}: ${houses} houses with rooms, ${by.door} with a wall in front of the door, ${by.fall} with a fall off the stairs, ${by.bed} small bedrooms (GW ${GW}) ${Math.round((performance.now() - t0) / 1000)} s${by.street ? `; not counted: ${by.street} with street furniture of the plan (a lamp, a sign) inside, in front of the door (34_settle.js boxes)` : ''}`);
   process.exit(bad ? 1 : 0);
 }
