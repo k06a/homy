@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  449: {
+  450: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
       '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
       '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 64); старые миры не меняются',
@@ -11,6 +11,10 @@ export const NOTES = {
       '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
       '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 64); old worlds stay as they are',
       '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
+  449: {
+    ru: ['🤝 Игра вдвоём снова соединяется напрямую и держит общие часы: окно ошибок раз в 2 с спрашивало у видеокарты флаг ошибки, а этот вопрос ждёт, пока GPU дорисует всё из очереди. На слабой графике главный поток вставал на 2–9 с, прямой канал не успевал, время мира и гудок у гостя плыли. Теперь флаг читается только когда собирается отчёт'],
+    en: ['🤝 Playing together links directly again and keeps the shared clock: the error guard asked the graphics card for its error flag every 2 s, and that question waits until the GPU has drawn everything queued. On weak graphics the main thread stood for 2–9 s, the direct link timed out, and a guest\'s world time and horn ran late. Now the flag is read only when a report is made'],
   },
   448: {
     ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
