@@ -48,7 +48,7 @@ const IceVan = {
       const w = Urban.way(P, G[i], G[(i + 1) % G.length]); if (!w) return this.no = 'way ' + i, null;
       at.push(pts.length); for (const q of i ? w.slice(1) : w) pts.push(q);
     }
-    const r = Urban.lane(pts, null, null); if (!r) return this.no = 'lane', null;
+    const r = Urban.lane(pts, null, null, P); if (!r) return this.no = 'lane', null;
     // the points of the lane where it passes the stops (the lane keeps the order of the middle line); the kerb on the right-hand side
     // the lane a point per cell (the lane is its corners and the curves of its bends)
     const p = [], Ld = []; { const q = r.p; let acc = 0; p.push(q[0], q[1]); Ld.push(0); for (let j = 2; j < q.length; j += 2) { const dx = q[j] - q[j - 2], dz = q[j + 1] - q[j - 1], l = Math.hypot(dx, dz), k = Math.max(1, Math.round(l)); for (let i = 1; i <= k; i++) { p.push(q[j - 2] + dx * i / k, q[j - 1] + dz * i / k); Ld.push(acc + l * i / k); } acc += l; } }

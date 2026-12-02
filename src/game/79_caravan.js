@@ -72,7 +72,7 @@ const Caravan = {
       const at = (f, o) => [cs.x + ux * f + vx * o, cs.z + uz * f + vz * o], E = at(CARAVAN.E, 0);
       const off = this.off(P, g, E[0], E[1]); if (!off) continue;
       const wi = Urban.way(P, gin, g), wo = Urban.way(P, g, gout); if (!wi || !wo) continue;
-      const li = Urban.lane(wi, null, null), lo = Urban.lane(wo, null, null); if (!li || !lo) continue;
+      const li = Urban.lane(wi, null, null, P), lo = Urban.lane(wo, null, null, P); if (!li || !lo) continue;
       const back = []; for (let k = off.length - 2; k >= 0; k -= 2) back.push(off[k], off[k + 1]);
       // in: the street, the way off it, then each rig to its own row (the outer rows first, the middle one last, so nobody crosses a rig
       // standing there); out: the middle row first, then the outer ones, into the way back to the street and on to the end of the town
