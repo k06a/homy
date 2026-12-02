@@ -134,6 +134,8 @@ export const WORLDS = [
   { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
   // GENV gw 61 (a railway loop stays in its towns' box, RL_REACH): Anton's desert scene of 2026-12-02 (tools/cone.test.mjs ring)
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
+  // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
