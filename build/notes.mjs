@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  403: {
+  404: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
       '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
@@ -17,6 +17,16 @@ export const NOTES = {
       '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
       '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
       '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  403: {
+    ru: ['🌊 Волны больше не проступают сквозь пирс снизу. Вода видна только там, где над спокойной водой открыто: под настилом пирса волна остаётся под досками, а через камни, песок, лёд и постройки не проходит вовсе',
+      '🌬️ Набег и перехлёст: волна взбегает на фронт пирса, волнолома, камня или берега и переливается через верхний край белой водой, а когда гребень проходит, вода стекает обратно. Перелитая вода лежит одним ровным слоем: стойки перил и камни торчат из неё или чуть заливаются, без столбов воды на них. Об отвесную стенку волна отражается и взбегает выше, на пологом пляже разбивается и набегает тонким заплеском',
+      '🦆 То, что плавает, тоже держится этого правила: утки, лодки и пловцы не всплывают сквозь пирс',
+      '🧪 Новый тест seawash.test в шторм считывает с видеокарты каждый столбик воды и сверяет его с вокселями: ни одного сквозь твёрдое, палуба намокает и обсыхает, на пляже есть заплеск'],
+    en: ['🌊 Waves no longer seep up through a pier from below. Water shows only where the column over the still water is open: under a pier deck the wave stays below the planks, and it never comes through rocks, sand, ice or buildings',
+      '🌬️ Run-up and overtopping: a wave runs up the front of a pier, a seawall, a rock or the shore and spills over the top edge as white water, then drains back as the crest passes. The spilt water lies as one level: rail posts and rocks stick out of it or are just awash, with no pillars of water on them. Against a steep wall it is reflected and climbs higher, on a gentle beach it breaks and runs up as a thin sheet of swash',
+      '🦆 Whatever floats keeps the same rule: ducks, boats and swimmers no longer bob up through a pier',
+      '🧪 A new test, seawash.test, reads every water column back from the GPU in a storm and checks it against the voxels: none through a solid, the deck gets wet and dries, the beach gets swash'],
   },
   402: {
     ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',
