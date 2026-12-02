@@ -31,6 +31,7 @@ function decodeItem(it, meta, chunks, keep) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
+  partGroups(parts, u8);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
   it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
@@ -173,28 +174,61 @@ function partState(a, inst) {
   if (ang === null) _PM.set(inst.M); else { rotL(a.axis, ang, a.p); M4.mul(_PM, inst.M, _L); }
   return lit;
 }
+// Parts drawn in one call. The quads of the parts follow each other in the buffer, the glass of a part after its opaque quads; so a run
+// of parts, each but the last without glass, is one range. Up to PART_BONES parts of such a run form a group: the vertices of its k-th
+// part carry bone k (8·k added to the side byte) and the vertex shader moves them by uBone[k − 1] (bone 0: uModel). A person (body, arms,
+// thighs, shins) or a bicycle (frame, wheels, cranks) is one draw, however many joints it has. A part with a light of its own (seg, blink,
+// frames: uLit is one per call) stays alone; a hidden part of a group gets a zero matrix, its triangles fold to nothing.
+const PART_BONES = 8, PART_OWN_LIT = { seg: 1, blink: 1, frames: 1 }, _BN = new Float32Array((PART_BONES - 1) * 16), _M0 = new Float32Array(16);
+function partGroups(parts, u8) {
+  const own = p => p.a && PART_OWN_LIT[p.a.t];
+  for (let i = 0; i < parts.length;) {
+    let j = i + 1; if (!own(parts[i])) while (j < parts.length && j - i < PART_BONES && !parts[j - 1].nt && !own(parts[j]) && parts[j - 1].q0 + parts[j - 1].no === parts[j].q0) j++;
+    if (j - i > 1) {
+      const ps = parts.slice(i, j); parts[i].g = ps;
+      ps.forEach((p, k) => { p.b = k; if (k) p.gm = 1; for (let v = p.q0 * 4, e = (p.q0 + p.no + p.nt) * 4; v < e; v++) u8[v * 16 + 12] += 8 * k; });
+    }
+    i = j;
+  }
+}
+// the matrix of one part for its bone (b: the part's place in its group), when a part is drawn by itself (its glass, the first-person body)
+function boneSet(u, b, M) {
+  if (!b) { gl.uniformMatrix4fv(u.uModel, false, M); return; }
+  const L = u._bone || (u._bone = []); gl.uniformMatrix4fv(L[b] || (L[b] = gl.getUniformLocation(PM.p, 'uBone[' + (b - 1) + ']')), false, M);
+}
+// draw the opaque quads of a group from its part k0 on (1: without the still part, which a furniture batch draws), every part on its matrix
+function drawGroup(ps, inst, u, k0) {
+  const mdl = inst.it.model;
+  for (let k = k0; k < ps.length; k++) {
+    const p = ps[k], M = !p.a ? inst.M : partState(p.a, inst) < 0 ? _M0 : _PM;
+    if (!k) gl.uniformMatrix4fv(u.uModel, false, M); else _BN.set(M, (k - 1) * 16);
+  }
+  gl.uniformMatrix4fv(u.uBone, false, _BN, 0, (ps.length - 1) * 16); gl.uniform1f(u.uLit, 1);
+  const l = ps[ps.length - 1]; mdl.mesh.draw(ps[k0].q0, l.q0 + l.no - ps[k0].q0);
+}
+// one part by itself: its light, or -1 when hidden
+function drawPart(p, inst, u, pass) {
+  const n = pass ? p.nt : p.no; if (!n) return 0;
+  let lit = 1;
+  if (!p.a) boneSet(u, p.b || 0, inst.M); else { lit = partState(p.a, inst); if (lit < 0) return lit; boneSet(u, p.b || 0, _PM); }
+  gl.uniform1f(u.uLit, lit); inst.it.model.mesh.draw(p.q0 + (pass ? p.no : 0), n); return lit;
+}
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
-  for (const p of mdl.parts) {
-    const n = pass ? p.nt : p.no; if (!n) continue;
-    if (!p.a) { gl.uniformMatrix4fv(u.uModel, false, inst.M); gl.uniform1f(u.uLit, 1); }
-    else { const lit = partState(p.a, inst); if (lit < 0) continue; gl.uniformMatrix4fv(u.uModel, false, _PM); gl.uniform1f(u.uLit, lit); }
-    mdl.mesh.draw(p.q0 + (pass ? p.no : 0), n);
-  }
+  for (const p of mdl.parts) { if (pass) drawPart(p, inst, u, 1); else if (p.g) drawGroup(p.g, inst, u, 0); else if (!p.gm) drawPart(p, inst, u, 0); }
 }
 
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false;
   for (const p of mdl.parts) {
-    if (!p.a) continue;
-    const n = pass ? p.nt : p.no; if (!n) continue;
-    const lit = partState(p.a, inst); if (lit < 0) continue;
+    if (pass ? !(p.a && p.nt) : p.gm || !(p.a || p.g)) continue;
     if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; }
-    gl.uniformMatrix4fv(u.uModel, false, _PM); gl.uniform1f(u.uLit, lit);
-    mdl.mesh.draw(p.q0 + (pass ? p.no : 0), n);
+    if (pass) drawPart(p, inst, u, 1);
+    else if (p.g) drawGroup(p.g, inst, u, p.a ? 0 : 1);   // a group the still part heads: its moving parts only
+    else drawPart(p, inst, u, 0);
   }
 }
 

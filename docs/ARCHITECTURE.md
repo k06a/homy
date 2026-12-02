@@ -156,6 +156,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
   points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
   the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
+- **A joint costs no draw call.** The parts of a model are drawn in groups: a run of parts whose quads follow each other (none but the last
+  with glass), up to 8, is one call; the vertices of the k-th part carry bone k (8·k on the side byte) and the vertex shader moves them by
+  `uBone[k − 1]` (bone 0: `uModel`; `partGroups`, `drawGroup`, `src/game/62_items.js`). A hidden part of a group gets a zero matrix; a part
+  with a light of its own (seg, blink, frames) stays alone. Knees came with +7–16% draws in the perf scenarios (two parts per leg); with
+  groups a person, knees and all, is one call, a bicycle with its wheels and cranks another (241 models: 1030 parts in 421 calls). Any new
+  jointed part (an elbow, a tail, a wheel) costs no call. Test: `tools/legs.test.mjs` (every vertex of a group on its part's bone, a group
+  is one range, every person is one call).
 
 ### HUD
 
@@ -166,15 +173,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### Input
 
-- **On foot the keys mean what a player of voxel games expects; one key has one meaning per context, decided in one table.** Anton,
-  2026-12-02: "Почему шифт не делает присед?" and "В машине присед не нужен". On foot Shift crouches (C too) and Ctrl or W tapped twice
-  runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive, Plane: down);
-  a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays). Every context reads the held keys
-  through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding is a row of that table and of its
-  test. A key the browser keeps for itself is not a held key of the game where it can bite: Ctrl + a game key is held back with
-  `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes while Ctrl is held. The help line in
-  ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then real key events in the page: a crouch
-  that stops at the edge of a platform, a run with Ctrl and with W twice, Shift in flight).
+- **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: "Почему шифт не
+  делает присед?", "В машине присед не нужен", then "Сделай Ctrl присесть а Shift бежать". On foot Ctrl crouches (C too) and Shift or W
+  tapped twice runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive,
+  Plane: down); a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays), then Shift does not run.
+  Every context reads the held keys through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding
+  or a swap is a row of that table and of its test. A key the browser keeps for itself is not a held key of the game where it can bite:
+  Ctrl + a game key is held back with `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes
+  while Ctrl is held. The help line in ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then
+  real key events in the page: a crouch that stops at the edge of a platform, a run with Shift and with W twice, Shift in flight).
 
 ### Playing together
 
@@ -187,6 +194,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
+  2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
+  shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
+  blocks of the home lot, edited chunks, furniture rows); never from a device's own settings (the start screen's `P`, memory, quality,
+  the number of cores). Work handed to a worker thread is work the worker has every input for: a worker's land knows the seed and the
+  options but not the lot blocks, so a column over any part of the home lot (`Land.lotCol`, the whole lot, which is deeper than a slot
+  of the street) is made on the page, and a worker asked for one refuses it (`bad: 'lot'`). Tests: `tools/lotw.test.mjs` (every block
+  of a deep lot with outbuildings, as the owner and as a guest built from the owner's save, with the workers on; the furniture of the
+  outbuildings stands under their roofs) and `tools/genw.test.mjs` (a worker's column equals the page's, block for block).
 - **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
   "let players get into one car too". Its physics, its seats
   and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
@@ -232,6 +248,57 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   quality climbs past its old level only while the frame's own work fits 60% of the frame of the rate to hold. Test: `tools/fps.test.mjs`.
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
+- **No frame does a whole simulation's work.** A background simulation that is made on demand (a game of the townsfolk, `Sport.sim` in
+  `src/game/79_sport.js`) is made a few steps a frame under a budget (`SPORT_BUD` records, about 3 ms), as far as the clock needs it; what
+  is not made yet answers "not yet" and the body keeps its last place (`Folk.state` → `undefined`, as for a route not found yet). Made
+  whole, the games of a town coming into view cost 50 ms each and showed as spikes in the perf ratchet (PR #414). Test:
+  `tools/sport.test.mjs` (a frame makes at most its budget of game records).
+
+### One law for the player and the townsfolk
+
+Whatever the townsfolk do with a thing, the player can do too, through the same code and the same physics. There is no separate "fake"
+version for the characters of the world.
+
+- Vehicles: AI drivers only produce throttle, brake and steering inputs, as the player does (`78_drive.js`).
+- Balls (`78_ball.js`): a kick by a resident in a game, the player's jump next to a ball and a car running into it all go through
+  `Ball.kick` / `Ball.push`, and a resident aims with `Ball.aim`, which flies the ball with the drag of its kind.
+- Games (`79_sport.js`): a background game is one simulation per mode (`SPORT_MD`), run ahead from the session's start and recorded.
+  When the player comes to its ball, the same rules go on in real time with a real ball of `78_ball.js`, and the player is one of the players.
+
+Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
+townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
+
+### Lives are pure functions of the seed and the clock
+
+What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a
+reload, with nothing stored. A memo (a timetable, a recorded game) is a cache that can be dropped and recomputed to the same result.
+
+Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world) and the other
+`tools/*.test.mjs` of the town systems.
+
+### New world content comes behind its world version
+
+A generator that adds rows to a table (for example the `BLDG` rows with `gw`) or new ground to a town checks `L.opt.gw` before it throws
+any dice, so worlds made before that version keep their towns exactly as they were.
+
+Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds and no yards).
+
+### Townsfolk
+
+- **Every home has its residents, and whatever moves in a town comes from their day plans.** Every storey people can live on holds flats
+  (`Folk.dwells`, `src/game/77_folk.js`: as many as fit at 60 m² a flat, at least one a storey; a tower over a podium and the flats over a
+  shop belong to the way in under them; over an office, a school or a hospital nobody lives), every flat is a household, offices and
+  workshops hire by their floors (`FLAT_DESK`), and the cars in the kerb bays are the residents' own (`Urban.kerbs`, `src/game/37_urban.js`):
+  they leave forwards with the traffic and come in from behind. Fix emptiness in these generators, never with random spawns: a stranger's
+  car or walker is only what the residents leave free (a share of the bays and stalls). Residents are never stored, so a change of the
+  census holds in every world at once. A body of a driver reaches as far as the body of the car (`Folk.far`, `FOLK_CAR_R`): no car is
+  ever seen driving with nobody at the wheel. Test: `tools/folk.test.mjs` (flats and households, tall buildings, offices, kerb drives,
+  cars on the move at the rush hour, driver radius); the days themselves: `tools/urban.test.mjs`; the numbers before and after:
+  `tools/folk.audit.mjs`.
+- **A body pushed out of blocks never crosses a gap or a wall.** When a block appears inside somebody, `Nav.out` (`src/game/71_nav.js`) moves
+  them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
+  climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
+  `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
 
 ## Performance
 
@@ -284,6 +351,17 @@ Design and migration: `docs/WORLDGEN.md`.
   footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
   (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
   `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **A thing that reaches beyond its own chunk declares how far, and is not built when it would go farther.** A reach measured once and
+  then trusted drifts with the next rule; a reach that is part of the rule holds by construction, so a reader may skip every chunk whose
+  reach misses its question. Since gw 61 a railway loop stays within its region's towns ±R ± `RL_REACH` (`Rail.towns`,
+  `src/game/35_track.js`), `Rail.cand` skips the regions whose box misses the query and a loop asks for the airports only of the regions
+  its box meets (`RL_REACH_GW`). Tests: `tools/rail.mjs test` (no loop of 8 worlds × 3 sites ×
+  25 regions is lost to the bound; the farthest overhang is printed against it), `tools/cone.test.mjs` (the ratchet).
+- **A step inside a generator costs what it changes, not the size of the whole.** After each placed lot the town plan summed its
+  2D table again over up to 1700² cells and copied the whole raster; finding a door flooded the town with an array per cell. Measure
+  before guessing (`node --cpu-prof`, self time under `Settle.plan`), then keep incremental structures (running counts per row, typed
+  queues, the cells near a line), and prove the bytes did not move. Tests: `tools/gen.test.mjs golden` and `town` (the same hashes),
+  `tools/cone.test.mjs` (the ring times of Anton's scenes, printed).
 - **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
   `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
@@ -331,17 +409,34 @@ Design and migration: `docs/WORLDGEN.md`.
 
 - **Water that settles to a known end is moved as whole volumes, coarse to fine, never cell by cell.** Anton, 2026-12-02: "water runs
   into pits slowly, it needs a better engine, a hierarchical one" (a crater 40 m wide by the sea stayed dry: 900 cells a second and a cap
-  of 60 000 cells per opening). `src/game/77_flood.js`: an opening finds its basin as a flood fill over chunks of 16³, bit-parallel
-  inside a chunk (128 words, shifts per axis) and FIFO between chunks (1M cells in ~30 ms); the source is walked as a 2D surface and is
-  endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
-  one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
-  `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
-  recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
+  of 60 000 cells per opening). `src/game/77_flood.js`: the source is walked as a 2D surface and is endless when it runs into land not
+  loaded, is not flat (a river) or is wider than `FLOOD.lake`, else it is a lake with a known area per layer; the way the water takes is
+  worked out whole before a cell is written (below); the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the
+  breach) with a floor of the whole way in `FLOOD.T` s; cells are written per chunk (one bookkeeping and one remesh per chunk, a chunk
+  all of one id becomes one number again), recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
   opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
-  (`Crash.rc`); a cell opened beside a basin while it is still filling joins it when that pour ends (`P.late`), never an air bubble
-  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  (`Crash.rc`); a cell opened beside the water while it is still running joins it when that pour ends (`P.late`), never an air bubble
+  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: source → way → front → chunks.
   Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
+- **Water finds its way lowest first, nothing it cannot see is a wall, and it arrives as a front at the speed of a stream.** Anton,
+  2026-12-02, build 445: "I broke a dam and it fills fast, but every time up to some boundary that isn't there, and it pours out of
+  order; not instantly, the water must go as a front, like a stream" (a flat sheet with a straight wall where the loaded land ended).
+  The old engine filled every empty cell below the source's level within the loaded land, treating land not loaded as a wall, and
+  wrote it layer by layer from the bottom. Now the way is an invasion: the water always takes the lowest empty cell beside what it
+  holds (a bucket queue per layer), a lake gives one cell from its top layer for each one taken and both stop level; land not loaded
+  along open ground, water lower than the source and more than `FLOOD.max` cells are outlets where the water runs on (the sea keeps
+  its path full; a lake sinks to just below the sill of the path, and then the stream runs out: every cell of the path whose best
+  way to the outlet never climbs above it is taken away again as a front, only hollows below their rim stay wet); a cave edge stays
+  a wall. The cells are then written in the order a
+  stream reaches them from the opening (a step down 1 tick, aside or up 2, ticks at 2·√(2gh), `FLOOD.v0`..`FLOOD.v1` cells/s), gated
+  by the Torricelli volume. Generalized: a liquid (or anything that spreads: fire, lava, smoke) never stops at the border of what is
+  loaded or computed, it runs on there; it fills from its lowest reachable point, and the player sees it advance from the source at a
+  physical speed, never appear at once; when its source stops giving it runs off again and leaves only what a hollow holds, never a
+  film on a slope. Tests: `tools/floodk.test.mjs` 14 (a river behind a dam on a hillside: the front is near the breach after 0.6 s,
+  the water runs down to the far end, no water stands against the unloaded edge, a hollow on the way fills to its lip, no sheet above
+  it) and 15 (a pond behind the same dam: it keeps what lies below the floor of the breach, the slope is dry at the end, the hollow
+  stays full, undo gives the world back exactly).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
   2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
