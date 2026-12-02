@@ -27,8 +27,8 @@ item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '�
   g.box(1, 6, 1, 38, 30, 69, 0);   // the body
   g.box(3, 6, 70, 34, 27, 2, 7);
   g.box(1, 6, 72, 38, 32, 30, 0); g.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
-  g.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
-  for (const x of [1, 38]) { g.box(x, 22, 78, 1, 11, 18, 1); g.box(x, 22, 86, 1, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
+  g.box(4, 22, 99, 32, 11, 3, 1);   // windscreen, through the wall (3 thick) like the side windows (tools/windows.test.mjs)
+  for (const x of [1, 38]) { g.box(x === 1 ? 1 : 36, 22, 78, 3, 11, 18, 1); g.box(x === 1 ? 1 : 36, 22, 86, 3, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
   g.box(1, 16, 72, 38, 2, 30, 8, 5); g.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
   g.box(7, 9, 80, 26, 8, 8, 6); g.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
   g.box(2, 20, 0, 36, 13, 1, 8); g.box(2, 12, 0, 5, 6, 1, 5); g.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
@@ -69,8 +69,8 @@ item('car_crane', { name: 'Автокран', cat: 'cars', emoji: '🏗️', siz
   m.box(24, 24, 154, 8, 44, 6, 8); m.box(20, 66, 152, 16, 2, 9, 7);   // the rest the boom lies on, padded
   // the cab, hollow
   m.box(2, 10, 164, W - 4, 46, 48, 0); m.del(5, 13, 167, W - 10, 40, 41);
-  m.box(5, 32, 211, W - 10, 18, 1, 1);   // windscreen
-  for (const x of [2, W - 3]) { m.box(x, 32, 174, 1, 16, 32, 1); m.box(x, 32, 189, 1, 16, 1, 0); m.box(x, 24, 164, 1, 3, 48, 8); }   // side windows, a dark band
+  m.box(5, 32, 208, W - 10, 18, 4, 1);   // windscreen, through the wall (4 thick) like the side windows (tools/windows.test.mjs)
+  for (const x of [2, W - 3]) { m.box(x === 2 ? 2 : W - 5, 32, 174, 3, 16, 32, 1); m.box(x === 2 ? 2 : W - 5, 32, 189, 3, 16, 1, 0); m.box(x, 24, 164, 1, 3, 48, 8); }   // side windows, a dark band
   m.box(2, 55, 164, W - 4, 1, 48, 8, 3);   // the roof's edge
   m.box(9, 13, 176, 38, 10, 13, 6); m.box(9, 23, 172, 38, 14, 4, 6, 5);   // the bench and its back
   m.box(5, 13, 201, W - 10, 18, 7, 7, 3); m.box(30, 29, 201, 4, 2, 1, 4, 3); m.box(36, 29, 201, 4, 2, 1, 4, 3); m.box(38, 26, 191, 2, 3, 10, 7);   // the dashboard with dials, the column of the wheel
@@ -207,11 +207,17 @@ item('traffic_light', { name: 'Светофор', cat: 'sfurn', emoji: '🚦', s
 // away from the back of the box (room for a ponytail or a backpack), o.shorts and o.tee bare the shins and the forearms.
 export const pplDraw = (m, size, o) => {
   const W = size[0], cx = W / 2, leg = o.leg, body = o.body, head = o.head, hw = o.hw, hd = o.hd, bz = o.bz != null ? o.bz : Math.floor((size[2] - 5) / 2), hz = o.hz || 0, period = .55;
-  // legs (pants + shoes)
-  for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph }, () => {
-    m.box(x, 2, bz + 1, 2, leg - 2, 3, 3); m.box(x, 0, bz + 1, 2, 2, 4, 4); if (o.skirt) m.box(x, 2, bz + 1, 2, 2, 3, 0);
-    if (o.shorts) m.box(x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0);
-  });
+  // legs (pants + shoes), each of two parts that bend at the knee (src/game/63_legs.js): the thigh swings about the hip (kn: where its
+  // knee is), the shin with the shoe about the knee (hy: where its hip is, so it follows the thigh). Halves: the knee at the middle
+  const kn = Math.max(2, Math.round(leg / 2));
+  for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) {
+    const one = (y0, y1) => {   // the boxes of the leg, cut to the rows y0 … y1 − 1
+      const B = [[x, 2, bz + 1, 2, leg - 2, 3, 3], [x, 0, bz + 1, 2, 2, 4, 4]]; if (o.skirt) B.push([x, 2, bz + 1, 2, 2, 3, 0]); if (o.shorts) B.push([x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0]);
+      for (const [bx, by, bzz, w, h, d, sl] of B) { const a = Math.max(by, y0), b = Math.min(by + h, y1); if (b > a) m.box(bx, a, bzz, w, b - a, d, sl); }
+    };
+    m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph, kn }, () => one(kn, leg));
+    m.part({ t: 'swing', axis: 'x', p: [x + 1, kn, bz + 2.5], amp: .55, period, walk: 1, ph, hy: leg }, () => one(0, kn));
+  }
   // body (top), skirt or belt
   m.box(cx - 4, leg, bz, 8, body, 5, 2); m.box(cx - 2, leg + body - 1, bz + 4, 4, 1, 1, 0);
   if (o.skirt) { m.box(cx - 5, leg - 3, bz - 1, 10, 4, 7, 3); m.box(cx - 4, leg + 1, bz, 8, 1, 5, 3); }
