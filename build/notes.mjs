@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  444: {
+  446: {
     ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
       '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
       '🎫 Табло вылетов у стоек регистрации: прямые рейсы и рейсы с пересадкой, время посадки, гейт и прибытия. Тап по рейсу покупает билет, посадка объявляется сама, тебя проводят к самолёту. На пересадке выходишь, идёшь в зал и садишься на следующий рейс. Опоздал: билет переносится на следующий. Билет переживает перезагрузку',
@@ -13,6 +13,28 @@ export const NOTES = {
       '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
       '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
       '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
+  },
+  445: {
+    ru: ['⚽ 50 новых занятий у жителей: футбол во дворовой коробке, в поле (ворота из рюкзаков), на футбольном поле и матч на стадионе; бадминтон в поле и во дворе, теннис, пинг-понг, пляжный волейбол, стритбол, хоккей с мячом, гандбол, регби, алтимат и фрисби, бейсбол, крикет, лапта, петанк, городки, крокет, кегли, корнхол, пенальти, броски в кольцо, слалом с мячом, спринт, эстафета, бег в мешках, салки, вышибалы, перетягивание каната, длинная скакалка, классики, турник, брусья, качели, горка и балансир. Каждый идёт по своему плану: возраст, работа, характер решают, кто придёт',
+      '🎮 Каждая игра настоящая: игроки бегают, пасуют, бьют по воротам и подают по правилам своей игры, мяч летит по той же физике, что и у игрока. Фоновая игра просчитывается от сида, поэтому на всех устройствах и после перезагрузки она та же',
+      '🦶 Мяч можно пинать: набегаешь на мяч, и он катится впереди (дриблинг), прыжок рядом с мячом бьёт по нему. Взгляд вверх поднимает удар, на бегу удар сильнее, у ворот и кольца удар чуть доводится в цель. Асфальт отдаёт отскок, трава гасит, песок почти съедает, мяч плавает, машина отбрасывает его',
+      '🤝 Можно влиться в любую игру: подойди к мячу идущей игры, и она продолжается вживую вместе с тобой. Ты в команде, где меньше людей, голы считаются. Уйдёшь, и игра идёт дальше без тебя',
+      '🛝 Новые площадки в новых мирах: дворы с футбольной коробкой и маленькими воротами, классиками, теннисным столом, турником с брусьями и детской площадкой (песочница, качели, горка, балансир), пляжные волейбольные площадки, беговая дорожка вокруг поля стадиона, а луга в городах косят под игры. На свободной площадке лежит мяч'],
+    en: ['⚽ 50 new things the townsfolk do: football in the yard box, in the meadow (goals of backpacks), on the pitch and a match at the stadium; badminton in the meadow and the yard, tennis, ping-pong, beach volleyball, streetball, street hockey, handball, rugby, ultimate and frisbee, baseball, cricket, lapta, pétanque, gorodki, croquet, skittles, cornhole, penalties, hoops, a slalom with the ball, sprints, relays, sack races, tag, dodgeball, tug of war, the long rope, hopscotch, pull-ups, bars, swings, the slide and the seesaw. Everyone goes by their own plan: age, work and character decide who comes',
+      '🎮 Every game is real: the players run, pass, shoot and serve by the rules of their game, and the ball flies by the same physics as the player\'s. A background game is worked out from the seed, so it is the same on every device and after a reload',
+      '🦶 The ball can be kicked: run into it and it rolls ahead of you (dribbling), press jump next to it to kick it. Looking up lofts the kick, running kicks harder, at a goal or a hoop the kick is guided a little. Asphalt gives the bounce back, grass softens it, sand nearly swallows it; a ball floats, and a car sends it flying',
+      '🤝 Join any game: come to the ball of a game and it goes on live with you. You play for the side with fewer people, and goals count. Walk away and the game carries on without you',
+      '🛝 New grounds in new worlds: yards with a football box and small goals, hopscotch, a ping-pong table, a pull-up bar with parallel bars and a playground (a sandbox, swings, a slide, a seesaw), beach volleyball courts, a running track round the stadium pitch, and the meadows of towns are mown for games. A ball lies on a free ground'],
+  },
+  444: {
+    ru: ["🚂 Новые места мира открываются быстрее: железная дорога региона теперь обещает, что не уходит дальше 600 м от своих городов, и генератор не считает петли и аэропорты регионов, которые до вопроса не дотягиваются. Ни одна из 1036 петель восьми миров не потерялась",
+      "📏 Посёлков на первый взгляд нового места: 429/481/461 → 379/181/345, первый взгляд у вулкана ~1,0 → ~0,5 с; кольцо дальних плиток в сценах Антона (пустыня у дома, каньон в 510 м) 611/591 → 482/467",
+      "🆕 Для новых миров (версия генератора 61); старые миры не меняются",
+      "🧪 rail.test проверяет, что рамка не отнимает ни одной петли и печатает самый дальний вылет; новый эталонный мир golden: пустыня Антона"],
+    en: ["🚂 New parts of the world open faster: a region's railway now promises to stay within 600 m of its towns, so the generator skips the loops and airports of regions that cannot reach the question. None of the 1036 loops of eight worlds was lost",
+      "📏 Settlements for the first look at a new area: 429/481/461 → 379/181/345, the first look by a volcano ~1.0 → ~0.5 s; the ring of far tiles in Anton's scenes (desert by home, canyon 510 m out) 611/591 → 482/467",
+      "🆕 For new worlds (generator version 61); existing worlds stay as they are",
+      "🧪 rail.test checks that the box takes away no loop and prints the farthest overhang; a new golden world: Anton's desert"],
   },
   443: {
     ru: ['🏢 В каждом доме живут люди: на каждом жилом этаже квартиры, в каждой квартире своя семья. Башни над подиумами и квартиры над магазинами больше не пустуют, поэтому в городе теперь в 4–5 раз больше жителей (было около 150 на город, стало 700–800), и у каждого свой план дня',

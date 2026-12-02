@@ -137,7 +137,11 @@
 //   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
 //   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
 //   goes round its stairs too
-const GENV = { gh: 9, gl: 8, gw: 60 };
+// gw 61: a railway loop stays within its region's towns ±R ± 600 m (35_track.js RL_REACH_GW, Rail.towns) or is not built; so a look asks only
+//   the loops and airports of regions whose box meets it. None of 1036 loops measured leaves it: the railways stand where they stood
+// gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
+//   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
+const GENV = { gh: 9, gl: 8, gw: 62 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

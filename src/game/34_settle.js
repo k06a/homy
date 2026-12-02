@@ -1000,6 +1000,7 @@ const Settle = {
       if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + clr;
     } }
     if (typeof Circus !== 'undefined') Circus.keep(P, s, X0, Z0, kp);   // the ground of the travelling circus (79_circus.js)
+    if (typeof Sport !== 'undefined') Sport.keep(P, s, X0, Z0, kp);   // the meadows where games are played (79_sport.js)
   },
   draw(L, X0, Z0, put) {
     const T = L.T, X1 = X0 + 15, Z1 = Z0 + 15, s = this.at(T, X0, Z0);
