@@ -2,9 +2,75 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  435: {
+  443: {
     ru: ['🚠 Кресельные подъёмники на снежных склонах гор: прямая линия от 30 до 66 м длиной, подъём от 18 до 48%, нижняя и верхняя станции с площадкой, крышей над большим колесом и будкой, опоры с перекладиной и роликами, трос в две нитки. Подъёмники выводятся из зерна мира, у всех игроков одни и те же','🪑 Кресла идут по кругу троса по часам мира, поэтому у всех игроков кресло в одном и том же месте. На нижней станции встань у линии: кнопка посадит в кресло, которое выходит из-за колеса. В пути выйти нельзя, наверху кресло само высадит на площадку, а камера покачивается вместе с ним','🎿 На верхней площадке у перил лежат горные лыжи и сноуборды: подойди и вставай. На снегу они скользят сами, склон разгоняет, резкая дуга гасит скорость, на ходу назад плуг или тормоз, ⤴️ прыжок. На досках и камне почти не едут. Брошенные внизу лыжи персонал уносит обратно на стойку','⛷ Вдоль подъёмника с обеих сторон укатанная трасса: она всегда идёт под уклон, без ям, где можно застрять, и держится рельефа (срезает столько же, сколько подсыпает). Там, где трасса не может лечь по склону (каньон или обрыв рядом), подъёмник не строится','🌲 Коридор под креслами генератор держит свободным: деревья не прорастают до троса, грунт у станций срезан, опоры поднимаются над ложбинами. Тесты tools/ski.test.mjs (13 подъёмников, ни одного блока на пути кресел, трасса без ям) и tools/lift.test.mjs (подъём, высадка, спуск на лыжах и доске)','🏠 Твой дом и всё вокруг остаются прежними; подъёмники появляются в новых мирах'],
     en: ['🚠 Chairlifts on the snowy mountain slopes: a straight line 30 to 66 m long climbing 18 to 48%, a bottom and a top station with a platform, a roof over the bull wheel and a hut, towers with a crossarm and sheaves, the cable in two lines. The lifts follow from the seed of the world, the same for every player','🪑 The chairs go round the cable by the world clock, so every player sees the same chair in the same place. At the bottom station stand by the line: the button seats you on a chair coming round the wheel. You cannot get off on the way, at the top the chair sets you down on the platform, and the view sways with it','🎿 Alpine skis and snowboards lie by the rail of the top platform: walk up and step on. On snow they glide by themselves, the slope speeds you up, a sharp turn sheds speed, pulled back while moving is the snowplough or the brake, ⤴️ jumps. On planks and stone they barely move. Skis left at the bottom are carried back to the rack by the staff','⛷ A groomed piste runs down both sides of the lift: always downhill, with no hollow to get stuck in, and it keeps to the land (it cuts as much as it fills). Where a piste cannot follow the slope (a canyon or a cliff beside it) no lift is built','🌲 The generator keeps the way of the chairs clear: no tree grows up to the cable, the ground by the stations is cut down, the towers rise over the dips. Tests tools/ski.test.mjs (13 lifts, not one block in the way of a chair, no hollow on the piste) and tools/lift.test.mjs (up, set down, down the slope on skis and on a board)','🏠 Your house and everything around it stay as they were; the lifts appear in new worlds'],
+  },
+  442: {
+    ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
+      '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
+      '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
+      '🚶 Каждый продавец, покупатель и гость доходит до своего места в обход мебели: путь ищет человек шириной 40 см, никто больше не проходит сквозь прилавки и полки',
+      '🪜 Задняя зона обходит лестницу жильцов второго этажа, а где места нет совсем, туалет и кладовка встают кабинками в углу зала',
+      '📐 Нормы (Neufert, Metric Handbook, СП 257, ADA) и правила генератора в docs/PLANS.md, критик и тест tools/venue.test.mjs на 2250 заведениях 12 миров',
+      '🏠 В крошечных домах пол у подножия лестницы снова часть комнаты: кухня-столовая и единственная комната маленькой квартиры обходят лестницу, а не теряют полосу пола рядом с ней. Доля домов, где критик находит слишком тесную комнату, упала с 25.6 % до 22.3 %',
+      '🆕 В новых мирах. Дальше по очереди офисы, школы и больницы, гостиницы, спорт, транспорт и заводы'],
+    en: ['🏪 Town shops and cafés got real floor plans modelled on real ones: a back of house behind a partition with doorways, a stockroom, a staff toilet, and for a café a kitchen behind the counter and a guests\' toilet off the dining room',
+      '🥐 Every trade has its own back room: a bakery\'s bake room with the oven behind the counter, a cold room for the butcher and the fishmonger, a dispensary for the pharmacy, a staff room for the barber',
+      '☕ A café counter runs along the wall from the kitchen door: the baristas step straight out to it, the guests queue or sit on stools, the tables stand on a grid spaced by the norm for a seat (a café 1.5 m², a restaurant 1.8 m²)',
+      '🚶 Every seller, shopper and guest walks to their place round the fittings: the way is found for a person 40 cm wide, nobody walks through counters and shelves any more',
+      '🪜 The back of house goes round the stairs of the flats above, and where there is no room at all the toilet and the closet stand as cubicles in a corner of the floor',
+      '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2250 venues of 12 worlds',
+      '🏠 In tiny houses the floor at the foot of the stairs is part of the room again: the kitchen-diner and the one room of a small flat go round the stairs instead of losing the strip of floor beside them. The share of houses where the critic finds a room too small fell from 25.6 % to 22.3 %',
+      '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  441: {
+    ru: ['⚡ Люди, животные и машины рисуются в 2,4 раза меньшим числом вызовов отрисовки: все движущиеся части модели (руки, бёдра, голени, колёса, шатуны, двери) идут одним вызовом, каждая на своей матрице в шейдере. Колени из сборки 432 больше ничего не стоят, а сцены с людьми рисуются на 23–38% меньшим числом вызовов, чем до этой сборки'],
+    en: ['⚡ People, animals and vehicles draw in 2.4 times fewer draw calls: all the moving parts of a model (arms, thighs, shins, wheels, cranks, doors) go in one call, each on its own matrix in the shader. The knees of build 432 cost nothing now, and scenes with people draw in 23–38% fewer calls than before this build'],
+  },
+  440: {
+    ru: ['⌨️ Клавиши поменялись местами: Ctrl приседает (C тоже), Shift бежит (и двойное W). В полёте Shift по-прежнему опускает, в машине присяда и бега нет. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку'],
+    en: ['⌨️ The keys swapped: Ctrl crouches (C too), Shift runs (and W tapped twice). Flying, Shift still goes down; in a vehicle there is no crouch and no run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the tab'],
+  },
+  439: {
+    ru: ['🧯 Брандспойт пожарной машины: подойди к пожарке пешком и нажми 🧯 (E), рукав в руках. Держи Shift (на телефоне 💦), и вода льётся из рук туда, куда смотришь, по дуге струи, и тушит горящие деревья. Рукав лежит на земле от машины до рук и выпадает, если отойти дальше 10 метров или сесть в машину; пока он в руках, Shift льёт воду, а не приседает'],
+    en: ['🧯 The fire engine’s hose: walk up to a fire engine and press 🧯 (E) to take the hose. Hold Shift (💦 on a phone) and water pours from your hands where you look, along the arc of the jet, and puts out burning trees. The hose lies on the ground from the engine to your hands and slips out if you walk further than 10 metres or get into a vehicle; while you hold it Shift pours water instead of crouching'],
+  },
+  438: {
+    ru: ['🚁 Если игрока поймал спецназ, патрульную машину больше не ждут: вертолёт поднимает его на тросе на борт, камера летит вместе с ним',
+      '🏢 Вертолёт летит через город к полицейскому участку и садится на ближайшем свободном месте у входа, где винту хватает простора, дальше камера. В игре вдвоём другой игрок видит этот полёт',
+      '🔒 Камера в участке в 4 раза больше по площади (в самых маленьких участках в 3,4 раза): вся задняя часть участка за решёткой, решётка целая, дверь из прутьев в стальной раме. Старые миры не меняются'],
+    en: ['🚁 Caught by the SWAT team, the player no longer waits for a patrol car: the helicopter pulls them up on the rope, the camera flies along',
+      '🏢 The helicopter flies over the town to the police station and sets down on the nearest open ground by its door with room for the rotor, then the cell. Playing together, the other player sees the flight',
+      '🔒 The holding cell of a police station is four times the floor it was (3.4 times in the smallest stations): the whole back of the station behind bars that are whole, a barred door in a steel frame. Old worlds stay as they were'],
+  },
+  437: {
+    ru: ['🏡 Флигели в глубине сада снова на месте у всех: сарай, баня, теплица, беседка и стеклянный дом в дальней части большого участка (дальше 35 м от улицы) иногда строились без стен, и их мебель стояла прямо на траве. Так бывало у гостя и у любого устройства, где землю помогают строить фоновые потоки: им не передаются блоки участка, а граница участка для них считалась по ширине одного соседского участка, а не по глубине твоего сада. Теперь весь участок целиком строится там, где есть его блоки, а фоновый поток сам отказывается от колонки участка',
+      '🧪 Новый тест lotw.test: глубокий участок с четырьмя флигелями у хозяина и у гостя, собранного из сохранения хозяина, совпадает блок в блок, а мебель флигелей стоит под их крышами'],
+    en: ['🏡 The outbuildings at the back of the garden are there again for everybody: the shed, the bath house, the greenhouse, the gazebo and the glass house at the far end of a big lot (past 35 m from the street) were sometimes built without walls, and their furniture stood on the grass. It happened to a guest and on any device where background threads help build the land: they are not given the blocks of the lot, and the edge of the lot was taken for them as the width of one neighbour\'s lot, not the depth of your garden. Now the whole lot is built where its blocks are, and a background thread itself refuses a column of the lot',
+      '🧪 A new test, lotw.test: a deep lot with four outbuildings is the same block for block for the owner and for a guest built from the owner\'s save, and the furniture of the outbuildings stands under their roofs'],
+  },
+  436: {
+    ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
+      '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',
+      '🧪 Тест развязок xing держит потолки и для мира 57'],
+    en: ['🛣️ The roads around a settlement are now worked out from the cells between it and its neighbours only, not from every cell around the neighbours. The first look at a new area needs 20–25% fewer settlements (567 → 429 by the canyon); the world is the same byte for byte',
+      '📏 Two of Anton\'s scenes are now the speed benchmark: the desert by home and the canyon walls 510 m out. The cone ruler measures the ring of far tiles there',
+      '🧪 The junction test xing keeps its ceilings for worlds of version 57 too'],
+  },
+  435: {
+    ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
+      '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
+      '🚶 Пешком тоже ровно: ноги стоят на самом склоне, камера больше не дёргается на каждой ступеньке. Прохожие, животные, скейты и такси ходят и ездят по тому же склону',
+      '❄️ На заснеженных дорогах снег пока лежит целыми кубами, как раньше, и настилы мостов тоже пока из целых кубов: рампы там будут следующим шагом',
+      '🆕 В новых мирах. Ровные улицы и площади городов остаются как были',
+      '🧪 Новые тесты shape.test (формы и их грани) и ramp.test (пешеход и машина на рампе против старой лестницы, дорога к городу без ступенек)'],
+    en: ['🛣️ Roads that climb are no longer staircases: the top cube of a road is now a sloped wedge or a half cube whose corners follow the height of the road in 5 cm steps. A climb looks like one even slope of small facets, still made of voxels',
+      '🚗 Wheels roll up the slope instead of bumping from step to step: on the test climb the vertical jolts are 4 times smaller, and the car tilts evenly with the road',
+      '🚶 On foot it is smooth too: the feet stand on the slope itself and the camera no longer jerks at every step. Passers-by, animals, skateboards and taxis walk and drive on the same slope',
+      '❄️ On snowy roads the snow still lies in whole cubes, as before, and bridge decks are still whole cubes for now: ramps there are the next step',
+      '🆕 In new worlds. Level streets and town squares stay as they were',
+      '🧪 New tests: shape.test (the shapes and their faces) and ramp.test (a walker and a car on a ramp against the old staircase, the road to town with no steps)'],
   },
   434: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',

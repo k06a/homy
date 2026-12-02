@@ -135,10 +135,10 @@ const Town = {
   // ground under a walker: the first free cell above something solid around the street level
   ground(x, z, y) {
     const w = this.w, X = Math.floor(x), Z = Math.floor(z); let Y = Math.floor(y) + 3;
-    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y;
+    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y + Shape.lift(w, x, Y, z);   // on a road ramp: its sloped top (10_shape.js)
     // nothing within a step or two, only air below: a pit (a crater, a hole blown or dug). What stands here goes down to its bottom;
     // water on the way means a lake or the sea, where nothing walks
-    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y; }
+    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y + Shape.lift(w, x, Y, z); }
     return null;
   },
   loaded(x, z) { return Fauna.loaded(x, z); },
@@ -1238,9 +1238,10 @@ const Town = {
       for (const o of [[0, 0, 0], [.05, 0, 0], [0, .05, 0], [0, 0, .05]]) { gl.uniform3f(PFLAT.u.uOff, ax + o[0], ay + o[1], az + o[2]); gl.uniform3f(PFLAT.u.uSize, bx - ax, by - ay, bz - az); gl.drawArrays(gl.LINES, 0, 2); }
     });
     // the slings of what hangs on the hook of a crane (79_arm.js), steel grey
-    Arm.lines((ax, ay, az, bx, by, bz) => {
+    Arm.lines((ax, ay, az, bx, by, bz, hose) => {
       if (!this.lvao) { this.lvao = gl.createVertexArray(); gl.bindVertexArray(this.lvao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); }
       if (!on) { on = true; gl.useProgram(PFLAT.p); gl.uniformMatrix4fv(PFLAT.u.uVP, false, cam.vp); gl.bindVertexArray(this.lvao); gl.depthMask(true); }
+      if (hose) { gl.uniform4f(PFLAT.u.uColor, .72, .1, .08, 1); for (const o of [[0, 0, 0], [.06, 0, 0], [0, .06, 0], [0, 0, .06], [.06, .06, .06]]) { gl.uniform3f(PFLAT.u.uOff, ax + o[0], ay + o[1], az + o[2]); gl.uniform3f(PFLAT.u.uSize, bx - ax, by - ay, bz - az); gl.drawArrays(gl.LINES, 0, 2); } return; }   // the hose of a fire engine: thicker, red
       gl.uniform4f(PFLAT.u.uColor, .3, .31, .33, 1); gl.uniform3f(PFLAT.u.uOff, ax, ay, az); gl.uniform3f(PFLAT.u.uSize, bx - ax, by - ay, bz - az); gl.drawArrays(gl.LINES, 0, 2);
     });
     if (on) { gl.depthMask(false); gl.useProgram(PM.p); }

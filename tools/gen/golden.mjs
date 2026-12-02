@@ -125,8 +125,13 @@ export const WORLDS = [
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
   // build 431: GENV gw 57 (town sites and road lines read the land without the lava flows: 31_terrain.js SITE_GW, Terr.natC; tools/cone.test.mjs)
   { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
-  // build 435: GENV gw 58 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
-  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 58 },
+  // GENV gw 59 (the police holding cell four times the floor: 47_venue.js JAIL_GW)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 59 },
+  // build 442: GENV gw 60 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  // build 443: GENV gw 61 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 61 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

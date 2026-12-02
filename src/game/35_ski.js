@@ -4,7 +4,7 @@
 // many and as tall as it takes for a chair (it hangs LIFT_HANG under the cable) to clear the ground by 3 cells everywhere. A strip along the
 // line is kept clear of trees (kp), as on a real lift. SkiGen.draw builds the stations, the towers and the cable with the land; the chairs
 // and the skis are things of the game (77_lift.js). Pure functions of the seed: tools load this file without the game.
-const SKI_GW = 58, SKI_G = 896;
+const SKI_GW = 61, SKI_G = 896;
 const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
   // the lifts whose line or stations reach into [x0, x1] × [z0, z1]

@@ -33,7 +33,9 @@ const PROBE = (RAD, V, ALL) => {
     for (const r of Xing.ramps(T, N, j)) if (!r.rnd) jobs.push({ r, f0: 0, f1: r.n - 1, what: nm + ' ramp' });
   }
   const isl = []; for (const { j } of Xing.find(T, 0, 0, RAD + 600)) for (const s of j.isl) isl.push(s);
-  const sol = (x, y, z) => w.solid(x, y, z), clear = (x, y, z) => { for (let k = 0; k < HC; k++) if (sol(x, y + k, z)) return k; return -1; };
+  // a shaped block (10_shape.js, a ramp of a road) is ground as high as its top: whole when its top is at least half the cell
+  const shp = w.shp && w.nshp ? w.shp : null, half = id => { const c = shp[id], o = c * 4, S = G.SHC; return S[o] + S[o + 1] + S[o + 2] + S[o + 3] >= 8; };
+  const sol = (x, y, z) => { if (w.solid(x, y, z)) return true; if (!shp) return false; const id = w.get(x, y, z); return !!(id && shp[id] && half(id)); }, clear = (x, y, z) => { for (let k = 0; k < HC; k++) if (sol(x, y + k, z)) return k; return -1; };
   const stand = (x, z, y) => sol(x, y - 1, z) && clear(x, y, z) < 0;
   const out = [], cnt = {}, kinds = {}; let cells = 0;
   for (const J of jobs) {
