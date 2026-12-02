@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  418: {
+    ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
+      '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
+      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 56); старые миры не меняются',
+      '🧪 Новый тест descent.test: миры на всех видах скал проходятся пешком по вокселям (шаг вверх не больше 2 блоков, вплавь по воде), и до каждой точки края скалы рядом с участками можно дойти снизу. На старых мирах тест находит 267 точек без спуска'],
+    en: ['🪜 A stair down the cliff: a house on a cliff now has a stair beside its lookout deck down the rock face to the shore, the water or the valley. Flights run along the face in turns with landings, at most 12 steps a flight, with headroom over every step. Where the rock stands out the steps are cut into it, over the drop they stand on posts',
+      '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
+      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 56); old worlds stay as they are',
+      '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
   417: {
     ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
       '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',

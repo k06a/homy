@@ -117,7 +117,7 @@
 //   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
 // gw 54: a station on a railway loop gets a station hall beside its platform (35_track.js RL_HGW): a waiting hall with doors to the
 //   platform and to the town, benches, a ticket office and a departure board; the city stations stand farther out from the ring road
-const GENV = { gh: 9, gl: 8, gw: 54 };
+const GENV = { gh: 9, gl: 8, gw: 55 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
