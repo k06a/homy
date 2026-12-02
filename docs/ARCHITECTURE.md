@@ -31,7 +31,7 @@ vehicles) are placed by their scripts, and the scan still watches them.
 **Generators first.** A generator places a body only on space that is free by construction, then the runtime checks again with the real
 blocks (layers, not trust). `Terr.open(x, z)` says where a hull may float; `Terr.moor()` chooses the mooring of the home's rowing boat
 (the boathouse berth, or the nearest place beside the boardwalk with open water under the whole hull) and `Land.gen` keeps that water
-clear of rocks, reeds and ice; kayak rentals are not put on frozen rivers (`GENV.gw` 46, `MOOR_GW`). A new placer of bodies (ships,
+clear of rocks, reeds and ice; kayak rentals are not put on frozen rivers (`GENV.gw` 49, `MOOR_GW`). A new placer of bodies (ships,
 parked cars, herds) follows the same pattern: choose from the generator's own fields where the whole body fits, keep the space clear,
 and let `Occ.add` refuse the rest.
 
