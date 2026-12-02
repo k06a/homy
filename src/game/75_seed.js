@@ -111,13 +111,22 @@
 // gl 8: the strands of a lot's trees hang from a leaf, as below
 // gw 51: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
 //   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
-// gw 52: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
+// gw 52: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
+//   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
+// gw 53: a roller coaster round the inside of the fence of a funfair (79_bldg.js fair, 79_coaster.js COAST_GW); the Ferris wheel stays
+//   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
+// gw 54: a station on a railway loop gets a station hall beside its platform (35_track.js RL_HGW): a waiting hall with doors to the
+//   platform and to the town, benches, a ticket office and a departure board; the city stations stand farther out from the ring road
+// gw 55: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
+//   glade in a ring of flowers; fairies live over some of the fairy rings of gw 43 (33_odds.js); dragons, unicorns and fairies live only
+//   there, a rare find (in all worlds)
+// gw 56: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
 //   with doorways (a stockroom, a kitchen behind the counter, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room),
 //   round the stair hall of the flats above; the café counter along a side wall from the kitchen door, tables on a grid by the m² of a seat;
 //   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
 //   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
 //   goes round its stairs too
-const GENV = { gh: 9, gl: 8, gw: 52 };
+const GENV = { gh: 9, gl: 8, gw: 56 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

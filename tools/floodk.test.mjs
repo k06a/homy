@@ -1,0 +1,146 @@
+// The water engine (src/game/77_flood.js) on a fake world, no browser: node tools/floodk.test.mjs
+// 1. the sea (water that runs on into land not loaded) fills a pit up to its level and never above, the same as a plain BFS says;
+// 2. a lake smaller than the pit drains into it: both end at one level, the water is kept to within one layer;
+// 3. a river (its surface steps down) is endless; 4. a whole chunk of air below the surface is written as one number;
+// 5. a shaft one cell wide down to a cave: the stream in the shaft does not cut the cave off, the cave fills;
+// 6. furniture cells and cells where flying rubble lands stay dry, a pit above the surface stays dry; 7. undo and redo of the record give back the worlds exactly;
+// 8. the end state does not depend on the frame times (determinism); 9. a guest given the owner's 'fw' messages has the same world;
+// 10. the speed: a basin of 1M cells fills in under FLOOD.T + 2 s of game time, a frame of work stays in budget;
+// 11. the shades of one sea (ids by depth) are one body poured in its deep shade; a drained lake gets each cell's shade back on undo.
+import fs from 'node:fs';
+import assert from 'node:assert';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
+const LSY = 384, LNCY = 24, MAT = { water: 7 }, ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+const Net = { role: '', mute: 0, sent: [], live: () => true, cast(o, b) { this.sent.push([o, new Uint8Array(b)]); } };
+const Walk = { w: null }, Crash = { hold: 0 }, Grass = { byCol: new Map(), lift() {} }, now = () => performance.now();
+const tr = (ru, en) => en, instDims = () => [1, 1, 1], instColors = () => {};
+const { Recs, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return { Recs, Hist };')(tr, instDims, instColors, Net, { cancel() {}, reset() {} });
+const mk = () => new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', read('77_flood.js') + '; return { Flood, FLOOD, Wet };')(LSY, LNCY, MAT, ckey, Net, Walk, Crash, Grass, now, Recs, Hist);
+let { Flood, FLOOD, Wet } = mk();
+Hist.reset = function () { this.list = []; this.at = 0; this.cells = 0; };
+
+const W = 1, S = 2, F = 3;   // water, stone, furniture marker
+// a fake Land: columns of 24 chunks (numbers or Uint16Array), loaded inside [x0, x1) × [z0, z1) cells
+class Land {
+  constructor(x0, x1, z0, z1) {
+    this.cols = new Map(); this.pm = []; this.pm[W] = MAT.water; this.dirty = new Set(); this.ed = []; this.inf = true; this.pal = [null, [1, 'water'], [2, 'stone']];
+    for (let cz = z0 >> 4; cz < z1 >> 4; cz++) for (let cx = x0 >> 4; cx < x1 >> 4; cx++) this.cols.set(ckey(cx, cz), { cx, cz, ch: new Array(LNCY).fill(0), mod: 0, sv: 0, z: null, occ: null });
+  }
+  bid(a) { return a; }
+  arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
+  col(cx, cz) { return this.cols.get(ckey(cx, cz)); }
+  get(x, y, z) { const c = this.col(x >> 4, z >> 4); if (!c || y < 0 || y >= LSY) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
+  put(x, y, z, id) { const c = this.col(x >> 4, z >> 4); this.arr(c, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
+  set(x, y, z, id) { this.put(x, y, z, id); if (!id) Flood.near(this, x, y, z); return true; }
+  occAt(x, y, z) { const c = this.col(x >> 4, z >> 4), o = c && c.occ && c.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
+  furn(x, y, z) { const c = this.col(x >> 4, z >> 4); c.occ = c.occ || []; (c.occ[y >> 4] = c.occ[y >> 4] || new Uint8Array(4096))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 1; }
+  modMark() {} modEdit() {}
+  box(x0, x1, y0, y1, z0, z1, id) { for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) this.put(x, y, z, id); }
+  hash() { let h = 0; for (const [k, c] of [...this.cols].sort((a, b) => a[0] - b[0])) for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy]; if (typeof a === 'number') h = (h * 31 + a * 4097 + cy) | 0; else for (let i = 0; i < 4096; i++) h = (h * 31 + a[i]) | 0; } return h; }
+  count(id, x0, x1, y0, y1, z0, z1) { let n = 0; for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (this.get(x, y, z) === id) n++; return n; }
+}
+// the command that opens the way, as the game does it: Flood.cur while it runs, then pushed to the history
+const dig = (w, cells) => { const c = { cells: cells.length, do: w => cells.forEach(([x, y, z]) => w.set(x, y, z, 0)), undo: w => cells.forEach(([x, y, z, o]) => w.put(x, y, z, o)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length; return c; };
+const run = (dts, max = 60) => { let t = 0, i = 0; while (Flood.busy() && t < max) { const dt = dts[i++ % dts.length]; Flood.update(dt); t += dt; } return t; };
+const pit = (w, x0, x1, y0, y1, z0, z1) => { const c = []; for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (w.get(x, y, z)) c.push([x, y, z, w.get(x, y, z)]); return c; };
+// the truth: empty cells below the level joined to water (a plain BFS over the whole loaded box)
+const truth = (w, L, x0, x1, z0, z1) => { const seen = new Set(), q = [], k = (x, y, z) => x + ',' + y + ',' + z; let n = 0;
+  for (let z = z0; z < z1; z++) for (let y = 0; y < L; y++) for (let x = x0; x < x1; x++) if (w.get(x, y, z) === W) { seen.add(k(x, y, z)); q.push([x, y, z]); }
+  while (q.length) { const [x, y, z] = q.pop(); for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const X = x + a, Y = y + b, Z = z + c; if (Y < 0 || Y >= L || X < x0 || X >= x1 || Z < z0 || Z >= z1 || seen.has(k(X, Y, Z))) continue; seen.add(k(X, Y, Z)); const id = w.get(X, Y, Z); if (id === 0 && !w.occAt(X, Y, Z)) { n++; q.push([X, Y, Z]); } else if (id === W) q.push([X, Y, Z]); } }
+  return n; };
+const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 0; };
+
+{ // 1. the sea: water in x < 32 up to y 40 runs off the loaded box (x from 0); land x ≥ 32 to y 44; a pit 20 × 20 × 30 by the shore
+  const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);
+  const furn = [40, 20, 30]; w.box(32, 52, 12, 44, 20, 40, 0); w.furn(...furn);   // the pit, emptied by hand first (not a command)...
+  w.box(32, 52, 12, 44, 20, 40, S); const c = dig(w, pit(w, 32, 52, 12, 44, 20, 40));   // ...then as one command
+  const dry0 = truth(w, 40, 0, 96, 0, 64); assert(dry0 > 10000, 'a pit to fill: ' + dry0);
+  const t = run([1 / 60]); assert(!Flood.busy(), 'the water stops');
+  assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'every cell below the sea joined to it is wet');
+  assert.equal(w.count(W, 32, 52, 40, 44, 20, 40), 0, 'never above the sea');
+  assert.equal(w.get(...furn), 0, 'furniture stays dry');
+  assert(t <= FLOOD.T + .5, 'fills in time: ' + t.toFixed(2));
+  assert(c.wet && c.wet.length >= dry0, 'the command holds the water: ' + (c.wet && c.wet.length));
+  // 7. undo / redo
+  const h1 = w.hash(); Flood.mute++; c.wet.undo(w); c.undo(w); Flood.mute--; w.box(32, 52, 12, 44, 20, 40, S);
+  const h0 = (() => { const v = new Land(0, 96, 0, 64); v.box(0, 96, 0, 44, 0, 64, S); v.box(0, 32, 10, 40, 0, 64, W); v.box(0, 32, 40, 44, 0, 64, 0); return v.hash(); })();
+  assert.equal(w.hash(), h0, 'undo gives the world back');
+  Flood.mute++; c.do(w); c.wet.do(w); Flood.mute--; assert.equal(w.hash(), h1, 'redo brings the water back');
+  console.log('sea: ok', { cells: c.wet.length, chunks: c.wet.cs.length, t: +t.toFixed(2) });
+}
+{ // 2. a lake (12 × 12 × 6 cells of water, surface y 40) with a pit 10 × 10 × 10 next to it, deeper than the lake: both sink and rise to one level
+  const w = new Land(0, 64, 0, 64); fresh(w); w.box(0, 64, 0, 44, 0, 64, S); w.box(20, 32, 34, 40, 20, 32, W);
+  const lake = 12 * 12 * 6;
+  dig(w, pit(w, 32, 42, 30, 40, 22, 32)); run([1 / 60]); assert(!Flood.busy());
+  const tot = w.count(W, 0, 64, 0, 64, 0, 64); assert(Math.abs(tot - lake) <= 144, `water kept within a layer: ${tot} vs ${lake}`);
+  let top = -1, topL = -1; for (let y = 0; y < 44; y++) { if (w.get(36, y, 26) === W) top = y; if (w.get(25, y, 25) === W) topL = y; }
+  assert.equal(top, topL, 'one level both sides: ' + top + ' ' + topL); assert(top < 39 && top > 14, 'the lake sank: ' + top);
+  assert.equal(w.count(W, 0, 64, top + 1, 44, 0, 64), 0, 'nothing above the level');
+  console.log('lake: ok', { level: top, water: tot });
+}
+{ // 3. a river inside the loaded box: its surface steps down (y 40 for x < 24, y 37 beyond), it is endless even inside the loaded box
+  const w = new Land(0, 64, 0, 64); fresh(w); w.box(0, 64, 0, 44, 0, 64, S); w.box(4, 24, 30, 40, 28, 36, W); w.box(24, 48, 30, 37, 28, 36, W); w.box(24, 48, 37, 44, 28, 36, 0);
+  w.box(10, 20, 10, 40, 36, 46, 0); w.box(10, 20, 10, 40, 36, 46, S); dig(w, pit(w, 10, 20, 10, 40, 36, 46)); run([1 / 60]);
+  assert.equal(w.count(W, 10, 20, 10, 40, 36, 46), 10 * 10 * 30, 'the pit by the river fills up to its level');
+  assert.equal(w.count(W, 4, 24, 30, 40, 28, 36), 20 * 10 * 8, 'the river keeps its water');
+  console.log('river: ok');
+}
+{ // 4. a whole chunk of air below the surface: one number; 5. a one-cell shaft from the sea floor down to a cave
+  const w = new Land(0, 64, 0, 64); fresh(w); w.box(0, 64, 0, 60, 0, 64, S); w.box(0, 64, 50, 58, 0, 40, W);   // the sea above the land, z < 40: it reaches the box's edge
+  w.box(16, 48, 0, 32, 32, 64, 0);   // a cave of two chunks layers, air, 16..48 × 0..32 × 32..64 (not a command: it was there)
+  w.box(20, 21, 32, 49, 36, 37, 0);   // a shaft 1 × 1 from the cave roof (y 32) up to the lid under the sea floor (y 49), x 20 z 36
+  const c = dig(w, [[20, 49, 36, S]]);   // dig the lid
+  run([1 / 60]);
+  assert.equal(w.count(W, 16, 48, 0, 32, 32, 64), 32 * 32 * 32, 'the cave below the shaft fills');
+  const col = w.col(2, 2); assert.equal(col.ch[0], W, 'a chunk all of water is one number again');
+  assert(c.wet.cs.length >= 8, 'recorded as chunks: ' + c.wet.cs.length);
+  console.log('shaft and chunks: ok', { chunks: c.wet.cs.length, bytes: c.wet.bytes });
+}
+{ // 6. a pit above the surface stays dry; 8. frame times do not change the end
+  const build = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 30, 0, 64, W); return w; };
+  const ends = [];
+  for (const dts of [[1 / 60], [1 / 30, 1 / 144, .1], [.016, .05]]) { const w = build(); fresh(w); w.box(24, 40, 5, 44, 10, 30, 0); w.box(24, 40, 5, 44, 10, 30, S); dig(w, pit(w, 24, 40, 5, 44, 10, 30)); run(dts); ends.push(w.hash()); assert.equal(w.count(W, 24, 40, 30, 44, 10, 30), 0, 'dry above the surface'); }
+  assert(ends.every(h => h === ends[0]), 'the same world whatever the frames');
+  { const w = build(); fresh(w); const k = (x, y, z) => (y * 65536 + z + 32768) * 65536 + x + 32768; Crash.rc = new Set([k(30, 12, 20), k(25, 29, 15)]);   // rubble on its way to two cells of the pit
+    dig(w, pit(w, 24, 40, 5, 44, 10, 30)); run([1 / 60]); Crash.rc = null;
+    assert.equal(w.get(30, 12, 20) + w.get(25, 29, 15), 0, 'cells where rubble lands stay free'); assert.equal(w.get(31, 12, 20), W, 'the rest fills'); }
+  const w = build(); fresh(w); w.box(40, 50, 35, 44, 40, 50, 0); w.box(40, 50, 35, 44, 40, 50, S); dig(w, pit(w, 40, 50, 35, 44, 40, 50)); run([1 / 60]);
+  assert.equal(w.count(W, 40, 50, 0, 44, 40, 50), 0, 'a pit inland stays dry');
+  console.log('determinism and dry pits: ok');
+}
+{ // 9. playing together: the guest takes the owner's chunks and ends with the same world
+  const build = () => { const w = new Land(0, 64, 0, 64); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 40, 0, 64, W); return w; };
+  const host = build(), guest = build(); fresh(host); Net.role = 'host';
+  host.box(24, 40, 12, 44, 8, 30, 0); host.box(24, 40, 12, 44, 8, 30, S); const cells = pit(host, 24, 40, 12, 44, 8, 30);
+  dig(host, cells); cells.forEach(([x, y, z]) => guest.put(x, y, z, 0));   // the hole goes by 'b' messages, the water (the stream too) by 'fw'
+  run([1 / 60]); Net.role = ''; Walk.w = guest;
+  for (const [o, b] of Net.sent) { assert.equal(o.t, 'fw'); Flood.take(o, b); }
+  assert(Net.sent.length > 3, 'water sent in messages: ' + Net.sent.length); assert.equal(guest.hash(), host.hash(), 'the guest has the same water');
+  const bytes = Net.sent.reduce((s, [, b]) => s + b.length, 0), n = host.count(W, 24, 40, 0, 44, 8, 30); assert(bytes < n * 14 / 4, `chunks are cheaper than cells: ${bytes} B for ${n} cells`);
+  console.log('net: ok', { messages: Net.sent.length, bytes, cells: n });
+}
+{ // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
+  const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);
+  w.box(24, 124, 8, 108, 14, 114, 0); w.box(24, 124, 8, 108, 14, 114, S); const cells = pit(w, 24, 124, 8, 108, 14, 114);
+  const t0 = performance.now(); dig(w, cells); const td = performance.now() - t0;
+  let worst = 0, sum = 0, t = 0; while (Flood.busy() && t < 30) { const a = performance.now(); Flood.update(1 / 60); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); t += 1 / 60; }
+  assert(!Flood.busy()); assert.equal(w.count(W, 24, 124, 8, 108, 14, 114), 1e6, 'a million cells of water');
+  assert(t < FLOOD.T + 2, 'game seconds: ' + t.toFixed(2)); assert(worst < 60, 'a frame of work: ' + worst.toFixed(1) + ' ms');
+  console.log('million: ok', { game_s: +t.toFixed(2), work_ms: Math.round(sum), worst_ms: +worst.toFixed(1), dig_ms: Math.round(td) });
+}
+{ // 11. shades of one body: the sea is drawn darker with depth (ids by depth, one family): one pour, filled with the deep shade;
+  // a lake of two shades drains and undo gives every cell its own shade back
+  const SEA = [11, 12, 13, 14], LK = [21, 22, 23, 24], fam = w => { w.wave = new Uint8Array(65536); w.B = { sea: SEA, lake: LK }; SEA.forEach((id, i) => { w.pm[id] = MAT.water; w.wave[id] = 12 + i; }); LK.forEach((id, i) => { w.pm[id] = MAT.water; w.wave[id] = 8 + i; }); return w; };
+  const w = fam(new Land(0, 64, 0, 64)); fresh(w); w.box(0, 64, 0, 44, 0, 64, S); w.box(0, 24, 10, 30, 0, 64, SEA[3]); w.box(0, 24, 30, 40, 0, 64, SEA[1]);
+  dig(w, pit(w, 24, 34, 12, 40, 10, 30)); assert.equal(Flood.ps.length, 1, 'one pour for the shades of one sea'); run([1 / 60]);
+  assert.equal(w.count(SEA[3], 24, 34, 12, 40, 10, 30), 10 * 28 * 20, 'filled with the deep shade');
+  const v = fam(new Land(0, 64, 0, 64)); fresh(v); v.box(0, 64, 0, 44, 0, 64, S); v.box(20, 32, 34, 37, 20, 32, LK[3]); v.box(20, 32, 37, 40, 20, 32, LK[0]);
+  const h0 = v.hash(), c = dig(v, pit(v, 32, 42, 30, 40, 22, 32)); run([1 / 60]);
+  assert(v.count(LK[0], 20, 32, 34, 40, 20, 32) < 12 * 12 * 3, 'the light top of the lake ran out');
+  Flood.mute++; c.wet.undo(v); c.undo(v); Flood.mute--; assert.equal(v.hash(), h0, 'undo: every cell of the lake has its shade back');
+  console.log('shades: ok');
+}
+console.log('floodk: ok');
