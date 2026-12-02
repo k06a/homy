@@ -178,6 +178,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   hides rows with `visibility: hidden` (playing from above) keeps their boxes, and the button column must not rise over buttons that are not
   there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
   `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
+- **Every control of ☰ has one home, and the tabs go from the world outwards.** Anton, 2026-12-02: "Убери из меню фото, и поставь там
+  где-то система и там про версию и краши … Пересортируй кнопки как логично". Tiles on top are actions done now (📍 to the gate,
+  🧍 character, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together (the people in it),
+  🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the game itself: version
+  and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line). A new control goes to
+  the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). Test: `tools/hud.test.mjs`
+  (`PART=menu1`, `menu2`: three tiles, five tabs, the System controls on System only, no control on two tabs, no photo mode).
 
 ### Input
 

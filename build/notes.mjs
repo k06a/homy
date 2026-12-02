@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  462: {
+  463: {
     ru: ['🐑 На лугах появились загоны: овчарни и загоны для коз с пастбищем, коровьи загоны, конные загоны и свинарники. Скот по местности: козы в пустыне и на холмах, овцы в снегах, свиньи и коровы в тропиках и на болотах. Забор из жердей, ворота, навес с сеном в углу и кормушка, у каждого загона свой хозяин. Зритель, парящий высоко над землёй, животных не пугает',
       '🐕 Пастух и пастушья собака работают по-настоящему: утром пастух открывает ворота и стадо выходит на пастбище, вечером собака обегает отару по дуге, подбирает отбившихся (сначала самых дальних) и гонит всех к воротам, обходя загон по углам. Овцы только убегают от собаки и держатся вместе, никакой телепортации. Пастух закрывает ворота за последней',
       '🚪 Ворота можно открыть самому и подержать открытыми: животные начнут по одной выходить пастись. В часы кормления хозяин наполняет кормушку, а зелёная кнопка «🌾 Покормить» у забора подзывает животных к тебе',
@@ -17,6 +17,12 @@ export const NOTES = {
       '🐟 Fish schools: roach, grayling and neon tetras in fresh water, mackerel and sardines in the sea. A school is drawn out along its way and breathes, mills round at a stop, packs into a tight ball when frightened and parts like a fountain round a hunter or the player, closing again behind',
       '🌐 Playing together, herds, flocks and gates are the same for everyone',
       '🧪 A new test: 256 runs of the shepherd and the dog (sheep and goats, the gate on every side) pen the flock within 5 minutes and drive it out to the pasture, and no sheep ever goes through the fence; wild herds flee and come back together, schools keep their shape'],
+  },
+  462: {
+    ru: ['⚙️ В меню ☰ новая вкладка «Система»: версия и проверка обновлений, ✨ что нового, 💥 когда игра падала в последний раз, ⚠️ отчёт об ошибках и 🧾 журнал (скопировать или отправить), язык и строка об устройстве',
+      '📷 Плитка «Фото» убрана из меню (на компьютере интерфейс по-прежнему прячет клавиша H); язык и версия переехали из «Экран и звук» в «Систему», каждая кнопка теперь живёт на одной вкладке своего хозяина'],
+    en: ['⚙️ The ☰ menu has a new System tab: the version and the update check, ✨ what is new, 💥 when the game last crashed, ⚠️ the error report and 🧾 the log (copy or share), the language and a line about the device',
+      '📷 The Photo tile is gone from the menu (on a computer the H key still hides the interface); language and version moved from Screen and sound to System, so every button now lives on the one tab of its owner'],
   },
   461: {
     ru: ['🧨 Динамит снова доходит до мощности 14 на телефонах: ограничение по памяти из сборки 459 снято. Вместо него тест держит, сколько памяти разом берёт самый сильный взрыв, и это число может только уменьшаться'],
