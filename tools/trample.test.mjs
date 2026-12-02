@@ -1,5 +1,5 @@
 // Plants that bend away from walkers and trails that grow back (src/game/20_gl.js VS_MAIN, 10_vox.js, 79_grass.js), in headless Chrome:
-//   node tools/trample.test.mjs            (PART=bend,pad,feet,canon to run some of the parts)
+//   node tools/trample.test.mjs            (PART=bend,pad,feet,canon,edge to run some of the parts)
 //  - bend: the real vertex shader (transform feedback of gl_Position) on a small patch meshed by the real mesher: a stem near a walker
 //    tilts away from it about its root as ONE rigid piece (every distance between its vertices kept: no shear, no stretching, its cells
 //    stay stacked), the angle grows towards the walker, stems out of reach and a strand hanging over the walker's head stay put, and the
@@ -15,8 +15,13 @@ import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PART = new Set((process.env.PART || 'bend,pad,feet,canon').split(','));
+const PART = new Set((process.env.PART || 'bend,pad,feet,canon,edge').split(','));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// ---------- one number in four places: the tallest low plant = the rows the mesher sees below a chunk ----------
+// (the mesher, 10_vox.js, is read without the core by the offline tools, so it holds its own copy; the Rust core holds another)
+{ const fs = await import('node:fs'), rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), num = (f, re) => { const m = rd(f).match(re); return m ? +m[1] : NaN; };
+  const lv = { vox: num('src/game/10_vox.js', /const PLANT_LV = (\d+);/), core: num('src/game/09_core.js', /const PADB = (\d+),/), rust: num('wasm/src/mesh.rs', /const PLANT_LV: i32 = (\d+);/), sy: num('wasm/src/mesh.rs', /pub const SY: usize = (\d+);/) - 17, grass: num('src/game/79_grass.js', /\n  up: (\d+),/) };
+  if (new Set(Object.values(lv)).size !== 1 || !(lv.vox > 0)) { console.log('FAIL: the height of the tallest low plant differs between the mesher, the core, the Rust core and GRASS.up: ' + JSON.stringify(lv)); process.exit(1); } }
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
 const page = await browser.newPage(); await page.setViewport({ width: 400, height: 300 });
@@ -120,7 +125,7 @@ if (PART.has('bend')) {
 }
 
 // ---------- the game for the other parts: a savanna world with tall grass (as grass.test) ----------
-if (PART.has('pad') || PART.has('feet') || PART.has('canon')) {
+if (PART.has('pad') || PART.has('feet') || PART.has('canon') || PART.has('edge')) {
   await page.evaluate(() => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, { type: 'cottage', floors: 1, site: [], town: 0, biome: 'savanna', fence: 0, trees: 0, pets: 0 }); G.UIStart.setSeed(7); });
   await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(3000);
   await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(4000);
@@ -203,15 +208,18 @@ if (PART.has('feet') || PART.has('canon')) {
     const inStrip = r => r.x >= xs[0] && r.x <= xs[4] && r.z >= S[1] && r.z < S[1] + 30; out.canonLeft = [...Gr.cells.values()].filter(inStrip).length; out.dbgLeft = [...Gr.cells.values()].filter(inStrip).slice(0, 4).map(r => [r.x, r.z, r.c, r.tk, r.ap, r.t - T, r.due - T, life, L.cols.has(r.ck)]);
     // the columns as they stand, against the generator making them again (no records, nothing edited)
     const cks = new Set(); for (let k = 0; k < 30; k++) for (const x of xs) cks.add(G.ckey(x >> 4, (S[1] + k) >> 4));
-    let same = 0, bad = 0;
+    const fresh = () => { let same = 0, bad = 0;
     for (const ck of cks) {
       const c = L.cols.get(ck); if (!c || c.mod) continue; if (c.z) L.thaw(c);
       const was = c.ch.map(a => typeof a === 'number' ? a : a.slice()); L.cols.delete(ck); L.lastCol = null; const n = L.col(c.cx, c.cz); n.mesh = c.mesh; n.ready = c.ready;
       if (n.z) L.thaw(n);
       const eq = n.ch.every((a, i) => typeof a === 'number' ? (typeof was[i] === 'number' ? a === was[i] : was[i].every(v => v === a)) : (typeof was[i] === 'number' ? a.every(v => v === was[i]) : a.every((v, j) => v === was[i][j])));
       if (eq) same++; else bad++;
-    }
-    out.canonSame = same; out.canonBad = bad;
+    } return [same, bad]; };
+    [out.canonSame, out.canonBad] = fresh();
+    // heal: the same marks again, all taken away at once (for whoever compares the land with the generator): nothing left, the generator's columns
+    const T2 = G.Life.T; for (let k = 0; k < 30; k++) { const z = S[1] + k; Gr.mark(xs[0], ground(xs[0], z), z, T2, 0, 0); Gr.mark(xs[1], ground(xs[1], z), z, T2, 0, 1); Gr.mark(xs[3], ground(xs[3], z), z, T2, 0, TK.plow); Gr.mark(xs[4], ground(xs[4], z), z, T2, 0, TK.mow); }
+    flush(); out.healMarked = [...Gr.cells.values()].filter(inStrip).length; out.healDiff = [...Gr.cells.values()].filter(r => inStrip(r) && r.ap).length; Gr.heal(); out.healLeft = Gr.cells.size; out.healBad = fresh()[1];
     return out;
   }, [...PART]);
   console.log('feet', JSON.stringify(r));
@@ -228,8 +236,36 @@ if (PART.has('feet') || PART.has('canon')) {
   if (PART.has('canon')) {
     ok(r.marked >= 60, 'too few marks to check: ' + r.marked);
     ok(r.canonLeft === 0, 'marks left after their whole life: ' + r.canonLeft);
+    ok(r.healMarked >= 60 && r.healDiff > 0 && r.healLeft === 0 && r.healBad === 0, 'Grass.heal does not give the generated land back: ' + JSON.stringify([r.healMarked, r.healDiff, r.healLeft, r.healBad]));
     ok(r.canonSame > 0 && r.canonBad === 0, 'columns differ from the generator after every mark ran out: ' + r.canonBad + ' of ' + (r.canonSame + r.canonBad));
   }
+}
+// ---------- edge: who looks at the land round a vehicle at the border of the loaded land never makes a column for it ----------
+// (found by the perf gate: Grass.ahead and Lamps.roof read cells of a car 210..350 cells away with Land.get, which generated the
+// column in the frame: 10 ms stalls now and then while standing still)
+if (PART.has('edge')) {
+  const r = await page.evaluate(() => {
+    const W = G.Walk, L = W.w, key = (cx, cz) => (cx + 32768) * 65536 + cz + 32768; let at = null;
+    for (const c of L.cols.values()) if (!L.cols.has(key(c.cx + 1, c.cz)) && !L.cols.has(key(c.cx + 2, c.cz))) { at = c; break; }
+    if (!at) return { at: null };
+    let n = 0; const g = L.gen, made = [], undo = () => { for (const k of made) L.cols.delete(k); made.length = 0; L.lastCol = null; n = 0; }; L.gen = function (cx, cz) { n++; made.push(key(cx, cz)); return g.call(this, cx, cz); };   // what a step made is taken away again: each is asked at the same border
+    const x = at.cx * 16 + 15.5, z = at.cz * 16 + 8, y = W.p.y, out = { at: [at.cx, at.cz] };
+    try {
+      G.Grass.ahead(L, { x, y, z, yaw: Math.PI / 2, len: 8, wid: 6 }, 10, G.Life.T, 0); out.ahead = n; undo();
+      G.Lamps.roof({ x, y, z, yaw: Math.PI / 2, len: 40, ht: 6, rfT: 0 }, L); out.lamps = n; undo();
+      // the whole tick with a car driving there: tracks, mushrooms ahead, lamps
+      const car = { x, y, z, yaw: Math.PI / 2, v: 10, len: 40, wid: 8, ht: 8, mode: 'go', kind: 'truck', units: null }; car.units = [car];
+      const cars = G.Town.cars; cars.push(car);
+      try { for (let i = 0; i < 4; i++) { car.rfT = 0; G.Grass.tick(1 / 60, L); G.Lamps.roof(car, L); } } finally { cars.splice(cars.indexOf(car), 1); }
+      out.tick = n; undo(); out.far = Math.round(Math.abs(x - W.p.x) + Math.abs(z - W.p.z));
+    } finally { delete L.gen; }
+    return out;
+  });
+  console.log('edge', JSON.stringify(r));
+  ok(r.at, 'no column at the border of the loaded land found');
+  ok(r.ahead === 0, 'Grass.ahead made ' + r.ahead + ' columns beyond the loaded land');
+  ok(r.lamps === 0, 'Lamps.roof made ' + r.lamps + ' columns beyond the loaded land');
+  ok(r.tick === 0, 'a car at the border of the loaded land made ' + r.tick + ' columns in the frame');
 }
 ok(!errs.length, 'page errors: ' + errs.join('; '));
 await browser.close();

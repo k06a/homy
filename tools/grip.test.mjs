@@ -34,7 +34,7 @@ for (const c in CAR.body) for (let n = 0; n < 24; n++) { const mk = CAR.make(CAR
 let worst = 0, worstAt = '';
 for (const [id, v, look] of ALL) {
   assert(v && v.seats, 'no seats: ' + id); const def = look || itemDef(id); assert(def, 'no model: ' + id);
-  const m = new Model(id, def.meta); def.fn(m); const [W] = def.meta.size, S = sets(m, def.meta);
+  const m = new Model(id, def.meta); def.fn(m); const [W] = m.S, S = sets(m, def.meta);
   for (const n of DRIVEN[id.split('~')[0]] || [0]) {
     // all the points of the seat together, the right hand takes the one furthest to −x, the left one the furthest to +x (Grip.at)
     const all = S.filter(s => (s.n || 0) === n && s.g).flatMap(s => s.g).sort((p, q) => p[0] - q[0]);

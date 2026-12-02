@@ -5,7 +5,7 @@ import { game, TOWN } from './lib.mjs';
 // hook(): the 🪝 button; go(n, thr, st): n frames with the joystick held; cam(yaw, pitch): the third person view; sheet(): models side by side.
 const LIB = `window.tow = (back, pit) => { const T = G.Town, W = G.Walk, w = W.w, D = G.Drive, H = G.Hitch, R = G.dbg.ROAD, p = W.p, z = R.ln[1], x0 = w.T.lx / 2 + 30, Y = w.meta.spawn.y + 2;
   if (W.ride) { D.exit(true); D.end(); } for (const i of w.insts.slice()) if (i && i.id === 'car_tow') w.removeInst(i); H.reset(); T.cars.length = 0; T.carT = 1e9; T.routeT = 1e9; W.night = false; if (p.fly) W.act('fly');
-  const g = T.ground(x0, z, Y), bx = x0 - back; window.GY = g;
+  const g = G.Ground.at(x0, z, Y), bx = x0 - back; window.GY = g;
   if (pit) { const water = w.bid(G.MAT.water, '#3a7ab8'); for (let x = bx - 16; x <= bx + 16; x++) for (let q = z - 7; q <= z + 7; q++) { const d = Math.min(3, Math.floor(Math.min(x - bx + 16, bx + 16 - x) / 2) + 1); for (let y = g - d; y < g; y++) w.set(x, y, q, y < g - 1 ? water : 0); } }
   const b = T.build('car', bx, z, Math.PI / 2, { solo: 1, seed: 4242 }); T.cars.push(b); b.y = pit ? g - 3 : g; b.mode = 'park'; b.v = 0; b.empty = true; T.place(b, 0);
   const a = D.own('car_tow', null, x0, g, z, Math.PI / 2, 0); a.y = g; T.place(a, 0); Object.assign(p, { x: x0, y: g, z: z + 5, vy: 0, yaw: Math.PI / 2, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();

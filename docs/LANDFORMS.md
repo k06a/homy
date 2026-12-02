@@ -27,9 +27,9 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Cave with a mouth in a slope, stalagmites, crystals | ✅ v173 | carved volume |
 | Sinkhole (shaft, terraced bowl with a lake) | ✅ v173 | height rule, sparse grid |
-| Cave system: pit, galleries on horizons, shafts, chambers | ✅ gw 78 | carved volume, Paris et al. 2021 |
-| Underground lake, underground stream | ✅ gw 78 | basins of the carved volume |
-| Spring where a cave stream comes out | 🟡 gw 78 (the mouth; the brook is batch 2) | traced liquid |
+| Cave system: pit, galleries on horizons, shafts, chambers | ✅ `KARST_GW` | carved volume, Paris et al. 2021 |
+| Underground lake, underground stream | ✅ `KARST_GW` | basins of the carved volume |
+| Spring where a cave stream comes out | 🟡 `KARST_GW` (the mouth; the brook is batch 2) | traced liquid |
 | Tower karst, limestone pavement, cenote open to the sea | ⬜ 5 | height rule |
 
 ### Running water
@@ -78,7 +78,7 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Volcano, crater lake, lava flows, eruptions, black stone at water | ✅ v173 | height rule, traced liquid |
 | Lava tube | ✅ v173 | carved volume |
-| Skylight of a lava tube | ✅ gw 78 | carved volume |
+| Skylight of a lava tube | ✅ `KARST_GW` | carved volume |
 | Hot spring | ✅ build 383 | sparse grid |
 | Geysers, fumaroles, mud pots, calderas, cinder cones | ⬜ 5 | sparse grid + the world clock |
 

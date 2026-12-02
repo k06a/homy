@@ -5,8 +5,8 @@ const LIB = `window.RUN = (n) => { const W = G.Walk, w = W.w; for (let i = 0; i 
 window.ITEM = (id) => { const W = G.Walk, p = W.p; return W.w.insts.filter(i => i && i.it.id === id).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; };
 window.SPOT = () => { const W = G.Walk, w = W.w, T = w.T, p = W.p, D = G.Drive;
   for (let r = 6; r < 160; r += 2) for (let a = 0; a < 48; a++) { const x = Math.floor(p.x + Math.cos(a / 48 * 6.283) * r), z = Math.floor(p.z + Math.sin(a / 48 * 6.283) * r);
-    if (T.road(x, z) !== 1) continue; const y = D.floor(x + .5, z + .5, p.y + 6);
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let ok = true; for (let i = -8; i <= 70 && ok; i++) { const X = x + dx * i, Z = z + dz * i; const k = T.road(X, Z), k2 = T.road(X - dz * 3, Z + dx * 3); ok = (k === 1 || k === 4) && (k2 === 1 || k2 === 4) && D.floor(X + .5, Z + .5, y + 3) === y; } if (ok) return (window.S = { x: x + .5, z: z + .5, y, dx, dz, yaw: Math.atan2(dx, dz) }) && 'road ' + [x, z, dx, dz]; } }
+    if (T.road(x, z) !== 1) continue; const y = G.Ground.under(x + .5, z + .5, p.y + 6);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let ok = true; for (let i = -8; i <= 70 && ok; i++) { const X = x + dx * i, Z = z + dz * i; const k = T.road(X, Z), k2 = T.road(X - dz * 3, Z + dx * 3); ok = (k === 1 || k === 4) && (k2 === 1 || k2 === 4) && G.Ground.under(X + .5, Z + .5, y + 3) === y; } if (ok) return (window.S = { x: x + .5, z: z + .5, y, dx, dz, yaw: Math.atan2(dx, dz) }) && 'road ' + [x, z, dx, dz]; } }
   return 'no road'; };
 window.RIDE = (id, u0, v0) => { const W = G.Walk, D = G.Drive, p = W.p; if (W.ride) { const o = W.ride; o.v = 0; D.exit(true); D.halt = 0; RUN(2); } const it = ITEM(id); if (!it) return 'no ' + id;
   p.fly = false; p.x = it.x + 1; p.z = it.z + 1; p.y = it.y; D.enter({ inst: it, n: 0, now: 1 }); const c = W.ride; if (!c) return 'not on it';

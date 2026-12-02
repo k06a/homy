@@ -4,7 +4,7 @@
 // 2. an error inside a blast never stops the game loop; 3. a charge restored from a save with its fuse almost out waits a few seconds;
 // 4. cars: a near blast sets a car on fire, a passer-by calls the fire brigade, it comes and repairs it; a close strong blast wrecks a car into
 //    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture;
-// 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Town.ground, Boom.sink,
+// 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Ground.at, Boom.sink,
 //    Fauna.foot) and they climb back out; a table over a crater comes down into it, a parked car too (a small one on flat ground, its wheels
 //    within the mouth of the crater: Boom.pass), and one undo step puts them back.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -37,6 +37,7 @@ try {
     window.diff = (a, b) => { const o = []; for (const [k, v] of a) if (b.get(k) !== v) o.push(k + ' ' + v + '>' + b.get(k) + ' ' + JSON.stringify(w.pal[v])); for (const [k, v] of b) if (!a.has(k)) o.push(k + ' new ' + v + ' ' + JSON.stringify(w.pal[v])); return o.slice(0, 20); };
     window.wall = (x, z) => { const y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; };
     G.Law.harm = () => false;   // the police (79_law.js) would take the player away from the blasts this test watches
+    G.Grass.on = 0; G.Grass.heal();   // the neighbours' steps print the lawn for a minute (79_grass.js): marks on top of the world, not changes of it; this test counts blocks
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 40, y: 120, z: -40, vy: 0 }); return 1; })()`);
   // 1. every power, at the wall of the neighbours' house and on the lawn by the fence
   const WZ = await ev('wall(78, 23)');
@@ -91,7 +92,7 @@ try {
     const r = await ev(`(() => {
       const w = G.Walk.w, x = 8, z = 8, y = gy(x, z), keep = [];
       for (let Y = y - 8; Y < y; Y++) for (let Z = z - 3; Z <= z + 3; Z++) for (let X = x - 3; X <= x + 3; X++) { keep.push([X, Y, Z, w.get(X, Y, Z)]); w.set(X, Y, Z, 0); }
-      const g = G.Town.ground(x + .5, z + .5, y), o = {}, a = G.Boom.sink(o, x + .5, z + .5, y, -1);
+      const g = G.Ground.at(x + .5, z + .5, y), o = {}, a = G.Boom.sink(o, x + .5, z + .5, y, -1);
       let b = y; for (let i = 0; i < 120; i++) b = G.Boom.sink(o, x + 4.5, z + .5, y, 1 / 60);   // walking on, out of the pit
       const c = { y, ht: 1 }, f = G.Fauna.foot(c, x + .5, z + .5);
       const col = w.cols.get(G.ckey(x >> 4, z >> 4)), why = [G.Town.loaded(x + .5, z + .5), !!col && col.ready, col && col.todo, !!col && !!col.z, w.modC.has(G.ckey(x >> 4, z >> 4))];
@@ -110,7 +111,7 @@ try {
     assert(typeof t0 === 'number', t0);
     const cy = []; for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); cy.push(await ev('Math.round(CC.y * 100) / 100')); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
-    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Town.ground(CC.x, CC.z, CC.y), G.Town.ground(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Town.ground(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Town.ground(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Drive.bed(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1))]; })()] })()`);
+    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Ground.at(CC.x, CC.z, CC.y), G.Ground.at(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Ground.at(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Ground.at(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Ground.drop(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1, 72))]; })()] })()`);
     assert(t1[0] < t0 && t1[1], 'the table came down into the crater: ' + t0 + ' -> ' + t1);
     assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + JSON.stringify(t1) + ' y ' + cy);
     await ev('G.Build.undoLast(); G.Build.undoLast(); run(.2); 1');

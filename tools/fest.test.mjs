@@ -119,7 +119,7 @@ if (T.reach < T.homes * .97) throw new Error('the carts cut homes off the square
 if (n < tot * .6) throw new Error('the carts sell food foreign to their towns');
 if (T.noCart > T.towns * .1 || T.noAct > T.towns * .1) throw new Error(`towns with no cart ${T.noCart}, no act ${T.noAct} of ${T.towns}`);
 console.log(`ice-cream van in ${T.van}/${T.vanT} towns, off the asphalt ${T.vanOff}/${T.vanPts}; kids who ran to the van ${T.kidsOk}/${T.kids} met it; no van: ${JSON.stringify(T.vanNo)}`);
-if (T.van < T.vanT * .9) throw new Error('too few towns have an ice-cream van');
+if (T.van < T.vanT * .95) throw new Error('too few towns have an ice-cream van');   // (a street cut into short pieces by car park entrances still has its kerb stops: 79_icevan.js gate; 41 of 46 when the lanes of WVS_GW came)
 if (T.vanOff > T.vanPts * .03) throw new Error('the van drives off the streets');
 if (!T.kids || T.kidsOk < T.kids * .9) throw new Error('the kids wait at the kerb without the van');
 console.log('ok');

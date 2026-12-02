@@ -115,7 +115,7 @@ try {
   // vehicle whose seats go under puts the player out at once, Drive.drown: no ↓ to answer then. Which car was nearest hung on the clock.)
   const drv = await ev(`(() => { const W = G.Walk, p = W.p; p.fly = false; const T = W.w.T, D = G.Drive;
     const dry = (x, z, yaw) => { for (let r = 0; r <= 150; r += 6) for (let a = -.3; a <= 1.3; a += .1) if (T.at(x + Math.sin(yaw + a) * r, z + Math.cos(yaw + a) * r) < T.wl + 1) return false; return true; };
-    const c = (() => { for (let r = 10; r < 200; r += 4) for (let k = 0; k < 16; k++) { const a = k / 16 * 2 * Math.PI, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Town.ground(x, z, Math.ceil(T.at(x, z)) + 2); if (y == null) continue;
+    const c = (() => { for (let r = 10; r < 200; r += 4) for (let k = 0; k < 16; k++) { const a = k / 16 * 2 * Math.PI, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, Math.ceil(T.at(x, z)) + 2); if (y == null) continue;
       for (let h = 0; h < 8; h++) { const yaw = h / 8 * 2 * Math.PI; if (!dry(x, z, yaw)) continue; const c = D.own('car', null, x, y, z, yaw, 0); if (!c) continue;
         if (D.worldFree(c, x, z, yaw, 1.4) && [8, 16, 24, 32].every(d => D.worldFree(c, x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, yaw, 3))) { c.y = y; G.Town.place(c, 0); return c; } G.Town.cars.splice(G.Town.cars.indexOf(c), 1); } } return null; })();
     if (!c) return null; p.x = c.x; p.z = c.z; p.y = c.y; G.Drive.enter({ u: c, n: 0, now: 1 }); const v = W.ride; if (!v) return null; const car = v.car || v; run(1.5);

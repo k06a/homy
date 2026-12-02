@@ -78,6 +78,11 @@ Sizes are powers of two times the settlement cell `ST_G` = 1600 cells (320 m), s
 | **L** lot | 64 m | B (± 8 m) · D | buildings in voxel form, interiors, furniture, trees and small plants, props | 1–10 ms |
 | **C** column | 3.2 m | L, D, M (0) | voxels: height from local primitives + masks of all levels above | 2–3 ms (as today) |
 
+Railway lines (gw 80, `src/game/35_track_net.js`) sit at the same levels as the loops. The choice of a line, its termini and middle
+towns, double track and the yards belong to R, because they read only the region's settlement sites, kinds and heights. The polyline
+round the settlement discs, the grade line, the spans and the signals belong to D. A line stays inside its region's reach box
+(`RL_REACH`), like a loop, so its padding is the one already declared for rail.
+
 \* Estimates from today's per-call costs (a reduced height sample costs about 3 µs; a 128 × 128 field is about 16k samples). They are
 targets to measure in each phase, not results.
 
