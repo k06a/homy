@@ -129,6 +129,15 @@ const Boom = {
       for (let k = 0; k < D.length;) { const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) <= BOOM.span && Math.max(bz, d.z + e) - Math.min(az, d.z - e) <= BOOM.span) { C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e); } else k++; }
       const cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3)), own = !!w && C.some(d => d.own) && cap <= BOOM.big;   // own: staged in the core; a ball too big for it (power 11 and up) runs on the JS twins
       const F = Math.ceil(Math.max(...C.map(d => BOOM.R(d.n))) * 3);   // the box reaches as far as most rubble flies (Boom.aim): a landing outside it is worked out in JS
+      // flattened plants of a tyre track (79_grass.js) stand up again in a chunk the moment it is first cut (Land.clear): here, for the chunks
+      // of the balls, before anything looks at them, so the copy in the core, the picture for gravity and the JS twins all see the land the
+      // charges cut (else the plants came back under the feet of a ball and of the rubble already aimed at the land without them)
+      if (w && Grass.byCol.size && C.some(d => d.own)) for (const d of C) {
+        const e = E(d); for (let cz = (d.z - e) >> 4; cz <= (d.z + e) >> 4; cz++) for (let cx = (d.x - e) >> 4; cx <= (d.x + e) >> 4; cx++) {
+          if (!Grass.byCol.has(ckey(cx, cz))) continue; const col = w.col(cx, cz);
+          for (let cy = Math.max(0, (d.y - e) >> 4); cy <= Math.min(LNCY - 1, (d.y + e) >> 4); cy++) if (!(col.mod & 1 << cy)) Grass.lift(w, col, cy);
+        }
+      }
       if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0]); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, Math.min(r.x0 + 1, ax - F), Math.max(0, r.y0 + 1), Math.min(r.z0 + 1, az - F), Math.max(r.x0 + r.nx - 2, bx + F), Math.max(r.y1, by + 3), Math.max(r.z0 + r.nz - 2, bz + F), cap, r.nx * r.nyA * r.nz)); }
       else if (own) BoomCore.stage(w, ax - F, Math.max(1, ay), az - F, bx + F, by + 3, bz + F, cap, 0);   // one charge: the picture for gravity stays in JS, after the furniture it blew away is gone
       // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)

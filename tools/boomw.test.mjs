@@ -3,7 +3,7 @@
 //    gravity, where each thrown block lands): no difference allowed;
 // 2. the same charges in a page without them: they run on the JS twins alone, with no errors and about the same amount moved.
 // Charges: a 10 × 10 grid by the house going off in one frame (one shared picture), a strong one inside the house (furniture), a few
-// on their own along the street.
+// on their own along the street; tyre tracks lie over the lawns around them (the flattened plants stand up when a chunk is first cut).
 import './chrome.mjs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -32,16 +32,21 @@ const run = async core => {
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
     const st = [], cnt = () => { let n = 0; for (let x = -60; x <= 140; x++) for (let z = -100; z <= 60; z++) for (let y = 0; y < 160; y++) if (w.get(x, y, z)) n++; return n; };
     const settle = async () => { for (let i = 0; i < 30 * 14; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 0)); } const g = performance.now(); while ((G.Crash.jobs.size || G.Crash.bat || B.q.length || G.Crash.list.length) && performance.now() - g < 60000) { step(); await new Promise(r => setTimeout(r, 2)); } st.push([G.Hist.cells, cnt()]); };
+    // tyre tracks over the lawns around the charges (79_grass.js): their plants stand up again in a chunk the moment it is first cut
+    // (Land.clear), so the copy in the core and the picture for gravity have to be taken of the land as the charges will find it
+    const T = G.Grass.T(); for (let x = -40; x <= 120; x++) for (let z = -80; z <= 40; z += 2) G.Grass.mark(x, gy(x, z) - 1, z, T, 0);
+    for (const r of G.Grass.pend.splice(0)) G.Grass.show(r, T); const tracks = [...G.Grass.cells.values()].filter(r => r.ap).length;
     for (let j = 0; j < 100; j++) { const x = 40 + (j % 10) * 6, z = -10 - Math.floor(j / 10) * 6; B.add(x, gy(x, z), z, 4, 3, true); }   // one frame, one picture
     await settle();
     B.add(8, gy(8, 8) + 1, 8, 8, 3, true); await settle();   // a strong one by the house and its furniture
     for (const [x, z, k] of [[-30, 20, 2], [-24, 20, 3], [110, -20, 5]]) B.add(x, gy(x, z), z, k, 3, true);   // a pair close together, one alone
     await settle();
-    return { st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
+    return { st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
 };
 try {
   const a = await run(true); console.log('kernels:', JSON.stringify(a));
   assert(a.n.ball >= 100 && a.n.fling >= 100 && a.n.snap >= 1, 'the kernels ran');
+  assert(a.tracks > 300, 'tyre tracks lie where the charges go off: ' + a.tracks);
   assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives: ' + JSON.stringify(a.why) + ' ' + JSON.stringify(a.ex));
   const b = await run(false); console.log('JS only:', JSON.stringify(b));
   assert.equal(b.n.ball + b.n.rest + b.n.snap + b.n.fling, 0, 'no kernels without them');
