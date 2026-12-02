@@ -4,11 +4,6 @@
 // reach from where it was: a step up or down of more than one block, a hole, or anything solid in the clearance over the road (a bus,
 // 17 cells: a pier, a wall of a cutting, a lamp, a tree, a truss portal, the deck of another road) is a fault. The slope over 16 cells
 // may not pass the climb of a car. Env: SEEDS (comma list), R (cells round the house, default 6000), V=1 (every fault), PAGE.
-// A ratchet holds the faults that were there when the test came in (build 346, red from birth): tools/drive.known.json gives, per
-// "<what>: <fault>", how many runs may still have it. More than that, or a fault not in the file, fails. The ceilings only go down:
-// UPDATE=1 lowers each to the count of this run and drops the ones at zero, it never raises one or adds one. Only the default run
-// (no SEEDS, R or ALL) is held to the file; any other run fails on every fault as before. NOKNOWN=1 fails on every fault.
-import fs from 'node:fs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,26 +91,5 @@ try {
 } finally { await browser.close(); }
 console.log('driven:', Object.entries(kinds).sort().map(([k, v]) => k + ' ' + v).join(', '));
 if (faults) { console.log('FAULTS:'); for (const [k, v] of Object.entries(all).sort((a, b) => b[1] - a[1])) console.log(`  ${v}× ${k}`); }
-// the ratchet (see the header)
-const KNOWN_F = path.join(ROOT, 'tools/drive.known.json'), held = !process.env.SEEDS && !process.env.R && !process.env.ALL && !process.env.NOKNOWN;
-const known = fs.existsSync(KNOWN_F) ? JSON.parse(fs.readFileSync(KNOWN_F, 'utf8')) : {};
-let bad = faults - Object.values(all).reduce((a, b) => a + b, 0);   // page errors are never known
-const over = [], fresh = [], lower = [];
-for (const [k, v] of Object.entries(all)) if (!(k in known)) fresh.push(`${v}× ${k}`); else if (v > known[k]) over.push(`${k}: ${v} > ${known[k]}`);
-for (const [k, v] of Object.entries(known)) if ((all[k] || 0) < v) lower.push(`${k}: ${all[k] || 0} < ${v}`);
-if (held) {
-  if (fresh.length) console.log('NEW FAULTS (not in tools/drive.known.json):\n  ' + fresh.join('\n  '));
-  if (over.length) console.log('MORE THAN KNOWN:\n  ' + over.join('\n  '));
-  if (lower.length) console.log(`fewer than known (${process.env.UPDATE ? 'ceilings lowered' : 'lower the ceilings: UPDATE=1 node tools/drive.test.mjs'}):\n  ` + lower.join('\n  '));
-  if (process.env.UPDATE && lower.length) {
-    const nk = {}; for (const [k, v] of Object.entries(known)) { const n = Math.min(v, all[k] || 0); if (n) nk[k] = n; }
-    fs.writeFileSync(KNOWN_F, JSON.stringify(nk, Object.keys(nk).sort(), 1) + '\n');
-  }
-  bad += fresh.length + over.length;
-  const left = Object.values(known).reduce((a, b) => a + b, 0);
-  console.log(bad ? `FAILED: ${fresh.length} new kinds of fault, ${over.length} kinds over their ceiling${bad > fresh.length + over.length ? ', page errors' : ''}`
-    : `ok: no fault beyond tools/drive.known.json (${faults} known runs with faults of ${left} allowed; the goal is none)`);
-  process.exit(bad ? 1 : 0);
-}
 console.log(faults ? `FAILED: ${faults} runs with faults` : 'ok: every bridge, junction and ramp can be driven');
 process.exit(faults ? 1 : 0);
