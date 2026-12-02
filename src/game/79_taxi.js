@@ -222,7 +222,9 @@ const Taxi = {
     c.lp = [c.x, c.z];
     if (Math.abs(c.v) > .3) Drive.shove(c, dt, c.v);   // whatever it touches moves over (a car it nudges, a person who did not step aside)
     Town.place(c, dt);
-    if (L.s >= l.L && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
+    // there: as near the end as the pace above stops it (rest ≤ .05 asks for no more speed; a last step taken back by a guard leaves the
+    // car a hair short of the end, where it would have waited for good: nothing ahead, no speed asked, never quite at l.L)
+    if (l.L - L.s <= .05 && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
   },
   // the height and the tilt of the car on the ground under its axles
   lay(c, dt) {
@@ -233,12 +235,14 @@ const Taxi = {
   // the ground under (x, z) for a car at about height y (none: not known): Law.ground, but never a floor with no room over it. Without a
   // height that is the floor at the generator's ground or water level, which under a deck (the street's bridge round an island, 32_land.js)
   // is the hollow under the slab: a car put there (where it appears, after a reload) sat inside the deck, saw a wall in the road at every
-  // step and never got out. Such a floor (or one found before the land there was made) is left for the first one above it with room
+  // step and never got out. The same under a road's bridge over a river: a car that went on while the land there was not made yet took the
+  // water level, and with the blocks made it stood on the water under the deck. Such a floor is left for the first one above it with room
+  // (nothing hard from the wheels up to where Taxi.core starts looking: DRIVE_STEP + 1)
   gnd(x, z, y) {
     const w = Walk.w, g = Law.ground(x, z, y); if (!Town.loaded(x, z)) return g;
-    const X = Math.floor(x), Z = Math.floor(z), hard = Y => w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]];
-    if (!hard(g) && !hard(g + 1)) return g;
-    for (let Y = g + 1; Y <= g + 16; Y++) if (hard(Y - 1) && !hard(Y) && !hard(Y + 1)) return Y;
+    const X = Math.floor(x), Z = Math.floor(z), hard = Y => w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]], room = Y => { for (let k = 0; k <= DRIVE_STEP + 1; k++) if (hard(Y + k)) return false; return true; };
+    if (room(g)) return g;
+    for (let Y = g + 1; Y <= g + 16; Y++) if (hard(Y - 1) && room(Y)) return Y;
     return g;
   },
   // is the body in the blocks at a pose: Drive.buried (the test of the player's car) over the inner part of its width, so that a railing, a
