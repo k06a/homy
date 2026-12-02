@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  492: {
+    ru: ["💾 У каждого сохранённого мира теперь виден размер: в списке миров рядом с датой и в меню ☰ → 🌍 «Мир» в строке «Копия мира». Это вес данных мира в хранилище браузера (сам мир и все, кто в нём живёт); файл экспорта 📤 меньше, он сжат. Миры из прошлых версий взвешиваются сами, когда открывается список",
+      "🧠 В ☰ → ⚙️ «Система» новая строка «Память»: сколько памяти страница занимает прямо сейчас. Сначала то, что сообщает сам браузер (JS-куча в Chrome; Safari и Firefox её не раскрывают), затем то, что игра считает сама (модели, текстуры, мир) из своего бюджета. Раньше в строке устройства стоял только бюджет, и он читался как занятая память"],
+    en: ["💾 Every saved world now shows its size: in the list of worlds next to the date, and in ☰ → 🌍 World on the “World copy” row. It is the weight of the world's data in the browser storage (the world itself and everybody who lives in it); a file exported with 📤 is smaller, it is gzipped. Worlds from earlier versions are weighed by themselves when the list opens",
+      "🧠 ☰ → ⚙️ System has a new Memory row: how much memory the page takes right now. First what the browser itself tells (the JS heap in Chrome; Safari and Firefox do not reveal it), then what the game counts itself (models, textures, the world) of its budget. The device line used to show the budget alone, and it read as memory in use"],
+  },
   491: {
     ru: ["⏱️ Меньше рывков на месте: машина у края загруженной земли больше не заставляет строить колонку мира прямо в кадре (трава перед бампером, фары под крышей)",
       "🧪 Следы шагов и колёс лежат поверх мира: тесты, которые сверяют землю с генератором и между игроками, сначала снимают их (Grass.heal), а trample.test проверяет край загруженной земли"],

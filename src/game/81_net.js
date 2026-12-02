@@ -989,7 +989,7 @@ const Net = {
     if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u), m = P.link ? this.rlMs(P) : P.ms; return { ms: m != null && h != null ? m + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
     const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.link ? this.rlMs(P) : P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link, paths: P.link ? this.rlPaths(P.link) : null };
   },
-  bytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); },
+  bytes(n) { return fmtBytes(n); },
   // the short line under a name of the list and the full line of the player's menu
   statText(q, full) {
     const s = this.stat(q); if (!s) return ''; const ms = s.ms != null ? (s.via ? '≈' : '') + tr('{0} мс', '{0} ms', Math.max(1, Math.round(s.ms))) : '';

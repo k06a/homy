@@ -269,6 +269,23 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   tab needs an icon that reads on its own. Test: `tools/hud.test.mjs` (`PART=menu1`, `menu2`: three tiles, five tabs of icons only, the
   System controls on System only, no control on two tabs, no photo mode).
 
+- **A saved world says how much it weighs, and the number is measured where the record is written.** Anton asked on 2026-12-02 for the
+  size on every save and on the World tab of ☰. The weight of a record is taken in `DB.put` (`bytesOf`, `DB.w`), the one door every
+  world comes in by, so autosave, a guest's copy, a clone and an imported file all have it with no line of their own; a row of the list
+  keeps it (`sz` the world, `se` those who live in it), `Save.size(id)` is the one answer for the list (`Worlds.size`) and for the
+  World tab (`.msz` on the copy row), and a world saved before sizes were kept is weighed once when the list shows (`Save.weigh`,
+  which neither reorders the list nor touches its dates). A new way to store a world goes through `DB.put` and needs nothing else; a
+  new place that shows a count of bytes uses `fmtBytes` (00_util.js), the same units as the traffic of playing together. Test:
+  `tools/savesize.test.mjs`.
+
+- **A number in ☰ is named for what it measures.** The device line used to say "game memory N MB" for the budget, which reads as
+  memory in use; Anton asked on 2026-12-02 for the memory of the page itself. The 🧠 Memory row of ⚙️ System (`Walk.ramLine`) says, in
+  this order and each under its own name: the whole page where the browser measures it (`Mem.page`,
+  `performance.measureUserAgentSpecificMemory`, cross-origin isolated pages only), the JS heap where it tells one (`Mem.heap`,
+  Chromium), and the game's own count of its budget (`Mem.mb()` of `Mem.budget`: no browser tells the memory of the graphics card). A
+  part the browser does not tell is left out, never shown as zero or guessed; a limit and a use are never one number. Test:
+  `tools/ram.test.mjs`.
+
 ### Input
 
 - **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: Shift should crouch, no crouching in a vehicle, then Ctrl crouches and Shift runs. On foot Ctrl crouches (C too) and Shift or W
