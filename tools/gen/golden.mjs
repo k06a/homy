@@ -17,7 +17,7 @@ import { house, land, fnv, hashArr, colHash, worldHash, instHash } from './lib.m
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'golden.json');
 // one line per world; never edit a line (a changed spec is a new world): add new lines instead (only the floor takes lines away)
 export const WORLDS = [
-  // the floor gw 60 (build 446): the worlds of the older builds below it, lifted to the numbers of build 445 (gh 9, gl 8, gw 62)
+  // the floor gw 60 (build 468): the worlds of the older builds below it, lifted to the numbers of build 445 (gh 9, gl 8, gw 62)
   { seed: 4242, type: 'japan', site: ['sea', 'cliff'], biome: 'sakura', relief: ['volcano', 'cave'], gh: 9, gl: 8, gw: 62 },
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 62 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', gh: 9, gl: 8, gw: 62 },
@@ -63,6 +63,24 @@ export const WORLDS = [
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 62 },
   // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
+  // build 451: GENV gw 64 (seaplane docks off the shore of island villages and port towns: 38_dock.js DOCK_GW; tools/dock.test.mjs)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 64 },
+  // build 453: GENV gw 65 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
+  { seed: 4242, type: 'japan', site: ['lake', 'cliff'], biome: 'sakura', gh: 9, gl: 8, gw: 65 },
+  { seed: 20261204, type: 'any', site: ['cliff', 'island'], biome: 'meadow', gh: 9, gl: 8, gw: 65 },
+  // build 454: GENV gw 66 (towns grow: 34_weave.js WEAVE_GW, the manhole ladder stile 35_under.js UG_LADDER_GW; tools/weave.test.mjs)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 66 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 8, gw: 66 },
+  // a city with manholes in its middle columns (35_under.js UG_LADDER_GW: the stile of a shaft ladder); written by main's code of build 458
+  { seed: 144965597, site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 66 },
+  // build 468: GENV gl 9 (the big trees of a lot on sites from the lot seed: 40_house.js LOTTREE_GL; tools/layers.test.mjs)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 66 },
+  { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 9, gw: 66 },
+  // build 465: GENV gw 69 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
+  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 69 },
+  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 69 },
+  // build 466: GENV gw 70 (field plots clear of rocks, trees and their crowns, lairs and water, no steeper than 0.3, the machines' way inside each plot, whole bales: 79_farm.js FARM_HL_GW, 31_terrain.js onField)
+  { seed: 5, type: 'cottage', site: ['lake'], biome: 'meadow', gh: 9, gl: 8, gw: 70 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

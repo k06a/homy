@@ -60,7 +60,7 @@ const News = {
   },
   click(e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a === 'upd') this.update(); else if (a === 'chk') this.check(true); else if (a === 'log') this.log(); else if (a === 'lcopy') this.copy(); else if (a === 'lshare') this.share(); else if (a === 'gre') this.restart(); else this.close(); },
   // ---- the log (Log in 00_util.js): after a crash the card opens by itself with the story of the visit that broke off;
-  // from ☰ (🧾 next to the version) or the updates card it shows that crash and the current visit. Copy and share hand the text
+  // from ☰ → System (🧾 on the 💥 row) or the updates card it shows that crash and the current visit. Copy and share hand the text
   // on, so a phone with no developer tools can still send it (share as a .txt file where the browser takes files).
   log(crash) { this.lc = !!crash; this.open('log', [], BUILD.n); },
   logText() { return this.mode === 'err' ? Guard.report() : this.lc ? Log.text(Log.crash) : Log.all(); },
@@ -99,7 +99,7 @@ const News = {
     try { const f = [new File([t], name, { type: 'text/plain' })]; if (this.mode === 'err' && Guard.png) f.push(new File([Guard.png], name.replace('.txt', '.jpg'), { type: 'image/jpeg' })); if (navigator.canShare && navigator.canShare({ files: f })) d = { title: d.title, files: f }; } catch (e) {}   // (the error card adds the picture of the moment)
     try { navigator.share(d).catch(e => { if (!e || e.name !== 'AbortError') this.copy(); }); } catch (e) { this.copy(); }
   },
-  // ---- what the update checks found: the 🔄 row of ☰ → Screen and sound and the card behind it (also a tap on the version label).
+  // ---- what the update checks found: the 🔄 row of ☰ → System and the card behind it (also a tap on the version label).
   // So a device that never offers an update says why: no worker in this window, no connection, the new build not served yet, no room.
   st: { srv: 0, at: 0, err: '', sw: '', last: null },
   diag() { this.open('diag', [], BUILD.n); this.check(true); },
@@ -297,7 +297,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { GENV, GFLOOR, Sport, SPORT, SPORT_MD, Ball, BALL, Shape, SHC, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Occ, Slip, SLIP, Pen, PEN, PEN_KIND, Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD, Ball, BALL, Shape, SHC, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Plane, Air, Airway, SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 Guard.arm(window.G);   // every tick / update / frame of the modules runs isolated from here on (01_guard.js)
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
@@ -309,9 +309,11 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
-// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the most urgent column
-// (smallest p, see Land.due), far tiles after them in the order they came: a column the player is about to drive onto never waits
-// behind a batch of far tiles. Everything else is answered at once, in the order it comes.
+// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the one due first on the
+// worker's clock: a column p seconds after it came (Land.due), a far tile p seconds after (LODW: soon where it fills a hole, late where it
+// only refines). A column the player is about to drive onto never waits behind a batch of far tiles, and a far tile never waits for ever
+// behind the columns that keep coming on the move.
+// Everything else is answered at once, in the order it comes.
 if (IN_WORKER) {
   const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
   const Q = [], ch = new MessageChannel(); let on = false, seq = 0;
@@ -324,7 +326,7 @@ if (IN_WORKER) {
   globalThis.onmessage = e => {
     const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st') return one(m);
     // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
-    m.pr = m.t === 'st' ? -1 + ++seq * 1e-9 : m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq;
+    const t = now() / 1000; m.pr = m.t === 'st' ? -1e9 + ++seq : t + (m.p != null ? +m.p || 0 : LODW.due) + ++seq * 1e-9;
     Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }
   };
 }

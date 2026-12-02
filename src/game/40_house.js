@@ -13,6 +13,7 @@ const GY = 10;   // ground level (top of the grass)
 // lot share them (HM).
 const HM = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 17, wk: 1, st: 2, ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } };
 const houseM = () => HM, outM = () => HM;
+const LOTTREE_GL = 9;   // lots since this GENV.gl plant their big trees on sites of the lot alone (Poisson-disk from the lot seed): another house leaves them where they are
 // the stairs of a storey fh cells tall: two flights 5 cells wide with a landing at the end ze of the stairwell (12 cells wall to wall across).
 // The first flight climbs n1 steps of one cell, the landing one more, the second flight (n2 steps) the rest; t — the tread of a step in cells.
 // sd — the depth of the stairwell (where the second flight comes out), s1 — where the first flight starts, both counted back from the landing end.
@@ -1146,9 +1147,23 @@ function buildHouse(plan, P) {
     const bigKinds = bio === 1 ? ['spruce', 'spruce', 'fir', 'birch', 'pine', 'larch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak', 'linden', 'larch'] : bio === 5 ? ['sakura', 'sakura', 'willow', 'ginkgo', 'bpine'] : bio === 6 ? ['acacia', 'acacia', 'baobab'] :
       bio === 3 ? ['jtree', 'fig', 'kapok', 'jtree'] : bio === 7 ? ['willow', 'cypress'] : K.big ? K.big.map(k => LOT_SP[k] || 'oak') : ['oak', 'oak', 'maple', 'birch', 'linden', 'willow', 'pine', 'elm', 'spruce', 'aspen', 'sakura'];
     const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2, hcap = [56, 74, 92][Math.min(2, G)] + lotK * 16;
-    for (let i = 0; i < nBig; i++) {
+    // Since LOTTREE_GL the big trees stand on sites of the lot alone: a Poisson-disk set drawn from the lot seed (dart throwing in a fixed
+    // order, at least SITE_D apart), taken in that order where the house, the water and the outbuildings leave room. A site the house
+    // covers is skipped and the next one comes in, so every other tree stays exactly where it was when the house changes (the three
+    // layers: another house leaves the trees of the lot). Its kind and height are keyed to the site, not to its place in the list.
+    const sites = []; { const RS = sub(19), SITE_D = 22; for (let t = 0; t < 600 && sites.length < 48; t++) { const x = RS.int(10, SX - 12), z = RS.int(10, SZ - 12); if (sites.every(c => Math.hypot(c[0] - x, c[1] - z) >= SITE_D)) sites.push([x, z]); } }
+    const room = (x, z) => {   // how much room a tree at x, z has (the lot edge, the house, the water, the outbuildings, the trees already there), or 0
+      if (!isFree(x - 3, z - 3, x + 4, z + 4)) return 0;
+      let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z) * 1.3, rh = dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1; if (rh < 8) return 0; r = Math.min(r, rh * 1.25);
+      for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
+      for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .7);
+      return r >= 9 ? Math.min(r, 24) : 0;
+    };
+    const bySite = (P.gl | 0) >= LOTTREE_GL;
+    for (let i = 0, k = 0; i < nBig; i++) {
       R = sub(20 + i); let best = null;
-      for (let t = 0; t < 70; t++) {
+      if (bySite) { for (; k < sites.length && !best; k++) { const [x, z] = sites[k], r = room(x, z); if (r) { best = [x, z, r]; R = sub(200 + k); } } if (!best) break; }
+      else for (let t = 0; t < 70; t++) {
         const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
         let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z) * 1.3, rh = dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1; if (rh < 8) continue; r = Math.min(r, rh * 1.25);
         for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);

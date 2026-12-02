@@ -33,10 +33,11 @@ try {
     const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
     for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
       let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;
-      if (d < 7) continue; let ok = true; for (let dz = -20; dz <= 20 && ok; dz += 2) for (let dx = -20; dx <= 20 && ok; dx += 2) ok = w.get(x + dx, y, z + dz) === G.Ice.B.ice && !w.get(x + dx, y + 1, z + dz);
+      if (d < 7) continue; let ok = true; for (let dz = -20; dz <= 20 && ok; dz += 2) for (let dx = -20; dx <= 20 && ok; dx += 2) { ok = w.get(x + dx, y, z + dz) === G.Ice.B.ice; for (let k = 1; k <= 14 && ok; k++) ok = !w.get(x + dx, y + k, z + dz); }   // open sky over it: no boardwalk or jetty over a car
       if (ok && d > bd) { bd = d; best = [x + .5, y, z + .5, d]; } }
     window.AT = best;
     window.car = kind => { const W = G.Walk, p = W.p, [x, y, z] = AT; if (p.fly) W.act('fly'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); }
+      Object.assign(p, { x: x + 60, z });   // out of the way first: a vehicle is never made over a body (71_occ.js), it would be put beside
       const c = G.Town.build(kind, x, z, 0, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = y + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
       Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw: 0, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); return c; };
     window.cells = () => { const w = G.Walk.w, [x0, y, z0] = AT, o = { water: 0, crack: 0, young: 0 }; for (let z = z0 - 22; z < z0 + 22; z++) for (let x = x0 - 22; x < x0 + 22; x++) { const id = w.get(Math.floor(x), y, Math.floor(z)); if (w.transp[id] === 2) o.water++; else if (id === G.Ice.B.crack) o.crack++; else if (id === G.Ice.B.young) o.young++; } return o; };

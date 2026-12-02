@@ -1,4 +1,4 @@
-// v449: the generator version floor (75_seed.js GFLOOR): a world saved by a version below it asks once to rebuild its surroundings
+// v468: the generator version floor (75_seed.js GFLOOR): a world saved by a version below it asks once to rebuild its surroundings
 // (75_save.js Save.ask, the #regen card); "Rebuild" keeps the house and the lot; an old seed typed on the start screen is lifted (a toast).
 import { game, TOWN, LOAD } from './lib.mjs';
 // the world of this shot, saved, then turned into a save of an old generator (its options and its seed say gw floor − 1)

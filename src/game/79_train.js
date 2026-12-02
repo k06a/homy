@@ -18,6 +18,9 @@ TOWN_EMO.train_loco = '🚆'; TOWN_EMO.train_car = '🚃';
   for (const z of [197, 207]) for (const x of [-15, 0, 15]) v.stand.push([x, z, 0]);
 })();
 const TRAIN_LOOK = [['#c8281e', '#2f6f4f'], ['#1f4e8c', '#d9dce2'], ['#e2b84a', '#3a5fa8'], ['#2a6a3a', '#e9ecef'], ['#d8443c', '#f4f1ea'], ['#5c3a8a', '#c9ccd2']];   // loco, carriages: one livery a loop
+// a train as a rail body (09_rphys.js RailPhys): traction 1.6 m/s² (headroom over the 1 m/s² of the timetable for the grades), service
+// brakes 2 m/s², the rolling friction of steel on steel and the air of a long train
+const TRAIN_BODY = { a: 8, b: 10, mu: .002, air: .00003 };
 const TRAIN_DOOR = 23, TRAIN_WALK = 4.5;   // the door of a half coach (cells from its middle towards its outer end), the pace on foot (cells a second)
 const Train = {
   w: null, L: [], scanT: 0, walk: [], gates: new Map(), xs: [], crowd: new Map(), bellT: 0, clackT: 0,
@@ -65,20 +68,38 @@ const Train = {
     for (; n > 0 && st.length; n--) Town.sit(u, ~st.splice(Math.floor(R() * st.length), 1)[0], role(), 0, 0, null, R);
     return n;
   },
-  // ---- one step of a train (from Town.update): where the timetable puts it, every unit a chord of the loop ----
+  // the grade under a whole train whose head is at s: the rise from its tail to its head over its length (what gravity pulls it back with)
+  grade(r, s) { return (this.pt(r, s)[2] - this.pt(r, s - RL_LEN)[2]) / RL_LEN; },
+  // the driver of train c: the timetable is the plan (Rail.at: where the head should be, how fast), the train a rail body. The driver only
+  // sets throttle and brake (RailPhys.follow), the body moves by the forces of the rails like the roller coaster; doors open only once
+  // it stands at the mark. Far from the player there is no train, only the plan: a train that comes near starts exactly on it.
+  drive(c, dt, S) {
+    const tr = c.tr, r = tr.r, q = Rail.at(r, tr.j, S); if (!q) return null; const L = Rail.tt(r).L;
+    const far = c.s != null && Math.abs((((q.s - c.s) % L) + 1.5 * L) % L - L / 2) > 30;   // the clock was moved (the time of day set by hand)
+    if (c.s == null || dt > .5 || far) { c.s = q.s; c.v = q.v; c.th = 0; c.br = q.v ? 0 : 1; c.err = 0; return q; }   // a train made now, or after a hitch of the clock
+    if (!(dt > 0)) return q;
+    const st = { s: c.s, v: c.v }, n = RailPhys.steps(dt, c.v), h = dt / n; let u = null;
+    for (let i = 0; i < n; i++) {   // the plan at the end of each small step: where the train should be by then
+      const p = n > 1 ? Rail.at(r, tr.j, S - dt + (i + 1) * h) : q, e = (((p.s - st.s) % L) + 1.5 * L) % L - L / 2 - (st.v + p.v) / 2 * h;
+      u = RailPhys.follow(TRAIN_BODY, st, e, p.v, p.a, h, this.grade(r, st.s), null, 1.2);
+    }
+    c.ds = ((st.s - c.s) % L + L) % L; c.s = (st.s % L + L) % L; c.v = st.v; c.th = u.th; c.br = u.br; c.err = (((q.s - c.s) % L) + 1.5 * L) % L - L / 2;
+    return q;
+  },
+  // ---- one step of a train (from Town.update): the driver moves it, every unit a chord of the loop ----
   step(c, dt, p) {
-    const tr = c.tr, r = tr.r, q = Rail.at(r, tr.j, Wx.clock()); if (!q) return;
-    const s0 = c.s == null ? q.s : c.s, L = Rail.tt(r).L, ds = ((q.s - s0) % L + L) % L; c.s = q.s; c.v = ds < L / 2 && dt > 0 ? Math.min(ds / dt, RL_V * 1.5) : q.v; c.dist += ds < L / 2 ? ds : 0;
+    const tr = c.tr, r = tr.r, q = this.drive(c, dt, Wx.clock()); if (!q) return;
+    const L = Rail.tt(r).L; c.dist += c.ds || 0; c.ds = 0;
     c.units.forEach((u, k) => {   // a vehicle is a rigid chord between its bogies; its front half ahead of the middle, its back half turned round behind
-      const sc = q.s - RL_U / 2 - (k >> 1) * (RL_U + RL_GAP), a = this.pt(r, sc - RL_U * .36), b = this.pt(r, sc + RL_U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
+      const sc = c.s - RL_U / 2 - (k >> 1) * (RL_U + RL_GAP), a = this.pt(r, sc - RL_U * .36), b = this.pt(r, sc + RL_U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
       const f = u.flip ? -1 : 1, h = RL_U / 4 / d;
       u.x = (a[0] + b[0]) / 2 + (b[0] - a[0]) * h * f; u.z = (a[1] + b[1]) / 2 + (b[1] - a[1]) * h * f; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (u.flip ? Math.PI : 0); u.tilt = Math.atan2(a[2] - b[2], d) * f; u.jy = 0;
       u.y = (a[2] + b[2]) / 2 + (b[2] - a[2]) * h * f + 1 - .5 * clamp(Math.abs(sl) * 20, 0, 1);   // the top of the rails: one cell over the bed where it is level, half a cell on a grade (the steps of the voxels)
       u.roll = f * c.dist / (u.veh.wr / 4); u.inst.steer = 0; u.inst.wa = 0;
     });
     c.y = c.units[0].y;
-    // at a station: the doors open, people get out and in
-    const k = q.k;
+    // at a station: the doors open once the train stands at its mark, people get out and in
+    const k = q.k >= 0 && Math.abs(c.v) < .3 && Math.abs(c.err || 0) < 2 ? q.k : -1;
     if (k !== tr.k) {
       if (k >= 0 && tr.k !== -2) this.arrive(c, r.st[k], q);
       if (k < 0 && tr.k >= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 260) Sfx.play('horn', c);
@@ -87,12 +108,12 @@ const Train = {
     if (k >= 0 && tr.in == null && q.left < RL_DW - 5) { tr.in = 1; this.board(c, r.st[k]); }
     if (k < 0) tr.in = null;
     // the horn before a level crossing; the wheels over the rail joints
-    if (q.v > 5 && Math.hypot(c.x - p.x, c.z - p.z) < 700) for (const j of r.xs) {
-      const sj = (j.A.rail ? j.iA : j.iB) * RD_STEP, d = ((sj - q.s) % L + L) % L; if (d > q.v * 7 || tr.xk.has(j.key)) { if (d > q.v * 7 && d < L - RL_LEN) tr.xk.delete(j.key); continue; }
+    if (c.v > 5 && Math.hypot(c.x - p.x, c.z - p.z) < 700) for (const j of r.xs) {
+      const sj = (j.A.rail ? j.iA : j.iB) * RD_STEP, d = ((sj - c.s) % L + L) % L; if (d > c.v * 7 || tr.xk.has(j.key)) { if (d > c.v * 7 && d < L - RL_LEN) tr.xk.delete(j.key); continue; }
       tr.xk.add(j.key); Sfx.play('horn', c);
     }
-    if (q.v > 5 && (Walk.ride && Walk.ride.car === c || Math.hypot(c.x - p.x, c.z - p.z) < 90) && (this.clackT -= dt) <= 0) { this.clackT = 90 / q.v; Sfx.play('clack', Walk.ride && Walk.ride.car === c ? Walk.ride : c); }
-    if (q.v > 1) this.sweep(c, p);
+    if (c.v > 5 && (Walk.ride && Walk.ride.car === c || Math.hypot(c.x - p.x, c.z - p.z) < 90) && (this.clackT -= dt) <= 0) { this.clackT = 90 / c.v; Sfx.play('clack', Walk.ride && Walk.ride.car === c ? Walk.ride : c); }
+    if (c.v > 1) this.sweep(c, p);
   },
   // nobody stands in the way of a running train: whoever is on the track is pushed aside (a car too), with a blast of the horn
   sweep(c, p) {

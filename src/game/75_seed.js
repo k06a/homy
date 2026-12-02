@@ -24,9 +24,31 @@
 // gw 62: sports grounds and games (79_sport.js SPORT_GW): yards of blocks (a boarded football box, hopscotch, ping-pong, bars, a playground),
 //   beach volleyball courts, a running track round the stadium pitch, meadows kept as mown lawns for games in the field
 // gw 63: chairlifts on snowy slopes with a groomed piste on both sides, skis and snowboards at the top station (35_ski.js SKI_GW, 77_lift.js)
-// gw 64: railway and road faults fixed in the generators (35_track.js RL_BAND_GW): a junction moves a track only within the band its
-//   platforms and settlements leave it
-const GENV = { gh: 9, gl: 8, gw: 64 };
+// gw 64: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
+// gw 65: a stair down the cliff behind the lots (35_stair.js STAIR_GW): beside the lookout deck of a house on a cliff and in every street slot
+//   along the cliff rim, down to the ground or a landing stage on the water (the connectivity rule of docs/ARCHITECTURE.md)
+// gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
+//   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
+//   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
+// gw 67: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
+//   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
+//   wild herds roam (72_herd.js)
+// gw 68: a rental by the water has a concrete slipway beside its jetty, for a boat on its trailer (35_rent.js SLIP_GW, 79_slip.js)
+// gw 69: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
+//   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
+//   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
+// gw 70: the machines of the farming year are vehicles with a driver that never drive through anything (79_farm.js FARM_HL_GW): a plot is a
+//   field only where a tractor can work it, no steeper than 3 in 10 and nowhere under water (31_terrain.js tillable); no rocks, trees or
+//   crowns of trees, animal homes or bushes on a field (onField); the way of a machine stays inside its plot, U-turn and all (FARM_G1):
+//   shorter strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
+// gl 9: the big trees of a lot stand on sites drawn from the lot seed alone (a Poisson-disk set, taken in order where the house leaves
+//   room: 40_house.js LOTTREE_GL), so another house leaves them where they were; before, the roomiest spot was searched again for each house
+// gw 71: the ways are one net (35_track.js RL_PASS_GW, 35_span.js, 34_vill.js, 35_roads.js): a junction moves a track only within the
+//   band its platforms, settlements and the crossings near it leave it; a crossing in a corridor holds the track at the track's height;
+//   a station stands where the laid line (forecast as the generator rounds it) reaches the towns and stations beside it at the grade, and
+//   a town out of reach gets no station; the streets of a village are one net; footpaths go on into the village streets and cross roads
+//   level or with room to pass; no route crosses an island of the road net
+const GENV = { gh: 9, gl: 9, gw: 71 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

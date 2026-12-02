@@ -51,7 +51,7 @@ try {
   // the lot bends around the house (a tree cannot stand in a wing), so not every tree can stay: over all pairs of houses most of them do
   for (const a of all) { if (process.env.DEBUG) console.log(a.plan, a.at, '| pond', a.pond, '| outs', a.outs, '|', a.trees.join(' ')); for (const b of all) if (a !== b) { n += a.trees.length; same += a.trees.filter(t => b.trees.includes(t)).length; } }
   assert.ok(A.trees.length >= 3, 'the lot has big trees to compare');
-  assert.ok(same >= n * .6, `another house: most big trees of the lot stay where they were (${same} of ${n})`);
+  assert.ok(same >= n * .7, `another house: most big trees of the lot stay where they were (${same} of ${n})`);
 
   // 2. another lot
   const D = await take({ hs: H1, ls: L2 }, W1);

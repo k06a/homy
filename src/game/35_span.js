@@ -17,7 +17,7 @@ const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', '
 const _apN = [];
 // FP_X_GW: worlds since it give a footpath that meets a road or a railway at nearly its height a crossing on it (Span.fx): FP_CLR the room
 // a walker needs under a deck (cells, with the deck), FP_RAMP how much a footpath climbs per point (16 cells) back to its own height
-const FP_X_GW = 64, FP_CLR = 16, FP_RAMP = 8;
+const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
 const SP_VR = 400;   // cells: the least radius of the vertical curve at a crest or a dip of a road (80 m) (Span.vc)

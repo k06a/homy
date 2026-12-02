@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/game/');
 const read = f => fs.readFileSync(dir + f, 'utf8');
 const pre = 'const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, tr = (ru, en) => en, IN_WORKER = true;' +
-  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) };';
+  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }, PORT_GW = 1e9;';
 const G = new Function(pre + read('31_terrain.js') + read('31_terrforms.js') + '; return { Terr, RELIEF, FORM_G, CAVE_G, CAVE_R, LG, WL0, LSY, hash2 };')();
 const { Terr, RELIEF, LG, WL0, LSY } = G, mk = (seed, relief, site) => new Terr(seed, 150, 200, { site: site || ['town'], biome: 'meadow', town: 1, relief });
 const pts = (n, R, s) => { const o = []; for (let i = 0; i < n; i++) o.push([Math.round((G.hash2(i, 1, s) - .5) * 2 * R), Math.round((G.hash2(i, 2, s) - .5) * 2 * R)]); return o; };

@@ -1,6 +1,6 @@
 // @parts PART=slack,cliff,twin,moves,isls,vill,foot
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
-// until build 454), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
+// until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
 //   slack — Rail.slack: a junction moves a track only within the band its platforms, settlements and the other crossings close by leave
 //           it (the loop through Long Ashby)

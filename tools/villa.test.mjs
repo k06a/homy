@@ -79,4 +79,4 @@ for (const k of ['villa cross', 'bold dh', 'bold frame', 'bold fins', 'bold deck
   console.log(`the seed picks the type: ${v} villas of 400, ${b} with bold moves`); assert(v >= 140 && b >= 100, 'villas are rare again'); }
 // THE PROMISE OF GENV: a house of the current numbers stays the same blocks until the floor (75_seed.js GFLOOR) passes them. A change of this
 // hash means a saved world would be rebuilt: give the change a new generator version (GENV.gh) and write the new hash with GOLD=1
-const GOLD = '8023bb638c1fc272a9a78a6b2cf8ef2175ab8ee6543607b047987dbe434f3e68', got = gold.digest('hex'); if (process.env.GOLD) console.log(got); else assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed'); assert(fall < n * .05, 'too many villas fall back to an ordinary block');
+const GOLD = 'bfc2b80650f4617a29550f47cf7cbc69f2ad82fc5063bc582b9afdb127e21dde', got = gold.digest('hex'); if (process.env.GOLD) console.log(got); else assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed'); assert(fall < n * .05, 'too many villas fall back to an ordinary block');

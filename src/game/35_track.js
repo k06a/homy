@@ -35,12 +35,12 @@ const RL_CARS = 3, RL_U = 110, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_
 // loop asks for the airports only of the regions its box meets: what one look reads of the railways is bounded (docs/WORLDGEN.md phase 5b)
 const RL_REACH = 3000, RL_REACH_GW = 61;
 // RL_BAND_GW: worlds since it move a grade line at a junction only within the band its holds leave it (Rail.slack)
-const RL_BAND_GW = 64;
+const RL_BAND_GW = 71;
 // RL_TWIN_GW: worlds since it give a road that crosses a loop twice close by one kind of crossing at both (Rail.twin)
-const RL_TWIN_GW = 64, RL_XR = 64;
+const RL_TWIN_GW = 71, RL_XR = 64;
 // RL_PASS_GW: worlds since it stand a station along its platform line where its platform can reach the levels of the settlements and
 // platforms its line comes to next within the grade (Rail.reachW)
-const RL_PASS_GW = 64;
+const RL_PASS_GW = 71;
 const RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
@@ -569,6 +569,12 @@ const Rail = {
     if (tau < ta + tc) return [sa + (tau - ta) * RL_V, RL_V];
     const u = Math.max(0, 2 * ta + tc - tau); return [D - RL_A * u * u / 2, RL_A * u];
   },
+  // the acceleration of a run of D cells after tau seconds (RL_A speeding up, 0 at the top speed, -RL_A braking): what a driver aims at
+  runA(D, tau) {
+    const sa = RL_V * RL_V / (2 * RL_A);
+    if (D < 2 * sa) { const tm = Math.sqrt(D / RL_A); return tau < tm ? RL_A : tau < 2 * tm ? -RL_A : 0; }
+    const ta = RL_V / RL_A, tc = (D - 2 * sa) / RL_V; return tau < ta ? RL_A : tau < ta + tc ? 0 : tau < 2 * ta + tc ? -RL_A : 0;
+  },
   // the inverse: when a run reaches s (0..D)
   runTo(D, s) {
     const sa = RL_V * RL_V / (2 * RL_A);
@@ -576,14 +582,14 @@ const Rail = {
     const ta = RL_V / RL_A, tc = (D - 2 * sa) / RL_V;
     if (s <= sa) return Math.sqrt(2 * s / RL_A); if (s <= D - sa) return ta + (s - sa) / RL_V; return 2 * ta + tc - Math.sqrt(2 * Math.max(0, D - s) / RL_A);
   },
-  // train j of loop r at world clock S: { s (the head along the loop, cells), v, k (the station it stands at, or -1), left (s to departure) }
+  // train j of loop r at world clock S: { s (the head along the loop, cells), v, a (its acceleration), k (the station it stands at, or -1), left (s to departure) }
   at(r, j, S) {
     const tt = this.tt(r); if (!tt.seg.length) return null; let t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P;
     for (const g of tt.seg) {
-      if (t < g.t0) return { s: g.s0, v: 0, k: g.k, left: g.t0 - t };
-      if (t < g.t0 + g.tr) { const [d, v] = this.runS(g.D, t - g.t0); return { s: (g.s0 + d) % tt.L, v, k: -1, left: 0 }; }
+      if (t < g.t0) return { s: g.s0, v: 0, a: 0, k: g.k, left: g.t0 - t };
+      if (t < g.t0 + g.tr) { const [d, v] = this.runS(g.D, t - g.t0); return { s: (g.s0 + d) % tt.L, v, a: this.runA(g.D, t - g.t0), k: -1, left: 0 }; }
     }
-    const g = tt.seg[0]; return { s: g.s0, v: 0, k: 0, left: tt.P - t + g.t0 };
+    const g = tt.seg[0]; return { s: g.s0, v: 0, a: 0, k: 0, left: tt.P - t + g.t0 };
   },
   // the time within the period when the head of train 0 reaches s (cells along the loop)
   when(r, s) {

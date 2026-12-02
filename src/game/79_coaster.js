@@ -3,18 +3,17 @@
 // side, a chain lift up the first half of the back, the first drop, a camel hump up the right side, a span over the gate (people walk in
 // under it), magnetic brakes and back into the station. One small train of two cars goes round it.
 // Where the train is follows from the world clock alone (Wx.clock), like the trains of the railways: every device that plays the world sees
-// it in the same place. Its speed is real physics all the same, worked out once per track (Coaster.prep): the chain pulls at a steady
-// pace, after the crest gravity takes over (v² changes by 2g·Δh) less the rolling friction and the air, the brakes and the station take it
-// down to a stop. A lap is the dwell at the station (the bars open: people get in and out) and the run.
+// it in the same place. Its speed is real physics all the same, worked out once per track (Coaster.prep) by the physics of every rail
+// body (09_rphys.js RailPhys): the chain pulls at a steady pace, after the crest gravity takes over (v² changes by 2g·Δh) less the rolling
+// friction and the air, the brakes and the station take it down to a stop. A lap is the dwell at the station (the bars open: people get in and out) and the run.
 // The player sits in a free seat while the train waits (Drive.find), cannot get out on the way (Drive.exit), and the view pitches with
 // the track and rolls with the banking of the turns (u.tilt, u.bank: Drive.up), so the drop is felt in the first person and in VR.
 const COAST = {
-  g: 62,          // gravity, cells/s²
   lift: 5,        // the chain, cells/s
   launch: 4,      // the tyres that push the train out of the station to the chain, cells/s
-  mu: .011,       // rolling friction (a share of g)
-  air: .0005,     // air drag, per cell of v²
+  body: { a: 60, b: 30, mu: .011, air: .0005 },   // a rail body (RailPhys): the pull of the chain and the tyres (only where they are), the magnetic brakes, rolling friction, air
   brk: 4,         // the speed the brakes leave, cells/s
+  sb: 60,         // the brakes of the station: the last cells before the stop
   dw: 16,         // the dwell at the station, s (the bars open for all but the last 3)
   U: 10,          // a car, cells long (between its couplers)
   gap: 1,         // between the cars
@@ -106,16 +105,26 @@ const Coaster = {
     for (let i = 0; i < n; i++) { let d = yaw((i + 1) % n) - yaw(i); d = Math.atan2(Math.sin(d), Math.cos(d)); k0[i] = d / ds; }
     const sm = Math.round(3 / ds); for (let i = 0; i < n; i++) { let a = 0; for (let j = -sm; j <= sm; j++) a += k0[(i + j + n) % n]; K[i] = a / (2 * sm + 1); }
     // the lap from the station: v² by the energy along the way, the chain, the tyres, the brakes, the stop
-    const g = COAST.g, i0 = Math.round(t.stop / ds), T = new Float32Array(n + 1), V = new Float32Array(n + 1), inZ = (s, z) => s >= z[0] && s <= z[1];
+    const B = COAST.body, i0 = Math.round(t.stop / ds), T = new Float32Array(n + 1), V = new Float32Array(n + 1), inZ = (s, z) => s >= z[0] && s <= z[1];
+    // the train is short (two cars): gravity is taken at its front, where the lap is timed
+    const Ym = i => Y[i];
+    // how fast the train may be anywhere from the magnetic brakes to the stop so that it can still stop at the mark: back from the stop,
+    // braking (at .7 of their hold, the rest kept for the operator to trim with; gravity and the drag counted) where the track has brakes, coasting between
+    const LIM = new Float32Array(n + 1).fill(1e9), sb = COAST.sb, bz = (t.brake[0] - t.stop + 2 * n * ds) % (n * ds); LIM[n] = 0;
+    for (let k = n; k > 1; k--) {
+      const i = (i0 + k) % n, p = (i0 + k - 1) % n, s = p * ds, run = (k - 1) * ds, left = (n - k + 1) * ds; if (run < bz) break;
+      const dh = Ym(i) - Ym(p), sl = dh / ds, br = inZ(s, t.brake) || left < sb ? .7 : 0, l2 = LIM[k] ** 2 + 2 * (RailPhys.drag(B, LIM[k], sl, br) - RailPhys.grav(sl)) * Math.hypot(ds, dh);
+      LIM[k - 1] = Math.sqrt(Math.max(l2, .01));
+    }
     let v = 0, tt = 0, vmin = 1e9, vmax = 0;
     for (let k = 1; k <= n; k++) {
-      const i = (i0 + k) % n, p = (i0 + k - 1) % n, s = i * ds, left = (n - k) * ds;
-      let e = v * v - 2 * g * (Y[i] - Y[p]) - 2 * (COAST.mu * g + COAST.air * v * v) * ds;
-      if (k * ds < 30 && !inZ(s, t.lift) && v < COAST.launch) e = Math.max(e, Math.min(COAST.launch ** 2, v * v + 2 * 3 * ds));
-      if (inZ(s, t.lift)) e = Math.max(e, COAST.lift ** 2);
-      if (inZ(s, t.brake) && e > COAST.brk ** 2) e = Math.max(COAST.brk ** 2, v * v - 2 * 30 * ds);
-      if (left < 40 && e > 2 * 3 * left) e = 2 * 3 * left;   // into the station: 3 cells/s² down to the stop
-      const vn = Math.sqrt(Math.max(e, 0)); tt += 2 * ds / Math.max(.05, v + vn); v = vn; T[k] = tt; V[k] = v;
+      const i = (i0 + k) % n, p = (i0 + k - 1) % n, s = i * ds, left = (n - k) * ds, dh = Ym(i) - Ym(p);
+      let e = RailPhys.e2(B, v, dh, ds, 0);
+      if (k * ds < 30 && !inZ(s, t.lift) && v < COAST.launch) e = Math.max(e, Math.min(COAST.launch ** 2, v * v + 2 * 3 * ds));   // the tyres push it out
+      if (this.chain(t, s)) e = Math.max(e, COAST.lift ** 2);   // the chain holds its pace
+      if (inZ(s, t.brake) && e > COAST.brk ** 2) e = Math.max(COAST.brk ** 2, RailPhys.e2(B, v, dh, ds, .8));   // the magnetic brakes down to their speed (a fifth kept for the operator to trim with)
+      e = Math.min(e, LIM[k] ** 2);   // brakes on in time to stop at the mark
+      const vn = Math.sqrt(Math.max(e, 0)); tt += 2 * Math.hypot(ds, dh) / Math.max(.05, v + vn); v = vn; T[k] = tt; V[k] = v;   // v along the rail, s over the ground
       if (left > 2 && k * ds > 2) { vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); }
     }
     return { r, t, n, ds, X, Z, Y, K, T, V, i0, run: tt, P: tt + COAST.dw, vmin, vmax, ph: hash2(r.a[0], r.a[1], 813) * 1000 };
@@ -123,10 +132,10 @@ const Coaster = {
   // where the front of the train is at clock S: { s (cells from the start of the line), v, open (the bars are up at the station), lap }
   at(q, S) {
     const P = q.P, x = S + q.ph, lap = Math.floor(x / P), tau = x - lap * P, s0 = q.i0 * q.ds;
-    if (tau < COAST.dw) return { s: s0, v: 0, open: tau < COAST.dw - 3, lap, wait: COAST.dw - tau };
+    if (tau < COAST.dw) return { s: s0, v: 0, a: 0, open: tau < COAST.dw - 3, lap, wait: COAST.dw - tau };
     const r = tau - COAST.dw, T = q.T; let lo = 0, hi = q.n; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T[mid] <= r) lo = mid; else hi = mid; }
     const f = T[hi] > T[lo] ? (r - T[lo]) / (T[hi] - T[lo]) : 0, k = lo + f;
-    return { s: (s0 + k * q.ds) % (q.n * q.ds), v: q.V[lo] + (q.V[hi] - q.V[lo]) * f, open: false, lap, wait: 0 };
+    return { s: (s0 + k * q.ds) % (q.n * q.ds), v: q.V[lo] + (q.V[hi] - q.V[lo]) * f, a: T[hi] > T[lo] ? (q.V[hi] - q.V[lo]) / (T[hi] - T[lo]) : 0, open: false, lap, wait: 0 };
   },
   // a point of the line at s: [x, z, y, turn]
   pt(q, s) {
@@ -167,21 +176,42 @@ const Coaster = {
     const lp = this.at(c.q, Wx.clock()), fr = c.units.reduce((a, u) => a + u.occ.filter(o => !o).length, 0);
     toast(lp.open ? tr('🎢 Поезд ждёт на станции, свободных мест: {0}. Садись, отправление через {1} с', '🎢 The train waits at the station, {0} free seats. Get in, it leaves in {1} s', fr, Math.ceil(lp.wait)) : tr('🎢 Поезд на трассе, {0} км/ч. Он вернётся на станцию, и можно будет сесть', '🎢 The train is on the run, {0} km/h. It comes back to the station, and you can get in', Math.round(lp.v * .72)), 2600);
   },
+  // is the chain pulling a train whose front is at s?
+  chain(t, s) { return s >= t.lift[0] && s <= t.lift[1]; },
+  // the grade under the front of the train at s
+  grade(q, s) { return (this.pt(q, s + .25)[2] - this.pt(q, s - .25)[2]) / .5; },
+  // the operator: the lap worked out by prep is the plan (Coaster.at), the train a rail body (RailPhys). Where the track can act on it
+  // (the tyres out of the station, the chain up the lift: pull; the magnetic brakes, the station: brake) the operator trims it to the
+  // plan; everywhere else it runs free, by gravity, friction and the air alone. Far from the player there is no train, only the plan.
+  drive(c, dt, S) {
+    const q = c.q, lp = this.at(q, S), L = q.n * q.ds;
+    const far = c.s != null && Math.abs((((lp.s - c.s) % L) + 1.5 * L) % L - L / 2) > 8;   // the clock was moved (the time of day set by hand)
+    if (c.s == null || dt > .5 || far) { c.s = lp.s; c.v = lp.v; c.err = 0; return lp; }
+    if (!(dt > 0)) return lp;
+    const t = q.t, st = { s: c.s, v: c.v }, n = RailPhys.steps(dt, c.v), h = dt / n, inZ = (s, z) => s >= z[0] && s <= z[1];
+    for (let i = 0; i < n; i++) {
+      const p = n > 1 ? this.at(q, S - dt + (i + 1) * h) : lp, e = (((p.s - st.s) % L) + 1.5 * L) % L - L / 2 - (st.v + p.v) / 2 * h, s = ((st.s % L) + L) % L;
+      const run = ((s - t.stop + 3) % L + L) % L - 3, left = ((t.stop - s) % L + L) % L, may = { th: this.chain(t, s) || run < 30 && p.v > 0, br: inZ(s, t.brake) || left < COAST.sb || run < 3 || !p.v };
+      RailPhys.follow(COAST.body, st, e, p.v, p.a, h, this.grade(q, s), may, 2);
+    }
+    c.ds = Math.abs(st.s - c.s); c.s = ((st.s % L) + L) % L; c.v = st.v; c.err = (((lp.s - c.s) % L) + 1.5 * L) % L - L / 2;
+    return lp;
+  },
   // ---- 6. one step (from Town.update): every car a chord of the line behind the one ahead ----
   step(c, dt, p) {
-    const q = c.q, lp = this.at(q, Wx.clock()), was = c.open; c.v = lp.v; c.open = lp.open; c.dist += Math.abs(lp.v) * dt;
+    const q = c.q, lp = this.drive(c, dt, Wx.clock()), was = c.open; c.open = lp.open && Math.abs(c.v) < .3; c.dist += c.ds || 0; c.ds = 0;
     if (lp.lap !== c.lap) { c.lap = lp.lap; this.ride(c, RNG((hash2(q.r.a[0], q.r.a[1], 77) * 4294967296 ^ lp.lap * 2654435761) >>> 0)); }
     c.units.forEach((u, k) => {
-      const sc = lp.s - k * (COAST.U + COAST.gap), a = this.pt(q, sc - COAST.U * .36), b = this.pt(q, sc + COAST.U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const sc = c.s - k * (COAST.U + COAST.gap), a = this.pt(q, sc - COAST.U * .36), b = this.pt(q, sc + COAST.U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       u.x = (a[0] + b[0]) / 2; u.z = (a[1] + b[1]) / 2; u.y = (a[2] + b[2]) / 2; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); u.tilt = Math.atan2(a[2] - b[2], d); u.jy = 0;
-      const kk = (a[3] + b[3]) / 2; u.bank = clamp(Math.atan(lp.v * lp.v * kk / COAST.g), -1.1, 1.1); u.bp = 0; u.bx = 0;
+      const kk = (a[3] + b[3]) / 2; u.bank = clamp(Math.atan(c.v * c.v * kk / RP_G), -1.1, 1.1); u.bp = 0; u.bx = 0;
       u.roll = c.dist / 1.2; if (u.inst) { u.inst.steer = 0; u.inst.wa = 0; }
     });
     c.y = c.units[0].y; c.bank = c.units[0].bank;
     // the sounds: the chain clacks up the lift, the brakes hiss, the riders scream down the first drop
     const near = Walk.ride && Walk.ride.car === c || Math.hypot(c.x - p.x, c.z - p.z) < 120;
     if (near && dt > 0) {
-      const s = lp.s, t = q.t; if (s > t.lift[0] && s < t.lift[1] && (c.clT = (c.clT || 0) - dt) <= 0) { c.clT = .35; Sfx.play('clack', Walk.ride && Walk.ride.car === c ? Walk.ride : c); }
+      const s = c.s, t = q.t; if (s > t.lift[0] && s < t.lift[1] && (c.clT = (c.clT || 0) - dt) <= 0) { c.clT = .35; Sfx.play('clack', Walk.ride && Walk.ride.car === c ? Walk.ride : c); }
       if (was && !c.open) Sfx.play('door', c);
       if (s > t.lift[1] + 2 && s < t.lift[1] + 6 && !c.wh) { c.wh = 1; Sfx.play('swish', c); } else if (s < t.lift[1]) c.wh = 0;
     }
