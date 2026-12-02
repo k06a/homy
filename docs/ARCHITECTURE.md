@@ -383,7 +383,7 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
 ### Generator version floor: old rules are deleted, old worlds are rebuilt
 
 Anton (2026-12-02), on collapsing ancient generator versions: "Давай… Я новые миры сделаю, не проблема". Version gates keep old worlds
-the same, but every gate is a second code path that is never run in a new world (by build 459: ~40 constants and ~335 lines of checks in
+the same, but every gate is a second code path that is never run in a new world (by build 462: ~40 constants and ~335 lines of checks in
 40 files, 2–3% of the game). So the gates are temporary:
 
 - `GFLOOR` (`src/game/75_seed.js`) is the oldest `gh` / `gl` / `gw` this build still makes. Now and then it is raised (all three
@@ -400,7 +400,7 @@ the same, but every gate is a second code path that is never run in a new world 
 - **A collapse proves itself.** The golden worlds below the floor leave `tools/gen/golden.mjs`; each spec not already there comes back once
   with the current numbers (what `Seed.lift` makes of it), and its hashes are written by the code **before** the collapse (a worktree of
   `main`, `UPDATE=new`). The same hashes after the collapse show the current rules were kept. The house hashes of `tools/villa.test.mjs` and
-  `tools/roomy.test.mjs` are made the same way (build 459: all 46 worlds of main and both house hashes equal before and after).
+  `tools/roomy.test.mjs` are made the same way (build 462: all 47 worlds of main and both house hashes equal before and after).
 - **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
   number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
   checks of the current one.
@@ -569,6 +569,12 @@ Design and migration: `docs/WORLDGEN.md`.
   2 to 9 s on a software GPU, two players never got a direct link in time and the world clock and the horn ran late (lockfix and pax
   red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
   a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
+- **A feature is never cut down to fit a device: its cost is made smaller instead.** Build 452 capped dynamite on phones at power 10
+  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02): "Не ограничивай динамит, сейчас
+  нормально уже работал на айфоне", and the cap was taken back. What an action costs is measured and held by a ratchet that may only
+  go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
+  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once stays under
+  `tools/boommem.json`; `UPDATE=1` lowers the ceiling after a saving).
 
 ## Liquids in the voxel world
 

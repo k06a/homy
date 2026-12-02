@@ -9,10 +9,13 @@ export const METRICS = {
   'cpu.mean': [r => r.cpu.mean, .10, .3, true],
   'cpu.p95': [r => r.cpu.p95, .15, 1, true],
   'cpu.max': [r => r.cpu.max, .5, 15, false],
-  // frames over 50 ms (three frames at 60 Hz): the hitch a player sees. Spikes (over three times the running median) are for finding the
-  // system that jumped, not for gating: when every frame gets faster the same hitches stand out more and count as more spikes.
+  // frames over 50 ms (three frames at 60 Hz): the hitch a player sees. Spikes (over three times the running median and 12 ms over it):
+  // the jank of a scenario. When every frame gets faster the same hitches stand out more and count as more spikes, so spikes gate only
+  // where the frames did not get faster ('jank': the scenario's cpu.mean is not better). Build 412 let the flight go from 12 to 30 spikes
+  // a minute with the frames 61% faster, and nothing gated; this holds it from build 460 on (a ratchet: what one PR wins, none gives back
+  // unless it pays for it with faster frames)
   'slow/min': [r => r.slow == null ? null : r.slow / Math.max(.1, r.sec / 60), .3, 6, true],
-  'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, false],
+  'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, 'jank'],
   'miss': [r => r.miss, .3, .04, true],
   // cold: seconds until a fresh part of the world shows (the 3×3 tiles around with exact voxels) and until nothing is left to make
   'ready s': [r => r.ready ? r.ready.view : null, .2, .5, true],
@@ -56,9 +59,10 @@ export function compare(A, B, o = {}) {
       const thr = Math.max(tol, k * Math.max(spread(a), spread(b))), d = b.med - a.med, ratio = a.med > 0 ? b.med / a.med : (b.med > 0 ? Infinity : 1);
       let verdict = '';
       if (Math.abs(d) >= floor && (a.med === 0 || Math.abs(ratio - 1) > thr)) verdict = d > 0 ? 'worse' : 'better';
-      rows.push({ scen: name, key, a: a.med, b: b.med, ratio, thr, gate: gate && !(B[name].fill && FILLED.has(key)), verdict });
+      rows.push({ scen: name, key, a: a.med, b: b.med, ratio, thr, gate: B[name].fill && FILLED.has(key) ? false : gate, verdict });
     }
   }
+  for (const r of rows) if (r.gate === 'jank') r.gate = !rows.some(c => c.scen === r.scen && c.key === 'cpu.mean' && c.verdict === 'better');
   const worse = rows.filter(r => r.gate && r.verdict === 'worse');
   return { rows, worse, better: rows.filter(r => r.verdict === 'better'), verdict: worse.length ? 'worse' : 'ok' };
 }
