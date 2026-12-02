@@ -2,9 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  439: {
+  440: {
     ru: ['⚡ Люди, животные и машины рисуются в 2,4 раза меньшим числом вызовов отрисовки: все движущиеся части модели (руки, бёдра, голени, колёса, шатуны, двери) идут одним вызовом, каждая на своей матрице в шейдере. Колени из сборки 432 больше ничего не стоят, а сцены с людьми рисуются на 23–38% меньшим числом вызовов, чем до этой сборки'],
     en: ['⚡ People, animals and vehicles draw in 2.4 times fewer draw calls: all the moving parts of a model (arms, thighs, shins, wheels, cranks, doors) go in one call, each on its own matrix in the shader. The knees of build 432 cost nothing now, and scenes with people draw in 23–38% fewer calls than before this build'],
+  },
+  439: {
+    ru: ['🧯 Брандспойт пожарной машины: подойди к пожарке пешком и нажми 🧯 (E), рукав в руках. Держи Shift (на телефоне 💦), и вода льётся из рук туда, куда смотришь, по дуге струи, и тушит горящие деревья. Рукав лежит на земле от машины до рук и выпадает, если отойти дальше 10 метров или сесть в машину; пока он в руках, Shift льёт воду, а не приседает'],
+    en: ['🧯 The fire engine’s hose: walk up to a fire engine and press 🧯 (E) to take the hose. Hold Shift (💦 on a phone) and water pours from your hands where you look, along the arc of the jet, and puts out burning trees. The hose lies on the ground from the engine to your hands and slips out if you walk further than 10 metres or get into a vehicle; while you hold it Shift pours water instead of crouching'],
   },
   438: {
     ru: ['🚁 Если игрока поймал спецназ, патрульную машину больше не ждут: вертолёт поднимает его на тросе на борт, камера летит вместе с ним',
