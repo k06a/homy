@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  396: {
+  398: {
     ru: ['🚐 Прицепы для отдыха: большой караван с дверью, окнами и подножкой и маленький кемпер-капля с откидной кухней сзади. Стоят в каталоге (Улица, Велосипеды и повозки) как мебель, а на улицах иногда едут за машинами горожан',
       '🔗 Подъедьте задом к прицепу на своей машине и нажмите 🪝 (или T): он садится на шаровой фаркоп и едет следом в той же физике, что и все машины. Его масса прибавляется к машине, в повороте он уходит внутрь и выпрямляется. Ещё раз 🪝, и прицеп стоит там, где его оставили',
       '⛺ Тап 👆 по прицепу разбивает лагерь: дверь открывается, выдвигается подножка, у двери встаёт тент над ковриком со столиком, фонарём и двумя стульями (на них можно сесть), чуть дальше костёр. Рядом с водой это лагерь у озера. Ещё тап, и лагерь свёрнут, а прицеплённый прицеп сворачивает его сам',
@@ -12,6 +12,17 @@ export const NOTES = {
       '⛺ A 👆 tap on a trailer makes camp: the door opens, the step comes out, an awning goes up by the door over a rug with a table, a lantern and two chairs you can sit in, and a fire pit a little further out. Near water it is a camp by the lake. Another tap packs it up, and hitching the trailer packs it up too',
       '🛞 Fixed: the ruts of the tow truck and other cars use the width of the tyres again'],
   },
+  397: {
+    ru: ['🏎️ Мир впереди на скорости строится быстрее: каждый фоновый поток теперь планирует дороги, города, железные дороги и аэропорты нового края один раз, а не два (раньше дальние плитки и ближние колонки считали их порознь). Колонки ближнего мира в потоке готовы в 1,2–1,8 раза быстрее, вся работа потока на 9–22% меньше, мир тот же до блока'],
+    en: ['🏎️ The world ahead builds faster when you travel fast: each background thread now plans the roads, towns, railways and airports of a new region once instead of twice (far tiles and near columns used to plan them apart). Near columns are ready 1.2–1.8 times sooner, a thread does 9–22% less work in all, and the world is the same block for block'],
+  },
+  396: {
+    ru: ['📯 На гудок люди отходят каждый по-своему, по характеру: ребёнок убегает и машет 😜, пожилой медленно шаркает 🧓, испуганный отпрыгивает с поднятыми руками 😱, сердитый не спешит и грозит кулаком 😤, упрямый сначала стоит и смотрит на машину 🤨, деловой быстро шагает в сторону 👍, добрый отходит и машет: проезжай 🙏',
+      '💬 Двое ближних говорят, почему так поступили, своим голосом, и слова совпадают с манерой. Манера зависит от характера и настроения до гудка, поэтому у всех игроков люди отходят одинаково',
+      '🚗 Водители города (поток, такси, полиция, автобусы) сами бибикают тем, кто стоит на дороге и не уходит: нетерпеливые раньше и дважды'],
+    en: ['📯 At a horn people step aside each in their own way, by character: a child runs off and waves 😜, the old shuffle slowly 🧓, the frightened leap aside with hands up 😱, the cross take their time and shake a fist 😤, the stubborn first stand and stare at the car 🤨, the busy step aside briskly 👍, the kind step aside and wave the car on 🙏',
+      '💬 The two nearest say why, in their own voice, and the words match the manner. The manner follows from the character and the mood before the horn, so every player sees people step aside the same way',
+      '🚗 Drivers of the town (traffic, taxis, police, buses) honk at whoever stands on the road and does not go: the impatient sooner and twice'] },
   395: {
     ru: ['💡 Фары, стоп-сигналы, мигалки и налобные фонари больше не теряются: светят все огни в кадре (до 256), а не 16 самых важных (на телефоне 8). Раньше в оживлённой ночной сцене фары мигали и пропадали',
       '🧩 Свет движущихся огней раскладывается по клеткам земли 1,6 × 1,6 м, и каждый пиксель смотрит только на огни своей клетки. При том же числе огней это на 11–26% легче для видеокарты (замер на M5 Max), а 50–200 огней стоят как прежние 16',
