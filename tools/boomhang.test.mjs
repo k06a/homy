@@ -1,6 +1,5 @@
 // After a blast nothing hangs in the air within twice its reach: node tools/boomhang.test.mjs
-// Anton, build 462: "Все в радиусе взрыва и в 2 раза дальше должно под гравитацией падать" (everything within the reach of a blast and
-// twice as far falls under gravity). Build 461 left ~17 000 cubes of a power-14 crater's rim touching the rock at an edge or a corner
+// Build 466: everything within the reach of a blast and twice as far out falls under gravity. Build 461 left ~17 000 cubes of a power-14 crater's rim touching the rock at an edge or a corner
 // only (a hash per cell made the edge of the ball a sponge, the gravity kernel let edges and corners hold, earth was an anchor and the
 // kernel looked only 40 cells round the ball), and rubble landed on roofs the collapse then took away. Checks, for charges of power 6,
 // 10 and 14 on the lawn and power 10 at a house wall:

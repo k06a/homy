@@ -5,7 +5,7 @@
 // The model is a "support distance". Every block gets the cost of the cheapest way its weight can reach the ground:
 //   resting on the block below, or on one a step down and aside (a corbel, as in an arch of masonry), costs nothing,
 //   holding on to a neighbour of the same course costs 2 (3 along a diagonal), hanging from a block above costs 4 (5 along a diagonal).
-// Support passes through faces only (Anton, build 462: "everything within the blast and twice as far falls under gravity"): two blocks
+// Support passes through faces only (build 466: within a blast and twice as far out nothing may hang): two blocks
 // that touch at an edge hold each other only when a block beside both of them closes the corner (a corbel inside a wall does; a lone
 // cube on the edge of another does not, it looks as if it hangs in the air), and a touch at a corner alone holds nothing. So every
 // chain of support is a chain of blocks that share faces, and what is left of a crater's rim cannot hang on edges and corners.

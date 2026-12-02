@@ -547,6 +547,25 @@ Design and migration: `docs/WORLDGEN.md`.
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
   `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once stays under
   `tools/boommem.json`; `UPDATE=1` lowers the ceiling after a saving).
+- **Nothing hangs in the air after a blow: support passes through faces only, and gravity is measured as far as the blow reaches.**
+  Anton asked (2026-12-02) that everything within the reach of a blast and twice as far out fall under gravity. The gravity kernel
+  (`src/game/77_fall.js`, the Rust twin `wasm/fall`) gives every block the cost of its cheapest way to the ground; that way goes only
+  through shared faces: two blocks touching along an edge hold each other only when a block beside both closes the corner (a corbel in a
+  wall), a touch at a corner alone holds nothing, and a block that held on to nothing even before the blow goes with whatever it touches
+  that falls or that the blow took. The region the kernel sees reaches twice the blast round (`Crash.reg(cells, reach)`), earth and sand
+  are blocks like the rest (only the border of the region is an anchor), the crater's edge is ragged by smooth noise rather than per
+  cell (no lone cubes left on its rim), and once a command has nothing more in flight, rubble that came to lie on nothing falls on
+  (`Crash.firm`, the same command, so one undo still takes all of it back). Tests: `tools/fall.test.mjs` (an edge or a corner holds
+  nothing, a corbel holds, a leaf on a corner goes with its crown), `tools/boomhang.test.mjs` (blasts of power 6, 10 and 14 by houses
+  and trees: no solid block within 2R is cut off from the ground; undo brings the world back exactly; the same blast twice gives the same
+  world).
+- **After a blast every inhabitant gets up and leaves its danger zone, by one rule.** Anton asked (2026-12-02) that after a blast
+  every inhabitant get back on its feet and disperse. A blast is an event with a danger zone (`Evt` `ev.must`, twice the reach + 4 cells): every
+  person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and
+  waits there (`Life.flee`), every animal (wild, tame, the player's own) sees it as the worst threat (`Etho.danger`, kind `blast`) and
+  runs beyond it whatever its usual flight (no freezing, curling up or bluffing), and whoever the blast left inside rubble stands up on
+  the nearest free floor (`Boom.pass` → `Occ.stand`). Test: `tools/boomflee.test.mjs` (a charge among townsfolk and animals at noon:
+  all of them leave the zone or are well on the way out, nobody stands in a block or in the air).
 
 ## Liquids in the voxel world
 

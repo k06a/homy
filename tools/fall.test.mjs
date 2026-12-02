@@ -51,7 +51,7 @@ const scene = (nx, ny, nz) => {
   const a = s.run(s.cut(15, 3, 15, 15, 8, 15)); assert.equal(a.n, 22 + 11 * 11 * 11 - 7); assert.equal(a.pieces, 1); assert.equal(a.r.att[0], 0);
   console.log('tree:', a.n, 'blocks in one loose piece');
 }
-{ // Anton, build 462: "everything within the blast and twice as far falls under gravity". Support passes through faces only: a cube that
+{ // Build 466: within a blast and twice as far out nothing may hang. Support passes through faces only: a cube that
   // touches the rest at an edge or a corner alone looks as if it hangs in the air, so it falls (the sponge a ragged cut used to leave)
   const s = scene(20, 20, 20); s.box(5, 2, 5, 14, 9, 14);   // a block of rock
   // after the cut only edges and corners join these cells to the rock: (9, 10, 9) on the edge of (10, 9, 9), (12, 10, 12) on a corner

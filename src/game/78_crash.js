@@ -168,11 +168,31 @@ const Crash = {
   snap(cells, core, reach) {
     const w = Walk.w, r = cells.nyA ? cells : this.reg(cells, reach), { x0, y0, z0, nx, nz, y1, nyA } = r;
     if (core) { const [g, top] = BoomCore.snap(r); if (Core.verify) { const j = this.snap(r); if (j.ny !== top + 2 || j.g.some((v, k) => v !== g[k])) Core.miss('snap', [x0, y0, z0, nx, nz, j.ny, top + 2, j.g.findIndex((v, k) => v !== g[k])]); } return { w, g, x0, y0, z0, nx, ny: top + 2, nz, hit: [], t: 0, T: 0 }; }
+    return this.drain(this.snapG(r));
+  },
+  drain(g) { let r; while (!(r = g.next()).done); return r.value; },
+  // the same picture taken a column of chunks at a time (a blast takes it over a few frames, Boom.work)
+  *snapG(cells, reach) {
+    const w = Walk.w, r = cells.nyA ? cells : this.reg(cells, reach), { x0, y0, z0, nx, nz } = r;
+    // the highest chunk with anything in it bounds the picture (the region reaches FALL.up over the blow, mostly air: a power-14 blast
+    // allocated 66 MB where 25 do)
+    let hc = -1; for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) { if (!w.cols.has(ckey(cx, cz))) continue; const col = w.col(cx, cz); for (let cy = Math.min(LNCY - 1, r.y1 >> 4); cy > hc; cy--) if (col.ch[cy] !== 0 || col.occ && col.occ[cy]) { hc = cy; break; } }
+    const y1 = r.y1, yc = Math.max(y0 + 2, Math.min(y1, (hc << 4) + 15)), nyA = yc - y0 + 2;
     const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
-    for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) {
+    yield;
+    for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++, yield) {
+      if (!w.cols.has(ckey(cx, cz))) continue;   // a column the world has not made (far out at the edge of the region): left out, as air before and after the blow alike
       const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
-      for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= y1 >> 4; cy++) {
-        const ch = col.ch[cy], oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, y1);
+      for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= yc >> 4; cy++) {
+        const ch = col.ch[cy], oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, yc);
+        if (uni && !oc) {   // a chunk of one block (rock underground): whole rows at once
+          let v = cls[ch]; if (!v) { const m = pm[ch]; v = cls[ch] = tp[ch] === 2 ? 1 : fallCls(m); } if (v === 1) continue;
+          for (let Y = Y0; Y <= Y1; Y++) {
+            const ly = Y - y0; if (ly > top) top = ly;
+            for (let Z = Z0; Z <= Z1; Z++) { const lz = Z - z0, o = (ly * nz + lz) * nx - x0; if (ly === 1 || lz === 1 || lz === nz - 2) g.fill(255, o + X0, o + X1 + 1); else { g.fill(v, o + X0, o + X1 + 1); if (X0 - x0 === 1) g[o + X0] = 255; if (X1 - x0 === nx - 2) g[o + X1] = 255; } }
+          }
+          continue;
+        }
         for (let Y = Y0; Y <= Y1; Y++) for (let Z = Z0; Z <= Z1; Z++) for (let X = X0; X <= X1; X++) {
           const o = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15), id = uni ? ch : ch[o];
           if (!id) { if (oc && oc[o]) { const ly = Y - y0; g[(ly * nz + Z - z0) * nx + X - x0] = 255; if (ly > top) top = ly; } continue; }   // furniture stands and holds what rests on it
@@ -190,14 +210,17 @@ const Crash = {
     for (let i = 0; i < cells.length; i += 4) { const lx = cells[i] - b.x0, ly = cells[i + 1] - b.y0, lz = cells[i + 2] - b.z0; if (lx < 2 + FALL.r / 2 || lx > b.nx - 3 - FALL.r / 2 || lz < 2 + FALL.r / 2 || lz > b.nz - 3 - FALL.r / 2 || ly < 2 || ly > b.ny - 2) return false; }
     return true;
   },
-  note(cells, cmd, c, x, z, fx, fz, reach) {
+  note(cells, cmd, c, x, z, fx, fz, reach) { this.drain(this.noteG(cells, cmd, c, x, z, fx, fz, reach)); },
+  *noteG(cells, cmd, c, x, z, fx, fz, reach) {
     const b = this.bat || (this.bat = this.snap(cells, false, reach));
-    for (let i = 0; i < cells.length; i += 4) b.hit.push(((cells[i + 1] - b.y0) * b.nz + cells[i + 2] - b.z0) * b.nx + cells[i] - b.x0);
+    // straight into a typed array (a blast of power 14 notes millions of cells: a plain array and Int32Array.from of it cost 100 ms)
+    const n = cells.length >> 2, h = new Int32Array(n); (b.hc || (b.hc = [])).push(h);
+    for (let i = 0, k = 0; k < n; i += 4, k++) { h[k] = ((cells[i + 1] - b.y0) * b.nz + cells[i + 2] - b.z0) * b.nx + cells[i] - b.x0; if ((k & 65535) === 65535) { b.t = 0; yield; } }
     b.cmd = cmd; b.c = c; b.x = x; b.z = z; b.fx = fx; b.fz = fz; b.t = 0;
   },
   // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
   flush(now) {
-    const b = this.bat; if (!b) return; this.bat = null; const hit = Int32Array.from(b.hit), g = b.g; b.g = b.hit = null;
+    const b = this.bat; if (!b) return; this.bat = null; const C = b.hc || [], hit = new Int32Array(b.hit.length + C.reduce((s, h) => s + h.length, 0)), g = b.g; hit.set(b.hit); { let o = b.hit.length; for (const h of C) { hit.set(h, o); o += h.length; } } b.g = b.hit = b.hc = null;
     if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },
@@ -283,7 +306,7 @@ const Crash = {
   // whole. The old landing is taken back (its record puts nothing) and the new one is added at the end of the command: undo walks
   // backwards, so the cell is emptied before what the blow took from there comes back
   // (a blast waits for its last look at the things around too: a thing that came down leaves the rubble that lay on it on nothing; Boom.after)
-  idle(c) { return c.on && !this.parts.some(p => p.cmd === c) && !this.list.some(p => p.cmd === c) && !(typeof Boom !== 'undefined' && (Boom.q.some(p => p.cmd === c) || Boom.aft.some(a => a.cmd === c))); },
+  idle(c) { return c.on && !this.parts.some(p => p.cmd === c) && !this.list.some(p => p.cmd === c) && !(typeof Boom !== 'undefined' && (Boom.jobs.length || Boom.q.some(p => p.cmd === c) || Boom.aft.some(a => a.cmd === c))); },
   firm(cmd) {
     const w = Walk.w; if (!cmd.on || !w || Hist.list.indexOf(cmd) < 0) return 0;
     const R = cmd.rec, n = R.length, L = [];
@@ -296,6 +319,7 @@ const Crash = {
       const X = R.x(i), Y = R.y(i), Z = R.z(i), id = R.to(i); if (w.get(X, Y, Z) !== id || !this.loose(w, X, Y, Z)) continue;
       Flood.cur = cmd; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; } R.set(i, 0); k++;
       const to = this.rest(w, X, Y, Z, 2, (hash2(X + Y * 57, Z, 11) * 64) | 0); if (!to) continue;   // into the water: gone, as a thrown block
+      if (Occ.body(to[0], to[1], to[2])) { this.dust(to[0], to[1] + 1, to[2], id, 0, 3, 0); continue; }   // never into a body (71_occ.js): it crumbles on it
       R.push(to[0], to[1], to[2], w.get(to[0], to[1], to[2]), id); w.set(to[0], to[1], to[2], id);
     }
     cmd.grow(before); Save.touch(); Walk.refreshHist(); return k;
@@ -384,11 +408,11 @@ const Crash = {
     Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id);
   },
   // everything still in the air lands at once (before the world is written)
-  settle() { if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (this.list.some(p => p.cmd)) { this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; } this.rc.clear(); for (const c of this.wait) this.firm(c); this.wait.clear(); },   // dust and droplets write nothing: they fly on
+  settle() { if (typeof Boom !== 'undefined') Boom.finish(); if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (this.list.some(p => p.cmd)) { this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; } this.rc.clear(); for (const c of this.wait) this.firm(c); this.wait.clear(); },   // dust and droplets write nothing: they fly on
   update(dt) {
     if (this.hold) return;   // the flight frozen (for pictures)
     if (this.t > 0) this.t -= dt;
-    const b = this.bat; if (b) { b.t += dt; b.T += dt; if (b.t > .12 || b.T > .4) this.flush(); }
+    const b = this.bat; if (b && !(typeof Boom !== 'undefined' && Boom.jobs.length)) { b.t += dt; b.T += dt; if (b.t > .12 || b.T > .4) this.flush(); }   // (a blast still being carved adds its cells first, Boom.work)
     const P = this.parts; if (P.length) { let k = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p.t += dt; if (p.t >= p.T) this.put(p); else P[k++] = p; } P.length = k; }
     if (this.wait.size && !this.bat && !this.jobs.size) for (const c of this.wait) if (this.idle(c)) { this.wait.delete(c); this.firm(c); }
     const L = this.list; if (!L.length) { if (!P.length && this.rc.size && !this.bat && !this.jobs.size && !(typeof Boom !== 'undefined' && Boom.q.length)) this.rc.clear(); return; }

@@ -1,0 +1,96 @@
+// After a blast every inhabitant gets up and walks out of its reach: node tools/boomflee.test.mjs
+// Build 466: after a blast every inhabitant gets back on its feet and disperses. One rule for people and animals: the blast's event has a danger zone (Evt ev.must = twice the reach + 4 cells);
+// whoever is in it drops what they were doing (a bench, a lounger, grazing, lying) and runs out of it, whatever their temper (nobody
+// stays to watch inside it); the player's pets too; whoever the blast left inside rubble stands up on the nearest free floor (Occ.stand).
+// Checks, for a charge on the home lawn among the player's pets and the wild animals around (brought there), and for the rule of people:
+// 1. everybody who was within the danger zone (and is simulated) gets out of it, or at least much further out, while the danger lasts
+//    (the event of a blast lives 14 s; after it the animals go back to their ways and the pets to the player);
+// 2. nobody stands inside a block or hangs in the air a few seconds after the blast, and every animal is on its feet (builds up to 465
+//    drew an animal that fell into a crater turned on its back for good: the ledge it may scramble up was written into its pitch).
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
+try {
+  const page = await browser.newPage(), errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1 });
+  await page.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')));
+  const ev = js => page.evaluate(js), until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+  await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
+  await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(8000);
+  const N = +(process.env.N || 8);
+  await ev(`(() => {
+    const W = G.Walk, w = W.w;
+    window.run = s => { for (let i = 0; i < s * 30; i++) W.update(1 / 30); return 1; };
+    window.gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
+    window.put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); W.setMode('walk'); return G.Boom.list.length - k; };
+    // the inhabitants on their feet (as tools/walls.test.mjs counts them): the neighbours, the townsfolk, the dogs, the animals that walk
+    window.ALL = () => {
+      const out = [];
+      for (const a of G.Life.vis) if (!a.hide && !a.seat) out.push(['neighbour', a]);
+      for (const d of G.Life.dogs) if (!d.hide) out.push(['dog', d]);
+      for (const c of G.Folk.list) if (c.ag) { if (!c.on && !c.hide) out.push(['townsfolk', c]); } else if (c.dog) out.push(['dog', c]);
+      for (const c of G.Fauna.list) if (!c.in && !c.surfer && !c.frozen && (c.mv === 'walk' || c.mv === 'hop')) out.push([c.own ? 'pet' : 'animal', c]);
+      return out;
+    };
+    window.inside = c => { const [hh, r] = G.Occ.size(c); return !!G.Occ.foot(c.x, c.y, c.z, hh, r); };
+    window.air = c => { if (c.cl || c.em === 'path' || c.em === 'perch' || c.j) return false;   // climbing a trunk, on a jump or a 3D way of an agile one (Etho): held, not hanging
+      const X = Math.floor(c.x), Y = Math.floor(c.y + .01), Z = Math.floor(c.z); for (let k = 1; k <= 3; k++) if (w.solid(X, Y - k, Z) || w.get(X, Y - k, Z)) return false; return true; };
+    G.Law.harm = () => false;
+    const L = G.Life, hd = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < 12 && d < 1e5) d++; W.dayT = d; L.T += 12 - hd; L.h = 12; W.night = false;
+    return 1; })()`);
+  // people: the rule itself, for every temper and role (Evt.pick): inside the danger zone everybody runs; outside it their temper decides
+  {
+    const r = await ev(`(() => { const ev = G.Evt.emit({ k: 'boom', x: 5000, y: 70, z: 5000, r: 90, must: 40 }), out = { in: {}, out: {} }; for (let s = 0; s < 400; s++) { const ag = { seed: s * 7919, job: {}, role: ['', 'k', 'o'][s % 3], go: (s % 10) / 9, soc: (s % 7) / 6 }; const a = G.Evt.pick(ag, ev, 5 + s % 34), b = G.Evt.pick(ag, ev, 41 + s % 40); out.in[a] = (out.in[a] || 0) + 1; out.out[b] = (out.out[b] || 0) + 1; } G.Evt.end(ev); return out; })()`);
+    console.log('people inside the danger zone:', JSON.stringify(r.in), 'outside it:', JSON.stringify(r.out));
+    assert.deepEqual(Object.keys(r.in), ['flee'], 'inside the danger zone of a blast every person runs, whatever their temper');
+    assert.ok(Object.keys(r.out).length > 1, 'outside it their temper decides');
+    pass('people: inside the danger zone all 400 tempers run away; outside it they flee, watch or pass by temper');
+  }
+  const X = 8, Z = 8;
+  // the player stands on the ground just outside the danger zone (high in the air the land under the town is not made in full detail,
+  // Land.aloft, and nobody there is simulated)
+  await ev(`(() => { const W = G.Walk, p = W.p; if (p.fly) W.act('fly'); p.x = ${X} + 2 * G.BOOM.R(${N}) + 16; p.z = ${Z}; p.y = gy(Math.floor(p.x), ${Z}) + 1; p.vy = 0; return 1; })()`);
+  const all = `(() => { for (let x = ${X} - 64; x <= ${X} + 64; x += 16) for (let z = ${Z} - 64; z <= ${Z} + 64; z += 16) if (!G.Fauna.loaded(x, z)) return false; return true; })()`;
+  for (let t = 0; t < 180 && !(await ev(all)); t++) { await ev('run(.2)'); await sleep(500); }
+  await ev('run(1)');
+  // and a few animals of the place brought to it (the wild ones of the land and the player's pets alike), on the ground round the charge
+  await ev(`(() => { const A = G.Fauna.list.filter(c => !c.in && !c.surfer && !c.aq && !c.lw && (c.mv === 'walk' || c.mv === 'hop')); let k = 0; for (const c of A.slice(0, 4)) { const a = k++ * 1.7, d = 9 + k * 3, x = ${X} + Math.sin(a) * d, z = ${Z} + Math.cos(a) * d; c.x = x; c.z = z; c.y = gy(Math.floor(x), Math.floor(z)); c.go = false; c.nv = null; c.em = null; c.wait = 1; c.frozen = false; } return k; })()`);
+  await ev('run(2)');
+  if (process.env.DEBUG) console.log(JSON.stringify(await ev('[G.Walk.p.x|0, G.Walk.p.y|0, G.Walk.p.z|0, G.Walk.p.fly, G.Fauna.list.filter(c => c.own).map(c => [G.Fauna.loaded(c.x, c.z), G.Sim.live(c.x, c.z), c.x|0, c.z|0])]')));
+  const y = await ev(`gy(${X}, ${Z})`), R = await ev(`G.BOOM.R(${N})`), must = 2 * R + 4;
+  // (only those the world simulates now: the land under them made and within the simulation radius of the player)
+  await ev(`window.T0 = ALL().filter(([, c]) => Math.hypot(c.x - ${X}, c.z - ${Z}) < ${must} && G.Fauna.loaded(c.x, c.z) && G.Sim.live(c.x, c.z)).map(([k, c]) => [k, c, Math.hypot(c.x - ${X}, c.z - ${Z})]); 1`);
+  const who = await ev('T0.map(([k, c, d]) => k + ":" + (c.it ? c.it.id : c.fam ? "resident" : "townsman") + "@" + d.toFixed(0))');
+  console.log(`power ${N} (reach ${R}, danger zone ${must}) at ${X},${y},${Z}: ${who.length} inhabitants in it: ${who.join(', ')}`);
+  assert.ok(who.length >= 3, 'there are inhabitants to watch');
+  assert.equal(await ev(`put(${X}, ${y}, ${Z}, ${N})`), 1, 'a charge is set');
+  await ev('run(10.2)');
+  const bad = { inside: 0, air: 0, back: 0 }, run = [];
+  for (let t = 0; t < (+process.env.T || 25) * 2; t++) {
+    await ev('run(.5)'); await sleep(50);
+    if (process.env.TRACE) console.log('   ' + JSON.stringify(await ev(`T0.filter(([, c]) => c.it && c.it.id === '${process.env.TRACE}').map(([, c]) => [c.em, c.go ? 1 : 0, c.j ? 1 : 0, c.cl || 0, Math.round(Math.hypot(c.x - ${X}, c.z - ${Z})), Math.round(c.y), Math.round(c.tx - ${X}), Math.round(c.tz - ${Z}), c.ldg || 0, +(c.fT || 0).toFixed(1), c.hp ? c.hp.goal : 0])`)));
+    await ev(`for (const e of T0) e[3] = Math.max(e[3] || 0, Math.hypot(e[1].x - ${X}, e[1].z - ${Z})); 1`);   // the furthest each got from the blast
+    if (t >= 8) { const b = await ev('T0.filter(([, c]) => !c.hide && !c.in).map(([k, c]) => [inside(c), air(c), !!c.it && Math.abs(c.pit || 0) > 1])'); b.forEach(([i, a, o], k) => { run[k] = i ? (run[k] || 0) + 1 : 0; if (run[k] === 4) bad.inside++; bad.air += a; bad.back += o; }); }   // (inside for 2 s on end: stuck; a moment in a ledge it scrambles up or beside a block that just landed is not)
+  }
+  const res = await ev(`T0.map(([k, c, d0]) => { const d = Math.hypot(c.x - ${X}, c.z - ${Z}); return [k + ':' + (c.it ? c.it.id : c.fam ? "resident" : "townsman"), +d0.toFixed(0), +Math.max(d, T0.find(e => e[1] === c)[3] || 0).toFixed(0), !!(c.hide || c.in || G.Life.inHouse && c.fam && G.Life.inHouse(c.fam, c.x, c.z)), inside(c), air(c)]; })`);
+  for (const r of res) console.log('  ' + r.join(' '));
+  if (process.env.DEBUG) console.log(JSON.stringify(await ev(`T0.filter(([k, c]) => Math.hypot(c.x - ${X}, c.z - ${Z}) < ${must} - 2).map(([k, c]) => [k, c.em, c.go, !!c.j, c.cl, c.frozen, !!c.eth, c.run, Math.round(c.tx), Math.round(c.tz), +c.y.toFixed(1), c.pit, c.wait, c.stuck, c.perch, c.hd, c.lw ? 1 : 0, c.nv ? 1 : 0, Math.round(c.x), Math.round(c.z)])`)));
+  const stay = res.filter(([, d0, d, indoors]) => !indoors && d < must - 2 && d < d0 + 20);
+  assert.deepEqual(stay.map(r => r[0]), [], 'everybody left the danger zone (or is well on the way out)');
+  pass(`all ${res.length} inhabitants of the danger zone left it or are on their way out`);
+  assert.deepEqual(bad, { inside: 0, air: 0, back: 0 }, 'nobody inside a block, in the air or on its back after the blast');
+  pass('nobody stood inside a block, hung in the air or was drawn on its back after the blast');
+  assert.deepEqual(errs, [], 'no page errors');
+  console.log(`\n✅ ${ok} checks passed`);
+} finally { await browser.close(); }

@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  466: {
+    ru: ['🧨 После взрыва ничего не висит в воздухе: всё в радиусе взрыва и вдвое дальше падает под гравитацией. Блоки держатся друг за друга только гранями (касание ребром или углом больше не держит), земля и песок падают как всё остальное, край воронки неровный, но без одиноких висящих кубиков, а обломки, легшие на пустоту, падают дальше. Отмена по-прежнему одним шагом',
+      '🏃 После взрыва все обитатели встают на ноги и расходятся: прохожие, соседи, собаки, кошки и дикие звери в опасной зоне (вдвое дальше радиуса взрыва) убегают из неё, кто бы как ни реагировал обычно; кого засыпало, тот встаёт на обломки. Сосед, чей дом в зоне, уходит по улице и ждёт, пока всё уляжется',
+      '🧪 Новые тесты: boomhang (ничто не висит в 2 радиусах взрыва, отмена точная, взрыв детерминирован), boomflee (все уходят из опасной зоны); fall.test проверяет опору только через грани'],
+    en: ['🧨 Nothing hangs in the air after a blast: everything within its reach and twice as far falls under gravity. Blocks hold each other through faces only (a touch along an edge or at a corner no longer holds), earth and sand fall like everything else, the crater edge is ragged but leaves no lone floating cubes, and rubble that came to lie on nothing falls on. Undo still takes it all back in one step',
+      '🏃 After a blast every inhabitant gets up and disperses: passers-by, neighbours, dogs, cats and wild animals in the danger zone (twice the blast reach) run out of it, however they would usually react; whoever was buried stands up on the rubble. A neighbour whose home is in the zone walks off along the street and waits for things to settle',
+      '🧪 New tests: boomhang (nothing hangs within 2 reaches of a blast, undo is exact, the blast is deterministic), boomflee (everybody leaves the danger zone); fall.test checks support through faces only'],
+  },
   465: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
