@@ -63,6 +63,9 @@ The cause is structural, not a slow function:
 | Emilien et al., [Villages on arbitrary terrains](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf) (TVC 2012) | Interest maps and road reuse inside one village | World-wide interest maps |
 | Génevaux et al., [Terrain from hydrology](https://www.cs.purdue.edu/homes/bbenes/papers/Genevaux13ToG.pdf) (SIGGRAPH 2013) | Rivers first on a coarse level; height = local primitives with compact support | Growing the network over the whole domain |
 | Smelik et al. 2014 [survey](https://www.cs.purdue.edu/homes/bbenes/papers/Smelik14CGF.pdf); Galin et al. 2019 [terrain review](https://www.cs.purdue.edu/homes/bbenes/papers/Galin19CGF.pdf) | Consistency between generators of different kinds through one direction of reading | Erosion at fine scale |
+| Johansen, LayerProcGen, [contextual generation](https://runevision.github.io/LayerProcGen/md_ContextualGeneration.html); Johansen, [the simulation, functional and planning approaches](https://www.gamedeveloper.com/design/procedural-world-generation-the-simulation-functional-and-planning-approaches) (2015) | Two of the three ways neighbours agree: a thing that crosses is owned by one chunk and seen by the others through their padding; "each chunk is given certain criteria it must meet in order to fit into the overall plan" (rule 9: the criteria are a record of the border) | Leaving the agreement to each generator |
+| [Plate-Local River Generation](https://arxiv.org/pdf/2610.00301) (2026) | The third way: what cannot be agreed cheaply does not cross (a river stays inside its plate, the margin is wider than the warp) | Rivers that end at every plate border |
+| Cohen et al., Wang Tiles for Image and Texture Generation (SIGGRAPH 2003) | The edge is decided first and a tile is made to fit its four edges | A fixed tile set |
 | No Man's Sky ([GDC 2017](https://gdcvault.com/play/1024265/Continuous-World-Generation-in-No)), Dwarf Fortress | Seed tree; "bake and keep" only for the top level | A finite pre-simulated world |
 
 ## 3. The levels
@@ -118,6 +121,22 @@ none; 0 ms from the disk cache**.
    on disk and hashable in tests.
 8. **Versioned keys.** A key carries the generator version of its level: `gw` today, a per-level version later. An old world keeps
    computing its old records; a changed generator simply misses the cache. Old worlds look the same forever (the GENV promise).
+
+9. **A meeting is a record (edges before faces).** Wherever two pieces that are made apart meet, what passes between them is named
+   once, in a record made above both, and each piece builds up to it; nothing passes beside it. The meetings and their records:
+   two chunks of a level → the border between them (`Lv.edge`, below); two lines → the junction (`Xing`); a line and water → the span
+   (`Span`); a line and a settlement → the gate (`Edge.gates`, today `Roads.into`); two water bodies of different levels → the fall or
+   the rapids. Agreement is then one fact read twice, not something two generators arrive at separately.
+   A border is declared as `Lv.edge(id, { lv, reads, make(T, ax, i, j, x0, z0, s) })`: `ax` 0 is the border x = i·s between the chunks
+   (i − 1, j) and (i, j), `ax` 1 the border z = j·s between (i, j − 1) and (i, j). It reads the levels above only (never its own: its two
+   chunks would read each other through it) and is made before both chunks; `Lv.side(T, id, i, j, d)` gives a chunk its four sides, the
+   same object as its neighbour gets; a chunk declares `reads: { edgeId: 0 }`, and the audit records a read of any other border.
+   A border record holds **ports** (what crosses: kind, class, the cells of the border under it, the heights along them, on the ground,
+   a deck or a tunnel) and the **water** along it with its level. Today's world has one (`src/game/39_edge.js`, `Edge`): the border
+   between two settlement cells, its ports read from the lines of the network (`Roads.all`, the same list a cell draws from) and its
+   water from the natural land (`Terr.natC`), so no cutting, pad or embankment decides where water stands. Phases 4 to 6 make the B
+   chunks from their four sides; until then the seam test (section 8) holds today's generator to the records.
+   A new thing that crosses borders (a canal, a power line, a brook below a waterfall) becomes a kind of port.
 
 ## 5. Sharing between workers and sessions
 
@@ -177,6 +196,11 @@ Today a phone gets no workers and plans everything on the main thread; paralleli
 - **Cone budget:** the number of chunks and the time per level for the first column of several worlds stay under a ceiling (a ratchet).
 - **Invariants by property, over many seeds:** no two reservations of one level overlap; every road edge has its two ends; every town
   touches its roads; columns never float (the existing `gen.test` parts town, land, roads keep running).
+- **Seams** (`tools/seam.test.mjs`, 12 worlds: cliffs, seas, rivers, lakes, an island, canyons, volcanoes, rifts): the records of 600
+  borders are the same in any order and copy, and the two cells of a border list the same ports as the border; the built columns on
+  both sides (1.9 million) have a surface at each port's height, no line is built across a border that the record does not name, water
+  stands at one level on both sides, never as a wall and only where the record names it; from the end of every road a way without a
+  step leads on into its settlement. What it finds is counted by kind in `tools/seam.known.json`, a ratchet that only falls.
 - **Golden records per level** for pinned worlds (as `tools/gen/golden.json` today).
 - **Speed:** the `cold` scenario A/B with 0/1/2 workers and throttling.
 
@@ -190,7 +214,7 @@ bytes.
 |---|---|---|---|
 | 0 | (perf thread, in progress) settlement planning shared by the workers and cached; bytes identical | no | `cold` with 1–6 workers |
 | 1 | **Frame** (build 427+, done): `Lv` levels with sizes and declared reads (`src/game/30_lv.js`), the key hash RNG `lvHash`/`lvRnd`, the padding audit, the cone ratchet on today's generator (`tools/lv.test.mjs`, `tools/cone.test.mjs`). The store with single flight and the IndexedDB cache come from phase 0 under `Lv.key` | no | the cone ratchet |
-| 2 | **A worker for phones** (build 482, all worlds, bytes identical): measured first in headless Chromium after the `cold` scenario, a worker holds 29–40 MB (JS heap and buffers; the code ~16 MB of it, the rest the towns' plans, roads, railways and street lots it made). A script of the generator alone would save ~8 MB per worker and needs the game's top-level wiring split (`G`, registrations, the ship and fall jobs workers also run): not built. The lever was the count: a worker was counted as 400 MB, so a phone (budget 140–480 MB) got none; now `LodPool.count` counts 45 MB and lets the workers take a third of the budget, and a worker takes its page's budget with the land (`Mem.small` there too: the small caches). An iPhone emulated with the CPU 4× slower: the 3×3 around the camera 39.8 → 11.0 s, the whole land not within the scenario → 52.6 s, the page's memory no higher (`tools/wcost.bench.mjs`). Time slices: still open | no | `tools/wcount.test.mjs`, `cold` on the iPhone profile, 0 vs 1 worker |
+| 2 | **A worker for phones** (build 484, all worlds, bytes identical): measured first in headless Chromium after the `cold` scenario, a worker holds 29–40 MB (JS heap and buffers; the code ~16 MB of it, the rest the towns' plans, roads, railways and street lots it made). A script of the generator alone would save ~8 MB per worker and needs the game's top-level wiring split (`G`, registrations, the ship and fall jobs workers also run): not built. The lever was the count: a worker was counted as 400 MB, so a phone (budget 140–480 MB) got none; now `LodPool.count` counts 45 MB and lets the workers take a third of the budget, and a worker takes its page's budget with the land (`Mem.small` there too: the small caches). An iPhone emulated with the CPU 4× slower: the 3×3 around the camera 39.8 → 11.0 s, the whole land not within the scenario → 52.6 s, the page's memory no higher (`tools/wcost.bench.mjs`). Time slices: still open | no | `tools/wcount.test.mjs`, `cold` on the iPhone profile, 0 vs 1 worker |
 | 3a | **Coarse decisions without the finer levels** (build 431, gw 57, done): town and airport sites, the ends and lines of roads and footpaths read `Terr.natC`, the land without the lava flows; no volcano traces its flows for them. Of 1489 towns and 2445 road lines in five worlds none moved and one line changed; `Terr.nat` of the first look −38…−52 %, the first look ~1.15 → ~0.83 s (node, 3 worlds). Measured against gw 56 (interchanges planned by nodes, build 430), which had grown the cone by 40–56 % (settlement cells 387–432 → 559–636, `Terr.nat` 135–183k → 165–280k, first look up to 1.9 s): gw 57 takes `Terr.nat` to 105–141k and the first look back to 0.85–1.1 s; the cells stay (phase 5). The ceilings of `tools/cone.known.json` were set again from gw 57 | gw 57 | the cone ratchet |
 | 5a | **The roads of one settlement** (build after 433, all worlds, bytes identical): an edge is one object per pair of cells (`Roads.pair`), and the edges that end in a settlement (`Roads.ends`) read only the cells between it and its partners. `fork`, `greater` and `Roads.into` (the streets a town plan joins) used a scan of `own()` over 7×7 cells, which read 13×13 cells around each end. Cells of the first look 567/636/559 → 429/481/461; golden, xing, drive and rail unchanged. Anton's two scenes (a desert by home, the walls of a canyon 510 m out) join the cone ratchet as rings of far tiles | no | the cone ratchet |
 | 5b | **Declared reach for the railways** (gw 61): a railway loop stays within its region's towns ±R ± `RL_REACH` (3000 cells; 1036 loops of 8 worlds measured at most 2482, none dropped) or is not built, `Rail.cand` skips regions whose box misses the query, and `make` asks `Air.site` only of the regions its box meets (an airport lies wholly in its region). Cells of the first look 429/481/461 → 379/181/345, rings of Anton's two scenes 611/591 → 482/467. Tried and dropped: a road reading the greater roads at its ends as their provisional lines (`line0`, no fork) cut 2–6 % more cells but gave 5 more clashes at two roundabouts of seed 5 (xing): the fork of a lesser road must see the finished greater road | gw 61 | the cone ratchet, `tools/rail.mjs test` |

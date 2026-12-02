@@ -67,7 +67,10 @@
 //   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
 //   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
 //   lines go round every town and village on the shortest way (visibility graph of discs)
-const GENV = { gh: 9, gl: 9, gw: 80 };
+// gw 81: the bed of a railway keeps the width of the segment a point is nearest to (35_span.js SPW_GW): the land beside the ends of a
+//   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
+//   across the platform)
+const GENV = { gh: 9, gl: 9, gw: 81 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

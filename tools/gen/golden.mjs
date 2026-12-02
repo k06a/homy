@@ -98,6 +98,9 @@ export const WORLDS = [
   // build 488: GENV gw 80 (railway lines from town to town with termini, double track and block signals: 35_track_net.js LN_GW; tools/rline.test.mjs)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 80 },
   { seed: 123456, type: 'any', site: ['town', 'forest'], biome: 'autumn', gh: 9, gl: 9, gw: 80 },
+  // GENV gw 81 (the bed of a railway keeps the width of the segment a point is nearest to, 35_span.js SPW_GW: the land beside the ends of
+  // a station hall is level again; tools/bed.test.mjs): the world whose border showed it to tools/seam.test.mjs
+  { seed: 5, type: 'cottage', site: ['town', 'lake'], biome: 'meadow', gh: 9, gl: 9, gw: 81 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

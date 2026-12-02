@@ -9,6 +9,10 @@
 //   M macro 20.48 km · R region 5.12 km · D district 1.28 km · B block 320 m · L lot 64 m · C column 3.2 m
 // A level reads only levels above it, plus its own level inside its padding (one negotiation round). Lv.audit = true makes every read
 // outside a declared window a recorded violation (tools/lv.test.mjs).
+// THE BORDERS (Lv.edge): the side two neighbouring chunks share is a record of its own, made before both of them and from the levels
+// above only. It holds what the border carries: the ports (a road, a railway, a path crossing it: where, at what height, how wide) and
+// the water along it with its level. Both chunks read the same record and build up to it, so the two sides agree by construction and
+// nothing crosses a border that the record does not name (tools/seam.test.mjs walks the borders of real worlds and checks both).
 const LV_G = 1600;
 const LV_ORDER = ['M', 'R', 'D', 'B', 'L', 'C'];
 const LV_S = { M: LV_G * 64, R: LV_G * 16, D: LV_G * 4, B: LV_G, L: 320, C: 16 };
@@ -44,7 +48,7 @@ const Lv = {
   key(T, id, i, j) { return id + ':' + (T.gw | 0) + ':' + (T.s | 0) + ':' + i + ':' + j; },
   // the record of chunk (i, j); made once per world (T) and kept in T._lv
   get(T, id, i, j) {
-    const d = this.defs.get(id); if (!d) throw new Error('Lv.get: unknown ' + id);
+    const d = this.defs.get(id); if (!d) throw new Error('Lv.get: unknown ' + id); if (d.edge) throw new Error('Lv.get: ' + id + ' is a border (Lv.border, Lv.side)');
     if (this.audit && this.stack.length) this.check(this.stack[this.stack.length - 1], d, i, j);
     const M = T._lv || (T._lv = new Map()), k = id + ':' + i + ':' + j; let r = M.get(k);
     if (r === undefined) {
@@ -59,12 +63,45 @@ const Lv = {
   },
   // the records of a def over a rectangle, through get (so the reads are audited)
   over(T, id, x0, z0, x1, z1, out = []) { const c = this.cover(id, x0, z0, x1, z1); for (let q = 0; q < c.length; q += 2) out.push(this.get(T, id, c[q], c[q + 1])); return out; },
-  // is the read of chunk (i, j) of d inside what the chunk being made (top) declared?
-  check(top, d, i, j) {
+  // ---- the borders ----
+  // edge(id, { lv, reads: { upperId: padding }, make(T, ax, i, j, x0, z0, s) → record })
+  //   ax 0: the border x = i·s, z in [j·s, (j + 1)·s): between the chunks (i − 1, j) and (i, j) of the level
+  //   ax 1: the border z = j·s, x in [i·s, (i + 1)·s): between the chunks (i, j − 1) and (i, j)
+  // An edge reads levels above its own only (never its own level: its two chunks would read each other through it).
+  edge(id, o) {
+    const d = this.def(id, o); d.edge = 1;
+    for (const r in d.reads) if (this.defs.get(r).li >= d.li) { this.defs.delete(id); throw new Error('Lv.edge ' + id + ': reads ' + r + ' of its own level (a border is made before the chunks it parts)'); }
+    return d;
+  },
+  // the record of one border; the same object for the two chunks it parts
+  border(T, id, ax, i, j) {
+    const d = this.defs.get(id); if (!d || !d.edge) throw new Error('Lv.border: unknown edge ' + id);
+    if (this.audit && this.stack.length) this.check(this.stack[this.stack.length - 1], d, i, j, ax);
+    const M = T._lv || (T._lv = new Map()), k = id + ':' + ax + ':' + i + ':' + j; let r = M.get(k);
+    if (r === undefined) {
+      const s = d.s, st = this.stats, t0 = st ? performance.now() : 0;
+      this.stack.push({ d, i, j, ax });
+      try { r = d.make(T, ax, i, j, i * s, j * s, s); } finally { this.stack.pop(); }
+      if (r === undefined) r = null;
+      M.set(k, r);
+      if (st) { const e = st[id] || (st[id] = { n: 0, ms: 0 }); e.n++; e.ms += performance.now() - t0; }
+    }
+    return r;
+  },
+  // the border of chunk (i, j) on one side: 0 west (x0), 1 east, 2 north (z0), 3 south. side(i, j, 1) is side(i + 1, j, 0).
+  side(T, id, i, j, d) { return d < 2 ? this.border(T, id, 0, i + d, j) : this.border(T, id, 1, i, j + d - 2); },
+  // the rectangle of a chunk or the segment of a border (a rectangle with no width)
+  box(d, i, j, ax) { const s = d.s; return ax === undefined || !d.edge ? [i * s, j * s, (i + 1) * s, (j + 1) * s] : ax ? [i * s, j * s, (i + 1) * s, j * s] : [i * s, j * s, i * s, (j + 1) * s]; },
+  // is the read of chunk (i, j) of d (or of its border ax) inside what the chunk or border being made (top) declared?
+  check(top, d, i, j, ax) {
     const p = top.d, pad = p.reads[d.id];
     if (pad === undefined) { this.viol.push(p.id + ' read ' + d.id + ', which it does not declare'); return; }
-    const [ax0, az0, ax1, az1] = this.rect(p.id, top.i, top.j), [bx0, bz0, bx1, bz1] = this.rect(d.id, i, j);
-    if (bx1 <= ax0 - pad || bx0 >= ax1 + pad || bz1 <= az0 - pad || bz0 >= az1 + pad) this.viol.push(p.id + ' ' + top.i + ',' + top.j + ' read ' + d.id + ' ' + i + ',' + j + ' outside its padding ' + pad);
+    const [ax0, az0, ax1, az1] = this.box(p, top.i, top.j, top.ax), [bx0, bz0, bx1, bz1] = this.box(d, i, j, ax);
+    // a border has no width: across itself it is inside when it touches the window (so the four sides of a chunk at padding 0, and the two
+    // chunks a border parts), along itself it must overlap it like a chunk (a border that only meets a corner is outside)
+    const fx = d.edge && ax === 0 || p.edge && top.ax === 0, fz = d.edge && ax === 1 || p.edge && top.ax === 1;
+    const out = (fx ? bx1 < ax0 - pad || bx0 > ax1 + pad : bx1 <= ax0 - pad || bx0 >= ax1 + pad) || (fz ? bz1 < az0 - pad || bz0 > az1 + pad : bz1 <= az0 - pad || bz0 >= az1 + pad);
+    if (out) this.viol.push(p.id + ' ' + top.i + ',' + top.j + ' read ' + d.id + ' ' + i + ',' + j + ' outside its padding ' + pad);
   },
   // counts the chunks made per def while fn runs: { id: { n, ms } }
   count(fn) { const o = this.stats; this.stats = {}; try { fn(); return this.stats; } finally { this.stats = o; } },

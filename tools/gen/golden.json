@@ -714,5 +714,17 @@
   "town rustic": "3753f453",
   "land in the town": "d6b4fe3c",
   "roads": "cbb11cf4"
+ },
+ "{\"seed\":5,\"type\":\"cottage\",\"site\":[\"town\",\"lake\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":81}": {
+  "house": "b8b06e0d",
+  "furniture": "b55b5709",
+  "terrain": "c7f0b02d",
+  "land at home": "7a27439e",
+  "land in the wild": "8eb9fc87",
+  "far tile level 2": "b304ce68",
+  "far tile level 5": "5c59051e",
+  "town nordic": "949d90a8",
+  "land in the town": "6006729b",
+  "roads": "b6879e8a"
  }
 }

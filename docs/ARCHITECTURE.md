@@ -796,6 +796,30 @@ Design and migration: `docs/WORLDGEN.md`.
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
+- **A meeting of two things made apart is a record both read; nothing crosses beside it.** Anton asked (2026-12-02) for requirements on
+  the borders of regions, for water, roads and the rest, after a lake stood cut by a straight wall with water at two levels. Two pieces
+  of the world that are made apart (two chunks of a level, a road and the town it reaches, two lines that cross, a line and water, two
+  water bodies) agree where they meet only when what passes between them is decided once, above both, and each builds up to it. A
+  border between two chunks is a record of its own: `Lv.edge` (`src/game/30_lv.js`), made before both chunks and from the levels above
+  only; `Lv.side` gives the two neighbours the same object, and the audit records a chunk reading any border but its own four. `Edge`
+  (`src/game/39_edge.js`) is that record for today's world: per border between two settlement cells the ports (a road, a railway, a
+  footpath: the cells of the border under it, its heights along them, on the ground, a deck or a tunnel; by the rule the land is laid
+  by, `Span.apply`) and the natural water with its level (`Terr.natC`); `Edge.gates(T, s)` names where each road hands over to the
+  streets of a settlement. The lines come from `Roads.all`, the one list a cell also draws from. **Applies to** every generator whose
+  output reaches a border or meets another generator's: it adds a kind of port (a canal, a power line, a brook) or a record of its
+  meeting (a junction, a span, a gate), never a rule of its own on each side, and a chunk made on the levels reads its sides instead of
+  its neighbour. Sources: LayerProcGen (owner plus padding), Johansen 2015 (chunks given criteria by the plan), plate-local rivers
+  (what cannot agree does not cross), Wang tiles (edges before tiles); `docs/WORLDGEN.md` rule 9. **Test:** `node tools/seam.test.mjs`:
+  the frame (one record per border, the audit), then 600 borders of 12 worlds against 1.9 million built columns (the same records in
+  any order and copy and from both cells' lists; a surface at every port's height on both sides; no line across a border beside the
+  ports; water at one level on both sides, no wall of water, none where the natural land is dry) and the gates of their settlements
+  (a way without a step leads on from the end of every road). Its first runs found a world that never finished (seed 271828: the
+  railway of a region with one town was planned again for ever; fixed on main the same hour, build 487), a fault of the generator a
+  few versions old (gw 77 to 80: the height along a line came from the next segment by `Span.along` and the width of the bed with it, so beside the
+  ends of every station hall the hill stayed, a wall of up to 30 m across the platform; since gw 81 `Span.lay` takes the width of the
+  segment the distance was measured to, `SPW_GW`, held by `tools/bed.test.mjs`), and 35 seams of three kinds that `tools/seam.known.json` now counts down: water in cuttings and skirts below
+  the water level, two lines laid over each other each cutting the other (a footbridge through a railway embankment, the roundabouts
+  of two cities' ring roads inside each other), roads that end at a town over water or above it.
 - **Towns grow; they are never a disc or a template.** Anton, 2026-12-02: towns look thoughtless and alike, a regular circle of straight lines (the streets). A town's streets and the ground it levels come from its history, its culture's planning
   tradition and its place: an old core (burg, castrum, medina, planned grid, star of avenues, street town), the line of its wall, the
   extensions that grew round it, streets traced through a tensor field of the land, the shore and the roads that come in (Chen et al.
