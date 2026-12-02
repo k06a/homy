@@ -125,7 +125,7 @@ export const WORLDS = [
   { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
   // build 431: GENV gw 57 (town sites and road lines read the land without the lava flows: 31_terrain.js SITE_GW, Terr.natC; tools/cone.test.mjs)
   { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
-  // build 434: GENV gw 58 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
+  // build 435: GENV gw 58 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 58 },
 ];
 export function layers(W, spec) {
