@@ -1,21 +1,31 @@
-// Towns to the measure of real small towns (worlds since GENV.gw WVS_GW, src/game/34_weave.js): fewer and narrower streets (a quarter of
-// the town's ground at most, as in real small towns), every house on a street, lanes without sidewalks in the old cores, and every road
-// that comes in reaches a street of its town
+// v486: no steps on roads in new worlds (gw 77): the height of a wide road runs on across its bends (Span.along), a track that leaves a
+// road at a fork follows the road's profile where it lies on it (Span.sib), the snow on a ramp is a shaped block (Land.gen SHSNOW_GW), and
+// the markings are lines of pixels (Roads.surf with Roads.px). Seed 20261139: the link road climbs to town along x = -643; seed 20261129:
+// a bend of a 3+3 road at (3009, 1642), and the bridges that rise most, one of asphalt and one of planks, whose decks are ramps (Span.ramp); seed 4242: a track leaves a 1+1 road at (5951, 1640) heading to (5975, 1700).
 import { game, TOWN, LOAD } from './lib.mjs';
-// TW(core): the nearest town (or city) whose old core is of that tradition; its plan in G.__P. SKY(d, h, a): the camera d cells from the
-// middle of the town in the direction a, h cells above it, looking at the middle. LANE(): low over the longest street of the town
-const LIB = `window.TW = (core) => { const W = G.Walk, w = W.w; let s = null; for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (!q || q.kind < 1) continue; const V = G.Weave.make(w.T, q); if (core && V.tr.core !== core) continue; if (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z)) s = q; } G.__s = s; if (!s) return 'none'; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.wv.tr.core + '+' + s.wv.tr.ext + ' ' + s.cu + ' R ' + s.R; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.wv, cx = V.cx, cz = V.cz; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.LANE = () => { const s = G.__s, V = s.wv, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.art || q.ring) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
-  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.2; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = core => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${JSON.stringify(core)}) })()`;
-const scene = (id, seed, core, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day(core), 'wait:3000'], shots });
-const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('burg', 20261201, 'burg', [sky('town-burg', 'A small old town: narrow lanes round the market, houses shoulder to shoulder along them, far less asphalt', 240, 520, .6),
-    { name: 'town-lane', title: 'A lane of the old town: one carriageway, no sidewalks, houses on both sides', steps: ['LANE()', LOAD, 'wait:20000'] }]),
-  scene('grid', 20261201, 'indies', [sky('town-grid', 'A planned town: blocks as deep as two rows of lots, not one house between two streets', 260, 600, 4)]),
-  scene('strip', 20261139, 'strip', [sky('town-strip', 'A street town: the roads from outside wind in over the land and meet its streets', 260, 620, 1.2)]),
-] };
+// the camera at (x, z) dy cells over the land, looking at (tx, tz) tdy cells over the land, in the morning
+const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const y=T.at(${x},${z})+${dy}, ty=T.at(${tx},${tz})+${tdy}; Object.assign(p,{x:${x},y,z:${z},vy:0,yaw:Math.atan2(${tx}-(${x}),${tz}-(${z})),pitch:Math.atan2(ty-y,Math.hypot(${tx}-(${x}),${tz}-(${z})))}); return 1 })()`;
+// the camera over the deck of the bridge that rises most among the roads of classes c0..c1 within 4000 cells of the home (1: a track, its
+// deck is planks; 2 and up: asphalt), at the part frac of its length: back cells behind that point along the road, up cells over the
+// deck, side cells to its right, looking ahead along the road
+const DECK = (c0, c1, frac, back, up, side) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T,{Roads,Xing}=G; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly');
+  T._rn||Roads.init(T); let r=null,sp=null,best=0; for(const R of Roads.list(T,-4000,-4000,4000,4000,1)) if(!R.rail&&R.cls>=${c0}&&R.cls<=${c1}) for(const S of R.sp||[]){ const d=Math.abs(Xing.hy(R,S.i1)-Xing.hy(R,S.i0)); if(S.i1-S.i0>=4&&d>best){ best=d; r=R; sp=S; } }
+  if(!r) return 1; const up=Xing.hy(r,sp.i1)>Xing.hy(r,sp.i0)?1:-1, f=sp.i0+(sp.i1-sp.i0)*(up>0?${frac}:1-${frac}), f0=Math.max(0,Math.min(r.n-1.01,f-up*${back}/16));
+  const [x,z]=Xing.pt(r,f0),[tx,tz]=Xing.tan(r,f0),[ax,az]=Xing.pt(r,f),cx=x-tz*${side},cz=z+tx*${side},y=Xing.hy(r,f0)+${up},ty2=Xing.hy(r,f)+1;
+  Object.assign(p,{x:cx,y,z:cz,vy:0,yaw:Math.atan2(ax-cx,az-cz),pitch:Math.atan2(ty2-y,Math.hypot(ax-cx,az-cz))}); return 1 })()`;
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
+export default {
+  scenes: [
+    { id: 'bend', start: game(TOWN, 20261129), shots: [
+      { name: 'deck-stayed', title: 'The deck of a bridge climbs as a smooth slope, its lines are rows of pixels', steps: [DECK(2, 6, .5, 40, 4, 3), ...SETTLE] },
+      { name: 'deck-truss', title: 'The plank deck of a track bridge rises without steps too', steps: [DECK(1, 1, .5, 30, 3, 2), ...SETTLE] },
+      { name: 'bend-lines', title: 'On a bend the lines are even rows of pixels: one cell wide, the median of one width', steps: [AIM(3046, 1606, 30, 2992, 1668, 0), ...SETTLE] },
+    ] },
+    { id: 'fork', start: game(TOWN, 4242), shots: [
+      { name: 'fork', title: 'A track leaves the road at a fork on the level of the road: no step between their asphalts', steps: [AIM(5928, 1606, 18, 5975, 1700, 0), ...SETTLE] },
+    ] },
+    { id: 'snow', start: game(TOWN, 20261139), shots: [
+      { name: 'snow-ramp', title: 'In winter too the road to town is a smooth slope: the snow lies on the ramp', steps: [AIM(-647, -140, 9, -647, -260, 4), ...SETTLE] },
+    ] },
+  ],
+};

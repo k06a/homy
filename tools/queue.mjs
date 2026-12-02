@@ -259,10 +259,34 @@ function save(S) {
 }
 
 // ---------- the queue ----------
+// One loop at a time, whatever the workflow's own concurrency group does: two loops would build two trains on one main. The lock is a
+// branch: creating a ref that exists fails, so only one run gets it. A lock left by a run that died is taken over when no other run of
+// the queue is at work.
+// (Written on 2026-12-02 when nine runs of the queue stood "queued" for an hour and I took the group for stuck. It was not: the account
+// runs 20 jobs at once, and 18 release runs with screenshots, a whole test run and the threads' own runs held every one of them. A run
+// that waits for a runner cannot be cancelled either: "has not been queued yet". The lock stays: it costs one request.)
+const LOCK = 'queue-lock';
+function lock() {
+  const me = String(process.env.GITHUB_RUN_ID || ''); if (!me) return true;   // by hand: no lock
+  const sha = gh(`repos/${REPO}/git/ref/heads/main`).object.sha;
+  for (let i = 0; i < 2; i++) {
+    try { gh('-X', 'POST', `repos/${REPO}/git/refs`, '-f', `ref=refs/heads/${LOCK}`, '-f', `sha=${sha}`); return true; } catch (e) {}
+    const runs = (ghTry(`repos/${REPO}/actions/workflows/queue.yml/runs?per_page=40`) || { workflow_runs: [] }).workflow_runs;
+    if (runs.some(r => r.status === 'in_progress' && String(r.id) !== me)) return false;
+    ghTry('-X', 'DELETE', `repos/${REPO}/git/refs/heads/${LOCK}`);
+  }
+  return false;
+}
+const unlock = () => { if (process.env.GITHUB_RUN_ID) ghTry('-X', 'DELETE', `repos/${REPO}/git/refs/heads/${LOCK}`); };
 async function loop() {
+  if (!queued().length) return console.log('nobody waits');
+  if (!lock()) return console.log('another run of the queue is at work: it takes everybody who waits');
+  try { await work(); } finally { unlock(); }
+}
+async function work() {
   const T0 = Date.now(); let single = false, errs = 0;
   for (;;) {
-    if (Date.now() - T0 > 5 * 3600e3) { ghTry('-X', 'POST', `repos/${REPO}/actions/workflows/queue.yml/dispatches`, '-f', 'ref=main'); return console.log('five hours: the next run goes on'); }
+    if (Date.now() - T0 > 5 * 3600e3) { unlock(); ghTry('-X', 'POST', `repos/${REPO}/actions/workflows/queue.yml/dispatches`, '-f', 'ref=main'); return console.log('five hours: the next run goes on'); }
     let Q = queued(); if (!Q.length) return console.log('nobody waits');
     try { await round(Q); errs = 0; } catch (e) { console.log('  the round broke: ' + e.message); sh('git', ['merge', '--abort']); if (e.fatal || ++errs >= 3) throw e; await sleep(60e3); }
   }
