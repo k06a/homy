@@ -2,11 +2,17 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  402: {
+  403: {
     ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
       '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
     en: ['🎯 The quality controller no longer spends the picture on a ceiling it cannot move. When the browser itself holds the frames at 30 (Safari in Low Power Mode, Chrome Energy Saver on battery), the game used to take that for overload and lowered the quality step by step though no frames came of it. Now a step down that buys no frames is taken back: after two such steps the quality returns and the browser\'s rate is kept as a ceiling 🔒. Once the ceiling goes (the charger is plugged in) the target is again the one chosen in Hold FPS',
       '⏱ The frame counter in ☰ → Screen shows the CPU and the GPU time of a frame apart (where the browser has a GPU timer), so it is plain what holds the frame back: the game, the graphics card or the browser'],
+  },
+  402: {
+    ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',
+      '🕗 По той же причине время суток (🌙 / 🌞) и скорость часов тоже меняет только хозяин: ночь гостя сдвигала бы погоду для всех. И 🐾 существа мира (питомцы, звери, жители, пришельцы, магия) у всех те же, что выбрал хозяин'],
+    en: ['🌦️ A shared world has one weather for everybody: guests see the same clouds, rain, thunderstorms and bolts in the same places as the owner of the world. Only the owner (admin) chooses the weather in ☰; for guests the row shows that choice with a lock 🔒. The chosen weather is now kept in the world itself, not on the device',
+      '🕗 For the same reason the time of day (🌙 / 🌞) and the pace of the clock are changed by the owner only: a guest\'s night would move the weather on for everybody. And the 🐾 creatures of the world (pets, wild animals, residents, aliens, magic) are for everybody the ones the owner chose'],
   },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
