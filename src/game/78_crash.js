@@ -30,12 +30,15 @@ const Crash = {
   // hard: something there cannot be broken (furniture, water), so at most a dent; hcs: where those things are (the vehicle is dented there)
   scan(c, x, z, yaw) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), seen = new Set(), cells = [], hcs = []; let cost = 0, hard = false;
+    // the ground the wheels stand on (the lowest of them, 78_susp.js c.sg) is the road, not part of the blow: a nose that dives on its springs
+    // under the braking of a crash does not dig the road away under itself (the vehicle would sink into the hole it made)
+    let gl = -1e9; if (c.sg) { let m = 1e9; for (const g of c.sg) if (g != null && g < m) m = g; if (m < 1e9) gl = Math.round(m); }
     for (const u of c.units) {
       const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 + .1, hw = u.wid / 2 + .1, na = Math.ceil(hl * 2), nb = Math.ceil(hw * 2), top = clamp(Math.ceil(u.ht), 4, 14);
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), k = (X + 32768) * 65536 + Z + 32768;
         if (seen.has(k)) continue; seen.add(k);
-        const by = Math.round(c.y - slope * (u.off + a));   // where the wheels are; two cells up are a step they climb, anything higher is in the way
+        const by = Math.max(gl, Math.round(c.y - slope * (u.off + a)));   // where the wheels are; two cells up are a step they climb, anything higher is in the way
         let any = false; const v0 = w.veh; w.veh = 1; for (let Y = by + 2; Y < by + top; Y++) if (w.solid(X, Y, Z)) { any = true; break; } w.veh = v0;
         if (!any) continue;
         for (let Y = by; Y < by + top; Y++) {
@@ -114,9 +117,9 @@ const Crash = {
         to = this.spot(c, Math.floor(X + .5 + Math.sin(a) * d), Math.floor(Z + .5 + Math.cos(a) * d), Y);
       }
       if (!to || this.list.length >= CRASH.max) { this.dust(X, Y, Z, id, (h - .5) * 6, 2 + h2 * 3, (h2 - .5) * 6); continue; }
-      cmd.rec.push(to[0], to[1], to[2], 0, id); this.rc.add(this.ck(to[0], to[1], to[2]));
+      const ri = cmd.rec.push(to[0], to[1], to[2], 0, id); this.rc.add(this.ck(to[0], to[1], to[2]));
       const dy = Y - to[1], dist = Math.hypot(to[0] - X, to[2] - Z);
-      this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1 });
+      this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1, ri });
     }
     cmd.grow(before);
     if (fresh) { Build.push(cmd); if (nAll >= 12) Evt.emit({ k: 'crash', x, z }); } else { Save.touch(); Walk.refreshHist(); }
@@ -331,9 +334,10 @@ const Crash = {
     for (let f = 0; f < F.length; f++) {
       const r = F[f], X = R.x(r), Y = R.y(r), Z = R.z(r), id = R.to(r);
       let inCar = false; if (c && c.units && Y >= c.y - 1 && Y < c.y + 12) for (const u of c.units) if (Drive.inside(u, u.x, u.z, u.yaw, X + .5, Z + .5, .4)) { inCar = true; break; }
+      if (!inCar && Occ.body(X, Y, Z)) inCar = true;   // any other body under it too (71_occ.js): a piece never lands inside one
       if (inCar) {
         R.set(r, 0); const h = hash2(X + Y * 57, Z, 3), to = this.list.length < CRASH.max - 100 ? this.spot(c, Math.floor(X + (h - .5) * 14), Math.floor(Z + (hash2(Z, X, Y) - .5) * 14), Y) : null;
-        if (to) { R.push(to[0], to[1], to[2], 0, id); this.list.push({ x0: X, y0: Y + 1, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .45 + h * .3, h: 2 + h * 2, id, cmd: p.cmd, s: 1 }); }
+        if (to) { const ri = R.push(to[0], to[1], to[2], 0, id); this.list.push({ x0: X, y0: Y + 1, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .45 + h * .3, h: 2 + h * 2, id, cmd: p.cmd, s: 1, ri }); }
         continue;
       }
       { const o = w.get(X, Y, Z); if (!o || w.pm[o] === MAT.water) w.set(X, Y, Z, id); }   // into a pond it goes to the bottom
@@ -373,8 +377,11 @@ const Crash = {
   cancel(cmd) { this.wait.delete(cmd); this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; if (typeof Boom !== 'undefined') Boom.q = Boom.q.filter(p => p.cmd !== cmd); this.dirty = true; },
   land(p) {
     if (!p.cmd || !p.cmd.on) return; const w = Walk.w; if (w.get(p.x1, p.y1, p.z1)) return;
-    if (p.cmd.det) { Net.det++; try { w.set(p.x1, p.y1, p.z1, p.id); } finally { Net.det--; } }   // a block every device puts by itself (the builders, 79_fix.js): it does not travel
-    else { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); }
+    if (p.cmd.det) { Net.det++; try { w.set(p.x1, p.y1, p.z1, p.id); } finally { Net.det--; } return; }   // a block every device puts by itself (the builders, 79_fix.js): it does not travel (and the same on every device: no local bodies asked)
+    // a body moved under it while it flew (the vehicle that broke it drives on into its own rubble, somebody walks by): it crumbles on
+    // the body instead of landing inside it (nothing is inside anything, 71_occ.js), and its row of the command writes nothing
+    if (Occ.body(p.x1, p.y1, p.z1)) { if (p.ri != null && p.cmd.rec) p.cmd.rec.set(p.ri, 0); this.dust(p.x1, p.y1 + 1, p.z1, p.id, 0, 3, 0); return; }
+    Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id);
   },
   // everything still in the air lands at once (before the world is written)
   settle() { if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (this.list.some(p => p.cmd)) { this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; } this.rc.clear(); for (const c of this.wait) this.firm(c); this.wait.clear(); },   // dust and droplets write nothing: they fly on
