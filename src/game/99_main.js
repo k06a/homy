@@ -210,17 +210,33 @@ if (I18N.lang !== 'en' && I18N.lang !== 'ru') I18N.set(I18N.lang, true);
 addEventListener('error', e => toast('⚠️ ' + (e.message || tr('ошибка', 'error')) + (e.lineno ? ' @' + e.lineno : ''), 6000));
 addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
 
+// The GPU's own time per frame, where the browser has a timer (EXT_disjoint_timer_query_webgl2; Safari has none). The frame counter shows it
+// beside the CPU time, so a frame held back by the browser (both small, the rate low) is told from one the GPU cannot draw in time.
+const GpuT = {
+  x: undefined, q: [], ms: 0, sum: 0, n: 0,
+  begin() {
+    if (this.x === undefined) try { this.x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); } catch (e) { this.x = null; }
+    if (!this.x || this.q.length > 4 || this.on) return; const q = gl.createQuery(); if (!q) return; gl.beginQuery(this.x.TIME_ELAPSED_EXT, q); this.on = q;
+  },
+  end() {
+    if (this.on) { gl.endQuery(this.x.TIME_ELAPSED_EXT); this.q.push(this.on); this.on = null; }
+    while (this.q.length && gl.getQueryParameter(this.q[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = this.q.shift(); if (!gl.getParameter(this.x.GPU_DISJOINT_EXT)) { this.sum += gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; this.n++; } gl.deleteQuery(q);
+    }
+  },
+  take() { if (this.n) { this.ms = this.sum / this.n; this.sum = this.n = 0; } return this.x ? this.ms : -1; },
+};
 let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   if (t - memT > 1000) { memT = t; Lib.trim(t / 1000); }
   Wind.tick(dt); Quality.tick(t, dt);
-  Render.frame(t / 1000, dt);
+  if (VR.mode !== 'xr') GpuT.begin(); Render.frame(t / 1000, dt); GpuT.end();
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
   if (Game.state === 'start') UIStart.snap();   // a finished small picture of the start screen is copied off the canvas
-  // frame counter (shown in the ☰ menu)
-  fpsN++; fpsMs += now() - t;
-  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())} · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
+  // frame counter (shown in the ☰ menu): what matters first (the rate and its target, the CPU and the GPU time), the line is cut on a narrow menu
+  { const d = now() - t; fpsN++; fpsMs += d; Quality.ms += (d - Quality.ms) * .05; Quality.gpu = GpuT.x ? GpuT.ms : -1; }
+  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} → ${Math.round(Quality.target())}${Quality.lim ? '🔒' : ''} ${tr('к/с', 'fps')} · CPU ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')}${(g => g >= 0 ? ` · GPU ${g.toFixed(1)} ${tr('мс', 'ms')}` : '')(GpuT.take())} · Q${Quality.cur().toFixed(1)} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
   VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // A hidden tab (the browser minimised, another app or tab in front) gets no frames, and its timers may be held back to one a second
@@ -250,7 +266,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Shape, SHAPE_GW, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Shape, SHAPE_GW, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Plane, Air, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

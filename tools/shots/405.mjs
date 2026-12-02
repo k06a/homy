@@ -1,20 +1,27 @@
-// v405: road ramps instead of staircases (10_shape.js, gw 49): the top cell of a road that climbs is a shaped block whose corners follow
-// the height of the road in quarters of a cell. The link road from the home street of seed 20261139 climbs 44 cells to the town along
-// x = -643 (lanes x -652..-634, from z -45 to -455); a wooden track bridge climbs over x -72..-24 at z -560.
-import { game, TOWN, LOAD } from './lib.mjs';
-// the camera at (x, z) dy cells over the land, looking at (tx, tz) tdy cells over the land, in the morning
-const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const y=T.at(${x},${z})+${dy}, ty=T.at(${tx},${tz})+${tdy}; Object.assign(p,{x:${x},y,z:${z},vy:0,yaw:Math.atan2(${tx}-(${x}),${tz}-(${z})),pitch:Math.atan2(ty-y,Math.hypot(${tx}-(${x}),${tz}-(${z})))}); return 1 })()`;
-const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
-// the player's car on the right lane of the link road going up, seen from behind (third person)
-const CAR = `(()=>{ const W=G.Walk,p=W.p,D=G.Drive,T=W.w.T; G.Town.carT=1e9; if(p.fly) W.act('fly'); const x=-647.5,z=-120,y=G.Town.ground(x,z,T.at(x,z)+2); const c=D.own('car',null,x,y,z,Math.PI,0); c.y=y; Object.assign(p,{x:x+3,y,z,vy:0,ground:true}); D.enter({u:c,n:0,now:1}); D.end(); W.joy=[0,-.5]; for(let i=0;i<60*2.5;i++) W.update(1/60); W.joy=[0,-.25]; if(!W.tp) W.act('tp'); p.yaw=Math.PI; p.pitch=-.12; return 'car at '+c.z.toFixed(0)+' tilt '+(c.tilt*180/Math.PI).toFixed(1) })()`;
-// over the west end of the track bridge, looking along its deck as it climbs east
-const DECK = `(()=>{ const W=G.Walk,p=W.p; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); for(const c of G.Town.cars.filter(c=>c.own)) G.Town.cars.splice(G.Town.cars.indexOf(c),1); if(!p.fly) W.act('fly'); Object.assign(p,{x:-84,y:86,z:-560.5,vy:0,yaw:Math.atan2(40,0),pitch:-.22}); return 1 })()`;
-export default {
-  start: game(TOWN, 20261139),
-  shots: [
-    { name: 'ramp-road', title: 'The road to town climbs as one smooth slope: no more stairs across the lanes', steps: [AIM(-647, -140, 9, -647, -260, 4), ...SETTLE] },
-    { name: 'ramp-side', title: 'Close to the ground: the slope is made of small flat facets, a step of 5 cm at most', steps: [AIM(-628, -185, 6, -643, -232, 0), ...SETTLE] },
-    { name: 'ramp-car', title: 'A car drives up on the springs without bumping over steps', steps: [CAR, ...SETTLE] },
-    { name: 'ramp-bridge', title: 'The deck of a bridge that climbs is a ramp too', steps: [`(()=>{ const W=G.Walk; W.joy=[0,0]; return 1 })()`, DECK, ...SETTLE] },
-  ],
-};
+// v405: the work tractors of 96_work.mjs on the fields of the farming year (79_farm.js FARM_MACH): the mower on a hay meadow, the
+// plough lowered on a harvested field
+import { game, LOAD } from './lib.mjs';
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, site: ['lake'], biome: 'meadow', trees: 2, flowers: 1, pets: 0, garden: 1, fence: 1, furnish: 1, town: 0 };
+// the helpers every scene uses: the eye at (x, y, z) looking at (tx, ty, tz); the clock at hour h of world day D
+const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; W.eyeY = y; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z)); return 1; };
+  window.hourAt = (D, h) => { const L = G.Life; L.T = D * 24 + h; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; return 1; };
+  window.run = (n, f) => { for (let i = 0; i < n; i++) { W.update(1 / 30); if (f) f(); } return 1; };
+  G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); G.Fp.on = false; return 1; })()`.replace(/\n/g, ' ');
+// keep the eye where it was put while the world runs
+const hold = n => `(()=>{ const p = G.Walk.p, x = p.x, y = p.y, z = p.z, yw = p.yaw, pt = p.pitch; return run(${n}, () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = yw; p.pitch = pt; }); })()`;
+// the machine of operation op on the nearest plot of a kind ok(k), at the first daylight moment it is well inside the plot; the eye
+// behind and above it
+const mach = (op, ok, tag) => `(()=>{ const F = G.Farm, s = G.Walk.w.meta.spawn, ok = ${ok}; let b = null;
+  for (let r = 0; r < 30 && !b; r++) for (let gz = -r; gz <= r && !b; gz++) for (let gx = -r; gx <= r && !b; gx++) { if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
+    const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (k && ok(k)) b = [X, Z]; }
+  if (!b) return 'no field'; let m = null, T = 0;
+  for (let d = 60; d < 90 && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 16) continue; const q = F.machine(b[0], b[1], ${op}, d * 24); if (q && q.x > q.o.x0 + 10 && q.x < q.o.x0 + 50 && q.z > q.o.z0 + 40 && q.z < q.o.z0 + 70) { m = q; T = d * 24; } }
+  if (!m) return 'no ${tag} found'; hourAt(Math.floor(T / 24), T % 24); window.FM = m; const y = F.w.T.at(m.x, m.z); eyeAt(m.x - 12, y + 14, m.z - 22, m.x, y + 2, m.z + 4); return '${tag} at ' + [m.x, m.z].map(Math.round) + ', day ' + (T / 24).toFixed(2); })()`.replace(/\n/g, ' ');
+const W = +(process.env.SW || 1280), H = +(process.env.SH || 800), start = [...game(P, 5), HELP, LOAD, 'wait:6000'];
+const scene = (id, shots) => ({ id, w: W, h: H, dpr: 1, start, shots });
+export default { scenes: [
+  scene('tractors', [
+    { name: 'farm-mower', title: 'A tractor with a side mower mows a hay meadow, the cut grass left in windrows behind it', steps: [mach(3, 'k => k === 6', 'mower'), LOAD, 'wait:4000', hold(90), 'wait:6000'] },
+    { name: 'farm-plough', title: 'A tractor with its plough lowered turns the stubble of a harvested field', steps: [mach(1, 'k => k === 1 || k === 2 || k === 5', 'plough'), LOAD, 'wait:4000', hold(90), 'wait:6000'] },
+  ]),
+] };
