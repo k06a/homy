@@ -2,6 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  356: {
+    ru: ['🛶 Прокат каяков у воды: кое-где на берегу реки или озера от киоска с полосатым навесом в воду уходят мостки, вдоль них пришвартованы каяки. Подойди, нажми «🛶 Сесть в каяк» и греби джойстиком',
+      '🌊 У рек появилось течение: отпусти весло посреди реки, и каяк поплывёт вниз по течению; вверх по реке грести тяжелее, у берега вода тише, чем на стремнине. Течение несёт и лодку у дома',
+      '💾 Каяк остаётся там, где его оставили, и после перезагрузки; места проката видны в 🔍 большой карты',
+      '🆕 Прокаты появляются в новых мирах'],
+    en: ['🛶 Kayaks for rent at the water: here and there on a river or lake bank a jetty runs out into the water from a kiosk with a striped awning, kayaks moored along it. Walk up, press "🛶 Get in the kayak" and paddle with the joystick',
+      '🌊 Rivers have a current now: let go of the paddle in the middle of a river and the kayak drifts downstream; paddling upstream is harder, the water by the bank is slower than midstream. The current carries the rowing boat by the house too',
+      '💾 A kayak stays where it was left, after a reload as well; rental places show in the 🔍 of the big map',
+      '🆕 The rentals come in new worlds'] },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
       '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',
