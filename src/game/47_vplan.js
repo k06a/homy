@@ -6,11 +6,11 @@
 // rooms fill the strip beside it, and the sales floor is the full width in front of it (before, the fittings were laid as if it were not
 // there and then cut away: a café under flats lost its counter and its tables). The ways of the people (spot.via) are found on the plan
 // itself (Vplan.route) for every venue, so nobody walks through a shelf. Vplan.grade is the critic of tools/venue.test.mjs.
-const VPLAN_GW = 45;
+const VPLAN_GW = 48;
 // the trades: m — the main back room (stock, kitchen, bake, cold, disp, staff), d — the depth of the back strip in cells (20 cm),
 // k — a kitchen's share of the dining area (a full restaurant a third and more, a café a quarter, a bar less), q — m² of dining per seat
 const VP_TRADE = {
-  market: { m: 'stock', d: 16 }, grocery: { m: 'stock', d: 10 }, general: { m: 'stock', d: 11 }, green: { m: 'stock', d: 11 }, hardware: { m: 'stock', d: 11 }, wine: { m: 'stock', d: 10 },
+  market: { m: 'stock', d: 14 }, grocery: { m: 'stock', d: 10 }, general: { m: 'stock', d: 11 }, green: { m: 'stock', d: 11 }, hardware: { m: 'stock', d: 11 }, wine: { m: 'stock', d: 10 },
   bakery: { m: 'bake', d: 12 }, butcher: { m: 'cold', d: 10 }, fish: { m: 'cold', d: 10 }, pharmacy: { m: 'disp', d: 9 }, sweets: { m: 'stock', d: 9 },
   clothes: { m: 'stock', d: 9 }, shoes: { m: 'stock', d: 9 }, jewel: { m: 'stock', d: 8 }, books: { m: 'stock', d: 9 }, toys: { m: 'stock', d: 9 }, tech: { m: 'stock', d: 9 },
   flowers: { m: 'stock', d: 9 }, pets: { m: 'stock', d: 9 }, sport: { m: 'stock', d: 9 }, fuel: { m: 'stock', d: 10 },
@@ -34,6 +34,15 @@ const Vplan = {
     const o = lr(st.rect(st.u0 - 8, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)));
     o.ap = lr(st.rect(st.u0 - 8, st.wr - 2, st.u0 - 6, st.e));   // the way to its door: the three cells along the end of the hall away from the stairs
     return o;
+  },
+  // the residents' way to their stairs stays clear: what stands in the 0.8 m in front of the hall's approach (the back line of the floor) goes
+  // (Dwell.clip clears the hall itself; since the back zone ends at the front of a hall across the back, the back line is right before it)
+  keep(P, sh, inn) {
+    const H = inn.plan && inn.plan.H; if (!H || !H.ap) return inn;
+    const v = sh.v, dir = sh.dir, pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
+    const p = pt(H.ap.u0, H.ap.w0 - 4), q = pt(H.ap.u1, H.ap.w0), r = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])], y1 = v.y0 + 9;
+    inn.x = inn.x.filter(o => o[3] < r[0] || o[0] > r[2] || o[5] < r[1] || o[2] > r[3] || o[1] >= y1 || o[4] < v.y0 + 1);
+    return inn;
   },
   // ---- the programme: where the partition runs and which rooms stand behind it ----
   // K: { kind, a, b, e, mid, H } → { e (the back line of the sales floor), wb (the partition), rooms [{ t, u0, w0, u1, w1, dr }], walls, gaps, cr } or null
@@ -62,6 +71,12 @@ const Vplan = {
     const MIN = { gwc: 6, wc: 6 }, minMain = T.m === 'staff' ? 7 : 8;   // a galley kitchen: a line 0.6 m deep and 1 m to work in front of it
     // the main room takes the widest run, at its outer end (by a side wall of the unit); the toilets the other end, or another run
     runs.sort((p, q) => W(q) - W(p) || p[0] - q[0]);
+    // the stair hall across the back leaves only a sliver beside it (or a kitchen under its share): the back zone stands in front of the
+    // hall instead, a corridor through it to the hall's door (a stair core at the back of a shop: the usual plan of such a building)
+    if (wide && !K.front && H.w0 - 1 >= FLOOR + 8 && (!runs.length || W(runs[0]) < minMain || food && W(runs[0]) * (w1 - w0 + 1) < .6 * T.k * (b - a + 1) * wb)) {
+      const fr = this.lay({ ...K, e: H.w0 - 1, front: 1, H: { u0: H.ap.u0, u1: H.ap.u1, w0: 0, w1: H.w0 + 1, ap: H.ap } });
+      if (fr && fr.wb) { fr.H = H; fr.hc = [H.ap.u0, H.ap.u1]; return fr; }
+    }
     if (!runs.length || W(runs[0]) < minMain) return this.none(e, H, a, b, food, T.m);
     const R0 = runs[0], cr = R0[1] === b && R0[0] !== a ? 1 : R0[0] === a && R0[1] !== b ? 0 : 0;   // a run at the right side wall: the counter goes right
     let lo = R0[0], hi = R0[1];
@@ -119,6 +134,7 @@ const Vplan = {
     for (const r of cr ? [0, 1] : [1, 0]) {
       const x0 = r ? b - tot + 1 : a, x1 = x0 + tot - 1, fw = E - 7;
       if (H && H.w0 <= E + 1 && H.u1 >= x0 - 3 && H.u0 <= x1 + 3) continue;
+      if (H && H.ap && H.ap.u1 >= x0 - 2 && H.ap.u0 <= x1 + 2) continue;   // nor in front of the residents' way to their stairs
       let u = r ? b : a;
       for (const q of list) {
         const u0 = r ? u - q.n + 1 : u, u1 = u0 + q.n - 1, xs = r ? u0 - 1 : u1 + 1;

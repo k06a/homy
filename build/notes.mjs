@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  391: {
+    ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
+      '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
+      '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
+      '🚶 Каждый продавец, покупатель и гость доходит до своего места в обход мебели: путь ищет человек шириной 40 см, никто больше не проходит сквозь прилавки и полки',
+      '🪜 Задняя зона обходит лестницу жильцов второго этажа, а где места нет совсем, туалет и кладовка встают кабинками в углу зала',
+      '📐 Нормы (Neufert, Metric Handbook, СП 257, ADA) и правила генератора в docs/PLANS.md, критик и тест tools/venue.test.mjs на 2354 заведениях 12 миров',
+      '🆕 В новых мирах. Дальше по очереди офисы, школы и больницы, гостиницы, спорт, транспорт и заводы'],
+    en: ['🏪 Town shops and cafés got real floor plans modelled on real ones: a back of house behind a partition with doorways, a stockroom, a staff toilet, and for a café a kitchen behind the counter and a guests\' toilet off the dining room',
+      '🥐 Every trade has its own back room: a bakery\'s bake room with the oven behind the counter, a cold room for the butcher and the fishmonger, a dispensary for the pharmacy, a staff room for the barber',
+      '☕ A café counter runs along the wall from the kitchen door: the baristas step straight out to it, the guests queue or sit on stools, the tables stand on a grid spaced by the norm for a seat (a café 1.5 m², a restaurant 1.8 m²)',
+      '🚶 Every seller, shopper and guest walks to their place round the fittings: the way is found for a person 40 cm wide, nobody walks through counters and shelves any more',
+      '🪜 The back of house goes round the stairs of the flats above, and where there is no room at all the toilet and the closet stand as cubicles in a corner of the floor',
+      '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2354 venues of 12 worlds',
+      '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
   390: {
     ru: ['🌾 Проселочные дороги в 1,5 раза шире: 6 м вместо 4, колеи под колёсами нынешних машин, трава между ними',
       '🌉 Деревянные мосты на проселках расширились вместе с ними, а дощатые и верёвочные мостики на тропинках стали 3,3 м вместо 2,2',

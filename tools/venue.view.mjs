@@ -59,7 +59,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     }
   }
   for (const k of kinds) {   // the units with a visible fault before first
-    const sc = q => (q.a.way > 0) * 2 + (q.b.V.plan && q.b.V.plan.rooms.length >= 2) * 3 + (q.b.G && q.b.G.err ? -9 : 0), c = (got[k] || []).sort((p, q) => sc(q) - sc(p)).slice(0, per);
+    const sc = q => (q.a.way > 0) * 2 + (q.b.V.plan && q.b.V.plan.rooms.length >= 2) * 3 + (q.b.G && q.b.G.err ? -9 : 0) + Math.min(3, q.a.V.len * q.a.V.dep / 600), c = (got[k] || []).sort((p, q) => sc(q) - sc(p)).slice(0, per);
     c.forEach(({ a, b, sh, s, seed }, j) => {
       const m = `${((a.V.len - 2) * .2).toFixed(1)} × ${((a.V.dep - 2) * .2).toFixed(1)} m`, f = `${dir}/${k}${j ? j + 1 : ''}.svg`;
       fs.writeFileSync(f, pairSVG({ ...a, title: `Before (gw ${gw0})` }, { ...b, title: `After (gw ${gw1})` }, { title: `${k}, ${m} inside, ${s.name || 'town'} (seed ${seed})` })); files.push(f);

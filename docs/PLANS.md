@@ -58,6 +58,16 @@ Trades that change this:
 3. A partition with doorways: the staff door behind the counter, the customer WC door on the dining side; a kitchen gets a pass,
    an opening over the counter.
 4. The sales floor is what is left; the counter and the fittings of the trade go there as before, in front of the back strip.
+5. Where nothing fits behind (a unit under about 3.4 m deep, or the stair hall across all the back) the toilet and a closet stand as
+   cubicles of 1.2 m in a back corner of the floor, with their own doors, and nothing else is put along the back there.
+6. The counter keeps the seller's way: at least 0.4 m (2 cells) past one end of it, never closed by a back room, a cubicle or the shelves
+   of the far wall. When the back line has no room for it at all, the till stands by the door along a side wall, looking at the door
+   (the usual place of a cashier in a small shop).
+7. In a café or a bar the counter runs along a side wall from the kitchen door; the stools and the queue are a band in front of it, the
+   tables never stand in that band, and in a room too narrow for stools there are none. A kitchen may be a galley: a line 0.6 m deep and
+   1 m to work in front of it, 1.6 m wide in all, which is what fits beside the stair hall of a narrow building.
+8. `Vplan.route` finds the way of every person on the finished floor (a walker 40 cm wide, round every fitting) and gives it to the
+   townsfolk as `spot.via`, so nobody walks through a counter or a shelf.
 
 `Vplan.grade` is the critic: every finding has a code, a weight and the norm it comes from.
 

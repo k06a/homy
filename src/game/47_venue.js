@@ -82,7 +82,7 @@ const Venue = {
   // the venue the point stands in (or at the door of)
   at(P, x, z) { for (const sh of P.shops) { const v = sh.v; if (x >= v.x0 - 2 && x <= v.x1 + 3 && z >= v.z0 - 2 && z <= v.z1 + 3) return sh; } return null; },
   // ---- the interior: boxes [x0, y0, z0, x1, y1, z1, id, pattern] above the settlement level, and spots for people ----
-  inner(P, sh) { let r = this.inner0(P, sh); if (P.ent && typeof Dwell !== 'undefined') r = Dwell.clip(P, sh, r); return typeof Vplan !== 'undefined' && Vplan.on(P.L) ? Vplan.route(P, sh, r) : r; },   // VPLAN_GW: the ways of the people found on the plan
+  inner(P, sh) { let r = this.inner0(P, sh); if (P.ent && typeof Dwell !== 'undefined') r = Dwell.clip(P, sh, r); return typeof Vplan !== 'undefined' && Vplan.on(P.L) ? Vplan.route(P, sh, Vplan.keep(P, sh, r)) : r; },   // VPLAN_GW: the ways of the people found on the plan
   inner0(P, sh) {
     const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
     const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2;
@@ -167,16 +167,17 @@ const Venue = {
     const pl = VP ? Vplan.lay({ kind: sh.kind, a, b, e, mid, H: Vplan.hall(P, sh, inv) }) : null, BK = pl && pl.rooms.length > 0;
     if (pl) { Object.assign(pl, { E: e, a, b, kind: sh.kind, seats: 0 }); e = pl.e; }
     const FD = pl && pl.food && T.cen === 'table';   // VPLAN_GW: a dining room
-    // the back wall of the floor in runs clear of the doorways in it (and of the way to the stair hall of the flats)
-    const runs = []; { let s0 = a; const cut = pl ? pl.cuts.slice().sort((p, q) => p[0] - q[0]) : []; for (const g of cut) { if (g[0] - 2 >= s0) runs.push([s0, g[0] - 2]); s0 = Math.max(s0, g[1] + 2); } if (s0 <= b) runs.push([s0, b]); }
+    // the back wall of the floor in runs clear of the doorways in it (and of the way to the stair hall of the flats; VPLAN_GW: none along a
+    // lobby under 1.6 m deep in front of a stair hall)
+    const runs = []; if (!(pl && e < 8)) { let s0 = a; const cut = pl ? pl.cuts.slice().sort((p, q) => p[0] - q[0]) : []; for (const g of cut) { if (g[0] - 2 >= s0) runs.push([s0, g[0] - 2]); s0 = Math.max(s0, g[1] + 2); } if (s0 <= b) runs.push([s0, b]); }
     if (sh.kind === 'market') {
       // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
       const cats = [D('cn'), D('dy'), D('dr'), C.home, D('sw'), D('sn'), D('bk'), D('dr')];   // the aisles by department
       for (let u = a + 5, i = 0; u + 3 <= mid - v.dw - 6 && i < 5; u += 10, i++) { F(u, 0, 6, u + 1, 3, 13, C.steel); F(u, 4, 6, u + 1, 4, 11, C.belt); F(u, 4, 13, u + 1, 6, 13, C.belt); F(u, 7, 13, u, 7, 13, C.screen); F(u + 2, 0, 13, u + 3, 1, 13, I.w2); spot('staff', u + 3, 12, 3); for (let k = 0; k < 3; k++) spot('queue', u - 2, 12 - k * 3, 2, [[mid, 16], [u - 2, 16]]); }
       for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, D((i + (w > 5)) % 2 ? 'fr' : 'vg'), 2 + (w > 5 ? 1 : 0)); if (w > 5) spot('browse', u + 2, w + 3, 0, [[mid, 16], [u + 2, 16]]); }
       for (const u of pl ? [mid - 5, mid + 5] : [mid - 2, mid + 2]) F(u, 0, 3, u, 4, 3, C.red);   // stacks of baskets (VPLAN_GW: beside the way in, not in it)
-      const w0 = 20, w1 = pl ? e - 10 : e - 8;   // VPLAN_GW: a back aisle of 1.6 m along the chillers
-      if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); spot('browse', u - 2, R.int(w0, w1), 1, [[mid, 16], [u - 2, 16]]); spot('browse', u + 4, R.int(w0, w1), 3, [[mid, 16], [u + 4, 16]]); }
+      const w0 = 20, w1 = pl ? e - 10 : e - 8;   // VPLAN_GW: a back aisle of 1.6 m along the chillers; a short gondola is not cut by a cross aisle
+      if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; if (pl && w1 - w0 < 22) gondW(u, w0, w1, 8, cats[i % cats.length]); else { gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); } spot('browse', u - 2, R.int(w0, w1), 1, [[mid, 16], [u - 2, 16]]); spot('browse', u + 4, R.int(w0, w1), 3, [[mid, 16], [u + 4, 16]]); }
       { const t = Math.round((b - a - 6) / 3), ch = (u0, u1, ids) => { for (const r of runs) { const p = Math.max(u0, r[0]), q = Math.min(u1, r[1]); if (q - p >= 2) fridge(p, q, e - 1, e, ids); } };
         ch(a + 3, a + 2 + t, C.cold); ch(a + 3 + t, a + 2 + 2 * t, C.meat); ch(a + 3 + 2 * t, b - 3, C.fish); }   // the chillers of the back wall: dairy, meat, fish (VPLAN_GW: clear of the doors behind)
       fridge(a, a + 1, 18, e - 4, C.drink);
@@ -267,13 +268,18 @@ const Venue = {
     }
     // --- an ordinary shop: the counter at the back, shelves along the walls, the trade's own things in the middle ---
     const deep = e >= 18, cw = deep ? e - 6 : -1;   // the counter row (two cells deep)
-    const wall0 = 4, wall1 = deep ? e - 8 : e - 3; let ng = 0;   // ng: the side wall (1 left, 2 right) where the seller goes round the counter
-    if (T.back === 'oven' && !BK && !(FD && T.ctr && e >= 14)) { const u0 = Math.max(a, mid - 3); F(u0, 0, e - 2, u0 + 6, 7, e, I.stone); F(u0 + 2, 2, e - 2, u0 + 4, 4, e - 2, C.fire); F(u0 + 2, 8, e - 1, u0 + 4, H, e, I.stone); wallShelf(a, u0 - 2, e - 1, e, pp, 8); wallShelf(u0 + 8, b, e - 1, e, pp, 8); }
+    const wall0 = 4, wall1 = deep ? e - 8 : e - 3; let ng = 0, fc = 0;   // ng: the side wall (1 left, 2 right) where the seller goes round the counter; fc: the side of a till by the door
+    if (T.back === 'oven' && !BK && !(FD && T.ctr && e >= 14) && !(pl && e < 8)) { const u0 = Math.max(a, mid - 3); F(u0, 0, e - 2, u0 + 6, 7, e, I.stone); F(u0 + 2, 2, e - 2, u0 + 4, 4, e - 2, C.fire); F(u0 + 2, 8, e - 1, u0 + 4, H, e, I.stone); wallShelf(a, u0 - 2, e - 1, e, pp, 8); wallShelf(u0 + 8, b, e - 1, e, pp, 8); }
     else if (T.back === 'fridge') for (const r of runs) fridge(r[0], r[1], e - 1, e, pp);
     else if (T.cen === 'mach' || T.cen === 'chair') { /* the walls are used below */ }
     else if (!FD) for (const r of runs) wallShelf(r[0], r[1], e - 1, e, pp, bookish ? 12 : 8);
     // the counter: at the end of the main back room (its staff door behind it), clear of the guests' toilet and of the way to the stairs
     let cnt = null, dreg = null;
+    // (VPLAN_GW) no room for the counter on the back line: the till by the door along a side wall, looking at the door (the seller between it and the wall)
+    const till = () => {
+      const L = !pl.cr && T.cen !== 'chair', c0 = L ? a + 2 : b - 3; fc = L ? 1 : 2;   // a barber's chairs keep the left wall F(c0, 0, 3, c0 + 1, 4, 8, I.floor); F(c0, 5, 4, c0, 6, 4, C.belt); F(c0, 7, 4, c0, 7, 4, C.screen);
+      spot('staff', L ? a : b - 1, 6, L ? 1 : 3, [[mid, 3], [mid, 10], [L ? a + 1 : b - 1, 10]]); spot('queue', L ? a + 6 : b - 6, 5, L ? 3 : 1); cnt = [c0, 3, c0 + 1, 8];
+    };
     if (FD && T.ctr && e >= 14) {
       // VPLAN_GW: the counter of a café or a restaurant runs along a side wall from the kitchen door: the staff behind it come out of the
       // kitchen straight into their aisle (the shelf of the back bar on the wall), the guests queue or sit on stools in front of it, the
@@ -287,7 +293,8 @@ const Venue = {
       if ((cr ? b - dr[1] : dr[0] - a) <= 0) wallShelf(cr ? b : a, cr ? b : a, ws, e, pp, 9);   // the back bar
       cnt = [cu, ws, cu + 1, e];
       spot('staff', su, (ws + e) >> 1, f); if (e - ws >= 12) spot('staff', su, ws + 2, f);
-      let qu = cu + s1 * (cr ? 3 : 4); const bar = T.ctr === 'bar', sq = cu + s1 * (cr ? 2 : 3); if (bar) qu += s1 * 3;
+      let qu = cu + s1 * (cr ? 3 : 4); const bar = T.ctr === 'bar' && (cr ? cu - 7 >= a : cu + 8 <= b), sq = cu + s1 * (cr ? 2 : 3); if (bar) qu += s1 * 3;   // no stools where the room is too narrow for them and the queue
+      qu = clamp(qu, a + 1, b - 1);
       // the band of the guests along the counter (stools, the queue) stops short of a toilet in the back corner of a narrow room
       const cub = pl.rooms.find(r => r.cub), b0 = cr ? qu - 1 : cu, b1 = cr ? cu + 1 : qu + 1, wl = cub && cub.u1 >= b0 - 1 && cub.u0 <= b1 + 1 ? cub.w0 - 3 : e - 1;
       if (bar) for (let w = ws + 1; w <= Math.min(e - 1, wl); w += 3) { F(sq, 0, w, sq, 2, w, I.dark); spot('sit', sq, w, cr ? 1 : 3, 1); }
@@ -296,6 +303,7 @@ const Venue = {
       dreg = [];
       for (const [u0, u1] of [[q0, mid - 4], [mid + 4, q1]]) {
         if (u1 - u0 < 2) continue; const near = cr ? u0 >= mid : u1 <= mid; let w1 = near ? Math.min(e - 1, ws - 5) : e - 1;
+        if (T.back === 'fridge' && runs.some(r => r[1] >= u0 - 1 && r[0] <= u1 + 1)) w1 = Math.min(w1, e - 3);   // the chillers along the back
         if (u1 >= b0 - 2 && u0 <= b1 + 2) w1 = Math.min(w1, ws - 8);   // a narrow room: no table in the band of the counter, only in front of the queue
         if (cub && cub.u1 >= u0 - 1 && cub.u0 <= u1 + 1) {   // the toilet in the back corner: the tables in front of it, and beside it up to the back
           const v0 = cub.u0 > u0 ? u0 : cub.u1 + 2, v1 = cub.u0 > u0 ? cub.u0 - 2 : u1, cw = Math.min(w1, cub.w0 - 6); dreg.push([u0, u1, 5, cw]);
@@ -306,10 +314,14 @@ const Venue = {
     } else if (deep && T.ctr) {
       let cl = clamp(b - a - 7, 6, 26);
       const cr = pl && pl.cr, ban = pl ? pl.cuts.filter(g => g !== pl.mg && !(pl.mg && g[0] === pl.mg[0])) : [];
-      let lim = cr ? -1e9 : 1e9; for (const g of ban) { if (!cr && g[0] > a) lim = Math.min(lim, g[0]); if (cr && g[1] < b) lim = Math.max(lim, g[1]); }
-      cl = Math.min(cl, cr ? b - 1 - (lim + 3) : lim - 3 - (a + 1));
-      let u0 = cr ? b - 1 - Math.max(cl, 6) : a + 1, u1 = u0 + Math.max(cl, 6);
-      if (cl < 6 && (cr ? b - 2 - (lim + 1) : lim - 1 - (a + 2)) >= 3) { u0 = cr ? lim + 1 : a + 2; u1 = cr ? b - 2 : lim - 1; ng = cr ? 2 : 1; }   // (VPLAN_GW) a narrow floor by a back room: the seller's way round the wall end of a short counter
+      let A0 = a, B0 = b; for (const g of ban) { if (!cr && g[0] <= A0 + 1 && g[1] >= A0) A0 = g[1] + 1; if (cr && g[1] >= B0 - 1 && g[0] <= B0) B0 = g[0] - 1; }   // (VPLAN_GW) a cubicle in the corner: the counter starts past it
+      let lim = cr ? (pl ? A0 - 1 : -1e9) : pl ? B0 + 1 : 1e9; for (const g of ban) { if (!cr && g[0] > A0) lim = Math.min(lim, g[0]); if (cr && g[1] < B0) lim = Math.max(lim, g[1]); }
+      cl = Math.min(cl, cr ? B0 - 1 - (lim + 3) : lim - 3 - (A0 + 1));
+      let u0 = cr ? B0 - 1 - Math.max(cl, 6) : A0 + 1, u1 = u0 + Math.max(cl, 6);
+      if (cl < 6 && (cr ? B0 - 2 - (lim + 1) : lim - 1 - (A0 + 2)) >= 3) { u0 = cr ? lim + 1 : A0 + 2; u1 = cr ? B0 - 2 : lim - 1; ng = A0 === a && B0 === b ? cr ? 2 : 1 : 0; }   // (VPLAN_GW) a narrow floor by a back room: the seller's way round the wall end of a short counter
+      else if (cl < 6 && pl) u0 = null;
+      else if (pl && (cr ? u0 <= a + 4 : u1 >= b - 4)) ng |= cr ? 1 : 2;   // (VPLAN_GW) the seller's way past the far end along the side wall: its shelves stop short
+      if (u0 === null) till(); else {
       cl = u1 - u0; cnt = [u0, cw, u1, cw + 1];
       if (T.ctr === 'disp') { F(u0, 0, cw, u1, 1, cw + 1, C.white); F(u0, 2, cw, u1, 3, cw + 1, 0, heap(pp, .1, 8)); F(u0, 4, cw + 1, u1, 4, cw + 1, C.white); }
       else if (T.ctr === 'bar') { F(u0, 0, cw, u1, 4, cw + 1, I.dark2); F(u0, 5, cw, u1, 5, cw + 1, I.floor); for (let u = u0 + 2; u < u1; u += 4) { F(u, 0, cw - 2, u, 2, cw - 2, I.dark); spot('sit', u, cw - 2, 2, 1); } F(u1 - 2, 6, cw + 1, u1 - 1, 8, cw + 1, C.steel); }
@@ -317,20 +329,28 @@ const Venue = {
       if (T.ctr !== 'teller') { F(u0 + 1, 6, cw + 1, u0 + 1, 7, cw + 1, C.belt); F(u0 + 1, 8, cw + 1, u0 + 1, 8, cw + 1, C.screen); }   // the till
       const su = clamp(mid, u0 + 1, u1 - 2); spot('staff', su, cw + 3, 0); for (let k = 0; k < 3; k++) spot('queue', su, cw - 2 - k * 3, 2, su === mid ? [[mid, 3]] : [[mid, 3], [mid, cw - 2 - k * 3]]);
       if (T.ctr === 'teller' && cl > 14) { spot('staff', u0 + 3, cw + 3, 0); spot('queue', u0 + 3, cw - 2, 2, 1); }
-    } else if (T.ctr && e >= 9) { const cu = pl && pl.cr ? b - 5 : a + 1, cw2 = pl ? e - 6 : e - 4; F(cu, 0, cw2, cu + 4, 4, cw2 + 1, I.floor); spot('staff', cu + 2, pl ? e - 3 : e - 2, 0); spot('queue', cu + 2, cw2 - 2, 2); cnt = [cu, cw2, cu + 4, cw2 + 1]; }   // (VPLAN_GW: 0.6 m behind it for the seller)   // a small room: a short counter in the corner
-    // side walls
+      }
+    } else if (T.ctr && e >= 9) {
+      let cu = pl && pl.cr ? b - 5 : a + 1, cu1 = cu + 4; const cw2 = pl ? e - 6 : e - 4;
+      if (pl && !(pl.food && T.cen === 'table')) { if (pl.cr) cu = Math.max(cu, a + 4); else cu1 = Math.min(cu1, b - 4); }   // (VPLAN_GW) the shelves of the far wall leave the seller 0.4 m
+      if (pl) for (const g of pl.cuts.filter(g => g !== pl.mg && !(pl.mg && g[0] === pl.mg[0]))) { if (!pl.cr && g[0] <= a + 1 && g[1] >= cu) { cu = g[1] + 1; cu1 = cu + 4; } if (pl.cr && g[1] >= b - 1 && g[0] <= cu1) { cu1 = g[0] - 1; cu = cu1 - 4; } }   // (VPLAN_GW) not in front of a cubicle in the corner
+      if (pl) for (const g of pl.cuts.filter(g => g !== pl.mg && !(pl.mg && g[0] === pl.mg[0]))) { if (!pl.cr && g[0] > a && cu1 > g[0] - 3) { cu1 = g[0] - 3; cu = Math.max(a, cu1 - 4); } if (pl.cr && g[1] < b && cu < g[1] + 3) { cu = g[1] + 3; cu1 = Math.min(b, cu + 4); } }   // (VPLAN_GW) 0.4 m past its end to the seller
+      if (pl && (cu1 - cu < 3 || cu < a || cu1 > b)) till(); else { F(cu, 0, cw2, cu1, 4, cw2 + 1, I.floor); const su = (cu + cu1) >> 1; spot('staff', su, pl ? e - 3 : e - 2, 0); spot('queue', su, cw2 - 2, 2); cnt = [cu, cw2, cu1, cw2 + 1]; }
+    }   // (VPLAN_GW: 0.6 m behind it for the seller)   // a small room: a short counter in the corner
+    // side walls (VPLAN_GW: they stop 0.8 m short of a cubicle in the back corner, its door free)
+    const cubW = (L) => pl ? Math.min(1e9, ...pl.rooms.filter(r => r.cub && (L ? r.u0 <= a + 1 : r.u1 >= b - 1)).map(r => r.w0 - 5)) : 1e9, w1L = Math.min(wall1, cubW(1)), w1R = Math.min(wall1, cubW(0));
     if (T.cen === 'mach') {   // washing machines along both walls
-      for (let w = wall0; w + 2 <= wall1; w += 4) for (const u of [a, b - 2]) { F(u, 0, w, u + 2, 4, w + 2, C.white); F(u === a ? u + 2 : u, 2, w + 1, u === a ? u + 2 : u, 2, w + 1, C.tank); F(u, 5, w, u + 2, 5, w + 2, C.steel); spot('browse', u === a ? u + 4 : u - 2, w + 1, u === a ? 3 : 1); }
+      for (let w = wall0; w + 2 <= wall1; w += 4) for (const u of [a, b - 2]) if (w + 2 <= (u === a ? w1L : w1R)) { F(u, 0, w, u + 2, 4, w + 2, C.white); F(u === a ? u + 2 : u, 2, w + 1, u === a ? u + 2 : u, 2, w + 1, C.tank); F(u, 5, w, u + 2, 5, w + 2, C.steel); spot('browse', u === a ? u + 4 : u - 2, w + 1, u === a ? 3 : 1); }
       if (!pl || b - a >= 18) for (let w = wall0 + 2; w + 4 <= wall1; w += 12) { F(mid - 1, 0, w, mid + 1, 1, w + 4, I.floor); spot('sit', mid - 2, w + 2, 3); }   // (VPLAN_GW: a bench only where it leaves a way past)
     } else if (T.cen === 'chair') {   // the barber's chairs face the mirrors on the left wall; a waiting bench on the right
-      for (let w = wall0 + 1; w + 3 <= wall1; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3, 1); spot('staff', a + 6, w + 2, 3); }
-      F(b - 1, 0, wall0, b, 1, Math.min(wall1, wall0 + 10), I.floor); F(b, 2, wall0, b, 4, Math.min(wall1, wall0 + 10), I.floor); for (let w = wall0 + 1; w < Math.min(wall1, wall0 + 10); w += 3) spot('sit', b - 1, w, 3);
+      for (let w = wall0 + 1; w + 3 <= w1L; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3, 1); spot('staff', a + 6, w + 2, 3); }
+      { const v0 = fc === 2 ? wall0 + 7 : wall0, v1 = Math.min(wall1, v0 + 10); F(b - 1, 0, v0, b, 1, v1, I.floor); F(b, 2, v0, b, 4, v1, I.floor); for (let w = v0 + 1; w < v1; w += 3) spot('sit', b - 1, w, 3); }   // (VPLAN_GW: after the till by the door)
       wallShelf(a, b, e - 1, e, pp, 8);
     } else if (T.cen === 'tank') {
-      for (let w = wall0; w + 4 <= wall1; w += 6) for (const u of [a, b - 1]) { F(u, 0, w, u + 1, 2, w + 4, I.dark); F(u, 3, w, u + 1, 6, w + 4, C.tank); F(u, 7, w, u + 1, 7, w + 4, I.dark); spot('browse', u === a ? u + 3 : u - 2, w + 2, u === a ? 3 : 1); }
+      for (let w = wall0; w + 4 <= wall1; w += 6) for (const u of [a, b - 1]) if (w + 4 <= (u === a ? w1L : w1R)) { F(u, 0, w, u + 1, 2, w + 4, I.dark); F(u, 3, w, u + 1, 6, w + 4, C.tank); F(u, 7, w, u + 1, 7, w + 4, I.dark); spot('browse', u === a ? u + 3 : u - 2, w + 2, u === a ? 3 : 1); }
     } else if (wall1 - wall0 >= 4 && !(pl && pl.food && T.cen === 'table')) {   // VPLAN_GW: a dining room has its tables along the walls
-      wallShelf(a, a + 1, wall0, wall1 - (ng === 1 ? 2 : 0), pq, bookish ? 12 : 8); wallShelf(b - 1, b, wall0, wall1 - (ng === 2 ? 2 : 0), pq, bookish ? 12 : 8);
-      spot('browse', a + 3, R.int(wall0, wall1), 3); spot('browse', b - 3, R.int(wall0, wall1), 1);
+      wallShelf(a, a + 1, fc === 1 ? wall0 + 7 : wall0, w1L - (ng & 1 ? 2 : 0), pq, bookish ? 12 : 8); wallShelf(b - 1, b, fc === 2 ? wall0 + 7 : wall0, w1R - (ng & 2 ? 2 : 0), pq, bookish ? 12 : 8);
+      spot('browse', a + 3, Math.min(w1L, Math.max(fc === 1 ? wall0 + 8 : 0, R.int(wall0, wall1))), 3); spot('browse', b - 3, Math.min(w1R, Math.max(fc === 2 ? wall0 + 8 : 0, R.int(wall0, wall1))), 1);
     }
     // the middle: left and right of the aisle that leads from the door to the counter
     const c0 = 6, c1 = deep ? (pl ? e - 14 : e - 10) : pl ? e - 10 : e - 6, halves = [[a + 5, mid - 4], [mid + 4, b - 5]], cen = T.cen;

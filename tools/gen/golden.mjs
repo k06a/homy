@@ -111,6 +111,9 @@ export const WORLDS = [
   // build 390: GENV gw 47 (dirt tracks and footpaths 1.5 times wider: 31_terrain.js TRK_GW, 35_roads.js RD_W2)
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 7, gw: 47 },
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
+  // build 391: GENV gw 48 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 48 },
+  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 48 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
