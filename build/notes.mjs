@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  393: {
+  394: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
       '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
@@ -17,6 +17,18 @@ export const NOTES = {
       '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
       '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
       '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  393: {
+    ru: ['🙃 Кувырки: перевернувшаяся машина катится как твёрдое тело. Она ложится на бок, на крышу и снова на колёса, с ребра на ребро, как велят сила тяжести, склон и набранная скорость',
+      '⛰️ На крутом склоне машина опрокидывается и катится вниз, кувыркаясь, и ничто её не тормозит, кроме ударов о землю и трения. Внизу она сама встаёт на колёса, если хватает раскрутки',
+      '🛞 Если машина замерла на боку или на крыше, через пару секунд её ставят на колёса те, кто внутри. Раньше машину ставили на колёса сразу после переворота',
+      '💥 Где бок или крыша ударились о землю, там и вмятина. Трёхколёска в крутом повороте на скорости ложится на бок и скользит на нём',
+      '⚖️ На боковом склоне опрокидывает только та часть веса, что прижимает машину поперёк склона: седан стоит на склоне 45°, а на 68° уже кувыркается'],
+    en: ['🙃 Tumbling: a car that goes over rolls as a rigid body, from its wheels onto its side, onto its roof and back onto its wheels, edge after edge, as gravity, the slope and its momentum say',
+      '⛰️ On a steep slope a car tips over and rolls down tumbling, and nothing slows it but the ground it hits and the friction. At the bottom it lands back on its wheels by itself if it has the spin for it',
+      '🛞 A car that comes to rest on its side or its roof is rocked back onto its wheels by those inside after a couple of seconds. It used to be put back right after it went over',
+      '💥 Wherever the side or the roof hits the ground, that is where it dents. A three-wheeler in a hard turn at speed falls onto its side and slides on it',
+      '⚖️ On a side slope only the part of the weight that presses the car across the slope holds it down: a saloon stands on a 45° slope and tumbles on a 68° one'],
   },
   392: {
     ru: ['⚡ Машины, люди и предметы каталога собираются быстрее: их модели теперь строит ядро на Rust (WebAssembly) вместо JS. Новая машина, впервые выезжающая на улицу, стоила главному потоку ~14 мс, теперь ~9 мс (−35%): меньше подёргиваний, когда город наполняется. Сам мешер моделей в 2,6 раза быстрее в Chrome и в 1,6 раза в движке Safari',
