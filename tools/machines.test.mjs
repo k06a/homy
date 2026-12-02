@@ -52,18 +52,19 @@ for (const op of OPS) {
   check(`${name}: a vehicle of the street with a resident at the wheel`, car && car.inTown && car.mode === 'farm' && car.driver && /^farm:/.test(car.fk) && car.kind === ['combine', 'tractor_plow', 'tractor', 'tractor_mower'][op], car);
   if (!car) continue;
   const run = await page.evaluate(async (op, SECS) => {
-    const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, px = p.x, py = p.y, pz = p.z; let n = 0, phy = 0, lagS = 0, lagM = 0, still = 0, stillM = 0, bur = 0, hd = 0, moved = 0, lx = null, lz = null;
+    const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, px = p.x, py = p.y, pz = p.z; let n = 0, phy = 0, nl = 0, lagS = 0, lagM = 0, still = 0, stillM = 0, bur = 0, hd = 0, moved = 0, lx = null, lz = null;
     for (let i = 0; i < SECS * 30; i++) {
       p.x = px; p.y = py; p.z = pz; p.vy = 0; W.update(1 / 30); if (i % 60 === 0) await new Promise(r => setTimeout(r, 10));
       const c = [...F.cars.values()].find(c => c.fp.op === op); if (!c) continue; n++;
-      const q = F.sOf(c.fp, F.T), lag = q && c.fg ? q.s - c.fg.s : 0; lagS += Math.abs(lag); lagM = Math.max(lagM, lag); if (c.phy) phy++;
+      const q = F.sOf(c.fp, F.T), lag = q && c.fg ? q.s - c.fg.s : 0; lagS += Math.abs(lag); lagM = Math.max(lagM, lag);
+      { const a = c.len / 2 + 6 + Math.abs(c.v) * .6; if (G.Town.loaded(c.x, c.z) && G.Town.loaded(c.x + Math.sin(c.yaw) * a, c.z + Math.cos(c.yaw) * a)) { nl++; if (c.phy) phy++; } }   // (where the land under it and ahead is loaded: the exact voxels are only so far round the player, and a slow machine loads them late)
       if (q && q.v > .5 && Math.abs(c.v) < .2) { still++; stillM = Math.max(stillM, still); } else still = 0;
       if (i % 15 === 0 && D.buried(c, c.x, c.z, c.yaw, 1)) bur++;
       if (lx != null) moved += Math.hypot(c.x - lx, c.z - lz); lx = c.x; lz = c.z; hd = Math.max(hd, c.inst.hd || 0);
     }
-    return { n, phy: +(phy / Math.max(1, n)).toFixed(2), lag: +(lagS / Math.max(1, n)).toFixed(2), lagMax: +lagM.toFixed(1), still: +(stillM / 30).toFixed(1), bur, hd: +hd.toFixed(4), moved: Math.round(moved) };
+    return { n, loaded: +(nl / Math.max(1, n)).toFixed(2), phy: +(phy / Math.max(1, nl)).toFixed(2), lag: +(lagS / Math.max(1, n)).toFixed(2), lagMax: +lagM.toFixed(1), still: +(stillM / 30).toFixed(1), bur, hd: +hd.toFixed(4), moved: Math.round(moved) };
   }, op, SECS);
-  check(`${name}: ${SECS} s driven by the shared physics, keeping up with its field`, run.n > SECS * 25 && run.phy > .9 && run.lag < 4 && run.lagMax < 20 && run.still < 6 && run.moved > SECS * 1.2, run);
+  check(`${name}: ${SECS} s driven by the shared physics, keeping up with its field`, run.n > SECS * 25 && run.loaded > .5 && run.phy > .9 && run.lag < 4 && run.lagMax < 20 && run.still < 6 && run.moved > SECS * 1.2, run);
   check(`${name}: never inside the blocks`, !run.bur, run);
   if (op === 0) check(`${name}: the header stays down or lifts over a hump, no further than its lift`, run.hd >= 0 && run.hd <= Math.atan(5 / (20 - .3 - 4)) + 1e-3, run);
   // the player takes the wheel and lets go

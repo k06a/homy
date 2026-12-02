@@ -368,7 +368,7 @@ const Pilot = {
       }
       y0 += up;
     }
-    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0], q[1], q[2]);   // (the body moved on by the look: s is its middle, Pilot.drive)
+    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
   },
   // clear() for a way over open land (W.rough: a field, a meadow): across a wide machine the ground is not one height, so each lane of
   // the width follows its own ground, from under the middle of the vehicle (nothing stands there: it is there) to the end of the look. The

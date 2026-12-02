@@ -3,16 +3,18 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   449: {
-    ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, уклоны, столкновения) и сама держит свой график поля, а не скользит по нему, как декорация. Можно подойти, сесть за руль (фермер выйдет и подождёт рядом), покататься, а когда выйдешь, фермер сядет обратно и вернётся к своей полосе',
-      '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, а между полями едет поднятой. У комбайна появился руль, за который держится водитель',
-      '↩️ Разворот машины теперь целиком внутри своего участка: раньше он заезжал на соседний участок и упирался в стога. Полосы стали короче, концы поля убираются на развороте',
-      '🪨 На полях больше нет валунов и деревьев посреди посевов, а тюк или стог на маленьком бугорке лежит целым (в новых мирах)',
-      '🧪 Новый тест machines.test: комбайн и трактор с плугом едут сами по физике и не отстают от графика, не заезжают в блоки, игрок садится и выходит'],
-    en: ['🚜 Combines and tractors on the fields are real vehicles now: a resident sits at the wheel, the machine drives with the shared physics of vehicles (springs, slopes, collisions) and keeps to the schedule of its field by itself instead of gliding along it like scenery. Walk up and take the wheel (the farmer gets out and waits beside it), drive around, and when you get out the farmer climbs back in and returns to their strip',
-      '🌾 The header of the combine hangs on a pivot and lifts over the humps of the field together with the reel, and is carried high between fields. The combine has a steering wheel for its driver to hold',
-      '↩️ A machine now turns round entirely inside its own plot: before, the turn went onto the next plot and ran into haystacks. The strips are shorter, the ends of the field are worked on the turn',
-      '🪨 No more boulders and trees in the middle of the crops, and a bale or a haystack on a little bump lies whole (in new worlds)',
-      '🧪 New test machines.test: the combine and the ploughing tractor drive by physics and keep up with their schedule, never get into the blocks, the player gets in and out'],
+    ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
+      '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
+      '🏞️ В новых мирах поле бывает только там, где трактор правда сможет работать: не круче 3 на 10, без кромки воды, без валунов, деревьев и их крон над посевами, без нор, куч листьев и кустов. Тюк или стог на бугорке лежит целым',
+      '🐄 Водитель сигналит корове или овце на дороге, и животные теперь слышат гудок и уходят. Если кто-то топчется на месте и не уходит, машина объезжает',
+      '🛞 Подвеска качает машину вокруг её центра тяжести: трактор с плугом или косилкой сзади больше не встаёт на дыбы',
+      '🧪 Новый тест machines.test: комбайн и трактор с плугом проходят полосу, разворот и вторую полосу по физике, не отстают, не застревают, игрок садится и выходит'],
+    en: ['🚜 Combines and tractors on the fields are real vehicles now: a resident sits at the wheel, the machine drives with the shared physics of vehicles (springs, slopes, collisions) and keeps up with the schedule of its field. You can take the wheel yourself: the farmer moves over or waits beside it, then gets back in and carries on',
+      '🌾 The header of the combine hangs on a pivot and lifts over the humps of the field together with the reel, and is carried high between fields. Like a real one, the combine steers with its rear wheels: it turns round at the end of a strip onto the next one without leaving its plot',
+      '🏞️ In new worlds a field lies only where a tractor can really work it: no steeper than 3 in 10, not down to the water, no boulders, trees or tree crowns over the crops, no burrows, leaf piles or bushes. A bale or a haystack on a little bump lies whole',
+      '🐄 A driver honks at a cow or a sheep in the way, and the animals now hear the horn and move off. Someone who stays on one spot and does not go is driven round',
+      '🛞 The springs rock a vehicle about its centre of weight: a tractor with a plough or a mower behind no longer rears up',
+      '🧪 New test machines.test: the combine and the ploughing tractor drive a strip, the turn and the next strip by physics, keep up, never get stuck, the player gets in and out'],
   },
   448: {
     ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',

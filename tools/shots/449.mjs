@@ -25,7 +25,7 @@ const turn = '(m, o, g) => m.z > o.z0 + g.A + g.S1 + 12 && Math.abs(Math.sin(m.y
 export default { scenes: [
   scene('combine', [
     { name: 'farm-combine-driver', note: 1, title: 'The combine harvests the wheat by itself with the shared physics of vehicles: a farmer sits in the cab at the wheel', steps: [mach(0, 'k => k === 1 || k === 2 || k === 5', mid, 'combine'), LOAD, 'wait:3000', drive(0, 150), look(0, 1.1, 34, 14), LOAD, 'wait:5000'] },
-    { name: 'farm-combine-turn', note: 3, title: 'The U-turn at the end of the strip stays inside the plot: the next plot and its haystacks are left alone', steps: [mach(0, 'k => k === 1 || k === 2 || k === 5', turn, 'combine'), LOAD, 'wait:3000', drive(0, 60), look(0, 3.6, 50, 55), LOAD, 'wait:5000'] },
+    { name: 'farm-combine-turn', note: 2, title: 'The combine steers with its rear wheels and turns round at the end of the strip onto the next one, inside its own plot', steps: [mach(0, 'k => k === 1 || k === 2 || k === 5', turn, 'combine'), LOAD, 'wait:3000', drive(0, 60), look(0, 3.6, 50, 55), LOAD, 'wait:5000'] },
     { name: 'farm-combine-mine', note: 1, title: 'The player at the wheel of the combine; the farmer waits beside it and takes it back when the player gets out', steps: [mach(0, 'k => k === 1 || k === 2 || k === 5', mid, 'combine'), LOAD, 'wait:3000', drive(0, 60), `(()=>{ const c = car(0), p = G.Walk.p; p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + 2; G.Drive.enter({ u: c.units[0], n: 0, now: 1 }); for (let i = 0; i < 60; i++) G.Walk.update(1 / 30); return G.Walk.ride ? 'riding' : 'not in'; })()`, `(()=>{ G.Walk.third = 1; return 1; })()`, look(0, -1.3, 30, 12), LOAD, 'wait:5000'] },
   ]),
   scene('plough', [
