@@ -12,10 +12,11 @@ const JET = {
   flame: { rate: 120, v: 36, cone: .045, drag: 1.6, g: 7, lift: 18, T: [.85, 1.25], s: [.14, 2.5] },
   water: { rate: 130, v: 42, cone: .03, drag: 1, g: 22, lift: 0, T: [1.1, 1.5], s: [.35, 1.1] },
   cannon: { rate: 150, v: 80, cone: .016, drag: .55, g: 22, lift: 0, T: [2.2, 2.8], s: [.5, 1.3], douse: 1 },   // the monitor at the top of the fire engine's ladder (79_arm.js): a heavy stream that carries far
+  hose: { rate: 140, v: 56, cone: .022, drag: .75, g: 22, lift: 0, T: [1.6, 2.1], s: [.4, 1.2], douse: 1 },   // the hose of a fire engine in the player's hands (79_arm.js)
   max: 700, hold: .3, bubs: 160,   // bits at once; seconds a press keeps the jet on (a held button repeats the press every .17 s)
 };
 const Jet = {
-  list: [], on: null, onT: 0, src: null, ext: [], acc: 0, mesh: null, buf: null, n: 0, eye: [0, 0, 0], fx: 0, wx: 0, heat: new Map(), L: new Float32Array(4), LC: new Float32Array(4),
+  list: [], on: null, onT: 0, src: null, hsrc: null, ext: [], acc: 0, mesh: null, buf: null, n: 0, eye: [0, 0, 0], fx: 0, wx: 0, heat: new Map(), L: new Float32Array(4), LC: new Float32Array(4),
   M: new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]), light: null, hold: 0,
   reset() { this.list.length = 0; this.on = null; this.onT = 0; this.heat.clear(); this.light = null; Sfx.jet(null); },
   // the palettes: fire from white-hot to dark red (they shine by themselves), smoke, steam and water
@@ -35,7 +36,7 @@ const Jet = {
     return [e[0] + f[0] * 2.2 + rx * .9, e[1] + f[1] * 2.2 - 1.3, e[2] + f[2] * 2.2 + rz * .9];
   },
   emit(k, dt) {
-    if (k === 'cannon') { const s = this.src; if (s) this.emitAt(k, s.o, s.d[0], s.d[1], s.d[2], dt, this, 0); return; }   // from the monitor, where 79_arm.js aims it
+    if (k === 'cannon' || k === 'hose') { const s = k === 'cannon' ? this.src : this.hsrc; if (s) this.emitAt(k, s.o, s.d[0], s.d[1], s.d[2], dt, this, 0); return; }   // from the monitor or the hose, where 79_arm.js aims them
     const W = Walk, c = W.cam, f = c.f, e = c.eye, o = this.from(), far = 24 + (W.tpD || 0);
     let dx = e[0] + f[0] * far - o[0], dy = e[1] + f[1] * far - o[1], dz = e[2] + f[2] * far - o[2]; const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
     this.emitAt(k, o, dx, dy, dz, dt, this, 0);
@@ -47,7 +48,7 @@ const Jet = {
     // two vectors across the jet for the cone
     let ax = -dz, az = dx; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al; const bx = -dy * az, by = dz * ax - dx * az, bz = dy * ax;
     st.acc = (st.acc || 0) + J.rate * dt; const n = Math.min(Math.floor(st.acc), 12); st.acc -= n;
-    const art = k === 'art' ? J : null, nj = art && art.jets || 1, pj = art || (k === 'cannon' ? J : null);
+    const art = k === 'art' ? J : null, nj = art && art.jets || 1, pj = art || (k === 'cannon' || k === 'hose' ? J : null);
     for (let i = 0; i < n && this.list.length < JET.max; i++) {
       const r = Math.random, q = (r() - .5) * 2 * J.cone, s = (r() - .5) * 2 * J.cone, v = J.v * (.9 + .2 * r()), lag = r() * dt;   // spread over the frame: no gaps at a low frame rate
       let vx = (dx + ax * q + bx * s) * v, vy = (dy + by * s) * v, vz = (dz + az * q + bz * s) * v;
@@ -58,7 +59,7 @@ const Jet = {
   update(dt) {
     const w = Walk.w; if (!w || this.hold) return;   // hold: the jet frozen (for pictures)
     if (this.on) {
-      if ((this.onT -= dt) <= 0 || (this.on === 'cannon' ? !this.src : Build.mode !== this.on)) { Sfx.jet(null); this.on = null; }
+      if ((this.onT -= dt) <= 0 || (this.on === 'cannon' ? !this.src : this.on === 'hose' ? !this.hsrc : Build.mode !== this.on)) { Sfx.jet(null); this.on = null; }
       else { this.emit(this.on, dt); const me = Walk.me; if (me && !Walk.ride && !Sit.on) me.yaw = _turn(me.yaw, Walk.p.yaw, dt * 11); }   // seen from behind, the body turns to where it sprays
     }
     for (const s of this.ext) this.emitAt('cannon', s.o, s.d[0], s.d[1], s.d[2], dt, s.st, 1);   // the monitors of fire crews

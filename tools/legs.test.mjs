@@ -46,6 +46,25 @@ const deg = a => (a * 180 / Math.PI).toFixed(0) + '°', PI = Math.PI;
   { const o = Legs.ik2(7, 6.5, 2, -10, [0, 0]), kz = -7 * Math.sin(o[0]), ky = -7 * Math.cos(o[0]); ok(2 * ky + 10 * kz > 1, `the knee comes forward of the hip–foot line (knee at z ${kz.toFixed(2)}, y ${ky.toFixed(2)})`); }
 }
 
+// ---- joints cost no draw call: the parts of a model are drawn in groups, each part on its own bone (62_items.js partGroups) ----
+{
+  let people = 0, models = 0, before = 0, after = 0;
+  const calls = m => m.parts.filter(p => !p.gm).length;
+  for (const id of Object.keys(W.Lib.byId)) {
+    const it = W.Lib.get(id), m = it ? it.model : null; if (!m || !m.parts || m.parts.length < 2) continue;
+    models++; before += m.parts.length; after += calls(m);
+    for (const p of m.parts) if (p.g) p.g.forEach((q, k) => {
+      let off = 0; if (m.u8) for (let v = q.q0 * 4; v < (q.q0 + q.no + q.nt) * 4; v++) if (m.u8[v * 16 + 12] >> 3 !== k) off++;
+      ok(q.b === k && !off, `${id}: every vertex of part ${k} of a group is on bone ${k} (${off} off)`);
+      if (k) ok(p.g[k - 1].q0 + p.g[k - 1].no === q.q0 && !p.g[k - 1].nt, `${id}: the parts of a group are one range`);
+    });
+    const shins = m.parts.filter(p => p.a && p.a.hy != null); if (!shins.length) continue; people++;
+    ok(calls(m) === 1, `${id}: a person is one draw call, knees and all (${calls(m)} for ${m.parts.length} parts)`);
+  }
+  ok(people >= 4, `the people with knees are found among the items (${people})`);
+  console.log(`  ${models} models with moving parts: ${before} parts drawn in ${after} calls`);
+}
+
 // ---- the people: thigh + shin, of the same column ----
 const legsOf = b => {
   const size = [14, b.leg + b.body + b.head, b.hd + 3], m = new Model('ppl', { size, slots: PPL.slots }), hair = () => {};
