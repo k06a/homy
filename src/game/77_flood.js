@@ -107,7 +107,7 @@ const Flood = {
     if (this.w !== w) { this.ps.length = 0; this.n = 0; this.w = w; }
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const P = this.ps[i]; if (P.f !== f || P.L !== L || P.c !== c) continue;
-      if (P.st <= 1) { P.seeds.push(x, y, z); P.A++; return P; }
+      if (P.st <= 1 || !P.bh) { P.seeds.push(x, y, z); P.A++; return P; }   // its way has not started (invade makes the queue and takes the seeds first)
       if (P.st === 2) { P.A++; this.push(P, x, y, z, 0); return P; }   // still finding its way: it goes from here too
       if (this.has(P, x, y, z)) { P.A++; return P; }
     }

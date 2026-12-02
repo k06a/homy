@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  472: {
+    ru: ["🛠️ Ремонтная бригада больше не роняет игру ошибкой Fix.frame: когда она ставила блок рядом с водой, которая только начинала течь, вода ещё не успела завести свою очередь, и каждый такой блок давал ошибку. Теперь эта клетка просто становится одной из точек, откуда вода пойдёт",
+      "📱 Карточка ошибки «ResizeObserver loop» больше не появляется после поворота телефона или возврата в игру: кнопки раскладываются в следующем кадре, а не внутри наблюдателя размеров"],
+    en: ["🛠️ The repair crew no longer breaks the game with a Fix.frame error: when it put a block back next to water that had only just started to run, the water had not yet set up its queue, and every such block threw. Now that cell simply becomes one more place the water runs from",
+      "📱 The \"ResizeObserver loop\" error card no longer shows after turning the phone or coming back to the game: the buttons are laid out in the next frame, not inside the size observer"],
+  },
   471: {
     ru: ["🏙️ Дальние города теперь рисуются из лёгкой записи: поверхность города на решётке 80 см, объёмы домов и стена. Воркер, который первым построил город для дальних плиток, отдаёт запись странице, а та раздаёт её остальным воркерам. Раньше каждый воркер, чьи плитки задевали город, строил весь его план заново",
       "📏 На 3 воркерах в сценах Антона: планов городов 14/17 → 10/12, общее время воркеров −16…22%, самый медленный воркер в пустыне 3,1–3,4 → 2,4 с. Плитки те же байт в байт",

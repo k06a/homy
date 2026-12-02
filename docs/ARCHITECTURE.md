@@ -627,6 +627,17 @@ Design and migration: `docs/WORLDGEN.md`.
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
   `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once stays under
   `tools/boommem.json`; `UPDATE=1` lowers the ceiling after a saving).
+- **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
+  (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
+  frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
+  into the queue that was not there: `Fix.frame` threw again and again (Anton, build 465, four times in one place). Whoever reads a stage
+  checks the data itself (`!P.bh`: the way has not started, the cell joins the seeds `invade` takes first), and a new stage sets up its
+  data before it says so. Test: `tools/flood.test.mjs` part 4 (a cell opened between the lake and the way).
+- **No layout is written inside a ResizeObserver callback.** The HUD laid itself out in the callback of its observer
+  (`src/game/70_walk.js`): a size it changed there was observed again in the same frame, and Safari reported "ResizeObserver loop
+  completed with undelivered notifications" on the error card (Anton, iPhone, build 461). A callback only asks for a layout in the next
+  frame (`requestAnimationFrame`, one at a time). Test: `tools/resize.test.mjs` (every observer callback of the page, watched by a
+  MutationObserver, writes nothing to the DOM; the HUD is still laid out after each change of size).
 
 ## Liquids in the voxel world
 
