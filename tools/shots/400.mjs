@@ -8,7 +8,7 @@ const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
 // the player's car on the right lane of the link road going up, seen from behind (third person)
 const CAR = `(()=>{ const W=G.Walk,p=W.p,D=G.Drive,T=W.w.T; G.Town.carT=1e9; if(p.fly) W.act('fly'); const x=-647.5,z=-120,y=G.Town.ground(x,z,T.at(x,z)+2); const c=D.own('car',null,x,y,z,Math.PI,0); c.y=y; Object.assign(p,{x:x+3,y,z,vy:0,ground:true}); D.enter({u:c,n:0,now:1}); D.end(); W.joy=[0,-.5]; for(let i=0;i<60*2.5;i++) W.update(1/60); W.joy=[0,-.25]; if(!W.tp) W.act('tp'); p.yaw=Math.PI; p.pitch=-.12; return 'car at '+c.z.toFixed(0)+' tilt '+(c.tilt*180/Math.PI).toFixed(1) })()`;
 // over the west end of the track bridge, looking along its deck as it climbs east
-const DECK = `(()=>{ const W=G.Walk,p=W.p; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); Object.assign(p,{x:-84,y:86,z:-560.5,vy:0,yaw:Math.atan2(40,0),pitch:-.22}); return 1 })()`;
+const DECK = `(()=>{ const W=G.Walk,p=W.p; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); for(const c of G.Town.cars.filter(c=>c.own)) G.Town.cars.splice(G.Town.cars.indexOf(c),1); if(!p.fly) W.act('fly'); Object.assign(p,{x:-84,y:86,z:-560.5,vy:0,yaw:Math.atan2(40,0),pitch:-.22}); return 1 })()`;
 export default {
   start: game(TOWN, 20261139),
   shots: [
