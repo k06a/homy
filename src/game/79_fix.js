@@ -45,7 +45,7 @@ const Fix = {
   wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
   // the ground of a road, of the home street or of a lot (the player's own one too): a tree lying on it is in the way
   paved(T, x, z) { if (this.own(x, z) || !T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return true; T.at(x, z); return T.rd > 0; },
-  // ---- what the builders mend (Anton, 2026-12-02: "only the shared infrastructure, roads, poles, stops, houses, not pits on a beach"): what
+  // ---- what the builders mend (Anton, 2026-12-02: only the shared infrastructure, roads, poles, stops, houses, not pits on a beach): what
   // people built (a block that is not nature's, Land.nat) and the ground that holds it up: under a road, a street or a lot, or under a built
   // block of the generated column (a house, a pole, a stop). The ground anywhere else is nature's: a pit dug on a beach or in a meadow stays.
   // The one place that says it: the work list (prep), the tests and whoever asks what counts as damage to the shared world ----
@@ -363,16 +363,18 @@ const Fix = {
   // the crew gets out at the doors of the cab
   out(s) {
     const c = s.car; if (!c) return; s.crew = [];
-    const hw = c.wid / 2 + 1.4;
-    for (const o of c.crew.slice()) { const [a] = Drive.seatAB(c, o.seat), sd = o.seat % 2 ? -1 : 1, [x, z] = Drive.world(c, a, sd * hw); Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.x = x; o.z = z; o.y = Law.ground(x, z, c.y); o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
+    for (const o of c.crew.slice()) { const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat; Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.brd = Drive.board(c, n, 'out', [x, Law.ground(x, z, c.y), z], q); Drive.through(o.brd, 0, o); /* out by the door of the seat: the one way, Drive.board */ o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
     c.crew.length = 0; Sfx.play('door', c);
   },
   // and back in when the work is done; whoever is not back in time comes on board unseen
   board(s, dt) {
     const c = s.car; if (!c || !s.crew) return true;
     for (let i = s.crew.length - 1; i >= 0; i--) {
-      const o = s.crew[i], n = c.crew.length, [a] = Drive.seatAB(c, n), [x, z] = Drive.world(c, a, (n % 2 ? -1 : 1) * (c.wid / 2 + 1.4));
-      if (Math.hypot(x - o.x, z - o.z) < 1) { s.crew.splice(i, 1); o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(c, o, n); c.crew.push(o); Sfx.play('door', c); continue; }
+      const o = s.crew[i];
+      if (o.brd) { if (Drive.through(o.brd, dt, o)) { o.brd = null; s.crew.splice(i, 1); c.crew.push(o); } continue; }   // getting in by the door of the seat (Drive.board)
+      let n = 0; while (c.occ[n]) n++;
+      const [x, z] = Drive.beside(c, n, 1.4);
+      if (Math.hypot(x - o.x, z - o.z) < 1) { const at = [o.x, o.y, o.z]; o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(c, o, n); o.brd = Drive.board(c, n, 'in', at, Drive.body(c, o.sz, o.sx, o.sy)); Sfx.play('door', c); continue; }
       this.walk(o, x, z, dt);
     }
     return !s.crew.length;
@@ -391,6 +393,7 @@ const Fix = {
   crewTick(s, dt) {
     const J = s.job; if (!s.crew) return;
     s.crew.forEach((o, b) => {
+      if (o.brd) { if (Drive.through(o.brd, dt, o)) o.brd = null; return; }   // still getting out by the door
       const P = J && J.parts[b], j = P && P.i < P.q.length ? P.q[P.i] : -1;
       if (j < 0) { o.go = 0; o.any = 0; o.gait += (0 - o.gait) * Math.min(1, dt * 9); o.inst.arms = 0; o.jy = 0; return; }
       const L = J.L, x = L[j * 5] + .5, z = L[j * 5 + 2] + .5, ok = this.within(o, L, j);

@@ -343,11 +343,11 @@ const Taxi = {
     else if (k === 'leave') this.drop();
     this.ui();
   },
-  // a back seat for a player by the car: the free one nearest to them, the one behind the empty front seat first (as people take a taxi:
-  // the view ahead goes past the driver, not into the back of their head); never the wheel
+  // a back seat for a player by the car: the free one nearest to them, so the door that opens is the one on their side and they get in
+  // through it (Anton: the door the player climbs in by is the one that opens; Drive.doorP); never the wheel
   seat(u, p) {
     const [pa, pb] = Drive.local(u, p.x, p.z), S = u.veh.seats; let n = -1, bd = 1e9;
-    for (let j = 2; j < S.length; j++) { if (u.occ[j]) continue; const [a, b] = Drive.seatAB(u, j), d = Math.hypot(pa - a, pb - b) + (Math.sign(S[j][0]) === Math.sign(S[0][0]) ? 6 : 0); if (d < bd) { bd = d; n = j; } }
+    for (let j = 2; j < S.length; j++) { if (u.occ[j]) continue; const [a, b] = Drive.seatAB(u, j), d = Math.hypot(pa - a, pb - b); if (d < bd) { bd = d; n = j; } }
     return n >= 0 ? n : u.occ[1] ? -1 : 1;
   },
   tick(dt, p) {

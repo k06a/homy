@@ -5,7 +5,7 @@
 //   node tools/farrec.test.mjs
 import { game } from './gen/load.mjs';
 const { house, land, fnv, hashArr } = await import('./gen/lib.mjs');
-const WORLDS = [[{ seed: 20261202, site: ['town'], biome: 'desert' }, null], [{ seed: 20261129, site: ['town'], relief: ['canyon'] }, [55, 2641]], [{ seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 2, gl: 2, gw: 9 }, null]];
+const WORLDS = [[{ seed: 20261202, site: ['town'], biome: 'desert' }, null], [{ seed: 20261129, site: ['town'], relief: ['canyon'] }, [55, 2641]], [{ seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow' }, null]];
 let bad = 0, n = 0; const fail = m => { bad++; console.log('FAIL', m); }, t0 = performance.now();
 const mk = async (spec, farOn) => { const W = await game(), L = land(W, spec, house(W, spec)).L; W.Settle.farOn = farOn; return { W, L }; };
 const hash = d => { const f = fnv(); for (const b of [d.buf, d.sbuf, d.gbuf]) if (b) hashArr(new Uint8Array(b.buffer || b), f); f(d.nq | 0); f(d.ns | 0); f(d.no | 0); f(d.nt | 0); return f.hex(); };

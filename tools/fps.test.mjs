@@ -1,7 +1,7 @@
 // The frame rate controller (Quality.tick, src/game/69_quality.js) on simulated displays, in a Node vm (no page, no GPU): every frame lasts
 // what the display model says for the quality of that moment, and the controller sees only the rate, as in a browser.
 //   node tools/fps.test.mjs
-// Anton (2026-12-02): "почему 30фпс а не 60?" — Hold 60, a frame of 4.3 ms, the rate held at 30 by the browser (Safari Low Power Mode,
+// Anton (2026-12-02): why 30 fps and not 60 — Hold 60, a frame of 4.3 ms, the rate held at 30 by the browser (Safari Low Power Mode,
 // Chrome Energy Saver), and the controller had lowered the picture from Q5 to Q2 for nothing. The rule: the quality is spent only where it buys
 // frames. A ceiling the quality does not move is found within seconds and the picture goes back; a frame that really is too heavy still
 // lowers the quality until it fits.

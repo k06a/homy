@@ -1,31 +1,21 @@
-// v482: no steps on roads in new worlds (gw 77): the height of a wide road runs on across its bends (Span.along), a track that leaves a
-// road at a fork follows the road's profile where it lies on it (Span.sib), the snow on a ramp is a shaped block (Land.gen SHSNOW_GW), and
-// the markings are lines of pixels (Roads.surf with Roads.px). Seed 20261139: the link road climbs to town along x = -643; seed 20261129:
-// a bend of a 3+3 road at (3009, 1642), and the bridges that rise most, one of asphalt and one of planks, whose decks are ramps (Span.ramp); seed 4242: a track leaves a 1+1 road at (5951, 1640) heading to (5975, 1700).
+// v482: a blast of the top power (14, reach 100 cells) on a phone takes ~145 MB at once instead of ~235 and keeps ~55 MB instead of ~100
+// (typed cell lists, 10-byte undo records, undo steps made outside the blast); the crater is the same, undo still brings it all back
 import { game, TOWN, LOAD } from './lib.mjs';
-// the camera at (x, z) dy cells over the land, looking at (tx, tz) tdy cells over the land, in the morning
-const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const y=T.at(${x},${z})+${dy}, ty=T.at(${tx},${tz})+${tdy}; Object.assign(p,{x:${x},y,z:${z},vy:0,yaw:Math.atan2(${tx}-(${x}),${tz}-(${z})),pitch:Math.atan2(ty-y,Math.hypot(${tx}-(${x}),${tz}-(${z})))}); return 1 })()`;
-// the camera over the deck of the bridge that rises most among the roads of classes c0..c1 within 4000 cells of the home (1: a track, its
-// deck is planks; 2 and up: asphalt), at the part frac of its length: back cells behind that point along the road, up cells over the
-// deck, side cells to its right, looking ahead along the road
-const DECK = (c0, c1, frac, back, up, side) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T,{Roads,Xing}=G; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly');
-  T._rn||Roads.init(T); let r=null,sp=null,best=0; for(const R of Roads.list(T,-4000,-4000,4000,4000,1)) if(!R.rail&&R.cls>=${c0}&&R.cls<=${c1}) for(const S of R.sp||[]){ const d=Math.abs(Xing.hy(R,S.i1)-Xing.hy(R,S.i0)); if(S.i1-S.i0>=4&&d>best){ best=d; r=R; sp=S; } }
-  if(!r) return 1; const up=Xing.hy(r,sp.i1)>Xing.hy(r,sp.i0)?1:-1, f=sp.i0+(sp.i1-sp.i0)*(up>0?${frac}:1-${frac}), f0=Math.max(0,Math.min(r.n-1.01,f-up*${back}/16));
-  const [x,z]=Xing.pt(r,f0),[tx,tz]=Xing.tan(r,f0),[ax,az]=Xing.pt(r,f),cx=x-tz*${side},cz=z+tx*${side},y=Xing.hy(r,f0)+${up},ty2=Xing.hy(r,f)+1;
-  Object.assign(p,{x:cx,y,z:cz,vy:0,yaw:Math.atan2(ax-cx,az-cz),pitch:Math.atan2(ty2-y,Math.hypot(ax-cx,az-cz))}); return 1 })()`;
-const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
+window.wall = (x, z) => { const w = G.Walk.w, y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; }; 1`.replace(/\n/g, ' ');
+const SET = `(()=>{ G.Mem.budget = 260; G.Fp.on = false; const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(1); for (let i = 0; i < 20; i++) W.act('pow+');
+  const X = 78, Z = wall(78, 23) - 1, Y = gy(X, Z); window.SPOT = [X, Y, Z]; G.Boom.last = 0; G.Build.tap({ x: X, y: Y - 1, z: Z, nx: 0, ny: 1, nz: 0, id: w.get(X, Y - 1, Z) }); return G.Boom.pow })()`.replace(/\n/g, ' ');
+const VIEW = `(()=>{ const [x, y, z] = SPOT; return look(x, y + 150, z + 210, Math.PI, -.6) })()`;
+// in the air over the edge of the crater, where the exact voxels are drawn (seen from afar the far layers keep the old garden for a while)
+const IN = `(()=>{ const [x, y, z] = SPOT; return look(x, y + 34, z + 88, Math.PI, -.62) })()`;
 export default {
   scenes: [
-    { id: 'bend', start: game(TOWN, 20261129), shots: [
-      { name: 'deck-stayed', title: 'The deck of a bridge climbs as a smooth slope, its lines are rows of pixels', steps: [DECK(2, 6, .5, 40, 4, 3), ...SETTLE] },
-      { name: 'deck-truss', title: 'The plank deck of a track bridge rises without steps too', steps: [DECK(1, 1, .5, 30, 3, 2), ...SETTLE] },
-      { name: 'bend-lines', title: 'On a bend the lines are even rows of pixels: one cell wide, the median of one width', steps: [AIM(3046, 1606, 30, 2992, 1668, 0), ...SETTLE] },
-    ] },
-    { id: 'fork', start: game(TOWN, 4242), shots: [
-      { name: 'fork', title: 'A track leaves the road at a fork on the level of the road: no step between their asphalts', steps: [AIM(5928, 1606, 18, 5975, 1700, 0), ...SETTLE] },
-    ] },
-    { id: 'snow', start: game(TOWN, 20261139), shots: [
-      { name: 'snow-ramp', title: 'In winter too the road to town is a smooth slope: the snow lies on the ramp', steps: [AIM(-647, -140, 9, -647, -260, 4), ...SETTLE] },
+    { id: 'top', w: 440, h: 796, start: [...game(TOWN, 20261129), LOAD, LIB, 'wait:3000', SET], shots: [
+      { name: 'boom14-before', note: 1, title: 'A phone, power 14: the charge is set by the house', steps: [VIEW, 'wait:4000'] },
+      { name: 'boom14-after', note: 1, title: 'The crater of power 14 on a phone: the same blast, about 90 MB less memory at its peak and half as much kept', steps: ['run(10.5)', 'wait:1500', 'run(3)', 'wait:1500', 'run(2)', '(()=>{ G.Crash.settle(); return 1 })()', IN, LOAD, 'wait:12000', LOAD, 'wait:6000'] },
+      { name: 'boom14-undo', note: 1, title: 'One undo step brings it all back', steps: ['(()=>{ G.Build.undoLast(); return run(.3) })()', VIEW, LOAD, 'wait:12000', LOAD, 'wait:6000'] },
     ] },
   ],
 };

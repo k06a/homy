@@ -1,5 +1,5 @@
 // The keys on foot, in the air and in a vehicle (Walk.keyMap, Walk.fwdTap in src/game/70_walk.js): node tools/keys.test.mjs
-// Anton, 2026-12-02: "Почему шифт не делает присед?", "В машине присед не нужен", then "Сделай Ctrl присесть а Shift бежать". The rule
+// Anton, 2026-12-02: Shift should crouch, no crouching in a vehicle, then Ctrl crouches and Shift runs. The rule
 // (docs/ARCHITECTURE.md, Input): on foot Ctrl crouches (C too) and Shift (or W twice) runs; flying, Shift goes down; in a vehicle or on a
 // seat neither crouching nor running exists, so Shift is the vehicle's; a tool in the hands may take Shift (Walk.shiftOwn).
 // 1) the table itself in a Node copy of the game (no browser); 2) the real page: key events through the game's own listeners, a crouch at
