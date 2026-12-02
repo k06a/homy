@@ -82,7 +82,9 @@ try {
   assert(md.fOn && /Home/.test(md.first) && md.rows === md.n && md.towns > 0, '🔍 lists home and the towns around: ' + JSON.stringify(md));
   assert(md.goto && md.goto[0] && !md.goto[1] && !md.goto[2], 'a place of the list: the map goes there');
   // the destination off the screen: an arrow on its edge
-  await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(true); const i = G.Navi.add(W.w, p.x + 4000, p.z + 500); G.Navi.pick(W.w, i); B.lsig = ''; return 1 })()`); await sleep(1500);
+  await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(true); const i = G.Navi.add(W.w, p.x + 4000, p.z + 500); G.Navi.pick(W.w, i); B.lsig = ''; return 1 })()`);
+  // the camera glides down from the place of the list to the player first (frame by frame: a software renderer takes a while)
+  await until('!G.BigMap.land', 'the camera back over the player'); await ev('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))');
   { const r = await ev(`(() => { const e = document.querySelector('#bmap .bme'), b = e.getBoundingClientRect(); const o = [e.classList.contains('hidden'), b.x | 0, b.y | 0, e.lastChild.textContent]; G.Navi.del(G.Walk.w, G.Walk.w.mark); return o })()`);
     console.log('edge', JSON.stringify(r)); assert(!r[0] && r[1] > 700 && r[2] > 250 && r[2] < 450 && /m/.test(r[3]), 'the arrow to the destination sits on the right edge: ' + r); }
   // 4. vehicles: the driver's seat, whatever the car faces on the screen
