@@ -36,7 +36,8 @@ The layers of `src/game`, bottom up:
    of the seed and the world clock. Nothing generated is stored. Never `Math.random`, `Date` or the frame's `dt` in generation or in
    rules that must agree across devices.
 2. **Hierarchical generation.** Coarse levels first (regions, road net, settlements), finer levels refine them, so the same world can be
-   drawn far (big map, ray-traced horizon) and near. A new generator layer reads only coarser layers.
+   drawn far (big map, ray-traced horizon) and near. A new generator layer reads only coarser layers. The target design (levels, declared padding, keys,
+   shared records, migration) is in `docs/WORLDGEN.md`.
 3. **Compact rule sets, light compute.** A life is a combination of separate rule sets per aspect. Systems never read each other's
    internals; they meet at the shared hooks below.
 4. **Fix the generator, not the symptom.** A wrong house, road or car is fixed where it is made, never patched afterwards.
@@ -228,6 +229,25 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md).
+
+## World generator
+
+Anton, 2026-12-02: a new hierarchical deterministic generator that parallelises easily and is fast and good on weak devices.
+Design and migration: `docs/WORLDGEN.md`.
+
+- **A level reads only levels above it, inside a declared padding.** A coarse decision (where a town stands, where a road goes) never
+  samples a finer field than its own level (`Terr.nat` is the finest one). Breaking it made the first column of a fresh area depend on
+  400 to 570 settlement cells (1.1 to 2 s, build 423). Test today: none can catch it yet; `tools/lv.test.mjs` (padding audit and cone
+  budget) comes with phase 1 of the migration, and every new level must pass it.
+- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key, an object
+  belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
+  (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
+- **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
+  keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
+  checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
+- **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
+  the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
+  scenario), not only on a desktop.
 
 ## Robustness
 
