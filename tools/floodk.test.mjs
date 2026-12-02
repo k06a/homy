@@ -10,6 +10,8 @@
 // 12. playing together only the edits travel: a guest's crater and the owner's flood the same on both devices, undo and redo too;
 // 13. a cell opened beside a basin while it fills runs in too (no air bubble under the water);
 // 14. a dam broken on a hillside: the water runs down as a front, fills a hollow, runs off the edge; no wall at land not loaded;
+// 16. the sea runs off nowhere: a crater by it fills up to its level even by a swell or at the edge of the land loaded;
+// 17. a cell where rubble is about to land does not stop the water: the pocket behind it fills (the same on every device);
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -207,6 +209,27 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(w.count(0, 60, 72, g(60) - 6, g(72), 8, 24), 0, 'the hollow on the way stays full up to its rim');
   Flood.mute++; c.wet.undo(w); c.undo(w); Flood.mute--; assert.equal(w.hash(), h0, 'undo gives the pond, the dam and the dry slope back exactly');
   console.log('pond: ok', { front_x: far0, game_s: +t.toFixed(1) });
+}
+{ // 16. the sea has nowhere lower to run off to (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?"; a crater by
+  // the sea stayed half dry with the sea standing as a wall). A sea (shades 12..15) with a swell by the shore (a cell higher there, so
+  // the rest of the sea is lower than the water beside the crater) and a crater by the shore that reaches the edge of the land loaded: it fills up to the sea's level, every cell of it
+  for (const edge of [false, true]) {
+    const w = new Land(0, 96, 0, 64); fresh(w); w.wave = []; w.wave[W] = 12;
+    w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0); w.box(26, 32, 40, 41, 20, 64, W);   // the swell by the shore: the sea there a cell higher than the rest of it
+    const z1 = edge ? 64 : 50; dig(w, pit(w, 32, 56, 20, 44, 30, z1)); run([1 / 60], 60);   // the crater: it opens the shore (x 32), down to 20
+    assert(!Flood.busy(), 'the sea stops'); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, (edge ? 'at the edge of the land loaded' : 'by a swell') + ': the crater fills up to the sea, no cell below it dry');
+    assert.equal(w.count(W, 32, 56, 41, 44, 30, z1), 0, 'and never above it');
+  }
+  console.log('sea: ok (a swell, the edge of the land loaded)');
+}
+{ // 17. a cell where rubble is about to land is on the way all the same (floodnet, build 452: the guest's water stopped at the cells its
+  // own rubble was flying to, the owner's, where that rubble comes later over the net, went on behind them: 650 cells apart). A pit by the
+  // sea joined to a pocket by one cell only, and rubble on its way to that cell: the pocket fills, the cell is left to the rubble
+  const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);
+  w.box(48, 56, 20, 30, 20, 28, 0); const k = (x, y, z) => (y * 65536 + z + 32768) * 65536 + x + 32768; Crash.rc = new Set([k(44, 22, 24)]);
+  const cells = pit(w, 32, 44, 20, 44, 20, 28); for (let x = 44; x < 48; x++) cells.push([x, 22, 24, S]); dig(w, cells); run([1 / 60]); const rcw = w.get(44, 22, 24); Crash.rc = null;
+  assert.equal(rcw, 0, 'the cell of the rubble is left to it'); assert.equal(w.count(0, 48, 56, 20, 30, 20, 28), 0, 'the pocket behind it fills');
+  console.log('rubble on the way: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);

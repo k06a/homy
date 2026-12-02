@@ -1,35 +1,23 @@
-// build 454: ships, ferries and saucers on their one physics (src/game/77_hull.js, src/game/78_hover.js): a sea-line ship turning in the
-// basin off Havdal (seed 11) and coming astern onto the berth of Jodhsar, the island ferry under way (seed 3), a saucer tilted by its
-// thrust between two stops. A ship is put on the wanted leg by moving the clock of the ships (Ships.clock), then the camera rides beside it
-// while the helm sails it through Hull.phys.
-import { game, TOWN, LOAD, view } from './lib.mjs';
-const LIB = `{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
-window.PT = n => G.Port.around(G.Walk.w.T, 0, 0, 7).find(p => p.name === n);
-window.run = secs => { const W = G.Walk; for (let i = 0; i < 60 * secs; i++) W.update(1 / 60); return 1; };
-window.legAt = (name, k, frac, back) => { const S = G.Ships, P = PT(name); for (const V of S.list) { if (V.kind !== 'line') continue; const st = []; let t = 0; for (const g of V.legs) { st.push(t); t += g.T; }
-  for (let j = 0; j < V.legs.length; j++) { const g = V.legs[j]; if (g.k !== 'dock' || Math.hypot(g.b.x - P.x, g.b.z - P.z) > P.PL + 200) continue; let i = j;
-    for (let n = 0; n < 6; n++) { i = back ? (i - 1 + V.legs.length) % V.legs.length : (i + 1) % V.legs.length; if (V.legs[i].k === k) break; }
-    const want = st[i] + V.legs[i].T * frac, off = ((want - G.Wx.clock() - V.ph) % V.T + V.T) % V.T; S.clock = () => G.Wx.clock() + off; window.LV = V; return k + ' ' + Math.round(V.legs[i].T) + ' s'; } } return 'no line'; };
-window.ride = (name, d, h, a, secs) => { const W = G.Walk, p = W.p, P = PT(name); if (W.tp) W.act('tp'); p.fly = true; W.night = false; let c = null;
-  for (let i = 0; i < 60 * (secs + 3); i++) { c = c || G.Town.cars.find(q => q.kind === 'ship' && q.G === LV); const x = c ? c.x : P.x, z = c ? c.z : P.z, y = c ? c.yaw + a : 0;
-    p.x = x + Math.sin(y) * d; p.z = z + Math.cos(y) * d; p.y = (P.y || 60) + h; p.vy = 0; p.yaw = Math.atan2(x - p.x, z - p.z); p.pitch = -Math.atan2(h, d); W.update(1 / 60); }
-  return c ? 'phys ' + G.Hull.near(c, p) + ' v ' + c.v.toFixed(1) : 'no ship'; }; 1`.replace(/\n/g, ' ');
-const Q = `(()=>{ G.Quality.lock = 7; G.Wx.mode = 1; G.Wx.dirty = true; return 1 })()`;   // fair weather
-const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 1080; return 1 })()`;
-// the saucer: called over the street at night, the world runs until it pulls hard between two stops, then it holds still for the picture
-const UFO = `(()=>{ const W=G.Walk,p=W.p,U=G.Ufo; W.dayT=1080+.05/10*360; W._night=true; U.hold=0; for(const q of [...U.live.values()]) U.sleep(q); const s=G._u=U.call(p.x+40, p.z+10); if(!s) return 'no saucer';
-  let best=0; for(let i=0;i<60*150;i++){ W.update(1/60); const a=Math.hypot(s.ax||0,s.az||0); if(!s.ab&&!s.new&&a>40&&s.y-s.gy>20){ best=a; break; } } U.hold=1;
-  const t=G.Hover.tilt(s); p.fly=true; const a=Math.atan2(s.vx,s.vz)+Math.PI/2; p.x=s.x-Math.sin(a)*55; p.z=s.z-Math.cos(a)*55; p.y=s.y-6; p.vy=0; p.yaw=a; p.pitch=.05;
-  return 'pull '+best.toFixed(0)+' tilt '+(Math.hypot(t[0],t[1])*57.3).toFixed(1)+' deg' })()`.replace(/\n/g, ' ');
+// Towns that grow (worlds since GENV.gw WEAVE_GW, src/game/34_weave.js): an old core in the planning tradition of the town's culture (a
+// medieval burg round its market, a castrum, a medina, a planned grid, a star of avenues, a street town along a shore), the wall line as a
+// ring boulevard, the extensions that grew round it; streets follow the land, the shore and the roads that come in, and the town is levelled
+// only where it stands, never as a disc
+import { game, TOWN, LOAD } from './lib.mjs';
+// TW(core): the nearest town (or city) whose old core is of that tradition; its plan in G.__P. SKY(d, h, a): the camera d cells from the
+// middle of the town in the direction a, h cells above it, looking at the middle. LANE(): low over the longest street of the town
+const LIB = `window.TW = (core) => { const W = G.Walk, w = W.w; let s = null; for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (!q || q.kind < 1) continue; const V = G.Weave.make(w.T, q); if (core && V.tr.core !== core) continue; if (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z)) s = q; } G.__s = s; if (!s) return 'none'; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.wv.tr.core + '+' + s.wv.tr.ext + ' ' + s.cu + ' R ' + s.R; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.wv, cx = V.cx, cz = V.cz; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.LANE = () => { const s = G.__s, V = s.wv, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.art || q.ring) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
+  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.2; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = core => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${JSON.stringify(core)}) })()`;
+const scene = (id, seed, core, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day(core), 'wait:3000'], shots });
+const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
 export default { scenes: [
-  { id: 'sea', start: [...game({ ...TOWN, site: ['town'] }, 11, true), LIB, Q, 'wait:8000'], shots: [
-    { name: 'ship-basin', note: 2, title: 'Off Havdal the ship of the line turns round in the turning basin, clear of the shore, before it sails for Jodhsar', steps: ['legAt("Havdal", "turn", .5, false)', 'ride("Havdal", 260, 170, 2.4, 4)', LOAD, 'wait:15000'] },
-    { name: 'ship-astern', note: 2, title: 'At Jodhsar it comes onto the berth stern first, bow out, under its helm through the same hull physics', steps: ['legAt("Jodhsar", "run", .75, true)', 'ride("Jodhsar", 220, 110, 3.6, 4)', LOAD, 'wait:15000'] },
-  ] },
-  { id: 'ferry', start: game({ site: ['island'], biome: 'meadow', ferry: 1 }, 3), shots: [
-    { name: 'ferry-helm', note: 1, title: 'The island ferry under way: its helm keeps the timetable as a plan and sails the hull to it', steps: [hour(9.85), ...view(`G=>{const F=G.Walk.w.T.fer; return [(F.xi+F.xm)/2, -150, 130, 0, -.6]}`, 0, 25000)] },
-  ] },
-  { id: 'ufo', start: [...game({ type: 'cottage', floors: 2, site: ['town'], biome: 'meadow', town: 2 }, 20261129, true), '(()=>{ G.Quality.lock = 6; G.Fp.on = false; G.Wx.setMode(1); return 1 })()', 'wait:4000'], shots: [
-    { name: 'ufo-thrust', note: 3, title: 'A flying saucer between two stops: it pulls with its thrust and the disc tilts towards it', steps: [UFO, 'wait:35000'] },
-  ] },
+  scene('burg', 20261201, 'burg', [sky('town-burg', 'A medieval town: crooked lanes round the market, the line of the old wall as a ring road, suburbs grown along the roads out', 260, 620, .6),
+    { name: 'town-lane', title: 'A lane of the old town bends with the land', steps: ['LANE()', LOAD, 'wait:20000'] }]),
+  scene('medina', 20261201, 'medina', [sky('town-medina', 'A medina: winding lanes that branch and end in courts, a few through streets to the gates', 260, 620, 2.2)]),
+  scene('grid', 20261201, 'indies', [sky('town-grid', 'A planned town: a grid round the main square, curved suburbs with loops beyond it', 280, 700, 4)]),
+  scene('strip', 20261139, 'strip', [sky('town-strip', 'A street town stretched along the shore: long streets with the water, short ones down to it', 280, 700, 1.2)]),
 ] };

@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  454: {
+  457: {
     ru: ['🚢 Суда, паромы и лодки теперь на одной физике корпуса: тяга, сопротивление воды, снос вбок и разворот с инерцией (модель судна Фоссена). Морские лайнеры и островной паром ведёт рулевой: он держит расписание как план и даёт те же газ и руль, что и игрок на вёслах. Вблизи судно идёт по физике, вдали стоит точно на своём плане, поэтому при подлёте ничего не прыгает',
       '⚓ Корабли больше не садятся на мель у причалов: у каждого порта есть поворотный бассейн (круг 0,6 длины судна с запасом, как в нормах PIANC), судно отходит от причала боком, разворачивается в бассейне и подходит к причалу кормой, носом на выход. Линии между портами проверяются на сушу по всей длине и на поворотах',
       '🛸 НЛО летает на настоящей тяге: тарелка разгоняется и тормозит с ограниченной тягой против сопротивления воздуха и наклоняется в сторону тяги, как квадрокоптер. Пилот ведёт её к цели, вдали тарелка идёт точно по плану',
@@ -11,6 +11,37 @@ export const NOTES = {
       '⚓ Ships no longer run aground at the quays: every port has a turning basin (a circle of 0.6 of the ship\'s length plus a margin, as in the PIANC guidelines); a ship leaves its berth sideways, turns in the basin and comes onto the berth stern first, bow out. Lanes between ports are checked for land along their whole length and in their turns',
       '🛸 The UFO flies on real thrust: the saucer speeds up and brakes with a limited thrust against air drag and tilts towards its thrust like a quadcopter. Its pilot flies it to the target; far away the saucer goes exactly by its plan',
       '🧪 New tests: hull (the oars give what they gave, ships of 30 to 300 m and the ferry hold their plans within a few cells, light boats are shoved aside, heavy ships stop a hull) and voyage (every voyage of four worlds goes over water only)'],
+  },
+  456: {
+    ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
+      '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],
+    en: ['🌊 The sea fills a crater by the shore all the way again: in build 448 the edge of the loaded land and a swell by the shore counted as places the water runs off to, so the crater stayed half dry with the sea standing as a wall. Now the sea runs off nowhere and fills everything joined to it below its level',
+      '🤝 Playing together, the water in a guest\'s crater is the same for everyone again: the cells the rubble flies to no longer stop the water'],
+  },
+  455: {
+    ru: ['🚆 Поездом теперь управляет машинист: у него только газ и тормоз, как у игрока в машине. Расписание стало планом, а сам поезд едет по физике рельсов: тяга локомотива, тормоза, подъёмы и спуски, трение колёс и воздух. На подъёме он тянет сильнее, на спуске придерживает, к платформе подходит, плавно тормозя, и двери открываются, только когда он встал у своей отметки',
+      '🎯 Поезд держится расписания с точностью до 13 см, поэтому переезды, ждущие на платформах люди и другие игроки видят его там же, где он едет. Вдали от игрока поезда нет, есть только расписание, и рядом он появляется ровно на нём. Если перевести часы мира, поезд сразу встаёт на новое место',
+      '🎢 Американские горки едут на той же физике рельсов, с настоящими 9,81 м/с² (раньше была завышенная сила тяжести 12,4). Оператор только подправляет поезд там, где трасса на него действует: шинами на выезде со станции, цепью на подъёме, тормозами в конце, а на спусках и горбах поезд едет сам. Тормоза перед станцией включаются заранее, а не срезают скорость скачком',
+      '🧪 Тесты: raildrive.test (24 прогона целого круга расписания при ровных и рваных кадрах: отклонение от плана, остановки у отметки, газ и тормоз в пределах водителя), coaster.test проверяет живой прогон горок по той же физике'],
+    en: ['🚆 A driver now runs the train, with only throttle and brake, as the player has in a car. The timetable has become the plan, and the train itself moves by the physics of the rails: the pull of the locomotive, the brakes, the grades up and down, the friction of the wheels and the air. It pulls harder uphill, holds back downhill, brakes smoothly into the platform, and the doors open only once it stands at its mark',
+      '🎯 The train keeps to the timetable within 13 cm, so the level crossings, the people waiting on the platforms and the other players see it where it runs. Far from the player there is no train, only the timetable, and near they appear exactly on it. Set the clock of the world and the train is at its new place at once',
+      '🎢 The roller coaster runs on the same physics of the rails, with the real 9.81 m/s² (gravity was 12.4 before). The operator only trims the train where the track acts on it: the tyres out of the station, the chain up the lift, the brakes at the end; down the drops and over the humps the train runs by itself. The brakes before the station come on in time instead of cutting the speed in one jump',
+      '🧪 Tests: raildrive.test (24 runs of a whole period of the timetable at even and at ragged frame rates: off the plan, stops at the mark, throttle and brake within a driver\'s range); coaster.test checks the live run of the coaster on the same physics'],
+  },  454: {
+    ru: ['🏘️ Города больше не круги с прямыми улицами: каждый город вырастает из своей истории. Старое ядро строится по традиции своей культуры (средневековый бург с кривыми переулками вокруг рынка, римский каструм, медина с тупиками, плановая сетка вокруг площади, звезда проспектов, улица-город вдоль берега), на месте стены идёт кольцевой бульвар, а вокруг нарастают кварталы: сетка между радиальными дорогами, большая сетка-энсанче, пригород с петлями и тупиками, застройка вдоль дорог',
+      '🗺️ Улицы идут по рельефу, вдоль берега и от въездов дорог (тензорное поле, Chen 2008), поэтому на склоне они ложатся по горизонталям, у воды тянутся вдоль неё, и два города одной культуры выходят разными',
+      '⛰️ Город выравнивается только там, где он стоит: вдоль улиц и кварталов, а не диском. Его край следует за улицами и землёй',
+      '📏 Разнообразие измеряется: порядок ориентаций улиц φ (Boeing 2019), доля изогнутых улиц, Т- и Х-перекрёстки, тупики, округлость. Старый генератор: 46 из 46 городов круглые, у 44 есть близнец; новый: медиана округлости 0,8, близнецов почти нет',
+      '🏛️ Вокруг площади идёт улица, сама площадь целиком для людей: улицы, что сходятся к площади, встречаются на ней, а не обрываются у брусчатки',
+      '🪜 Исправлено: скобы лестниц в люках городского подземелья висели в воздухе там, где шахта выходит в тоннель или в высокую техническую комнату (1206 люков из 1355). Теперь у лестницы стойка от пола',
+      '🆕 В новых мирах (версия генератора 66); старые миры не меняются'],
+    en: ['🏘️ Towns are no longer circles of straight streets: every town grows from its own history. The old core follows its culture\'s tradition (a medieval burg with crooked lanes round the market, a Roman castrum, a medina with dead ends, a planned grid round the square, a star of avenues, a street town along a shore), a ring boulevard runs where the wall stood, and the quarters grow round it: grids between the radial roads, one big ensanche grid, a suburb of loops and culs-de-sac, ribbons along the roads',
+      '🗺️ Streets follow the land, the shore and the roads that come in (a tensor field, Chen 2008), so on a slope they run along the contours, by the water they follow it, and two towns of one culture come out different',
+      '⛰️ A town is levelled only where it stands: along its streets and blocks, not as a disc. Its edge follows the streets and the land',
+      '📏 Variety is measured: the order of street bearings φ (Boeing 2019), the share of bent streets, T and X junctions, dead ends, roundness. The old generator: 46 of 46 towns round, 44 with a twin; the new one: median roundness 0.8, hardly any twins',
+      '🏛️ A street runs round the square and the square itself is all for people: the streets that come to the square meet on it instead of breaking off at the paving',
+      '🪜 Fixed: the rungs of the manholes of the town underground hung in mid-air where the shaft opens into a tunnel or a tall utility room (1206 of 1355 manholes). The ladder now has a stile that stands on the floor',
+      '🆕 In new worlds (generator version 66); existing worlds stay as they are'],
   },
   453: {
     ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',

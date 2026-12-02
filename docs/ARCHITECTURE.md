@@ -100,6 +100,11 @@ need a second 13-minute run: when an earlier head of the PR passed every test an
 (`index.html`, `version.json`, `build/notes.mjs`, `tools/shots/`), are the same now, the workflow counts that run and only re-checks the
 bundle (about 2 minutes). Open the PR as soon as the work is ready for tests, so the run starts early.
 
+Runners are shared and scarce, so no run tests code that nobody waits for: a new push to a PR cancels the run of its old head
+(concurrency); a run whose head is no longer its PR's head, or whose PR was closed, cancels itself in its first step (`stale`: GitHub
+makes no run at all for the head of a PR in conflict with main, so nothing else would end the old one); `cancel-stale.yml` cancels the
+runs of a PR that is merged or closed.
+
 The hard lock is a ruleset on `main` (Settings → Rules → Rulesets) that requires the status check "tests ok"; without it the gate is
 `tools/merge.mjs` and this rule.
 
@@ -442,6 +447,16 @@ Design and migration: `docs/WORLDGEN.md`.
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
+- **Towns grow; they are never a disc or a template.** Anton, 2026-12-02: "города очень непродуманно и похоже друг на друга. Круг ровный
+  с прямыми линиями" ("I mean the streets"). A town's streets and the ground it levels come from its history, its culture's planning
+  tradition and its place: an old core (burg, castrum, medina, planned grid, star of avenues, street town), the line of its wall, the
+  extensions that grew round it, streets traced through a tensor field of the land, the shore and the roads that come in (Chen et al.
+  2008, Parish & Müller 2001, Weber et al. 2009); the ground is levelled along the streets and their blocks only (`Weave`,
+  `src/game/34_weave.js`, `WEAVE_GW`). The record is a level-B record of one settlement: plain data, read radius R + `ST_SK`, the land
+  read on a 32-cell grid of `Terr.natC` on the disc the town may cover. Variety is measured, never judged by eye: orientation order φ
+  (Boeing 2019), the share of bent streets, T / X junctions and dead ends, roundness of the levelled ground, and no two towns alike in
+  those measures. Tests: `tools/weave.test.mjs` (the generator before `WEAVE_GW` fails it: discs, straight lines, 44 of 46 twins; the
+  traditions keep their character; determinism; streets on land and in one network; the cost of a record), `tools/cone.test.mjs`.
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.
@@ -506,7 +521,11 @@ Design and migration: `docs/WORLDGEN.md`.
   along open ground, water lower than the source and more than `FLOOD.max` cells are outlets where the water runs on (the sea keeps
   its path full; a lake sinks to just below the sill of the path, and then the stream runs out: every cell of the path whose best
   way to the outlet never climbs above it is taken away again as a front, only hollows below their rim stay wet); a cave edge stays
-  a wall. The cells are then written in the order a
+  a wall. The sea is the lowest water there is and never runs off: it fills every cell joined to it below its level, whatever is
+  loaded (Anton, build 451: "the sea doesn't flow in, is it the edge of the territory?": a crater at the edge of the loaded land, or by a
+  cell of swell, counted as a runoff and stayed half dry). A cell where rubble is about to land is on the way like any empty cell (the
+  writer leaves it to the rubble), so the way does not depend on which device simulates the rubble (floodnet: 650 cells apart).
+  Tests: `tools/floodk.test.mjs` 16, 17, `tools/floodnet.test.mjs`. The cells are then written in the order a
   stream reaches them from the opening (a step down 1 tick, aside or up 2, ticks at 2·√(2gh), `FLOOD.v0`..`FLOOD.v1` cells/s), gated
   by the Torricelli volume. Generalized: a liquid (or anything that spreads: fire, lava, smoke) never stops at the border of what is
   loaded or computed, it runs on there; it fills from its lowest reachable point, and the player sees it advance from the source at a
