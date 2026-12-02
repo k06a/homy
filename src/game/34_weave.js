@@ -39,7 +39,7 @@ const WV_FRONT = 46;   // the farthest the middle of a lot may lie from a street
 const WV_NFK = .6;
 const WV_WG = 16, WV_WF = .25;   // the way of a road in (WVS_GW): its grid (cells) and the cost of a block of height off the town level per cell   // the wider spacing of WVS_GW leaves fewer, longer streets: the field turns over a shorter run so that they still wind
 const WV_ORG = { burg: 1, medina: 1, strip: 1, loops: 1, ribbon: 1 };   // organic patterns: every street that is not a way in or out is a lane
-const WV_FS = 32, WV_G = 8, WV_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the town level and still be levelled: a village, a town, a city
+const WV_FS = 32, WV_G = 8, WV_TOL = ST_TOL;   // how far (blocks) the land may lie from the town level and still be levelled: a village, a town, a city
 const WV_CORE = ['burg', 'castrum', 'medina', 'indies', 'star', 'strip'];
 const WV_EXT = ['wedges', 'ensanche', 'loops', 'ribbon'];
 // the planning traditions of a culture (36_cult.js id, else its family): [weights of the cores in the order of WV_CORE], [weights of the

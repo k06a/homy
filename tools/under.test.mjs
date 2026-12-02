@@ -6,6 +6,7 @@
 //     tunnel off: junctions, chambers, utility rooms, the stairs of the passages);
 //   · from the streets the walker gets down the stairs of a building into its basement; from a basement with a passage it gets to the tunnel
 //   · nothing under the ground opens to the sky except the shafts (the cover is solid); no rung of a shaft hangs in the air (none at all)
+//   · the things of a utility room stand on its floor or reach its ceiling (a pure check of Under.prop, PROPS=1 runs it alone)
 //   node tools/under.test.mjs            — 4 seeds (about 2.5 min), FULL=1 12 seeds; SEEDS=a,b … other ones, V=1 a line per town, GW=n another generator version (at or above the floor)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +15,23 @@ import { load, fakeLand } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 34, HY = 64;
+// The things of a utility room (Under.prop) stand on its floor or reach its ceiling, whatever the size of the room and wherever its
+// middle lies between the cells: no block of them in mid-air. (A pump had an elbow of pipe three cells over it, on nothing: in the
+// big rooms under the wide streets of a city, gen land, seed 144965597.) A pure check of the generator of one room, before the towns.
+const propsHang = fix => {
+  const F = 50, C = new Proxy({}, { get: (_, k) => k }), out = [];
+  for (const kind of X.UG_ROOMS) for (let hs = 5; hs <= 11; hs++) for (const [ox, oz] of [[0, 0], [.5, .5], [.3, .71], [.9, .13], [.25, .25]]) for (const mq of [null, [1, -1]]) {
+    const c = { t: 1, x: 100 + ox, z: 100 + oz, hs, kind, ceil: F + 16, mq, fix }, S = new Map(), k3 = (x, y, z) => x + ',' + y + ',' + z;
+    for (let z = 84; z < 118; z++) for (let x = 84; x < 118; x++) X.Under.prop(c, x, z, F, (x, y, z, id) => { if (id) S.set(k3(x, y, z), [x, y, z]); }, C);
+    const held = new Set(), st = []; for (const [k, [x, y, z]] of S) if (y === F || y === c.ceil - 1) { held.add(k); st.push([x, y, z]); }
+    while (st.length) { const [x, y, z] = st.pop(); for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = k3(x + dx, y + dy, z + dz); if (S.has(k) && !held.has(k)) { held.add(k); st.push(S.get(k)); } } }
+    const n = S.size - held.size; if (n) out.push(`${kind} room of ${hs} at +${ox},+${oz}: ${n} of ${S.size} blocks hang in the air`);
+  }
+  return out;
+};
+{ const old = propsHang(0), now = propsHang(1); console.log(`room things: ${old.length} kinds of room had blocks in mid-air before UG_PROP_GW, ${now.length} now`); for (const m of now.slice(0, 8)) console.log('  ' + m);
+  if (now.length || !old.length) { console.log('FAILED: the things of a utility room hang in the air' + (old.length ? '' : ' (and the old rule shows no fault: the check sees nothing)')); process.exit(1); }
+  if (process.env.PROPS) process.exit(0); }
 const seeds = (process.env.SEEDS || (process.env.FULL ? '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803' : '20261139,7,99,8080')).split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
 const tot = { towns: 0, tun: 0, km: 0, mh: 0, ch: 0, room: 0, bm: 0, pas: 0, badMh: 0, badNet: 0, badBm: 0, badPas: 0, sky: 0, bmAll: 0, hang: 0 }, fails = [];
 const t0 = performance.now();

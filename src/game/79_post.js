@@ -126,7 +126,10 @@ const Post = {
     const key = P.s.seed + ':' + D; if (key !== this.key) { this.clear(); this.key = key; }
     const cam = Walk.cam, seen = (x, z) => Math.hypot(x - p.x, z - p.z) < 160 && cam && cam.boxVisible && cam.boxVisible(x - 20, P.s.y, z - 20, x + 20, P.s.y + 14, z + 20);
     let c = this.car; if (c && Town.cars.indexOf(c) < 0) c = this.car = null;
-    if (c && c.route && (c.route.stops[c.route.i] || 0).end && !seen(c.x, c.z)) { Town.cars.splice(Town.cars.indexOf(c), 1); this.car = null; return; }   // on to the next town
+    // on to the next town, once it stands at the end of its way and is out of sight by the rule of every vehicle of the roads (Town.seen;
+    // its own rule, the camera alone, took it away 150 cells from the player) (a van put on the streets after it left the post office has that end as
+    // its only stop from the start: it was taken away the frame after it came, and came again, every other frame)
+    if (c && c.route && c.route.at && (c.route.stops[c.route.i] || 0).end && !(Town.seen ? Town.seen(c, p) : seen(c.x, c.z))) { Town.cars.splice(Town.cars.indexOf(c), 1); this.car = null; this.done = key; return; }
     if (c || this.done === key) return;
     const a = this.vs(P, D, h); if (!a) return; const pv = P.pvan, path = pv.path, s = Math.min(a.s, path.n - 41);
     const x = path.x[s | 0], z = path.z[s | 0], d = Math.hypot(x - p.x, z - p.z, (p.y - P.s.y) * .7); if (d > POST.near || d < 40 || seen(x, z)) return;
