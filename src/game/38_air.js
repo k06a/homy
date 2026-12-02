@@ -30,6 +30,7 @@ const AIR_H = .25;   // seconds between the samples of a flight
 const AIR_K = {
   jet: { vc: 250, va: 135, climb: .18, lift: -45, hc: 300, sv: AIR_SV, emo: '✈️' },
   prop: { vc: 190, va: 110, climb: .14, lift: -170, hc: 240, sv: 272.5, emo: '🛩️' },
+  sea: { vc: 150, va: 95, climb: .12, lift: -150, hc: 180, sv: 230, emo: '🛩️' },   // the seaplanes between the docks (38_dock.js): the field is the water
 };
 const Air = {
   on: true,
@@ -95,7 +96,7 @@ const Air = {
     if (!d) { T.rd = 0; T.rdb = 0; T.lk = 0; }
     return h;
   },
-  label(T, x, z) { if (!this.ok(T)) return ''; const A = this.at(T, x, z); return A && this.inside(A, x, z, 0) ? '✈️ ' + tr('Аэропорт {0}', 'Airport {0}', A.name) : ''; },
+  label(T, x, z) { if (!this.ok(T)) return ''; const A = this.at(T, x, z); return A && this.inside(A, x, z, 0) ? '✈️ ' + tr('Аэропорт {0}', 'Airport {0}', A.name) : this.dlabel(T, x, z); },
 
   // ---- level 2: what the airport is made of ----
   // the paint of the ground at (u, v): a block id, or 0 for the land as it is. fine: the markings too (close up)
@@ -314,13 +315,14 @@ const Air = {
   // ---- level 3: the routes ----
   // the next airport in direction k (0 +x, 1 +z, 2 −x, 3 −z) along the row or the column of regions, up to AIR_HOP regions away: the regions
   // between are empty, so seen from it this airport is the next one the other way, and every airport flies at most one route each way
-  nb(T, A, k) { for (let j = 1; j <= AIR_HOP; j++) { const B = this.site(T, A.rx + AIR_DIR[k][0] * j, A.rz + AIR_DIR[k][1] * j); if (B) return B; } return null; },
+  // (a seaplane dock asks the docks the same way: 38_dock.js)
+  nb(T, A, k) { const S = A.dock ? this.dsite : this.site; for (let j = 1; j <= AIR_HOP; j++) { const B = S.call(this, T, A.rx + AIR_DIR[k][0] * j, A.rz + AIR_DIR[k][1] * j); if (B) return B; } return null; },
   // the route that leaves A in direction k (null: no airport there). One object for both ends: the airport to the west or north owns it.
   route(T, A, k) {
     if (k >= 2) { const B = this.nb(T, A, k); return B ? this.route(T, B, k - 2) : null; }
     if (A.rt[k] !== undefined) return A.rt[k];
     const B = this.nb(T, A, k); if (!B) return A.rt[k] = null;
-    const q0 = T.q, w0 = WL; T.q = 0; const ty = this.type(T, A, B, k);
+    const q0 = T.q, w0 = WL; T.q = 0; const ty = A.dock ? 'sea' : this.type(T, A, B, k);
     const ab = this.fly(T, A, B, k, k + 2, ty), ba = this.fly(T, B, A, k + 2, k, ty), P = ab.dur + ba.dur + 2 * AIR_GATE, id = A.key * 2 + k;
     T.q = q0; WL = w0;
     return A.rt[k] = { A, B, k, ab, ba, P, ph: hash2(A.rx * 2 + k, A.rz, T.s + 931) * P, id, ty, al: this.line(T, id) };
@@ -344,8 +346,8 @@ const Air = {
   },
   // whether route(T, A, k) is already worked out (or known not to exist): then asking it costs nothing
   known(T, A, k) {
-    const M = T._air; if (!M) return false;
-    for (let j = 1; j <= AIR_HOP; j++) { const B = M.get(this.key(A.rx + AIR_DIR[k][0] * j, A.rz + AIR_DIR[k][1] * j)); if (B === undefined) return false; if (B) return k < 2 ? A.rt[k] !== undefined : B.rt[k - 2] !== undefined; }
+    const M = A.dock ? T._dock : T._air; if (!M) return false;
+    for (let j = 1; j <= AIR_HOP; j++) { const B = M.get(this.key(A.rx + AIR_DIR[k][0] * j, A.rz + AIR_DIR[k][1] * j) + (A.dock ? DOCK_K : 0)); if (B === undefined) return false; if (B) return k < 2 ? A.rt[k] !== undefined : B.rt[k - 2] !== undefined; }
     return true;
   },
   // the clock second at or after S when plane i of route R closes its doors at airport X and leaves (it boards for AIR_GATE seconds before)
