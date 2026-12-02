@@ -46,21 +46,23 @@ const deg = a => (a * 180 / Math.PI).toFixed(0) + '°', PI = Math.PI;
   { const o = Legs.ik2(7, 6.5, 2, -10, [0, 0]), kz = -7 * Math.sin(o[0]), ky = -7 * Math.cos(o[0]); ok(2 * ky + 10 * kz > 1, `the knee comes forward of the hip–foot line (knee at z ${kz.toFixed(2)}, y ${ky.toFixed(2)})`); }
 }
 
-// ---- one draw per leg: a shin is drawn in the call of its thigh (bone 2, decodeItem / partSet) ----
+// ---- joints cost no draw call: the parts of a model are drawn in groups, each part on its own bone (62_items.js partGroups) ----
 {
-  let people = 0;
+  let people = 0, models = 0, before = 0, after = 0;
+  const calls = m => m.parts.filter(p => !p.gm).length;
   for (const id of Object.keys(W.Lib.byId)) {
-    const it = W.Lib.get(id), m = it ? it.model : null; if (!m || !m.parts) continue;
+    const it = W.Lib.get(id), m = it ? it.model : null; if (!m || !m.parts || m.parts.length < 2) continue;
+    models++; before += m.parts.length; after += calls(m);
+    for (const p of m.parts) if (p.g) p.g.forEach((q, k) => {
+      let off = 0; if (m.u8) for (let v = q.q0 * 4; v < (q.q0 + q.no + q.nt) * 4; v++) if (m.u8[v * 16 + 12] >> 3 !== k) off++;
+      ok(q.b === k && !off, `${id}: every vertex of part ${k} of a group is on bone ${k} (${off} off)`);
+      if (k) ok(p.g[k - 1].q0 + p.g[k - 1].no === q.q0 && !p.g[k - 1].nt, `${id}: the parts of a group are one range`);
+    });
     const shins = m.parts.filter(p => p.a && p.a.hy != null); if (!shins.length) continue; people++;
-    for (const s of shins) {
-      const i = m.parts.indexOf(s), t = m.parts[i - 1];
-      if (!ok(s.jo && t && t.j === s, `${id}: the shin is drawn with its thigh, one call per leg`)) continue;
-      let flag = 0, other = 0; const u8 = m.u8 || null;
-      if (u8) { for (let v = s.q0 * 4; v < (s.q0 + s.no) * 4; v++) if (u8[v * 16 + 12] >= 8) flag++; for (let v = t.q0 * 4; v < (t.q0 + t.no) * 4; v++) if (u8[v * 16 + 12] >= 8) other++; }
-      ok(!u8 || (flag === s.no * 4 && !other), `${id}: every vertex of the shin and none of the thigh is on the second matrix (${flag}/${s.no * 4}, ${other})`);
-    }
+    ok(calls(m) === 1, `${id}: a person is one draw call, knees and all (${calls(m)} for ${m.parts.length} parts)`);
   }
   ok(people >= 4, `the people with knees are found among the items (${people})`);
+  console.log(`  ${models} models with moving parts: ${before} parts drawn in ${after} calls`);
 }
 
 // ---- the people: thigh + shin, of the same column ----

@@ -102,10 +102,10 @@ const Fp = {
     gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); gl.uniform1f(u.uLit, 1);
     const arms = [];
     for (const pt of mdl.parts) {
-      if (!pt.no || pt.jo) continue;
+      if (!pt.no) continue;
       if (pt.a && pt.a.walk && pt.a.p[1] > inst.hip) { arms.push(pt); continue; }
-      if (!pt.a) gl.uniformMatrix4fv(u.uModel, false, this.M); else if (partSet(pt, inst, u) < 0) continue;
-      mdl.mesh.draw(pt.q0, partN(pt, 0));
+      if (!pt.a) boneSet(u, pt.b || 0, this.M); else { if (partState(pt.a, inst) < 0) continue; boneSet(u, pt.b || 0, _PM); }   // each part by itself, on its bone (62_items.js partGroups)
+      mdl.mesh.draw(pt.q0, pt.no);
     }
     // the arms and what they hold: over the world
     const g = Math.min(1.2, inst.gait), ph = TAU * Anim.t / .55, mode = Build.mode, tool = W.fov >= 80 && !p.hung && !Jam.on && !(W.wet && !p.fly) && !(v && qs > .5) ? this.tool(mode) : null;
@@ -114,7 +114,7 @@ const Fp = {
     // at the wheel, on the bars or the reins the hands hold where the vehicle says (63_grip.js), by the arm rule every driver uses
     for (const pt of arms) {
       if (Law.cuff) break;   // handcuffed: the hands are behind the back, out of sight (79_law.js)
-      if (inst.gw) { if (partState(pt.a, inst) >= 0) { gl.uniformMatrix4fv(u.uModel, false, _PM); mdl.mesh.draw(pt.q0, pt.no); } continue; }
+      if (inst.gw) { if (partState(pt.a, inst) >= 0) { boneSet(u, pt.b || 0, _PM); mdl.mesh.draw(pt.q0, pt.no); } continue; }
       const a = pt.a, side = a.p[0] < cx ? 1 : -1, ai = side > 0 ? 0 : 1; this.goal(side, g, ph, qs, tool, G);
       let c = this.arm[ai]; if (!c) c = this.arm[ai] = [G[0], G[1], G[2], G[3]]; else { const kk = Math.min(1, dt * 11); for (let i = 0; i < 4; i++) c[i] += (G[i] - c[i]) * kk; }
       const w = c[0], len = (b.body - 1.5) * k, hz = c[3] * (.55 + .45 * s / s0);   // (a body of its real size has shorter arms: the hands stay nearer)
@@ -141,7 +141,7 @@ const Fp = {
       // a raised hand is a fist with the thumb up: the arm rolls around itself, its narrow side to the eye
       const ro = this.K.roll * w * side, cr = Math.cos(ro), sr = Math.sin(ro), Xr = [Xa[0] * cr + Za[0] * sr, Xa[1] * cr + Za[1] * sr, Xa[2] * cr + Za[2] * sr], Zr = [Za[0] * cr - Xa[0] * sr, Za[1] * cr - Xa[1] * sr, Za[2] * cr - Xa[2] * sr];
       this.frame(this.MA, S, Xr, Ya, Zr, k, a.p);
-      gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); gl.uniformMatrix4fv(u.uModel, false, this.MA); mdl.mesh.draw(pt.q0, pt.no);
+      gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); boneSet(u, pt.b || 0, this.MA); mdl.mesh.draw(pt.q0, pt.no);
       if (Leash.ah && side !== (W.lh ? -1 : 1) && w > .5) { const hl = (b.body - 2) * k, L = this.lh || (this.lh = [0, 0, 0]); L[0] = S[0] - Ya[0] * hl; L[1] = S[1] - Ya[1] * hl; L[2] = S[2] - Ya[2] * hl; this.lhT = now(); }   // the fist with the leash: the rope starts there
       // the tool in the fist: its handle stands across the arm, tilted away, and turns a little towards the eye; a swing tips it forward
       if (tool && side === (W.lh ? -1 : 1) && w > .4) {
@@ -151,7 +151,7 @@ const Fp = {
         this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts * (tool.sc || 1), tool.g);
         if (tool.tip) { const T = tool.tip, M = this.MT, P = this.tip; for (let i = 0; i < 3; i++) P[i] = M[i] * T[0] + M[4 + i] * T[1] + M[8 + i] * T[2] + M[12 + i]; this.tipT = now(); }   // the nozzle in the world: the jet starts there
         const ti = tool.inst, tm = ti.it.model; gl.uniform3fv(u.uSlotCol, ti.cols); gl.uniform1fv(u.uSlotMat, ti.mats); gl.uniformMatrix4fv(u.uModel, false, this.MT);
-        for (const tp of tm.parts) if (tp.no) tm.mesh.draw(tp.q0, tp.no);
+        for (const tp of tm.parts) if (tp.no) { boneSet(u, tp.b || 0, this.MT); tm.mesh.draw(tp.q0, tp.no); }   // still, every part on the hand's matrix
       }
     }
     gl.depthRange(0, 1); Anim.t = t0;
