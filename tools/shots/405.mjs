@@ -9,13 +9,12 @@ const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => {
   G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); G.Fp.on = false; return 1; })()`.replace(/\n/g, ' ');
 // keep the eye where it was put while the world runs
 const hold = n => `(()=>{ const p = G.Walk.p, x = p.x, y = p.y, z = p.z, yw = p.yaw, pt = p.pitch; return run(${n}, () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = yw; p.pitch = pt; }); })()`;
-// the machine of operation op on the nearest plot of a kind ok(k), at the first daylight moment it is well inside the plot; the eye
-// behind and above it
-const mach = (op, ok, tag) => `(()=>{ const F = G.Farm, s = G.Walk.w.meta.spawn, ok = ${ok}; let b = null;
-  for (let r = 0; r < 30 && !b; r++) for (let gz = -r; gz <= r && !b; gz++) for (let gx = -r; gx <= r && !b; gx++) { if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
-    const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (k && ok(k)) b = [X, Z]; }
-  if (!b) return 'no field'; let m = null, T = 0;
-  for (let d = 60; d < 90 && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 16) continue; const q = F.machine(b[0], b[1], ${op}, d * 24); if (q && q.x > q.o.x0 + 10 && q.x < q.o.x0 + 50 && q.z > q.o.z0 + 40 && q.z < q.o.z0 + 70) { m = q; T = d * 24; } }
+// the machine of operation op over the nearest plot of a kind ok(k) that it works by daylight (a cycle is a whole number of days, so a
+// plot worked at night always is), at the moment it is well inside the plot; the eye behind and above it
+const mach = (op, ok, tag) => `(()=>{ const F = G.Farm, s = G.Walk.w.meta.spawn, ok = ${ok}; let m = null, T = 0;
+  for (let r = 0; r < 30 && !m; r++) for (let gz = -r; gz <= r && !m; gz++) for (let gx = -r; gx <= r && !m; gx++) { if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
+    const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (!k || !ok(k)) continue;
+    for (let d = 60; d < 60 + G.FARM.L && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 17) continue; const q = F.machine(X, Z, ${op}, d * 24); if (q && q.x > q.o.x0 + 6 && q.x < q.o.x0 + 54 && q.z > q.o.z0 + 20 && q.z < q.o.z0 + 90) { m = q; T = d * 24; } } }
   if (!m) return 'no ${tag} found'; hourAt(Math.floor(T / 24), T % 24); window.FM = m; const y = F.w.T.at(m.x, m.z); eyeAt(m.x - 12, y + 14, m.z - 22, m.x, y + 2, m.z + 4); return '${tag} at ' + [m.x, m.z].map(Math.round) + ', day ' + (T / 24).toFixed(2); })()`.replace(/\n/g, ' ');
 const W = +(process.env.SW || 1280), H = +(process.env.SH || 800), start = [...game(P, 5), HELP, LOAD, 'wait:6000'];
 const scene = (id, shots) => ({ id, w: W, h: H, dpr: 1, start, shots });

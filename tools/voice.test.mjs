@@ -102,7 +102,8 @@ try {
   await until(host, 'G.Voice.links.size === 2 && [...G.Voice.links.values()].every(L => L.ok)', 'the owner has a line to each guest'); await until(A, linked, 'A has its line'); await until(B, linked, 'B has its line');
   assert.deepEqual(await B.evaluate(() => [G.Voice.ears.size, !!G.Voice.mic, G.Voice.spk]), [3, false, true], 'three slots to listen to, the microphone is off until asked');
   assert.deepEqual(await host.evaluate(() => [...G.Voice.links.values()].map(L => L.slot)), [[-1, -1, -1], [-1, -1, -1]]);
-  await until(B, `!!document.querySelector('#netl .nvr [data-act=net-vmic].off') && !!document.querySelector('#netl .nvr [data-act=net-vspk]')`, 'the two switches stand above the list of players', 30000);   // the list is drawn in the next frame
+  await until(B, `!!document.querySelector('#netl .nvr [data-act=net-vmic].off') && !!document.querySelector('#netl .nvr [data-act=net-vspk]')`, 'the two switches stand above the list of players', 30000)   // the list is drawn in the next frame
+    .catch(async e => { throw new Error(e.message + ' | B ' + await B.evaluate(() => { const N = G.Net, L = N.lbox; return JSON.stringify({ pl: N.players.size, lbox: !!L, conn: !!L && L.isConnected, par: L && L.parentNode && L.parentNode.id, mm: !!document.querySelector('#mm'), root: !!G.Minimap.root, hud: !!G.Walk.hud, inHud: !!(G.Walk.hud && G.Walk.hud.isConnected), h: L ? L.innerHTML.slice(0, 400) : '', mic: !!G.Voice.mic, frames: G.Nav.fr }); }).catch(String)); });
   const stats = p => p.evaluate(async () => { const P = [...G.Net.peers.values()][0], out = { codecs: [], sent: 0, recv: 0, ts: 0, state: P.pc.connectionState }; (await P.pc.getStats()).forEach(s => { if (s.type === 'codec') out.codecs.push(s.mimeType + ' ' + s.sdpFmtpLine); if (s.type === 'outbound-rtp') { out.sent += s.bytesSent; out.ts = Math.max(out.ts, s.timestamp); } if (s.type === 'inbound-rtp') out.recv += s.bytesReceived; }); return out; });
   assert.equal((await stats(A)).sent, 0, 'no microphone: nothing is sent');
   assert.deepEqual(await A.evaluate(() => [G.Net.st, G.Net.peers.get('host').r.readyState]), ['on', 'open'], 'the game channels live through the new lines');
@@ -116,7 +117,7 @@ try {
   await hears(host, a, 'the owner hears A');
   await until(B, `G.Voice.talk.has(${a}) && [...G.Voice.links.values()][0].slot.includes(${a})`, 'B is told A talks and has A in a slot');
   await hears(B, a, 'B hears A through the owner');
-  await until(B, `document.querySelector('#netl [data-k=p${a}]').classList.contains('talk')`, 'the chip of the one who talks is lit', 20000);
+  await until(B, `document.querySelector('#netl [data-pk=p${a}]').classList.contains('talk')`, 'the chip of the one who talks is lit', 20000);
   assert.equal(await heard(A, a), 0, 'nobody hears themselves');
   const sa = await stats(A); assert.ok(sa.codecs.some(c => /opus/i.test(c) && /usedtx=1/.test(c) && /useinbandfec=1/.test(c) && /maxaveragebitrate=24000/.test(c)), 'Opus with DTX and FEC: ' + sa.codecs.join(' | '));
   assert.ok(sa.codecs.every(c => /opus/i.test(c)), 'only Opus: ' + sa.codecs.join(' | '));
@@ -126,7 +127,7 @@ try {
   console.log('A sends', kbps.toFixed(1), 'kbit/s'); assert.ok(kbps > 1 && kbps < 34, 'the voice stays under the cap: ' + kbps);
 
   // ----- traffic and delay by player: a guest's link is to the owner, another guest is reached through the owner -----
-  const nst = pid => `(document.querySelector('#netl [data-k=p${pid}] .nst') || {}).textContent || ''`;
+  const nst = pid => `(document.querySelector('#netl [data-pk=p${pid}] .nst') || {}).textContent || ''`;
   await until(B, `/^≈\\d+ ms · ↓ [\\d.]+ (B|KB|MB)$/.test(${nst(a)})`, 'B: A is two legs away, and only what came from A is counted', 60000);
   await until(B, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)$/.test(${nst(0)})`, 'B: the link to the owner', 60000);
   await until(host, `/^\\d+ ms · ⇅ /.test(${nst(a)}) && /^\\d+ ms · ⇅ /.test(${nst(b)})`, 'the owner: a link to each guest', 60000);
@@ -146,7 +147,11 @@ try {
   await A.evaluate(() => document.querySelector('#netl [data-act=net-vmic]').click()); assert.deepEqual(await A.evaluate(() => [G.Voice.mode, document.querySelector('#netl [data-act=net-vmic]').textContent]), [2, '📡']);
   await until(B, `G.Voice.wide.has(${a})`, 'B is told that A talks to everywhere');
   // B stands still and looks along +z; A is put around B
-  const yaw0 = 0; await B.evaluate(y => { const p = G.Walk.p; p.fly = true; p.y += 30; p.yaw = y; p.pitch = 0; window.B0 = [p.x, p.y, p.z]; }, yaw0);
+  const yaw0 = 0; await B.evaluate(y => { const p = G.Walk.p, w = G.Walk.w; p.fly = true; p.y += 30;
+    // in the open: no voxel on the lines to where A will stand (to the right and left, up to 40 m ahead), whatever houses and trees the world puts around the spot where B came in
+    const open = Y => { for (let x = Math.floor(p.x) - 10; x <= Math.floor(p.x) + 10; x++) for (let z = Math.floor(p.z) - 10; z <= Math.floor(p.z) + 190; z++) for (let k = -2; k <= 16; k++) if (w.solid(x, Math.floor(Y) + k, z)) return false; return true; };
+    for (let i = 0; i < 40 && !open(p.y); i++) p.y += 8;
+    p.yaw = y; p.pitch = 0; window.B0 = [p.x, p.y, p.z]; }, yaw0);
   const b0 = await B.evaluate(() => B0);
   const putA = async (dx, dy, dz) => { await A.evaluate((x, y, z) => { const p = G.Walk.p; p.fly = true; window.HOLD = [x, y, z]; if (!window.HT) window.HT = setInterval(() => { p.x = HOLD[0]; p.y = HOLD[1]; p.z = HOLD[2]; p.vy = 0; }, 30); }, b0[0] + dx, b0[1] + dy, b0[2] + dz);
     await until(B, `(()=>{ const t = G.Net.players.get(${a}).to; return t && Math.hypot(t[1] - ${b0[0] + dx}, t[3] - ${b0[2] + dz}) < 1 && Math.abs(G.Walk.cam.eye[0] - ${b0[0]}) < 1 })()`, 'A is seen at the new place'); await sleep(1500); };
@@ -181,7 +186,7 @@ try {
   const gm = await B.evaluate(a => { G.Net.sel = 'p' + a; G.Net.ui(); document.querySelector('#netm [data-act=net-vm]').click(); const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e ? e.gain : null; }, a);
   assert.equal(gm, 0, 'muted at once on B\'s side');
   await until(host, `[...G.Voice.links.values()].find(L => L.P.pid === ${b}).m.has(${a})`, 'the owner is told'); await until(B, `![...G.Voice.links.values()][0].slot.includes(${a})`, 'and stops sending A to B');
-  assert.ok(await B.evaluate(a => /🔇/.test(document.querySelector(`#netl [data-k=p${a}]`).textContent) && document.querySelector('#netm [data-act=net-vm]').classList.contains('on'), a), 'the list and the menu show it');
+  assert.ok(await B.evaluate(a => /🔇/.test(document.querySelector(`#netl [data-pk=p${a}]`).textContent) && document.querySelector('#netm [data-act=net-vm]').classList.contains('on'), a), 'the list and the menu show it');
   if (SHOTS) await shot(B, 'voice-muted-player');
   const r0 = (await stats(B)).recv; await sleep(3000); const r1 = (await stats(B)).recv; assert.ok(r1 - r0 < 1500, 'a muted voice does not travel: ' + (r1 - r0));
   await B.evaluate(() => { document.querySelector('#netm [data-act=net-vm]').click(); G.Net.sel = ''; G.Net.ui(); }); await until(B, `[...G.Voice.links.values()][0].slot.includes(${a})`, 'unmuted: A is back'); await hears(B, a, 'B hears A again');
