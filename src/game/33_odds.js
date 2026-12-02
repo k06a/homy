@@ -43,6 +43,7 @@ const Odds = {
     const h = T.at(x, z); if (T.flat > 0 || T.pool || T.lf > 1 || T.rk || T.rd || T.deck(x, z, 20)) return null;
     const b = T.b, m = T.m, f = T.f, sand = T.sand, y = Math.floor(h), r = H(3);
     if (h < WL + (sand ? .5 : 2)) return null;
+    if (T.gw >= PEN_GW && T.penNear(x, z, 14)) return null;                                             // nor in a pen or on its pasture (79_pen.js)
     // what may stand here, by weight
     const L = [], add = (k, w) => { if (w > 0) L.push([k, w]); };
     const mild = b === 0 || b === 4 || b === 5, wood = f > .45;

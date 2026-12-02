@@ -122,7 +122,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Till.reset(); Volc.reset(w); Ferry.reset(w); Train.reset(w); Coaster.reset(w); Lift.reset(w); Plane.reset(w); Ships.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Arm.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Sport.reset(); Ball.reset(); Art.reset(w);
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Till.reset(); Volc.reset(w); Ferry.reset(w); Train.reset(w); Coaster.reset(w); Lift.reset(w); Plane.reset(w); Ships.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Arm.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Sport.reset(); Ball.reset(); Art.reset(w); Pen.reset(w); Herd.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   // a catalog item by its id; 'car~17' — look 17 of the cars put together from parts (the way another player's vehicle is named, see Net.rideNow)
@@ -1227,7 +1227,7 @@ const Town = {
       if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
       c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; c.inst.crank = c.crank || 0; c.inst.tack = c.tk >= Grip.fr - 1 ? 1 : 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Sport.units) one(c); for (const c of Ball.units) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Sport.units) one(c); for (const c of Ball.units) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Pen.units) if (!c.hide) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
     // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows; on a scooter the second rider
     // stands behind and leans with it): the vehicles here and those of the other players (81_net.js: Net.crewOf)
     const aboard = (v, c) => { if (pass || v.empty || !c.crew || !c.crew.length || Math.hypot(c.x - e[0], c.z - e[2]) >= 150 + (v.kind === 'ship' ? c.len / 2 : 0)) return; for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); const q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0) + (c.veh.side ? Math.PI / 2 : 0); const tt = o.tilt; o.tilt = (c.tilt || 0) + (tt || 0); this.sitTo(o, c, v, t0); if (!c.veh.sway) { o.bank = c.bank || 0; o.bp = 0; o.bx = 0; } if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); o.tilt = tt; o.tp = 0; if (!c.veh.lean) o.bank = 0; } };   // (they ride the body on its springs and its tipping about the line of its outer wheels: Drive.body; the driver's hands on the controls, 63_grip.js)
@@ -1301,7 +1301,7 @@ const Town = {
   // far — only passing traffic, from further away than the hand reaches: a wave that makes it stop (see tap)
   pick(o, d, maxT, far) {
     let best = null, bt = maxT;
-    for (const c of far ? [].concat(...this.cars.filter(c => c.mode === 'lane' || c.mode === 'route').map(c => c.units)) : this.ppl.concat(Life.dogs, Folk.list, Fest.units, ...this.cars.map(c => c.units))) {
+    for (const c of far ? [].concat(...this.cars.filter(c => c.mode === 'lane' || c.mode === 'route').map(c => c.units)) : this.ppl.concat(Life.dogs, Folk.list, Fest.units, Pen.units.filter(c => !c.hide), ...this.cars.map(c => c.units))) {
       const r = Math.max(c.rad, c.ht / 2) * .9 + .5, cx = c.x - o[0], cy = c.y + c.ht / 2 - o[1], cz = c.z - o[2], tc = cx * d[0] + cy * d[1] + cz * d[2];
       if (tc < 0 || tc - r > bt) continue;
       const q = cx * cx + cy * cy + cz * cz - tc * tc; if (q > r * r) continue;
@@ -1311,6 +1311,7 @@ const Town = {
   },
   tap(c) {
     if (c.fest) return Fest.tap(c);   // a street-food cart, its vendor, a street act (79_fest.js)
+    if (c.pen) return Pen.tap(c);   // the keeper of a pen or its gate (79_pen.js)
     if (c.kind === 'ferry' || c.kind === 'boat') return Ferry.tap(c);
     if (c.car && c.car.kind === 'ship') return Ships.tap(c.car);   // a ship of the sea lines (77_ship.js)
     if (c.car && c.car.kind === 'train') return Train.tap(c);

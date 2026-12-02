@@ -30,9 +30,12 @@
 // gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
 //   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
 //   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
+// gw 67: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
+//   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
+//   wild herds roam (72_herd.js)
 // gl 9: the big trees of a lot stand on sites drawn from the lot seed alone (a Poisson-disk set, taken in order where the house leaves
 //   room: 40_house.js LOTTREE_GL), so another house leaves them where they were; before, the roomiest spot was searched again for each house
-const GENV = { gh: 9, gl: 9, gw: 66 };
+const GENV = { gh: 9, gl: 9, gw: 67 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

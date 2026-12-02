@@ -17,7 +17,7 @@ import { house, land, fnv, hashArr, colHash, worldHash, instHash } from './lib.m
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'golden.json');
 // one line per world; never edit a line (a changed spec is a new world): add new lines instead (only the floor takes lines away)
 export const WORLDS = [
-  // the floor gw 60 (build 463): the worlds of the older builds below it, lifted to the numbers of build 445 (gh 9, gl 8, gw 62)
+  // the floor gw 60 (build 464): the worlds of the older builds below it, lifted to the numbers of build 445 (gh 9, gl 8, gw 62)
   { seed: 4242, type: 'japan', site: ['sea', 'cliff'], biome: 'sakura', relief: ['volcano', 'cave'], gh: 9, gl: 8, gw: 62 },
   { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 8, gw: 62 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', gh: 9, gl: 8, gw: 62 },
@@ -73,7 +73,7 @@ export const WORLDS = [
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 8, gw: 66 },
   // a city with manholes in its middle columns (35_under.js UG_LADDER_GW: the stile of a shaft ladder); written by main's code of build 458
   { seed: 144965597, site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 66 },
-  // build 463: GENV gl 9 (the big trees of a lot on sites from the lot seed: 40_house.js LOTTREE_GL; tools/layers.test.mjs)
+  // build 464: GENV gl 9 (the big trees of a lot on sites from the lot seed: 40_house.js LOTTREE_GL; tools/layers.test.mjs)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 66 },
   { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 9, gw: 66 },
 ];

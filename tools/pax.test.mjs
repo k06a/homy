@@ -64,7 +64,10 @@ const open = async (url, name, w = 900, h = 700) => {
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
 };
 const SLOW = +(process.env.SLOW || 1);   // a software renderer that draws a frame in 5 to 10 s (cloud containers): every wait on game time gets longer
-const until = async (p, js, what, ms = 240000) => { const t = Date.now(); ms *= SLOW; for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
+// a move into or out of a seat is 0.6 to 0.95 s of game time, and a frame counts 0.05 s at most (99_main.js): 12 to 19 frames. Two
+// pages on SwiftShader draw 0.1 to 0.3 frames a second each, so every wait that ends with a seat move gets 300 s, not a guess per step
+const SEAT_MS = 300000;
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); ms *= SLOW; for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { town: [G.Town.ready(), G.Lib.done, G.Lib.loaded, G.Lib.total, !!(G.Town.w && G.Town.w.inf), (G.Guard.sys.get('Town.update') || {}).n, (G.Guard.sys.get('Walk.update') || {}).n], dtr: G.Drive.tr && [G.Drive.tr.k, G.Drive.tr.t, G.Drive.tr.T, G.Drive.tr.seat], errs: [...G.Guard.errs.values()].map(e => e.sys + ' ×' + e.n + ': ' + e.msg + ' ' + e.stack.split('\n').slice(1, 4).join(' ')), resting: [...G.Guard.sys.values()].filter(r => r.off > performance.now()).map(r => r.name), st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 try {
@@ -143,7 +146,7 @@ try {
   const seat = await guest.evaluate(() => G.Drive.near.n); assert.ok(seat >= 1, 'a passenger seat');
   await until(guest, '/Ride as a passenger/.test((document.querySelector("#acts .selname") || {}).textContent || "")', 'the "Ride as a passenger" offer over the green button', 30000);
   await guest.evaluate(() => G.Walk.act('ride'));
-  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net === 0 && G.Drive.sit === 1 && !G.Drive.tr', 'the guest sits in the owner\'s car', 120000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ ride: G.Walk.ride && [G.Walk.ride.car.net, G.Walk.seat], sit: G.Drive.sit, trT: G.Drive.tr && G.Drive.tr.t, near: G.Drive.near && G.Drive.near.n }))); });
+  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net === 0 && G.Drive.sit === 1 && !G.Drive.tr', 'the guest sits in the owner\'s car', SEAT_MS).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ ride: G.Walk.ride && [G.Walk.ride.car.net, G.Walk.seat], sit: G.Drive.sit, trT: G.Drive.tr && G.Drive.tr.t, near: G.Drive.near && G.Drive.near.n }))); });
   assert.equal(await guest.evaluate(() => G.Walk.seat), seat);
   await until(host, `(HC.units[0].np || {})[${seat}] === ${gid} && G.Net.rideNow()[0][3][${seat}] === ${gid + 2} && HC.units[0].occ[${seat}] === 'net'`, 'the owner\'s device keeps the seat for the guest', 60000);
   await until(guest, `G.Net.seatCode(G.Net.players.get(0), 0, ${seat}) === ${gid + 2}`, 'and the guest learns that the seat is theirs', 60000);
@@ -181,7 +184,7 @@ try {
   await until(host, `(HC.units[0].np || {})[${seat3}] === ${gid} && (HC.units[0].np || {})[${seat}] == null && HC.units[0].occ[${seat}] == null`, 'the owner moves the guest\'s seat too', 60000);
 
   // ----- out and in again; then the driver gets out: the ride is over for the passenger -----
-  await guest.evaluate(() => G.Drive.exit()); await until(guest, '!G.Walk.ride && !G.Drive.tr', 'the guest gets out', 300000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ ride: !!G.Walk.ride, tr: G.Drive.tr && [G.Drive.tr.k, G.Drive.tr.t], halt: G.Drive.halt }))); });   // (the climb out takes a second of game time: many slow frames here)
+  await guest.evaluate(() => G.Drive.exit()); await until(guest, '!G.Walk.ride && !G.Drive.tr', 'the guest gets out', SEAT_MS).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ ride: !!G.Walk.ride, tr: G.Drive.tr && [G.Drive.tr.k, G.Drive.tr.t], halt: G.Drive.halt }))); });   // (the climb out takes a second of game time: many slow frames here)
   await until(host, `!Object.keys(HC.units[0].np || {}).length && !G.Net.rideNow()[0][3].includes(${gid + 2})`, 'the seat is free again at the owner\'s', 60000);
   await until(host, `!(G.Net.players.get(${gid}).to[7] & 256)`, 'the guest walks again at the owner\'s', 60000);
   await door(); await until(guest, '!!(G.Drive.near && G.Drive.near.pl)', 'offered again', 60000); await guest.evaluate(() => G.Walk.act('ride'));
@@ -198,16 +201,16 @@ try {
   console.log('the car went over to the passenger');
 
   // ----- the guest moves over to the free wheel and drives; the owner walks up to the guest's car and rides along -----
-  await until(guest, 'G.Drive.wheelFree() && !!document.querySelector("[data-act=wheel]")', 'the free-wheel button', 60000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => { const u = G.Walk.ride, c = u && u.car; return JSON.stringify({ free: G.Drive.wheelFree(), seat: G.Walk.seat, tr: !!G.Drive.tr, halt: G.Drive.halt, mode: c && c.mode, net: c && c.net, first: c && c.units[0] === u, occ: u && u.occ.map(o => typeof o === 'string' ? o : o ? 'obj' : 0), btn: !!document.querySelector('[data-act=wheel]'), label: G.Drive.label }); })); });
+  await until(guest, 'G.Drive.wheelFree() && !!document.querySelector("[data-act=wheel]")', 'the free-wheel button', SEAT_MS).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => { const u = G.Walk.ride, c = u && u.car; return JSON.stringify({ free: G.Drive.wheelFree(), seat: G.Walk.seat, tr: !!G.Drive.tr, halt: G.Drive.halt, mode: c && c.mode, net: c && c.net, first: c && c.units[0] === u, occ: u && u.occ.map(o => typeof o === 'string' ? o : o ? 'obj' : 0), btn: !!document.querySelector('[data-act=wheel]'), label: G.Drive.label, errs: [...G.Guard.errs.values()].map(e => e.sys + ' ×' + e.n + ': ' + e.msg + ' ' + e.stack.split('\n').slice(1, 4).join(' ')) }); })); });
   await guest.evaluate(() => G.Walk.act('wheel'));
-  await until(guest, 'G.Walk.seat === 0 && !G.Drive.tr && G.Walk.ride.car.mode === "you"', 'the guest at the wheel', 120000);
+  await until(guest, 'G.Walk.seat === 0 && !G.Drive.tr && G.Walk.ride.car.mode === "you"', 'the guest at the wheel', SEAT_MS);
   // a page walks up to the door of a seat of another player's car (as drawn there)
   const doorOf = (page, owner, seat) => page.evaluate((owner, seat) => { const pl = G.Net.players.get(owner), u = pl.vu[0], D = G.Drive, [a, b] = D.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + .8, [x, z] = D.world(u, a, Math.sign(b || 1) * hw), p = G.Walk.p; p.fly = false; Object.assign(p, { x, z, y: u.y + .2, vy: 0 }); p.yaw = Math.atan2(u.x - x, u.z - z); }, owner, seat);
   await until(host, `(()=>{ const pl = G.Net.players.get(${gid}); return pl && pl.vn === 1 })()`, 'the guest\'s car is drawn at the owner\'s', 60000);
   await doorOf(host, gid, seatG);
   await until(host, `!!(G.Drive.near && G.Drive.near.pl && G.Drive.near.pl.id === ${gid} && G.Drive.near.n >= 1)`, 'the owner is offered a seat in the guest\'s car', 60000);
   await host.evaluate(() => G.Walk.act('ride'));
-  await until(host, `G.Walk.ride && G.Walk.ride.car.net === ${gid} && G.Drive.sit === 1 && !G.Drive.tr`, 'the owner rides with the guest', 120000);
+  await until(host, `G.Walk.ride && G.Walk.ride.car.net === ${gid} && G.Drive.sit === 1 && !G.Drive.tr`, 'the owner rides with the guest', SEAT_MS);
   await until(guest, 'Object.values(G.Walk.ride.car.np || {}).includes(0)', 'the guest\'s device keeps the seat for the owner', 60000);
   { const h0 = await host.evaluate(() => [G.Walk.p.x, G.Walk.p.z]); await guest.evaluate(() => { G.Walk.keys.KeyW = true; });
     await until(host, `Math.hypot(G.Walk.p.x - ${h0[0]}, G.Walk.p.z - ${h0[1]}) > 6`, 'the guest drives the owner along', 240000);

@@ -56,7 +56,10 @@ for (const f of files) {
   const tf = [...fs.readdirSync(tdir).filter(f => f.endsWith('.mjs') && !own.has(f)).map(f => path.join(tdir, f)), ...fs.readdirSync(path.join(tdir, 'gen')).filter(f => f.endsWith('.mjs')).map(f => path.join(tdir, 'gen', f))];
   for (const f of tf) {
     const s = fs.readFileSync(f, 'utf8'), rel = path.relative(path.join(tdir, '..'), f), ln = i => s.slice(0, i).split('\n').length;
-    for (const m of s.matchAll(/\bg([whl])\s*:\s*(\d+)\b/g)) if (+m[2] < GFLOOR['g' + m[1]]) bad.push(`${rel}:${ln(m.index)}: "${m[0]}" builds with a number below the floor (g${m[1]} ${GFLOOR['g' + m[1]]})`);
+    // (only where the line is about a world: options with a site, a biome or another generator number, a Terr or a Land; a gate's
+    //  own gw, as in 79_pen.js, is not a generator version)
+    const line = i => s.slice(s.lastIndexOf('\n', i) + 1, (s.indexOf('\n', i) + 1 || s.length + 1) - 1), world = /\bsite\b|\bbiome\b|\bg[whl]\s*:\s*\d+[^\n]*\bg[whl]\s*:|Terr\(|Land\(|\bopt\b/;
+    for (const m of s.matchAll(/\bg([whl])\s*:\s*(\d+)\b/g)) if (+m[2] < GFLOOR['g' + m[1]] && world.test(line(m.index))) bad.push(`${rel}:${ln(m.index)}: "${m[0]}" builds with a number below the floor (g${m[1]} ${GFLOOR['g' + m[1]]})`);
     for (const m of s.matchAll(/process\.env\.GW\s*(?:\|\||=)\s*'?(\d+)/g)) if (+m[1] < GFLOOR.gw) bad.push(`${rel}:${ln(m.index)}: "${m[0]}" defaults to a gw below the floor (${GFLOOR.gw})`);
   }
 }
