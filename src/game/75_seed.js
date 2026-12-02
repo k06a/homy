@@ -52,7 +52,13 @@
 //   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
 //   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
 //   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
-const GENV = { gh: 9, gl: 9, gw: 72 };
+// gw 73: the water of the world is what the land holds (31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; 35_span.js): the water level of
+//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it, so a river
+//   leaves the basin as rapids (it jumped along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
+//   a way under the water level of its place is drained and runs between banks, the land an earthwork takes down never goes under the
+//   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
+//   waterfall ends in its pond before the earthwork of a way
+const GENV = { gh: 9, gl: 9, gw: 73 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

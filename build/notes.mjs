@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  485: {
+    ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
+      "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
+      "🌉 Мост не строится под водой, дороги на низкой равнине не уходят под плёнку воды, трещина разлома не заливается до краёв там, где её лишь коснулось море",
+      "💧 Ручей водопада, дошедший до дороги, кончается прудом перед её насыпью: раньше дорога забирала его воду, а сухое русло шло дальше",
+      "🌱 Всё это в новых мирах (версия мира 73); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира"],
+    en: ["🛣️ Water no longer stands as a wall at a road: in cliff worlds a road under the cliff cut the edge of the plateau, the cut filled with the water of the top, and the wedge ended in a wall at the asphalt. A road under the water level is now drained and runs between banks, and its slope lets no lake out",
+      "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, the basin has a dry rim, and the river leaves it as rapids",
+      "🌉 No bridge is built under water, roads on low plains no longer lie under a film of water, the crack of a rift does not fill to the brim where a sea only touched it",
+      "💧 The stream of a waterfall that reaches a road ends in a pond before its embankment: the road used to take its water while the dry bed ran on",
+      "🌱 All of this is in new worlds (world version 73); worlds made earlier stay as they were",
+      "🧪 A new test, water.test: 4.5 million columns of eight worlds and 30 streams. No water made by a cut, no hanging walls of water, no road under water; both cases are reproduced on the previous world version"],
+  },
   484: {
     ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",
       "⏱️ На iPhone с медленным в 4 раза процессором (эмуляция) земля вокруг после прыжка на 60 км готова за 11 с вместо 40, а вся земля за 53 с (раньше не успевала), памяти занято не больше",
