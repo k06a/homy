@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 ถึงแล้ว",
 "🚂 Watch out, a train! Keep off the track": "🚂 ระวังรถไฟ! อย่ายืนบนราง",
 "🚉 Station: {0}": "🚉 สถานี: {0}",
+"{0} station": "สถานีรถไฟ{0}",
+"has gone by train to {0}": "นั่งรถไฟไป{0}แล้ว",
 "The train stands at {0}, the doors are open: get in!": "รถไฟจอดอยู่ที่ {0} ประตูเปิดแล้ว: ขึ้นได้เลย!",
 "The train runs round the loop {0}. Next station: {1}": "รถไฟวิ่งรอบเส้นทาง {0} สถานีถัดไป: {1}",
 "is looking at strange lights in the sky": "กำลังมองแสงประหลาดบนท้องฟ้า",

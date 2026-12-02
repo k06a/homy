@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 Nandito na tayo",
 "🚂 Watch out, a train! Keep off the track": "🚂 Ingat, may tren! Umalis sa riles",
 "🚉 Station: {0}": "🚉 Istasyon: {0}",
+"{0} station": "istasyon ng {0}",
+"has gone by train to {0}": "sumakay ng tren papuntang {0}",
 "The train stands at {0}, the doors are open: get in!": "Nakahinto ang tren sa {0}, bukas ang mga pinto: sumakay na!",
 "The train runs round the loop {0}. Next station: {1}": "Umiikot ang tren sa linyang {0}. Susunod na istasyon: {1}",
 "is looking at strange lights in the sky": "tumitingin sa kakaibang mga ilaw sa langit",

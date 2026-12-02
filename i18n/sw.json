@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 Tumefika",
 "🚂 Watch out, a train! Keep off the track": "🚂 Tahadhari, treni! Usisimame kwenye reli",
 "🚉 Station: {0}": "🚉 Kituo: {0}",
+"{0} station": "stesheni ya {0}",
+"has gone by train to {0}": "amesafiri kwa treni kwenda {0}",
 "The train stands at {0}, the doors are open: get in!": "Treni imesimama {0}, milango iko wazi: panda!",
 "The train runs round the loop {0}. Next station: {1}": "Treni inazunguka njia ya mzunguko {0}. Kituo kijacho: {1}",
 "is looking at strange lights in the sky": "anatazama taa za ajabu angani",

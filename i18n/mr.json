@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 पोहोचलो",
 "🚂 Watch out, a train! Keep off the track": "🚂 सावधान, रेल्वे! रुळांवर थांबू नका",
 "🚉 Station: {0}": "🚉 स्थानक: {0}",
+"{0} station": "{0} रेल्वे स्थानक",
+"has gone by train to {0}": "रेल्वेने {0} ला गेले आहेत",
 "The train stands at {0}, the doors are open: get in!": "गाडी {0} येथे उभी आहे, दरवाजे उघडे आहेत: चढा!",
 "The train runs round the loop {0}. Next station: {1}": "गाडी {0} वर्तुळमार्गावर धावते. पुढचे स्थानक: {1}",
 "is looking at strange lights in the sky": "आकाशातले विचित्र दिवे पाहत आहे",

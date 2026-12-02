@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 Chegamos",
 "🚂 Watch out, a train! Keep off the track": "🚂 Cuidado, um trem! Saia dos trilhos",
 "🚉 Station: {0}": "🚉 Estação: {0}",
+"{0} station": "estação de {0}",
+"has gone by train to {0}": "foi de comboio para {0}",
 "The train stands at {0}, the doors are open: get in!": "O trem está em {0}, as portas estão abertas: embarque!",
 "The train runs round the loop {0}. Next station: {1}": "O trem percorre o circuito {0}. Próxima estação: {1}",
 "is looking at strange lights in the sky": "olha umas luzes estranhas no céu",

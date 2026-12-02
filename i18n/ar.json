@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 وصلنا",
 "🚂 Watch out, a train! Keep off the track": "🚂 انتبه، قطار! ابتعد عن السكة",
 "🚉 Station: {0}": "🚉 المحطة: {0}",
+"{0} station": "محطة {0}",
+"has gone by train to {0}": "{g:سافر|سافرت} بالقطار إلى {0}",
 "The train stands at {0}, the doors are open: get in!": "القطار متوقف في {0} والأبواب مفتوحة: اصعد!",
 "The train runs round the loop {0}. Next station: {1}": "يسير القطار في الخط الدائري {0}. المحطة التالية: {1}",
 "is looking at strange lights in the sky": "{g:ي|ت}نظر إلى أضواء غريبة في السماء",

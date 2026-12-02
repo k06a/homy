@@ -285,6 +285,7 @@ const Folk = {
     if (this.works(ag, wd)) this.work(P, ag, D, wd, W, tt);
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
     if (!tot) for (const f of ag.fr) { const m = this.meet(P, ag, f, D, wd); if (m && !(f.role === 'k' && f.age < 8)) W.push(m); }
+    if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) W.push(t); }   // a day in the next town by train (79_train.js)
     // the family walk at a weekend: everybody of the household, at the pace of the slowest, and maybe a treat after it
     if (we && hh.mem.length > 1) {
       const R = this.R(hh.seed, 61, D);
@@ -464,7 +465,7 @@ const Folk = {
       if (t < tp.dur) { o.r = tp.r3; o.dist = (t - tp.t1 - tp.t2) * sp; this.along(tp.r3, o.dist, o, ag.ox, ag.oz); o.move = 1; o.go = 1; return o; }
       o.r = tp.r3;
     } else if (dist < r.len) { this.along(r, dist, o, ag.ox, ag.oz); o.move = dist > 0 ? 1 : 0; o.go = 1; return o; }
-    if (B.home) return null;
+    if (B.home || B.rl) return null;   // at home; in the station hall or away by train (Train gives the body there)
     o.move = 0; const t0 = ed + tp.dur, t1 = k + 1 < V.length ? this.left(P, ag, day, k + 1) : 99, sh = B.sh;
     if (sh) { if (sh.v.y0) return null; this.inside(P, ag, v, t0, t1, h, o); }   // a house on stilts: gone inside
     else if (B.seat) { o.x = B.x; o.z = B.z; o.yaw = B.seat.yaw; o.pose = 2; }

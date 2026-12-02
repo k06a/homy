@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 도착했어요",
 "🚂 Watch out, a train! Keep off the track": "🚂 기차 조심! 선로에서 물러나세요",
 "🚉 Station: {0}": "🚉 역: {0}",
+"{0} station": "{0}역",
+"has gone by train to {0}": "기차를 타고 {0}에 갔어요",
 "The train stands at {0}, the doors are open: get in!": "열차가 {0}에 서 있고 문이 열렸습니다: 타세요!",
 "The train runs round the loop {0}. Next station: {1}": "열차는 순환선 {0}을 달립니다. 다음 역: {1}",
 "is looking at strange lights in the sky": "하늘의 이상한 불빛을 보고 있음",

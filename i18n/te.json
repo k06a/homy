@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 చేరుకున్నాం",
 "🚂 Watch out, a train! Keep off the track": "🚂 జాగ్రత్త, రైలు! పట్టాలపై నిలబడకండి",
 "🚉 Station: {0}": "🚉 స్టేషన్: {0}",
+"{0} station": "{0} రైల్వే స్టేషన్",
+"has gone by train to {0}": "రైలులో {0}కి వెళ్ళారు",
 "The train stands at {0}, the doors are open: get in!": "రైలు {0} వద్ద ఆగి ఉంది, తలుపులు తెరిచి ఉన్నాయి: ఎక్కండి!",
 "The train runs round the loop {0}. Next station: {1}": "రైలు {0} వలయ మార్గంలో నడుస్తుంది. తదుపరి స్టేషన్: {1}",
 "is looking at strange lights in the sky": "ఆకాశంలో వింత వెలుగులను చూస్తున్నారు",

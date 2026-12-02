@@ -1361,6 +1361,8 @@
 "🚕 Here we are": "🚕 Eccoci",
 "🚂 Watch out, a train! Keep off the track": "🚂 Attenzione, un treno! Non stare sui binari",
 "🚉 Station: {0}": "🚉 Stazione: {0}",
+"{0} station": "stazione di {0}",
+"has gone by train to {0}": "è {g:partito|partita} in treno per {0}",
 "The train stands at {0}, the doors are open: get in!": "Il treno è fermo a {0}, le porte sono aperte: sali!",
 "The train runs round the loop {0}. Next station: {1}": "Il treno percorre l'anello {0}. Prossima stazione: {1}",
 "is looking at strange lights in the sky": "guarda strane luci nel cielo",

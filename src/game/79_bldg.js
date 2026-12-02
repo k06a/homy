@@ -168,8 +168,9 @@ const Bldg = {
     }
     const H = Object.assign({ A: o.A, P, s, I: P.I, R, kind, L: P.L, snow: s.b === 1, dry: s.b === 2 || s.b === 6 }, o.A.H);
     H.C = this.pal(P.L, H.I);
+    const hall = ((P.L.opt || 0).gw | 0) >= RL_HGW;   // a world with station halls by the railway (35_track.js): no station of its own in town
     for (const k in BLDG) {
-      const B = BLDG[k]; let n = (B.n[kind] || 0) * BLDG_K[kind]; n = (n | 0) + (R() < n % 1 ? 1 : 0);
+      const B = BLDG[k]; let n = (B.n[kind] || 0) * BLDG_K[kind]; if (hall && k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
       const zs = Z && B.z ? Z.filter(q => B.z.includes(q.role)) : null;
       for (let i = 0; i < 240 && n > 0; i++) {
         let px, pz;
