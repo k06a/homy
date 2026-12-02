@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  480: {
+    ru: ["🌾 Трава, цветы, посевы и камыш отклоняются от идущего целым стеблем: стебель наклоняется вокруг своего основания, кубики остаются кубиками и не растягиваются. Высокие растения (подсолнух, камыш до 12 клеток) наклоняются целиком, вместе с головкой и листьями",
+      "👣 Пешком тоже остаются следы: под ногами трава ложится, земля темнеет, на снегу, песке и грязи остаются отпечатки. Тропу оставляют все, кто достаточно тяжёл: ты, жители, рабочие, полиция, собаки, олени и коровы, но не кошка и не курица. В игре вдвоём твои следы видят все",
+      "🌱 Всё примятое отрастает: следы ног, колеи, след днища машины, сбитые грибы, борозды плуга и покос возвращаются по мировым часам, по клетке в минуту, пока земля не станет ровно такой, какой её создал генератор",
+      "🧪 Новый тест trample.test: наклон стебля проверяется настоящим шейдером (расстояния между вершинами не меняются), следы ног, отрастание и полное возвращение земли к сгенерированной"],
+    en: ["🌾 Grass, flowers, crops and reeds lean away from a walker as whole stems: a stem tilts about its foot, its cubes stay cubes and never stretch. Tall plants (a sunflower, reeds up to 12 cells) tilt as one piece, head and leaves with them",
+      "👣 Walking leaves a trail too: the grass under the feet lies down and the ground darkens, snow, sand and mud keep footprints. Everyone heavy enough leaves one: you, townsfolk, workers, police, dogs, deer and cows, but not a cat or a hen. Playing together, everyone sees your trail",
+      "🌱 Whatever is pressed grows back: footprints, ruts, the mark of a car body, knocked mushrooms, plough furrows and mown strips return by the world clock, a cell a minute, until the land is exactly what the generator made",
+      "🧪 A new test, trample.test: the tilt of a stem is checked with the real shader (no distance between its vertices changes), foot trails, regrowth and the land coming back to the generated one"],
+  },
   479: {
     ru: ["🌉 Ни одна машина больше не въезжает в блоки: такси на ферменном мосту не залезает боком в зелёные балки. Одна общая проверка после каждого кадра для всего транспорта, которым управляет программа (поток машин, автобусы, такси, полиция, ремонтники, фермеры): если кузов в новой позе оказался в блоках, машина остаётся где была и видит перед собой стену",
       "👻 Машины-«призраки» (такси, полиция, заблудившиеся машины потока) больше не проходят сквозь стены, а такси проверяет весь кузов, а не его середину",

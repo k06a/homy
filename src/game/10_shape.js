@@ -49,19 +49,19 @@ const Shape = {
   // how high the shaped block in cell Y lifts a foot at (x, z) (0 when there is none)
   lift(w, x, Y, z) { const t = this.top(w, x, Y, z); return t == null ? 0 : t - Y; },
   // ---- the mesher ----
-  // The faces of the shaped blocks inside the padded copy P of a chunk (18×20×18 cells, its own cells 1..16 × 3..18 × 1..16), as
+  // The faces of the shaped blocks inside the padded copy P of a chunk (18×PADY×18 cells, its own cells 1..16 × PADB..PADB+15 × 1..16), as
   // vertices (16 bytes, four per face, like quadsToVerts with scale 4: positions in quarters of a cell, ax/ay/az added). Then every shaped
   // block of P is cleared, so the greedy mesher draws the faces of their neighbours as if the cell were open. → Uint8Array or null.
   _b: new ArrayBuffer(64 * 1024), _v: null, _i16: null, _u8: null, n: 0,
   cut(L, P, ax, ay, az) {
     const shp = L.shp, tr = L.transp; let list = null;
-    for (let i = 0; i < P.length; i++) { const id = P[i]; if (id && shp[id]) (list || (list = [])).push(i); }
+    for (let i = (PADB - 3) * 324; i < P.length; i++) { const id = P[i]; if (id && shp[id]) (list || (list = [])).push(i); }   // (the rows further down are only there for the roots of stems)
     if (!list) return null;
     this.n = 0;
     const full = j => { const id = P[j]; return id && !tr[id]; };
     for (const i of list) {
       const px = i % 18, pz = (i / 18 | 0) % 18, py = i / 324 | 0;
-      if (px < 1 || px > 16 || pz < 1 || pz > 16 || py < 3 || py > 18) continue;
+      if (px < 1 || px > 16 || pz < 1 || pz > 16 || py < PADB || py > PADB + 15) continue;
       const id = P[i], c = shp[id], o = c * 4, a = SHC[o], b = SHC[o + 1], cc = SHC[o + 2], d = SHC[o + 3], X = (px + ax) * 4, Y = (py + ay) * 4, Z = (pz + az) * 4;
       // the top: (0, 0) (0, 1) (1, 1) (1, 0) is counter-clockwise seen from above, the triangles 0 1 2 and 0 2 3 share the diagonal 0..2
       if (!full(i + 324)) this.face(L, id, a === b && b === cc && cc === d ? 2 : 6, X, Y + a, Z, X, Y + cc, Z + 4, X + 4, Y + d, Z + 4, X + 4, Y + b, Z);
