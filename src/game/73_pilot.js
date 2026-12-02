@@ -217,7 +217,7 @@ const Pilot = {
     const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1, y0 = Math.round(c.y);
     if (w) for (let e = 0; e <= look; e += 1) {
       const q = W.at(s + sg * (hl + e)), nx = Math.cos(q[2]), nz = -Math.sin(q[2]);
-      for (let k = -hw; k <= hw; k += 1.2) { const X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k); for (let Y = y0 + 1; Y <= y0 + 4; Y++) if (w.solid(X, Y, Z)) return false; }
+      for (let k = -hw; k <= hw + .01; k += 2 * hw / Math.ceil(2 * hw / .7)) { const X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k); for (let Y = y0 + 1; Y <= y0 + 4; Y++) if (w.solid(X, Y, Z)) return false; }
     }
     const q = W.at(s + sg * look); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
   },

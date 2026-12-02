@@ -155,7 +155,7 @@ const Drive = {
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
-  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus, or (a full vehicle) get out and wait
+  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
   // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
   cede(u, seat, say) {
     const o = u.occ[seat];
@@ -164,7 +164,8 @@ const Drive = {
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
       for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
       const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
-      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200); }   // a full bus: they stand up next to the seat
+      // a full bus: they stand up next to the seat; a scooter: its rider steps back on the deck and rides along behind the player
+      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(u.veh.floor == null ? (TOWN_EMO[u.id] || '🛴') + tr(' Самокатчик встал сзади и едет с тобой, пока ты не сойдёшь', ' The rider stepped back on the deck and rides along until you get off') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2600); }
       else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
         const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
