@@ -1,27 +1,23 @@
-// Build 454: the sea fills a crater by the shore all the way again (77_flood.js: the sea has no runoffs; cells where rubble lands are on
-// the way like any empty cell). A big crater (power 12) on the beach of the seed 3 sea world, blown as a guest's (the owner's screen):
-// the water comes in as a front and stands level with the sea, no half-dry crater, no wall of sea water.
-import { game } from './lib.mjs';
-const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
-// beach(): a land cell by the sea; guest(n): the cells a charge of power n takes there, applied as a guest's 'b' batch (player 3,
-// command 77); flow(s): s game seconds; undo(): the guest's 'fu' and the blocks back; eye(): the camera high on the land side
-const LIB = `window.ytop = (x, z) => { const w = G.Walk.w; for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; };
-window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, px = Math.floor(p.x), pz = Math.floor(p.z);
-  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = ytop(x, z); if (!t[1] || water(t[1])) continue;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = ytop(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
-window.guest = n => { const W = G.Walk, w = W.w, [x, y, z] = B; window.R = G.BOOM.R(n); window.C = G.Boom.scan(w, { x, y, z }, R, Math.ceil(R * 1.1), (x * 73 + z * 31 + y * 7) | 0);
-  G.Flood.remote(3, 77, () => { G.Net.mute++; try { w.clear(C); } finally { G.Net.mute--; } }); return C.length / 4; };
-window.flow = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.busy() ? 'pouring' : 'still'; };
-window.undo = () => { const w = G.Walk.w; G.Flood.fu(3, 77, 1); G.Flood.remote(3, -1, () => { G.Net.mute++; try { for (let i = C.length - 4; i >= 0; i -= 4) w.set(C[i], C[i + 1], C[i + 2], C[i + 3]); } finally { G.Net.mute--; } }); return G.Flood.busy() ? 'pouring' : 'still'; };
-window.eye = (back, up, side) => { const W = G.Walk, p = W.p, [x, y, z, dx, dz] = B, ex = x - dx * back + dz * side, ez = z - dz * back - dx * side; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
-  Object.assign(p, { x: ex, y: y + up, z: ez, vy: 0, yaw: Math.atan2(x - ex, z - ez), pitch: -Math.atan2(up + R * .3, Math.hypot(x - ex, z - ez)) }); return 1; }; 1`.replace(/\n/g, ' ');
-const Q = '(()=>{ G.Quality.lock = 7; G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; return 1 })()';
-export default {
-  scenes: [
-    { id: 'sea', start: [...game(SEA, 3), LIB, Q, 'wait:8000', '(()=>String(beach()))()'],
-      shots: [
-        { name: 'sea-crater-in', note: 1, title: '🌊 A big crater on the beach (power 12), half a second after the blast: the water is finding its way, the sea still stands at the old shore', steps: ['guest(12)', 'flow(.5)', 'eye(R * .55, R * 1.1, R * .75)', 'wait:25000'] },
-        { name: 'sea-crater-full', note: 1, title: 'A few seconds later: the crater is full up to the level of the sea, no dry half, no wall of sea water', steps: ['flow(6)', 'wait:25000'] },
-      ] },
-  ],
-};
+// Towns that grow (worlds since GENV.gw WEAVE_GW, src/game/34_weave.js): an old core in the planning tradition of the town's culture (a
+// medieval burg round its market, a castrum, a medina, a planned grid, a star of avenues, a street town along a shore), the wall line as a
+// ring boulevard, the extensions that grew round it; streets follow the land, the shore and the roads that come in, and the town is levelled
+// only where it stands, never as a disc
+import { game, TOWN, LOAD } from './lib.mjs';
+// TW(core): the nearest town (or city) whose old core is of that tradition; its plan in G.__P. SKY(d, h, a): the camera d cells from the
+// middle of the town in the direction a, h cells above it, looking at the middle. LANE(): low over the longest street of the town
+const LIB = `window.TW = (core) => { const W = G.Walk, w = W.w; let s = null; for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (!q || q.kind < 1) continue; const V = G.Weave.make(w.T, q); if (core && V.tr.core !== core) continue; if (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z)) s = q; } G.__s = s; if (!s) return 'none'; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.wv.tr.core + '+' + s.wv.tr.ext + ' ' + s.cu + ' R ' + s.R; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.wv, cx = V.cx, cz = V.cz; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.LANE = () => { const s = G.__s, V = s.wv, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.art || q.ring) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
+  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.2; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = core => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${JSON.stringify(core)}) })()`;
+const scene = (id, seed, core, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day(core), 'wait:3000'], shots });
+const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
+export default { scenes: [
+  scene('burg', 20261201, 'burg', [sky('town-burg', 'A medieval town: crooked lanes round the market, the line of the old wall as a ring road, suburbs grown along the roads out', 260, 620, .6),
+    { name: 'town-lane', title: 'A lane of the old town bends with the land', steps: ['LANE()', LOAD, 'wait:20000'] }]),
+  scene('medina', 20261201, 'medina', [sky('town-medina', 'A medina: winding lanes that branch and end in courts, a few through streets to the gates', 260, 620, 2.2)]),
+  scene('grid', 20261201, 'indies', [sky('town-grid', 'A planned town: a grid round the main square, curved suburbs with loops beyond it', 280, 700, 4)]),
+  scene('strip', 20261139, 'strip', [sky('town-strip', 'A street town stretched along the shore: long streets with the water, short ones down to it', 280, 700, 1.2)]),
+] };
