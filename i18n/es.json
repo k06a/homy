@@ -1480,6 +1480,8 @@
 "⛰️ The body is empty": "⛰️ La caja está vacía",
 "🚂 Watch out, a train! Keep off the track": "🚂 ¡Cuidado, un tren! No te quedes en la vía",
 "🚉 Station: {0}": "🚉 Estación: {0}",
+"{0} station": "estación de {0}",
+"has gone by train to {0}": "se ha ido en tren a {0}",
 "The train stands at {0}, the doors are open: get in!": "El tren está en {0}, las puertas están abiertas: ¡sube!",
 "The train runs round the loop {0}. Next station: {1}": "El tren recorre el circuito {0}. Próxima estación: {1}",
 "is looking at strange lights in the sky": "mira unas luces extrañas en el cielo",

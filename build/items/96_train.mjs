@@ -22,10 +22,12 @@ item('train_car', { name: 'Вагон', en: 'Railway carriage', cat: 'town', emo
   m.box(1, 14, 0, W - 2, 56, D - 2, 0); m.del(3, 16, 0, W - 6, 52, D - 5);  // the body, hollow and open at the inner end
   m.box(3, 15, 0, W - 6, 1, D - 5, 8);                                      // the floor
   m.box(4, 70, 0, W - 8, 3, D - 2, 9); m.box(10, 73, 0, W - 20, 3, D - 3, 9); m.box(20, 76, 0, W - 40, 2, D - 4, 9, 3);   // a rounded roof
+  // the windows go through the whole wall (two voxels): the saloon and the passengers show from outside, the land from inside
   for (const x of [1, W - 2]) {
+    const xw = x === 1 ? 1 : W - 3;
     m.box(x, 30, 0, 1, 3, D - 2, 4); m.box(x, 62, 0, 1, 2, D - 2, 4);      // stripes
-    for (let z = 6; z + 20 <= 162; z += 26) m.box(x, 36, z, 1, 20, 20, 1);
-    m.box(x, 16, zd, 1, 50, 20, 3); m.box(x, 38, zd + 2, 1, 20, 7, 1); m.box(x, 38, zd + 11, 1, 20, 7, 1); m.box(x, 16, zd + 9, 1, 50, 2, 7);
+    for (let z = 4; z + 22 <= 164; z += 26) m.box(xw, 34, z, 2, 24, 22, 1);
+    m.box(xw, 16, zd, 2, 50, 20, 3); m.box(xw, 38, zd + 2, 2, 20, 7, 1); m.box(xw, 38, zd + 11, 2, 20, 7, 1); m.box(x, 16, zd + 9, 1, 50, 2, 7);
   }
   m.box(14, 16, D - 2, W - 28, 50, 2, 7); m.box(20, 18, D - 2, W - 40, 44, 1, 1);   // the gangway
   m.box(1, 14, D - 3, W - 2, 56, 1, 0); m.del(24, 16, D - 3, W - 48, 48, 1);  // the end wall with the way through
@@ -48,7 +50,7 @@ item('train_loco', { name: 'Локомотив', en: 'Locomotive', cat: 'town', 
   m.box(1, 14, 154, W - 2, 60, 42, 0); m.del(3, 16, 156, W - 6, 54, 38);
   m.box(3, 74, 156, W - 6, 3, 40, 9);
   m.box(1, 14, 196, W - 2, 30, 3, 0); m.box(4, 44, 195, W - 8, 24, 1, 0); m.del(6, 48, 195, W - 12, 18, 1); m.box(6, 48, 196, W - 12, 18, 1, 1);   // the nose and the windscreen
-  for (const x of [1, W - 2]) { m.box(x, 46, 166, 1, 16, 22, 1); m.box(x, 18, 158, 1, 2, 38, 4); }
+  for (const x of [1, W - 2]) { m.box(x === 1 ? 1 : W - 3, 46, 166, 2, 16, 22, 1); m.box(x, 18, 158, 1, 2, 38, 4); }   // the side windows of the cab, through the wall
   m.box(2, 18, 199, W - 4, 4, 1, 4); m.box(8, 26, 199, 8, 6, 1, 5); m.box(W - 16, 26, 199, 8, 6, 1, 5); m.box(W / 2 - 3, 68, 198, 6, 4, 1, 5);   // headlights
   m.box(18, 27, 199, 4, 4, 1, 10); m.box(W - 22, 27, 199, 4, 4, 1, 10);   // marker lamps
   m.box(8, 10, D - 1, 8, 4, 1, 7); m.box(W - 16, 10, D - 1, 8, 4, 1, 7);  // buffers
