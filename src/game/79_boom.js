@@ -156,12 +156,12 @@ const Boom = {
     if (!I) I = w.insts;   // the things put into the world that may be near (blasts gives the few round its charges)
     const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), loose = [];
     // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt. A car destroyed by the
-    // player's charge (by: that charge; a burning car that goes off carries the charge that lit it) is a crime if somebody saw (79_law.js car)
+    // player's charge (by: that charge; a burning car that goes off carries the charge that lit it) is a crime if somebody saw (79_law.js wreck)
     const by = d.own && !Net.ro ? d.car ? d.by || null : d : null;
     for (const c of Town.cars.slice()) {
       if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
       const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
-      if (loss > .01 && this.hurt(c, loss, cmd, loose, cx, cz) && by) Law.car(c, by, d.x, d.z);
+      if (loss > .01 && this.hurt(c, loss, cmd, loose, cx, cz) && by) Law.wreck(c, by, d.x, d.z);
       if (by && c.burn && !c.burn.by) c.burn.by = by;   // set on fire by the player's charge: if it goes off, it is theirs too
     }
     // the vehicles around are put back where they stood by an undo, whatever moved them since (they fall into the crater: Drive.step, after)

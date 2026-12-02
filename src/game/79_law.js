@@ -129,7 +129,7 @@ const Law = {
   seen(D, x0, z0, x, y, z) { const who = this.blamed(D, x0, z0); if (!who) return false; const ev = Evt.emit({ k: 'vandal', x, y, z, r: 1, law: 1, src: D || {} }); ev.law = 1; this.alarm = { ev, t: 2.5, who }; return true; },
   // Anton: a car destroyed (79_boom.js hurt: blown up by the player's charge D, or burnt out after it caught fire from one) is a crime when
   // somebody saw it, as a blast at a house is. The player's own vehicles are theirs to blow up; public things (stops, lamps) are only repaired
-  car(c, D, x0, z0) { const w = Walk.w; if (!w || !w.inf || !w.T || this.st || Net.ro || c.own || this.alarm) return false; return this.seen(D, x0, z0, c.x, c.y, c.z); },
+  wreck(c, D, x0, z0) { const w = Walk.w; if (!w || !w.inf || !w.T || this.st || Net.ro || c.own || this.alarm) return false; return this.seen(D, x0, z0, c.x, c.y, c.z); },
   // a blast is the player's doing only for somebody who saw them set the charge (D.seen) or saw them alone near the place where it went off
   // (nobody else within LAW.by of it); returns that witness (whoever phones), null when nobody can tell who did it
   blamed(D, x, z) {

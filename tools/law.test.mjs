@@ -185,8 +185,8 @@ try {
         G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: Math.floor(z), nx: 0, ny: 1, nz: 0, id: w.get(bx, by, Math.floor(z)) }); wit = []; p.x += 200; run(30, () => called());   // the fuse, the blast, the call (the phone may take a while)
         out[k] = called(); out[k + 'Dmg'] = +(c.dmg || 0).toFixed(2); while (G.Hist.at > h0) G.Build.undoLast(); const i = TC.indexOf(c); if (i >= 0) TC.splice(i, 1); TC.push(...away.filter(o => TC.indexOf(o) < 0)); };
       const P = () => [{ x: x + 20, z, name: 'Witness' }];
-      const car0 = L.car; out.log = []; L.car = function (c, D, a, b) { const r = car0.call(this, c, D, a, b); out.log.push([!!c.own, !!(D && D.seen), r, L.st, !!L.alarm]); return r; };   // (what the blasts told the police, for a failure)
-      one('seen', P(), 0); one('nobody', [], 0); one('mine', P(), 1); L.car = car0;
+      const car0 = L.wreck; out.log = []; L.wreck = function (c, D, a, b) { const r = car0.call(this, c, D, a, b); out.log.push([!!c.own, !!(D && D.seen), r, L.st, !!L.alarm]); return r; };   // (what the blasts told the police, for a failure)
+      one('seen', P(), 0); one('nobody', [], 0); one('mine', P(), 1); L.wreck = car0;
       L.folks = f0; L.reset(w); return out })()`);
     assert(r.seenDmg >= .6 && r.nobodyDmg >= .6 && r.mineDmg >= .6, 'the cars are destroyed ' + JSON.stringify(r));
     assert(r.seen, 'a car blown up in front of a witness: police ' + JSON.stringify(r)); assert.equal(r.nobody, 0, 'nobody saw: no police ' + JSON.stringify(r));
