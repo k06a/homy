@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  376: {
+    ru: ['🛞 Колеи по ширине колёс: каждая шина приминает траву на всю свою ширину. Монстр-трак оставляет в высокой траве две колеи по четыре клетки (у обычной машины по две), а траву между колёсами почти не трогает: под его мостами высокий просвет',
+      '💥 Толкание по массе: когда машины толкаются, массы их классов делят удар. Пятитонный монстр-трак отодвигает легковушку и почти не теряет скорость, а легковушка, упёршаяся в автобус, едва сдвигает его и сама останавливается. Удар о стены и дома и раньше считался по ½mv² с массой класса',
+      '🔧 Ширина шины и просвет теперь записаны в каждой машине генератора и одно правило колеи работает для всех'],
+    en: ['🛞 Ruts as wide as the tyres: every tyre presses the grass down across its whole width. A monster truck leaves two ruts four cells wide in tall grass (an ordinary car two), and hardly touches the grass between the wheels: its axles stand high above it',
+      '💥 Shoving by mass: when vehicles push each other, the masses of their classes share the blow. A five tonne monster truck moves a car aside and hardly slows down, while a car pushing a bus barely moves it and stops itself. A crash into walls and houses already counted ½mv² with the class mass',
+      '🔧 The tyre width and the ground clearance are now part of every car of the generator, and one rule of the ruts works for all of them'],
+  },
   375: {
     ru: ['🎒 У человечка есть рюкзак без дна (кнопка 🎒 рядом с 🛋️, клавиша I): всё найденное хранится в нём и переходит с тобой из мира в мир',
       '🔭 По миру разложены первые 100 вещей из тысячи: подзорные трубы на столах, водные пистолеты на детских площадках, баночки пузырей на лавочках и остановках, лопаты у сараев, сундуки в дюнах. Где что лежит, решает зерно мира: у всех игроков одинаково',
