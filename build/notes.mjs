@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  409: {
+    ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
+      '🔦 Исправлено: машина, сдающая назад ночью, роняла кадр на ошибке фонарей заднего хода (их настройки потерялись в 378). Тест теперь проверяет, что каждая настройка, которую читает код, существует',
+      '🎪 Исправлено: у гостя сразу после входа в мир падал кадр, когда цирк спрашивал камеру, что она видит, до её первого кадра',
+      '🛡️ Главный цикл больше не умирает от ошибки одной системы: следующий кадр запрашивается всегда, а в фоне сеть работает отдельно от мира и сама лечит общее состояние'],
+    en: ['🧊 Fixed a freeze in a shared world (build 392): when another player switched to another vehicle, the game hit an error in the lamps every frame and stopped. Now a player\'s vehicle and its count are dropped together',
+      '🔦 Fixed: a car reversing at night broke the frame on an error of the reversing lamps (their settings got lost in 378). A test now checks that every setting the code reads exists',
+      '🎪 Fixed: right after joining a world a guest lost frames when the circus asked the camera what it sees before its first frame',
+      '🛡️ The main loop no longer dies from an error of one system: the next frame is always asked for, and in a background tab the network runs apart from the world and heals the shared state itself'],
+  },
   408: {
     ru: ['🕹️ Джойстик за рулём теперь направление: куда тянешь, туда и едешь, а чем дальше тянешь, тем быстрее. Машина сама крутит руль и жмёт педали в той же физике, что и все машины. В резком повороте сбавляет, назад на ходу тормозит, а с места сдаёт назад. Сверху (🎮) вверх на стике это вверх по экрану, в 3D направление берётся от камеры в момент, когда взялся за стик. Так же правятся мотоциклы, велосипеды, самокаты, лошади, верблюды, лодки, каяки, скейт и ролики (они разворачиваются на месте). Клавиатура осталась прежней: ↑ ↓ газ и тормоз, ← → руль',
       '📱 Исправлено: в машине при игре сверху на телефоне кнопки 🚪 🔥 📯 📻 висели посреди правого края, а теперь стоят в нижнем углу'],
