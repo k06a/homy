@@ -2,6 +2,11 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  350: {
+    ru: ['📯 За рулём кнопка прыжка стала бибикалкой: держишь её, и машина гудит своим голосом. Пробел и H делают то же самое',
+      '🐎 У коня и верблюда кнопка остаётся прыжком, у быстрой машины нитро 🔥, а у неё 📯 по-прежнему рядом с 📻'],
+    en: ['📯 At the wheel the jump button is now the horn: hold it and the car honks in its own voice. Space and H do the same',
+      '🐎 A horse and a camel keep the jump, a fast car keeps its 🔥 nitro there, and its 📯 stays next to 📻 as before'] },
   349: {
     ru: ['📸 Снимки манёвров водителя на конусах переснят: каждое упражнение начинается на чистой площадке (раньше снимки 2–4 стартовали в остатках предыдущего и стояли на месте)'],
     en: ['📸 The pictures of the driver manoeuvring among cones are retaken: each exercise starts on a clean floor (shots 2–4 used to start among the leftovers of the one before and never moved)'],
