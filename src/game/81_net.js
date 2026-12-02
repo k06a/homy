@@ -706,9 +706,11 @@ const Net = {
     }
     u.occ = []; u.sto = [];
   },
-  rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them
+  // only the seats or the people aboard changed: the same units, new people in them. Other units: none until the next poses make them (vn 0
+  // with vu, so that nobody reads units that are gone: 79_lamps.js did, on a guest whose host got into a taxi)
+  rideIn(pl, u) {
     const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? e.slice(0, 3) : e));
-    if (key(d) !== key(pl.vd)) pl.vu = null; else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
+    if (key(d) !== key(pl.vd)) { pl.vu = null; pl.vn = 0; } else if (pl.vu && d) pl.vu.forEach((v, i) => { if (JSON.stringify(d[i] && d[i][4]) !== JSON.stringify(pl.vd[i] && pl.vd[i][4])) this.crewOf(v, d[i] && d[i][4]); });
     pl.vd = d;
   },
   // the units of that vehicle here: real units of the street (seats, doors, size) that only follow the poses; units[0].net = whose it is
