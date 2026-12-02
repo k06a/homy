@@ -60,7 +60,7 @@ const LodPool = {
   // caches, so it is counted at what it holds, measured in headless Chromium after the cold scenario (tools/wcost.bench.mjs): its JS heap
   // and buffers 29 MB with the caches of a small device (it takes its page's budget with the land, so Mem.small holds there too), 25 to
   // 40 MB with full ones (the code, then the towns' plans, roads, railways and street lots it made). The workers may take up to a third of
-  // the budget on top of it. Up to build 481 a worker was counted as 400 MB: a phone (budget 140 to 480 MB) got none and made every
+  // the budget on top of it. Up to build 483 a worker was counted as 400 MB: a phone (budget 140 to 480 MB) got none and made every
   // column, far tile and town plan on its main thread (an iPhone emulated with the CPU 4× slower: the 3×3 around the camera after 39.8 s,
   // the whole land not within the scenario; with one worker 11.0 s and 52.6 s, and the page held no more memory). A page that died for
   // memory starts with a smaller budget (Mem.lvl): an iPhone keeps its worker after one death (260 → 169 MB) and has none after two.

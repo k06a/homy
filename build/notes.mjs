@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  487: {
+    ru: ["🧱 У стыков мира появился договор: у каждой границы между клетками мира (320 м) теперь одна запись на обе стороны. В ней названо, какие дороги, рельсы и тропы пересекают границу, на какой высоте, и где вдоль неё стоит вода и на каком уровне. Обе стороны строят до этой записи, мимо неё ничего не проходит. Так же названы ворота городов: где дорога переходит в улицу",
+      "🧊 Исправлено зависание мира: там, где в регионе один город (например, сид 271828), генератор железной дороги исключал этот город и прокладывал ту же линию снова, без конца, и земля в 600 м от дома не появлялась",
+      "🔎 Новый тест швов проходит 600 границ в 12 мирах (обрывы, моря, реки, остров, каньоны, вулканы), 1,9 млн столбцов, и сверяет построенную землю с записями. Он нашёл 37 швов трёх видов: вода в выемках дорог ниже уровня воды, две линии, уложенные друг в друга (пешеходный мост сквозь насыпь рельсов, кольца двух соседних городов), и дороги, которые кончаются у города над водой. Их число теперь может только падать"],
+    en: ["🧱 The seams of the world got a contract: every border between two cells of the world (320 m) now has one record for both sides. It names the roads, railways and paths that cross the border, at what height, and where water stands along it and at what level. Both sides build up to that record and nothing passes beside it. The gates of towns are named the same way: where a road hands over to a street",
+      "🧊 Fixed a world that never finished: where a region has one town (seed 271828, for one), the railway generator left that town out and laid the same line again, for ever, and the land 600 m from home never came",
+      "🔎 A new seam test walks 600 borders in 12 worlds (cliffs, seas, rivers, an island, canyons, volcanoes), 1.9 million columns, and holds the built land to the records. It found 37 seams of three kinds: water in road cuttings below the water level, two lines laid into each other (a footbridge through a railway embankment, the ring roads of two neighbouring cities), and roads that end at a town over water. Their number can only go down now"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",

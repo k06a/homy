@@ -71,7 +71,7 @@ const Rail = {
     // (worlds since RL_PASS_GW) a town whose platform no place along its platform line brings within the grade of the next platform's level
     // is left out, the smaller of the two (Rail.reachW): the line could only join them with a cliff (Chiang Nan 76 and Montejo 177, seed 4242)
     for (;;) {
-      let S = TW.S.filter(s => !out.has(s));
+      let S = TW.S.filter(s => !out.has(s)); if (!S.length) return this.why = 'pass', null;   // the last town left out: no line here (it used to lay the same line again, for ever)
       S.sort((a, b) => b.R - a.R || a.gx - b.gx || a.gz - b.gz); if (S.length > 6) S.length = 6;
       // the passing points: each town on the side facing the middle; a town that would put it into another town, into the home or
       // too near the middle (the loop would pass through it) drops out, the smallest first
