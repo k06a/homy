@@ -299,7 +299,7 @@ const VR = {
     if (hit & 1) this.ctx();
     if (hit & 16) { Walk.runL = !Walk.runL; this.flash(Walk.runL ? '🏃' : '🚶'); }   // a click of the left stick: run until the stick is let go
     if (hit & 4) { B.undoLast(); this.flash('↩️'); }
-    if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
+    if (hit & 8) { if (!Net.admin()) this.flash('🔒'); else { Walk.setNight(!Walk.night); if (Net.role) Net.clockT = 0; this.flash(Walk.night ? '🌙' : '🌞'); } }   // the clock is the owner's (81_net.js admin)
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
     if (hit & (4 << 8)) Walk.jumpQ = true;
     if (hit & (16 << 8) && !Walk.ride) { Walk.act('duck'); this.flash(Walk.duck ? '⤵️' : '⤴️'); }

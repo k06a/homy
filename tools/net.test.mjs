@@ -229,13 +229,19 @@ try {
   await until(guest, '(()=>{const pl=G.Net.players.get(0); return pl.vn>=1 && Math.hypot(pl.vu[0].x-pl.to[9],pl.vu[0].z-pl.to[11])<2})()', 'the owner\'s vehicle is drawn at the guest\'s');
   assert.equal(await guest.evaluate(() => G.Net.bodies().length), 1 + await host.evaluate(() => RC.units.length));
   await host.evaluate(() => { G.Walk.ride = null; }); await until(guest, 'G.Net.players.get(0).vn === 0', 'and gone when the owner gets out');
-  await guest.evaluate(() => G.Walk.act('night'));   // a guest asks, the owner's clock jumps, everybody follows
+  // the clock and the weather of the world are the owner's alone (docs/ARCHITECTURE.md, Playing together): a guest's 🌙, pace and
+  // weather change nothing anywhere; the owner's travel to everybody
+  await guest.evaluate(() => { G.Walk.act('night'); G.Walk.rng('tk', 5, true); G.Walk.act('m-wx', { dataset: { m: 4 } }); }); await sleep(4000);
+  assert.deepEqual(await host.evaluate(() => [G.Walk.dayT < 1080, G.Walk.tk, G.Wx.mode]), [true, 1, 0], 'a guest changed the owner\'s clock or weather');
+  assert.deepEqual(await guest.evaluate(() => [G.Walk.dayT < 1080, G.Walk.tk, G.Wx.mode]), [true, 1, 0], 'a guest changed its own copy of the clock or weather');
+  await host.evaluate(() => G.Walk.act('night'));
   await until(host, 'G.Walk.dayT > 1080', 'the owner\'s clock jumps to the night'); await until(guest, 'G.Walk.dayT > 1080', 'the guest\'s clock follows');
   await host.evaluate(() => G.Walk.setNight(false)); await until(guest, 'G.Walk.dayT < 1080', 'and back to the day');
   const dc = await Promise.all([host.evaluate(() => G.Walk.dayT), guest.evaluate(() => G.Walk.dayT)]); assert.ok(Math.abs(dc[0] - dc[1]) < 3, 'clocks agree: ' + dc);
-  // the pace of the clock (☰ → World slider): a guest asks, the owner's clock runs faster, everybody follows; then the owner sets it back
-  await guest.evaluate(() => G.Walk.rng('tk', 5, true)); await until(host, 'G.Walk.tk === 30', 'the owner\'s clock runs ×30');
+  await host.evaluate(() => G.Walk.rng('tk', 5, true)); await until(guest, 'G.Walk.tk === 30', 'the guest follows the owner\'s pace ×30');
   await host.evaluate(() => G.Walk.rng('tk', 0, true)); await until(guest, 'G.Walk.tk === 1', 'the guest follows the owner back to ×1');
+  await host.evaluate(() => G.Walk.act('m-wx', { dataset: { m: 3 } })); await until(guest, 'G.Wx.mode === 3', 'the guest gets the owner\'s rain');
+  await host.evaluate(() => G.Walk.act('m-wx', { dataset: { m: 0 } })); await until(guest, 'G.Wx.mode === 0', 'and the auto weather back');
   if (SHOTS) {   // the two look at each other in the street
     await host.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.setNight(false); Object.assign(p, { x: s.x, y: s.y, z: s.z - 14, yaw: 0, pitch: -.05, fly: false, vy: 0 }); });
     await guest.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; Object.assign(p, { x: s.x + 1.5, y: s.y, z: s.z - 2, yaw: Math.PI, pitch: -.05, fly: false, vy: 0 }); });
