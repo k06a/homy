@@ -8,6 +8,15 @@ export const NOTES = {
     en: ['💡 Street lamps no longer stand in the middle of junctions: on the home street a post came every 64 cells and could land right in the mouth of the road to the next town. Now it skips any road that meets the street, and in towns lamps and trees keep off the roads that run through',
       '🧪 A new test checks every lamp at home and in the towns around: none stands on a carriageway'],
   },
+  350: {
+    ru: ['📯 За рулём кнопка прыжка стала бибикалкой: держишь её, и машина гудит своим голосом. Пробел и H делают то же самое',
+      '🐎 У коня и верблюда кнопка остаётся прыжком, у быстрой машины нитро 🔥, а у неё 📯 по-прежнему рядом с 📻'],
+    en: ['📯 At the wheel the jump button is now the horn: hold it and the car honks in its own voice. Space and H do the same',
+      '🐎 A horse and a camel keep the jump, a fast car keeps its 🔥 nitro there, and its 📯 stays next to 📻 as before'] },
+  349: {
+    ru: ['📸 Снимки манёвров водителя на конусах переснят: каждое упражнение начинается на чистой площадке (раньше снимки 2–4 стартовали в остатках предыдущего и стояли на месте)'],
+    en: ['📸 The pictures of the driver manoeuvring among cones are retaken: each exercise starts on a clean floor (shots 2–4 used to start among the leftovers of the one before and never moved)'],
+  },
   348: {
     ru: ['🔭 Дальний горизонт теперь всегда рисуется лучом, переключатель «Горизонт лучом» убран. Замер на Mac M5 Max при одинаковой дальности: 20 км лучом — 8.9 мс и 155 тыс. треугольников против 29.6 мс и 713 тыс. сетками. Луч платит за пиксели экрана, а не за километры, поэтому выигрыш растёт с дальностью на любой видеокарте, а слабым устройствам по-прежнему помогает регулятор «Держать FPS». Если видеокарта не соберёт шейдер луча, игра сама рисует даль сетками, как раньше',
       '🗺️ Большая карта на среднем и дальнем масштабе снова показывает настоящую картинку сверху: при включённом луче там оставалась только схема',

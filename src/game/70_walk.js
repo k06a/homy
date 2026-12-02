@@ -676,8 +676,8 @@ const Walk = {
     if (f.hold) { g.dataset.hold = f.hold; delete g.dataset.act; } else { g.dataset.act = 'go'; if (g.dataset.hold) { this.keys[g.dataset.hold] = false; g.classList.remove('down'); } delete g.dataset.hold; }
     if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
     const nos = !up && this.ride && this.seat === 0 && this.ride.car && this.ride.car.units && Vcls.get(this.ride.car).nos;   // at the wheel of a fast car the jump is the nitro (78_drive.js pedal)
-    const j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : '⤴️');
-    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.ride ? this.carBtns() : this.duckBtn()}`);
+    const hj = !up && !nos && this.hornJump(), j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : hj ? 'horn' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : hj ? '📯' : '⤴️');
+    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.ride ? this.carBtns(hj) : this.duckBtn()}`);
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
@@ -696,7 +696,9 @@ const Walk = {
     if (this.runT > 4) { this.runT = -1; store.set('runH', 1); toast(Mouse.desk && !this.joyId ? tr('🏃 Shift — бег', '🏃 Hold Shift to run') : tr('🏃 Бег: дотяни джойстик за край круга', '🏃 To run, push the joystick past the edge of its ring'), 3600); }
   },
   // in a vehicle crouching means nothing: the horn (held, at the wheel) and the radio take its place
-  carBtns() { const u = this.ride, c = u.car; return (this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
+  // at the wheel of a vehicle that cannot jump (not a horse or a camel) the jump button and Space are the horn (Horn.frame in 78_radio.js)
+  hornJump() { const u = this.ride, c = u && u.car; return !!(c && this.seat === 0 && c.net == null && u.kind !== 'dragon' && !(Drive.steed(u) && !c.veh.off)); },
+  carBtns(hj) { const u = this.ride, c = u.car; return (!hj && this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
