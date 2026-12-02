@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  382: {
+    ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
+      '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
+      '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
+      '🚛 Самосвал: стоя, нажми 🪣, и он наберёт землю, песок или снег из-за кузова (остаётся яма), отвези и нажми ⛰️: кузов поднимается, грунт высыпается и ложится кучей с откосом сыпучей земли. Куча из настоящих клеток мира, по ней можно заехать как по трамплину; отменяется одним шагом',
+      '❄️ В снежных краях дороги, улицы и тротуары теперь под слоем свежего снега (в новых мирах), и вблизи, и вдали',
+      '🚜 Снегоуборщик с опущенным отвалом расчищает свою полосу до асфальта и оставляет справа, на обочине, снежный вал. Через несколько часов мира дорогу снова заметает, а вал оседает',
+      '🧪 Новый тест tools/till.test.mjs: борозды, стерня, отрастание по часам, сеть, перезагрузка, самосвал без потери грунта, откос кучи, снег на дорогах и его уборка'],
+    en: ['🚜 A tractor with a plough: lower the plough with the 〰️ button or the T key, and behind the tractor the meadow turns into ridges and grooves of dark earth. A raised plough touches nothing',
+      '✂️ A tractor with a mower cuts tall grass and flowers down to the stubble in a swath as wide as the mower',
+      '🌱 Everything grows back by itself on the world clock: ploughland lies turned for a world day, then levels out and the grass comes back a cell at a time; a mown meadow too. The same for every player, and it survives a reload',
+      '🚛 A dump truck: standing still, press 🪣 and it loads earth, sand or snow from behind its body (a pit is left), drive off and press ⛰️: the body tips, the earth pours out and settles into a heap with the slope of loose earth. The heap is real cells of the world, you can drive up it like a ramp, and one undo step takes it away',
+      '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
+      '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
+      '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
   381: {
     ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
       '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],

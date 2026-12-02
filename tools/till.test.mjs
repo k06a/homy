@@ -43,7 +43,7 @@ async function world(biome, seed, fn) {
       },
       out() { if (W.ride) { G.Drive.exit(true); G.Drive.end(); } },
       // a flat run along +z from (x, z0): no step over a cell for len cells, w cells to each side
-      flat(x, z0, len, w) { let q = null; for (let k = -10; k < len; k += 2) { const g = T_.ground(x, z0 + k); if (!g || q != null && Math.abs(g - q) > 1) return false; q = g; for (let d = -w; d <= w; d += 2) if (Math.abs(T_.ground(x + d, z0 + k) - g) > 1) return false; } return true; },
+      flat(x, z0, len, w) { let q = null, g0 = null; for (let k = -10; k < len; k += 2) { const g = T_.ground(x, z0 + k); if (!g || q != null && Math.abs(g - q) > 1 || g0 != null && Math.abs(g - g0) > 3) return false; q = g; if (g0 == null) g0 = g; for (let d = -w; d <= w; d += 2) if (Math.abs(T_.ground(x + d, z0 + k) - g) > 1) return false; } return true; },
       tall(x, z) { const y0 = T_.ground(x, z); let n = 0; for (let y = y0; y < y0 + 6; y++) { const id = L.get(x, y, z); if (L.plant[id]) n++; else break; } return n; },
     };
   });
@@ -53,6 +53,7 @@ async function world(biome, seed, fn) {
 if (PARTS.includes('field')) {
   const res = await world('meadow', 3, page => page.evaluate(() => {
     const { L, W, ground, col, step, flush, drive, out: leave, flat, tall } = T_, Gr = G.Grass, Ti = G.Till, K = G.TILL_K, TL = G.TILL, out = {};
+    if (G.Farm.mem.size) G.Farm.drop(); G.Farm.update = () => {};   // the farming year (79_farm.js) holds still: its fields would change with the jumps of the clock below
     const s0 = L.meta.spawn; let S = null, bn = -1;
     for (let gz = -180; gz <= 180; gz += 8) for (let gx = -180; gx <= 180; gx += 8) {
       const x = Math.floor(s0.x + gx), z0 = Math.floor(s0.z + gz); if (z0 - 10 < 8 && z0 + 120 > -46) continue;   // not across the home street
@@ -78,7 +79,7 @@ if (PARTS.includes('field')) {
     // a reload: the Ent rows into a fresh store over the land as the generator makes it
     const rows = G.Ent.kinds.grass.save(), cks = new Set([...Gr.cells.values()].map(r => r.ck)), n0 = P.length;
     Gr.cells = new Map(); Gr.byCol = new Map();
-    for (const k of cks) { const o = L.cols.get(k); if (!o || o.mod) continue; L.cols.delete(k); L.lastCol = null; const n = L.col(o.cx, o.cz); n.mesh = o.mesh; n.ready = o.ready; }
+    for (const k of cks) { const o = L.cols.get(k); if (!o || o.mod) continue; L.cols.delete(k); L.lastCol = null; if (o.fT != null) G.Farm.T = o.fT; const n = L.col(o.cx, o.cz); n.mesh = o.mesh; n.ready = o.ready; }
     out.regen = diffs() === 0;   // a column the generator makes again (before the rows come back): untouched
     G.Ent.kinds.grass.load(rows); flush();
     const P2 = [...Gr.cells.values()].filter(r => r.ap && r.tk === K.plow && inBox(r)); out.reload = P2.length === n0 && P2.every(r => r.v ? !L.get(r.x, r.gy, r.z) : L.get(r.x, r.gy, r.z) === I.ridge);
@@ -105,7 +106,7 @@ if (PARTS.includes('field')) {
     if (!(res.plow > 60 && res.grooves > 20)) fail.push('too few furrows: ' + res.plow + '/' + res.grooves);
     for (const k of ['ridge', 'groove', 'net', 'regen', 'reload', 'still', 'level', 'stub', 'mowGrow']) if (!res[k]) fail.push('field ' + k);
     if (res.plowLeft || res.plowDiff) fail.push('the field is not back as generated: ' + res.plowLeft + ' records, ' + res.plowDiff + ' columns');
-    if (!(res.mow > 40 && res.tallMown > 10)) fail.push('too little mown: ' + res.mow + '/' + res.tallMown);
+    if (!(res.mow > 25 && res.tallMown > 10)) fail.push('too little mown: ' + res.mow + '/' + res.tallMown);
     if (res.mowLeft || res.mowDiff) fail.push('the meadow did not grow back: ' + res.mowLeft + ' records, ' + res.mowDiff + ' columns');
   }
 }

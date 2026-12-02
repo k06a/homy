@@ -656,5 +656,17 @@
   "town euro": "df5a54e0",
   "land in the town": "782a0363",
   "roads": "a57917b4"
+ },
+ "{\"seed\":60606,\"type\":\"any\",\"site\":[\"town\",\"cliff\"],\"biome\":\"snow\",\"gh\":9,\"gl\":6,\"gw\":43}": {
+  "house": "86aec0f5",
+  "furniture": "ade035a3",
+  "terrain": "4601f743",
+  "land at home": "b8aab97b",
+  "land in the wild": "dff945ff",
+  "far tile level 2": "6301721e",
+  "far tile level 5": "3455bc8b",
+  "town rustic": "d33b2825",
+  "land in the town": "3d8822c9",
+  "roads": "b267b721"
  }
 }

@@ -248,8 +248,8 @@ const Till = {
     while (n > 0) {
       const q = s.ld; let at = null;
       for (let j = 0; j < 4 && !at; j++) { const h = hash2(q + j * 977, Math.floor(x0 * 3), Math.floor(z0 * 3)) - .5; at = this.rest(L, c, Math.floor(x0 + fz * h * 3), Math.floor(z0 - fx * h * 3), c.y); }
-      if (!at) { s.f = 0; break; }   // the heap is up against the tailgate: the rest waits in the body
-      n--; s.ld--; s.cmd.put(L, at[0], at[1], at[2], id); s.hc.add(at[0] + ',' + at[2]); s.hp.add(at.join());
+      if (!at) { s.f = 0; if (!s.full) { s.full = 1; toast(tr('⛰️ Куча упёрлась в борт: проедь немного вперёд', '⛰️ The heap is up against the tailgate: drive on a little')); } break; }   // the rest waits in the body
+      n--; s.ld--; s.full = 0; s.cmd.put(L, at[0], at[1], at[2], id); s.hc.add(at[0] + ',' + at[2]); s.hp.add(at.join());
       if (q % 4 === 0) Crash.dust(at[0], at[1] + 2, at[2], id, -fx * 2, -1, -fz * 2, .4, .8);
     }
     if (!s.ld) { s.id = 0; Walk.refreshActs(); toast(tr('⛰️ Кузов пуст', '⛰️ The body is empty')); }
