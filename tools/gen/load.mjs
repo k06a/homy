@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const EXPOSE = ['Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Odds', 'ODD_KIND', 'Fauna', 'Aqua', 'Night', 'Nest', 'NEST', 'Farm', 'FARM', 'Bloom', 'BLOOM', 'Quake', 'QUAKE', 'Wx', 'Life', 'Walk', 'Sky', 'Urban', 'Arch',
-  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE', 'ST_G', 'ISL', 'MACRO_GW'];
+  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE', 'ST_G', 'ISL', 'MACRO_GW', 'RD_SEA'];
 let SRC = null;
 async function source() {
   if (SRC) return SRC;
