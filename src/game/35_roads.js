@@ -58,7 +58,7 @@ const Roads = {
     return true;
   },
   // ---- the coarse relief the lines are laid on: the land sampled every RD_LAT cells, shared by all the roads around ----
-  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.nat(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; N.lat.set(k, v); } return v; },
+  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.nat(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; if (N.lat.size > 20000) N.lat.clear(); N.lat.set(k, v); } return v; },
   lat(T, N, x, z, o) {
     const fx = x / RD_LAT, fz = z / RD_LAT, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz;
     const a = this.latN(T, N, ix, iz), b = this.latN(T, N, ix + 1, iz), c = this.latN(T, N, ix, iz + 1), d = this.latN(T, N, ix + 1, iz + 1);

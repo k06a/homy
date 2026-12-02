@@ -67,6 +67,9 @@ const Settle = {
     if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); }   // cached: always computed at full detail, whatever scale asked first
     return c;
   },
+  // a land is gone (Land.free: leaving the world, a new start screen preview): the plans of its towns hold it (P.L) with all its
+  // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
+  forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
   at(T, x, z) { const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._stl; if (!c || c.gx !== gx || c.gz !== gz) c = T._stl = this.cell(T, gx, gz); return c.s; },
   // settlements whose levelled disc touches the rectangle
   over(T, x0, z0, x1, z1, out) {
