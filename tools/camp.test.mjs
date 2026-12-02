@@ -46,6 +46,7 @@ const PAGE = () => {
   const hitch = () => { H.ofT = 0; H.ui(1); const o = H.offer(), btn = !!document.querySelector('#acts [data-act=hitch]'), lab = o && G.loc(H.label(o)); H.act(); return { offer: o && o.k, btn, lab }; };
   const tr = a => a.units.find(u => u.hk);
   const ang = (u, a) => Math.abs(((u.yaw - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  D.tank = 1;   // the joystick numbers below are pedals and a wheel (build 407 made the stick at the wheel a direction to steer to)
   window.T = {
     hitch() {
       sky(); clear(); const a = car(X + .5, Z + .5), i = trailer('caravan', a, .5), m0 = G.Vcls.get(a).m, n0 = w.insts.filter(q => q && q.id === 'caravan').length;
