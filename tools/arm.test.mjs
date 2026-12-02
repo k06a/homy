@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import S from './shots/417.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const T = `(()=>{ const W = G.Walk, A = G.Arm, w = W.w, out = {}; G.Fp.on = false;
+const T = `(()=>{ const W = G.Walk, A = G.Arm, w = W.w, out = {}; G.Fp.on = false; G.Drive.tank = 1;
   crane('car_crane', -60, -13.5, Math.PI / 2, 5, '#f2b705'); const v = other('car', -12, -13.5, Math.PI / 2, 9); run(30); const gy = v.y;
   W.joy = [0, -1]; A.toggle(); out.on = A.on(); aim(v.x, v.y + 3, v.z); run(600); W.joy = [0, 0]; out.stood = +Math.abs(HC.v).toFixed(2); out.legs = +HC.arm.legs.toFixed(2);
   const q = G.Drive.local(v, HC.arm.hw[0], HC.arm.hw[2]); out.over = [Math.abs(q[0]) < v.len / 2, Math.abs(q[1]) < v.wid / 2];

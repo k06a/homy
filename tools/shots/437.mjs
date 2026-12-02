@@ -1,16 +1,14 @@
-// build 437: light brighter than white (19_glow.js, 20_hdr.js): lamps, head lights, glowing plants shine over white; on an ordinary
-// screen the excess spills into a pixel halo, on an HDR screen it is shown as it is. "before" = the same frame with the glow off
-import S372 from './372.mjs';
-import S102 from './102.mjs';
-const OFF = '(()=>{ G.Glow.ok = false; return 1 })()', ON = '(()=>{ G.Glow.ok = true; return 1 })()';
-const street = { id: 'glow-street', w: 1180, h: 820, start: S372.start, shots: [
-  { name: 'glow-street-night', title: 'Night street: head lights and lamps are brighter than white and spill into a soft pixel halo; nothing else in the picture changed', steps: ['car("car", -60, -13.5, Math.PI / 2, 901)', 'night(23)', 'go(40, -.6)', 'cam(Math.PI / 2 + .35, -.15, .35)', ON, 'wait:15000'] },
-  { name: 'glow-street-before', title: 'The same frame as before this build: the lamps stop at white', steps: [OFF, 'wait:6000'] },
-  { name: 'glow-street-traffic', title: 'Traffic after dark: every lamp of every car through the same glow', steps: [ON, '(()=>{ const T = G.Town; T.carT = 0; T.routeT = 0; T.rdN = 0; return 1 })()', 'cam(-Math.PI / 2 - .35, -.3, .7)', 'wait:25000'] },
-] };
-const m = S102.scenes[1];
-const forest = { id: 'glow-mushroom', w: 1180, h: 820, start: m.start, shots: [
-  { name: 'glow-mushroom-night', title: 'The mushroom forest at night: the glowing plants shine over white', steps: ['go(0)', 'G.Walk.night=true; 1', ON, 'wait:40000'] },
-  { name: 'glow-mushroom-before', title: 'The same glade as before this build', steps: [OFF, 'wait:8000'] },
-] };
-export default { scenes: [street, forest] };
+// Build 437: the outbuildings at the back of a deep lot stand for a guest too (Land.lotCol: the whole home lot is made on the page)
+import { game, view, LOAD } from './lib.mjs';
+// a big lot with four outbuildings, as in tools/lotw.test.mjs
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, area: 2, extras: ['furnish'], lot: 6, water: [], outs: ['shed', 'bath', 'green', 'gazebo'], yard: [], trees: 1, fence: 1, roof: 'any', style: 'any', site: ['forest'], biome: 'meadow', town: 1, nb: 'none' };
+// the world as a guest gets it: the owner's save through Save.pack → Save.unpack → Walk.enter (the calls of Net.welcome)
+const GUEST = `(()=>{ const S=G.Save, W=G.Walk, d=S.dec(S.enc(S.pack(W.w))); W.exit(); G.UIStart.hide(); S.id=null; W.enter(S.unpack(d), { player: d.lot.meta.spawn, insts: d.insts, fauna: d.fauna, ent: d.ent }); return 1 })()`;
+// the camera dz cells behind the middle of the outbuildings kind k (or all), h cells over the ground, looking at them
+const at = (k, dz, h, dx = 0) => `G => { const w=G.Walk.w, o=(w.lot.meta.outs||[]).filter(o=>!'${k}'||o.k==='${k}'); let x=0,z=0; for(const q of o){ x+=(q.x0+q.x1)/2; z+=(q.z0+q.z1)/2; } x/=o.length; z/=o.length; const y=w.lot.meta.spawn.y, cx=x+${dx}, cz=z+${dz}; return [cx, cz, y+${h}, Math.atan2(x-cx, z-cz), -Math.atan2(${h}-6, Math.hypot(x-cx, z-cz))] }`;
+export default {
+  start: [...game(P, 20261202), GUEST, 'until:G.Game.state==="walk" && !!G.Walk.w && G.Walk.w.inf', 'wait:8000'],
+  shots: [
+    { name: 'garden', note: 1, title: 'A guest in the back garden of a deep lot: the shed, the bath house, the greenhouse and the gazebo stand with their walls and roofs', steps: [...view(at('', 70, 60), 0, 20000, true)] },
+  ],
+};
