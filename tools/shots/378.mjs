@@ -15,9 +15,9 @@ const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
 export default {
   start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
   shots: [
-    { name: 'link-climb', title: 'The road from the home street to town climbs evenly up to a town that stands high (before, in half of the worlds a wall of up to 2 m rose two steps from the street)', steps: [
+    { name: 'link-climb', note: 1, title: 'The road from the home street to town climbs evenly up to a town that stands high (before, in half of the worlds a wall of up to 2 m rose two steps from the street)', steps: [
       ...view(`G => { const k = G.Walk.w.T.link; const x = k.x + 70, z = k.z0 - 40; return [x, z, 100, Math.atan2(k.x - x, k.z0 - 130 - z), -.38]; }`, 1, 30000)] },
-    { name: 'taxi-street', title: 'On the way along the home street with a passenger: the taxi keeps to its lane of the carriageway in the morning traffic', steps: [
+    { name: 'taxi-street', note: 2, title: 'On the way along the home street with a passenger: the taxi keeps to its lane of the carriageway in the morning traffic', steps: [
       '(()=>{ const W = G.Walk, p = W.p; p.fly = false; p.x = W.w.T.lx / 2; p.z = -3; p.y = 70; RUN(() => false, 3); CALL(Math.round(p.x - 160), -12); RUN(() => G.Taxi.st === 2, 120); const r = BOARD(); RUN(() => G.Taxi.st >= 4, 400); const st = G.Taxi.st; KEEP(); RUN(() => !G.Walk.ride, 8); const c = G.Taxi.car; return AIM(c ? Math.atan2(c.x - p.x, c.z - p.z) + .5 : p.yaw, -.45, .9) + " " + r + " st " + st + " now " + G.Taxi.st + " at " + p.x.toFixed(0) + "," + p.z.toFixed(0) })()', LOAD, 'wait:20000'] },
   ],
 };
