@@ -159,7 +159,7 @@ What the profiles show instead (for other threads): on a taxi ride the main thre
 than on voxel physics; with 40 cars `World.buildFurn` re-uploads furniture batches every frame (`bufferData` 0.47 ms a frame);
 a car's DSL drawing (`bakeItem`, about 4 ms) is now the larger half of a car's first appearance.
 
-## 9. The world generator: what WASM would give, and what gave more (build 396, 2026-12-02)
+## 9. The world generator: what WASM would give, and what gave more (build 397, 2026-12-02)
 
 Question: move the generator (`Terr.nat` and the planners of roads, towns, railways and airports, `Land.gen`, `Land.lodData`) to Rust WASM
 in the workers, with the same output. Measured in node 22 (V8 as in a worker) on a 4-core Xeon, `node tools/genbench.mjs`.
