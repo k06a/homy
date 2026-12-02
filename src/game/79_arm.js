@@ -35,8 +35,8 @@ const ArmM = {   // 4×4 matrices, column major as everywhere in the game
     const c = Math.cos(th), sn = Math.sin(th), a = this.id(this._a), b = this.id(this._b);
     a[0] = c; a[2] = -sn; a[8] = sn; a[10] = c; a[12] = p[0] - (c * p[0] + sn * p[2]); a[14] = p[2] - (-sn * p[0] + c * p[2]);
     if (!q) return o.set(a), o;
-    const ce = Math.cos(ph), se = Math.sin(ph); b[5] = ce; b[6] = se; b[9] = -se; b[10] = ce;
-    const qz = q[2] - s; b[12] = 0; b[13] = q[1] - (ce * q[1] - se * qz); b[14] = q[2] - (se * q[1] + ce * qz);
+    const ce = Math.cos(ph), se = Math.sin(ph); b[5] = ce; b[6] = -se; b[9] = se; b[10] = ce;
+    const qz = q[2] - s; b[12] = 0; b[13] = q[1] - (ce * q[1] + se * qz); b[14] = q[2] - (-se * q[1] + ce * qz);
     return this.mul(o, a, b);
   },
   pt(M, x, y, z, o) { o[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; o[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; o[2] = M[2] * x + M[6] * y + M[10] * z + M[14]; return o; },
@@ -104,7 +104,7 @@ const Arm = {
   // ---- where the arm should go ----
   // the player: what the crosshair looks at (blocks; for the empty hook a vehicle too), smoothed a little
   aim(c, A, S) {
-    const W = Walk, cam = W.cam, d = cam.ray(0, 0), o = cam.eye, w = W.w, h = w.raycast(o[0], o[1], o[2], d[0], d[1], d[2], 320, 0);
+    const W = Walk, cam = W.cam, at = this.at, d = at ? [0, -1, 0] : cam.ray(0, 0), o = at ? [at[0], at[1] + 60, at[2]] : cam.eye, w = W.w, h = w.raycast(o[0], o[1], o[2], d[0], d[1], d[2], 320, 0);   // at: a spot looked at from straight above (tests, pictures)
     let t = h ? h.t : 320, T = null, roof = false;
     if (S.tool === 'hook' && !A.load) { const v = this.carOn(o, d, t, c); if (v) { T = [v.x, v.y + v.ht, v.z]; roof = true; } }
     if (!T) { if (!h) return; T = S.tool === 'hook' ? [h.x + .5, h.y + 1, h.z + .5] : [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t]; }
@@ -128,6 +128,7 @@ const Arm = {
       for (const f of Fire.list) if (f.live && 'fire' + f.gx + '_' + f.gz === q.id) { let bd = 1e9; for (const t of Fire.trees(f)) if (t.s === 1) { const d = Math.hypot(t.x - c.x, t.z - c.z); if (d < bd) { bd = d; T = [t.x + .5, t.y + Math.max(4, t.H * .6), t.z + .5]; } } }
       for (const b of Boom.fires) if (b.live && b.id === q.id) T = [b.c.x, b.c.y + 3, b.c.z];
     }
+    if (T && Math.hypot(T[0] - c.x, T[2] - c.z) > 150) T = null;   // too far for the ladder and its jet: the crew goes on foot with the hoses (79_fire.js)
     A.on = T ? 1 : 0; if (!T) return;
     A.T = T; this.goal(c, A, S, T); A.spray = Math.abs(_wrap(A.th - A.tth)) < .12 && Math.abs(A.ph - A.tph) < .1 ? 1 : 0;
   },
@@ -151,7 +152,11 @@ const Arm = {
     const L = A.load; if (!L) return T[1] + (A.roof ? .2 : .1);
     const hw = A.hw || T, r = L.car ? Math.max(L.car.len, L.car.wid) / 2 : L.r; let top = T[1] - 1;
     for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) for (const P of [T, hw]) top = Math.max(top, this.floor(P[0] + dx * r, P[2] + dz * r, P[1] + 40));   // over whatever stands under it, on the way and where it goes
-    return top + 1 + L.h + ARM.sling + .8;
+    for (const v of Town.cars) {   // and over the vehicles standing there
+      if (v === c || v === L.car) continue; const rr = r + Math.max(v.len || 8, v.wid || 4) / 2;
+      if (Math.hypot(v.x - T[0], v.z - T[2]) < rr || Math.hypot(v.x - hw[0], v.z - hw[2]) < rr) top = Math.max(top, v.y + (v.ht || 6));
+    }
+    return top + 4 + L.h + ARM.sling + .8;   // carried a little under a metre above what it passes over
   },
   floor(x, z, y0) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let y = Math.floor(y0); y > y0 - 90 && y > 0; y--) if (w.solid(X, y, Z)) return y + 1; return y0 - 90; },
   // ---- the hydraulics ----

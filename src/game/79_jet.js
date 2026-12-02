@@ -11,7 +11,7 @@
 const JET = {
   flame: { rate: 120, v: 36, cone: .045, drag: 1.6, g: 7, lift: 18, T: [.85, 1.25], s: [.14, 2.5] },
   water: { rate: 130, v: 42, cone: .03, drag: 1, g: 22, lift: 0, T: [1.1, 1.5], s: [.35, 1.1] },
-  cannon: { rate: 150, v: 80, cone: .016, drag: .55, g: 22, lift: 0, T: [2.2, 2.8], s: [.5, 1.3] },   // the monitor at the top of the fire engine's ladder (79_arm.js): a heavy stream that carries far
+  cannon: { rate: 150, v: 80, cone: .016, drag: .55, g: 22, lift: 0, T: [2.2, 2.8], s: [.5, 1.3], douse: 1 },   // the monitor at the top of the fire engine's ladder (79_arm.js): a heavy stream that carries far
   max: 700, hold: .3, bubs: 160,   // bits at once; seconds a press keeps the jet on (a held button repeats the press every .17 s)
 };
 const Jet = {
