@@ -311,7 +311,7 @@ const Train = {
         this.sgs.set(key, o);
       }
       if (Math.abs(o.x - p.x) > R || Math.abs(o.z - p.z) > R) return; seen.add(key);
-      if (o.y == null && Town.loaded(o.x, o.z)) o.y = Town.ground(o.x, o.z, o.y0 + 4);
+      if (o.y == null && Town.loaded(o.x, o.z)) o.y = Ground.at(o.x, o.z, o.y0 + 4);
       o.cur = o.y == null ? null : o.st[Rail.aspect(r, g, S)]; this.ss.push(o);
     });
     for (const k of this.sgs.keys()) if (!seen.has(k)) this.sgs.delete(k);

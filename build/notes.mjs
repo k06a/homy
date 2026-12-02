@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  495: {
+    ru: ["🚦 Исправлено: рядом с блок-сигналом железнодорожной линии (сборка 494) игра каждый кадр спотыкалась об ошибку, и поезда с сигналами рядом переставали работать. Высоту земли под столбом сигнала спрашивали у старого места, которое убрали в сборке 493",
+      "🧪 Новый тест members.test находит во всём коде вызов метода, которого у модуля уже нет, и не даёт такому слиянию пройти"],
+    en: ["🚦 Fixed: beside a block signal of a railway line (build 494) the game tripped over an error every frame, and the trains and signals nearby stopped working. The ground under the signal post was asked of an old place that build 493 took away",
+      "🧪 A new test, members.test, finds in the whole code a call of a method its module no longer has, and keeps such a merge out"],
+  },
   494: {
     ru: ["🚆 Железные дороги в новых мирах соединяют города линиями, а не только кольцами: поезд идёт от конечной станции до конечной, останавливается в городах по пути и возвращается обратно. Линия обходит каждый город и деревню по кратчайшему пути, а не режет их насквозь",
       "🔁 На конечной станции всё по-настоящему: пассажиры выходят, локомотив отцепляется, уходит в тупик, по соседнему пути петли обгоняет свой состав, через стрелки заходит с другого конца, прицепляется и везёт тот же поезд назад. Если едешь в вагоне, игра подскажет, что происходит",
