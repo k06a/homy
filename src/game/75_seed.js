@@ -87,7 +87,9 @@
 //   ploughed and sown again by a tractor, by the world clock; lavender is cut and flowers again, hay meadows are mown with bales left in rows
 // gw 42: the road from the home street climbs evenly to a town that stands high or near (31_terrain.js GRADE_GW): shorter flats at its ends and
 //   a steeper grade where the height asks for it, instead of a wall of up to 10 cells where the old 1-in-8 slope ran out (half the worlds)
-const GENV = { gh: 9, gl: 6, gw: 42 };
+// gl 7: the lot's bicycle tries its spots with its own shape since its bars were swept back in build 369; an older lot with the old bars,
+//   so that its bicycle stays where it stood (45_furnish.js BIKE_GL)
+const GENV = { gh: 9, gl: 7, gw: 42 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
