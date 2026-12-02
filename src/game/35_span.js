@@ -620,7 +620,10 @@ const Xing = {
   holds(T, N, r) {
     const H = [];
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) {
-      if (j.sg) {   // two roads of one corridor (Xplan): the greater keeps its own profile, the lesser meets it at the height the greater has there
+      // (a crossing of a track that a road makes as the greater road of its corridor does, Rail.junc j.sg, holds the track at its own height
+      // since RL_TWIN_GW: taken for two roads of one corridor, it held the track at the greater road's height at the track's index, 5 cells
+      // over the line 4 points from a level crossing, seed 4242)
+      if (j.sg && !(T.gw >= RL_TWIN_GW && (j.A.rail || j.B.rail))) {   // two roads of one corridor (Xplan): the greater keeps its own profile, the lesser meets it at the height the greater has there
         if (j.sg === r) continue; Span.prof(T, N, j.sg); const f = j.sg === j.A ? j.iA : j.iB, y = this.hy(j.sg, f); H.push({ c: j.sg === j.A ? j.iB : j.iA, y, k: 2, kb: 0, j }); continue;
       }
       H.push(this.hk(r, j)); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
