@@ -67,7 +67,10 @@
 //   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
 //   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
 //   lines go round every town and village on the shortest way (visibility graph of discs)
-const GENV = { gh: 9, gl: 9, gw: 80 };
+// gw 81: trunk lines (35_track_trunk.js, TR_GW): a railway corridor in every band of three rows of regions that never ends, laid in
+//   pieces from joint to joint (a joint: a place and a height from the seed alone), its trains timed as two waves along it; a region's
+//   own railway that would come near a trunk line is not built
+const GENV = { gh: 9, gl: 9, gw: 81 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
