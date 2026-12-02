@@ -90,12 +90,12 @@ item('chicken', { name: 'Курица', cat: 'farm', emoji: '🐔', size: [5, 9,
   m.box(1, 5, 5, 3, 3, 2, 0); m.box(2, 8, 5, 1, 1, 2, 2); m.set(2, 6, 7, 1); m.set(2, 5, 7, 2); m.set(1, 7, 6, 3); m.set(3, 7, 6, 3);
   for (const [x, ph] of [[1, 0], [3, PI]]) leg(m, [x + .5, 2.5, 3.5], ph, .25, () => { m.box(x, 0, 3, 1, 2, 1, 1); m.set(x, 0, 4, 1); });
 });
-item('duck', { name: 'Утка', cat: 'birds', emoji: '🦆', size: [5, 6, 8], animal: A('swim', 3, 0, ['lake'], { w: 'f', c: 'tw', d: [1, 6], n: [4, 7], y: 'top', v: 1.7, lag: 1.1, r: 2.2, p: [4, 12], act: ['dab', 8, 2.2, 1, .5], fear: 9, rest: [[21, 6]], kid: 'duckling', k: 2 }), slots: [['Перья', '#b8a88a', 'plain'], ['Голова', '#2f7a4a', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('duck', { real: 0.56, name: 'Утка', cat: 'birds', emoji: '🦆', size: [5, 6, 8], animal: A('swim', 3, 0, ['lake'], { w: 'f', c: 'tw', d: [1, 6], n: [4, 7], y: 'top', v: 1.7, lag: 1.1, r: 2.2, p: [4, 12], act: ['dab', 8, 2.2, 1, .5], fear: 9, rest: [[21, 6]], kid: 'duckling', k: 2 }), slots: [['Перья', '#b8a88a', 'plain'], ['Голова', '#2f7a4a', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(0, 0, 2, 5, 2, 4, 0); m.box(1, 0, 1, 3, 2, 6, 0); m.box(1, 2, 1, 3, 1, 5, 0, 3); m.box(1, 0, 6, 3, 2, 1, 0, 2);
   m.box(1, 2, 5, 3, 1, 2, 0, 2); m.box(1, 3, 5, 3, 1, 2, 0, 7); m.box(1, 4, 5, 3, 2, 2, 1); m.box(1, 4, 7, 3, 1, 1, 2); m.set(1, 5, 6, 3); m.set(3, 5, 6, 3);
   sway(m, 'y', [2.5, 2.5, 1], .3, 1.2, () => { m.box(1, 2, 0, 3, 1, 1, 0, 6); m.set(2, 3, 0, 0, 6); });
 });
-item('swan', { name: 'Лебедь', cat: 'birds', emoji: '🦢', size: [5, 9, 12], animal: A('swim', 3, 1, ['lake']), slots: [['Перья', '#f8f8f4', 'plain'], ['Клюв', '#e8843a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('swan', { real: 1.5, name: 'Лебедь', cat: 'birds', emoji: '🦢', size: [5, 9, 12], animal: A('swim', 3, 1, ['lake']), slots: [['Перья', '#f8f8f4', 'plain'], ['Клюв', '#e8843a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(0, 0, 2, 5, 2, 6, 0); m.box(1, 0, 1, 3, 2, 8, 0); m.box(1, 2, 1, 3, 1, 7, 0, 5); m.box(0, 2, 2, 1, 2, 5, 0, 5); m.box(4, 2, 2, 1, 2, 5, 0, 5);
   m.box(2, 2, 8, 1, 7, 1, 0); m.box(2, 7, 9, 1, 2, 2, 0); m.set(2, 8, 10, 2); m.set(2, 7, 11, 1);
   sway(m, 'y', [2.5, 2.5, 1], .25, 1.6, () => { m.box(1, 2, 0, 3, 1, 1, 0, 6); m.set(2, 3, 0, 0, 6); });
@@ -167,7 +167,7 @@ item('fish', { name: 'Рыба', cat: 'aqua', emoji: '🐟', size: [3, 5, 8], an
 });
 
 // ---------- birds and insects ----------
-item('sparrow', { name: 'Воробей', cat: 'birds', emoji: '🐦', size: [13, 4, 6], animal: A('fly', 14, 1, ['town', 'meadow', 'forest']), slots: [['Перья', '#8a6238', 'plain'], ['Грудка', '#d8c8b0', 'plain'], ['Клюв', '#d8a048', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('sparrow', { real: 0.3, name: 'Воробей', cat: 'birds', emoji: '🐦', size: [13, 4, 6], animal: A('fly', 14, 1, ['town', 'meadow', 'forest']), slots: [['Перья', '#8a6238', 'plain'], ['Грудка', '#d8c8b0', 'plain'], ['Клюв', '#d8a048', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(5, 0, 1, 3, 3, 3, 0); m.box(5, 0, 1, 3, 1, 3, 1); m.box(5, 1, 0, 3, 1, 1, 0, 3);
   m.box(5, 1, 4, 3, 3, 1, 0); m.box(5, 3, 3, 3, 1, 1, 0); m.box(5, 1, 4, 3, 1, 1, 1); m.set(6, 2, 5, 2); m.set(5, 2, 4, 3); m.set(7, 2, 4, 3);
   wings(m, 5, 8, 2.5, 2, .9, .25, sx => { for (let i = 0; i < 5; i++) m.box(sx(i), 2, 1, 1, 1, i < 3 ? 3 : 5 - i, 0, i < 3 ? 3 : 2); });
@@ -184,7 +184,7 @@ item('pigeon', { name: 'Голубь', en: 'Pigeon', cat: 'birds', emoji: '🕊�
     m.box(1, 4, 5, 3, 1, 1, 2); m.box(1, 5, 5, 3, 1, 2, 0, 5); m.set(2, 4, 6, 0, 5); m.set(2, 4, 7, 3, 1); m.set(1, 5, 6, 4); m.set(3, 5, 6, 4);
   });
 });
-item('eagle', { name: 'Орёл', cat: 'birds', emoji: '🦅', size: [32, 5, 14], animal: A('fly', 16, 1, ['mountain', 'forest']), slots: [['Перья', '#4a3424', 'plain'], ['Голова и хвост', '#f4efe2', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('eagle', { real: 2.0, name: 'Орёл', cat: 'birds', emoji: '🦅', size: [32, 5, 14], animal: A('fly', 16, 1, ['mountain', 'forest']), slots: [['Перья', '#4a3424', 'plain'], ['Голова и хвост', '#f4efe2', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(14, 1, 3, 4, 3, 6, 0); m.box(14, 0, 4, 4, 1, 4, 0, 3); m.box(14, 2, 0, 4, 1, 3, 1); m.box(13, 2, 0, 6, 1, 1, 1);
   m.box(14, 2, 9, 4, 3, 3, 1); m.box(15, 3, 12, 2, 1, 2, 2); m.box(15, 2, 13, 2, 1, 1, 2); m.set(14, 3, 11, 3); m.set(17, 3, 11, 3);
   wings(m, 14, 18, 3.5, 6, .7, .6, sx => {
@@ -203,11 +203,11 @@ item('owl', { name: 'Сова', en: 'Owl', cat: 'birds', emoji: '🦉', size: [9
   for (const [x, s] of [[1, -1], [7, 1]]) m.part({ t: 'act', axis: 'z', p: [x + .5, 7.5, 4.5], lift: s * 1.45, amp: s * .55, period: .7 }, () => { m.box(x, 2, 2, 1, 6, 5, 4); m.box(x, 4, 2, 1, 3, 4, 0, 3); });
 });
 // bats come out at dusk (72_night.js): a dark body, membranes on thin fingers, big ears
-item('bat', { name: 'Летучая мышь', en: 'Bat', cat: 'birds', emoji: '🦇', size: [13, 3, 5], animal: A('fly', 8, 1, []), slots: [['Шерсть', '#3a2c28', 'plain'], ['Крылья', '#5a4440', 'plain'], ['Глаза', '#e8d870', 'plain']] }, m => {
+item('bat', { real: 0.35, name: 'Летучая мышь', en: 'Bat', cat: 'birds', emoji: '🦇', size: [13, 3, 5], animal: A('fly', 8, 1, []), slots: [['Шерсть', '#3a2c28', 'plain'], ['Крылья', '#5a4440', 'plain'], ['Глаза', '#e8d870', 'plain']] }, m => {
   m.box(5, 0, 1, 3, 2, 3, 0); m.box(5, 1, 4, 3, 1, 1, 0); m.set(5, 2, 4, 0); m.set(7, 2, 4, 0); m.set(5, 1, 4, 2); m.set(7, 1, 4, 2);
   wings(m, 5, 8, 1.5, 2.5, 1.1, .14, sx => { for (let i = 0; i < 5; i++) m.box(sx(i), 1, i < 2 ? 0 : 1, 1, 1, i < 2 ? 4 : 5 - i, 1, i === 1 || i === 3 ? 3 : 0); });
 });
-item('seagull', { name: 'Чайка', cat: 'birds', emoji: '🕊️', size: [21, 4, 12], animal: A('fly', 14, 1, ['sea', 'lake']), slots: [['Перья', '#f4f4f0', 'plain'], ['Крылья', '#a8b0b8', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('seagull', { real: 1.35, name: 'Чайка', cat: 'birds', emoji: '🕊️', size: [21, 4, 12], animal: A('fly', 14, 1, ['sea', 'lake']), slots: [['Перья', '#f4f4f0', 'plain'], ['Крылья', '#a8b0b8', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(9, 0, 3, 3, 3, 5, 0); m.box(9, 2, 3, 3, 1, 5, 1); m.box(9, 1, 0, 3, 1, 3, 0, 5);
   m.box(9, 1, 8, 3, 3, 2, 0); m.box(10, 2, 10, 1, 1, 2, 2); m.set(9, 2, 9, 3); m.set(11, 2, 9, 3);
   const len = [4, 4, 4, 4, 3, 3, 2, 2, 1];
@@ -227,7 +227,7 @@ item('bee', { name: 'Пчела', cat: 'birds', emoji: '🐝', size: [6, 2, 4], 
 // It paces: the two legs of one side step together (ph by side, not diagonal like legs4), which rolls the body from side to side, the walk
 // it is known for (the rider sways with it, see Drive.stride); the neck nods twice per stride.
 // a camel has no stirrups: its rider's feet hang against the saddle cloth (grip f)
-item('camel', { name: 'Верблюд', cat: 'wild', emoji: '🐪', size: [12, 43, 48], grip: [{ g: [[4.5, 41, 22], [7.5, 41, 22]], f: [[-.5, 27, 17], [12.5, 27, 17]] }], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain'], ['Попона', '#b8322a', 'fabric']] }, m => {
+item('camel', { real: [null, null, 3.0], name: 'Верблюд', cat: 'wild', emoji: '🐪', size: [12, 43, 48], grip: [{ g: [[4.5, 41, 22], [7.5, 41, 22]], f: [[-.5, 27, 17], [12.5, 27, 17]] }], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain'], ['Попона', '#b8322a', 'fabric']] }, m => {
   m.box(1, 20, 2, 10, 11, 30, 0); for (const x of [1, 10]) m.del(x, 30, 2, 1, 1, 30);
   m.box(2, 31, 9, 8, 3, 14, 0); m.box(3, 34, 11, 6, 2, 10, 0); m.box(4, 36, 13, 4, 1, 6, 0, 5);   // hump
   // the saddle: a leather pad on the hump with a pommel in front and a low cantle behind; the cloth hangs down both sides with a fringe

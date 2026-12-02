@@ -73,7 +73,7 @@ const Art = {
     const s = Settle.on && Settle.at(w.T, p.x, p.z);
     if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + R) {
       const P = Settle.plan(w, s), sk = s.gx + '_' + s.gz + '_';
-      const rest = (x, y0, z) => { const X = Math.floor(x), Z = Math.floor(z); if (!Town.loaded(x, z)) return null; for (let y = Math.floor(y0); y > y0 - 8; y--) if (w.solid(X, y - 1, Z) && !w.solid(X, y, Z)) return y; return null; };
+      const rest = (x, y0, z) => Town.loaded(x, z) ? Ground.drop(x, z, y0, 8) : null;
       P.seats.forEach((q, j) => { if (Math.abs(q.x - p.x) > R || Math.abs(q.z - p.z) > R) return; nest('b' + sk + j, 'b', ART.P.b, () => { const y = rest(q.x, P.y + 3, q.z); return y == null ? null : [q.x, y, q.z, (q.yaw || 0) + (this.hk('b' + j, 4) - .5)]; }); });
       P.stops.forEach((q, j) => { if (Math.abs(q.x - p.x) > R || Math.abs(q.z - p.z) > R) return; nest('s' + sk + j, 's', ART.P.s, () => { const y = rest(q.x, P.y + 3, q.z); return y == null ? null : [q.x, y, q.z, this.hk('s' + j, 4) * TAU]; }); });
       (P.play || []).forEach((q, j) => { if (Math.abs(q.x - p.x) > R || Math.abs(q.z - p.z) > R) return; const k = 'p' + sk + j; nest(k, 'p', ART.P.p, () => { const x = q.x + (this.hk(k, 5) - .5) * 4, z = q.z + (this.hk(k, 6) - .5) * 4, y = rest(x, P.y + 4, z); return y == null ? null : [x, y, z, this.hk(k, 4) * TAU]; }); });
@@ -84,7 +84,7 @@ const Art = {
       const k = 'g' + gx + '_' + gz; if (this.units.has(k) || this.gone.has(k)) { seen.add(k); continue; }
       if (this.no.get(k) === null) { seen.add(k); continue; }
       const x = (gx + .15 + .7 * this.hk(k, 5)) * G, z = (gz + .15 + .7 * this.hk(k, 6)) * G; if (!Town.loaded(x, z)) continue;
-      const X = Math.floor(x), Z = Math.floor(z), y = Town.ground(x, z, T.at(x, z)); if (y == null) { seen.add(k); this.no.set(k, null); continue; }
+      const X = Math.floor(x), Z = Math.floor(z), y = Ground.at(x, z, T.at(x, z)); if (y == null) { seen.add(k); this.no.set(k, null); continue; }
       const id = w.get(X, y - 1, Z), m = id ? w.pm[id] : -1, c = m === MAT.sand ? 'e' : m === MAT.grass || m === MAT.dirt || m === MAT.leaves ? 'g' : m === MAT.water ? '' : 'g';
       if (!c || w.get(X, y, Z)) { seen.add(k); this.no.set(k, null); continue; }
       nest(k, c, c === 'e' ? ART.P.e : ART.P.g * (m === MAT.grass || m === MAT.dirt ? 1 : .5), () => [x, y, z, this.hk(k, 4) * TAU]);
@@ -155,14 +155,13 @@ const Art = {
   // put a thing from the backpack down in front of the player
   put(s, c) {
     if (!this.has(s)) return null; const w = this.w, p = Walk.p; if (!w) return null;
-    const x = p.x + Math.sin(p.yaw) * 3, z = p.z + Math.cos(p.yaw) * 3, y = (w.inf ? Town.ground(x, z, p.y + 2) : null) ?? this.floor(x, p.y + 2, z);
+    const x = p.x + Math.sin(p.yaw) * 3, z = p.z + Math.cos(p.yaw) * 3, y = (w.inf ? Ground.at(x, z, p.y + 2) : null) ?? Ground.drop(x, z, p.y + 2, 12);
     if (y == null) { Sfx.play('err'); toast(tr('🚫 Сюда не положить', '🚫 Cannot put it here'), 1400); return null; }
     this.sub(s); const A = this.A(s), k = 'd' + Net.pid + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
     const d = { k, s, x, y, z, yaw: p.yaw + Math.PI, c: A && A.m === 'chest' ? (c || []) : null };
     this.dropIn(d); Net.art(['d', k, s, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2), +d.yaw.toFixed(2), d.c ? d.c.join(',') : '']); Sfx.play('place', [x, y, z]); Save.touch();
     return this.units.get(k);
   },
-  floor(x, y0, z) { const w = this.w, X = Math.floor(x), Z = Math.floor(z); for (let y = Math.floor(y0); y > y0 - 12 && y > 0; y--) if (w.solid(X, y - 1, Z) && !w.solid(X, y, Z)) return y; return null; },
   dropIn(d) { this.drops.set(d.k, d); this.gone.delete(d.k); this.spawn(d.k, d.s, d.x, d.y, d.z, d.yaw, 'd'); },
   // ---- the hand ----
   hold(s) { if (!this.has(s)) return; this.unlook(); this.hand = s; this.fpT = null; if (Build.mode !== 'art') Walk.setMode('art'); else { Walk.refreshSub(); Walk.refreshActs(); } toast(this.name(s), 1100); },

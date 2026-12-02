@@ -159,14 +159,13 @@ const Arm = {
   hookGoal(c, A, S, T) {
     const L = A.load; if (!L) return T[1] + (A.roof ? .2 : .1);
     const hw = A.hw || T, r = L.car ? Math.max(L.car.len, L.car.wid) / 2 : L.r; let top = T[1] - 1;
-    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) for (const P of [T, hw]) top = Math.max(top, this.floor(P[0] + dx * r, P[2] + dz * r, P[1] + 40));   // over whatever stands under it, on the way and where it goes
+    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) for (const P of [T, hw]) top = Math.max(top, Ground.top(P[0] + dx * r, P[2] + dz * r, P[1] + 41, 90) ?? P[1] - 50);   // over whatever stands under it, on the way and where it goes
     for (const v of Town.cars) {   // and over the vehicles standing there
       if (v === c || v === L.car) continue; const rr = r + Math.max(v.len || 8, v.wid || 4) / 2;
       if (Math.hypot(v.x - T[0], v.z - T[2]) < rr || Math.hypot(v.x - hw[0], v.z - hw[2]) < rr) top = Math.max(top, v.y + (v.ht || 6));
     }
     return top + 4 + L.h + ARM.sling + .8;   // carried a little under a metre above what it passes over
   },
-  floor(x, z, y0) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let y = Math.floor(y0); y > y0 - 90 && y > 0; y--) if (w.solid(X, y, Z)) return y + 1; return y0 - 90; },
   // ---- the hydraulics ----
   move(c, A, S, dt) {
     const R = ARM.rate, step = (v, t, r) => v + clamp(t - v, -r * dt, r * dt);
@@ -388,7 +387,7 @@ const Arm = {
     if (H) {   // the hose: off the outlet down to the ground, along it to the feet and up to the hands (a red canvas hose)
       const p = Walk.p, o = H.o, f = Jet.from(), n = 8; let px = o[0], py = o[1], pz = o[2];
       for (let i = 0; i <= n; i++) {
-        const k = i / n, x = o[0] + (p.x - o[0]) * k, z = o[2] + (p.z - o[2]) * k, g = Town.ground(x, z, Math.max(o[1], p.y) + 4), y = (g == null ? p.y : g) + .15;
+        const k = i / n, x = o[0] + (p.x - o[0]) * k, z = o[2] + (p.z - o[2]) * k, g = Ground.at(x, z, Math.max(o[1], p.y) + 4), y = (g == null ? p.y : g) + .15;
         line(px, py, pz, x, y, z, 1); px = x; py = y; pz = z;
       }
       line(px, py, pz, f[0], f[1], f[2], 1);

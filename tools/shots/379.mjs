@@ -4,14 +4,14 @@ import { game, TOWN } from './lib.mjs';
 // car(kind, x, z, yaw, seed): a vehicle on the street with the player at the wheel; go(n, thr, st): n frames with the pedals and the wheel;
 // cam(yaw, pitch, zoom): third person around the car; night(h): the clock at hour h (21.5 = after dusk), the sky settled at once
 const LIB = `window.car = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
   Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
 window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1) + ' lt ' + HC.lt; };
 window.hold = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); return HC.v.toFixed(1) + ' lt ' + HC.lt; };
 window.cam = (yaw, pitch, z) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; if (z != null) W.setZoom(z); return 1; };
 window.eye = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
 window.night = h => { const W = G.Walk; W.dayT = h < 21 && h >= 7 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Life.h = h; G.Sky.t = null; G.Sky.tick(0, W.dayT); return G.Render.day.toFixed(2); };
-window.other = (kind, x, z, yaw, seed, mode) => { const T = G.Town, c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, G.Walk.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(G.Walk.w.meta.spawn.y) : g; c.mode = mode || 'park'; c.v = 0; T.place(c, 0); return c; }; 1`.replace(/\n/g, ' ');
+window.other = (kind, x, z, yaw, seed, mode) => { const T = G.Town, c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = G.Ground.at(x, z, G.Walk.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(G.Walk.w.meta.spawn.y) : g; c.mode = mode || 'park'; c.v = 0; T.place(c, 0); return c; }; 1`.replace(/\n/g, ' ');
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
   shots: [

@@ -1,7 +1,10 @@
 # Performance in the pipeline (tools/perf.mjs, src/game/98_perf.js, docs/PERF.md).
 # · Every pull request that changes the game: the build of the PR and the build of main run the scripted scenarios by turns on the same
 #   runner (machines differ by tens of percent, so only an A/B on one machine means anything); a table goes into one PR comment that is
-#   updated, and the check fails when the PR is slower than main beyond the noise of the turns (the perf ratchet).
+#   updated, and the check fails when the PR is slower than main beyond the noise of the turns (the perf ratchet). Two turns of each
+#   build are a first look: a scenario that looks slower gets more turns alone, and eight turns that stand apart make the verdict
+#   (tools/perf.lib.mjs says why: two turns alone called the same build slower in two runs of three). Every turn's report is kept as
+#   an artifact of the run (perf-turns): the noise of the runners can be measured from them.
 # · Every night (and by hand): main alone, all the scenarios, three turns; the folded numbers are added to history.json on the perf-data
 #   branch, which the dashboard (perf/index.html on Pages) draws, and the daily perf loop reads to pick the next bottleneck.
 name: perf
@@ -53,6 +56,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OUT: tmp/perf
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-turns
+          path: |
+            tmp/perf/runs.json
+            tmp/perf/result.json
+          if-no-files-found: ignore
+          retention-days: 14
       - if: steps.perf.outputs.code == '3'
         run: echo "::error::The PR is slower than main (see the perf comment)" && exit 1
   nightly:

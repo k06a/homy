@@ -78,11 +78,62 @@ M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.
 }
 M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
+// ---- sports grounds and halls (79_bldg.js: SPR, BLDG_RL; the sizes drawn and given to the games come from them) ----
+{
+  const b = src('79_bldg'), SPR = new Function('return ' + grab('79_bldg', /const SPR = (\{.*?\});/, 'SPR')[1])(), RL = new Function('return ' + grab('79_bldg', /const BLDG_RL = (\{.*?\});/, 'BLDG_RL')[1])();
+  const RG = +grab('79_bldg', /const REAL_GW = (\d+)/, 'REAL_GW')[1];
+  if (GENV.gw >= RG) {
+    M['sport.goal.h'] = Cl(SPR.goal[1]); M['sport.goal.w'] = Cl(SPR.goal[0]);   // the posts at ±(w+1)/2, the bar at h: w × h clear
+    { const m = grab('79_sport', /const bw = Bldg\.real\(H\.L\) \? (\d+) : \d+, bh = Bldg\.real\(H\.L\) \? (\d+) : \d+/, 'the yard box goal'); M['sport.box.goal.h'] = Cl(+m[2]); }
+    // the lot of an open-air ground: BLDG_RL when it has a real one, else its row in BLDG
+    const lot = k => RL[k] || new Function('return ' + grab('79_bldg', new RegExp('\\n  ' + k + ': \\{ n: [^\\n]*?(\\{|, )w: (\\[\\d+, \\d+\\]), d: (\\[\\d+, \\d+\\])'), k)[0].replace(/^[^w]*w: (\[\d+, \d+\]), d: (\[\d+, \d+\]).*$/s, '({ w: $1, d: $2 })'))();
+    const P = lot('pitch'), Co = lot('courts');
+    M['sport.pitch.len'] = rng(P.w, w => Cl(w - 9)); M['sport.pitch.wid'] = rng(P.d, d => Cl(d - 9));   // the field: lines 4 in from the fence (pitch(): u0 4 … len − 5)
+    // courts(): the real lines where the lot holds them (fits: the court + 12 / 8 cells along, + 12 / 4 across, inside u0 3 … len − 4), else the lines of the lot
+    const court = (cl, cw, ml, mw) => { const ok = Co.w[0] - 7 >= cl + ml && Co.d[0] - 7 >= cw + mw; return ok ? [Cl(cl), Cl(cw)] : [rng(Co.w, w => Cl(w - 11)), rng(Co.d, d => Cl(d - 11))]; };
+    [M['sport.basket.len'], M['sport.basket.wid']] = court(SPR.basket[0], SPR.basket[1], 8, 4); M['sport.rim'] = Cl(SPR.rim);
+    [M['sport.tennis.len'], M['sport.tennis.wid']] = court(SPR.tennis[0], SPR.tennis[1], 12, 12); M['sport.tennis.net'] = Cl(SPR.tnet + 1);
+    M['sport.volley.net'] = Cl(SPR.vnet + 1); M['sport.volley.len'] = Cl(SPR.vcourt[0]); M['sport.lane'] = Cl(+grab('79_bldg', /rl = Bldg\.real\(H\.L\), ln = (\d+), T =/, 'the stadium lanes')[1]);
+    M['hall.row'] = Cl(SPR.row); M['hall.seat'] = Cl(SPR.seat);
+    M['pool.lane'] = Cl(+grab('79_bldg', /u \+= Bldg\.real\(K\.L\) \? (\d+) : 7/, 'the pool lanes')[1]); M['pool.len'] = rng(RL.pool.d, d => Cl(d - 16)); M['bowling.len'] = rng(RL.bowling.d, d => Cl(d - 18));
+    void b;
+  }
+}
+
 // ---- furniture and animals ----
 const IT = { 'item.door': ['door', 1], 'item.bed_single': ['bed_single', 2], 'item.bed_double': ['bed_double', 0], 'item.chair': ['chair', 1], 'item.desk': ['desk', 1], 'item.fridge': ['fridge', 1],
   'item.wardrobe': ['wardrobe', 1], 'item.bathtub': ['bathtub', 0], 'item.sofa3': ['sofa3', 0], 'item.bench_seat': ['bench_seat', 1], 'item.street_lamp': ['street_lamp', 1],
   'animal.horse': ['horse', 1], 'animal.cow': ['cow', 1], 'animal.dog': ['dog', 1], 'animal.cat': ['cat', 1] };
 for (const id in IT) M[id] = V(size(IT[id][0])[IT[id][1]]);
+
+// ---- every catalog item against its real size (build/scale_items.mjs): a new item without a line there fails ----
+const CAT = { ok: 0, ex: 0, bad: [], miss: [] }, f2 = v => (Math.round(v * 100) / 100).toString();
+{
+  const { allDefs, dslSize } = await import('../build/dsl.mjs'), { REAL, CLASS, band } = await import('../build/scale_items.mjs');
+  for (const d of allDefs()) {
+    const s = dslSize(d.meta).map(V), mx = Math.max(...s); let r = REAL[d.id], lo, hi;
+    if (r && r.x) { CAT.ex++; continue; }
+    if (r) [lo, hi] = band(r); else { const c = CLASS.find(c => c.test(d)); if (!c) { CAT.miss.push(d.id); continue; } [lo, hi] = [c.lo, c.hi]; }
+    if (mx < lo - 1e-6 || mx > hi + 1e-6) CAT.bad.push(`${d.id} ${f2(mx)} m, real ${r ? r.lo + '…' + r.hi : 'class'} (allowed ${f2(lo)}…${f2(hi)})`); else CAT.ok++;
+  }
+}
+
+// ---- a machine in the air keeps the blocks out of the body of its model (78_rotor.js): the points of its body are those of the model
+// that flies (Rotor.body from H.rad / H.ht, which 79_law.js takes from the model), never the numbers of the machine they were written for ----
+const FLY = [];
+{
+  const { allDefs, dslSize } = await import('../build/dsl.mjs'), R = src('78_rotor');
+  const ROTOR = new Function('return ' + grab('78_rotor', /const ROTOR = (\{[\s\S]*?\n\});/, 'ROTOR')[1])();
+  const body = new Function('ROTOR', 'return { ' + grab('78_rotor', /\n  (body\(H\) \{.*\}),\n/, 'Rotor.body')[1] + ' }.body')(ROTOR);
+  if (!/P = this\.P; let m = 0/.test(R) || (R.match(/this\.P = this\.body\(H\)/g) || []).length < 2) FLY.push('Rotor.pose does not test the points of the body that flies (Rotor.body)');
+  if (!/rad: this\.dim\(it\)\.rad, ht: this\.dim\(it\)\.ht/.test(src('79_law'))) FLY.push('the police helicopter does not take its size from its model (Law.dim)');
+  for (const d of allDefs()) {
+    if (!/^heli/.test(d.id)) continue;
+    const z = dslSize(d.meta).map(v => v * .25), rad = Math.max(z[0], z[2]) / 2, ht = z[1], P = body({ rad, ht });   // cells, as Law.dim
+    const tail = Math.max(...P.map(p => Math.abs(p[0]))), tip = Math.max(...P.map(p => Math.abs(p[1]))), top = Math.max(...P.map(p => p[2]));
+    if (Math.abs(tail - rad) > rad * .1 || tip < rad * .7 || tip > rad || top < ht * .85 || top > ht) FLY.push(`${d.id}: the body tested in flight (tail ${f2(Cl(tail))} m, rotor ${f2(Cl(tip))} m, top ${f2(Cl(top))} m) is not its model (${f2(Cl(rad))} m to the tail, ${f2(Cl(ht))} m high)`);
+  }
+}
 
 // ---- judge ----
 const fmt = v => v == null ? '—' : Array.isArray(v) ? (v[0] === v[1] ? fmt(v[0]) : fmt(v[0]) + '…' + fmt(v[1])) : (Math.round(v * 100) / 100).toString();
@@ -98,8 +149,12 @@ if (process.argv.includes('--md')) {
   console.log(`# Scale of the world\n\nGenerated by \`node tools/scale.test.mjs --md\` from \`build/scale.mjs\` (GENV gh ${GENV.gh} · gl ${GENV.gl} · gw ${GENV.gw}). 1 cell = 20 cm, 1 voxel = 5 cm.\nThe person is 1.75 m tall (eyes 1.6 m), 0.6 m wide; the car is 2.1 m wide. Widths a person or a car passes through are real × 1.15, heights are real. Trees are not scaled.\n`);
   console.log('| What | Game, m | Range, m | Real, m | Owner | State |\n|---|---|---|---|---|---|');
   for (const r of rows) console.log(`| ${r.c.what} | ${fmt(r.v)} | ${fmt(r.c.lo)}…${fmt(r.c.hi)} | ${r.c.real} | ${r.c.own} | ${r.st === 'ok' ? '✓' : r.st === 'pending' ? 'to do' : '✗'} |`);
+  console.log(`\nCatalog: ${CAT.ok} items within their real sizes (\`build/scale_items.mjs\`), ${CAT.ex} exempt (miniatures, legends), ${CAT.bad.length} out of scale, ${CAT.miss.length} without a real size.`);
 } else {
   for (const r of rows) console.log(`${r.st === 'ok' ? '✓' : r.st === 'pending' ? '◌' : '✗'} ${r.c.id.padEnd(22)} ${fmt(r.v).padStart(11)}  [${fmt(r.c.lo)} … ${fmt(r.c.hi)}]  ${r.c.what}${r.st === 'pending' ? '  — to do: ' + r.c.own : ''}${r.hint}`);
   console.log(`\n${ok} in scale, ${pend} pending (owners named), ${fail} out of scale (GENV gh ${GENV.gh} · gl ${GENV.gl} · gw ${GENV.gw})`);
-  if (fail) { console.error('FAIL: sizes drifted from build/scale.mjs'); process.exitCode = 1; }
+  console.log(`catalog: ${CAT.ok} items in scale, ${CAT.ex} exempt (miniatures, legends), ${CAT.bad.length} out of scale, ${CAT.miss.length} without a real size`);
+  for (const l of CAT.bad) console.log('✗ item ' + l); if (CAT.miss.length) console.log('✗ no line in build/scale_items.mjs: ' + CAT.miss.join(', '));
+  for (const l of FLY) console.log('✗ ' + l);
+  if (fail || CAT.bad.length || CAT.miss.length || FLY.length) { console.error('FAIL: sizes drifted from build/scale.mjs / build/scale_items.mjs'); process.exitCode = 1; }
 }

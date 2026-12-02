@@ -97,7 +97,7 @@ const Herd = {
     g.mem = [];
     for (let i = 0; i < g.n; i++) {
       const a = a0 + i * 2.4, r = S.r * (.6 + Math.sqrt(i) * 1.1), x = o[0] + Math.cos(a) * r, z = o[1] + Math.sin(a) * r;
-      const y = Fauna.drop(x, this.w.T.at(x, z) + 10, z); if (y == null) continue;
+      const y = Ground.drop(x, z, this.w.T.at(x, z) + 10, 14); if (y == null) continue;
       const c = Fauna.make(it, x, y, z, R() * TAU, null, false); c.hd = g; c.nid = 0; c.grp = g.grp; c.lead = g.mem.length === 0 ? 1 : 0; c.pit = 0;
       Flock.join(c, i, g.hs); g.mem.push(c);
     }

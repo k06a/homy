@@ -76,14 +76,14 @@ const Fauna = {
     // a free floor cell in a rectangle (a few attempts: the spot may be taken by furniture)
     const put = (id, x0, z0, x1, z1) => {
       const it = L(id); if (!it) return;
-      for (let t = 0; t < 30; t++) { const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = this.drop(x, GY + ly + 2, z); if (y != null && y >= GY + ly && !this.w.solid(x, y + 1, z)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; } }
+      for (let t = 0; t < 30; t++) { const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = Ground.drop(x, z, GY + ly + 2, 14); if (y != null && y >= GY + ly && !this.w.solid(x, y + 1, z)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; } }
     };
     const lv = room('living') || room('hall'); if (lv) put('pet_cat', m.ox + lv[2] + 3, m.oz + lv[3] + 3, m.ox + lv[4] - 3, m.oz + lv[5] - 3);
     const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
     // the dog gets a kennel next to the porch: it sleeps there at night
     const dog = this.list.find(c => c.it.id === 'pet_dog'), kn = Lib.byId.dog_house, w = this.w;
     if (dog && kn && kn.state === 2) for (let t = 0; t < 40; t++) {
-      const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = this.drop(x, GY + ly + 2, z);
+      const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14);
       if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); dog.hx = x + 2.5; dog.hz = z - 2; dog.den = 1; Save.touch(); break; }
     }
     { const pd = this.w.lot && this.w.lot.meta.pond; if (pd) { for (let i = 0; i < 2; i++) put('duck', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); put('frog', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); } }
@@ -92,8 +92,6 @@ const Fauna = {
   // ---- support and water ----
   loaded(x, z) { const c = this.w.cols.get(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4)); return !!c && c.ready; },
   water(x, y, z) { const id = this.w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id !== 0 && this.w.transp[id] === 2; },
-  // the first support going down from y (for placement); null — none
-  drop(x, y, z) { const w = this.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 14; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
   // where the feet land when stepping to (x, z) from height y: a number or null (a wall, a drop, deep water, a column that is not loaded)
   foot(c, x, z) {
     const w = this.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(c.y + .01), hh = Math.min(3, Math.ceil(c.ht));
@@ -101,7 +99,7 @@ const Fauna = {
     let y = null;
     if (w.solid(X, Y, Z)) { const top = c.pit || 1; let s = 1; while (s <= top && w.solid(X, Y + s, Z)) s++; if (s > top) return null; y = Y + s; }   // a step up (in a pit: a ledge as high as itself, scrambling out)
     else for (let d = 1; d <= 4; d++) if (w.solid(X, Y - d, Z)) { y = Y - d + 1; break; }
-    if (y === null && !w.solid(X, Y - 5, Z)) { const g = Town.ground(x, z, Y); if (g != null && g < Y - 4) { y = g; c.pit = 3; } }   // a pit opened under it (a crater): down to its bottom
+    if (y === null && !w.solid(X, Y - 5, Z)) { const g = Ground.at(x, z, Y); if (g != null && g < Y - 4) { y = g; c.pit = 3; } }   // a pit opened under it (a crater): down to its bottom
     if (y === null) return null;
     for (let k = 1; k < hh; k++) if (w.solid(X, y + k, Z)) return null;
     if (this.water(X, y + 1, Z)) return null;                   // never go deeper than one cell
@@ -157,7 +155,7 @@ const Fauna = {
         if (s) { if (!this.loaded(s[0], s[2])) continue; c = this.make(it, s[0], s[1], s[2], s[3], null, false); c.in = !!s[4]; c.perch = !!s[5]; if (c.in) c.wait = 2; else this.aim(c, s[6], s[7], s[8], s[9], s[10]); }
         else if (mv === 'swim') { if (!this.loaded(l.wx, l.wz) || !this.water(l.wx, WL - 1, l.wz)) continue; c = this.make(it, l.wx + (rnd() - .5) * 5, WL - .12, l.wz + (rnd() - .5) * 5, rnd() * TAU, null, false); }
         else if (mv === 'fly') { c = this.make(it, l.x + .5 + (rnd() - .5) * 6, (nest ? l.top : l.y) + 4 + rnd() * 4, l.z + .5 + (rnd() - .5) * 6, rnd() * TAU, null, false); }
-        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = this.loaded(x, z) ? this.drop(x, l.y + 9, z) : null; if (y == null || this.water(x, y + 1, z)) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = this.loaded(x, z) ? Ground.drop(x, z, l.y + 9, 14) : null; if (y == null || this.water(x, y + 1, z)) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
         c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }
@@ -306,7 +304,7 @@ const Fauna = {
       const g = Math.floor(this.w.T.at(sx, sz)); let y;
       if (mv === 'fly') y = Math.max(g, WL) + 10 + Math.random() * 20;
       else if (mv === 'swim') { if (!this.water(sx, WL - 1, sz)) continue; y = it.id === 'fish' ? WL - 2.5 : WL - .12; }
-      else { y = this.drop(sx, g + 8, sz); if (y == null || this.water(sx, y + 1, sz)) continue; }
+      else { y = Ground.drop(sx, sz, g + 8, 14); if (y == null || this.water(sx, y + 1, sz)) continue; }
       const c = this.make(it, sx, y, sz, Math.random() * TAU, null, false); if (mv === 'fly' && c.alt < 12) c.y = Math.max(g, WL) + c.alt;
       if (!g0) g0 = c; c.grp = -g0.nid; c.lead = g0;   // those who came together are a group, the first one leads
       this.n++;

@@ -143,7 +143,7 @@ const Leash = {
         taut = 1;
         if (got > .01 && L.m !== 'balk' && L.m !== 'sit') c.yaw = _turn(c.yaw, Math.atan2(-ux, -uz), dt * 6);   // pulled along: it turns and trots after the hand (a cat that digs in slides on its bottom)
         if (local) { if (rest > 1.5) { if ((this.stuck += dt) > 3) return this.free(3); } else this.stuck = Math.max(0, this.stuck - dt * 2); }
-        else if (rest > LEASH.L * 2) { c.x = H[0] - ux * Lr * .9; c.z = H[2] - uz * Lr * .9; const fy = Fauna.drop(c.x, c.y + 6, c.z); if (fy != null) c.y = fy; }   // a copy that fell far behind its holder catches up at once
+        else if (rest > LEASH.L * 2) { c.x = H[0] - ux * Lr * .9; c.z = H[2] - uz * Lr * .9; const fy = Ground.drop(c.x, c.z, c.y + 6, 14); if (fy != null) c.y = fy; }   // a copy that fell far behind its holder catches up at once
       } else taut = d / Lr;
     }
     if (local) this.taut += (taut - this.taut) * Math.min(1, dt * 8);
