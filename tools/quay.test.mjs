@@ -1,7 +1,7 @@
 // The drivers of the game never roll into the water or over an edge (Pilot.edge, Drive.brink): a world with a ferry, where the home street
 // ends on the quay in a turning place (Terr.rdc.term), the last stop of the bus line. Buses and cars are put on the line some way before the
 // turning place and driven through it by the one physics (the player stands at the quay, so everything there is driven, not placed); not
-// one of them may have a wheel in the water or any part of the body over the quay edge, or stray from the path of the line (since GENV.gw 70 the
+// one of them may have a wheel in the water or any part of the body over the quay edge, or stray from the path of the line (since GENV.gw 71 the
 // loop is as wide as the bus turns, Terr.rdc.L), and each must come out of the turning place on its way back. NOEDGE=1: the drivers without
 // the sense of the edge (Pilot.edge), to see the test catch them.
 //   node tools/quay.test.mjs            (SEED=3 KINDS=car_bus,car_bus,car,car_van)

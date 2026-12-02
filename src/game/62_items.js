@@ -145,7 +145,9 @@ function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = a.crank ? (inst.crank || 0) : a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed; break;   // wind: the sails of a mill, a pinwheel (22_wind.js)
+    case 'spin': ang = a.crank ? (inst.crank || 0) : a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed;   // wind: the sails of a mill, a pinwheel (22_wind.js)
+      if (a.on) { const o = a.on; rotL(o.axis, (inst[o.k] || 0) * o.ang, o.p); M4.mul(_PM, inst.M, _L); rotL(a.axis, ang, a.p); M4.mul(_PM, _PM, _L); return lit; }   // on: carried by a part that is lifted (the reel on the header of a combine)
+      break;
     case 'vane': ang = Wind.vane(inst, a.fl || 0); break;   // turns its tail downwind: a weather vane, a flag   // walk: wheels roll with the distance driven: crank: the cranks with the pedals (63_legs.js); steer: a steering wheel; wa: handlebars, as far as the front wheel turns
     case 'wheel': {   // a steered wheel: rolls about its axle (x) and turns about its own upright (y) through p by the angle of the front wheels (73_kin.js)
       const b = inst.roll || 0, w = inst.wa || 0, cb = Math.cos(b), sb = Math.sin(b), ca = Math.cos(w), sa = Math.sin(w), L = _L, p = a.p; L.fill(0); L[15] = 1;
