@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  469: {
+    ru: ['🛤️ Железные дороги без обрывов: станция встаёт там, где её платформа успевает по уклону к соседям (прогноз линии теми же изгибами, что строит генератор), East Plaza теперь ровная; город, до которого рельсы не дотягиваются ни при каком сдвиге (Montejo на 20 м выше соседей), остаётся без станции',
+      '🌉 Переезды: дорога, пересекающая одну линию дважды рядом, пересекает её одинаково (дорога у -3535,-4706 переходит линию по мосту, а не спускается к «переезду» на 10 клеток выше рельсов); пересечение сдвигает путь только в пределах полосы платформ, деревень и соседних переездов (Long Ashby снова на своём уровне)',
+      '🚛 Длинные машины больше не встают на подъёме виадука перед Königsstadt: водитель меряет дорогу впереди от её собственной высоты, а не от середины грузовика; настоящая стена на дороге его по-прежнему останавливает',
+      '🧭 Навигатор: маршруты огибают острова кольцевых развязок на всех дорогах пути, машина не едет по пешеходным мостикам; съездов с дорог было 1,02 % точек маршрутов, стало 0,1 %',
+      '🏘️ Деревни: все улицы связаны в одну сеть, тропинки доходят до улицы; тропинка пересекает дорогу на её уровне или проходит под ней с запасом 3,2 м и обходит островки развязок',
+      '🧪 Тесты ways.test и climb.test держат каждое правило, списки известных ошибок в navi.test и rail.mjs удалены'],
+    en: ['🛤️ Railways without cliffs: a station stands where its platform reaches its neighbours within the grade (the line is forecast with the same bends the generator lays), East Plaza is level now; a town the rails cannot reach from any place (Montejo, 20 m above its neighbours) is left without a station',
+      '🌉 Crossings: a road that crosses one line twice close by crosses it the same way (the road at -3535,-4706 crosses on a bridge instead of coming down to a "level crossing" 10 cells above the rails); a crossing moves the track only within the band of the platforms, villages and nearby crossings (Long Ashby is at its level again)',
+      '🚛 Long vehicles no longer stop on the viaduct ramp into Königsstadt: a driver measures the road ahead from its own height, not from the middle of the lorry; a real wall on the road still stops it',
+      '🧭 Navigator: routes go round the roundabout islands of every road on the way, no car on a footbridge; off-road route samples fell from 1.02 % to 0.1 %',
+      '🏘️ Villages: all streets are one net, footpaths reach a street; a footpath crosses a road at its level or passes under it with 3.2 m of room, and goes round the islands of roundabouts',
+      '🧪 ways.test and climb.test hold every rule; the known-fault lists in navi.test and rail.mjs are gone']
+  },
   468: {
     ru: ['🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после',
       '🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет',

@@ -313,7 +313,7 @@ const Rail = {
     hy[m] = hy[0]; gn[m] = gn[0]; g[m] = g[0]; wl[m] = wl[0]; wet[m] = wet[0];
     // held: the platforms at the level of their towns; a settlement the line passes through (a village, a town of the next region) level with it
     const H = this.passes(T, r);
-    Span.hold({ n, hy, closed: true }, H, s); hy[m] = hy[0];
+    Span.hold({ n, hy, closed: true }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
     T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
     return hy;
@@ -324,7 +324,7 @@ const Rail = {
     const p0 = this.pre0(T, r), N = T._rn || Roads.init(T), H = r.H0.slice(); let any = 0;
     for (const o of this.cand(T, r.x0, r.z0, r.x1, r.z1, [])) if (o !== r) for (const j of Xing.pair(T, N, r, o)) { const me = j.A === r, c = me ? j.iA : j.iB, y = me ? j.yA : j.yB; if (Math.abs(y - this.yat(T, r, c, 1)) > .05) { H.push({ c, y, k: 2, kb: 0, j: { up: -1 } }); any = 1; } }
     if (!any) return r.pre = p0;
-    const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: true }, H, RD_CLS[7].sl * RD_STEP); hy[r.n - 1] = hy[0];
+    const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: true }, H, RD_CLS[7].sl * RD_STEP, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[r.n - 1] = hy[0];
     return r.pre = hy;
   },
   // ---- level 4: the heights of a loop ----
@@ -338,7 +338,7 @@ const Rail = {
     const H = r.H0.slice();
     const XH = Xing.holds(T, N, r); for (const h of XH) H.push(h);
     // a junction that takes the track at its grade line holds it there without a flat piece (the road is the one that levels out)
-    Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s); hy[m] = hy[0];
+    Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
     const near = i => { for (const q of r.st) { let d = Math.abs(i - q.i); d = Math.min(d, m - d); if (d <= RL_PL + 2) return true; } for (const h of XH) { let d = Math.abs(i - h.c); d = Math.min(d, m - d); if (d <= h.k + 2) return true; } return false; };
     for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > RL_TUN) tn[i] = 1; }
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
@@ -418,7 +418,10 @@ const Rail = {
       up = d > 0 || d === 0 && R.key > O.key; const D = Math.max(0, up ? fO + XG_CLR - yR : yR + XG_CLR - fO), sR = this.slack(T, R, iR, up ? 1 : -1), sO = this.slack(T, O, iO, up ? -1 : 1), a = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
       yr = yR + (up ? a : -a); yo = fO + (up ? a - D : D - a); }
     else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO;
-      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR) + 2 && Math.abs(pO - yR) <= 2 && !wet && low(yR)) { set(pO, pO); j.lc = 1; return j; } }   // (the track cannot leave its platform: the road crosses it level)
+      // (the track cannot leave its band: the road crosses it level. Since RL_BAND_GW also over water and off the ground, where the road
+      // held at its town's level comes out on a causeway: the track went 24 cells up over it beside a level crossing of the town's ring
+      // road two points on, and the station of Österdal 25 points on was not level, seed 99)
+      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR) + 2 && Math.abs(pO - yR) <= 2 && (T.gw >= RL_BAND_GW || !wet && low(yR))) { set(pO, pO); j.lc = 1; return j; } }
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
       yo = up ? yR - XG_CLR : yR + XG_CLR;

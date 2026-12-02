@@ -1,4 +1,4 @@
-// vBUILD: railway and road faults fixed in the generators (35_track.js Rail.reachW, Rail.slack, Rail.twin; 34_vill.js; 35_span.js
+// Build 469: railway and road faults fixed in the generators (35_track.js Rail.reachW, Rail.slack, Rail.twin; 34_vill.js; 35_span.js
 // Span.fx) and the drivers' look-ahead on climbing decks (74_town.js Town.wallAhead).
 import { game, TOWN, LOAD, view } from './lib.mjs';
 // a station of a loop by its town's name: [x, z, y, tangent x, tangent z] of its platform

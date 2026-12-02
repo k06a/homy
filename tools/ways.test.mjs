@@ -1,4 +1,4 @@
-// @parts PART=slack,cliff,twin,moves,isls,vill,foot
+// @parts PART=slack,cliff,band,twin,moves,isls,vill,foot
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
@@ -17,14 +17,14 @@ import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan;' +
-  'X.C = { RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, FP_X_GW, FP_CLR };');
+  'X.C = { RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
 const world = (seed, site, gw = GW) => { const T = new X.Terr(seed, 120, 124, { site, gw }); T.at(0, 0); return T; };
 const loops = T => Rail.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1);
 const SEEDS = [20261129, 20261139, 7, 123456, 99, 4242];
-for (const c of ['RL_BAND_GW', 'RL_TWIN_GW', 'RL_PASS_GW', 'VIL_NET_GW', 'FP_X_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
+for (const c of ['RL_BAND_GW', 'RL_TWIN_GW', 'RL_PASS_GW', 'VIL_NET_GW', 'FP_X_GW', 'SP_TOL_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 
 // the reproductions: what the KNOWN lists of navi.test / rail.mjs held at the previous generator version, gone at this one
 if (part('slack')) {
@@ -66,8 +66,23 @@ if (part('cliff')) {
       } } }
     return [n, two]; };
   const [n, two] = steps(GW), [n0, two0] = steps(C.RL_TWIN_GW - 1);
-  two ? fail(`${two} cliffs in the tracks between two crossings`) : ok(`no cliff in a track between two crossings (${n} steep steps of other causes, ${n0} at gw ${C.RL_TWIN_GW - 1})`);
+  two ? fail(`${two} cliffs in the tracks between two crossings`) : ok(`no cliff in a track between two crossings`);
+  // no step steeper than twice the grade anywhere in a track (Span.hold, SP_TOL: two holds at the line's height, a bridge and a level
+  // crossing 31 points apart on a line falling at the full grade, met with 0.02 cells to spare and left a step of 22 cells, seed 123456)
+  n ? fail(`${n} steep steps in the tracks`) : ok(`no steep step in a track (${n0} at gw ${C.RL_TWIN_GW - 1})`);
   two0 ? ok(`gw ${C.RL_TWIN_GW - 1}: ${two0} cliffs between crossings are caught`) : fail(`gw ${C.RL_TWIN_GW - 1}: no cliff between crossings seen: the test would not catch it`);
+}
+// a junction moves a track only within the band its platforms, settlements and the other crossings leave it (Rail.slack), in every way
+// it is decided: a road held at a town's level by water (seed 99, Österdal: the road out of the town and its ring road meet at the line,
+// the track went 24 cells up over the one and stayed level with the other two points on, the station 25 points on was not level)
+if (part('band')) {
+  const over = gw => { let n = 0, bad = 0; for (const seed of SEEDS) for (const site of [['town'], ['river']]) { const T = world(seed, site, gw);
+    for (const r of loops(T)) for (const h of Xing.holds(T, T._rn, r)) { if (h.j.lc || h.j.sg) continue; n++;
+      const y = Rail.yat(T, r, h.c, 1), d = h.y - y; if (Math.abs(d) > Rail.slack(T, r, h.c, d) + 2.05) { bad++; if (gw === GW) console.log('  over the band', seed, site, r.key, Math.round(h.j.x), Math.round(h.j.z), 'by', d.toFixed(1), 'room', Rail.slack(T, r, h.c, d).toFixed(1)); } } }
+    return [n, bad]; };
+  const [n, bad] = over(GW), [, bad0] = over(C.RL_BAND_GW - 1);
+  bad ? fail(`${bad} of ${n} grade separations move a track beyond its band`) : ok(`${n} grade separations: every track within its band`);
+  bad0 ? ok(`gw ${C.RL_BAND_GW - 1}: ${bad0} moves beyond the band are caught`) : fail(`gw ${C.RL_BAND_GW - 1}: no move beyond the band: the test would not catch it`);
 }
 // every level crossing of the loops: road and track at one height; a road that crosses a loop twice within reach: one kind at both
 if (part('twin')) {

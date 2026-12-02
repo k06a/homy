@@ -58,6 +58,7 @@ if (cmd === 'test') {
     }
   }
   console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
+  if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
   // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
   // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
   if (X.RL_REACH_GW) {
