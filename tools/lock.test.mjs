@@ -118,4 +118,13 @@ function run(useMath, breakIt, slow = 1, hostPace = 1) {
   const r = run(true, false); const w = r.st[0]['wan.1'];
   console.log('digest wanderer-Math ' + w.x.toFixed(17) + ',' + w.z.toFixed(17));
 }
+// ---- a way thinned to its corners (Lock.way(pts, e)): every left-out point within e of the kept line, ends and corners kept ----
+{
+  const { Lock } = device('', 0), P = [];
+  for (let i = 0; i <= 300; i++) P.push([i, 0]); for (let i = 1; i <= 200; i++) P.push([300, i]); for (let a = 1; a <= 90; a++) P.push([300 - 40 + 40 * Math.cos(a / 90 * Math.PI / 2), 200 + 40 * Math.sin(a / 90 * Math.PI / 2)]);
+  const T = Lock.thin(P, .25), seg = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / L2)) : 0; return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
+  let worst = 0; for (const p of P) { let d = 1e9; for (let i = 0; i + 1 < T.length; i++) d = Math.min(d, seg(p, T[i], T[i + 1])); worst = Math.max(worst, d); }
+  const w = Lock.way(P, .25);
+  check('a way keeps only its corners', T.length < 30 && T[0] === P[0] && T[T.length - 1] === P[P.length - 1] && T.some(p => p[0] === 300 && p[1] === 0) && worst <= .25 && w.length === T.length * 2, `${P.length} points → ${T.length}, farthest left-out point ${worst.toFixed(3)} cells; ${JSON.stringify(P).length} → ${JSON.stringify(w).length} bytes`);
+}
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);

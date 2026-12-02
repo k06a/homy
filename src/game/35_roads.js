@@ -27,7 +27,6 @@ const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class 
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 const Roads = {
-  on: true,
   ok(T) { return this.on && Settle.on; },
   init(T) {
     if (T.link === undefined) T.mkLink();

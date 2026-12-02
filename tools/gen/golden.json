@@ -531,6 +531,18 @@
   "land in the town": "6b1109dd",
   "roads": "f47dd7df"
  },
+ "{\"seed\":144965597,\"site\":[\"sea\",\"island\"],\"biome\":\"tropic\",\"relief\":[\"canyon\",\"cave\",\"volcano\",\"rift\",\"sink\"],\"way\":\"highway\",\"gh\":9,\"gl\":8,\"gw\":66}": {
+  "house": "c0d587ae",
+  "furniture": "4e4c46a7",
+  "terrain": "6a7ba094",
+  "land at home": "3bbc8097",
+  "land in the wild": "3eab2a6e",
+  "far tile level 2": "44ec7c86",
+  "far tile level 5": "73bd8208",
+  "town modern": "9a0277e8",
+  "land in the town": "065799ee",
+  "roads": "9642ac98"
+ },
  "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":66}": {
   "house": "bc6bfc0c",
   "furniture": "fc7ac73c",
