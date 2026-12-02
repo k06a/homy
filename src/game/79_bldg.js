@@ -43,7 +43,7 @@ const BLDG_HALL_GW = 54;
 //   0.914 m in the middle (posts to 1 m); vnet / vcourt — FIVB beach volleyball, the top of the net 2.4 m up (2.43), court 16 × 8 m; lane — World Athletics, 1.22 m a lane;
 //   row / seat — the pitch of the rows (0.95 m) and of the seats (0.55 × 1.15, our people are stocky) of a cinema, a theatre, a church.
 // Earlier towns had them at a third to two thirds of that (a goal 1.4 m high, a lane 0.4 m wide, rows 0.6 m apart).
-const REAL_GW = 67;
+const REAL_GW = 70;
 const SPR = { area: .15, goal: [15, 10], pitch: [125, 80], basket: [140, 75], rim: 15, board: [9, 5, 14], tennis: [119, 55], tnet: 4, vnet: 11, vcourt: [80, 40], lane: 6, row: 5, seat: 3, lit: 90 };
 // the lots at the real sizes: the field, its run-off and the fence (stadium: the pitch, three lanes, five tiers of stands); the indoor pool
 // holds a 25 m pool (FINA short course), the bowling alley 18.29 m lanes with the approach and the pinsetters behind them

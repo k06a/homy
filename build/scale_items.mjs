@@ -118,6 +118,7 @@ tiger 2.6-3.3
 panda 1.5-1.9
 llama 1.9-2.1
 reindeer 1.9-2.3
+antelope 1.8-2.6
 hippo 3.5-4.5
 carabao 2.5-3.0
 kangaroo 1.6-2.4
@@ -174,6 +175,11 @@ jellyfish 0.3-0.6
 stingray 1.0-1.8
 octopus 0.6-1.2
 starfish 0.2-0.35
+roach 0.25-0.4
+grayling 0.35-0.55
+mackerel 0.3-0.5
+sardine 0.2-0.27
+tetra x a fish of 3-4 cm is under one voxel of 5 cm: drawn at the smallest size that still reads as a fish
 sea_turtle 0.9-1.2
 seal 1.5-1.9
 dolphin 2.4-3.0
@@ -540,6 +546,8 @@ car_tow 6.5-8.0
 car_icecream 5.0-6.0
 heli_police 11.5-13
 boat_police 6.0-8.0
+motorboat 4.5-6.5
+trailer_boat 6.5-8.5
 car_mini 2.5-3.9
 car_van 4.7-5.4
 car_pickup 5.0-5.9
@@ -598,6 +606,7 @@ fence_wattle 2.0-2.5
 fence_brick 2.0-2.5
 trellis 1.8-2.4
 gate_arch 2.2-2.8
+pen_gate 2.4-3.6
 moon_gate 2.2-2.8
 candi_bentar 2.5-6.0
 mailbox 1.1-1.3
