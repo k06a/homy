@@ -44,7 +44,7 @@ const res = await page.evaluate(() => {
   const mods0 = [...L.cols.values()].filter(o => o.mod).length;
   const X0 = T.x + .5, Z0 = T.z - hl - 6; c.x = X0; c.z = Z0; c.yaw = 0; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = T.g + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
   Object.assign(p, { x: X0 + 3, y: c.y, z: Z0, vy: 0, yaw: 0, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end();
-  out.hl = hl; W.joy = [0, -.6]; for (let i = 0; i < 400 && c.z < T.z + 3; i++) step(1); W.joy = [0, 0]; c.v = 0; step(30); flush();   // through it, then stop: the way is open only so far
+  out.hl = hl; G.Drive.tank = 1, W.joy = [0, -.6]; for (let i = 0; i < 400 && c.z < T.z + 3; i++) step(1); G.Drive.tank = 1, W.joy = [0, 0]; c.v = 0; step(30); flush();   // through it, then stop: the way is open only so far
   out.car = [c.x - X0, c.z - Z0];
   out.left = now(); out.knocked = out.left === 0;
   const recs = [...Gr.cells.values()].filter(r => r.sh && orig.some(o => o[0] === r.x && o[2] === r.z));
@@ -76,7 +76,7 @@ const res = await page.evaluate(() => {
     for (let k = -2 * hl - 12; k <= -4; k++) for (let d = -hw - 1; d <= hw + 1; d++) { const gg = ground(B.x + d, B.z + k); for (let Y = gg + 1; Y < gg + 14; Y++) L.put(B.x + d, Y, B.z + k, 0); }
     const n0 = tree(), m0 = [...L.cols.values()].filter(o => o.mod).length;
     c.x = B.x + .5; c.z = B.z - hl - 10; c.y = B.g + 1; c.yaw = 0; c.v = 0; G.Town.place(c, 0);
-    W.joy = [0, -1]; step(240); W.joy = [0, 0]; step(120); flush(); for (let i = 0; i < 30; i++) step(4);
+    G.Drive.tank = 1, W.joy = [0, -1]; step(240); G.Drive.tank = 1, W.joy = [0, 0]; step(120); flush(); for (let i = 0; i < 30; i++) step(4);
     const n1 = tree(); G.Life.T += GR.grow * (GR.up + 3); flush(); const n2 = tree();
     out.tree = { at: [B.x, B.z, B.h, B.dm], car: [c.x - B.x, c.z - B.z], before: n0, hit: n1, later: n2, mods: [...L.cols.values()].filter(o => o.mod).length - m0 };
   }
