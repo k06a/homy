@@ -691,6 +691,14 @@ Design and migration: `docs/WORLDGEN.md`.
   steep step fails), `tools/navi.test.mjs` (outside the towns that grew: no route off the net, no car on a walker's way; inside a grown
   town, where a road is not always met by a street yet, the routes that cross the bare plan are counted by the one ratchet left,
   `TOWNS`, until the towns' own rule closes it).
+- **A thread is counted at what it measurably holds, and lives in its page's memory class.** How many workers a device gets follows
+  the cores and the memory a worker really costs (its heap, buffers and thread after the `cold` scenario, measured in Chromium), never a
+  guess: counted as 400 MB, a worker never reached a phone, which then made every column, far tile and town plan on its main thread. A
+  worker takes its page's budget with the land, so the caches of a small device are small there too and its tiles stay the same bytes;
+  a page that died for memory starts with a smaller budget and so with fewer workers. Before an optimisation is built, its gain is
+  measured: a generator-only worker script would have saved ~8 MB of a worker's 29–40 MB. Tests: `tools/wcount.test.mjs` (the table of
+  devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
+  times with an iPhone's profile).
 
 ## Robustness
 
@@ -701,6 +709,12 @@ Design and migration: `docs/WORLDGEN.md`.
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
   heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **Every name the code uses is declared, checked over the whole source and not where it happens to run.** Two PRs that are each
+  right can land as a game that is wrong: the version floor dropped the constant `STR` (always true since), the estates, written before,
+  still read it in a new place; git merged them cleanly, the bundle built, and every town with an estate threw while it was planned
+  (build 481: its far tiles and columns never came). A name that is missing fails only when its line runs, so the test reads the whole
+  game as the build puts it together and fails on any free name that is not a global of the browser or the language. Test:
+  `tools/undef.test.mjs` (it found `STR`; the merge queue runs it on the combined state).
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.

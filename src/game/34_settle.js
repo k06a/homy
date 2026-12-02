@@ -448,10 +448,10 @@ const Settle = {
     // kampongs, each laid out at once behind its own gate on the land Weave.grow kept for it (WV.est), before any lot of the town; their lanes are streets of the town (lane level, `lw`: the
     // full width of one, or of an alley without sidewalks)
     if (VD && typeof Estate !== 'undefined' && Estate.on(L)) {
-      const lp = al => STR ? cp(Object.assign({}, SP[2], al ? { sw: 0 } : {})) : null;
+      const lp = al => cp(Object.assign({}, SP[2], al ? { sw: 0 } : {}));
       Estate.place(P, s, { A, st, wv: VD, resat, sf: SF,
         lane: (ax, az, bx, bz, al) => road(ax, az, bx, bz, RW[2], al ? 0 : SW ? Math.max(0, SW - 1) : 0, ROAD, lp(al)),   // (asphalt, in a village too: the developer paves them)
-        lw: al => 2 * ((STR ? SP[2].w : RW[2]) + (al || !SW ? 0 : STR ? SP[2].sw : Math.max(0, SW - 1))) + 3,
+        lw: al => 2 * (SP[2].w + (al || !SW ? 0 : SP[2].sw)) + 3,
         clear: (x0, z0, x1, z1) => {   // the streets on the land of an estate are taken up: their asphalt, lamps, benches, trees and pieces
           for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const q = z * S + x; m[q] = 0; if (own) own[q] = 0; }
           const In = (x, z) => x >= x0 - 1 && x <= x1 + 1 && z >= z0 - 1 && z <= z1 + 1;
@@ -606,7 +606,7 @@ const Settle = {
     for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)
     for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
     for (const t of P.trees) { const r = t.rr || 12; add(t, t.x - r, t.z - r, t.x + r, t.z + r); }
-    this.lru.push(s); const keep = !IN_WORKER && typeof Mem !== 'undefined' && Mem.small() ? 8 : 14; while (this.lru.length > keep) this.lru.shift().plan = null;   // a city plan is a few MB: a phone keeps fewer (travelling fast visits one city after another)
+    this.lru.push(s); const keep = typeof Mem !== 'undefined' && Mem.small() ? 8 : 14; while (this.lru.length > keep) this.lru.shift().plan = null;   // a city plan is a few MB: a phone keeps fewer (travelling fast visits one city after another)
     return P;
   },
 
@@ -1019,7 +1019,7 @@ const Settle = {
     return s.fr = this.farUse(L, r);
   },
   frl: [],
-  farKeep() { return !IN_WORKER && typeof Mem !== 'undefined' && Mem.small() ? 16 : 48; },
+  farKeep() { return typeof Mem !== 'undefined' && Mem.small() ? 16 : 48; },   // (a worker has its page's budget: LodPool.serve 'land')
   // the record of plan P: plain data, no ids of this land
   farRec(L, s, P) {
     const pal = [], pk = new Map(), key = id => { if (!id) return 0; let i = pk.get(id); if (i === undefined) { pal.push(L.pal[id]); pk.set(id, i = pal.length); } return i; };
