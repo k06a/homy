@@ -508,20 +508,37 @@ const Xing = {
   holds(T, N, r) {
     const H = [];
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) {
-      const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = RD_CLS[oth.ring ? 3 : oth.cls].w, sn = Math.max(.42, j.sn);
-      // (an oblique crossing: the other road lies under the edges of this one over (wo + wu · cos) / sin of its length, which on the wide roads
-      // of gw 27 is far more than wo / sin: a deck of wo / sin left the corners of the lower road under the embankment of the upper one)
-      const wc = RD_CLS[r.ring ? 3 : r.cls].w * Math.sqrt(Math.max(0, 1 - j.sn * j.sn));
-      let k, kb = 0;
-      if (j.ty === XG.ROUND) k = (j.rr + 26) / RD_STEP;
-      else if (j.up < 0) k = (wo + wc + 6) / sn / RD_STEP;
-      else if (j.up === me) {   // the deck spans the lower road and its shoulders
-        kb = Math.max((wo + wc + 14) / sn / RD_STEP, this.reach(r, c, oth, me ? j.iA : j.iB, wo)); k = kb + 8 / sn / RD_STEP;
-      }
-      else k = (RD_CLS[r.cls].w + wo + 12) / sn / RD_STEP;
-      H.push({ c, y, k, kb, j }); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
+      H.push(this.hk(r, j)); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
     }
     return H;
+  },
+  // the hold of junction j on road r (geometry only, no profiles: the junctions of the railways ask for it, see jpin)
+  hk(r, j) {
+    const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = RD_CLS[oth.ring ? 3 : oth.cls].w, sn = Math.max(.42, j.sn);
+    // (an oblique crossing: the other road lies under the edges of this one over (wo + wu · cos) / sin of its length, which on the wide roads
+    // of gw 27 is far more than wo / sin: a deck of wo / sin left the corners of the lower road under the embankment of the upper one)
+    const wc = RD_CLS[r.ring ? 3 : r.cls].w * Math.sqrt(Math.max(0, 1 - j.sn * j.sn));
+    let k, kb = 0;
+    if (j.ty === XG.ROUND) k = (j.rr + 26) / RD_STEP;
+    else if (j.up < 0) k = (wo + wc + 6) / sn / RD_STEP;
+    else if (j.up === me) {   // the deck spans the lower road and its shoulders
+      kb = Math.max((wo + wc + 14) / sn / RD_STEP, this.reach(r, c, oth, me ? j.iA : j.iB, wo)); k = kb + 8 / sn / RD_STEP;
+    }
+    else k = (RD_CLS[r.cls].w + wo + 12) / sn / RD_STEP;
+    return { c, y, k, kb, j };
+  },
+  // the nearest hold of a junction with another road (not a railway) on road R near index i, k0: the half width of the hold about to be
+  // made there: { y, d (points between the two holds), s }. A railway crossing a few steps from an interchange (the ring over the road) took
+  // its own height and left the road two levels it could not climb between: now the railway goes over or under the road at the level the
+  // interchange holds it at. (Road junctions never ask about the railways, so there is no loop.)
+  jpin(T, R, i, k0) {
+    if (R.rail) return null; const s = RD_CLS[R.cls].sl * RD_STEP, M = Math.ceil(XG_CLR / s) + 8 + k0, D = M * RD_STEP + 120, [x, z] = this.pt(R, i), P = R.n - 1;
+    let b = null;
+    for (const C of Roads.cand(T, T._rn, x - D, z - D, x + D, z + D, [])) if (C !== R && !C.rail) for (const j of this.pair(T, T._rn, R, C)) {
+      const h = this.hk(R, j); let d = Math.abs(i - h.c); if (R.closed) d = Math.min(d, P - d); d = Math.max(0, d - h.k - k0);
+      if (d <= M && (!b || d < b.d)) b = { y: h.y, d, s };
+    }
+    return b;
   },
   // how far along road U (points from c) the lower road O (near its index co, half width wo) still passes under the cross-section of U, measured:
   // the formula of a straight crossing misses a lower road that bends towards the upper one (a railway curving under a motorway), and
@@ -627,13 +644,20 @@ const Xing = {
     // where it runs beside a main road (side by side, the two asphalts touching) the ramp is at that road's height: it leaves and joins it
     // as a lane does, never a step or a lane over a lane; between those stretches it climbs within its slope
     // (only the stretches at its two ends, where it leaves or joins: further on it may run beside a road it has already left, at its own height)
-    const fx = [], bes = new Float32Array(n).fill(NaN);
+    const fx = [], bes = new Float32Array(n).fill(NaN), ovl = new Uint8Array(n), bro = new Uint8Array(n);
     for (const R of [j.A, j.B]) { const wM = RD_CLS[R.ring ? 3 : R.cls].w; for (let i = 0; i < n; i++) {
       const f = this.near(R, r.px[i], r.pz[i]), [x, z] = this.pt(R, f), d = Math.hypot(x - r.px[i], z - r.pz[i]) - wM - C.w, [ax, az] = this.tan(R, f), [bx, bz] = this.tan(r, i);
-      if (d < 5 && Math.abs(ax * bx + az * bz) > .85) bes[i] = this.hy(R, f);
+      if (d < 5 && Math.abs(ax * bx + az * bz) > .85) { bes[i] = this.hy(R, f); ovl[i] = d < 0 ? 1 : 0; bro[i] = R === j.A ? 1 : 2; }
     } }
-    for (let i = 0; i < Math.min(n, ho + 1) && !isNaN(bes[i]); i++) fx.push(i, bes[i]);   // the taper where it leaves: ho + 1 points
-    for (let i = n - 1; i > Math.max(0, n - 2 - ho) && !isNaN(bes[i]); i--) fx.push(i, bes[i]);
+    // the taper where it leaves: ho + 1 points, and on as long as the two asphalts still overlap (a ramp that curves away slowly ran a step
+    // or two below the edge of its road, and the road's edge stood up as a kerb across the ramp)
+    // (beside two different roads: only as far as the rest of the ramp can still climb between the two)
+    let a0 = 0, b0 = n - 1, a1 = 0, b1 = n - 1;
+    while (a0 < n && !isNaN(bes[a0]) && a0 <= ho) a0++; a1 = a0; while (a1 < n && !isNaN(bes[a1]) && ovl[a1]) a1++;
+    while (b0 > 0 && !isNaN(bes[b0]) && b0 >= n - 1 - ho) b0--; b1 = b0; while (b1 > 0 && !isNaN(bes[b1]) && ovl[b1]) b1--;
+    while (a1 > 0 && b1 < n - 1 && (a1 > a0 || b1 < b0) && bro[a1 - 1] !== bro[b1 + 1] && (b1 - a1) * s < Math.abs(bes[a1 - 1] - bes[b1 + 1]) + 2) { if (a1 - a0 >= b0 - b1 && a1 > a0) a1--; else b1++; }
+    for (let i = 0; i < a1; i++) fx.push(i, bes[i]);
+    for (let i = n - 1; i > b1; i--) fx.push(i, bes[i]);
     if (fx.length) for (let i = 0; i < n; i++) {
       let lo = -1e9, hi = 1e9, bm = 1e9, by = hy[i];
       for (let q = 0; q < fx.length; q += 2) { const m = Math.abs(i - fx[q]) * s, y = fx[q + 1]; if (y - m > lo) lo = y - m; if (y + m < hi) hi = y + m; if (m < bm) { bm = m; by = y; } }
@@ -644,7 +668,11 @@ const Xing = {
       if (hy[i] - Math.max(g, WL + 3) > (peak ? SP_BRH : 30) || g < WL - 1) br[i] = 1;   // ramps stand on embankments unless the land falls away
     }
     // over the main roads: a bridge where it passes higher than a vehicle
-    for (const R of [j.A, j.B]) { const w = RD_CLS[R.cls].w + 6; for (let i = 0; i < n; i++) { const f = this.near(R, r.px[i], r.pz[i]), [x, z] = this.pt(R, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) < w && hy[i] > this.hy(R, f) + 10) { br[i] = 1; if (i) br[i - 1] = 1; if (i + 1 < n) br[i + 1] = 1; } } }
+    // (and over any other road or track it crosses: a lane of a village, a railway under the loop of a cloverleaf; without a deck the ramp
+    // had a hole down to that road there)
+    const q = [], over = [j.A, j.B];
+    for (const C of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, T._rn, r.x0, r.z0, r.x1, r.z1, []))) if (C !== j.A && C !== j.B && (C.rail || C.cls <= 4)) { q.length = 0; Roads.cross(r, C, q); if (q.length) { if (C.rail) Rail.prof(T, T._rn, C); else Span.prof(T, T._rn, C); over.push(C); } }
+    for (const R of over) { const w = RD_CLS[R.ring ? 3 : R.cls].w + 6; for (let i = 0; i < n; i++) { const f = this.near(R, r.px[i], r.pz[i]), [x, z] = this.pt(R, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) < w && hy[i] > this.hy(R, f) + 10) { br[i] = 1; if (i) br[i - 1] = 1; if (i + 1 < n) br[i + 1] = 1; } } }
     r.ramp = 1; r.j = j; r.lev = lev | 0; Span.runs(T, r); return r;
   },
   // a roundabout ring (closed, at the height y)
