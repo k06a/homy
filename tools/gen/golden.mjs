@@ -120,9 +120,9 @@ export const WORLDS = [
   { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 52 },
   // build 414: GENV gw 53 (a roller coaster round the inside of the fence of a funfair: 79_coaster.js COAST_GW; tools/coaster.test.mjs)
   { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 53 },
-  // build 421: GENV gw 55 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
-  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 55 },
-  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 55 },
+  // build 426: GENV gw 56 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
+  { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
+  { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 56 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

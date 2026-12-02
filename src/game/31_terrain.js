@@ -43,8 +43,21 @@ const GRADE_GW = 42;
 // worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
 // of a forest road, seen from afar)
-const CLEAR_GW = 55;
-const MOOR_GW = 55, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
+const CLEAR_GW = 56;
+const MOOR_GW = 56, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
+// The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
+// on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
+//   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
+//   a unicorn's glade (a ring of flowers) in a wood or a meadow: a cell of 0.64 km² in four
+//   three fairies over a fairy ring (one of the odds of the land, 33_odds.js; older worlds: a spot in the wood): a cell of 0.16 km² in four
+// G — the grid, p — the chance of a cell, odd — lives at a thing of this kind of the odds (Odds), n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
+// The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
+const RARE_GW = 55, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
+const RARE_LAIR = [
+  { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
+  { G: 4000, p: .25, sp: 'unicorn', kind: 'glade', n: 1, r: 9, st: 3, ok: T => T.m <= .3 && (T.b === 0 || T.b === 3 || T.b === 4 || T.b === 5) },   // meadows and woods: temperate, tropical, autumn, sakura
+  { G: 2000, p: .25, sp: 'fairy', kind: 'ring', odd: 'fairy', n: 3, r: 7, st: 3, ok: T => T.m <= .3 && (T.f > .45 || T.b === 3 || T.b === 4 || T.b === 5 || T.b === 8) },
+];
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1, c: -20.5, ln: { 1: -13.5, '-1': -27.5 }, ed: { 1: -6.9, '-1': -33.1 }, fw: -39.5, v: 0,
   use(gw) { const v = gw >= HOME_GW ? 1 : 0; if (v === this.v) return; this.v = v; const z0 = v ? -48 : -34, z1 = this.z1, c = (z0 + z1) / 2;
     this.z0 = z0; this.side0 = z0 - 6; this.c = c; this.fw = this.side0 + .5;
@@ -750,7 +763,9 @@ class Terr {
   }
   // homes of wild animals: burrows, dens, caves, nests, hives, sheds... A 64×64 grid, at most one per cell, the kind depends on the habitat.
   // { key, x, z, y, kind, sp — species id, n — residents, d — entrance direction 0..3 (+x, +z, −x, −z), top — height of a nest, wx, wz — water for swimmers, seed }
-  lairs(x0, z0, x1, z1, out) {
+  lairs(x0, z0, x1, z1, out) { return this.rares(x0, z0, x1, z1, this.lairs0(x0, z0, x1, z1, out)); }
+  // the ordinary homes only (the odds of the land keep off them; the rare homes in turn keep off the odds, see rare)
+  lairs0(x0, z0, x1, z1, out) {
     const G = 64, R = 14, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.lc.get(key);
@@ -758,6 +773,54 @@ class Terr {
       if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
     }
     return out;
+  }
+  // the homes of the creatures of fairy tales: a coarse grid per kind (RARE_LAIR), keys after every key of the 64-cell grid
+  rares(x0, z0, x1, z1, out) {
+    const R = 24;   // the widest of them (a hoard) reaches this far from its middle
+    for (let j = 0; j < RARE_LAIR.length; j++) {
+      const q = RARE_LAIR[j], G2 = q.G;
+      for (let gz = Math.floor((z0 - R) / G2); gz <= Math.floor((z1 + R) / G2); gz++) for (let gx = Math.floor((x0 - R) / G2); gx <= Math.floor((x1 + R) / G2); gx++) {
+        const key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768), M = this.rc || (this.rc = new Map()); let l = M.get(key);   // (a cache of their own: the 64-cell homes keep theirs as it was)
+        if (l === undefined) { const q0 = this.q; this.q = 0; l = this.rare(j, gx, gz, key); this.q = q0; if (M.size > 2000) M.clear(); M.set(key, l); }   // always at full detail, whatever scale asked
+        if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
+      }
+    }
+    return out;
+  }
+  // a town or a village within m cells of its edge at (x, z)
+  nearTown(x, z, m) {
+    if (typeof Settle === 'undefined' || !Settle.on) return false;
+    const cx = Math.floor(x / ST_G), cz = Math.floor(z / ST_G);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const s = Settle.cell(this, cx + a, cz + b).s; if (s && Math.hypot(s.x - x, s.z - z) < s.R + m) return true; }
+    return false;
+  }
+  // a rare home in cell (gx, gz) of the grid of RARE_LAIR[j]: one roll of the dice for the cell, then a few spots in it for land that fits
+  rare(j, gx, gz, key) {
+    const q = RARE_LAIR[j], G = q.G, s = this.s, H = k => hash2(gx, gz, s + 900 + j * 37 + k);
+    if (H(0) > q.p) return null;
+    const odds = typeof Odds !== 'undefined' && this.gw >= ODDS_GW;   // worlds with the odds and ends of the land (33_odds.js)
+    for (let t = 0; t < 6; t++) {
+      let x = Math.floor((gx + .1 + H(1 + t * 2) * .8) * G), z = Math.floor((gz + .1 + H(2 + t * 2) * .8) * G), ring = null;
+      if (q.odd && odds) {   // fairies live over a fairy ring of the odds near the spot (the ring is drawn there)
+        ring = Odds.over(this, x - 120, z - 120, x + 120, z + 120, []).filter(o => o.kind === q.odd).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+        if (!ring || Math.floor(ring.x / G) !== gx || Math.floor(ring.z / G) !== gz) continue; x = ring.x; z = ring.z;   // (a ring of this cell only)
+      }
+      if (x > -300 && z > ROAD.side0 - 300 && x < this.lx + 300 && z < this.lz + 300) continue;             // never by the home: a find is far away
+      if (z > ROAD.side0 - 60 && z < SLOT + 60) continue;                                                  // nor by the street
+      if (this.nearTown(x, z, 250)) continue;                                                                // nor in or by a town or a village
+      const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || h < WL + 3 || this.deck(x, z, 16)) continue;
+      if (ring) { this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, ring.y, H); }   // (the odds chose its land)
+      if (!q.ok(this)) continue;
+      if (odds && Odds.over(this, x - q.r, z - q.r, x + q.r, z + q.r, []).length) continue;               // no well or ruin inside a den
+      let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const v = this.at(x + Math.cos(i * .785) * q.r * .7, z + Math.sin(i * .785) * q.r * .7); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (hi - lo > q.st) continue;                                                                        // a ledge or a level spot, not a cliff face
+      let shade = false; for (const g of this.giants(x - q.r, z - q.r, x + q.r, z + q.r, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + q.r) shade = true; if (shade) continue;
+      this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, Math.floor(h), H);
+    }
+    return null;
+  }
+  rareAt(j, q, key, gx, gz, x, z, y, H) {
+    return { key, x, z, y, kind: q.kind, sp: q.sp, n: q.n, d: Math.floor(H(30) * 4), top: y, wx: 0, wz: 0, seed: (gx * 73856093) ^ (gz * 19349663) ^ this.s ^ (j + 1) * 83492791, b: this.b, rare: 1, r: q.r };
   }
   lair(gx, gz, key) {
     const G = 64, s = this.s, H = k => hash2(gx, gz, s + 300 + k);
