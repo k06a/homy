@@ -1,43 +1,19 @@
-// v363: the airport at night (Flare, 57_flare.js; Air.lamps): runway edge and centreline lights, the threshold and end lights, the approach
-// lights with their running flashers, the PAPI, blue taxiway lights, the tower beacon; the planes' navigation lights, beacons, strobes and landing lights.
+// v363: the front door of a village house looks onto the street (worlds since GENV.gw 37): a porch no longer pushes the door round to the back
+// (A.doors took its open piers for a wall), and a house turns its front to the street of its slot (src/game/34_settle.js PRC_GW, tools/front.test.mjs)
 import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
-// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). fl(): the flights of AP. on(): the player on foot at (u, v).
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
-  window.AP = best;
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.fl = () => G.Plane.flights(G.Walk.w.T, AP);
-  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
-  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
-  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
-// a plane of the timetable waiting at a stand of AP, boarding for at least another 50 s
-const GATE = `(()=>{ tk(9000, () => fl().some(f => f.left > 50)); const f = fl().find(f => f.left > 50), R = f.R; window.UK = [-240, -80, 80, 240][R.A === AP ? R.k : (R.k + 2) % 4];
-  cam(UK + 120, 335, 40, UK, 250, 5); return f.to.name + ' ' + Math.round(f.left) + ' s'; })()`.replace(/\n/g, ' ');
-// the pilot's own plane by the hangar: into the captain's seat from beside its front door
-const COCKPIT = `(()=>{ AP = G.Air.at(G.Walk.w.T, G.Walk.p.x, G.Walk.p.z) || AP; on(-430, 150, G.Air.yaw(AP, -1, 0)); tk(30); on(-411, 208, 0); const f = G.Drive.find(G.Walk.p); if (!f) return 'no plane';
-  G.Drive.enter(f); tk(60); window.PC = G.Walk.ride.car; tp(false); G.Walk.p.pitch = -.08; tk(2); return 1; })()`.replace(/\n/g, ' ');
-// full power along the runway, the nose up once fast enough, then the climb-out
-const TAKEOFF = `(()=>{ const W = G.Walk, p = W.p, c = PC, [x, z] = G.Air.xz(AP, -380, 0); c.x = x; c.z = z; c.yaw = G.Air.yaw(AP, 1, 0); G.Drive.yaw0 = c.yaw; p.yaw = c.yaw; p.pitch = 0; G.Town.place(c, 0);
-  W.joy = [0, -1]; for (let i = 0; i < 900 && !c.air; i++) { W.update(1 / 30); if (c.v > 118) W.keys.hold_up = 1; } W.keys.hold_up = 0; tk(80); W.joy = [0, 0];
-  tp(true); p.yaw = c.yaw + 2.5; p.pitch = -.22; tk(1); return Math.round(c.y - AP.y) + ' cells up'; })()`.replace(/\n/g, ' ');
-// an approach from the lower side of the runway along a 1:16 glide path (🔽 held while above it), a flare and a touchdown
-const LANDING = `(()=>{ const W = G.Walk, p = W.p, c = PC, T = W.w.T, hi = s => { let m = -1e9; for (let u = 340; u <= 1000; u += 60) { const [x, z] = G.Air.xz(AP, s * u, 0); m = Math.max(m, T.nat(x, z)); } return m; }, s = hi(-1) <= hi(1) ? -1 : 1;
-  const [x, z] = G.Air.xz(AP, 1000 * s, 0); Object.assign(c, { x, z, y: AP.y + 50, yaw: G.Air.yaw(AP, -s, 0), air: 1, v: 140, vy: -8, pw: .3, bank: 0, toT: 0 }); G.Drive.yaw0 = c.yaw; p.yaw = c.yaw; p.pitch = -.1; G.Town.place(c, 0); W.joy = [0, 0];
-  for (let i = 0; i < 1500 && c.air; i++) { const u = -s * G.Air.uv(AP, c.x, c.z)[0]; W.keys.hold_down = u < -300 && c.y > AP.y + Math.max(0, (-250 - u) / 16) + 1 ? 1 : 0; W.update(1 / 30); }
-  W.keys.hold_down = 0; tk(12); p.yaw = c.yaw + 2.3; p.pitch = -.2; tk(1); return c.air ? 'still flying' : 'landed'; })()`.replace(/\n/g, ' ');
-// night everywhere: the cam/on helpers turn the day on, so the night comes after them
-const N = 'G.Walk.night = true; 1';
-// the camera on the approach to the upper end, on the 1:16 glide path to the aiming point (u ∓350), looking along the runway
-const APPROACH = d => `(()=>{ const s = 1; cam(s * (350 + ${d}), 0, ${d} / 16 + 1 - 8, s * 300, 0, -8); return 1 })()`;   // the eye is 8 cells over the feet
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, +(process.env.SEED || 20261129), true), LIB, 'wait:8000'],
-  shots: [
-    { name: 'runway-night-approach', title: 'On the approach at night: the approach lights with the flashers running to the runway, the green threshold, the white edge and centreline lights, the PAPI on the left (red and white by the angle of the glide path)', steps: [APPROACH(190), N, 'wait:2500', "until:(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); w.fogR=G.Quality.view(); for(;!w._idle&&performance.now()-t<8000;) w.update(p.x,p.y,p.z,200,w.fx,w.fz); return w._idle})()", N, 'wait:12000'] },
-    { name: 'runway-night-overview', title: 'The field at night from above: edge, centreline and threshold lights, the approach rows, the blue taxiway edges, the floodlit apron and the tower beacon', steps: ['cam(-700, -330, 380, 0, 100, 0)', N, LOAD, N, 'wait:14000'] },
-    { name: 'plane-night-stand', title: 'A plane at its stand at night: red and green at the wing tips, white at the tail', steps: [GATE, N, LOAD, N, 'wait:12000'] },
-    { name: 'plane-night-takeoff', title: 'The take-off at night: landing lights, the red beacons and the white strobes', steps: [COCKPIT, TAKEOFF.replace('tk(80)', 'tk(30)'), N, 'wait:12000'] },
-  ],
-};
+// TW(): the nearest village, its plan in G.__P. PORCH(i): the camera in the street before the i-th house with a porch (nearest the middle
+// first), at eye height, looking at its door. FRONT(i): the same for the i-th house of any kind. RUNW(n): n frames with the camera held
+const LIB = `window.TW = () => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind === 0 && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + (s.vg ? s.vg.ty : '?') + ' ' + s.cu + ' R ' + s.R; };
+window.HOUSES = pr => { const s = G.__s, V = s.vg, cx = V ? V.cx : s.x, cz = V ? V.cz : s.z; return G.__P.bld.map(b => ({ v: b.vols.find(w => !w.lo && w.y0 <= 3 && w.door >= 0 && !(w.F && w.F.pr)), p: b.vols.find(w => w.F && w.F.pr && !w.y0) })).filter(h => h.v && (!pr || h.p)).sort((a, b) => Math.hypot((a.v.x0 + a.v.x1) / 2 - cx, (a.v.z0 + a.v.z1) / 2 - cz) - Math.hypot((b.v.x0 + b.v.x1) / 2 - cx, (b.v.z0 + b.v.z1) / 2 - cz)); };
+window.AT = (h, d) => { const v = h.v, p = G.Walk.p, FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0], k = v.door, mx = k === 1 ? v.x1 : k === 3 ? v.x0 : (v.x0 + v.x1) / 2, mz = k === 0 ? v.z0 : k === 2 ? v.z1 : (v.z0 + v.z1) / 2; p.fly = true; p.x = mx + FX[k] * d + FZ[k] * d * .35; p.z = mz + FZ[k] * d - FX[k] * d * .35; p.y = G.__s.y + 12; p.yaw = Math.atan2(mx - p.x, mz - p.z); p.pitch = -.12; G.__cam = [p.x, p.y, p.z]; return k; };
+window.PORCH = i => { const h = HOUSES(1); return h.length ? AT(h[Math.min(i, h.length - 1)], 62) + ' of ' + h.length : 'none'; };
+window.FRONT = i => { const h = HOUSES(0); return AT(h[Math.min(i, h.length - 1)], 70) + ' of ' + h.length; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW() })()`;
+const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day, 'wait:3000'], shots });
+const at = (name, title, f) => ({ name, title, steps: [f, LOAD, 'RUNW(30)', 'wait:15000'] });
+export default { scenes: [
+  scene('village', 20261158, [at('porch-front-1', 'A village house with a porch: the door is under the porch, facing the street', 'PORCH(0)'),
+    at('porch-front-2', 'Another porch house of the same village: its door looks onto the street too', 'PORCH(1)')]),
+] };

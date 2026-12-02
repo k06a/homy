@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  363: {
+  366: {
     ru: ['🛬 Аэропорты ночью светятся как настоящие: белые огни по краям полосы и по оси (к концу полосы красно-белые, потом красные), зелёный ряд на пороге и красный на её конце, огни подхода с бегущими к полосе вспышками, синие огни рулёжки, прожекторы перрона и мигающий маяк на вышке',
       '🔴⚪ Глиссадные огни PAPI слева от полосы: на правильной глиссаде два красных и два белых, выше все белые, ниже все красные. Цвет зависит от того, откуда смотришь',
       '✈️ У самолётов свои огни: красный на левом крыле, зелёный на правом, белый на хвосте, красные проблесковые маяки при работающих двигателях, белые стробы на полосе и в воздухе, посадочные фары на взлёте и заходе',
@@ -11,6 +11,34 @@ export const NOTES = {
       '🔴⚪ PAPI lights left of the runway: on the glide path two red and two white, too high all white, too low all red. The colour depends on where you look from',
       '✈️ Planes have their own lights: red on the left wing, green on the right, white at the tail, red beacons while the engines run, white strobes on the runway and in the air, landing lights on take-off and approach',
       '✨ One system of light points for the whole game: a far lamp is one bright pixel a kilometre away, close up it has a soft halo, by day the lights fade. Car lights will use it too'],
+  },
+  365: {
+    ru: ['🌭 На площадях и у парков встали тележки уличной еды, и еда у каждого города своя: брецели в фахверковых городках, блинчики в Париже, такояки в Японии, шаурма в медине, пирожки в славянских городах. У тележки продавец, над ней вывеска, а жители сами приходят перекусить и стоят в очереди у прилавка',
+      '🤹 Уличные артисты: мим, жонглёр, музыкант с инструментом своего края (аккордеон, скрипка, гитара), живая статуя и мастер мыльных пузырей. У каждого шляпа для монет, в конце номера поклон и аплодисменты зрителей. Нажми на артиста, и в шляпу полетит монетка',
+      '🍦 По улицам ездит фургон с мороженым и играет свою мелодию. Он останавливается у площади, парков и домов по расписанию, а дети выбегают к бордюру и возвращаются с рожком',
+      '🧪 Всё это считается из сида мира, дня и часа, поэтому у всех игроков одни и те же тележки, артисты и рейсы фургона. Новый тест tools/fest.test.mjs проверяет все 46 культур городов'],
+    en: ['🌭 Street-food carts stand on the squares and by the parks, and every town has food of its own: pretzels in half-timbered towns, crêpes in Paris, takoyaki in Japan, kebab wraps in a medina, pirozhki in Slavic towns. A vendor stands behind the counter under a sign, and the residents come for a bite by their own plans and queue in front of it',
+      '🤹 Street performers: a mime, a juggler, a musician with the instrument of the region (an accordion, a violin, a guitar), a living statue and a bubble artist. Each has a hat for coins, bows at the end of a set and gets applause. Tap a performer and a coin flies into the hat',
+      '🍦 An ice-cream van tours the streets playing its jingle. It stops by the square, the parks and the houses on a timetable, and the kids run out to the kerb and come back with a cone',
+      '🧪 All of it follows from the world seed, the day and the hour, so every player sees the same carts, acts and van. A new test, tools/fest.test.mjs, checks all 46 town cultures'],
+  },
+  364: {
+    ru: ['🌳 Строители больше не чинят деревья: срубленное или сбитое дерево назад не вырастает. Упавшее дерево они убирают целиком, со всеми ветками и листвой, только если оно задело дорогу, участок, дом, забор или другую постройку. Дерево, упавшее в лесу, остаётся лежать где упало, и грузовик за ним не приезжает',
+      '🚧 Если на месте разрушений нечего делать (например, в городе дерево упало на траву парка), строители не выезжают вовсе',
+      '🧪 Новый тест: дерево в лесу лежит, дерево поперёк улицы увозят целиком, ни одно не вырастает обратно'],
+    en: ['🌳 The builders no longer mend trees: a tree cut or knocked down does not grow back. They cart off a fallen tree whole, every branch and leaf, only when it touches a road, a lot, a house, a fence or anything else built. A tree that fell in the forest stays where it fell, and no truck comes for it',
+      '🚧 When a site has nothing to do (say, a tree in a town fell onto the grass of a park), the builders do not set out at all',
+      '🧪 A new test: a tree in the forest stays down, a tree across the street is carted off whole, none grows back'],
+  },
+  363: {
+    ru: ['🚪 Вход в деревенские дома теперь со стороны улицы. Причина была в генераторе: столбы крыльца считались стеной, дверь за крыльцом казалась запертой, и её переносили на заднюю стену. Так было у каждого дома с крыльцом, а всего у пятой части деревенских домов',
+      '🏡 Дом в деревне поворачивается фасадом к улице своего участка, а не к стороне, где вокруг больше всего занято (площадь, задний проулок)',
+      '🧪 Новый тест проверяет каждый деревенский дом в 96 деревнях: дверь смотрит на улицу у 99,8 % (было 80 %), у всех домов с крыльцом дверь под крыльцом',
+      '🆕 Это работает в новых мирах: уже созданные миры сохраняют свои дома'],
+    en: ['🚪 Village houses now have their way in from the street. The cause was in the generator: the posts of a porch counted as a wall, the door behind the porch looked shut and was moved to the back wall. Every house with a porch had it, a fifth of all village houses',
+      '🏡 A village house turns its front to the street of its plot, not to the side with the most taken ground around it (the square, a back lane)',
+      '🧪 A new test checks every house of 96 villages: the door looks onto the street for 99.8 % (80 % before), every house with a porch has its door under the porch',
+      '🆕 This works in new worlds: worlds made before keep their houses'],
   },
   362: {
     ru: ['🗣️ Жители заговорили: каждая реплика над головой звучит мультяшным «чиби»-голосом на выдуманном языке, похожем по звучанию на язык интерфейса. Японский идёт ровными слогами, китайский, вьетнамский и тайский поют тонами, русский и английский ударяют и проглатывают безударное, турецкий держит гармонию гласных, у каждого из 27 языков свой набор звуков, слогов и мелодии',
