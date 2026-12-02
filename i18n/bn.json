@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ মানচিত্র",
 "🎮 Playing from above": "🎮 ওপর থেকে খেলা",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 ওপর থেকে খেলা: ↑ যেদিকে মুখ সেদিকে সামনে, ↓ পেছনে, ← → ঘোরা (WASD-ও তাই), হেঁটে ও গাড়িতে। মাউসে মানচিত্র টানো বা চাকায় দূরে নাও, খুলবে 🗺️",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 ওপর থেকে খেলা: নিচের বৃত্তের কাছে আঙুলই জয়স্টিক। হেঁটে যেদিকে টানো সেদিকে দৌড়াও; গাড়িতে ওপরে গ্যাস, নিচে পেছনে, দুপাশে স্টিয়ারিং। মানচিত্র টানলে খুলবে 🗺️",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 উপর থেকে খেলা: নিচের বৃত্তের পাশে আঙুলই জয়স্টিক। যেদিকে টানো, সেদিকে দৌড়াও বা চালাও। মানচিত্র টানলে 🗺️ খুলবে",
 "📍 Point removed": "📍 বিন্দু সরানো হয়েছে",
 "Home": "বাড়ি",
 "Destination": "গন্তব্য",
@@ -944,12 +944,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 ড্রাগন এখন তোমার, আর সে বেড়াতে আসবে! সামনে ঠেলো, তুমি যেদিকে তাকাও সে সেদিকেই উড়বে। 🔼 🔽 দিয়েও উচ্চতা বদলায়",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 সামনে ঠেলো, তুমি যেদিকে তাকাও ড্রাগন সেদিকেই উড়বে। জয়স্টিক পাশে ঠেললে সে ঘোরে, 🔼 🔽 উচ্চতা বদলায়",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ জয়স্টিক সামনে: পূর্ণ থ্রাস্ট, পেছনে: থ্রাস্ট কমাও ও ব্রেক, পাশে: ঘোরাও। যথেষ্ট গতিতে 🔼 নাক তোলে, আর আকাশে বিমান সেদিকে ওড়ে যেদিকে তুমি তাকাও",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 বৈঠা বাইতে জয়স্টিক সামনে ঠেলুন, ঘুরতে পাশে। নদী নিজেই কায়াককে স্রোতের দিকে বয়ে নেয়: স্রোতের বিপরীতে বৈঠা বাওয়া কঠিন",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 ঠেলতে জয়স্টিক সামনে, ব্রেক করতে পেছনে, ঘুরতে পাশে। ⤴️ হলো ওলি: রেলিং বা কিনারায় লাফ দিন, বোর্ড তার ওপর দিয়ে গ্রাইন্ড করবে",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 স্কেট করতে জয়স্টিক সামনে, ব্রেক করতে পেছনে, ঘুরতে পাশে। ⤴️ লাফ: রেলিংয়ে স্কেট গ্রাইন্ড করে",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 যেদিকে বাইতে চাও, জয়স্টিক সেদিকে টানো। নদী নিজেই কায়াককে স্রোতের দিকে নিয়ে যায়: স্রোতের বিপরীতে বাওয়া কঠিন",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 যেদিকে যেতে চাও, জয়স্টিক সেদিকে টানো; চলার সময় পেছনে টানলে ব্রেক। ⤴️ হলো ওলি: রেলিং বা কিনারায় লাফাও, বোর্ড তার ওপর দিয়ে পিছলে যাবে",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 যেদিকে স্কেট করতে চাও, জয়স্টিক সেদিকে টানো; চলার সময় পেছনে টানলে ব্রেক। ⤴️ লাফ: রেলিংয়ে স্কেট পিছলে যায়",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 তোমাকে ওঠাতে উট হাঁটু গেড়ে বসল। জয়স্টিকে দিক, ⤴️ দিয়ে নিচু দেয়াল পার। ধীরে গতি নেয় আর দুলে দুলে চলে",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 জয়স্টিকে দিক, ⤴️ লাফ। ঘোড়া ধাপ ডিঙিয়ে যায় এবং যেখানে রাস্তা নেই সেখানেও চলে",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ জয়স্টিক: সামনে-পেছনে চলা ও ব্রেক, পাশে ঘোরানো",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ যেদিকে চালাতে চাও, জয়স্টিক সেদিকে টানো: যত দূরে, তত দ্রুত। চলার সময় পেছনে টানলে ব্রেক, থেমে থাকলে পেছনে যায়",
 " Riding as a passenger": " যাত্রী হিসেবে চলছেন",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 এই আসনে লোক আছে আর সরার জায়গা নেই",
 " The rider stepped back on the deck and rides along until you get off": " চালক ডেকের পেছনে সরে দাঁড়াল, তুমি না নামা পর্যন্ত সঙ্গে চলবে",
@@ -3018,6 +3018,5 @@
 "Giant's shovel": "দৈত্যের বেলচা",
 "Spoon": "চামচ",
 "Old coin": "পুরোনো মুদ্রা",
-"Gold nugget": "সোনার ডেলা",
-"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত"
+"Gold nugget": "সোনার ডেলা"
 }
