@@ -46,8 +46,8 @@ const road = {
   id: 'road',
   start: [...game({ ...HOME, site: ['forest'], biome: 'snow' }, 4196451376), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000', SPOT],
   shots: [
-    { name: 'forest-road-far', note: 5, title: 'A road through a snowy forest seen from far along it: the far land shows the road clear (before, trees stood in the middle of a road in the far land and were cut away only up close)', steps: [ROAD(110, 20), 'wait:15000', LOAD, 'wait:15000'] },
-    { name: 'forest-road-near', note: 5, title: 'The same road from up close: the trees stand beside the road, nothing grows on it', steps: [ROAD(24, 6), 'wait:15000', LOAD, 'wait:10000'] },
+    { name: 'forest-road-far', note: 5, title: 'A road through a snowy forest seen from high up along it: the far land shows the road clear (before, trees stood in the middle of a road in the far land and were cut away only up close)', steps: [ROAD(90, 70), 'wait:15000', LOAD, 'wait:15000'] },
+    { name: 'forest-road-near', note: 5, title: 'The same road from up close: the trees stand beside the road, nothing grows on it', steps: [ROAD(34, 26), 'wait:15000', LOAD, 'wait:10000'] },
   ],
 };
 export default { scenes: [main, lake, road] };
