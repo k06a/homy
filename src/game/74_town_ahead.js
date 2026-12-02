@@ -36,5 +36,7 @@ Town.ahead = function (c, l, s, o = {}) {
     }
     if (lim < 1e8) break;   // the first thing in the way is the one that counts
   }
+  // people and animals: let them go, pass only behind one that crosses (Pilot.life, 73_pilot.js)
+  const lv = Pilot.life(c, Pilot.navi(l), s, false, o.nome ? Walk.p : null); if (lv < lim) { lim = lv; c.blk = 'life'; c.bo = null; c.be = 0; }
   return lim;
 };

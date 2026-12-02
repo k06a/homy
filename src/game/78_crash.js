@@ -121,9 +121,10 @@ const Crash = {
     const s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), hl = c.len / 2, hw = c.wid / 2 - .2, seen = new Set(), cells = [];
     // a column that is such a thing: a breakable block two cells up from the wheels, nothing three and four up
     const post = (X, by, Z) => { const id = w.get(X, by + 1, Z); return id && w.solid(X, by + 1, Z) && w.transp[id] !== 2 && CRASH_S[w.pm[id]] && !CRASH_SOIL[w.pm[id]] && !w.solid(X, by + 3, Z) && !w.solid(X, by + 4, Z) && !w.occAt(X, by + 1, Z); };
-    for (let a = hl - 1.2; a <= hl + .81; a += .5) for (let b = -hw; b <= hw + 1e-6; b += .5) {
+    for (let a = hl - 1.2; a <= hl + .31; a += .5) for (let b = -hw; b <= hw + 1e-6; b += .5) {
       const aa = a * sg, X = Math.floor(x + s * aa + cs * b), Z = Math.floor(z + cs * aa - s * b), k = (X + 32768) * 65536 + Z + 32768;
       if (seen.has(k)) continue; seen.add(k);
+      { const dx = X + .5 - x, dz = Z + .5 - z, al = (dx * s + dz * cs) * sg, lt = dx * cs - dz * s; if (al > hl + .45 || Math.abs(lt) > c.wid / 2 + .45) continue; }   // only a column the body reaches at that pose (not the next cell over)
       const by = Math.round(c.y - slope * aa); if (!post(X, by, Z)) continue;
       // the thing at the height of the bumper around it: at most four columns, all of them as low
       const blob = [[X, Z]], bs = new Set([k]); let lone = true;

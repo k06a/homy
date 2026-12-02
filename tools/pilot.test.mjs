@@ -4,7 +4,7 @@
 // the avenue in town) the land around is loaded and the traffic alone (Town.update) runs for SEC seconds of game time, and then the same
 // with the physics switched off (Pilot.R = 0) for the cost. Measured over the cars near the watcher:
 //   phy — the share of car frames driven through the physics; dev — how far a car got from its way (max, cells); lap — frames where two
-//   vehicles overlap; bur — frames where a car is in the blocks; v — the mean speed of the cars in the physics that are not standing at a stop (the traffic flows);
+//   vehicles overlap; bur — frames where a car is in the blocks; v — the mean speed of the cars in the physics on the roads, not at a stop or in a car park (the traffic flows);
 //   ms — Town.update per frame with the physics and without.
 // Fails on overlaps or cars in the blocks, a car more than 7 cells (more than a lane) off its way, no car in the physics at all, or standing traffic.
 import './chrome.mjs';
@@ -38,7 +38,7 @@ for (const seed of SEEDS) {
           const a = performance.now(); T.update(dt, p); S.ms += performance.now() - a; S.f++;
           const near = T.cars.filter(c => Math.hypot(c.x - p.x, c.z - p.z) < 180 && c.mode !== 'park');
           for (const c of near) {
-            S.near++; if (!c.phy) continue; S.phy++; if (!(c.route && c.route.at)) { S.mv++; S.vs += Math.abs(c.v); }   // (a car standing at its stop, a shop or a car park, is not the traffic)
+            S.near++; if (!c.phy) continue; S.phy++; if (!(c.route && (c.route.at || c.route.path.vm[c.route.s | 0] < 12))) { S.mv++; S.vs += Math.abs(c.v); }   // (a car at its stop, or creeping about a car park, is not the traffic)
             let d = 0;
             if (c.mode === 'route' && c.route) { const q = Pi.arr(c.route.path).at(c.route.s); d = Math.hypot(q[0] - c.x, q[1] - c.z); }
             else if (c.mode === 'lane') d = Math.abs(c.z - ({ 1: -13.5, '-1': -27.5 })[c.dir]) * (c.edge ? 0 : 1);
