@@ -330,7 +330,6 @@
 "Night": "Malam",
 "Realistic light": "Cahaya realistis",
 "Little planet": "Planet mungil",
-"Ray-traced horizon": "Cakrawala dengan sinar",
 "🪽 Flying: 🔼 🔽": "🪽 Terbang: 🔼 🔽",
 "🚶 Walking": "🚶 Berjalan",
 "🎥 Third person will turn on after leaving VR": "🎥 Sudut pandang orang ketiga menyala setelah keluar dari VR",
@@ -411,6 +410,7 @@
 "grrr!": "grrr!",
 "chirp!": "cit cit!",
 "bzzz!": "bzzz!",
+"hoo-hoo!": "huu-huu!",
 "beep boop! We come in peace": "bip bup! Kami datang dengan damai",
 "woo-oo-eee!": "wu-uu-iii!",
 "rooaar! 🔥": "roaar! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "la-la-la… 🎶",
 "{0} waves to you": "{0} melambai padamu",
 "{0}! Legends met: {1} of {2}": "{0}! Legenda yang ditemui: {1} dari {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 Sarang berisi {0## telur}. Anak burung akan menetas sekitar {1## jam} lagi",
+"🐣 The chicks are hatching right now!": "🐣 Anak-anak burung sedang menetas!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## anak burung} di sarang, menunggu induknya membawa makanan",
 "{0} m": "{0} m",
 "📍 You are there": "📍 Kamu sudah sampai",
 "here": "di sini",
@@ -2517,6 +2520,8 @@
 "Wings": "Sayap",
 "Eagle": "Elang",
 "Head & tail": "Kepala dan ekor",
+"Owl": "Burung hantu",
+"Bat": "Kelelawar",
 "Seagull": "Camar",
 "Butterfly": "Kupu-kupu",
 "Bee": "Lebah",
@@ -2654,5 +2659,6 @@
 "Knitting": "Rajutan",
 "Walking stick": "Tongkat",
 "Chess board": "Papan catur",
-"Litter bag": "Kantong sampah"
+"Litter bag": "Kantong sampah",
+"Ray-traced horizon": "Cakrawala dengan sinar"
 }

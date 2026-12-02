@@ -330,7 +330,6 @@
 "Night": "Gabi",
 "Realistic light": "Makatotohanang liwanag",
 "Little planet": "Munting planeta",
-"Ray-traced horizon": "Horizon na ray-traced",
 "🪽 Flying: 🔼 🔽": "🪽 Lipad: 🔼 🔽",
 "🚶 Walking": "🚶 Lakad",
 "🎥 Third person will turn on after leaving VR": "🎥 Bubukas ang third person pagkalabas ng VR",
@@ -411,6 +410,7 @@
 "grrr!": "grrr!",
 "chirp!": "twit twit!",
 "bzzz!": "bzzz!",
+"hoo-hoo!": "huu-huu!",
 "beep boop! We come in peace": "bip bup! Dumating kami nang mapayapa",
 "woo-oo-eee!": "wu-uu-iii!",
 "rooaar! 🔥": "roaar! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "la-la-la… 🎶",
 "{0} waves to you": "Kumakaway sa iyo si {0}",
 "{0}! Legends met: {1} of {2}": "{0}! Mga alamat na nakita: {1} sa {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 May {0## itlog|# itlog} ang pugad. Mapipisa ang mga sisiw sa loob ng mga {1## oras|# oras}",
+"🐣 The chicks are hatching right now!": "🐣 Napipisa na ngayon ang mga sisiw!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## sisiw|# sisiw} sa pugad, naghihintay ng pagkaing dala ng magulang",
 "{0} m": "{0} m",
 "📍 You are there": "📍 Nandito ka na",
 "here": "dito",
@@ -2517,6 +2520,8 @@
 "Wings": "Mga pakpak",
 "Eagle": "Agila",
 "Head & tail": "Ulo at buntot",
+"Owl": "Kuwago",
+"Bat": "Paniki",
 "Seagull": "Tagak-dagat",
 "Butterfly": "Paruparo",
 "Bee": "Bubuyog",
@@ -2654,5 +2659,6 @@
 "Knitting": "Gantsilyo",
 "Walking stick": "Tungkod",
 "Chess board": "Chessboard",
-"Litter bag": "Supot ng basura"
+"Litter bag": "Supot ng basura",
+"Ray-traced horizon": "Horizon na ray-traced"
 }

@@ -330,7 +330,6 @@
 "Night": "ليل",
 "Realistic light": "إضاءة واقعية",
 "Little planet": "كوكب صغير",
-"Ray-traced horizon": "أفق بتتبع الأشعة",
 "🪽 Flying: 🔼 🔽": "🪽 الطيران: 🔼 🔽",
 "🚶 Walking": "🚶 المشي",
 "🎥 Third person will turn on after leaving VR": "🎥 سيعمل منظور الشخص الثالث بعد الخروج من VR",
@@ -411,6 +410,7 @@
 "grrr!": "غرررر!",
 "chirp!": "زقزقة!",
 "bzzz!": "بزززز!",
+"hoo-hoo!": "هوو-هوو!",
 "beep boop! We come in peace": "بيب بوب! جئنا بسلام",
 "woo-oo-eee!": "وو-وو-إي!",
 "rooaar! 🔥": "رووآآر! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "لا-لا-لا… 🎶",
 "{0} waves to you": "{0} يلوّح لك",
 "{0}! Legends met: {1} of {2}": "{0}! أساطير التقيتها: {1} من {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 عشّ فيه {0#لا بيض|بيضة واحدة|بيضتان|# بيضات|# بيضة|# بيضة}. ستفقس الفراخ بعد نحو {1#أقل من ساعة|ساعة واحدة|ساعتين|# ساعات|# ساعة|# ساعة}",
+"🐣 The chicks are hatching right now!": "🐣 الفراخ تفقس الآن!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0#لا فراخ|فرخ واحد|فرخان|# فراخ|# فرخًا|# فرخ} في العش تنتظر أن يجلب أحد الأبوين الطعام",
 "{0} m": "{0} م",
 "📍 You are there": "📍 لقد وصلت",
 "here": "هنا",
@@ -2517,6 +2520,8 @@
 "Wings": "أجنحة",
 "Eagle": "نسر",
 "Head & tail": "الرأس والذيل",
+"Owl": "بومة",
+"Bat": "خفاش",
 "Seagull": "نورس",
 "Butterfly": "فراشة",
 "Bee": "نحلة",
@@ -2654,5 +2659,6 @@
 "Knitting": "حياكة",
 "Walking stick": "عصا المشي",
 "Chess board": "رقعة شطرنج",
-"Litter bag": "كيس قمامة"
+"Litter bag": "كيس قمامة",
+"Ray-traced horizon": "أفق بتتبع الأشعة"
 }

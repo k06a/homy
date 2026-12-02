@@ -330,7 +330,6 @@
 "Night": "밤",
 "Realistic light": "사실적인 조명",
 "Little planet": "작은 행성",
-"Ray-traced horizon": "광선 추적 지평선",
 "🪽 Flying: 🔼 🔽": "🪽 비행: 🔼 🔽",
 "🚶 Walking": "🚶 걷기",
 "🎥 Third person will turn on after leaving VR": "🎥 3인칭은 VR을 나간 뒤에 켜집니다",
@@ -411,6 +410,7 @@
 "grrr!": "으르렁!",
 "chirp!": "짹짹!",
 "bzzz!": "윙윙!",
+"hoo-hoo!": "부엉부엉!",
 "beep boop! We come in peace": "삐리빠라! 우리는 평화롭게 왔다",
 "woo-oo-eee!": "우우이이!",
 "rooaar! 🔥": "크아앙! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "라라라… 🎶",
 "{0} waves to you": "{0}이(가) 손을 흔든다",
 "{0}! Legends met: {1} of {2}": "{0}! 만난 전설: {2} 중 {1}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 둥지에 알이 {0##개} 있어요. 새끼는 약 {1##시간} 뒤에 부화해요",
+"🐣 The chicks are hatching right now!": "🐣 지금 새끼들이 부화하고 있어요!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 둥지에 새끼 {0##마리}가 어미가 먹이를 물어 오기를 기다려요",
 "{0} m": "{0} m",
 "📍 You are there": "📍 도착했어요",
 "here": "바로 옆",
@@ -2517,6 +2520,8 @@
 "Wings": "날개들",
 "Eagle": "독수리",
 "Head & tail": "머리와 꼬리",
+"Owl": "부엉이",
+"Bat": "박쥐",
 "Seagull": "갈매기",
 "Butterfly": "나비",
 "Bee": "꿀벌",
@@ -2654,5 +2659,6 @@
 "Knitting": "뜨개질",
 "Walking stick": "지팡이",
 "Chess board": "체스판",
-"Litter bag": "쓰레기봉투"
+"Litter bag": "쓰레기봉투",
+"Ray-traced horizon": "광선 추적 지평선"
 }

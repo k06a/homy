@@ -330,7 +330,6 @@
 "Night": "रात",
 "Realistic light": "यथार्थवादी रोशनी",
 "Little planet": "छोटा ग्रह",
-"Ray-traced horizon": "किरण से बना क्षितिज",
 "🪽 Flying: 🔼 🔽": "🪽 उड़ान: 🔼 🔽",
 "🚶 Walking": "🚶 पैदल",
 "🎥 Third person will turn on after leaving VR": "🎥 तीसरा व्यक्ति दृश्य VR से निकलने के बाद चालू होगा",
@@ -411,6 +410,7 @@
 "grrr!": "गुर्र!",
 "chirp!": "चीं चीं!",
 "bzzz!": "भिन भिन!",
+"hoo-hoo!": "हू-हू!",
 "beep boop! We come in peace": "बीप बूप! हम शांति से आए हैं",
 "woo-oo-eee!": "वू-ऊ-ई!",
 "rooaar! 🔥": "गर्र! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "ला-ला-ला… 🎶",
 "{0} waves to you": "{0} तुम्हें हाथ हिला रहा है",
 "{0}! Legends met: {1} of {2}": "{0}! मिली किंवदंतियाँ: {2} में से {1}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 घोंसले में {0## अंडा|# अंडे} हैं। चूज़े लगभग {1## घंटे|# घंटे} में निकलेंगे",
+"🐣 The chicks are hatching right now!": "🐣 चूज़े अभी अंडों से निकल रहे हैं!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 घोंसले में {0## चूज़ा|# चूज़े}, माता-पिता के खाना लाने का इंतज़ार कर रहे हैं",
 "{0} m": "{0} मी",
 "📍 You are there": "📍 आप पहुँच गए",
 "here": "पास ही",
@@ -2517,6 +2520,8 @@
 "Wings": "डैने",
 "Eagle": "चील",
 "Head & tail": "सिर और पूँछ",
+"Owl": "उल्लू",
+"Bat": "चमगादड़",
 "Seagull": "समुद्री चिड़िया",
 "Butterfly": "तितली",
 "Bee": "मधुमक्खी",
@@ -2654,5 +2659,6 @@
 "Knitting": "बुनाई",
 "Walking stick": "छड़ी",
 "Chess board": "शतरंज की बिसात",
-"Litter bag": "कचरे का थैला"
+"Litter bag": "कचरे का थैला",
+"Ray-traced horizon": "किरण से बना क्षितिज"
 }

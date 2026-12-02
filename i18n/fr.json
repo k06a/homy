@@ -330,7 +330,6 @@
 "Night": "Nuit",
 "Realistic light": "Lumière réaliste",
 "Little planet": "Petite planète",
-"Ray-traced horizon": "Horizon par lancer de rayons",
 "🪽 Flying: 🔼 🔽": "🪽 Vol : 🔼 🔽",
 "🚶 Walking": "🚶 À pied",
 "🎥 Third person will turn on after leaving VR": "🎥 La vue extérieure s’activera à la sortie de la VR",
@@ -411,6 +410,7 @@
 "grrr!": "grrr !",
 "chirp!": "cui-cui !",
 "bzzz!": "bzzz !",
+"hoo-hoo!": "hou-hou !",
 "beep boop! We come in peace": "bip boup ! Nous venons en paix",
 "woo-oo-eee!": "ouuu-ouuu-iii !",
 "rooaar! 🔥": "groaar ! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "la-la-la… 🎶",
 "{0} waves to you": "{0} te fait signe",
 "{0}! Legends met: {1} of {2}": "{0} ! Légendes rencontrées : {1} sur {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 Un nid avec {0## œuf|# d’œufs|# œufs}. Les oisillons écloront dans environ {1## heure|# d’heures|# heures}",
+"🐣 The chicks are hatching right now!": "🐣 Les oisillons sont en train d’éclore !",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## oisillon|# d’oisillons|# oisillons} au nid attendent qu’un parent apporte à manger",
 "{0} m": "{0} m",
 "📍 You are there": "📍 Vous y êtes",
 "here": "ici",
@@ -2517,6 +2520,8 @@
 "Wings": "Ailes",
 "Eagle": "Aigle",
 "Head & tail": "Tête et queue",
+"Owl": "Chouette",
+"Bat": "Chauve-souris",
 "Seagull": "Mouette",
 "Butterfly": "Papillon",
 "Bee": "Abeille",
@@ -2654,5 +2659,6 @@
 "Knitting": "Tricot",
 "Walking stick": "Canne",
 "Chess board": "Échiquier",
-"Litter bag": "Sac poubelle"
+"Litter bag": "Sac poubelle",
+"Ray-traced horizon": "Horizon par lancer de rayons"
 }

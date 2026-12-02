@@ -330,7 +330,6 @@
 "Night": "Đêm",
 "Realistic light": "Ánh sáng chân thực",
 "Little planet": "Hành tinh nhỏ",
-"Ray-traced horizon": "Chân trời dò tia",
 "🪽 Flying: 🔼 🔽": "🪽 Bay: 🔼 🔽",
 "🚶 Walking": "🚶 Đi bộ",
 "🎥 Third person will turn on after leaving VR": "🎥 Góc nhìn thứ ba sẽ bật sau khi thoát VR",
@@ -411,6 +410,7 @@
 "grrr!": "grừ!",
 "chirp!": "chíp chíp!",
 "bzzz!": "vo ve!",
+"hoo-hoo!": "hu hu!",
 "beep boop! We come in peace": "bíp bụp! Chúng tôi đến trong hòa bình",
 "woo-oo-eee!": "u-u-i-i!",
 "rooaar! 🔥": "gào ào! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "la-la-la… 🎶",
 "{0} waves to you": "{0} vẫy tay chào bạn",
 "{0}! Legends met: {1} of {2}": "{0}! Đã gặp truyền thuyết: {1}/{2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 Tổ có {0## quả trứng}. Chim non sẽ nở sau khoảng {1## giờ}",
+"🐣 The chicks are hatching right now!": "🐣 Chim non đang nở ngay lúc này!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## chim non} trong tổ, chờ chim bố mẹ tha mồi về",
 "{0} m": "{0} m",
 "📍 You are there": "📍 Bạn đã tới nơi",
 "here": "ở đây",
@@ -2517,6 +2520,8 @@
 "Wings": "Cánh",
 "Eagle": "Đại bàng",
 "Head & tail": "Đầu và đuôi",
+"Owl": "Cú mèo",
+"Bat": "Dơi",
 "Seagull": "Hải âu",
 "Butterfly": "Bướm",
 "Bee": "Ong",
@@ -2654,5 +2659,6 @@
 "Knitting": "Đồ đan len",
 "Walking stick": "Gậy chống",
 "Chess board": "Bàn cờ vua",
-"Litter bag": "Túi rác"
+"Litter bag": "Túi rác",
+"Ray-traced horizon": "Chân trời dò tia"
 }

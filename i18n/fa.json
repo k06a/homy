@@ -330,7 +330,6 @@
 "Night": "شب",
 "Realistic light": "نور واقع‌گرایانه",
 "Little planet": "سیاره کوچک",
-"Ray-traced horizon": "افق با ردیابی پرتو",
 "🪽 Flying: 🔼 🔽": "🪽 پرواز: 🔼 🔽",
 "🚶 Walking": "🚶 پیاده‌روی",
 "🎥 Third person will turn on after leaving VR": "🎥 دید سوم‌شخص پس از خروج از VR روشن می‌شود",
@@ -411,6 +410,7 @@
 "grrr!": "غرررر!",
 "chirp!": "جیک‌جیک!",
 "bzzz!": "وززز!",
+"hoo-hoo!": "هو-هو!",
 "beep boop! We come in peace": "بیپ بوپ! ما با صلح آمده‌ایم",
 "woo-oo-eee!": "وو-او-ای!",
 "rooaar! 🔥": "غرررش! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "لا-لا-لا… 🎶",
 "{0} waves to you": "{0} برایت دست تکان می‌دهد",
 "{0}! Legends met: {1} of {2}": "{0}! افسانه‌های دیده‌شده: {1} از {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 لانه‌ای با {0## تخم|# تخم}. جوجه‌ها حدود {1## ساعت|# ساعت} دیگر سر از تخم درمی‌آورند",
+"🐣 The chicks are hatching right now!": "🐣 جوجه‌ها همین حالا از تخم بیرون می‌آیند!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## جوجه|# جوجه} در لانه، منتظرند پدر یا مادر غذا بیاورد",
 "{0} m": "{0} متر",
 "📍 You are there": "📍 رسیدید",
 "here": "همین‌جا",
@@ -2517,6 +2520,8 @@
 "Wings": "بال‌ها",
 "Eagle": "عقاب",
 "Head & tail": "سر و دم",
+"Owl": "جغد",
+"Bat": "خفاش",
 "Seagull": "مرغ دریایی",
 "Butterfly": "پروانه",
 "Bee": "زنبور عسل",
@@ -2654,5 +2659,6 @@
 "Knitting": "بافتنی",
 "Walking stick": "عصا",
 "Chess board": "صفحه‌ی شطرنج",
-"Litter bag": "کیسه‌ی زباله"
+"Litter bag": "کیسه‌ی زباله",
+"Ray-traced horizon": "افق با ردیابی پرتو"
 }

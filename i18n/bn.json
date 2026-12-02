@@ -330,7 +330,6 @@
 "Night": "রাত",
 "Realistic light": "বাস্তবসম্মত আলো",
 "Little planet": "ছোট্ট গ্রহ",
-"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত",
 "🪽 Flying: 🔼 🔽": "🪽 ওড়া: 🔼 🔽",
 "🚶 Walking": "🚶 হাঁটা",
 "🎥 Third person will turn on after leaving VR": "🎥 তৃতীয় পুরুষ দৃশ্য VR থেকে বেরোলে চালু হবে",
@@ -411,6 +410,7 @@
 "grrr!": "গরর!",
 "chirp!": "কিচিরমিচির!",
 "bzzz!": "ভনভন!",
+"hoo-hoo!": "হু-হু!",
 "beep boop! We come in peace": "বিপ বুপ! আমরা শান্তিতে এসেছি",
 "woo-oo-eee!": "উ-উ-ই!",
 "rooaar! 🔥": "গর্জন! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "লা-লা-লা… 🎶",
 "{0} waves to you": "{0} তোমার দিকে হাত নাড়ছে",
 "{0}! Legends met: {1} of {2}": "{0}! দেখা কিংবদন্তি: {2}টির মধ্যে {1}টি",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 বাসায় {0## টি ডিম|# টি ডিম}। প্রায় {1## ঘণ্টা|# ঘণ্টা} পরে ছানা ফুটবে",
+"🐣 The chicks are hatching right now!": "🐣 এখনই ছানারা ডিম ফুটে বের হচ্ছে!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 বাসায় {0## টি ছানা|# টি ছানা}, মা-বাবা খাবার আনার অপেক্ষায়",
 "{0} m": "{0} মি",
 "📍 You are there": "📍 আপনি পৌঁছে গেছেন",
 "here": "এখানেই",
@@ -2517,6 +2520,8 @@
 "Wings": "ডানা",
 "Eagle": "ঈগল",
 "Head & tail": "মাথা ও লেজ",
+"Owl": "পেঁচা",
+"Bat": "বাদুড়",
 "Seagull": "গাঙচিল",
 "Butterfly": "প্রজাপতি",
 "Bee": "মৌমাছি",
@@ -2654,5 +2659,6 @@
 "Knitting": "উল বোনা",
 "Walking stick": "লাঠি",
 "Chess board": "দাবার বোর্ড",
-"Litter bag": "আবর্জনার ব্যাগ"
+"Litter bag": "আবর্জনার ব্যাগ",
+"Ray-traced horizon": "রশ্মি দিয়ে আঁকা দিগন্ত"
 }

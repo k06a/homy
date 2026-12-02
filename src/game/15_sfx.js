@@ -248,6 +248,7 @@ const Sfx = {
     else if (id === 'whale') this.tone(190, 90, 1.1, 'sine', .09);
     else if (id === 'seal' || id === 'otter') { this.tone(420, 260, .14, 'square', .06); this.noise(.1, .1, 900); }
     else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin|heron|cormorant|flamingo/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); this.tone(2500, 1900, .07, 'triangle', .06, .08); }
+    else if (id === 'owl') { this.tone(400, 370, .32, 'sine', .07); this.tone(380, 340, .55, 'sine', .06, .55); }   // a tawny owl: hoo… hoo-oo
     else if (id === 'ufo' || id === 'alien') { this.tone(500, 1400, .18, 'sine', .07); this.tone(1400, 700, .22, 'sine', .07, .16); }
     else if (id === 'dragon') { this.tone(140, 70, .6, 'sawtooth', .08); this.noise(.5, .1, 400); }
     else if (id === 'fairy') { this.tone(1800, 2600, .1, 'sine', .06); this.tone(2600, 3200, .14, 'sine', .05, .09); }

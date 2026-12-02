@@ -330,7 +330,6 @@
 "Night": "夜晚",
 "Realistic light": "真实光照",
 "Little planet": "小小星球",
-"Ray-traced horizon": "光线追踪地平线",
 "🪽 Flying: 🔼 🔽": "🪽 飞行：🔼 🔽",
 "🚶 Walking": "🚶 步行",
 "🎥 Third person will turn on after leaving VR": "🎥 退出 VR 后将开启第三人称",
@@ -411,6 +410,7 @@
 "grrr!": "吼！",
 "chirp!": "叽叽！",
 "bzzz!": "嗡嗡！",
+"hoo-hoo!": "咕—咕！",
 "beep boop! We come in peace": "哔哔！我们为和平而来",
 "woo-oo-eee!": "呜——咿！",
 "rooaar! 🔥": "嗷——吼！🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "啦啦啦……🎶",
 "{0} waves to you": "{0} 向你挥手",
 "{0}! Legends met: {1} of {2}": "{0}！已遇见的传说：{1} / {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 窝里有{0##枚蛋}。雏鸟大约{1##小时}后破壳",
+"🐣 The chicks are hatching right now!": "🐣 雏鸟正在破壳！",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 窝里有{0##只雏鸟}，正等着亲鸟叼来食物",
 "{0} m": "{0} 米",
 "📍 You are there": "📍 你到了",
 "here": "就在旁边",
@@ -2517,6 +2520,8 @@
 "Wings": "翅膀",
 "Eagle": "鹰",
 "Head & tail": "头和尾",
+"Owl": "猫头鹰",
+"Bat": "蝙蝠",
 "Seagull": "海鸥",
 "Butterfly": "蝴蝶",
 "Bee": "蜜蜂",
@@ -2654,5 +2659,6 @@
 "Knitting": "毛线活",
 "Walking stick": "拐杖",
 "Chess board": "棋盘",
-"Litter bag": "垃圾袋"
+"Litter bag": "垃圾袋",
+"Ray-traced horizon": "光线追踪地平线"
 }

@@ -330,7 +330,6 @@
 "Night": "กลางคืน",
 "Realistic light": "แสงสมจริง",
 "Little planet": "ดาวเคราะห์น้อย",
-"Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ",
 "🪽 Flying: 🔼 🔽": "🪽 บิน: 🔼 🔽",
 "🚶 Walking": "🚶 เดิน",
 "🎥 Third person will turn on after leaving VR": "🎥 มุมมองบุคคลที่สามจะเปิดหลังออกจาก VR",
@@ -411,6 +410,7 @@
 "grrr!": "แฮ่!",
 "chirp!": "จิ๊บ ๆ!",
 "bzzz!": "หึ่ง ๆ!",
+"hoo-hoo!": "ฮู้ ฮู้!",
 "beep boop! We come in peace": "บี๊บ บู๊บ! เรามาอย่างสันติ",
 "woo-oo-eee!": "วู้-อู-อี้!",
 "rooaar! 🔥": "โฮก! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "ลา-ลา-ลา… 🎶",
 "{0} waves to you": "{0} โบกมือให้เธอ",
 "{0}! Legends met: {1} of {2}": "{0}! พบตำนานแล้ว: {1} จาก {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 รังที่มีไข่ {0## ฟอง} ลูกนกจะฟักออกในอีกราว {1## ชั่วโมง}",
+"🐣 The chicks are hatching right now!": "🐣 ลูกนกกำลังฟักออกจากไข่!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 ลูกนก {0## ตัว} ในรัง รอพ่อแม่คาบอาหารมาให้",
 "{0} m": "{0} ม.",
 "📍 You are there": "📍 ถึงแล้ว",
 "here": "อยู่ตรงนี้",
@@ -2517,6 +2520,8 @@
 "Wings": "ปีก",
 "Eagle": "นกอินทรี",
 "Head & tail": "หัวและหาง",
+"Owl": "นกฮูก",
+"Bat": "ค้างคาว",
 "Seagull": "นกนางนวล",
 "Butterfly": "ผีเสื้อ",
 "Bee": "ผึ้ง",
@@ -2654,5 +2659,6 @@
 "Knitting": "งานถัก",
 "Walking stick": "ไม้เท้า",
 "Chess board": "กระดานหมากรุก",
-"Litter bag": "ถุงขยะ"
+"Litter bag": "ถุงขยะ",
+"Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ"
 }

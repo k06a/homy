@@ -330,7 +330,6 @@
 "Night": "இரவு",
 "Realistic light": "யதார்த்தமான ஒளி",
 "Little planet": "சிறிய கோள்",
-"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்",
 "🪽 Flying: 🔼 🔽": "🪽 பறத்தல்: 🔼 🔽",
 "🚶 Walking": "🚶 நடை",
 "🎥 Third person will turn on after leaving VR": "🎥 மூன்றாம் நபர் பார்வை VR-ஐ விட்டு வெளியேறியதும் இயங்கும்",
@@ -411,6 +410,7 @@
 "grrr!": "உர்ர்!",
 "chirp!": "கீச் கீச்!",
 "bzzz!": "ரீங்ங்!",
+"hoo-hoo!": "ஹூ-ஹூ!",
 "beep boop! We come in peace": "பீப் பூப்! நாங்கள் அமைதிக்காக வந்தோம்",
 "woo-oo-eee!": "வூ-ஊ-ஈ!",
 "rooaar! 🔥": "கர்ஜ்! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "லா-லா-லா… 🎶",
 "{0} waves to you": "{0} உனக்குக் கை அசைக்கிறது",
 "{0}! Legends met: {1} of {2}": "{0}! சந்தித்த புராண உயிர்கள்: {2}-இல் {1}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 கூட்டில் {0## முட்டை|# முட்டைகள்} உள்ளன. குஞ்சுகள் சுமார் {1## மணி நேரத்தில்|# மணி நேரத்தில்} பொரிக்கும்",
+"🐣 The chicks are hatching right now!": "🐣 குஞ்சுகள் இப்போதே பொரிக்கின்றன!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 கூட்டில் {0## குஞ்சு|# குஞ்சுகள்}, பெற்றோர் உணவு கொண்டு வரக் காத்திருக்கின்றன",
 "{0} m": "{0} மீ",
 "📍 You are there": "📍 வந்து சேர்ந்தீர்கள்",
 "here": "இங்கேயே",
@@ -2517,6 +2520,8 @@
 "Wings": "சிறகுகள்",
 "Eagle": "கழுகு",
 "Head & tail": "தலையும் வாலும்",
+"Owl": "ஆந்தை",
+"Bat": "வௌவால்",
 "Seagull": "கடற்பறவை",
 "Butterfly": "வண்ணத்துப்பூச்சி",
 "Bee": "தேனீ",
@@ -2654,5 +2659,6 @@
 "Knitting": "பின்னல்",
 "Walking stick": "கைத்தடி",
 "Chess board": "சதுரங்கப் பலகை",
-"Litter bag": "குப்பைப் பை"
+"Litter bag": "குப்பைப் பை",
+"Ray-traced horizon": "கதிரால் வரையும் அடிவானம்"
 }

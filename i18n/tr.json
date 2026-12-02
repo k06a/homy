@@ -330,7 +330,6 @@
 "Night": "Gece",
 "Realistic light": "Gerçekçi ışık",
 "Little planet": "Küçük gezegen",
-"Ray-traced horizon": "Işın izlemeli ufuk",
 "🪽 Flying: 🔼 🔽": "🪽 Uçuş: 🔼 🔽",
 "🚶 Walking": "🚶 Yürüyüş",
 "🎥 Third person will turn on after leaving VR": "🎥 Üçüncü şahıs görünümü VR’den çıkınca açılacak",
@@ -411,6 +410,7 @@
 "grrr!": "grrr!",
 "chirp!": "cik cik!",
 "bzzz!": "vızz!",
+"hoo-hoo!": "hu-hu!",
 "beep boop! We come in peace": "bip bop! Barış için geldik",
 "woo-oo-eee!": "vu-uu-iii!",
 "rooaar! 🔥": "roaar! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "la-la-la… 🎶",
 "{0} waves to you": "{0} sana el sallıyor",
 "{0}! Legends met: {1} of {2}": "{0}! Karşılaşılan efsaneler: {1} / {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 İçinde {0## yumurta|# yumurta} olan bir yuva. Yavrular yaklaşık {1## saat|# saat} sonra çıkacak",
+"🐣 The chicks are hatching right now!": "🐣 Yavrular şu anda yumurtadan çıkıyor!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 Yuvada {0## yavru|# yavru} var, annelerinin yem getirmesini bekliyor",
 "{0} m": "{0} m",
 "📍 You are there": "📍 Vardın",
 "here": "burada",
@@ -2517,6 +2520,8 @@
 "Wings": "Kanatlar",
 "Eagle": "Kartal",
 "Head & tail": "Baş ve kuyruk",
+"Owl": "Baykuş",
+"Bat": "Yarasa",
 "Seagull": "Martı",
 "Butterfly": "Kelebek",
 "Bee": "Arı",
@@ -2654,5 +2659,6 @@
 "Knitting": "Örgü",
 "Walking stick": "Baston",
 "Chess board": "Satranç tahtası",
-"Litter bag": "Çöp torbası"
+"Litter bag": "Çöp torbası",
+"Ray-traced horizon": "Işın izlemeli ufuk"
 }

@@ -149,7 +149,7 @@ item('wheelbarrow', { name: 'Тачка', cat: 'yard', emoji: '🛒', size: [8, 
 });
 item('pinwheel', { name: 'Вертушка', cat: 'yard', emoji: '🎡', size: [9, 20, 3], slots: [['Лопасти', '#e8564a', 'plain'], ['Лопасти 2', '#f6d24a', 'plain'], ['Палочка', '#8a6a4a', 'wood']] }, m => {
   m.box(4, 0, 0, 1, 16, 1, 2);
-  m.part({ t: 'spin', axis: 'z', p: [4.5, 15.5, 1.5], speed: 5 }, () => {
+  m.part({ t: 'spin', axis: 'z', p: [4.5, 15.5, 1.5], speed: 5, wind: 1 }, () => {
     let pts = []; for (let dy = 1; dy <= 4; dy++) for (let dx = 0; dx < dy; dx++) pts.push([dx, dy]);
     for (let q = 0; q < 4; q++) { for (const [dx, dy] of pts) m.set(4 + dx, 15 + dy, 1, q % 2, dx === 0 || dy === 0 ? 3 : 4); pts = pts.map(([dx, dy]) => [dy, -dx]); }
     m.set(4, 15, 1, 2, 2); m.set(4, 15, 2, 2, 5);
@@ -157,7 +157,7 @@ item('pinwheel', { name: 'Вертушка', cat: 'yard', emoji: '🎡', size: [
 });
 item('flag_pole', { name: 'Флагшток', cat: 'yard', emoji: '🚩', size: [18, 60, 4], slots: [['Флагшток', '#c9ccd2', 'metal'], ['Флаг', '#3f7fc4', 'fabric'], ['Эмблема', '#f6d24a', 'fabric']] }, m => {
   m.cyl(2, 0, 2, 1.9, 2, 0, 3); m.box(1, 2, 1, 2, 56, 2, 0); m.box(1, 58, 1, 2, 2, 2, 0, 6);
-  m.part({ t: 'swing', axis: 'y', p: [3, 0, 2], amp: .18, period: 2.4 }, () => {
+  m.part({ t: 'vane', axis: 'y', p: [3, 0, 2], fl: .14 }, () => {   // the flag flies downwind (22_wind.js)
     m.box(3, 46, 1, 15, 10, 1, 1); m.box(3, 46, 1, 15, 2, 1, 2); m.cyl(10.5, 1, 52, 2.6, 1, 2, 5, 'z');
   });
 });

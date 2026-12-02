@@ -330,7 +330,6 @@
 "Night": "Notte",
 "Realistic light": "Luce realistica",
 "Little planet": "Piccolo pianeta",
-"Ray-traced horizon": "Orizzonte a tracciamento di raggi",
 "🪽 Flying: 🔼 🔽": "🪽 Volo: 🔼 🔽",
 "🚶 Walking": "🚶 A piedi",
 "🎥 Third person will turn on after leaving VR": "🎥 La vista esterna si attiverà all’uscita dalla VR",
@@ -411,6 +410,7 @@
 "grrr!": "grrr!",
 "chirp!": "cip!",
 "bzzz!": "bzzz!",
+"hoo-hoo!": "uh-uh!",
 "beep boop! We come in peace": "bip bup! Veniamo in pace",
 "woo-oo-eee!": "uuu-uuu-iii!",
 "rooaar! 🔥": "groaar! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "la-la-la… 🎶",
 "{0} waves to you": "{0} ti saluta con la mano",
 "{0}! Legends met: {1} of {2}": "{0}! Leggende incontrate: {1} su {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 Un nido con {0## uovo|# di uova|# uova}. I pulcini nasceranno tra circa {1## ora|# di ore|# ore}",
+"🐣 The chicks are hatching right now!": "🐣 I pulcini stanno nascendo proprio ora!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## pulcino|# di pulcini|# pulcini} nel nido aspettano che un genitore porti il cibo",
 "{0} m": "{0} m",
 "📍 You are there": "📍 Sei arrivato",
 "here": "qui",
@@ -2517,6 +2520,8 @@
 "Wings": "Ali",
 "Eagle": "Aquila",
 "Head & tail": "Testa e coda",
+"Owl": "Gufo",
+"Bat": "Pipistrello",
 "Seagull": "Gabbiano",
 "Butterfly": "Farfalla",
 "Bee": "Ape",
@@ -2654,5 +2659,6 @@
 "Knitting": "Lavoro a maglia",
 "Walking stick": "Bastone",
 "Chess board": "Scacchiera",
-"Litter bag": "Sacco dei rifiuti"
+"Litter bag": "Sacco dei rifiuti",
+"Ray-traced horizon": "Orizzonte a tracciamento di raggi"
 }

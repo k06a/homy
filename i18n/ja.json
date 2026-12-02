@@ -330,7 +330,6 @@
 "Night": "夜",
 "Realistic light": "リアルな光",
 "Little planet": "小さな惑星",
-"Ray-traced horizon": "レイトレースの地平線",
 "🪽 Flying: 🔼 🔽": "🪽 飛行：🔼 🔽",
 "🚶 Walking": "🚶 歩行",
 "🎥 Third person will turn on after leaving VR": "🎥 三人称視点は VR 終了後にオンになります",
@@ -411,6 +410,7 @@
 "grrr!": "ガルル！",
 "chirp!": "チュンチュン！",
 "bzzz!": "ブーン！",
+"hoo-hoo!": "ホーホー！",
 "beep boop! We come in peace": "ピポパ！ワレワレハ平和ノタメニ来タ",
 "woo-oo-eee!": "ウーウーイー！",
 "rooaar! 🔥": "ガオー！🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "ラララ……🎶",
 "{0} waves to you": "{0}が手を振っている",
 "{0}! Legends met: {1} of {2}": "{0}！出会った伝説：{1} / {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 巣に卵が{0##個}。ひなはあと約{1##時間}でかえります",
+"🐣 The chicks are hatching right now!": "🐣 今まさにひながかえっています！",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 巣にひなが{0##羽}、親がえさを運んでくるのを待っています",
 "{0} m": "{0} m",
 "📍 You are there": "📍 到着しました",
 "here": "すぐそば",
@@ -2517,6 +2520,8 @@
 "Wings": "翼",
 "Eagle": "ワシ",
 "Head & tail": "頭と尾",
+"Owl": "フクロウ",
+"Bat": "コウモリ",
 "Seagull": "カモメ",
 "Butterfly": "チョウ",
 "Bee": "ミツバチ",
@@ -2654,5 +2659,6 @@
 "Knitting": "編み物",
 "Walking stick": "つえ",
 "Chess board": "チェス盤",
-"Litter bag": "ごみ袋"
+"Litter bag": "ごみ袋",
+"Ray-traced horizon": "レイトレースの地平線"
 }

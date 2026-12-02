@@ -330,7 +330,6 @@
 "Night": "ਰਾਤ",
 "Realistic light": "ਯਥਾਰਥਵਾਦੀ ਰੋਸ਼ਨੀ",
 "Little planet": "ਨਿੱਕਾ ਗ੍ਰਹਿ",
-"Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ",
 "🪽 Flying: 🔼 🔽": "🪽 ਉਡਾਣ: 🔼 🔽",
 "🚶 Walking": "🚶 ਪੈਦਲ",
 "🎥 Third person will turn on after leaving VR": "🎥 ਤੀਜੇ ਪੁਰਖ ਵਾਲਾ ਦ੍ਰਿਸ਼ VR ਤੋਂ ਨਿਕਲਣ ਮਗਰੋਂ ਚਾਲੂ ਹੋਵੇਗਾ",
@@ -411,6 +410,7 @@
 "grrr!": "ਗੁਰਰ!",
 "chirp!": "ਚੀਂ ਚੀਂ!",
 "bzzz!": "ਭੀਂ ਭੀਂ!",
+"hoo-hoo!": "ਹੂ-ਹੂ!",
 "beep boop! We come in peace": "ਬੀਪ ਬੂਪ! ਅਸੀਂ ਅਮਨ ਨਾਲ ਆਏ ਹਾਂ",
 "woo-oo-eee!": "ਵੂ-ਊ-ਈ!",
 "rooaar! 🔥": "ਗਰਰ! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "ਲਾ-ਲਾ-ਲਾ… 🎶",
 "{0} waves to you": "{0} ਤੈਨੂੰ ਹੱਥ ਹਿਲਾ ਰਿਹਾ ਹੈ",
 "{0}! Legends met: {1} of {2}": "{0}! ਮਿਲੀਆਂ ਦੰਤਕਥਾਵਾਂ: {2} ਵਿੱਚੋਂ {1}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 ਆਲ੍ਹਣੇ ਵਿੱਚ {0## ਆਂਡਾ|# ਆਂਡੇ} ਹਨ। ਚੂਚੇ ਲਗਭਗ {1## ਘੰਟੇ|# ਘੰਟਿਆਂ} ਵਿੱਚ ਨਿਕਲਣਗੇ",
+"🐣 The chicks are hatching right now!": "🐣 ਚੂਚੇ ਹੁਣੇ ਆਂਡਿਆਂ ਵਿੱਚੋਂ ਨਿਕਲ ਰਹੇ ਹਨ!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 ਆਲ੍ਹਣੇ ਵਿੱਚ {0## ਚੂਚਾ|# ਚੂਚੇ}, ਮਾਪਿਆਂ ਦੇ ਖਾਣਾ ਲਿਆਉਣ ਦੀ ਉਡੀਕ ਵਿੱਚ",
 "{0} m": "{0} ਮੀ",
 "📍 You are there": "📍 ਤੁਸੀਂ ਪਹੁੰਚ ਗਏ",
 "here": "ਇੱਥੇ ਹੀ",
@@ -2517,6 +2520,8 @@
 "Wings": "ਪਰ",
 "Eagle": "ਉਕਾਬ",
 "Head & tail": "ਸਿਰ ਅਤੇ ਪੂਛ",
+"Owl": "ਉੱਲੂ",
+"Bat": "ਚਮਗਿੱਦੜ",
 "Seagull": "ਸਮੁੰਦਰੀ ਪੰਛੀ",
 "Butterfly": "ਤਿਤਲੀ",
 "Bee": "ਸ਼ਹਿਦ ਦੀ ਮੱਖੀ",
@@ -2654,5 +2659,6 @@
 "Knitting": "ਬੁਣਾਈ",
 "Walking stick": "ਸੋਟੀ",
 "Chess board": "ਸ਼ਤਰੰਜ ਦਾ ਫੱਟਾ",
-"Litter bag": "ਕੂੜੇ ਦਾ ਥੈਲਾ"
+"Litter bag": "ਕੂੜੇ ਦਾ ਥੈਲਾ",
+"Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ"
 }

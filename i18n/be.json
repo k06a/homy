@@ -330,7 +330,6 @@
 "Night": "Ноч",
 "Realistic light": "Рэалістычнае святло",
 "Little planet": "Маленькая планета",
-"Ray-traced horizon": "Далягляд промнем",
 "🪽 Flying: 🔼 🔽": "🪽 Палёт: 🔼 🔽",
 "🚶 Walking": "🚶 Пешшу",
 "🎥 Third person will turn on after leaving VR": "🎥 Від ад трэцяй асобы ўключыцца пасля выхаду з VR",
@@ -411,6 +410,7 @@
 "grrr!": "р-р-р!",
 "chirp!": "чырык!",
 "bzzz!": "ж-ж-ж!",
+"hoo-hoo!": "угу-у!",
 "beep boop! We come in peace": "біп-буп! Мы прыйшлі з мірам",
 "woo-oo-eee!": "у-у-у-і-і!",
 "rooaar! 🔥": "р-р-ра-а! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "ла-ла-ла… 🎶",
 "{0} waves to you": "{0} махае табе",
 "{0}! Legends met: {1} of {2}": "{0}! Сустрэта легенд: {1} з {2}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 Гняздо, у ім {0## яйка|# яйкі|# яек|# яйка}. Птушаняты вылупяцца прыкладна праз {1## гадзіну|# гадзіны|# гадзін|# гадзіны}",
+"🐣 The chicks are hatching right now!": "🐣 Птушаняты вылупліваюцца проста зараз!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 {0## птушаня|# птушаняты|# птушанят|# птушаняці} у гняздзе чакаюць, калі бацькі прынясуць ежу",
 "{0} m": "{0} м",
 "📍 You are there": "📍 Вы на месцы",
 "here": "побач",
@@ -2517,6 +2520,8 @@
 "Wings": "Крылы",
 "Eagle": "Арол",
 "Head & tail": "Галава і хвост",
+"Owl": "Сава",
+"Bat": "Кажан",
 "Seagull": "Чайка",
 "Butterfly": "Матылёк",
 "Bee": "Пчала",
@@ -2654,5 +2659,6 @@
 "Knitting": "Вязанне",
 "Walking stick": "Кій",
 "Chess board": "Шахматная дошка",
-"Litter bag": "Мяшок для смецця"
+"Litter bag": "Мяшок для смецця",
+"Ray-traced horizon": "Далягляд промнем"
 }

@@ -330,7 +330,6 @@
 "Night": "రాత్రి",
 "Realistic light": "వాస్తవిక కాంతి",
 "Little planet": "చిన్న గ్రహం",
-"Ray-traced horizon": "కిరణంతో గీసిన దిగంతం",
 "🪽 Flying: 🔼 🔽": "🪽 ఎగరడం: 🔼 🔽",
 "🚶 Walking": "🚶 నడక",
 "🎥 Third person will turn on after leaving VR": "🎥 VR నుండి బయటకు వచ్చాక థర్డ్ పర్సన్ ఆన్ అవుతుంది",
@@ -411,6 +410,7 @@
 "grrr!": "గ్ర్ర్ర్!",
 "chirp!": "కిచ కిచ!",
 "bzzz!": "జుమ్మ్మ్!",
+"hoo-hoo!": "హూ-హూ!",
 "beep boop! We come in peace": "బీప్ బూప్! మేము శాంతితో వచ్చాము",
 "woo-oo-eee!": "వూ-ఊ-ఈ!",
 "rooaar! 🔥": "గర్ర్ర్! 🔥",
@@ -444,6 +444,9 @@
 "la-la-la… 🎶": "లా-లా-లా… 🎶",
 "{0} waves to you": "{0} నీకు చేయి ఊపుతోంది",
 "{0}! Legends met: {1} of {2}": "{0}! కలిసిన పురాణ జీవులు: {2}లో {1}",
+"🪺 A nest with {0## egg|# eggs} in it. The chicks will hatch in about {1## hour|# hours}": "🪺 గూడులో {0## గుడ్డు|# గుడ్లు} ఉన్నాయి. పిల్లలు సుమారు {1## గంటలో|# గంటల్లో} పొదుగుతాయి",
+"🐣 The chicks are hatching right now!": "🐣 పిల్లలు ఇప్పుడే పొదుగుతున్నాయి!",
+"🐥 {0## chick|# chicks} in the nest, waiting for a parent to bring food": "🐥 గూడులో {0## పిల్ల|# పిల్లలు}, తల్లిదండ్రులు ఆహారం తెచ్చే వరకు ఎదురుచూస్తున్నాయి",
 "{0} m": "{0} మీ",
 "📍 You are there": "📍 మీరు చేరుకున్నారు",
 "here": "ఇక్కడే",
@@ -2517,6 +2520,8 @@
 "Wings": "పక్షి రెక్కలు",
 "Eagle": "గద్ద",
 "Head & tail": "తల, తోక",
+"Owl": "గుడ్లగూబ",
+"Bat": "గబ్బిలం",
 "Seagull": "సముద్ర పక్షి",
 "Butterfly": "సీతాకోకచిలుక",
 "Bee": "తేనెటీగ",
@@ -2654,5 +2659,6 @@
 "Knitting": "అల్లిక",
 "Walking stick": "చేతికర్ర",
 "Chess board": "చదరంగం బల్ల",
-"Litter bag": "చెత్త సంచి"
+"Litter bag": "చెత్త సంచి",
+"Ray-traced horizon": "కిరణంతో గీసిన దిగంతం"
 }

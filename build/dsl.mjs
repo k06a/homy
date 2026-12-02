@@ -38,9 +38,11 @@
 //   m.part(anim, () => { ... })                   — a moving part; draw inside as usual. anim:
 //       { t: 'spin',  axis: 'y', p: [x, y, z], speed: 3 }              — rotation around the axis through point p (rad/s); walk: 1 — rolls with the distance driven instead (car wheels)
 //                                                                        wa: 1 — turns as far as the front wheels instead (handlebars)
+//                                                                        wind: 1 — turns with the wind instead (22_wind.js: the sails of a mill, a pinwheel)
 //       { t: 'wheel', p: [x, y, z], walk: 1 }                          — a steered wheel: rolls about x and turns about its upright (y) through p by the front wheel angle
 //       { t: 'clock', hand: 'h' | 'm' | 's', axis: 'z', p: [x, y, z] } — a clock hand (real time); draw the hand pointing UP (at 12), facing +z
 //       { t: 'swing', axis: 'z', p: [x, y, z], amp: 0.4, period: 2 }   — swinging (pendulum, swing); extra: ph — phase (rad), walk: 1 — the amplitude depends on movement (legs/wings of animals)
+//       { t: 'vane',  axis: 'y', p: [x, y, z], fl: .1 }                — turns its +x side downwind (a weather vane, a flag); fl — how much it shakes in the gusts
 //       { t: 'bob',   d: [dx, dy, dz], period: 3 }                     — smooth back-and-forth offset (in voxels)
 //       { t: 'seg',   d: 0..3, s: 0..6 }                               — a segment of a digital clock digit HHMM (s: a,b,c,d,e,f,g); lit/unlit (glow material)
 //       { t: 'blink', period: 1, duty: 0.5 }                           — blinking (glow/screen material)
