@@ -1,0 +1,264 @@
+// ---------- Occ: nothing is ever inside anything ----------
+// One rule of the physics of bodies for everything that has a place in the world: vehicles and boats, people, animals, the player.
+// A body never shares space with solid blocks or with another body: not when it is made (a spawn, a generator that puts it somewhere),
+// not when it comes back (a reload, a hidden taxi coming into view), not when it is put somewhere (getting out of a vehicle, a mooring),
+// not when it moves. Whatever puts a body somewhere asks here, and nowhere else:
+//   Occ.solid(c, x, z, yaw)  — the first solid cell inside vehicle c at that pose (null: none). The same test drives every vehicle each
+//                              frame (Drive.buried), and, with o.fine, every spawn, restore and the invariant scan (all model columns);
+//   Occ.free(c, x, z, yaw)   — no block, no other vehicle, nobody on foot inside it, and its medium under it (a hull on open water);
+//   Occ.fit(c, o)            — the nearest pose where it is free: rings of growing radius in one fixed order, so every device and every
+//                              session finds the same place (deterministic, no random tries), or null;
+//   Occ.add(c, how)          — the only door into the street (Town.cars): a vehicle that does not fit is not made (traffic waits for its
+//                              next turn, a generator skips the place) instead of appearing in a rock;
+//   Occ.foot(x, y, z, o)     — the same for a body on foot: its column from the feet to the head is clear (Nav.MAN, Fauna c.no, the player);
+//   Occ.body(X, Y, Z)        — the body in a block cell: a block that lands (rubble, a repair) never lands inside one;
+//   Occ.scan(p, R)           — every overlap there is now around p: what tools/occ.test.mjs fails on, G.Occ.scan() in the console.
+// Generators keep the rule first: they put things only on space that is free by construction (a mooring is chosen over open water of the
+// whole hull, Terr.moor, and Land.gen keeps that water clear). The runtime checks again with the real blocks: layers, not trust.
+// See docs/ARCHITECTURE.md, "Nothing is inside anything".
+const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bumper to bumper, a person leaning on a car)
+const Occ = {
+  miss: 0, last: null, at: null,
+  reset() { this.pend = []; this.miss = 0; this.last = null; },
+  // foliage is passable: a crown over a bus roof, reeds and lilies round a hull, grass tufts under a car
+  soft(w, X, Y, Z) { const m = w.pm[w.get(X, Y, Z)]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum; },
+  wet(w, X, Y, Z) { const id = w.get(X, Y, Z); return !!id && w.transp[id] === 2; },
+  // does vehicle c float (a hull: no slack for climbing, needs open water under every column)
+  hull(c) { return c.kind === 'boat' || c.kind === 'ferry' || !!(c.veh && c.veh.row); },
+  // the cells under the wheels a vehicle may share with the ground: a kerb, a step of a hill (they are climbed, Drive.glide)
+  slack(c) { return this.hull(c) || c.kind === 'plane' && c.alt > 0 || c.kind === 'dragon' ? 0 : DRIVE_STEP + 1; },
+  // ---- vehicle in the blocks ----
+  // The body of unit u: the columns of its model (u.hc, one per cell of its footprint) standing on its floor, tilted along its length.
+  // Coarse (the default, every frame of every vehicle that moves): points along the outline a cell apart and a sparse row down the
+  // middle, up to 8 cells (what Drive.buried always looked at); fine (spawns, restores, the scan): every column of the model at four
+  // points, to its full height. soft: leaves, glass and cloth do not count either (a car does not get lifted out of a crown).
+  // Returns [X, Y, Z] of the first solid cell inside, or null.
+  solid(c, x, z, yaw, o) {
+    const w = Walk.w, fine = o && o.fine, soft = o && o.soft, sk = o && o.slack != null ? o.slack : this.slack(c); if (!w) return null;
+    for (const u of c.units) {
+      const [ux, uz, uy, us, uc, sl] = Drive.upose(c, u, x, z, yaw), [hl, hw, sh, T] = Drive.shape(c, u), rb = Drive.rollK(c, u);
+      // a tool (the header of a combine, a plough: veh.tl) floats over the soil on its own lift: Drive.tool looks at it, not the columns
+      if (T && Drive.tool(u, T, ux, uz, uy, us, uc, sl, rb, soft) < 0) return this.at = [Math.floor(ux), Math.floor(uy), Math.floor(uz)];
+      const t0 = T ? u.len / 2 - T[0] : 1e9, tg = T && T[4] || 1;
+      if (fine && u.hc && u.it && u.it.model.cw) {
+        const m = u.it.model, cw = m.cw, cd = m.cd, L = u.len, W = u.wid;
+        for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
+          const h = u.hc[k * cw + i]; if (!h) continue;
+          for (let q = 0; q < 4; q++) {
+            const a = k + (q & 1 ? .75 : .25) - L / 2, b = i + (q & 2 ? .75 : .25) - W / 2; if (tg * a > t0) continue;
+            const X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = uy - sl * a + rb * b;
+            for (let Y = Math.floor(by) + sk; Y < by + h - .05; Y++) if (w.solid(X, Y, Z) && !this.soft(w, X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
+          }
+        }
+        continue;
+      }
+      const na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // (Drive.shape: the body without its tool)
+      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
+        if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
+        const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
+        for (let Y = by + sk; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
+      }
+    }
+    return null;
+  },
+  // a hull at a pose: open water (not ice, not land, not a reed bed on the bank) under every column of every unit; the water level or 0
+  afloat(c, x, z, yaw) {
+    const w = Walk.w, wl = w.T.wl; let ok = 0;
+    for (const u of c.units) {
+      const [ux, uz, , us, uc] = Drive.upose(c, u, x, z, yaw), m = u.it && u.it.model; if (!m || !u.hc) continue;
+      for (let k = 0; k < m.cd; k++) for (let i = 0; i < m.cw; i++) {
+        if (!u.hc[k * m.cw + i]) continue;
+        const a = k + .5 - u.len / 2, b = i + .5 - u.wid / 2, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b);
+        if (!Fauna.loaded(X, Z) || !this.wet(w, X, wl - 1, Z) || !this.wet(w, X, wl - 2, Z)) return 0; ok = 1;   // two cells of water: not the shallows, not ice
+      }
+    }
+    return ok ? wl : 0;
+  },
+  // ---- vehicle among the others ----
+  // the body of unit u in its own frame: the box round the columns of its model that have a height (u.hc), [a0, a1, b0, b1] along and
+  // across it from its middle. Not the box of the whole model: a kayak's paddle or a boat's oars (moving parts, out of u.hc) stick
+  // far out to the sides, and two kayaks side by side at the jetty touch paddles, not hulls
+  box(u) {
+    const m = u.it && u.it.model; if (!m || !u.hc || !m.cw) return [-u.len / 2, u.len / 2, -u.wid / 2, u.wid / 2];
+    if (m.hb) return m.hb; let k0 = m.cd, k1 = -1, i0 = m.cw, i1 = -1;
+    for (let k = 0; k < m.cd; k++) for (let i = 0; i < m.cw; i++) if (u.hc[k * m.cw + i]) { if (k < k0) k0 = k; if (k > k1) k1 = k; if (i < i0) i0 = i; if (i > i1) i1 = i; }
+    return m.hb = k1 < 0 ? [-u.len / 2, u.len / 2, -u.wid / 2, u.wid / 2] : [k0 - u.len / 2, k1 + 1 - u.len / 2, i0 - u.wid / 2, i1 + 1 - u.wid / 2];
+  },
+  // is (x, z) inside the body of unit u at (ux, uz) heading yaw, the box grown by pad (shrunk when pad < 0)
+  inBox(u, ux, uz, yaw, x, z, pad) { const B = this.box(u), s = Math.sin(yaw), c = Math.cos(yaw), dx = x - ux, dz = z - uz, a = dx * s + dz * c, b = dx * c - dz * s; return a > B[0] - pad && a < B[1] + pad && b > B[2] - pad && b < B[3] + pad; },
+  // do units u (at ux, uz heading uy) and o overlap by more than a touch: points along the outline of each body inside the other
+  units(u, ux, uz, uy, o, pad) {
+    if (Math.abs(o.x - ux) > (o.len + u.len) / 2 + 1 || Math.abs(o.z - uz) > (o.len + u.len) / 2 + 1) return false;
+    const edge = (A, ax, az, ay, Q, qx, qz, qy) => {
+      const B = this.box(A), s = Math.sin(ay), c = Math.cos(ay), a0 = B[0] + pad, a1 = B[1] - pad, b0 = B[2] + pad, b1 = B[3] - pad;
+      if (a1 <= a0 || b1 <= b0) return false; const na = Math.max(1, Math.ceil(a1 - a0)), nb = Math.max(1, Math.ceil(b1 - b0));
+      for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) { if (i > 0 && i < na && j > 0 && j < nb) continue; const a = a0 + (a1 - a0) * i / na, b = b0 + (b1 - b0) * j / nb; if (this.inBox(Q, qx, qz, qy, ax + s * a + c * b, az + c * a - s * b, -pad)) return true; }
+      return false;
+    };
+    return edge(u, ux, uz, uy, o, o.x, o.z, o.yaw) || edge(o, o.x, o.z, o.yaw, u, ux, uz, uy);
+  },
+  // linked bodies are one: the units of a vehicle, a vehicle and what hangs on its hitch (78_hitch.js), a ferry and what it carries
+  linked(c, k) { return c === k || c.hk === k || k.hk === c || c.tow === k || k.tow === c || c.on === k || k.on === c; },
+  // the other vehicle that vehicle c at a pose would overlap, or null
+  carAt(c, x, z, yaw, pad = OCC_SLACK) {
+    for (const u of c.units) {
+      const [ux, uz, uy] = Drive.upose(c, u, x, z, yaw), uyaw = u.hk ? u.yaw : yaw;
+      for (const k of Town.cars) if (!this.linked(c, k) && k.kind !== 'dragon' && !(k.alt > 0)) for (const o of k.units) if (Math.abs(o.y - uy) < Math.max(u.ht || 4, o.ht || 4) && this.units(u, ux, uz, uyaw, o, pad)) return k;
+    }
+    return null;
+  },
+  // everybody on foot (and the player), for the questions below
+  walkers(f) {
+    for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list, typeof Law !== 'undefined' ? Law.cops || [] : []]) for (const q of list) if (!q.hide && !(q.alt > 0) && q.seat == null && !q.in && !q.car) if (f(q)) return q;
+    const p = Walk.p; if (p && !Walk.ride && !p.fly && f(p)) return p;
+    return null;
+  },
+  // the body on foot that vehicle c at a pose would stand on, or null (one sitting in it, riding it or standing on its deck does not count)
+  footAt(c, x, z, yaw, pad = .4) {
+    for (const u of c.units) {
+      const [ux, uz, uy] = Drive.upose(c, u, x, z, yaw), uyaw = u.hk ? u.yaw : yaw;
+      const q = this.walkers(q => { if (Math.abs(q.x - ux) > u.len || Math.abs(q.z - uz) > u.len || q.y + 2 < uy || !Drive.inside(u, ux, uz, uyaw, q.x, q.z, -pad)) return false; const t = this.top(u, ux, uz, uyaw, q.x, q.z); return t > 0 && q.y < uy + t - .5; });
+      if (q) return q;
+    }
+    return null;
+  },
+  // the height of the body of unit u (at ux, uz heading uyaw) over the point (x, z): its model column there (Town.topU at a pose), 0 — none
+  top(u, ux, uz, uyaw, x, z) {
+    const m = u.it && u.it.model; if (!m || !u.hc) return u.ht || 4;
+    const fx = Math.sin(uyaw), fz = Math.cos(uyaw), dx = x - ux, dz = z - uz, k = Math.floor(dx * fx + dz * fz + u.len / 2), i = Math.floor(dx * fz - dz * fx + u.wid / 2);
+    if (k < 0 || i < 0 || k >= m.cd || i >= m.cw) return 0; const h = u.hc[k * m.cw + i]; return h && u.veh.sh ? u.veh.sh : h;
+  },
+  // ---- may vehicle c be at this pose: everything together. why (when not): 'block', 'water', 'car', 'foot' ----
+  // (the cheap questions first: a search tries many poses)
+  free(c, x, z, yaw, o) {
+    this.why = null;
+    if (this.carAt(c, x, z, yaw)) return !(this.why = 'car');
+    if (this.footAt(c, x, z, yaw)) return !(this.why = 'foot');
+    if (this.hull(c) && c.kind !== 'ferry' && !this.afloat(c, x, z, yaw)) return !(this.why = 'water');
+    const sl = o && o.slack; if (this.solid(c, x, z, yaw, { slack: sl }) || this.solid(c, x, z, yaw, { fine: 1, slack: sl })) return !(this.why = 'block');
+    return true;
+  },
+  // the height vehicle c rests at on (x, z): afloat at its draft, else on the ground under its middle (y0: the height it comes from)
+  rest(c, x, z, y0) {
+    if (this.hull(c)) { const wl = Walk.w.T.wl; return wl - (c.veh && c.veh.draft != null ? c.veh.draft : .45); }
+    const g = Town.ground(x, z, y0 != null ? y0 : c.y); return g == null ? null : g;
+  },
+  // ---- the nearest free pose: rings a cell apart up to o.R cells (24 by default), points along a ring a cell apart starting from the
+  // heading of the vehicle, at each point the heading it has and then turned round; the vehicle is moved there. false: nowhere ----
+  fit(c, o) {
+    const R = o && o.R != null ? o.R : 24, x0 = c.x, z0 = c.z, y0 = c.y, yaw0 = c.yaw, t0 = c.tilt;
+    const tryAt = (x, z, yaw) => {
+      if (!Fauna.loaded(x, z)) return false;
+      const y = this.rest(c, x, z, y0); if (y == null || (!this.hull(c) && Math.abs(y - y0) > (o && o.dy || 6))) return false;
+      c.y = y; c.tilt = 0; for (const u of c.units) u.y = y;
+      return this.free(c, x, z, yaw, o);
+    };
+    let left = o && o.max || 900;   // tries at most (a vehicle boxed in everywhere must not freeze the frame)
+    for (let r = 0; r <= R && left > 0; r++) {
+      const n = r ? Math.max(6, Math.ceil(TAU * r)) : 1;
+      for (let k = 0; k < n && left-- > 0; k++) {
+        const a = yaw0 + k * TAU / n, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r;
+        for (const yaw of (o && o.turn === 0 ? [yaw0] : [yaw0, yaw0 + Math.PI])) if (tryAt(x, z, yaw)) { c.x = x; c.z = z; c.yaw = yaw; Town.place(c, 0); return true; }
+      }
+    }
+    c.x = x0; c.z = z0; c.y = y0; c.yaw = yaw0; c.tilt = t0; for (const u of c.units) u.y = y0;
+    return false;
+  },
+  // ---- the door into the street. how: 'skip' — only where it stands (a car of the traffic on its lane or route: else it is not made
+  // now, the stream makes another later); 'fit' (default) — the nearest free pose, else not made; 'must' — the nearest free pose, and
+  // when there is none it is made anyway and counted (Occ.miss: the invariant test fails on it). Where the blocks are not loaded yet
+  // nothing can be known: it is made and the scan watches it. Returns c or null ----
+  add(c, how) {
+    if (Town.cars.indexOf(c) >= 0) return c;
+    if (!this.ready(c)) { this.pend.push([c, how]); Town.cars.push(c); return c; }   // its blocks are not all loaded: looked at again when they are (tick)
+    if (!this.free(c, c.x, c.z, c.yaw)) {
+      if (how === 'skip' || !this.fit(c, { R: how === 'must' ? 48 : 24 })) { this.last = { id: c.units[0].id, x: c.x, z: c.z, why: this.why, at: this.at }; if (how !== 'must') return null; this.miss++; }
+    }
+    Town.cars.push(c); return c;
+  },
+  // are the blocks under every unit of vehicle c loaded (its whole outline): only then can anything be known about it
+  ready(c) {
+    for (const u of c.units) { const s = Math.sin(u.yaw), k = Math.cos(u.yaw), a = u.len / 2, b = u.wid / 2; for (const [i, j] of [[a, b], [a, -b], [-a, b], [-a, -b], [0, 0]]) if (!Fauna.loaded(u.x + s * i + k * j, u.z + k * i - s * j)) return false; }
+    return true;
+  },
+  // vehicles let in before their blocks were loaded: once they are, the same question as at the door (from Town.update). One that is in
+  // something then: a car of the stream or a parked one goes (it was never seen: it is at the edge of the loaded land), the others take the nearest free place
+  pend: [],
+  tick() {
+    const P = this.pend; if (!P.length) return;
+    for (let i = P.length - 1; i >= 0; i--) {
+      const [c, how] = P[i], k = Town.cars.indexOf(c); if (k < 0) { P.splice(i, 1); continue; }
+      if (!this.ready(c)) continue; P.splice(i, 1);
+      if (c.mode === 'you' || Walk.ride && Walk.ride.car === c || this.free(c, c.x, c.z, c.yaw)) continue;
+      if (how === 'skip') { Town.cars.splice(k, 1); continue; }
+      if (!this.fit(c, { R: how === 'must' ? 48 : 24 })) { this.last = { id: c.units[0].id, x: c.x, z: c.z, why: this.why, at: this.at }; if (how === 'must') this.miss++; else Town.cars.splice(k, 1); }
+    }
+  },
+  // ---- on foot: the column of a body from its feet up (hh cells: Nav.MAN.hh for a person) over a disc of radius r. The cell the feet
+  // stand in may hold a slab or a step (they climb it); null — clear, else the cell ----
+  foot(x, y, z, hh, r) {
+    const w = Walk.w, Y0 = Math.floor(y + .01) + 1, pts = r > .3 ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]];
+    for (const [a, b] of pts) { const X = Math.floor(x + a), Z = Math.floor(z + b); for (let Y = Y0; Y < Y0 + hh - 1; Y++) if (w.solid(X, Y, Z) && !this.soft(w, X, Y, Z)) return this.at = [X, Y, Z]; }
+    return null;
+  },
+  // the size of a body on foot: [height in cells, radius]
+  // (the same walker profile Nav keeps it on its feet with: a creature its own (Fauna c.no), dogs Nav.DOG (one goes under a table), people Nav.MAN)
+  size(q) { if (q === Walk.p) return [Math.floor(PH), .5]; const o = q.no || (q.dog ? Nav.DOG : null); if (o) return [o.hh, Math.min(.5, q.rad * .5 || .3)]; return [Nav.MAN.hh, .45]; },
+  // the nearest place for a body on foot to stand (the player getting out of a vehicle, a creature made at a spot): rings half a cell
+  // apart up to R; the feet go onto the floor found within a step or two. [x, y, z] or null
+  stand(x, y, z, R = 12, q) {
+    const [hh, r] = q ? this.size(q) : [Nav.MAN.hh, .45], w = Walk.w;
+    for (let ri = 0; ri <= R * 2; ri++) {
+      const rr = ri / 2, n = ri ? Math.max(6, Math.ceil(TAU * rr * 2)) : 1;
+      for (let k = 0; k < n; k++) {
+        const a = k * TAU / n, px = x + Math.sin(a) * rr, pz = z + Math.cos(a) * rr; if (!Fauna.loaded(px, pz)) continue;
+        const X = Math.floor(px), Z = Math.floor(pz); let fy = null;
+        for (let Y = Math.floor(y) + 3; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { fy = Y; break; }
+        if (fy == null || this.wet(w, X, fy, Z) && this.wet(w, X, fy + 1, Z)) continue;
+        if (!this.foot(px, fy, pz, hh, r) && !this.onCar(px, fy, pz, hh)) return [px, fy, pz];
+      }
+    }
+    return null;
+  },
+  // the body that holds block cell (X, Y, Z): a vehicle (its model column there) or somebody on foot (the cells Occ.foot keeps clear), or
+  // null. Whatever puts a block into the world while bodies move (the rubble of a crash or a blast landing, a repair crew's block) asks
+  // here first: a block never lands inside a body (it crumbles on it instead), or the body would be in the blocks
+  body(X, Y, Z) {
+    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units)   // the cell touches the body's box (the same cells Occ.solid looks at)
+      if (Y + 1 > u.y && Y < u.y + (u.ht || 4) && Math.abs(u.x - X - .5) < u.len && Math.abs(u.z - Z - .5) < u.len && this.inBox(u, u.x, u.z, u.yaw, X + .5, Z + .5, .5)) return c;
+    return this.walkers(q => { if (Math.abs(q.x - X - .5) > 1.5 || Math.abs(q.z - Z - .5) > 1.5) return false; const [hh, r] = this.size(q), Y0 = Math.floor(q.y + .01) + 1;
+      return Y >= Y0 && Y < Y0 + hh - 1 && Math.abs(q.x - X - .5) < r + .5 && Math.abs(q.z - Z - .5) < r + .5; });
+  },
+  // is a body on foot at (x, y, z) inside a vehicle (standing on its roof or its deck is fine)
+  onCar(x, y, z, hh = Nav.MAN.hh) {
+    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units) {
+      if (!Town.nearU(u, x, z) || y + hh <= u.y || y > u.y + (u.ht || 4)) continue;
+      const t = Town.topU(u, x, z); if (t > 0 && y < u.y + t - .5 && Drive.inside(u, u.x, u.z, u.yaw, x, z, -.4)) return c;
+    }
+    return null;
+  },
+  // ---- every overlap there is now within R of p (only where the blocks are loaded). [{ rule, what, a, b, x, z, at }]; rule is the id of
+  // the law that is broken (the probe of a rule registry may use it as is) ----
+  scan(p, R = Sim.R) {
+    const out = [], w = Walk.w; if (!w) return out; p = p || Walk.p;
+    const near = q => Math.abs(q.x - p.x) < R && Math.abs(q.z - p.z) < R && Fauna.loaded(q.x, q.z);
+    const name = q => q === Walk.p ? 'player' : q.units ? (q.units[0].id + (q.mode ? ' (' + q.mode + ')' : '')) : q.it ? q.it.id : q.role ? 'person ' + (q.name || q.role) : 'person';
+    const cars = Town.cars.filter(c => near(c) && this.ready(c) && c.kind !== 'dragon' && !(c.alt > 0) && !c.hid && !c.ghost);   // (one at the edge of the loaded land: nothing can be known about it yet)
+    for (const c of cars) {
+      const b = this.solid(c, c.x, c.z, c.yaw, { fine: 1 }); if (b) out.push({ rule: 'occ.vehicle-block', what: 'vehicle in blocks', a: name(c), x: c.x, z: c.z, at: b });
+      if (this.hull(c) && c.kind !== 'ferry' && !this.afloat(c, c.x, c.z, c.yaw)) out.push({ rule: 'occ.hull-water', what: 'hull out of open water', a: name(c), x: c.x, z: c.z });
+    }
+    for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
+      const c = cars[i], k = cars[j]; if (this.linked(c, k)) continue;
+      for (const u of c.units) for (const o of k.units) if (Math.abs(o.y - u.y) < Math.max(u.ht || 4, o.ht || 4) && this.units(u, u.x, u.z, u.yaw, o, OCC_SLACK)) { out.push({ rule: 'occ.vehicle-vehicle', what: 'vehicles overlap', a: name(c), b: name(k), x: u.x, z: u.z }); break; }
+    }
+    // on their feet: not those who sit, lie or use a thing (a chair, a bench, a bed is shared by design: inst.legs, the same rule as Nav.keep),
+    // nor what is carried or wheeled along by somebody (q.of: a bag, a bicycle)
+    const feet = []; this.walkers(q => { if (near(q) && !q.of && !(q.inst && q.inst.legs) && !q.climb && !(q.vy > .5) && !q.ufo && !(q.mv === 'fly' || q.mv === 'swim' || q.deep)) feet.push(q); return false; });
+    for (const q of feet) {
+      const [hh, r] = this.size(q), b = this.foot(q.x, q.y, q.z, hh, r * .6); if (b) out.push({ rule: 'occ.body-block', what: 'body in blocks', a: name(q), x: q.x, z: q.z, at: b });
+      const c = this.onCar(q.x, q.y, q.z, hh); if (c && !(Walk.ride && c === Walk.ride.car && q === Walk.p)) out.push({ rule: 'occ.body-vehicle', what: 'body inside a vehicle', a: name(q), b: name(c), x: q.x, z: q.z });
+    }
+    return out;
+  },
+};

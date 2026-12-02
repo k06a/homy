@@ -11,7 +11,7 @@ TOWN_VEH.kayak = { hip: 3, hw: 1.9, seats: [[0, 30]], row: [15, 1.25, 1.7, 5] };
 
 const Rent = {
   w: null, live: new Map(), moved: new Map(), pend: null, t: 0,
-  reset(w) { this.w = w; this.live = new Map(); this.t = 0; this.moved = new Map(); this.pend = null; },
+  reset(w) { this.w = w; this.live = new Map(); this.t = 0; this.moved = new Map(); this.pend = null; this.no = null; },
   // ---- the kayaks of a place: where each lies when nobody took it (along both sides of the jetty, bow out) ----
   slot(r, k) {
     const [u, v] = rentSlot(r.b, k);
@@ -35,11 +35,14 @@ const Rent = {
     for (const [id, m] of this.moved) if (!this.live.has(id) && near(m[0], m[1])) this.make(id, m, (id * 2654435761) >>> 0);
     if (this.pend) { const c = this.live.get(this.pend); if (c) { this.pend = null; Drive.enter({ u: c, n: 0, now: 1 }); } }
   },
+  // a kayak is made only afloat and in nothing (Occ.add: its place, or the nearest that is); a place that does not take it now is asked
+  // again a few seconds later (the water around may still be loading), not every half second
   make(id, P, seed) {
-    if (!Boat.free({ len: 18, veh: TOWN_VEH.kayak, units: [] }, P[0], P[1], P[2])) return null;
+    const no = this.no || (this.no = new Map()), t = Render.time || 0; if (no.get(id) > t) return null;
     const u = Town.unit('kayak', this.look(seed), P[0], P[1], P[2]); if (!u) return null;
-    Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 13, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: Boat.wet(P[0], P[1]) - .45, seed, empty: false, rent: id });
-    Town.cars.push(u); this.live.set(id, u); return u;
+    Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 13, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: this.w.T.wl - .45, seed, empty: false, rent: id });
+    if (!Occ.add(u, 'fit')) { no.set(id, t + 6); return null; }
+    this.live.set(id, u); return u;
   },
   // the colours of a kayak: a few cheerful hulls, the deck lighter
   look(seed) {

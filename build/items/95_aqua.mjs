@@ -12,6 +12,7 @@ import { item } from '../dsl.mjs';
 //   act — [what, period, length, size, chance]: leap, dab (up-ending), dive, up (to the surface for air), peck
 //   fear — runs from the player and from hunters this near;  pred — a hunter: others flee from it this far;  cur — curious instead: comes to the player on the water
 //   rest — hours of rest [[from, to], …], sh: 1 — rests ashore;  kid — the species of the young that follow the first one
+//   sch: 1 — a true school: a frame turned along the way, milling at the stops, a tight ball in fear, parting round a hunter (Aqua.school)
 const PI = Math.PI;
 const A = (move, speed, aq) => ({ move, speed, wild: 1, biome: [], aq });
 const S = (a, b, c, n = 'Чешуя') => [[n, a, 'plain'], ['Брюшко', b, 'plain'], ['Плавники', c, 'plain'], ['Глаза', '#1b1b1f', 'plain']];
@@ -47,7 +48,7 @@ const fishy = (m, W, D, tl, cy, bw, bh, o = {}) => {
 const lerp1 = (a, b, t) => a + (b - a) * t;
 
 // ---------- fresh water ----------
-item('minnow', { name: 'Малёк', en: 'Minnow', cat: 'aqua', emoji: '🐟', size: [1, 2, 4], animal: A('swim', 3, { w: 'frs', d: [.7, 3], n: [6, 10], y: 'mid', lag: .12, r: 2, fear: 6, k: 2.2 }), slots: S('#8fa6aa', '#e2eaec', '#73898d') }, m => {
+item('minnow', { name: 'Малёк', en: 'Minnow', cat: 'aqua', emoji: '🐟', size: [1, 2, 4], animal: A('swim', 3, { w: 'frs', d: [.7, 3], n: [6, 10], y: 'mid', lag: .12, r: 2, fear: 6, k: 2.2, sch: 1 }), slots: S('#8fa6aa', '#e2eaec', '#73898d') }, m => {
   m.box(0, 0, 1, 1, 2, 2, 0); m.set(0, 0, 2, 1); m.set(0, 1, 3, 0); m.set(0, 0, 3, 1);
   m.part({ t: 'swing', axis: 'y', p: [.5, 1, 1], amp: .5, period: .35 }, () => m.box(0, 0, 0, 1, 2, 1, 2));
 });
@@ -62,6 +63,16 @@ item('pike', { name: 'Щука', en: 'Pike', cat: 'aqua', emoji: '🐟', size: [
 });
 item('trout', { name: 'Форель', en: 'Trout', cat: 'aqua', emoji: '🐟', size: [3, 5, 12], animal: A('swim', 4, { w: 'r', c: 'ct', d: [2, 8], n: [2, 4], y: 'mid', lag: .6, r: 2.5, act: ['leap', 9, 1.1, 2.4, .35], fear: 8, k: 2.5 }), slots: S('#8a8f6a', '#f0d2c2', '#c87a5a') }, m => {
   fishy(m, 3, 12, 2, 2, 1.5, 1.9, { sp: 5, df: [4, 3, 1], th: 2 });
+});
+item('roach', { name: 'Плотва', en: 'Roach', cat: 'aqua', emoji: '🐟', size: [3, 5, 9], animal: A('swim', 3.2, { w: 'fr', c: 'ct', d: [1.2, 7], n: [9, 15], y: 'mid', lag: .08, r: 3.2, p: [6, 16], fear: 8, k: 2, sch: 1 }), slots: S('#9aa8b0', '#eef2f0', '#d8442a') }, m => {
+  fishy(m, 3, 9, 2, 2, 1.4, 2.2, { th: 2 }); m.set(1, 0, 5, 2);
+});
+item('grayling', { name: 'Хариус', en: 'Grayling', cat: 'aqua', emoji: '🐟', size: [3, 7, 12], animal: A('swim', 4.2, { w: 'r', c: 'c', d: [1.5, 6], n: [3, 6], y: 'mid', lag: .4, r: 2.6, act: ['leap', 11, 1, 2, .3], fear: 8, k: 1.6 }), slots: S('#7a8a98', '#e8e2d8', '#8a4a8a') }, m => {
+  fishy(m, 3, 12, 2, 2, 1.4, 1.9, { sp: 6, th: 2 }); m.box(1, 4, 5, 1, 3, 4, 2); m.box(1, 5, 4, 1, 1, 1, 2);   // the tall back fin like a sail
+});
+item('tetra', { name: 'Неон', en: 'Neon tetra', cat: 'aqua', emoji: '🐟', size: [1, 2, 4], animal: A('swim', 3.4, { w: 'f', c: 'w', d: [.7, 4], n: [10, 16], y: 'mid', lag: .06, r: 2, p: [4, 12], fear: 6, k: 1.8, sch: 1 }), slots: [['Полоска', '#38d0f0', 'glow'], ['Брюшко', '#e83a3a', 'plain'], ['Плавники', '#c8d8e0', 'plain']] }, m => {
+  m.box(0, 1, 1, 1, 1, 3, 0); m.box(0, 0, 1, 1, 1, 2, 1); m.set(0, 0, 3, 2);
+  m.part({ t: 'swing', axis: 'y', p: [.5, 1, 1], amp: .5, period: .3 }, () => m.box(0, 0, 0, 1, 2, 1, 2));
 });
 // a wader: stands in the shallows for a long time, then strikes
 item('heron', { name: 'Цапля', en: 'Heron', cat: 'birds', emoji: '🐦', size: [5, 24, 16], animal: { move: 'walk', speed: 1.2, wild: 1, biome: [], aq: { w: 'fr', d: [.4, 1.7], n: [1, 1], y: 'wade', p: [12, 30], act: ['peck', 7, .8, 1, .5], pred: 5, fear: 13, rest: [[21, 6]], k: 1.4 } },
@@ -86,8 +97,15 @@ item('duckling', { name: 'Утёнок', en: 'Duckling', cat: 'birds', emoji: '�
 });
 
 // ---------- the sea ----------
-item('herring', { name: 'Сельдь', en: 'Herring', cat: 'aqua', emoji: '🐟', size: [3, 4, 9], animal: A('swim', 5, { w: 's', d: [5, 45], n: [9, 14], y: 'mid', lag: .1, r: 3.4, fear: 10, k: 1.6 }), slots: S('#5f7f95', '#dfe8ec', '#4a667a') }, m => {
+item('herring', { name: 'Сельдь', en: 'Herring', cat: 'aqua', emoji: '🐟', size: [3, 4, 9], animal: A('swim', 5, { w: 's', d: [5, 45], n: [9, 14], y: 'mid', lag: .1, r: 3.4, fear: 10, k: 1.6, sch: 1 }), slots: S('#5f7f95', '#dfe8ec', '#4a667a') }, m => {
   fishy(m, 3, 9, 2, 1.5, 1.4, 1.6, { th: 1 });
+});
+item('mackerel', { name: 'Скумбрия', en: 'Mackerel', cat: 'aqua', emoji: '🐟', size: [3, 4, 12], animal: A('swim', 6.5, { w: 's', c: 'ct', d: [6, 45], n: [12, 18], y: 'mid', lag: .07, r: 4.2, p: [5, 14], fear: 11, k: 1.4, sch: 1 }), slots: S('#2a6a7a', '#eef2f4', '#3a4a58') }, m => {
+  fishy(m, 3, 12, 2, 1.5, 1.4, 1.6, { st: 2, bl: .1, th: 1 });
+});
+item('sardine', { name: 'Сардина', en: 'Sardine', cat: 'aqua', emoji: '🐟', size: [1, 2, 6], animal: A('swim', 5, { w: 's', c: 'tw', d: [4, 40], n: [16, 22], y: 'mid', lag: .05, r: 4, p: [6, 16], fear: 12, k: 1.6, sch: 1 }), slots: S('#5a8aa8', '#f2f6f8', '#4a6a80') }, m => {
+  m.box(0, 0, 1, 1, 2, 4, 0); m.box(0, 0, 1, 1, 1, 4, 1); m.set(0, 1, 5, 0);
+  m.part({ t: 'swing', axis: 'y', p: [.5, 1, 1], amp: .5, period: .3 }, () => m.box(0, 0, 0, 1, 2, 1, 2));
 });
 item('reef_fish', { name: 'Коралловая рыбка', en: 'Reef fish', cat: 'aqua', emoji: '🐠', size: [3, 8, 8], animal: A('swim', 3, { w: 's', c: 'tw', d: [2, 9], n: [4, 7], y: 'mid', lag: .3, r: 3, fear: 7, k: 1.5 }), slots: S('#f7d038', '#f4f4f0', '#1b1b1f') }, m => {
   fishy(m, 3, 8, 2, 3.5, 1.3, 3.4, { st: 3, th: 2, bl: .55 });
