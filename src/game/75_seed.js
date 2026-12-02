@@ -52,7 +52,10 @@
 //   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
 //   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
 //   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
-const GENV = { gh: 9, gl: 9, gw: 72 };
+// gw 73: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
+//   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); a sea cave that comes
+//   out on the other side of its headland is a natural arch; the roof of a lava tube has a skylight. The heights of the land are the same
+const GENV = { gh: 9, gl: 9, gw: 73 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
