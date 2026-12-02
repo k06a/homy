@@ -97,7 +97,7 @@ try {
   }
   // 4. two seconds to arrest
   {
-    const r = await ev(`(() => { const L = G.Law, p = G.Walk.p; run(30, () => L.cops.length); const o = L.cops[0]; if (!o) return null;
+    const r = await ev(`(() => { const L = G.Law, p = G.Walk.p; run(30, () => L.cops.length && !L.cops[0].brd);   /* out of the car by the door first (Drive.board) */ const o = L.cops[0]; if (!o) return null;
       const hold = () => { o.x = p.x + 1; o.z = p.z; o.y = p.y; o.cl = null; }; const a = []; for (let i = 0; i < 45; i++) { hold(); G.Walk.update(1 / 30); } a.push(L.st);
       for (let i = 0; i < 25 && L.st === 1; i++) { hold(); G.Walk.update(1 / 30); } a.push(L.st); return a })()`);
     assert(r, 'officers out'); assert.equal(r[0], 1, 'not yet after 1.5 s'); assert.equal(r[1], 2, 'arrested after 2 s');

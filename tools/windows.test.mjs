@@ -1,5 +1,5 @@
 // Vehicle windows are see-through: node tools/windows.test.mjs
-// Anton (build 416): "В поезде должны быть прозрачные окна". Two causes are checked here, for every vehicle of TOWN_VEH that carries people
+// Anton (build 416): train windows should be transparent. Two causes are checked here, for every vehicle of TOWN_VEH that carries people
 // (it has seats; a towed camper or a trailer is a closed box) and a sample of every class of street car (CAR):
 //   1. a window is a hole in the body filled with glass: looking into the model from any side (x, z), a run of glass voxels at its skin must
 //      end in an empty voxel (the cabin), never in a solid one (the coaches of build 319 had glass laid over a solid wall: dark windows);

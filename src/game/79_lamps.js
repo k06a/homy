@@ -58,7 +58,7 @@ const Lamps = {
     if (Net.role) for (const pl of Net.players.values()) if (pl.vn && pl.vu[0]) this.dome(pl.vu[0], dt);   // another player's vehicle: the light inside fades here
   },
   // the engine runs: somebody drives it (a parked car, one its people left, a ferry or a train carry no lamps of their own)
-  engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && c.mode !== 'sea' && !(c.empty && c.still) && c.kind !== 'plane'; },
+  engine(c) { return c.mode !== 'park' && c.mode !== 'ferry' && c.mode !== 'rail' && c.mode !== 'air' && c.mode !== 'sea' && !(c.empty && c.still) && !Veh.has(c, 'unlit'); },
   // under a roof (a tunnel, a car park, a garage): solid blocks over the car, not leaves; looked at twice a second
   roof(c, w) {
     if ((c.rfT = (c.rfT || 0) - 1) > 0) return c.rf; c.rfT = 30;

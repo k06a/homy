@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  485: {
+  486: {
     ru: ['⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, машина, искавшая лужу, сетка шагов жителя, взгляд игрока и трава перед колёсами могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра. Теперь колонки делает только сама земля (в рабочих потоках) и тело игрока, а остальные системы читают загруженное или ничего',
       '✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь везде ноль',
       '🔎 Счётчик с именами виновников: ?perf показывает READ GENS и кто читал, сценарии пишут это в отчёт, а проверка скорости каждого PR не пропускает новое чтение, которое строит землю',
@@ -12,6 +12,18 @@ export const NOTES = {
       '✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now none anywhere',
       '🔎 A counter that names the culprits: ?perf shows READ GENS and who read, the scenarios put it in the report, and the speed check of every PR stops a new read that makes land',
       '🧪 New test readgen.test: the start, idle, driving and flying make no column by a read'],
+  },
+  485: {
+    ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
+      "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
+      "🔎 Одно понятие, один путь: тест нашёл 67 мест, где одно и то же (посадка в транспорт, высота земли под ногой, «помещается ли тело», падение, сидение, маршрут, строка по сети, урон) сделано отдельно для разных персонажей. Их число теперь может только уменьшаться, посадка уже общая",
+      "🏷️ Код спрашивает, что за транспорт (летает, плавает, на нём едут верхом), а не как он называется: 74 архетипа вместо списков имён",
+      "🧪 Новые тесты: movers.test (реестр и храповик), split.test (вторые пути по понятиям), board.test (дверь своего места, место в такси с твоей стороны)"],
+    en: ["🚪 A taxi opens the door you get in by: you are given the free back seat on your side, and getting in and out goes through the opening of that seat's door rather than through the body. One rule for everybody: residents at their cars, police officers and builders also get in and out by the door of their seat, and it opens",
+      "🧩 Everything that moves is in one register now: each body has one physics and one agent, and the special jobs of taxis, police and repair crews are tasks on top of the shared agent, never a way round the rules. Whatever still takes a way round is listed with the thread that owns it, and a ratchet test keeps it from growing",
+      "🔎 One concept, one way: a test found 67 places where the same thing (getting into a vehicle, the ground under a foot, whether a body fits, falling, sitting, a route, a network row, damage) is done separately for different characters. Their number can only go down now; getting in is already shared",
+      "🏷️ The code asks what a vehicle is (flies, floats, ridden) instead of what it is called: 74 archetypes instead of lists of names",
+      "🧪 New tests: movers.test (the register and the ratchet), split.test (second ways by concept), board.test (the door of your seat, the taxi seat on your side)"],
   },
   484: {
     ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",

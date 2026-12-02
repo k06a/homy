@@ -1,7 +1,6 @@
 # Performance pipeline
 
-The owner's ask (2026-12-02): regular profiling in the pipeline, a search for the bottlenecks, fixes of their true causes, and changes of
-architecture for the highest performance, unprecedented if it can be.
+Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, fixing root causes and changing the architecture for the highest performance.
 
 ## The pieces
 
