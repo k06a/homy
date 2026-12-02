@@ -127,6 +127,9 @@ export const WORLDS = [
   { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
   // GENV gw 59 (the police holding cell four times the floor: 47_venue.js JAIL_GW)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 59 },
+  // build 442: GENV gw 60 (venue floor plans: back of house, ways of the people, the café counter and tables: 47_vplan.js VPLAN_GW)
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
+  { seed: 4242, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

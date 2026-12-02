@@ -37,6 +37,11 @@ const dwFit = (t, r) => t === 'bed' ? (dwFits(r, DW_FIT.bed) ? 'bed' : dwFits(r,
 // (mirrored, further in) the one whose plan the critic grades best is built
 const DW3_GW = 44;
 const DW_LMIN = 6;   // the part beside the stairs joins the room when it is this wide (1.2 m)
+// DW4_GW: the floor beside the foot of the stairs belongs to the day room even where it is narrow: the way onto the first flight is floor
+// of that room (one crosses it like any aisle), so a strip of 0.8 m beside it with the 0.6 m way is 1.4 m of the room, not a lost pocket;
+// the one room of a small flat (a studio, a cottage room) goes round its stairs too (a kitchen run along the strip, as tiny houses do)
+const DW4_GW = 60;
+const DW_DAY = { kd: 1, cot: 1, studio: 1, living: 1, kl: 1, kitchen: 1, dining: 1 };
 // the rooms of a narrow house of one room a storey with a kitchen-diner below (DW3_GW), four storeys or more: the living room above it
 // (three: a bedroom with its bath, a bedroom)
 const DW_TALL3 = ['kd', 'living', 'bb', 'bed', 'office', 'bed'];
@@ -64,7 +69,7 @@ const Dwell = {
     // podium, the terraces of a stack): the stairs climb into them too
     const up = P.ent ? vs.concat(...P.bld.filter(o => o !== b && o.x0 <= base.x1 && o.x1 >= base.x0 && o.z0 <= base.z1 && o.z1 >= base.z0).map(o => o.vols.filter(v => ok(v) && v.y0 > base.y0))) : vs;
     const dir = base.door, fh = base.fh, hz = !(dir & 1), len = hz ? base.x1 - base.x0 + 1 : base.z1 - base.z0 + 1, dep = hz ? base.z1 - base.z0 + 1 : base.x1 - base.x0 + 1;
-    const gw = (P.L && P.L.opt || 0).gw | 0, a = 1, bb = len - 2, e = dep - 2, mid = len >> 1, sd = base.seed | 0, N2 = gw >= DW2_GW, N3 = gw >= DW3_GW, dwh = (base.dw | 0) + 1, cands = [];
+    const gw = (P.L && P.L.opt || 0).gw | 0, a = 1, bb = len - 2, e = dep - 2, mid = len >> 1, sd = base.seed | 0, N2 = gw >= DW2_GW, N3 = gw >= DW3_GW, N4 = gw >= DW4_GW, dwh = (base.dw | 0) + 1, cands = [];
     // DW2_GW: the u of the front door in a frame (mirrored or not) and whether stairs leave its way in free
     const dmid = mr => mr ? len - 1 - mid : mid, near = (mr, u0, u1) => { const m = dmid(mr); return m + dwh >= u0 && m - dwh <= u1; };
     // local frame of the base: u along the front, w into the building (as in Venue.inner); mirrored when the stairs are on the left
@@ -105,7 +110,7 @@ const Dwell = {
         if (l2.length >= 2 && (!st || l2.length > st.n)) { st = { h1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1 }; fr = f; }
       }
     }
-    const V = { sh, dir, fh, len, dep, a, bb, e, mid, sd, N2, N3, dwh, dmid };
+    const V = { sh, dir, fh, len, dep, a, bb, e, mid, sd, N2, N3, N4, dwh, dmid };
     if (st && st.n >= 2) lv = st.lv; else { st = null; fr = frame(m0); }
     // DW3_GW: of the stairs that reach the most storeys, the plan the critic grades best (ties: the first, as before)
     if (N3 && cands.length) {
@@ -119,7 +124,7 @@ const Dwell = {
   },
   // the rest of the plan once its stairs are chosen (st, in the frame fr) → the plan d, or null; V — what lay measured of the building
   finish(P, b, base, st, fr, lv, V) {
-    const { sh, dir, fh, len, dep, a, bb, e, mid, sd, N2, N3, dwh, dmid } = V;
+    const { sh, dir, fh, len, dep, a, bb, e, mid, sd, N2, N3, N4, dwh, dmid } = V;
     const { pt, rect, mr } = fr;
     if (st && !st.pt) { st.pt = pt; st.rect = rect; }
     if (P.ent && !st) lv.length = Math.min(lv.length, 1);   // gw 20: no stairs fit, nobody lives upstairs
@@ -149,16 +154,16 @@ const Dwell = {
     const office = sh && sh.kind === 'office', big = tot * e > 900 || n >= 4 && !(N3 && !cuts.length && !sh), rooms = [];
     // DW3_GW: the room with the stairs is the L round them: the part in front of them and the part beside them, when that one is
     // DW_LMIN wide (frame cells inside the walls: [u0, w0, u1, w1]); not for stairs further in (their room goes round them on two sides)
-    const parts = (ua, ub) => {
+    const parts = (ua, ub, day) => {
       if (st.ins) return null;
       const f = st.side ? [ua, 1, ub, st.u0 - 5] : [ua, 1, ub, st.wr - 1], s = st.side ? [len - st.wr + 1, st.u0 - 4, ub, e] : [ua, st.wr, st.u0 - 4, e];
-      return s[2] - s[0] + 1 >= DW_LMIN && s[3] - s[1] + 1 >= DW_LMIN ? [f, s] : null;
+      return s[2] - s[0] + 1 + (N4 && day && !st.side ? 3 : 0) >= DW_LMIN && s[2] >= s[0] && s[3] - s[1] + 1 >= DW_LMIN ? [f, s] : null;
     };
     // DW3_GW: a narrow house of one room a storey has a kitchen with a living room on its first storey only where both fit
     // (23 m² less a fifth, the widest part 2.9 m across: the critic's size); else a kitchen-diner, the living room a storey up
     let kd = false;
     if (N3 && st && !(big || sh) && n - s0 > 1 && !cuts.length) {
-      const ps = parts(a, bb) || [st.side ? [a, 1, bb, st.u0 - 5] : [a, 1, bb, st.wr - 1]];
+      const ps = parts(a, bb, 1) || [st.side ? [a, 1, bb, st.u0 - 5] : [a, 1, bb, st.wr - 1]];
       let A = 0, S = 0; for (const q of ps) { const x = q[2] - q[0] + 1, y = q[3] - q[1] + 1; A += x * y * .04; S = Math.max(S, Math.min(x, y)); }
       kd = A < .8 * (Grade.NEED.living.a + Grade.NEED.kitchen.a) || S < Math.ceil(Grade.NEED.living.s * .85);
     }
@@ -168,11 +173,14 @@ const Dwell = {
       for (let j = 0; j < k; j++) {
         const ua = j ? cuts[j - 1] + 1 : a, ub = j < cuts.length ? cuts[j] - 1 : bb, stair = st && j === k - 1, t = seq ? (stair && k > 1 ? (i === s0 ? 'hall' : 'corr') : seq[j % seq.length]) : 'work';
         if (N3 && k === 1 && t === 'living' && n - s0 === 1 || N3 && k === 1 && t === 'living' && (big || sh)) {   // DW3_GW: a storey of one room to live in
-          const r = stair && st.side ? rect(ua, 1, ub, st.u0 - 5) : rect(ua, 1, ub, stair ? st.wr - 1 : e), x = r[2] - r[0] + 1, y = r[3] - r[1] + 1;
+          const r = stair && st.side ? rect(ua, 1, ub, st.u0 - 5) : rect(ua, 1, ub, stair ? st.wr - 1 : e), Lq = N4 && stair ? parts(ua, ub, 1) : null;
           // a studio (a living room with a double bed) where both fit, else a cottage room: a kitchen with its table and a single bed
-          rs.push({ t: x * y * .04 >= .8 * (Grade.NEED.living.a + Grade.NEED.bed.a) && Math.min(x, y) >= Math.ceil(Grade.NEED.living.s * .85) ? 'studio' : 'cot', r }); continue;
+          // (DW4_GW: the L round the stairs counted, the room is planned round them)
+          let A = 0, S = 0; for (const q of Lq || [[0, 0, r[2] - r[0], r[3] - r[1]]]) { const x = q[2] - q[0] + 1, y = q[3] - q[1] + 1; A += x * y * .04; S = Math.max(S, Math.min(x, y)); }
+          const ty = A >= .8 * (Grade.NEED.living.a + Grade.NEED.bed.a) && S >= Math.ceil(Grade.NEED.living.s * .85) ? 'studio' : 'cot';
+          rs.push(Lq ? { t: ty, r: rect(ua, 1, ub, e), L: Lq } : { t: ty, r }); continue;
         }
-        const Lp = stair && N3 ? parts(ua, ub) : null;
+        const Lp = stair && N3 ? parts(ua, ub, DW_DAY[t]) : null;
         if (Lp) { rs.push({ t: dwFitL(t, Lp.map(q => rect(...q))), r: rect(ua, 1, ub, e), L: Lp }); continue; }   // DW3_GW: the L round the stairs
         const r = stair && st.side ? rect(ua, 1, ub, st.u0 - 5) : rect(ua, 1, ub, stair ? st.wr - 1 : e);   // side stairs: the room in front of them
         rs.push({ t: N2 ? dwFit(t, r) : t, r });   // DW2_GW: a bedroom only where its bed fits with a way round it
