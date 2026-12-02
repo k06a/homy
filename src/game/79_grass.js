@@ -5,10 +5,13 @@
 //    they are above their root. When the walker has gone, the grass stands up again in the same frame: nothing is stored;
 //  - a tyre track is a few records, one per flattened cell: x, y, z and the world time it was flattened (Life.T). Everything else follows
 //    from them and the world clock. A tyre lays the plants flat (the cell it runs in and the next one: grass bends aside), the body of the
-//    vehicle between the tyres leaves them GRASS.under cells high (its clearance); then they come back one cell up per GRASS.grow world
+//    vehicle (its whole outline, see wheels) leaves them as high as its clearance; then they come back one cell up per GRASS.grow world
 //    hours, a rut keeps the trodden colour of its ground until its plants are all back, and the record is gone. Plants are blocks of the land (the soft ones right over the ground),
 //    so a track is written into the column data directly (never Land.set: not an edit, not saved, not sent), and the same record puts it back
 //    into a column made again by the generator (Grass.got: a column that comes from the generator or from a worker, or a regen).
+// Bare soft ground keeps prints the same way (no plants, only the ground block changes colour): snow, sand, mud and soft earth (not the
+// plain earth of dirt roads), each for its own number of steps (GRASS.snow, sand, dirt); a tyre's print is as wide as its tread (veh.tw), the
+// body leaves none.
 // Every wheel of every vehicle on the ground flattens what it rolls over (the player, traffic, buses, the taxi, the police, repair trucks,
 // trailers): the cells under its tyres from the wheel's place last frame to now. A vehicle that another player drives is not rolled here:
 // that player sends the cells (Net 'gt': the world time and the cells), so the track is the same cell for cell for everybody, and its
@@ -27,6 +30,8 @@ const GRASS = {
   far: 220,            // cells from the player: vehicles further away leave no tracks (nobody would see them)
   shroom: 60,          // blocks of a small mushroom (a cluster of them) at most: a bigger one is a mushroom tree or a giant, and breaks for good (Crash)
   sh: 32,              // the flag of a mushroom record in c (the store, the net)
+  // bare soft ground keeps a tyre's print (no plants on it) this many steps of GRASS.grow: snow fills in, sand and earth dry and blow over
+  snow: 6, sand: 3, dirt: 4,
 };
 const Grass = {
   L: null, cells: new Map(), byCol: new Map(), bare: new Set(), tint: new Map(), pend: [], out: [], sm: new Map(), fT: 0, sT: 0, gT: 0, on: 1, pt: 1,   // on: tracks, pt: parting (switches for tests)
@@ -41,28 +46,40 @@ const Grass = {
   // c: the plant cells left standing (0 under a tyre, GRASS.under under the body)
   // c | GRASS.sh: a small mushroom knocked down (Grass.knock): y is its ground, its stems and caps go and grow back like plants
   mark(x, y, z, T, src, c = 0) {
-    const sh = c & GRASS.sh ? 1 : 0; c &= GRASS.sh - 1;
+    const sh = c & GRASS.sh ? 1 : 0, tk = c & TILL_KM, tv = c & TILL_V ? 1 : 0; c &= GRASS.sh - 1;
     x = Math.floor(x); z = Math.floor(z); y = Math.floor(y + .5); const k = this.key(x, z);
-    if (this.bare.has(k)) return;
+    if (!tk && this.bare.has(k)) return;
     let r = this.cells.get(k);
+    if (r && (tk || r.tk)) {   // the work of a tool (79_till.js): the newest tool takes the cell, a wheel leaves it as it is
+      if (!tk || r.tk === tk && r.v === tv && T - r.t < TILL.again) return;
+      this.unshow(r); this.drop(r); r = null;
+    }
     if (r && sh && !r.sh) { if (r.ap && r.ids.length) return; this.unshow(r); this.drop(r); r = null; }   // a wheel got to the foot of the mushroom first: its track gives way
     if (r) {   // flattened again: the lower of the two wins (a body over a fresh rut leaves the rut as it is)
       const was = r.c + this.age(r, T); if (c > was || c === was && T - r.t < GRASS.again) return;
       r.t = Math.max(r.t, T); r.c = c;
-    } else { r = { x, y, z, t: T, c, k, ap: 0, sh, ck: ckey(x >> 4, z >> 4) }; this.cells.set(k, r); let s = this.byCol.get(r.ck); if (!s) this.byCol.set(r.ck, s = new Set()); s.add(r); }
+    } else { r = { x, y, z, t: T, c, k, ap: 0, sh, tk, v: tv, ck: ckey(x >> 4, z >> 4) }; this.cells.set(k, r); let s = this.byCol.get(r.ck); if (!s) this.byCol.set(r.ck, s = new Set()); s.add(r); }
     if (src === 1) r.o = 1; if (src === 2) r.keep = 1; this.pend.push(r);
   },
+  cw(r) { return r.c | (r.sh ? GRASS.sh : 0) | (r.tk || 0) | (r.v ? TILL_V : 0); },
+  cr(c) { c |= 0; return (c & (GRASS.sh | TILL_KM | TILL_V)) | clamp(c & (GRASS.sh - 1), 0, c & TILL_KM ? GRASS.sh - 1 : GRASS.up); },
   drop(r) { this.cells.delete(r.k); const s = this.byCol.get(r.ck); if (s) { s.delete(r); if (!s.size) this.byCol.delete(r.ck); } },
   // the trodden colour of a ground block: darker and a little straw-yellow
   trod(L, g) {
     let t = this.tint.get(g); if (t) return t;
-    const f = v => Math.max(0, Math.min(255, Math.round(v))), h = v => f(v).toString(16).padStart(2, '0'), R = L.pr[g], G = L.pg[g], B = L.pb[g];
-    t = L.bid(L.pm[g], '#' + h(R * .82 + 18) + h(G * .74 + 8) + h(B * .62)); this.tint.set(g, t); this.tint.set(-t, g); return t;
+    const f = v => Math.max(0, Math.min(255, Math.round(v))), h = v => f(v).toString(16).padStart(2, '0'), R = L.pr[g], G = L.pg[g], B = L.pb[g], m = L.pm[g];
+    // grass: darker and a little straw-yellow; snow pressed into ice-grey ruts; sand and earth darker and wetter
+    const k = g === L.B.snow ? [.78, .84, .93, 0] : m === MAT.sand ? [.78, .72, .62, 0] : m === MAT.dirt ? [.74, .68, .62, 0] : [.82, .74, .62, 1];
+    t = L.bid(m, '#' + h(R * k[0] + 18 * k[3]) + h(G * k[1] + 8 * k[3]) + h(B * k[2])); this.tint.set(g, t); this.tint.set(-t, g); return t;
   },
+  // how many steps of GRASS.grow the print of a tyre stays on bare ground of this block (0: it takes none: a road, stone, a floor)
+  // (the plain earth of dirt roads and tracks, B.dirt, takes none: their traffic would keep remeshing them; mud and other soft earth do)
+  sv(L, g) { return g === L.B.snow ? GRASS.snow : L.pm[g] === MAT.sand ? GRASS.sand : L.pm[g] === MAT.dirt && g !== L.B.dirt ? GRASS.dirt : 0; },
   // ---- a record against its column: the first time it finds the ground and the plants over it, then it shows its age there ----
   show(r, T) {
     const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
     if (c.z) L.thaw(c);
+    if (r.tk) return Till.show(this, L, c, r, T);   // furrows, stubble, cleared snow and its banks (79_till.js)
     const o = (r.z & 15) << 4 | (r.x & 15), at = Y => { if (Y < 0 || Y >= LSY) return 0; const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; };
     if (!r.ap) {
       let gy = -1; for (let Y = r.y + 1; Y >= r.y - 4; Y--) { const id = at(Y); if (id && !L.soft[id] && L.transp[id] !== 2 && !(r.sh && L.shroom[id])) { gy = Y; break; } }
@@ -71,10 +88,11 @@ const Grass = {
       const g0 = at(gy), g = this.tint.get(-g0) || g0, ids = [];
       if (r.sh) { let n = 0; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.shroom[id]) n = ids.push(id); else if (!id && !n) ids.push(0); else break; } ids.length = n; if (!n) { this.drop(r); return false; } }   // a mushroom: its stems and caps (a cap may hang over air beside its stem), up to the first air over them
       else { let n = 0; for (let i = 1; i <= GRASS.up; i++) { const id = at(gy + i); if (L.plant[id]) n = ids.push(id); else if (!id) ids.push(0); else break; } ids.length = n; }   // plants up from the ground, and what hangs over it (a sunflower's leaf beside its stalk, the middle of its head)
-      if (!ids.length && (r.c || L.pm[g] !== MAT.grass)) { if (L.pm[g] !== MAT.grass) this.bare.add(r.k); this.drop(r); return false; }   // a road, sand, a floor: no track (and a body over a lawn leaves none)
-      r.gy = gy; r.g = g; r.ids = ids; r.ap = 1;
+      const sv = ids.length ? 0 : this.sv(L, g), tk = sv || L.pm[g] === MAT.grass;
+      if (!ids.length && (r.c || !tk)) { if (!tk) this.bare.add(r.k); this.drop(r); return false; }   // a road, stone, a floor: no track (and a body over bare ground leaves none)
+      r.gy = gy; r.g = g; r.ids = ids; r.sv = sv; r.ap = 1;
     }
-    const a = this.age(r, T), n = r.ids.length, st = Math.min(n, r.c + a), rut = !r.c && !r.sh && a <= n, tg = this.trod(L, r.g); let ch = 0, y0 = 1e9, y1 = -1;
+    const a = this.age(r, T), n = r.ids.length, st = Math.min(n, r.c + a), rut = !r.c && !r.sh && a <= (n || (r.sv ? r.sv - 1 : 0)), tg = this.trod(L, r.g); let ch = 0, y0 = 1e9, y1 = -1;
     const put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; };
     for (let i = 0; i < n; i++) { const Y = r.gy + 1 + i, cur = at(Y), want = i < st ? r.ids[i] : 0; if (cur !== want && (cur === 0 || cur === r.ids[i])) put(Y, want); }
     const cur = at(r.gy), want = rut ? tg : r.g; if (cur !== want && (cur === r.g || cur === tg)) put(r.gy, want);
@@ -87,13 +105,14 @@ const Grass = {
   lift(L, c, cy) {
     if (L !== this.L) return; const s = this.byCol.get(c.key); if (!s) return; if (c.z) L.thaw(c);
     for (const r of [...s]) {
-      if (!r.ap || r.gy >> 4 !== cy && (r.gy + r.ids.length) >> 4 !== cy) continue;
+      if (!r.ap) continue; const y1 = r.tk ? r.gy + GRASS.up : r.gy + r.ids.length; if (r.gy >> 4 !== cy && y1 >> 4 !== cy && (r.gy - 1) >> 4 !== cy) continue;
       this.unshow(r, c); this.drop(r); this.bare.add(r.k);
     }
   },
   // a record's column back as the generator made it (its plants up, its ground in its own colour)
   unshow(r, c) {
     const L = this.L; if (!r.ap || !L) return; c = c || L.cols.get(r.ck); if (!c) return; if (c.z) L.thaw(c);
+    if (r.tk) return Till.unshow(L, c, r);
     const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), at = Y => { const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; }, put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; };
     for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i; if (Y < LSY && !at(Y)) put(Y, r.ids[i]); }
     if (at(r.gy) === tg) put(r.gy, r.g);
@@ -109,9 +128,9 @@ const Grass = {
     const T = this.T();
     this.roll(T);
     if ((this.fT += dt) >= GRASS.flush && this.pend.length) { this.fT = 0; const P = this.pend; this.pend = []; const net = Net.role && Net.live();
-      for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, r.c | (r.sh ? GRASS.sh : 0)); r.o = 0; } }
+      for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, this.cw(r)); r.o = 0; } }
     if ((this.gT += dt) >= 1) {   // regrowth: once a second every record whose next step is due
-      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (GRASS.up + 2) * GRASS.grow && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
+      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (r.tk ? Till.life(r) : (GRASS.up + 2) * GRASS.grow) && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
       if (this.bare.size > 60000) this.bare.clear();
     }
     if ((this.sT += dt) >= GRASS.send && this.out.length) { this.sT = 0; const c = this.out; this.out = []; Net.grass(T, c); }
@@ -126,12 +145,13 @@ const Grass = {
       for (const u of c.units) {
         if (c.mode !== 'park' && (Math.abs(c.v || 0) > .3 || c === mine)) this.ahead(this.L, u, c.v || 0, T, src);   // a small mushroom in the way falls
         const W = this.wheels(u); if (!W) continue;
-        const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), prev = u._gw, now_ = [];
+        const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), prev = u._gw, now_ = [], turn = !prev || Math.abs(u.yaw - u._gy) > 1e-3; u._gy = u.yaw;
         for (let i = 0; i < W.length; i++) {
-          const [lat, lon, cl] = W[i], x = u.x + fx * lon + fz * lat, z = u.z + fz * lon - fx * lat; now_.push(x, z);
+          const [lat, lon, cl, side] = W[i], x = u.x + fx * lon + fz * lat, z = u.z + fz * lon - fx * lat; now_.push(x, z);
           const px = prev ? prev[i * 2] : x, pz = prev ? prev[i * 2 + 1] : z, d = Math.hypot(x - px, z - pz);
           if (d < .3 && prev) { now_[i * 2] = px; now_[i * 2 + 1] = pz; continue; }   // standing (or creeping): the place counts from where it was
-          if (d > 12) { this.mark(x, u.y, z, T, src, cl); continue; }   // put somewhere else
+          if (side && !turn) continue;   // going straight the sides only run along what the bumper pressed
+          if (d > 12 || !prev) { this.mark(x, u.y, z, T, src, cl); continue; }   // put somewhere else, or seen for the first time (parked in a field)
           const n = Math.ceil(d / .5); for (let s = 1; s <= n; s++) this.mark(px + (x - px) * s / n, u.y, pz + (z - pz) * s / n, T, src, cl);
         }
         u._gw = now_;
@@ -200,11 +220,20 @@ const Grass = {
     // across: the steered front wheels say where the tyres run (two of them: a car, one in the middle: a two-wheeler); with none, a pair
     // near the sides when the unit is wide enough for two
     const lats = fr.length >= 2 ? [...new Set(fr.map(p => (p[0] - W / 2) / 4))] : fr.length === 1 ? [(fr[0][0] - W / 2) / 4] : W > 16 ? [(3 - W / 2) / 4, (W - 3 - W / 2) / 4] : [0];
-    // [across, along, plant cells left]: each tyre runs two cells wide (it bends the grass beside it aside); the body between two tyres
-    // goes over the plants at the front axle, a cell apart
-    const out = [], zs = [...new Set([...fr.map(p => p[2]), ...ax])], zf = Math.max(...zs);
-    for (const z of zs) for (const lat of lats) for (const e of [-.5, .5]) out.push([lat + e, (z - D / 2) / 4, 0]);
-    if (lats.length === 2) { const a = Math.min(...lats) + 1.5, b = Math.max(...lats) - 1.5; for (let l = a; l <= b + 1e-6; l += 1) out.push([l, (zf - D / 2) / 4, GRASS.under]); }
+    // [across, along, plant cells left, side]: a tyre flattens as many cells as it is wide (veh.tw, voxels) and one more (it bends the grass
+    // beside it aside): two for a car, four for the tyres of a monster truck. The body goes over the plants and leaves standing what fits
+    // under it (veh.clr, the ground clearance in voxels; at least one cell: a body never leaves a print in bare snow or sand). Its whole
+    // outline presses them: the bumper ahead before the wheels get there (a field must not stand up through the bonnet), the back when it
+    // reverses, the sides (side = 1) when it turns; a cell inside the outline was crossed by one of them. The tyres come later and lay
+    // their lanes flat (the lower of two records wins)
+    const v = u.veh || {}, n = Math.ceil((v.tw || 4) / 4) + 1, keep = Math.max(1, v.clr != null ? Math.min(GRASS.sh - 1, Math.floor(v.clr / 4)) : GRASS.under);
+    const out = [], zs = [...new Set([...fr.map(p => p[2]), ...ax])];
+    for (const z of zs) for (const lat of lats) for (let i = 0; i < n; i++) out.push([lat + i - (n - 1) / 2, (z - D / 2) / 4, 0, 0]);
+    if (keep < GRASS.up) {
+      const hx = W / 8 - .5, hz = D / 8 - .5, nx = Math.max(1, Math.ceil(hx * 2)), nz = Math.max(1, Math.ceil(hz * 2));
+      for (let i = 0; i <= nx; i++) for (const lon of [hz, -hz]) out.push([-hx + 2 * hx * i / nx, lon, keep, 0]);
+      for (let i = 1; i < nz; i++) for (const lat of [hx, -hx]) out.push([lat, -hz + 2 * hz * i / nz, keep, 1]);
+    }
     return (m.gw = out);
   },
   // ---- the walkers nearest to the camera, for the shader: x, y (the feet), z, radius ----
@@ -227,11 +256,11 @@ const Grass = {
   // the cells of another player's vehicle (Net 'gt'): the world time they rolled over them, x, y, z, plant cells left …
   netIn(T, c) {
     if (!this.L || !Number.isFinite(T) || !Array.isArray(c) || c.length > 4000) return;
-    for (let i = 0; i + 3 < c.length; i += 4) if (Number.isFinite(c[i]) && Number.isFinite(c[i + 1]) && Number.isFinite(c[i + 2])) this.mark(c[i], c[i + 1], c[i + 2], T, 2, (c[i + 3] & GRASS.sh) | clamp(c[i + 3] & (GRASS.sh - 1), 0, GRASS.up));
+    for (let i = 0; i + 3 < c.length; i += 4) if (Number.isFinite(c[i]) && Number.isFinite(c[i + 1]) && Number.isFinite(c[i + 2])) this.mark(c[i], c[i + 1], c[i + 2], T, 2, this.cr(c[i + 3]));
   },
 };
 // the tracks survive a reload and travel with the world to a guest: a cell, the height of the wheel, when it was flattened and how low
 Ent.reg('grass', { v: 1, q: { t: 1000 },
-  save: () => { const out = []; for (const r of Grass.cells.values()) out.push({ x: r.x, y: r.y, z: r.z, t: r.t, c: r.c | (r.sh ? GRASS.sh : 0) }); return out; },
-  load(rows) { for (const r of rows) if (Number.isFinite(r.x) && Number.isFinite(r.z) && Number.isFinite(r.t)) Grass.mark(r.x, r.y | 0, r.z, r.t, 2, (r.c & GRASS.sh) | clamp(r.c & (GRASS.sh - 1), 0, GRASS.up)); },
+  save: () => { const out = []; for (const r of Grass.cells.values()) out.push({ x: r.x, y: r.y, z: r.z, t: r.t, c: Grass.cw(r) }); return out; },
+  load(rows) { for (const r of rows) if (Number.isFinite(r.x) && Number.isFinite(r.z) && Number.isFinite(r.t)) Grass.mark(r.x, r.y | 0, r.z, r.t, 2, Grass.cr(r.c)); },
 });

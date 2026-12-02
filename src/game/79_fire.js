@@ -35,6 +35,9 @@ const Fire = {
   },
   mark(t) { const r = Math.max(5, t.H * .3) + 2; for (let cz = Math.floor(t.z - r) >> 4; cz <= Math.floor(t.z + r) >> 4; cz++) for (let cx = Math.floor(t.x - r) >> 4; cx <= Math.floor(t.x + r) >> 4; cx++) this.q.add(ckey(cx, cz)); },
   near(x, z, r) { for (const f of this.list) if (f.live && Math.hypot(f.x - x, f.z - z) < r) return f; return null; },
+  // does a fire (burning or charred, until the forest has grown back) draw trees into the box [x0, x1) × [z0, z1): its trees stand within R
+  // cells of the grid around it, their crowns reach less than a cell further
+  over(x0, z0, x1, z1) { const G = FIRE.G, R = Math.ceil(FIRE.R) + 1; for (const f of this.list) if ((f.gx - R) * G < x1 && (f.gx + R + 1) * G > x0 && (f.gz - R) * G < z1 && (f.gz + R + 1) * G > z0) return true; return false; },
   // water on the fires around a spot: how many it put out
   douse(x, z) { const gx = Math.floor(x / FIRE.G), gz = Math.floor(z / FIRE.G); let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; } return n; },
   // the water cannon reached (x, z): the fire of a burning tree within a few cells goes out (how many fires it put out)

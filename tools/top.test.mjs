@@ -38,8 +38,9 @@ try {
   assert(await ev('G.BigMap.on && G.BigMap.play && G.BigMap.top()'), 'P opens the map in play mode');
   assert(await ev(`G.Walk.hud.classList.contains('bmplay') && document.querySelector('#bmap').classList.contains('play')`), 'the HUD knows it is play mode');
   { const s1 = await ev('pack()'), k = t => Object.keys(JSON.parse(t)).join(); assert.equal(k(s1), k(s0), 'the save has the same parts in play mode'); const m = s1.match(/.{0,80}(bmplay|"play").{0,80}/); assert(!m || s0.includes(m[0]), 'and nothing of the mode: ' + (m && m[0])); }
-  // 2. body-relative walking: put the player on open ground first (the street in front of the house)
-  await ev(`(() => { const W = G.Walk, p = W.p, w = W.w; p.fly = true; p.y += 40; return 1 })()`);
+  // 2. body-relative walking: the player flies in free air above everything within reach of these walks (the trees and the roofs
+  // around the house are where the generator puts them: 40 cells up was once enough, then a tree crown stood in the way)
+  await ev(`(() => { const W = G.Walk, p = W.p, w = W.w; p.fly = true; let t = Math.floor(p.y); for (let x = -64; x <= 64; x++) for (let z = -64; z <= 64; z++) for (let y = t + 160; y > t; y--) if (w.solid(Math.floor(p.x) + x, y, Math.floor(p.z) + z)) { t = y; break; } p.y = t + 4; return 1 })()`);
   const walk = async (keys, secs, yaw) => ev(`(() => { const W = G.Walk, p = W.p; ${yaw != null ? `p.yaw = ${yaw};` : ''} const x = p.x, z = p.z, y0 = p.yaw; W.keys = ${JSON.stringify(keys)}; run(${secs}); W.keys = {}; const dx = p.x - x, dz = p.z - z;
     return { fwd: dx * Math.sin(y0) + dz * Math.cos(y0), side: dx * Math.cos(y0) - dz * Math.sin(y0), turn: Math.atan2(Math.sin(p.yaw - y0), Math.cos(p.yaw - y0)) } })()`);
   { const r = await walk({ KeyW: true }, 1, 2); assert(r.fwd > 10 && Math.abs(r.side) < r.fwd * .2 && Math.abs(r.turn) < .01, 'W goes forward where the body faces (here down-right on the screen): ' + JSON.stringify(r)); }
@@ -94,7 +95,9 @@ try {
   assert(md.fOn && /Home/.test(md.first) && md.rows === md.n && md.towns > 0, '🔍 lists home and the towns around: ' + JSON.stringify(md));
   assert(md.goto && md.goto[0] && !md.goto[1] && !md.goto[2], 'a place of the list: the map goes there');
   // the destination off the screen: an arrow on its edge
-  await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(true); const i = G.Navi.add(W.w, p.x + 4000, p.z + 500); G.Navi.pick(W.w, i); B.lsig = ''; return 1 })()`); await sleep(1500);
+  await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(true); const i = G.Navi.add(W.w, p.x + 4000, p.z + 500); G.Navi.pick(W.w, i); B.lsig = ''; return 1 })()`);
+  // the camera glides down from the place of the list to the player first (frame by frame: a software renderer takes a while)
+  await until('!G.BigMap.land', 'the camera back over the player'); await ev('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))');
   { const r = await ev(`(() => { const e = document.querySelector('#bmap .bme'), b = e.getBoundingClientRect(); const o = [e.classList.contains('hidden'), b.x | 0, b.y | 0, e.lastChild.textContent]; G.Navi.del(G.Walk.w, G.Walk.w.mark); return o })()`);
     console.log('edge', JSON.stringify(r)); assert(!r[0] && r[1] > 700 && r[2] > 250 && r[2] < 450 && /m/.test(r[3]), 'the arrow to the destination sits on the right edge: ' + r); }
   // 4. vehicles: the driver's seat, whatever the car faces on the screen

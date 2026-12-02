@@ -25,6 +25,9 @@ const LAW = {
   cV: 110, bV: 62, bmax: 4, hC: 240, hmax: 4, see2: 160,
   // dynamite: a person sees the player up to `eye` cells away; the player is "near the blast" within `by` cells of it
   eye: 90, by: 35,
+  // hiding: nobody of the police has seen the player for `hide` seconds (out of sight, or under the ground where nobody saw them go, 35_under.js):
+  // no more cars come, and every `forget` seconds one of the hunt gives up (Anton: "the police forget you one officer a minute")
+  hide: 5, forget: 60,
 };
 // materials that are the land itself, never somebody's property
 const LAW_NAT = [MAT.grass, MAT.dirt, MAT.sand, MAT.leaves, MAT.petal, MAT.water, MAT.biolum, MAT.lava, MAT.flame];
@@ -154,6 +157,7 @@ const Law = {
   call(ev, who) {
     if (this.st) return true;
     const n = who && who.name ? who.name : '';
+    if (ev.k === 'theft') toast(n ? tr('📞 {0}: «Алло, полиция? Тут вор, тащит вещи из дома!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? A thief is carrying things out of a house!” 🚓 The police are on their way', n) : tr('📞 «Алло, полиция? Тут вор!» 🚓 Полиция уже едет', '📞 “Hello, police? There is a thief here!” 🚓 The police are on their way'), 4200); else
     toast(ev.k === 'arson' ? (n ? tr('📞 {0}: «Алло, полиция? Кто-то поджёг лес!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? Somebody set the forest on fire!” 🚓 The police are on their way', n) : tr('📞 «Алло, полиция? Кто-то поджёг лес!» 🚓 Полиция уже едет', '📞 “Hello, police? Somebody set the forest on fire!” 🚓 The police are on their way'))
       : n ? tr('📞 {0}: «Алло, полиция? Тут ломают дом!» 🚓 Полиция уже едет', '📞 {0}: “Hello, police? Somebody is wrecking a house!” 🚓 The police are on their way', n) : tr('🚨 Сработала сигнализация: полиция уже едет', '🚨 The alarm went off: the police are on their way'), 4200);
     Sfx.play('siren', Walk.p); this.wanted(); return true;
@@ -183,7 +187,12 @@ const Law = {
   // ---- the cars ----
   // the floor under (x, z) at about the height y: a roof, a bridge or the land; never below the land (a car that arrives from the unbuilt far
   // world may be under a slope, and a search from there would find nothing and sink it)
-  ground(x, z, y) { const w = Walk.w, h = Math.ceil(Math.max(w.T.at(x, z), WL)); if (!Town.loaded(x, z)) return h; const s = Math.max(y != null ? y : h, h - 1), f = Drive.floor(x, z, s); return f > s - 60 ? f : h; },
+  // the ground a car or a person stands on at x, z: looked for from y down (where they are now); without y (one put there: a taxi that comes
+  // into view, one brought back after a reload) from the highest way there is: a bridge deck of the road network (T.dk, the decks over the point, of the road that
+  // is there: not an overpass of another road; T.rdb is cleared again by what Terr.at lays after the decks, so it is not to be trusted here) or of the home
+  // street (T.deck: its deck is at LG, 32_land.js) over the land, not the river bed under it. The land is asked at full detail (T.q 0: the far
+  // tiles leave a coarser T.q behind, and at a coarse step the road network and its decks are not looked up at all)
+  ground(x, z, y) { const w = Walk.w, T = w.T, q = T.q; T.q = 0; const h0 = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; let h = h0; if (y == null) { h = Math.max(h, T.deck(x, z, 0) ? LG : 0); if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) h = Math.max(h, Math.ceil(e.y)); } if (!Town.loaded(x, z)) return h; const s = Math.max(y != null ? y : h, h - 1), f = Drive.floor(x, z, s); return f > s - 60 ? f : h; },
   // a patrol car with two officers: from the station along the roads (Navi.way, the shortest way, as the navigator finds it) to a spot near
   // the player on the side of the road, or to the road itself when the player is far from it. Until the way is found the car is nowhere (c.hid)
   send() {
@@ -384,8 +393,9 @@ const Law = {
     let near = 1e9, stuck = 0;
     for (const c of this.cops) {
       if (c.back) continue;
-      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz); if (d < near) near = d;
-      const v = Walk.ride, tx = v ? v.x : p.x, tz = v ? v.z : p.z;
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz); if (d < near && !Under.blind(c)) near = d;   // the ground between them hides the player (35_under.js)
+      const v = Walk.ride, ug = Under.aim(c, p); if (ug === null) continue;   // under the ground: down the shaft the player took, along the tunnels (or busy on the rungs)
+      const tx = ug ? ug[0] : v ? v.x : p.x, tz = ug ? ug[1] : v ? v.z : p.z;
       if (m === 'drive' && d > 40 && c.cop && !c.cop.hid && this.cars.indexOf(c.cop) >= 0) { c.back = 1; continue; }   // the player drives off: back to the car, after them
       if (d < LAW.catch + (v ? v.len / 2 : 0) && Math.abs(p.y - c.y) < 4 && !(v && Math.abs(v.car.v) > 3)) { if ((c.grab = (c.grab || 0) + dt) >= LAW.grab) return this.arrest(c); if (c.grab === dt) { Sfx.play('click', p); toast(tr('📢 «Стоять! Полиция!»', '📢 “Stop! Police!”'), 1500); } }
       else c.grab = 0;
@@ -394,20 +404,40 @@ const Law = {
       const r = this.chase(c, tx, tz, dt, sp); if (r < 0 && d < 30) stuck = 1;
     }
     if (this.pursue(dt, p, m)) return;
-    for (const c of this.cars) if (!c.hid && !(c.lg && c.lg.k === 'leave')) near = Math.min(near, Math.hypot(p.x - c.x, p.z - c.z) * LAW.see / LAW.see2);   // a car, a boat or a helicopter sees further
-    for (const h of this.H ? [this.H, ...this.air] : this.air) if (h.k !== 'leave') near = Math.min(near, Math.hypot(p.x - h.x, p.z - h.z) * LAW.see / LAW.see2);
+    if (!Under.blind()) for (const c of this.cars) if (!c.hid && !(c.lg && c.lg.k === 'leave')) near = Math.min(near, Math.hypot(p.x - c.x, p.z - c.z) * LAW.see / LAW.see2);   // a car, a boat or a helicopter sees further (never under the ground)
+    if (!Under.blind()) for (const h of this.H ? [this.H, ...this.air] : this.air) if (h.k !== 'leave') near = Math.min(near, Math.hypot(p.x - h.x, p.z - h.z) * LAW.see / LAW.see2);
     this.lost = near < LAW.see ? 0 : this.lost + dt;
     if (stuck && (this.megaT -= dt) <= 0) { this.megaT = 14; toast(tr('📢 «Спускайтесь! Вы окружены!»', '📢 “Come down! You are surrounded!”'), 2400); }
     // every minute a wave from the station, one car more than the last (up to LAW.wave), while fewer than LAW.max are out; after the tenth car the helicopter too
     // what comes is what gets to the player: helicopters to a player in the air, boats to one on the water, cars to the rest
-    if ((this.next -= dt) <= 0) {
+    if (this.lost < LAW.hide && (this.next -= dt) <= 0) {   // (nobody is sent after a player in hiding)
       this.next = LAW.every; this.waves = (this.waves || 0) + 1; let k = Math.min(this.waves, LAW.wave);
       if (m === 'air') for (; k > 0 && this.air.filter(h => h.k !== 'leave').length < LAW.hmax; k--) this.chopper();
       else if (m === 'water') for (; k > 0 && this.cars.filter(c => c.boat).length < LAW.bmax; k--) { if (!this.boat()) break; }
       if (m !== 'air') for (; k > 0 && this.cars.filter(c => !c.boat).length < LAW.max; k--) this.send();
       if (this.sent >= LAW.cars && !this.H) this.heli();
     }
-    if (this.lost > LAW.lose) this.giveUp();
+    if (this.lost > LAW.hide) this.forget(dt); else this.fg = 0;
+  },
+  // in hiding: every LAW.forget seconds one of the hunt gives up — an officer on foot (back to the car, which leaves once its crew is in),
+  // else a car, a boat or a helicopter that has nobody out; when nobody is left the search is called off
+  forget(dt) {
+    if ((this.fg = (this.fg || 0) + dt) < LAW.forget) return; this.fg = 0;
+    const o = this.cops.find(o => !o.back && !o.swat) || this.cops.find(o => !o.back), c = this.cars.find(c => !(c.lg && c.lg.k === 'leave') && c.wait == null && !this.cops.some(q => q.cop === c && !q.back)), h = this.air.find(h => h.k !== 'leave'), H = this.H;
+    if (o) { o.back = 1; if (o.cop && o.cop.wait == null) o.cop.wait = 0; }
+    else if (c) this.gone(c);
+    else if (h) this.away(h);
+    else if (H && H.k !== 'leave' && H.k !== 'pick') { if (H.k === 'in') this.away(H); else { H.k = 'pick'; H.t = 0; H.to = null; for (const q of H.sw) q.up = 1; } }
+    const n = this.hunters(); if (!n) return this.giveUp();
+    toast(tr('🤫 Один из полиции бросил поиски, ещё ищут: {0}', '🤫 One of the police gave up the search, still looking: {0}', n), 2800);
+  },
+  // how many are still hunting: officers on foot, and the cars, boats and helicopters with nobody of theirs out
+  hunters() {
+    let n = 0; for (const o of this.cops) if (!o.back) n++;
+    for (const c of this.cars) if (!(c.lg && c.lg.k === 'leave') && c.wait == null && !this.cops.some(q => q.cop === c && !q.back)) n++;
+    for (const h of this.air) if (h.k !== 'leave') n++;
+    if (this.H && this.H.k !== 'leave' && this.H.k !== 'pick' && !this.cops.some(q => q.swat && !q.back)) n++;
+    return n;
   },
   // where the player is, for the chase: 'air' (riding something high over the ground or the water), 'water' (swimming, or in a boat, where
   // a police boat floats), 'drive' (at the wheel of something that moves) or 'foot'
@@ -421,7 +451,7 @@ const Law = {
   // (Navi.off, every 0.6 s) and stops behind them; its crew gets out when the player is on foot. A boat over the water, and next to a slow
   // player for LAW.grab seconds it takes them on board (true: caught)
   pursue(dt, p, m) {
-    const v = Walk.ride, pv = v ? Math.abs(v.car.v) : 0, tx = v ? v.x : p.x, tz = v ? v.z : p.z;
+    const v = Walk.ride, pv = v ? Math.abs(v.car.v) : 0, ug = Under.spotted(), tx = ug ? ug[0] : v ? v.x : p.x, tz = ug ? ug[1] : v ? v.z : p.z;   // under the ground: where the player went in
     for (const c of this.cars) {
       const L = c.lg; if (c.hid || !L || !L.l || L.k !== 'come' && L.k !== 'chase' || c.wait != null || this.cops.some(o => o.cop === c)) continue;
       const d = Math.hypot(tx - c.x, tz - c.z);
@@ -582,6 +612,7 @@ const Law = {
     cop.inst.arms = 4; cop.yaw = Math.atan2(p.x - cop.x, p.z - cop.z); cop.gait = 0;
     Sfx.play('click', p); Sfx.play('click', p);
     toast(tr('🚔 Попались! Руки за спину', '🚔 Got you! Hands behind your back'), 3000);
+    Under.taken(cop);   // under the ground: up the nearest shaft into the street first (35_under.js)
     this.home(c); this.ui(); Save.touch();
   },
   // the car of the officer who caught the player comes up to them and stops with its back door at them

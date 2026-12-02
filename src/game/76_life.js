@@ -89,6 +89,10 @@ const LIFE_ACTS = [];
   A('ball', '⚽', tr('гоняет мяч', 'is kicking a ball around'), { at: 'yard', who: 'ak', h: [[10, 20]], w: 4, sp: 7, d: [.3, .5] });
   A('phone', '📱', tr('болтает по телефону', 'is chatting on the phone'), { at: 'yard', arms: 4, who: 'a', h: [[9, 21]], w: 2, d: [.1, .2] });
   A('knit', '🧶', tr('вяжет', 'is knitting'), { at: ['arm', 'sofa'], arms: 1, who: 'o', w: 4 });
+  // the things of the world (79_art.js): a telescope in the yard on a clear night, binoculars for the birds, a spade to dig for treasure
+  A('stars', '🔭', tr('смотрит на звёзды в телескоп', 'is looking at the stars through a telescope'), { at: 'yard', who: 'ak', h: [[21, 23.8]], w: 3, d: [.3, .5] });
+  A('birds', '🐦', tr('смотрит на птиц в бинокль', 'is watching birds through binoculars'), { at: 'yard', who: 'ao', h: [[7, 11]], w: 2, d: [.2, .35] });
+  A('dig', '⛏️', tr('копает клад', 'is digging for treasure'), { at: 'yard', who: 'k', h: [[10, 19]], w: 3, d: [.2, .35] });
 })();
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
@@ -111,6 +115,7 @@ function posed(a, inst, ang, t) {
     case 12: return -1.6 + .25 * Math.sin(TAU * t * .45 + (right ? 0 : Math.PI));                          // a mime feels an invisible wall
     case 13: return right ? -1.25 + .32 * Math.sin(TAU * t * .9) : -2.05;                                   // a violin: the bow arm saws, the other holds the neck
     case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (right ? 1 : -1);                                // an accordion: the bellows open and close
+    case 16: return right ? -2.35 + .4 * Math.sin(TAU * t * 4.5) : -.3;                                    // a fist shaken at a car that honked (79_mind.js)
     case 15: return right ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
   }
   return ang;
@@ -635,11 +640,12 @@ const Life = {
 };
 
 // ---- between sessions (see Ent) ----
-// 'clock': the time of the day h, the running time T (game hours; all "until" moments of the plans are measured by it) and the phase of the automatic day
+// 'clock': the time of the day h, the running time T (game hours; all "until" moments of the plans are measured by it), the phase of the automatic day
+// and the weather chosen in ☰ (wx, Wx.mode: it belongs to the world, not to the device; saves from before kept it on the device, store 'wx')
 Ent.reg('clock', { v: 2, q: { h: 1000, T: 1000, day: 10 },
-  save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0 }],
+  save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0, wx: Wx.mode }],
   // v1 kept the phase on the old scale (a day of 360 s and a night of 180 s): the same hour of the same day is restored
-  load(rows, v) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = v < 2 ? (r.day < 360 ? r.day / 360 * DAY_S : DAY_S + (r.day - 360) / 180 * NIGHT_S) : r.day; } },
+  load(rows, v) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = v < 2 ? (r.day < 360 ? r.day / 360 * DAY_S : DAY_S + (r.day - 360) / 180 * NIGHT_S) : r.day; Wx.take(r.wx != null ? r.wx : store.get('wx', 0)); } },
 });
 // 'people': the neighbours (and their dogs: n = 15). Who they are follows from the seed and the number of the lot f; kept is only what happened since:
 // the place, the thing they do (act), the seed of its plan (ps), how many steps of the plan are done (pi), the point of a walk (wi), the game hours left

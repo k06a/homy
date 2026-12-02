@@ -132,7 +132,8 @@ uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the ey
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
-uniform vec4 uVL[16], uVD[16], uVC[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); how many
+uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); the shape (a pair, a bar, soft); how many
+uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 uCl;   // the same lights binned on a grid of tiles over the ground (57_beam.js, Beam.tiles): the corner of the grid (x, z), 1 / the side of a tile, tiles a side (0: off, the list above is used); per tile the start and the count of its lights in uClI; uClL: four texels a light (L, D, C, S)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -178,6 +179,28 @@ float shadow(vec3 p, vec3 n, float rnd){
   if (nb < .5) return 1.;
   float pen = clamp((s.z - zb/nb)*P.y*.03, .06, .9)*.5/P.x;
   return (shTap(s.xy + r0*pen, L, z) + shTap(s.xy - r0*pen, L, z) + shTap(s.xy + r1*pen, L, z) + shTap(s.xy - r1*pen, L, z))*.25;
+}
+// one moving light on the texel sp (57_beam.js): whole bands like the rest of the light, brighter near and on the faces turned to it; a beam
+// fades out over the outer third of its cone. One under the open sky lights only what is under it too (la: the A channel of the light volume).
+// S: a pair (w 1: two lights at ±xyz, the two head lights of a car) or a bar (w 2: the nearest point of the segment ±xyz, a row of tail
+// lights); w + 4: soft — a smooth glow that fades to nothing, as the glowing plants light their ground, instead of the bands
+vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
+  vec3 d0 = L.xyz - sp, r = vec3(0.); float rr = L.w + length(S.xyz);
+  if (dot(d0, d0) >= rr*rr) return r;
+  float sw = S.w; bool soft = sw > 3.5; int sm = int((soft ? sw - 4. : sw) + .5);
+  for (int j = 0; j < 2; j++) {
+    vec3 d = d0;
+    if (sm == 1) d += j == 0 ? S.xyz : -S.xyz;
+    else if (j == 1) break;
+    else if (sm == 2) d -= S.xyz*clamp(dot(sp - L.xyz, S.xyz)/max(dot(S.xyz, S.xyz), 1e-4), -1., 1.);
+    float l2 = dot(d, d);
+    if (l2 >= L.w*L.w) continue;
+    float l = sqrt(l2); vec3 dn = d/max(l, .01);
+    float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
+    k = soft ? k*k*a : floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
+    r += C.rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*mix(1., la, C.w);
+  }
+  return r;
 }
 void main(){
   if (vWorld.y > uClipY) discard;
@@ -352,17 +375,18 @@ void main(){
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
     }
-    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): whole bands like the rest, brighter near and on the faces turned to them;
-    // a beam fades out over the outer third of its cone. One standing under the open sky lights only what is under it too (lg.a): no glow through walls
-    for (int i = 0; i < 16; i++) {
-      if (i >= uVN) break;
-      vec4 L = uVL[i]; vec3 d = L.xyz - sp; float l2 = dot(d, d);
-      if (l2 >= L.w*L.w) continue;
-      float l = sqrt(l2); vec3 dn = d/max(l, .01); vec4 D = uVD[i];
-      float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
-      k = floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
-      c += alb*uVC[i].rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*vAO*mix(1., lg.a, uVC[i].w);
-    }
+    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): the lights of the tile of the ground under this texel
+    // (any number of them over the view, a short list per tile), or the short list of the nearest that matter most
+    vec3 vl = vec3(0.);
+    if (uCl.w > 0.) {
+      ivec2 tq = ivec2(floor((sp.xz - uCl.xy)*uCl.z)); int gn = int(uCl.w);
+      if (tq.x >= 0 && tq.y >= 0 && tq.x < gn && tq.y < gn) {
+        uint h = texelFetch(uClG, tq, 0).r; int o0 = int(h >> 8u), cn = int(h & 255u);
+        for (int q = 0; q < cn; q++) { int ix = o0 + q, li = int(texelFetch(uClI, ivec2(ix & 1023, ix >> 10), 0).r);
+          vl += vlight(texelFetch(uClL, ivec2(0, li), 0), texelFetch(uClL, ivec2(1, li), 0), texelFetch(uClL, ivec2(2, li), 0), texelFetch(uClL, ivec2(3, li), 0), sp, wn, lg.a); }
+      }
+    } else for (int i = 0; i < 16; i++) { if (i >= uVN) break; vl += vlight(uVL[i], uVD[i], uVC[i], uVS[i], sp, wn, lg.a); }
+    c += alb*vl*vAO;
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
       if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
@@ -422,11 +446,18 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS_SKY = `#version 300 es
 precision highp float;
 uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC, uFogC; uniform float uTime, uDay, uDusk, uFogA; uniform vec2 uCl;
+// the night sky through a spyglass or a telescope (79_art.js): uPx — the angle of one pixel (radians), uZ — the magnification;
+// uPl[i] — the direction of a planet (w: its kind), uPc[i] — its colour (w: 0 — none)
+uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
 // the weather (25_wx.js): the map of the clouds around the eye. uWxO: xy — its corner from the eye (cells), z — texels per cell, w — on;
 // uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead;
 // uFl: xy — where a bolt has struck (from the eye), z — its flash, w — the size of the map in texels
 uniform sampler2D uWx; uniform vec4 uWxO, uWxH, uFl;
+// a rainbow (25_wx.js, Wx.bow): xyz — the point opposite the sun, w — how strong it may be (the sun shines on the eye, low enough)
+uniform vec4 uBow;
 out vec4 o;
+// the six bands of a rainbow from the inside out: violet, blue, green, yellow, orange, red
+vec3 bowC(float i){ return i < .5 ? vec3(.55,.32,.85) : i < 1.5 ? vec3(.25,.45,1.) : i < 2.5 ? vec3(.3,.85,.35) : i < 3.5 ? vec3(1.,.9,.25) : i < 4.5 ? vec3(1.,.55,.15) : vec3(.95,.2,.15); }
 vec4 wxAt(vec2 p){ ivec2 i = ivec2(floor((p - uWxO.xy)*uWxO.z)); int n = int(uFl.w);
   return i.x < 0 || i.y < 0 || i.x >= n || i.y >= n ? vec4(0.) : texelFetch(uWx, i, 0)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
@@ -451,7 +482,30 @@ void main(){
   float up = smoothstep(-.06, .02, d.y), sg = max(sd, 0.);
   c += uSunC*uDay*up*(.5*pow(sg, 700.) + .2*pow(sg, 90.) + (.05 + .22*uDusk)*pow(sg, 9.));
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
-  if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
+  if (d.y > .02) {
+    // stars stay points at any magnification: each lies somewhere in its cell and lights only the pixels within reach of it; the more the
+    // view is magnified, the more of the faint ones show (a second, denser layer)
+    float k = 1./(d.y + .25), rp = max(uPx*.7, .5/110.)/k*110.;
+    vec2 g = d.xz*k*110., sp = floor(g); float st = h2(sp);
+    if (st > .9965 && length(fract(g) - .2 - .6*vec2(h2(sp + .31), h2(sp + .77))) < rp) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.));
+    // the faint layer is laid out on a grid that shrinks with the magnification, so a telescope finds as many new stars in its small
+    // field as binoculars do in their wide one (each star about a pixel across)
+    if (uZ > 1.5) { float S2 = 55.*uZ; vec2 g2 = d.xz*k*S2, s2 = floor(g2); float t2 = h2(s2 + 17.); if (t2 > .988 && length(fract(g2) - .2 - .6*vec2(h2(s2 + .13), h2(s2 + .57))) < max(uPx*.9, .5/S2)*k*S2) nc += vec3(.75, .8, 1.)*(.2 + .6*fract(t2*977.))*smoothstep(1.5, 6., uZ); }
+  }
+  // the planets: bright points to the eye, discs through a telescope (Jupiter's bands and moons, Saturn's ring, the phase lit by the sun)
+  for (int i = 0; i < 5; i++) {
+    if (uPc[i].w < .5 || d.y < .0) continue; vec3 P = uPl[i].xyz; float kd = uPl[i].w, R = kd == 2. ? 9e-4 : kd == 3. ? 7e-4 : kd == 1. ? 3.5e-4 : 4.5e-4, a = length(d - P);
+    if (a > max(R*2.6, uPx*1.2)) continue;
+    vec3 col = uPc[i].rgb;
+    if (R < uPx*1.5) { nc += col*1.4*(1. - smoothstep(uPx*.5, uPx*1.2, a)); continue; }
+    vec3 e1 = normalize(cross(P, vec3(0., 1., 0.)) + 1e-5), e2 = cross(e1, P); vec2 q = vec2(dot(d - P, e1), dot(d - P, e2))/R; float r2 = dot(q, q);
+    if (kd == 3.) { vec2 rq = vec2(q.x, q.y*3.2); float rr = length(rq); if (rr > 1.35 && rr < 2.3 && (r2 > 1. || q.y < 0.)) { nc = mix(nc, vec3(.85, .78, .6)*(rr < 1.8 ? 1. : .7), .9); continue; } }
+    if (kd == 2.) for (int j = 0; j < 4; j++) { float mx = (float(j) - 1.5)*2.2 + .6*sin(uTime*.01 + float(j)*2.); if (length(q - vec2(mx + sign(mx)*1.2, 0.)) < max(.12, uPx/R*.8)) nc = vec3(.95); }
+    if (r2 > 1.) continue;
+    vec3 n = vec3(q, sqrt(1. - r2)), L = normalize(vec3(dot(uSun, e1), dot(uSun, e2), -dot(uSun, P)) + vec3(0., 0., .35));
+    if (kd == 2.) col *= .8 + .25*sin(q.y*11. + .6*sin(q.x*4.)); if (kd == 1.) col *= .85 + .3*vn(q*3.5 + 7.); if (kd == 3.) col *= .9 + .12*sin(q.y*8.);
+    nc = col*(.18 + .9*max(dot(n, L), 0.));
+  }
   c = mix(nc + c*.06, c, uDay);
   if (uFogA > 0.) {   // the fog of war rises from the horizon in the same dithered bands
     float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
@@ -464,7 +518,9 @@ void main(){
     vec3 mo = normalize(uMoon + normalize(cross(uMoon, vec3(0., 1., 0.)))*.022 + vec3(0., .012, 0.));
     float nt = 1. - uDay;
     c += vec3(.5,.56,.75)*nt*.16*pow(max(md, 0.), 250.);
-    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : vec3(.93,.95,1.), nt);
+    vec2 mq = vec2(dot(d - uMoon, normalize(cross(uMoon, vec3(0., 1., 0.)))), d.y - uMoon.y)*700.;   // seas and craters show as it is magnified
+    vec3 mc = vec3(.93,.95,1.)*(1. - .18*smoothstep(.5, .7, vn(mq*.11 + 3.)) - .12*smoothstep(.62, .8, vn(mq*.6))*smoothstep(1.5, 5., uZ));
+    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : mc, nt);
   }
   if (uWxO.w > 0.) {
     // The clouds are slabs of voxels: the map says how dense the cloud is over a point, and the denser it is the more slabs stand on
@@ -494,6 +550,18 @@ void main(){
       const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
       float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y);
       c = mix(c, mix(vec3(.06,.07,.12), vec3(.36,.42,.52), uDay), .9*clamp(floor(veil*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+    }
+    // A rainbow: sunlight turned back by the drops of a rain that falls in front of the eye while the sun shines on it from behind.
+    // It is a circle of 42° around the point opposite the sun (the second one at 51°, its colours the other way round, fainter, the sky
+    // a little brighter inside the first one), seen only where the view meets the rain. In six flat bands, like everything here.
+    if (uBow.w > 0. && ra > 0.) {
+      float th = degrees(acos(clamp(dot(d, uBow.xyz), -1., 1.))), k = uBow.w*clamp(ra*.9, 0., 1.)*smoothstep(-.03, .03, d.y);
+      ivec2 bp = ivec2(gl_FragCoord.xy) >> 1; float dz = ((float((bp.x & 1)*2 + (bp.y & 1)) + .5)/4. - .5)*.35;   // dithered edges of the bands
+      vec3 rb = vec3(0.); float a = 0.;
+      if (th > 40.3 && th < 42.7) { rb = bowC(clamp(floor((th - 40.3)/2.4*6. + dz), 0., 5.)); a = .62; }
+      else if (th > 50.1 && th < 53.7) { rb = bowC(clamp(floor((53.7 - th)/3.6*6. + dz), 0., 5.)); a = .26; }
+      else if (th < 40.3) c += vec3(.05)*k*smoothstep(30., 40.3, th);
+      c = mix(c, c*.5 + rb*.75, a*k);
     }
     c += vec3(.5,.55,.7)*uFl.z*.12;
   }
@@ -654,7 +722,9 @@ const Cube = (() => {
 })();
 
 class Camera {
-  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0; }
+  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0;
+    this.pl = new Float32Array(24);   // the frustum planes: all zero (everything visible) until the first update, so boxVisible answers on a
+  }                                  // camera that has not looked yet (a guest's first frames, build 392: the circus asked before Walk.cam had planes)
   update(aspect) {
     this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]);
@@ -745,6 +815,7 @@ const Render = {
     Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
+    if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
     // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -761,10 +832,12 @@ const Render = {
   },
   sky(cam) {
     if (this.uw) { const c = this.uw; gl.clearColor(c[2], c[3], c[4], 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under water there is no sky: the water itself is the background (the view is scissored)
+    if (this.ug) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under a town: the dark
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
+    gl.uniform1f(u.uPx, 2 * t / Math.max(1, r[3])); gl.uniform1f(u.uZ, Art.zoom); Planets.tick(); gl.uniform4fv(u.uPl, Planets.u); gl.uniform4fv(u.uPc, Planets.c);
     gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
     { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);

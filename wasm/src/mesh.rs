@@ -146,3 +146,94 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
     }
     (no, nt)
 }
+
+/// The greedy mesher of item models (decodeItem in src/game/62_items.js: cars, people and the catalog put together from parts): the
+/// same loops as greedyQuads without soft blocks and with lin (the models of items), over any box [x0,x1)×[y0,y1)×[z0,z1) of a w×h×d volume (index (y·d + z)·w + x).
+/// Output: quads of 8 i32 as QuadBuf holds them (x, y, z, dir, w, h, id, ao | 256), opaque and transparent apart, in the order of the JS.
+/// tr: 256 bytes, the transparent ids. Returns false when a list would pass cap.
+pub unsafe fn mesh_box(data: *const u8, dims: [i32; 3], lo: [i32; 3], hi: [i32; 3], tr: *const u8, mask: *mut i32,
+                       out_o: *mut i32, out_t: *mut i32, cap: usize, no: &mut usize, nt: &mut usize) -> bool {
+    let (sx, sz) = (dims[0], dims[2]);
+    let strides = [1, sx * sz, sx];
+    let at = |i: i32| -> usize { *data.offset(i as isize) as usize };
+    let tra = |id: usize| -> u8 { *tr.add(id) };
+    let solid = |i: i32| -> i32 { let o = at(i); (o != 0 && tra(o) == 0) as i32 };
+    *no = 0; *nt = 0;
+    for a in 0..3usize {
+        let u = (a + 1) % 3; let v = (a + 2) % 3;
+        let nu = hi[u] - lo[u]; let nv = hi[v] - lo[v];
+        if nu <= 0 || nv <= 0 { continue; }
+        let (sa, su, sv, du, dv) = (strides[a], strides[u], strides[v], dims[u], dims[v]);
+        for side in 0..2i32 {
+            let dir = a as i32 * 2 + side; let nrm = if side != 0 { -1 } else { 1 };
+            for l in lo[a]..hi[a] {
+                let ln = l + nrm; let ln_in = ln >= 0 && ln < dims[a];
+                let mut any = false;
+                for j in 0..nv {
+                    let cv = lo[v] + j;
+                    for i in 0..nu {
+                        let cu = lo[u] + i; let idx = l * sa + cu * su + cv * sv; let id = at(idx);
+                        let mut m = 0i32;
+                        if id != 0 {
+                            let nb = if ln_in { at(idx + nrm * sa) } else { 0 }; let t_a = tra(id);
+                            if nb == 0 || (t_a == 0 && tra(nb) != 0) {
+                                let mut ao4 = 255i32;
+                                if t_a == 0 && ln_in {
+                                    let b = idx + nrm * sa;
+                                    let (um, up, vm, vp) = (cu > 0, cu < du - 1, cv > 0, cv < dv - 1);
+                                    let n_m0 = if um { solid(b - su) } else { 0 };
+                                    let n_p0 = if up { solid(b + su) } else { 0 };
+                                    let n_0m = if vm { solid(b - sv) } else { 0 };
+                                    let n_0p = if vp { solid(b + sv) } else { 0 };
+                                    let n_mm = if um && vm { solid(b - su - sv) } else { 0 };
+                                    let n_pm = if up && vm { solid(b + su - sv) } else { 0 };
+                                    let n_mp = if um && vp { solid(b - su + sv) } else { 0 };
+                                    let n_pp = if up && vp { solid(b + su + sv) } else { 0 };
+                                    let a00 = if n_m0 != 0 && n_0m != 0 { 0 } else { 3 - n_m0 - n_0m - n_mm };
+                                    let a10 = if n_p0 != 0 && n_0m != 0 { 0 } else { 3 - n_p0 - n_0m - n_pm };
+                                    let a01 = if n_m0 != 0 && n_0p != 0 { 0 } else { 3 - n_m0 - n_0p - n_mp };
+                                    let a11 = if n_p0 != 0 && n_0p != 0 { 0 } else { 3 - n_p0 - n_0p - n_pp };
+                                    ao4 = a00 | a10 << 2 | a01 << 4 | a11 << 6;
+                                }
+                                m = id as i32 | ao4 << 16 | 1 << 24; any = true;
+                            }
+                        }
+                        *mask.add((i + j * nu) as usize) = m;
+                    }
+                }
+                if !any { continue; }
+                for j in 0..nv {
+                    let mut i = 0;
+                    while i < nu {
+                        let m = *mask.add((i + j * nu) as usize);
+                        if m == 0 { i += 1; continue; }
+                        let ao4 = (m >> 16) & 255;
+                        let (mut w, mut h) = (1i32, 1i32);
+                        if ao4 == 0 || ao4 == 0x55 || ao4 == 0xAA || ao4 == 0xFF {
+                            while i + w < nu && *mask.add((i + w + j * nu) as usize) == m { w += 1; }
+                            'outer: while j + h < nv {
+                                for k in 0..w { if *mask.add((i + k + (j + h) * nu) as usize) != m { break 'outer; } }
+                                h += 1;
+                            }
+                        } else {   // shaded along one side only: one strip where the shade is the same along u, or along v (greedyQuads with lin)
+                            let (a00, a10, a01, a11) = (ao4 & 3, ao4 >> 2 & 3, ao4 >> 4 & 3, ao4 >> 6 & 3);
+                            if a00 == a10 && a01 == a11 { while i + w < nu && *mask.add((i + w + j * nu) as usize) == m { w += 1; } }
+                            else if a00 == a01 && a10 == a11 { while j + h < nv && *mask.add((i + (j + h) * nu) as usize) == m { h += 1; } }
+                        }
+                        for b in 0..h { for k in 0..w { *mask.add((i + k + (j + b) * nu) as usize) = 0; } }
+                        let mut p = [0i32; 3];
+                        p[a] = l; p[u] = lo[u] + i; p[v] = lo[v] + j;
+                        let id = (m & 0xffff) as usize;
+                        let (out, n) = if tra(id) != 0 { (out_t, &mut *nt) } else { (out_o, &mut *no) };
+                        if *n >= cap { return false; }
+                        let q = out.add(*n * 8);
+                        *q = p[0]; *q.add(1) = p[1]; *q.add(2) = p[2]; *q.add(3) = dir; *q.add(4) = w; *q.add(5) = h; *q.add(6) = id as i32; *q.add(7) = (m >> 16) & 0x7ff;
+                        *n += 1;
+                        i += w;
+                    }
+                }
+            }
+        }
+    }
+    true
+}

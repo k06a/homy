@@ -12,7 +12,9 @@ let _mask = new Int32Array(64 * 64);
 // soft[id] ≠ 0 — leaves and petals: the wind sways them, so neighbouring blocks do not hide their faces behind them (otherwise holes show while swaying).
 // For such blocks we compute a level 0..3: how many soft blocks lie between this one and the solid support below it (3 — hangs in the air, like a crown):
 // a stem sways with its tip instead of sliding along the ground.
-function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft) {
+// lin (the models of items): a face shaded along one side only (where a wall meets the floor: the corners at the floor darker) is merged
+// along that side, where the shading does not change, into a strip; the picture is the same, the strip being one face instead of many
+function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft, lin) {
   const sY = sx * sz, dims = [sx, sy, sz], lo = [x0, y0, z0], hi = [x1, y1, z1], strides = [1, sx * sz, sx], p = [0, 0, 0];
   for (let a = 0; a < 3; a++) {
     const u = (a + 1) % 3, v = (a + 2) % 3, nu = hi[u] - lo[u], nv = hi[v] - lo[v];
@@ -68,6 +70,10 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
           if ((ao4 === 0 || ao4 === 0x55 || ao4 === 0xAA || ao4 === 0xFF) && !(soft && soft[m & 0xffff] === 16)) {   // a low plant: a face of its own cell (each stem bends about its own root, 79_grass.js)
             while (i + w < nu && mask[i + w + j * nu] === m) w++;
             outer: for (; j + h < nv; h++) for (let k = 0; k < w; k++) if (mask[i + k + (j + h) * nu] !== m) break outer;
+          } else if (lin) {
+            const a00 = ao4 & 3, a10 = ao4 >> 2 & 3, a01 = ao4 >> 4 & 3, a11 = ao4 >> 6 & 3;
+            if (a00 === a10 && a01 === a11) while (i + w < nu && mask[i + w + j * nu] === m) w++;   // the same along u: a strip along u
+            else if (a00 === a01 && a10 === a11) while (j + h < nv && mask[i + (j + h) * nu] === m) h++;   // the same along v: a strip along v
           }
           for (let b = 0; b < h; b++) for (let k = 0; k < w; k++) mask[i + k + (j + b) * nu] = 0;
           p[a] = l; p[u] = lo[u] + i; p[v] = lo[v] + j;

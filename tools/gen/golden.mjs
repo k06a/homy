@@ -88,8 +88,40 @@ export const WORLDS = [
   // build 370: GENV gw 39 (house insides to the person: stair strings and railings, the way in through the door, bedrooms the size of their bed: 49_dwell.js DW2_GW)
   { seed: 20261139, type: 'cottage', site: ['forest'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
   { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
+  // build 374: GENV gw 40 (kayak rentals by rivers and lakes: 35_rent.js RENT_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
+  { seed: 3, type: 'cottage', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
+  // build 377: GENV gw 41 (the farming year: fields by the world clock, 79_farm.js FARM_GW; a golden world is made at clock 0);
+  //   build 382 redrew it (hay meadows and straw bales, a field's picture by its step: fields are drawn by the clock, nothing of them is saved)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 41 },
+  // build 380: GENV gw 42 (the road to town climbs evenly to a high or near town: 31_terrain.js GRADE_GW); 20261139 had a wall of 10 cells on it
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 6, gw: 42 },
+  { seed: 20546223, type: 'medit', site: ['town', 'river'], biome: 'autumn', gh: 9, gl: 6, gw: 42 },
+  // build 383: GENV gw 43 (odds and ends of the land, 33_odds.js)
+  { seed: 11077, type: 'cottage', site: ['mount', 'lake'], biome: 'snow', gh: 9, gl: 6, gw: 43 },
+  { seed: 22066, type: 'japan', site: ['sea'], biome: 'sakura', gh: 9, gl: 6, gw: 43 },
+  // build 384: GENV gl 7 (a skateboard and roller skates lie about the lot: 45_furnish.js GLIDE_GL)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', extras: ['furnish', 'garage'], gh: 9, gl: 7, gw: 43 },
+  // build 386: GENV gw 44 (house insides planned with the plan critic: the L round the stairs, kitchen-diners, cottage rooms: 49_dwell.js DW3_GW)
+  { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
+  { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
+  // build 389: GENV gw 46 (no road steeper than a car climbs, crests and dips rounded to a vertical curve: 35_span.js CLIMB_GW, Span.vc)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 9, gl: 7, gw: 46 },
+  { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 46 },
+  // build 390: GENV gw 47 (dirt tracks and footpaths 1.5 times wider: 31_terrain.js TRK_GW, 35_roads.js RD_W2)
+  { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 7, gw: 47 },
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
+  // build 404: GENV gw 50 (the roads of a snowy land under a cell of fresh snow, near and in the far tiles: 31_terrain.js SNOWRD_GW)
+  { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 9, gl: 7, gw: 50 },
+  // GENV gl 8, gw 51 (strands hang right under a leaf: 33_species.js HANG_GW)
+  { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 8, gw: 51 },
+  { seed: 144965597, type: 'any', site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 51 },
+  // GENV gw 52 (sea ports with piers and dredged basins: 38_port.js PORT_GW)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 52 },
+  // build 414: GENV gw 53 (a roller coaster round the inside of the fence of a funfair: 79_coaster.js COAST_GW; tools/coaster.test.mjs)
+  { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 53 },
 ];
-function layers(W, spec) {
+export function layers(W, spec) {
   const out = {}, h = house(W, spec);
   out.house = worldHash(h.lot).hex(); out.furniture = instHash(h.lot).hex();
   const w = land(W, spec, h), L = w.L, T = L.T;
@@ -104,9 +136,11 @@ function layers(W, spec) {
   return out;
 }
 export async function run(R, W) {
-  const gold = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, now = {}, upd = !!process.env.UPDATE;
+  const gold = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, now = {}, upd = !!process.env.UPDATE, add = process.env.UPDATE === 'new';
+  // UPDATE=new: only make the hashes of worlds that have none yet (a new GENV world), the others stay as they are and are not checked
   for (const spec of WORLDS) {
-    const k = JSON.stringify(spec), got = now[k] = layers(W, spec), was = gold[k];
+    const k0 = JSON.stringify(spec); if (add && gold[k0]) { now[k0] = gold[k0]; continue; }
+    const k = k0, got = now[k] = layers(W, spec), was = gold[k];
     if (!was) { R.ok(upd, `${k}: no golden hashes yet: UPDATE=1 node tools/gen.test.mjs golden`); continue; }
     for (const [layer, v] of Object.entries(got)) R.ok(upd || was[layer] === v, () => `${k}: ${layer} changed (${was[layer] || 'none'} → ${v})`);
     for (const layer of Object.keys(was)) R.ok(upd || layer in got, `${k}: ${layer} is gone`);

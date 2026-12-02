@@ -32,7 +32,7 @@ const res = await page.evaluate(() => {
   // the strip: where two tyres 8 cells apart run longest through tall grass along +z (as tools/shots/grass.mjs finds it)
   const plants = (x, z) => { const y0 = ground(x, z); let n = 0; for (let y = y0; y < y0 + 5; y++) { const id = L.get(x, y, z); if (L.plant[id] && L.pm[id] === M.leaves) n++; else break; } for (let y = y0 + n; y < y0 + 14; y++) if (L.get(x, y, z)) return -9; return n; };
   // the way of the car (from 20 cells before the strip to 140 after it) without steps: a slope is fine, a step of more than one cell under the car stops it
-  const flat = (x, z0) => { let q = null; for (let k = -20; k < 140; k += 2) { const g = ground(x, z0 + k); if (q != null && Math.abs(g - q) > 1) return false; q = g; for (let d = -5; d <= 5; d++) if (Math.abs(ground(x + d, z0 + k) - g) > 1) return false; } return true; };
+  const flat = (x, z0) => { let q = null; for (let k = -20; k < 140; k += 2) { const g = ground(x, z0 + k); if (q != null && Math.abs(g - q) > 1) return false; q = g; for (let d = -5; d <= 5; d++) { const gd = ground(x + d, z0 + k); if (Math.abs(gd - g) > 1) return false; for (let y = gd + 1; y < gd + 9; y++) { const id = L.get(x + d, y, z0 + k); if (id && !L.plant[id] || L.occAt(x + d, y, z0 + k)) return false; } } } return true; };   // and open: nothing but plants over the ground (a fence, a wall, a lot's furniture would stop the car)
   const s0 = L.meta.spawn; let S = null, bn = 0;
   const ROAD_S0 = -40; for (let gz = -200; gz <= 200; gz += 6) for (let gx = -200; gx <= 200; gx += 6) { const x = Math.floor(s0.x + gx), z0 = Math.floor(s0.z + gz); if (z0 - 20 < 8 && z0 + 140 > ROAD_S0 - 6) continue; /* the way of the car must not cross the home street (40 cells wide since gw 32) */ let n = 0; for (let k = -12; k < 52; k += 2) n += Math.min(2, plants(x - 4, z0 + k)) + Math.min(2, plants(x + 4, z0 + k)); if (n > bn && flat(x, z0)) { bn = n; S = [x, z0]; } }
   out.strip = S.concat(bn);
@@ -42,7 +42,7 @@ const res = await page.evaluate(() => {
   // the player's car
   const c = G.Town.build('car', X0, Z0, 0, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = ground(Math.floor(X0), Math.floor(Z0)); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
   Object.assign(p, { x: X0 + 3, y: c.y, z: Z0, vy: 0, yaw: 0, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end();
-  W.joy = [0, -.6]; step(200); W.joy = [0, 0]; step(90); flush();
+  G.Drive.tank = 1, W.joy = [0, -.6]; step(200); G.Drive.tank = 1, W.joy = [0, 0]; step(90); c.v = 0; step(30); flush();   // (stopped for good: a car still creeping on marks new cells at every later world time)
   out.drove = Math.hypot(c.x - X0, c.z - Z0);
   const R = [...Gr.cells.values()].filter(r => r.ap && inBox(r) && orig.has(r.x + ',' + r.z));
   const ruts = R.filter(r => !r.c && r.ids.length >= 2), body = R.filter(r => r.c === 1 && r.ids.length >= 2);
@@ -81,7 +81,7 @@ const res = await page.evaluate(() => {
   const n0 = Gr.cells.size; step(1); for (let i = 0; i < 120; i++) { t.z += .3; t.v = 18; G.Town.place(t, 1 / 60); step(1); } flush();
   out.traffic = [...Gr.cells.values()].filter(r => r.ap && !r.c && r.ids.length && r.z > Z0 + 5 && r.z < t.z).length; out.trafficNew = Gr.cells.size - n0;
   // walking in the grass: the legs go to the shader
-  Object.assign(p, { x: S[0] - 1.5, z: S[1] + 14, y: ground(S[0] - 2, S[1] + 14), vy: 0, fly: false, yaw: 0 }); W.joy = [0, -1]; for (let i = 0; i < 40; i++) { const e = W.cam.eye; e[0] = p.x; e[1] = p.y + 8; e[2] = p.z; step(1); } W.joy = [0, 0];   // (the camera follows the player only when a frame is drawn)
+  Object.assign(p, { x: S[0] - 1.5, z: S[1] + 14, y: ground(S[0] - 2, S[1] + 14), vy: 0, fly: false, yaw: 0 }); G.Drive.tank = 1, W.joy = [0, -1]; for (let i = 0; i < 40; i++) { const e = W.cam.eye; e[0] = p.x; e[1] = p.y + 8; e[2] = p.z; step(1); } G.Drive.tank = 1, W.joy = [0, 0];   // (the camera follows the player only when a frame is drawn)
   out.through = Math.abs(p.y - ground(Math.floor(p.x), Math.floor(p.z))) < .6; out.walked = Math.hypot(p.x - S[0] + 1.5, p.z - S[1] - 14);
   out.dbgPart = [p.x, p.y, p.z, ...Gr.part.slice(0, 8), W.ride ? 1 : 0, p.fly ? 1 : 0, G.Sit.on ? 1 : 0];
   out.part = [0, 1, 2, 3, 4, 5, 6, 7].some(i => Math.abs(Gr.part[i * 4] - p.x) < .01 && Math.abs(Gr.part[i * 4 + 2] - p.z) < .01 && Gr.part[i * 4 + 3] > 2);

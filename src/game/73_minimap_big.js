@@ -33,7 +33,9 @@
 // above) is drawn through a screen door that lets the body show, and the floor cut leaves the floor above as a ghost (FS_MAIN uOcc).
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
-const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 51 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
+// cells per texel: 51 m … 210 km across the bitmap. The last three show the continents, the oceans and the islands of worlds since
+// GENV.gw MACRO_GW (31_terrgeo.js; older worlds have no shapes that large: there they show the same land, only smaller)
+const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
 // The lines over the picture (roads, the way, the names) lie on a canvas BM_RM times the screen, drawn for one view (rd0) and moved
 // and scaled by CSS like the bitmap: a drag or a pinch does not draw them again until the view leaves its margin (drawing them every
 // frame of a drag was the slowest part of the map on a software renderer: a full-screen canvas of paths and text).
@@ -109,14 +111,14 @@ const BigMap = Object.assign(Object.create(Minimap), {
   open() {
     const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make(); Log.add('ui', 'bigmap open · ' + Log.snap());
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
-    this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); if (this.flyTo(1)) this.el.style.opacity = 0;
+    this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); Walk.layoutHud(); if (this.flyTo(1)) this.el.style.opacity = 0;
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
     this.lp = null; this.sp = 0; this.ld[0] = this.ld[1] = 0; this.vel[0] = this.vel[1] = 0; this.mode();
     if (this.play) return this.hint();
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить метку: 🧭 путь к ней или 🚕 такси', '📍 Tap the map to set a mark: 🧭 the way there or 🚕 a taxi'), 2600);
   },
   // cut: at once, with no flight (another world, the walk is left)
-  close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
+  close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
   // ---- the flight out of the body to the map and back ----
   // Anton: "вылет из тела для показа карты и обратно ... с плавным ускорением и замедлением по кривой как у Apple". The view of the walk
   // turns to look down, glides over the middle of the map and rises until its picture is the map's own: k = 0 is the eyes, 1 the map.
@@ -170,12 +172,13 @@ const BigMap = Object.assign(Object.create(Minimap), {
   mode() {
     const on = this.on && this.play;
     this.el.classList.toggle('play', on); this.el.classList.toggle('desk', !!Mouse.desk); Walk.hud.classList.toggle('bmplay', this.on && on);
+    Walk.layoutHud();   // the rows the map hides (visibility) no longer push the buttons of play mode up: the column goes back to its corner
   },
   // a word on the mode switched to: the full hint of play the first times on this device, then only its name
   hint(auto) {
     if (!this.play) return toast(auto ? tr('🗺️ Карта: смотри, ищи 🔍, ставь метки · 🎮 вернёт к игре', '🗺️ Map: look around, search 🔍, set marks · 🎮 takes you back to playing') : tr('🗺️ Карта', '🗺️ Map'), auto ? 2400 : 1200);
     const n = store.get('bmh', 0); if (n >= 3) return toast(tr('🎮 Игра сверху', '🎮 Playing from above'), 1200); store.set('bmh', n + 1);
-    toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️') : tr('🎮 Игра сверху: палец у кольца внизу — джойстик. Пешком куда тащишь, туда и бежишь, за рулём вверх — газ, вниз — назад, в стороны — руль. Потянешь карту — откроется 🗺️', '🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️'), 3600);
+    toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️') : tr('🎮 Игра сверху: палец у кольца внизу — джойстик. Куда тащишь, туда и бежишь или едешь. Потянешь карту — откроется 🗺️', '🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️'), 3600);
   },
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
@@ -186,7 +189,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   },
   // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: "up is
   // forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
-  // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick at the wheel too. The stick on foot is of the screen (below).
+  // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick is of the screen, on foot (below) and at the wheel (Drive.input, 73_aim.js: the vehicle goes where it is pulled).
   // The map never turns and stays north up. A dragon or a plane flies the same way: the rider's gaze stays along its own way (they
   // follow the gaze, see Drive.fly, Plane.fly), so the input alone steers and pulls it.
   steer(mx, mz, dt) {
@@ -435,6 +438,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   roof(w, p) {
     const t = now(); if (t - this.cutT < 300 && Math.abs(p.x - this.cutX) < 2 && Math.abs(p.z - this.cutZ) < 2 && Math.abs(p.y - this.cutY) < 2) return this.cut;
     this.cutT = t; this.cutX = p.x; this.cutY = p.y; this.cutZ = p.z;
+    if (Under.inn) { const U = Under.U(p); if (U) return this.cut = [p.x, p.z, U.gy - 2.05, 1e5]; }   // under a town (35_under.js): everything over the tunnels and basements goes, the whole map is the plan of the underground
     // a ceiling: blocks over the head and over the floor around it (a lintel, a sign or a branch alone is not one)
     const e = Walk.eyeY; let top = 1e9, n = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const h = w.raycast(p.x + i * 6, e, p.z + j * 6, 0, 1, 0, 48, 0); if (h) { n++; top = Math.min(top, e + h.t); } }
@@ -488,6 +492,7 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     C.sort((a, b) => a[2] - b[2]); this.fc = C; this.fi = 0; this.fst = [];
     const hb = w.meta.box, sp = w.meta.spawn, L = [{ e: '🏠', n: tr('Дом', 'Home'), x: hb ? (hb.x0 + hb.x1) / 2 : sp.x, z: hb ? (hb.z0 + hb.z1) / 2 : sp.z, k: 0 }];
     Navi.marks(w).forEach((m, i) => L.push({ e: NAVI_IC[m.ic], n: i === w.mark ? tr('Цель', 'Destination') : tr('Метка', 'Mark'), x: m.x, z: m.z, k: 0 }));
+    { const d = r => Math.hypot(r.x - p.x, r.z - p.z); for (const r of Rent.near(p.x, p.z, 2000).sort((a, b) => d(a) - d(b)).slice(0, 3)) L.push({ e: '🛶', n: tr('Прокат каяков', 'Kayak rental'), x: r.x, z: r.z, k: 0 }); }   // 77_rent.js
     if (Net.role) for (const pl of Net.players.values()) { const a = pl.to; if (a) L.push({ e: '👤', n: String(Net.label(pl)).replace(/<[^>]*>/g, ''), x: a[1], z: a[3], k: 0 }); }
     this.fb = L; this.fdraw();
   },
