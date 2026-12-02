@@ -174,9 +174,14 @@ item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts',
   m.box(46, 16, 96, 32, 26, 26, 0); m.box(44, 42, 98, 36, 26, 24, 4); m.box(42, 68, 96, 40, 4, 30, 3);   // the cab over the feeder
   m.box(49, 42, 99, 26, 18, 1, 6); m.box(60, 42, 99, 2, 26, 1, 6);   // the seat back and the post of the cab
   m.box(50, 12, 110, 24, 16, 22, 0);   // the feeder house
-  m.box(0, 4, 128, 124, 18, 3, 0); m.box(0, 4, 131, 124, 3, 27, 0); m.box(0, 4, 128, 3, 16, 32, 0); m.box(121, 4, 128, 3, 16, 32, 0);   // the header
-  m.box(3, 4, 157, 118, 1, 3, 6); for (let x = 4; x < 120; x += 4) m.box(x, 4, 159, 2, 1, 1, 6);   // the cutter bar and its teeth
-  m.part({ t: 'spin', axis: 'x', p: [62, 24, 146], speed: -3 }, () => {   // the reel
+  // the header hangs on the feeder and is lifted about its pin (inst.hd, Drive.lift in 78_drive.js): it floats over the humps of the
+  // field, the reel goes up with it
+  const HD = { k: 'hd', axis: 'x', p: [62, 16, 112], ang: -1 };
+  m.part({ t: 'open', ...HD }, () => {
+    m.box(0, 4, 128, 124, 18, 3, 0); m.box(0, 4, 131, 124, 3, 27, 0); m.box(0, 4, 128, 3, 16, 32, 0); m.box(121, 4, 128, 3, 16, 32, 0);   // the header
+    m.box(3, 4, 157, 118, 1, 3, 6); for (let x = 4; x < 120; x += 4) m.box(x, 4, 159, 2, 1, 1, 6);   // the cutter bar and its teeth
+  });
+  m.part({ t: 'spin', axis: 'x', p: [62, 24, 146], speed: -3, on: HD }, () => {   // the reel
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, y = Math.round(24 + Math.sin(a) * 11), z = Math.round(146 + Math.cos(a) * 11); m.box(5, y, z, 114, 2, 2, 5); }
     for (const x of [5, 60, 117]) m.box(x, 13, 145, 2, 23, 2, 6); for (const x of [5, 60, 117]) m.box(x, 23, 135, 2, 2, 23, 6);
   });
