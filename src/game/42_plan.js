@@ -20,6 +20,8 @@
 // findings cost; genPlan picks among its candidates by it (since GENV.gh 8), tools/plan.test.mjs grades thousands of plans with it.
 // It is cheap: a storey is a few thousand cells, a plan is graded in well under a millisecond.
 const GR_WIDE = 1.15;
+// the world version (GENV.gw) since which the neighbours build their houses by the rules of gh 8 (32_land.js slot)
+const PLAN_GW = 34;
 // what a room is for, as the cells (20 cm) its furniture and a person around it need: s — the shorter side, a — the floor area (m²) of the
 // clear room inside its walls; live — a room one lives in (needs daylight, no pencil case); priv — a private room (nobody passes through);
 // att — a room that may belong to one other room (an ensuite bathroom, a closet behind a bedroom)

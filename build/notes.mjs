@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  355: {
+    ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
+      '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',
+      '🍳 Гостиная, столовая и кухня теперь одна полоса вдоль сада и открываются друг в друга; при лестнице на первом этаже есть туалет для гостей, на каждом этаже со спальнями своя ванная, ванная наверху стоит над мокрыми комнатами внизу',
+      '🧱 Пристройки принадлежат комнате, из которой в них входят: за спальней только её ванная или гардероб, за гостиной кабинет или столовая; пристройка больше не забирает последнее окно комнаты. Ванная или кладовая не раздуваются до 40 м²',
+      '🛡️ На крышах-террасах вилл перила по всему открытому краю: раньше в углу у стены верхнего этажа можно было шагнуть на свес и упасть',
+      '📊 Итог на 432 домах всех типов: планов с ошибками было 37%, стало 0,7%; средняя оценка 87 → 99. Работает в новых мирах, соседи тоже строятся по новым правилам'],
+    en: ['🏛️ The house planner is an architect now: a critic grades every plan by the rules of architecture. Of 40 candidates the house takes the best graded one, not just the one whose areas fit best',
+      '🚪 The rules: the front door opens into a hall, not a bedroom; there is room to stop inside it; every room can be reached from inside; nobody walks through a bedroom or a bathroom to another room; a room is at least as big as its furniture with ways around it (a double bed with a way on both sides needs 3.2 m); no pencil-case rooms; every room one lives in has a window',
+      '🍳 The living room, dining room and kitchen are one run along the garden and open into each other; a house of storeys has a guest toilet downstairs, every storey with bedrooms its own bathroom, and a bathroom upstairs stands over the wet rooms below',
+      '🧱 Wings belong to the room one enters them from: behind a bedroom only its bathroom or closet, behind the living room a study or the dining room; a wing no longer takes the last window of a room. A bathroom or a storeroom no longer swells to 40 m²',
+      '🛡️ Villa roof terraces have a rail along every open edge: in the corner by the wall of the storey above one could step onto the eaves and fall',
+      '📊 Over 432 houses of every type: plans with errors went from 37% to 0.7%, the mean grade from 87 to 99. Works in new worlds; the neighbours build by the new rules too'],
+  },
   354: {
     ru: ['🛣️ Дорога от дома к городу стала вдвое шире: две полосы примерно по 4 м, 8 м между краевыми линиями вместо 4,8 м',
       '🏙️ Главный проспект, в который она переходит, тоже: в деревне 8 м, в городе 8 м проезжей части плюс парковочные полосы вдоль обоих тротуаров. Автобус, такси и машины жителей едут по середине своей полосы',
