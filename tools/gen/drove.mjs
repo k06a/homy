@@ -11,11 +11,11 @@ import { land, seeds, many } from './lib.mjs';
 export async function run(R, W) {
   const SITES = process.env.SITE ? [process.env.SITE.split('+')] : [['forest'], ['forest', 'mount'], ['lake', 'forest'], ['river', 'forest'], ['town', 'forest'], ['lake']];
   const BIOMES = ['snow', 'autumn', 'meadow', 'any', 'sakura'];
-  const RR = +(process.env.RR || 2600), GW = +(process.env.GW || 0), WAY = 4, STRIP = 7, HH = 8;
+  const RR = +(process.env.RR || 2600), OLD = process.env.GW, WAY = 4, STRIP = 7, HH = 8;
   let folds = 0, worlds = 0, cells = 0, wild = 0, longest = 0;
   for (const [i, seed] of seeds(many(8), 31).entries()) {
     if (process.env.AT && +process.env.AT !== i) continue;
-    const spec = { seed, site: SITES[i % SITES.length], biome: BIOMES[i % BIOMES.length] }; if (GW) spec.gw = GW;
+    const spec = { seed, site: SITES[i % SITES.length], biome: BIOMES[i % BIOMES.length] }; if (OLD) spec.gw = +OLD;
     let w; try { w = land(W, spec); } catch (e) { R.fail(`${JSON.stringify(spec)}: the world threw ${e.stack.split('\n').slice(0, 3).join(' ')}`); continue; }
     const L = w.L, T = L.T, id = JSON.stringify(spec); worlds++;
     // where a body can stand in a column, coming from height y: the feet level, or -1 (a wall, a step of two, no room, water)
