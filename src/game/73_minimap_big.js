@@ -33,7 +33,9 @@
 // above) is drawn through a screen door that lets the body show, and the floor cut leaves the floor above as a ghost (FS_MAIN uOcc).
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
-const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 51 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
+// cells per texel: 51 m … 210 km across the bitmap. The last three show the continents, the oceans and the islands of worlds since
+// GENV.gw MACRO_GW (31_terrgeo.js; older worlds have no shapes that large: there they show the same land, only smaller)
+const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
 // The lines over the picture (roads, the way, the names) lie on a canvas BM_RM times the screen, drawn for one view (rd0) and moved
 // and scaled by CSS like the bitmap: a drag or a pinch does not draw them again until the view leaves its margin (drawing them every
 // frame of a drag was the slowest part of the map on a software renderer: a full-screen canvas of paths and text).
@@ -435,6 +437,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   roof(w, p) {
     const t = now(); if (t - this.cutT < 300 && Math.abs(p.x - this.cutX) < 2 && Math.abs(p.z - this.cutZ) < 2 && Math.abs(p.y - this.cutY) < 2) return this.cut;
     this.cutT = t; this.cutX = p.x; this.cutY = p.y; this.cutZ = p.z;
+    if (Under.inn) { const U = Under.U(p); if (U) return this.cut = [p.x, p.z, U.gy - 2.05, 1e5]; }   // under a town (35_under.js): everything over the tunnels and basements goes, the whole map is the plan of the underground
     // a ceiling: blocks over the head and over the floor around it (a lintel, a sign or a branch alone is not one)
     const e = Walk.eyeY; let top = 1e9, n = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const h = w.raycast(p.x + i * 6, e, p.z + j * 6, 0, 1, 0, 48, 0); if (h) { n++; top = Math.min(top, e + h.t); } }

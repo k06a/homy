@@ -30,6 +30,7 @@ const RD_W2 = RD_W1.map((c, i) => c && (i === 1 ? { w: 15, md: 0, sk: 26 } : i =
 let RD_WV = 0;
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js), worlds since GENV.gw GEO_GW
+const RD_SEA = 700;   // MACRO_GW: the longest stretch of open sea a road crosses on a bridge (140 m)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
   on: true,
@@ -53,10 +54,13 @@ const Roads = {
       const km = Settle.kmax(T, gx + dx, gz + dz); if (km < 0 || (dz === 3 || dx === 3 || dx === -3) && (a.kind < 2 || km < 2)) continue;   // three cells away only two cities are joined
       const b = Settle.cell(T, gx + dx, gz + dz).s; if (!b) continue;
       const lv = Math.min(a.kind, b.kind), cd = Math.max(Math.abs(dx), dz), d = Math.hypot(b.x - a.x, b.z - a.z); if (cd > (lv === 2 ? 3 : 2) || d > ST_G * 3.2) continue;
+      // MACRO_GW: a strait is bridged, the open sea is not (ships and planes go there); and a settlement over the open sea is no way
+      //   round, so it does not take the place of a road between two on the same land
+      const NEW = T.gw >= MACRO_GW; if (NEW && this.sea(T, a.x, a.z, b.x, b.z) > RD_SEA) continue;
       let free = true;
       for (let cz = gz - 1; cz <= gz + dz + 1 && free; cz++) for (let cx = gx + Math.min(0, dx) - 1; cx <= gx + Math.max(0, dx) + 1; cx++) {
         if (Settle.kmax(T, cx, cz) < lv) continue; const c = Settle.cell(T, cx, cz).s; if (!c || c === a || c === b || c.kind < lv) continue;
-        if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d) { free = false; break; }
+        if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d && !(NEW && (this.sea(T, a.x, a.z, c.x, c.z) > RD_SEA || this.sea(T, c.x, c.z, b.x, b.z) > RD_SEA))) { free = false; break; }
       }
       if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
       if (free) { const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key = 'e' + k + ':' + this.key(gx + dx, gz + dz);
@@ -64,6 +68,12 @@ const Roads = {
         L.push({ a, b, d, cls, key, r: null, tn: T.gw >= GEO_GW && hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }); }
     }
     return L;
+  },
+  // the longest stretch of open sea (cells) on the straight piece a → b
+  sea(T, ax, az, bx, bz) {
+    const q0 = T.q; T.q = 0; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 64); let run = 0, best = 0;
+    for (let i = 0; i <= n; i++) { if (T.seaE(ax + (bx - ax) * i / n, az + (bz - az) * i / n) < -.004) { run += L / n; if (run > best) best = run; } else run = 0; }
+    T.q = q0; return best;
   },
   // does the straight piece a → b pass the rectangle r = [x0, z0, x1, z1]
   hits(ax, az, bx, bz, r) {

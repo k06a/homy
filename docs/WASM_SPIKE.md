@@ -134,3 +134,74 @@ node /tmp/b/bench.js; jsc /tmp/b/bench.js             # V8 and JavaScriptCore; b
 (cd wasm && cargo run --release --bin native -- /tmp/b)
 MINIFY=0 … then node tools/wasm/profile.mjs <html>    # CPU profile; CORE=1 for the Rust mesher; node tools/wasm/top.mjs <file>
 ```
+
+## 8. Meshing and voxel physics: what is left to port (build 392, 2026-12-02)
+
+Anton's rule for every performance port: measure it, merge only a win of tens of percent, bring everything else as numbers.
+Tools: `tools/wasm/town.prof.mjs` (CPU of the walk's frames without drawing: a town at rest `town`, 40 cars `traffic`, a taxi ride
+`taxi`; `QB=1` records every voxel query of a ride and replays it; `PRE=` an A/B switch), `tools/wasm/model.rec.mjs` +
+`tools/wasm/model.bench.mjs` (the model mesher on recorded inputs; runs in node and, generated for it, in the `jsc` shell),
+`tools/model.test.mjs` (parity in the built game). Container: 4-core Xeon, V8 = Chrome/node 22, JSC = `jsc` from apt.
+
+| Candidate | Measured | Verdict |
+| --- | --- | --- |
+| Near chunks (greedy + AO) | already Rust (v167) and in a worker (v273): main thread 0.1 ms a frame on a fast ride | done |
+| Rust writes the 16-byte QMesh records itself (no `packQuads`) | same bytes on 1000 real chunks; 80 µs → 74 µs a chunk in the worker (7–10 %) | not merged |
+| A cache of 256 columns in front of `Land.col` | `lastCol` already answers 97 % of lookups: `solid` 20 ns, `get` 10 ns a query; the cache was slower | not merged |
+| Vehicle voxel physics (`worldFree`, `buried`, `Town.ground`, `shove`) in WASM | 0.2 ms a frame in a still town, 0.6 ms with 40 cars, 1 ms on a taxi ride with 8 moving (about 0.1 ms per moving vehicle); `Town.ground` 0.4 µs a call | not worth it: the queries need the voxels in JS, a whole-kernel port saves < 0.5 ms a frame |
+| **Item models (cars, people, catalog) in Rust: `mesh_box`** | same quads for 1121 items, 300 car looks, 96 people; mesher **2.58× in V8, 1.59× in JSC**; a car model when it first drives in: **14.3 → 9.2 ms (−35 %)** on the main thread | **merged** |
+
+Costs of the merge: `homy_core.wasm` +3.6 KB (bundle +4 KB gzip), a scratch block in the core's memory that grows to the biggest model
+(+3 MB measured over 2000 parts).
+
+What the profiles show instead (for other threads): on a taxi ride the main thread spends more on the light volume upload
+(`lightTick`, 255 ms spikes in swiftshader), `Land.gen` of columns (1 ms a frame) and the town's own rules (`Town.update` 0.9 ms)
+than on voxel physics; with 40 cars `World.buildFurn` re-uploads furniture batches every frame (`bufferData` 0.47 ms a frame);
+a car's DSL drawing (`bakeItem`, about 4 ms) is now the larger half of a car's first appearance.
+
+## 9. The world generator: what WASM would give, and what gave more (build 397, 2026-12-02)
+
+Question: move the generator (`Terr.nat` and the planners of roads, towns, railways and airports, `Land.gen`, `Land.lodData`) to Rust WASM
+in the workers, with the same output. Measured in node 22 (V8 as in a worker) on a 4-core Xeon, `node tools/genbench.mjs`.
+
+| Candidate | Measured | Verdict |
+| --- | --- | --- |
+| Noise (`fbm`, `vnoise`) through the Rust core (`homy_core.wasm` already exports both) | same column hashes; columns 0–8 % faster, far tiles ±5 %: within the spread of runs | not merged |
+| The whole generator in Rust | noise is 12–15 % of a new region's cost; the rest is rule code (Terr.nat with its landforms, seas and rivers, and the planners: 40–60 % on a first visit) that runs 1.2–1.5× faster as WASM in V8 and about 1.1× in JSC (sections 2–4): at best ~25 % in Chrome, ~10 % in Safari, for a port of the most actively changing code (~10 k lines) | not started |
+| **One Land per world per worker thread** (32_land.js): far tiles and columns of a worker used two Lands, so every region was planned twice | same far tiles byte for byte and same columns colour for colour; columns **1.2–1.8× faster**, the worker **9–22 % less** work in all on a drive | **merged** |
+| **Test tools: builtins as lexical names in vm scripts** (`tools/vmfast.mjs`) | a vm context looks every global up through an interceptor: `Terr.nat` 35 µs instead of 1.4 µs; `gen.test` golden + determinism + workers **13 min 20 s → 1 min 19 s**, the same results | **merged** |
+
+Rules that came out of it:
+- **One world, one Land per thread.** Everything a thread builds for a world goes through one Land, so the plans its Terr keeps are made
+  once. The plans hold the Land they were made for (`Settle.plan` bids its colours there), so a second Land of the same world cannot borrow
+  them: it plans again. Checked by `tools/gen/workers.mjs` (columns from the worker land that has just built far tiles equal the page's).
+- **Every script given to `vm.runInContext` starts with `VM_FAST`** (`tools/vmfast.test.mjs` fails on one that does not). Profiles taken
+  in a vm sandbox are wrong by an order of magnitude (they made `hash2` look like 67 % of the generator); profile in a real worker,
+  in the page, or through `tools/gen/load.mjs`.
+
+Left for later (measured, not done): the planning is still done once per worker, so with W workers a region is planned W times (on a
+6-worker Mac five of six plans are repeats); handing out the tiles and columns of one planning cell to one worker would remove that.
+The start screen's preview Land and the game's Land of the same seed plan the home region twice at the start of a game.
+
+### Critics and planners (the same day, Anton: "Сколько компьюта уходит на переделки из-за критиков?", "детерминистичные генераторы на васм?")
+
+Measured with timing wrappers on 4 worlds (a world start, 29 street lots each, a worker's drive as `tools/genbench.mjs`):
+
+| Where | Critic and rejected tries | Note |
+| --- | --- | --- |
+| The home house (`genPlan`, start screen) | 95–99 % of `genPlan`: ~80 graded tries for the one that wins; the critic alone 22 % of a world start | |
+| Neighbours' houses along the street (`Land.slot`, main thread and workers) | ~98 %: 171 tries and 45 grades a house, 10–15 ms a house; the critic 49 %, the tries 37 % | the slot loop asks `genPlan` again when the house is too big for its lot |
+| Town buildings' insides (`Dwell`, `Grade.dwell`) | 0.1 % of the drive | |
+| The world stream (far tiles and columns of a drive) | critics ~1 % in all | the cost is the planners and the height function |
+
+Planners on the drive (share of all / of that, inside `Terr.nat`): roads 11 % / 71 %, town sites 6 % / 88 %, airports 5 % / 88 %,
+railways 5 % / 86 %, bridge profiles 3 % / 54 %; town voxel plans 3 % / 0 %. A planner in WASM alone moves 12–29 % of its own time:
+1–3 % of the stream. `Terr.nat` is 32 % of the stream; at 1.2–1.5× in V8 that is 5–10 %, about 3 % in JSC.
+
+Merged (build 400): **a critic never grades a try that cannot win.** The critic's costs are ≥ 0, so a try whose penalty alone is no
+better than the best cost so far is skipped (`genPlan`, villas). The same plans (`gen.test critic`: 300 houses compared against a copy that
+grades every try; 1500 checked while measuring); grades 67 k → 12 k, house planning **1.84×** faster, the street's lots **31 %** faster.
+Then (build 401): **a try is given up once its penalty can no longer win** (`tryPlan(…, cut)`: past the ground floor the penalty only
+grows, so a try at or over the best is dropped before its other storeys, doors and windows). Same plans (the `critic` test now compares
+with a copy that builds and grades every try); 1500 plans 5.6 s → 4.4 s (1.29×), street lots 7–15 % (noisy).
+Left: neighbour lots ask `genPlan` up to 10 times when a house is too big for its lot (`Land.slot`), each with up to 8 area rounds of 40 tries.
