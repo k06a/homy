@@ -165,10 +165,13 @@ const Life = {
     if (seven) c[6] = R.pick(old ? C.legs : C.top);
     let h = 2166136261; for (const ch of role + sex + (alt ? 1 : 0) + c.join('')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     if (old) c[1] = PPL_GREY[h % 3]; if (!c[6]) c[6] = C.top[(h >>> 8) % C.top.length]; c[8] = C.top[(h >>> 14) % C.top.length];
-    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), it = Ppl.it(k, (h >>> 3) % PPL_N);
-    const o = Town.make(it, c.map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0); o.role = role; o.sex = sex;
-    o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0;
+    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), o = this.wear([k, (h >>> 3) % PPL_N, c], x, z); o.role = role; o.sex = sex;
     return o;
+  },
+  // a person from their looks [kind, shape, colours] (o.lk): the same body on every screen (81_net.js sends the crew of a ridden vehicle)
+  wear(lk, x, z) {
+    const it = Ppl.it(lk[0], lk[1]), o = Town.make(it, lk[2].map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0);
+    o.lk = lk; o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0; return o;
   },
   // ---- a family: follows from the world seed and the number of the lot ----
   makeFam(s) {
@@ -562,7 +565,9 @@ const Life = {
     if (d.own0) { if (d.own0.re) return; d.own0 = null; }   // after a reload: waits for the one who held the leash to carry on
     const o = d.owner, f = d.fam; let sp = 3, near = .5;
     if (o && o.hide) { d.owner = null; d.leash = false; }
-    if (o) { const k = d.leash ? 3.4 : 4.5, sd = d.leash ? 1.5 : 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = d.leash ? .8 : 1.6; }
+    if (!o || !d.leash) { d.tilt = 0; d.T = null; }
+    if (o && d.leash) { Leash.follow(d, o, dt, o.gait > .3); sp = 11; near = .8; if (d.tilt) { d.gait += (0 - d.gait) * Math.min(1, dt * 9); return; } }   // on the leash: along the owner's trail, stopping to sniff (79_leash.js)
+    else if (o) { const k = 4.5, sd = 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = 1.6; }
     else if (d.wait > 0) d.wait -= dt;
     else if (Math.hypot(d.tx - d.x, d.tz - d.z) < .6) { const c = this.freeCell(f, d.hx - 12, Math.max(1, d.hz - 10), d.hx + 12, d.hz + 10, f.R, false); if (c) { d.tx = c[0]; d.tz = c[1]; } d.wait = 1 + Math.random() * 6; }
     const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);

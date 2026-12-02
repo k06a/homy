@@ -59,6 +59,7 @@ const Fp = {
     else if (W.wet && !p.fly) { const c = t * 2.4, o = .5 - .5 * Math.cos(c); w = 1; x = .16 + .62 * o; y = -.5 - .12 * Math.sin(c); z = 2.9; }   // swimming: a breast stroke
     else if (p.fly && this.sp > 20) { w = 1; x = .3; y = -.42; z = 3.1; }   // flying fast: arms out front
     else if (mode === 'place') { w = 1; x = .5; y = -.74 + .03 * sn * g; z = 2.9; }   // carrying a thing with both hands
+    else if (!mine && Leash.ah && !qs) { const A = Leash.ah, sx = clamp(-.5 + .5 * Math.sin(A[0]), -.88, .3); w = 1; x = sx * side; y = -.86 + .1 * A[1] + .025 * sn * g; z = 2.7 - .25 * A[1]; }   // the leash in the other hand, towards the pet ahead (79_leash.js)
     else if (mine && tool) { const K = this.K; w = 1; const tall = innerHeight > innerWidth; x = tall ? K.txp : K.tx; y = K.ty + .035 * sn * g; z = K.tz * (tall ? 1.25 : 1); }   // (a tall screen is narrow: the hand stays further away)   // a tool in the hand
     else if (mine && this.rt > 0) { const e = Math.sin(Math.PI * Math.min(1, this.rt / .42)); w = Math.min(1, e * 1.6); x = .3; y = -.34; z = 3.2; }   // reaching for what was tapped
     else if (!qs) { const r = W.runK; w = .9 * Math.min(1, g); x -= .2 * r; y = -1.18 + (.27 + .3 * r) * Math.max(0, sn); z -= .3 * r; }   // walking: the hands swing up into the edge of the view in turn; running, the fists pump higher and nearer the middle
@@ -139,6 +140,7 @@ const Fp = {
       const ro = this.K.roll * w * side, cr = Math.cos(ro), sr = Math.sin(ro), Xr = [Xa[0] * cr + Za[0] * sr, Xa[1] * cr + Za[1] * sr, Xa[2] * cr + Za[2] * sr], Zr = [Za[0] * cr - Xa[0] * sr, Za[1] * cr - Xa[1] * sr, Za[2] * cr - Xa[2] * sr];
       this.frame(this.MA, S, Xr, Ya, Zr, k, a.p);
       gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); gl.uniformMatrix4fv(u.uModel, false, this.MA); mdl.mesh.draw(pt.q0, pt.no);
+      if (Leash.ah && side !== (W.lh ? -1 : 1) && w > .5) { const hl = (b.body - 2) * k, L = this.lh || (this.lh = [0, 0, 0]); L[0] = S[0] - Ya[0] * hl; L[1] = S[1] - Ya[1] * hl; L[2] = S[2] - Ya[2] * hl; this.lhT = now(); }   // the fist with the leash: the rope starts there
       // the tool in the fist: its handle stands across the arm, tilted away, and turns a little towards the eye; a swing tips it forward
       if (tool && side === (W.lh ? -1 : 1) && w > .4) {
         const hl = (b.body - 2) * k, Hd = [S[0] - Ya[0] * hl, S[1] - Ya[1] * hl, S[2] - Ya[2] * hl], sw = this.sw > 0 ? Math.sin(Math.PI * this.sw) : 0;
