@@ -6,7 +6,7 @@
 //   grade — the plan critic (42_plan.js Grade.dwell): the mean score and the share of insides with an error (gw 44: at most GRADE_ERR)
 //   bed   — a bedroom holds its bed with a way round it: a double bed (1.8 x 2.2 m) wants 16 x 17 cells clear, a single bed 10 x 14;
 //           (a bath beside it: 10 cells more along the long side)
-// Anton (2026-12-02, Sundberg): "На лестницу вверх можно выпасть не с той стороны, стена получилась напротив двери, спальня слишком маленькая".
+// Anton (2026-12-02, Sundberg): one could fall off the wrong side of the stairs up, a wall stood opposite the door, the bedroom was too small.
 //   node tools/dwell.test.mjs              — the seeds of doors.test.mjs; GW=n another generator version, list = every failure printed
 import fs from 'node:fs';
 import path from 'node:path';

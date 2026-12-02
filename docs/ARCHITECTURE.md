@@ -118,6 +118,10 @@ combines with main and as which build.
 When the queue puts a PR out, its comment says why:
 - *conflicts with main in …*: merge main into the branch, settle those files (generator versions and golden hashes are the usual
   ones: two PRs that both bump `GENV.gw`), queue again;
+- *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
+  other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
+  Every combine runs `tools/undef.test.mjs`, `tools/genv.test.mjs` and `tools/dupkeys.test.mjs` (seconds), before any test run and
+  also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
   merge with `node tools/merge.mjs <pr> --direct --wait` once "tests ok" is green on the head.
@@ -145,9 +149,53 @@ Work on the branch → the note in `build/notes.mjs` under the next number as yo
 `node tools/merge.mjs <pr> --wait`. The queue lands it under its real build number, Pages deploys main, and the `release` workflow makes
 the release and the screenshots of that number and comments them on the PR.
 
+Nothing in the repository or on GitHub quotes Anton without his consent (his rule, 2026-12-02): docs, comments, tests, PR and release
+texts say what he asked for in their own words, with the date, never his message in quotation marks, in any language and translated
+ones included. A log line or an error message he sent is not his words and may be quoted. `tools/quotes.test.mjs` finds quoted text
+after his name and fails.
+
 ## 7. Architecture rules by system
 
 General rules that come out of Anton's remarks and measurements. Each names the system it governs and the test that enforces it.
+
+### Everything that moves
+
+- **One body, one physics, one agent; a special job is a task, never a way round the rules.** Every vehicle, animal and person in the world
+  goes through the same pipeline: a plan (a route, a timetable, the calendar of the fields, a call), then the one agent of its body working
+  the controls with the inputs the player has (`Pilot` for wheels: throttle, brake, steering), then the one physics of its body
+  (`Drive.phys` for wheels). Taxis, police, repair crews, tow trucks and the machines of the fields obey everything every car obeys: no
+  driving through walls (`c.ghost`), no pose set from the clock near the player, no kinematics of their own. What makes them special is
+  only the task their agent carries: where to go, when, with a siren on or a fare in the back (Anton, 2026-12-02: repair crews, taxis and the police obey the common rules for vehicles and people, only their special tasks differ).
+- **Far from the player a plan may be followed exactly** (`PILOT_R`, 200 cells): nobody sees it and the world is not loaded to drive on, so
+  it is where its plan says; near the player it is a real vehicle that keeps to the plan through the physics. So every device agrees on it.
+- **Traits, not names.** Code asks what a vehicle *is* (`Veh.has(c, 'dry')`, `'fly'`, `'solo'`, `'steed'`, `'towed'`, `'roam'`,
+  `'apart'`, `'unlit'`, `Veh.body(c)`), never which one it is (`c.kind === 'plane'`). The archetypes live in `VEH` (`src/game/73_veh.js`):
+  a new vehicle is one `put` line there, and every rule that asks for a trait covers it.
+- **The register.** `MOVERS` (`src/game/73_veh.js`) lists every kind of mover with its body, its physics today, its agent, its task and,
+  where it still takes a way round, the thread that owns the fix. `node tools/movers.test.mjs --list` prints it.
+- **Where a task sends a vehicle is within what its physics takes.** Roads climb no steeper than a car can (`CLIMB_GW`); a plot is a field
+  only where the machines that work it can drive (`Terr.tillable`). The fix for a vehicle that cannot
+  do its job is in the generator of the place, never a bypass in the vehicle.
+- Tests: `tools/movers.test.mjs` (no browser) fails when a vehicle has no archetype, when a trait answers differently from the name lists
+  it replaced, when a file puts a mover into the world and no row names it, when a row with a task has an agent of its own, and when the
+  ratchet in `tools/rules/ratchet.json` goes up (`movers.debt`: movers off their body's physics or agent; `movers.namechecks`: checks by
+  vehicle name in the code). Both numbers may only go down: lower them in the same PR.
+
+### One concept, one way
+
+- **The same thing is done one way, whoever does it.** Getting into a vehicle, the height a foot or a wheel stands on, whether a body fits
+  somewhere, falling, sitting, a route, a network row, damage: each has one code path that the player, a resident, a taxi passenger, the
+  police and a repair crew all go through. An actor adds agency (what it wants and when), never its own copy of the thing itself. Anton
+  (2026-12-02): the taxi should open the door the player gets in by, and he asked whether there are many more such inconsistencies in the game
+- **Getting in and out goes through the door of the seat taken, for everybody.** `Drive.board(u, seat, 'in' | 'out', at, q)` and
+  `Drive.through(B, dt, o)`: from where they stand (`Drive.beside`) to the opening of the seat's door (`Drive.doorP`), that door opens
+  (`Drive.door`), then into the seat; out the same steps backwards. The player, residents at their cars (in the still seconds at both ends
+  of a drive), police officers and builders all use it; what differs is only who decides when. A taxi gives the free back seat nearest
+  the player, so the door that opens is the one on their side. `tools/board.test.mjs` checks the geometry, the door and the taxi seat on
+  a car turned four ways, and that no file takes a person out of a vehicle without it.
+- **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
+  inline ones (loops that scan a column down for the ground, places that integrate gravity). Their numbers live in
+  `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
 
 ### Light
 
@@ -187,8 +235,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### Bodies of riders
 
-- **Every leg bends at the knee and every rider's foot goes where the vehicle says, by one IK.** Anton (2026-12-02): "Велосипедисты должны
-  реалистично шевелить ногами и верхом на животных тоже". A person's leg is a thigh and a shin (`pplDraw`, `build/items/96_town.mjs`: the
+- **Every leg bends at the knee and every rider's foot goes where the vehicle says, by one IK.** Anton (2026-12-02): cyclists and riders on animals should move their legs realistically. A person's leg is a thigh and a shin (`pplDraw`, `build/items/96_town.mjs`: the
   thigh carries `kn`, its knee; the shin `hy`, its hip). A vehicle or a mount names the treads of its seats in its grip sets (`f` beside the
   hands' `g`, `src/game/63_grip.js`): the pedal axles on the crank part (`crank`, with `tread` kept level), the stirrups, the pegs, the floor
   board; `Legs.part` (`src/game/63_legs.js`) puts each foot there by analytic two-bone IK (abduction about the hip, then the law of
@@ -224,8 +271,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### Input
 
-- **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: "Почему шифт не
-  делает присед?", "В машине присед не нужен", then "Сделай Ctrl присесть а Shift бежать". On foot Ctrl crouches (C too) and Shift or W
+- **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: Shift should crouch, no crouching in a vehicle, then Ctrl crouches and Shift runs. On foot Ctrl crouches (C too) and Shift or W
   tapped twice runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive,
   Plane: down); a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays), then Shift does not run.
   Every context reads the held keys through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding
@@ -237,7 +283,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 ### Playing together
 
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:
-  "the weather is the same for every player and only the admin changes it". The weather follows from the seed and the world clock
+  the weather is the same for every player and only the admin changes it. The weather follows from the seed and the world clock
   (`src/game/25_wx.js`), so the clock is part of it: the time of day (🌙 jump), the pace of the clock and the weather chosen in ☰ are
   changed on the owner's device only (`Net.admin()`, `src/game/81_net.js`), travel inside the owner's clock message (`Net.clockNow` /
   `clockIn`, `wx`; the 🐾 creatures of ☰ → World likewise as `cr`) and are saved with the world's clock (`Ent` row `clock`, `src/game/76_life.js`), never on the device. A guest's
@@ -245,8 +291,8 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
-- **Only causes travel; whatever follows from them by rule is worked out on every device.** Anton, 2026-12-02: "the builders work
-  deterministically, their work need not be synced between the players: I see the traffic grow during repairs". A player's edit, a
+- **Only causes travel; whatever follows from them by rule is worked out on every device.** Anton, 2026-12-02: the builders work
+  deterministically, so their work need not be synced between the players (he saw the traffic grow during repairs). A player's edit, a
   crash, a decision that needs a search on one device (a way along the roads) are causes: they travel once, stamped with the world tick
   (`Lock`, `src/game/71_lock.js`). The consequences (every block the builders put back or carry off, `src/game/79_fix.js`) are stepped on
   each device from the same inputs and never sent: writes made under `Net.det` do not enter the edit stream (`Land.set`, `src/game/32_land.js`).
@@ -267,7 +313,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   cell and the generator's again, both draw the parked truck and its crew at one place, not one `'b'` byte and no copy asked for while the crew works, the builders' agent under the byte budget
   of `tools/netfix.budget.json`, a ratchet that may only go down; the bytes a second of every kind of message are printed).
 - **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
-  2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
+  2026-12-02: furniture in a garden with no house round it (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
   shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
   blocks of the home lot, edited chunks, furniture rows); never from a device's own settings (the start screen's `P`, memory, quality,
   the number of cores). Work handed to a worker thread is work the worker has every input for: a worker's land knows the seed and the
@@ -276,7 +322,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   of a deep lot with outbuildings, as the owner and as a guest built from the owner's save, with the workers on; the furniture of the
   outbuildings stands under their roofs) and `tools/genw.test.mjs` (a worker's column equals the page's, block for block).
 - **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
-  "let players get into one car too". Its physics, its seats
+  players should be able to get into one car too. Its physics, its seats
   and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
   books for them (`Net.crewIn`, `Net.paxTick`, `src/game/81_net.js`). When that player leaves it with other players aboard, or another
   player takes its free wheel, all of it goes over (`Net.give` / `Net.hand` → message `vh` = `Town.row` + who sits where → `Net.vhIn`):
@@ -288,8 +334,8 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### What the world mends by itself
 
-- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: "the builders should mend only the shared
-  infrastructure, roads, poles, stops and houses, not fill pits on a beach". A cell is theirs when its generated block is not nature's
+- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: the builders should mend only the shared
+  infrastructure, roads, poles, stops and houses, not fill pits on a beach. A cell is theirs when its generated block is not nature's
   (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds such a thing up: under a road, a
   street or a lot (`Fix.paved`), or below a built block of the generated column (`Fix.roof`). Nature's ground anywhere else (a pit
   on a beach, a crater in a meadow) stays as the player left it, and nature's blocks lying there are not carried off; a site whose
@@ -356,7 +402,7 @@ village or a town) stands on a rim that drops in a sheer face (more than a step,
 water, the generator builds a way down by construction, as part of the world: a stair down the face, its style from the land (timber on posts,
 masonry with piers in dry lands, red lacquer under sakura, bamboo in the tropics), cut into the rock where the face stands out, ending on the
 ground below or on a landing stage on the water. Never a check afterwards that removes or flags what is unreachable (a critic), never a
-teleport or a special button. Anton, 2026-12-02: "Со скалы за участком надо делать лестницу вниз".
+teleport or a special button. Anton, 2026-12-02: a cliff behind the lot needs stairs down.
 
 **How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 65, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
 on a cliff (also on a rocky island) and one in every street slot along the cliff rim, so no lot is more than half a slot (≈ 18 m) from
@@ -604,8 +650,7 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **A ratchet gates on absolute numbers, never on numbers relative to the build's own median**: a hitch is a frame over 50 ms
   (`slow/min`); spikes (three times the running median) only point at the system that jumped, because a faster build makes the same
   hitches count as more spikes. Test: `tools/perf.test.mjs` (faster frames with the same hitches pass).
-- **A fresh part of the world is measured, and its time gates** (Anton, 2026-12-02: "долго жду и ничего нет… это просчет мира… ускорить в
-  десятки раз"): `?perf=cold` jumps 12 km away and counts the seconds until the tile under the camera, the 3×3 around it and everything
+- **A fresh part of the world is measured, and its time gates** (Anton, 2026-12-02: a long wait with nothing on screen while the world is computed, to be made tens of times faster): `?perf=cold` jumps 12 km away and counts the seconds until the tile under the camera, the 3×3 around it and everything
   has exact voxels, and the worker time it took; `ready s` gates in the ratchet. While the world fills in, a faster build shows more in the
   same seconds, so draws, triangles and uploads never gate in such a scenario (`fill`). Test: `tools/perf.test.mjs`.
 - **Settlements are planned once for all threads.** A settlement cell (`Settle.cell`, a pure function of the seed and the cell) is the
@@ -656,8 +701,7 @@ Design and migration: `docs/WORLDGEN.md`.
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
-- **Towns grow; they are never a disc or a template.** Anton, 2026-12-02: "города очень непродуманно и похоже друг на друга. Круг ровный
-  с прямыми линиями" ("I mean the streets"). A town's streets and the ground it levels come from its history, its culture's planning
+- **Towns grow; they are never a disc or a template.** Anton, 2026-12-02: towns look thoughtless and alike, a regular circle of straight lines (the streets). A town's streets and the ground it levels come from its history, its culture's planning
   tradition and its place: an old core (burg, castrum, medina, planned grid, star of avenues, street town), the line of its wall, the
   extensions that grew round it, streets traced through a tensor field of the land, the shore and the roads that come in (Chen et al.
   2008, Parish & Müller 2001, Weber et al. 2009); the ground is levelled along the streets and their blocks only (`Weave`,
@@ -727,6 +771,14 @@ Design and migration: `docs/WORLDGEN.md`.
   steep step fails), `tools/navi.test.mjs` (outside the towns that grew: no route off the net, no car on a walker's way; inside a grown
   town, where a road is not always met by a street yet, the routes that cross the bare plan are counted by the one ratchet left,
   `TOWNS`, until the towns' own rule closes it).
+- **A thread is counted at what it measurably holds, and lives in its page's memory class.** How many workers a device gets follows
+  the cores and the memory a worker really costs (its heap, buffers and thread after the `cold` scenario, measured in Chromium), never a
+  guess: counted as 400 MB, a worker never reached a phone, which then made every column, far tile and town plan on its main thread. A
+  worker takes its page's budget with the land, so the caches of a small device are small there too and its tiles stay the same bytes;
+  a page that died for memory starts with a smaller budget and so with fewer workers. Before an optimisation is built, its gain is
+  measured: a generator-only worker script would have saved ~8 MB of a worker's 29–40 MB. Tests: `tools/wcount.test.mjs` (the table of
+  devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
+  times with an iPhone's profile).
 
 ## Robustness
 
@@ -737,6 +789,12 @@ Design and migration: `docs/WORLDGEN.md`.
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
   heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **Every name the code uses is declared, checked over the whole source and not where it happens to run.** Two PRs that are each
+  right can land as a game that is wrong: the version floor dropped the constant `STR` (always true since), the estates, written before,
+  still read it in a new place; git merged them cleanly, the bundle built, and every town with an estate threw while it was planned
+  (build 481: its far tiles and columns never came). A name that is missing fails only when its line runs, so the test reads the whole
+  game as the build puts it together and fails on any free name that is not a global of the browser or the language. Test:
+  `tools/undef.test.mjs` (it found `STR`; the merge queue runs it on the combined state).
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
@@ -765,11 +823,19 @@ Design and migration: `docs/WORLDGEN.md`.
   red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
   a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
 - **A feature is never cut down to fit a device: its cost is made smaller instead.** Build 452 capped dynamite on phones at power 10
-  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02): "Не ограничивай динамит, сейчас
-  нормально уже работал на айфоне", and the cap was taken back. What an action costs is measured and held by a ratchet that may only
+  (a power-14 blast measured ~215 MB at once against a phone budget of 260 MB); Anton (2026-12-02) asked not to limit
+  the dynamite, since it already worked fine on his iPhone, and the cap was taken back. What an action costs is measured and held by a ratchet that may only
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
-  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once stays under
-  `tools/boommem.json`; `UPDATE=1` lowers the ceiling after a saving).
+  `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once and what it keeps
+  after a collection stay under `tools/boommem.json`; `UPDATE=1` lowers the ceilings after a saving).
+- **Work lists of millions of cells are typed arrays, and nothing kept for later closes over them.** A blast of the top power (Anton's
+  iPhone killed again after ×12 ➕, build 461) took 215-286 MB at once and kept ~100 MB: its cell lists were JS arrays (8 bytes a number
+  plus the doubling slack), the undo record kept 16 bytes a change and the slack the gravity left, and the undo steps of the things it
+  blew away were closures made inside `Boom.blast`: V8 keeps one context per function for all its closures, so each step held the cell
+  list of the whole ball for as long as it stayed in the history. Big lists are typed (`Int32Array`, `Recs` at 10 bytes a change with
+  16-bit offsets, packed after each batch); a closure that outlives its call (an undo step, a timer, a handler) is made by a small
+  helper of its own (`Boom.opInst`, `Boom.opCar`), never inside a function that holds big data. Tests: `tools/boommem.test.mjs` (what
+  stays after a collection), `tools/recs.test.mjs`.
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed

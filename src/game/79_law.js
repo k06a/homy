@@ -27,7 +27,7 @@ const LAW = {
   // dynamite: a person sees the player up to `eye` cells away; the player is "near the blast" within `by` cells of it
   eye: 90, by: 35,
   // hiding: nobody of the police has seen the player for `hide` seconds (out of sight, or under the ground where nobody saw them go, 35_under.js):
-  // no more cars come, and every `forget` seconds one of the hunt gives up (Anton: "the police forget you one officer a minute")
+  // no more cars come, and every `forget` seconds one of the hunt gives up (Anton: the police forget you one officer a minute)
   hide: 5, forget: 60,
 };
 // materials that are the land itself, never somebody's property
@@ -382,11 +382,13 @@ const Law = {
   },
   drop(c) { const i = Town.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) Town.cars.splice(i, 1); const j = this.cars.indexOf(c); if (j >= 0) this.cars.splice(j, 1); this.cops = this.cops.filter(o => o.cop !== c); },
   // the officers get out at the doors and start to hunt
+  // (the one way out of a vehicle, Drive.board / through: each by the door of the seat they had, and that door opens)
   out(c) {
-    const u = c.units[0], hw = u.wid / 2 + 1.4;
+    const u = c.units[0];
     for (const o of u.crew.slice()) {
-      if (!o.cop) continue; const [a] = Drive.seatAB(u, o.seat), sd = o.seat ? -1 : 1, [x, z] = Drive.world(u, a, sd * hw);
-      Town.vacate(u, o); u.crew.splice(u.crew.indexOf(o), 1); o.inst.legs = 0; o.inst.arms = 0; o.x = x; o.z = z; o.y = this.ground(x, z, c.y); o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.cl = null; o.blk = 0;
+      if (!o.cop) continue; const [x, z] = Drive.beside(u, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat;
+      Town.vacate(u, o); u.crew.splice(u.crew.indexOf(o), 1); o.inst.legs = 0; o.inst.arms = 0; o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.cl = null; o.blk = 0;
+      o.brd = Drive.board(u, n, 'out', [x, this.ground(x, z, c.y), z], q); Drive.through(o.brd, 0, o);
       this.cops.push(o);
     }
     Sfx.play('door', c);
@@ -413,6 +415,7 @@ const Law = {
     const m = this.where(p); if (m !== this.m) { this.m = m; if (LAW.every - this.next > 20 && this.next > 6) this.next = 6; }   // somewhere else: the next wave of the kind that gets there comes sooner
     let near = 1e9, stuck = 0;
     for (const c of this.cops) {
+      if (c.brd) { if (Drive.through(c.brd, dt, c)) c.brd = null; continue; }   // still getting out by the door
       if (c.back) continue;
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz); if (d < near && !Under.blind(c)) near = d;   // the ground between them hides the player (35_under.js)
       const v = Walk.ride, ug = Under.aim(c, p); if (ug === null) continue;   // under the ground: down the shaft the player took, along the tunnels (or busy on the rungs)
@@ -671,9 +674,14 @@ const Law = {
   // the officers who walk back get in; a car leaves when its crew is in (or after half a minute, whoever is still out comes on board unseen)
   backTick(dt, p) {
     for (let i = this.cops.length - 1; i >= 0; i--) {
-      const o = this.cops[i]; if (!o.back) continue; if (o.swat) { this.swatBack(o, i, dt); continue; } const c = o.cop, u = c.units[0], n = u.occ[0] ? 1 : 0, [a] = Drive.seatAB(u, n), [x, z] = Drive.world(u, a, (n ? -1 : 1) * (u.wid / 2 + 1.4));
-      const d = Math.hypot(x - o.x, z - o.z);
-      if (d < 1 || (o.backT = (o.backT || 0) + dt) > 30 || Math.hypot(o.x - p.x, o.z - p.z) > 250) { this.cops.splice(i, 1); o.back = 0; o.backT = 0; o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(u, o, u.occ[0] ? 1 : 0); u.crew.push(o); Sfx.play('door', c); continue; }
+      const o = this.cops[i]; if (!o.back) continue; if (o.swat) { this.swatBack(o, i, dt); continue; } const c = o.cop, u = c.units[0];
+      if (o.brd) { if (Drive.through(o.brd, dt, o)) { o.brd = null; this.cops.splice(i, 1); o.back = 0; o.backT = 0; u.crew.push(o); } continue; }   // getting in by the door of the seat (Drive.board)
+      const n = u.occ[0] ? 1 : 0, [x, z] = Drive.beside(u, n, 1.4), d = Math.hypot(x - o.x, z - o.z), far = (o.backT = (o.backT || 0) + dt) > 30 || Math.hypot(o.x - p.x, o.z - p.z) > 250;
+      if (d < 1 || far) {
+        const at = [o.x, o.y, o.z]; o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(u, o, n); Sfx.play('door', c);   // (the seat is theirs from now: nobody else takes it)
+        if (far) { this.cops.splice(i, 1); o.back = 0; o.backT = 0; u.crew.push(o); continue; }   // whoever is not back in time comes on board unseen
+        o.brd = Drive.board(u, n, 'in', at, Drive.body(u, o.sz, o.sx, o.sy)); continue;
+      }
       this.chase(o, x, z, dt, 11);
     }
     for (const c of this.cars) if (c.wait != null && c.lg && c.lg.done && (c.lg.k === 'come' || c.lg.k === 'chase') && !this.cops.some(o => o.cop === c) && (c.wait += dt) > 1.2) this.gone(c);

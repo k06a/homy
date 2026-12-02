@@ -1,4 +1,5 @@
 {
- "about": "MB a power-14 blast takes at once as a phone (tools/boommem.test.mjs): JS heap before it is collected, so runs differ by ~70 MB (215-286 seen on build 461); only ever lowered (UPDATE=1)",
- "mb": 330
+ "about": "MB a power-14 blast takes at once (mb) and keeps after a collection (kept) as a phone (tools/boommem.test.mjs); only ever lowered (UPDATE=1)",
+ "mb": 175,
+ "kept": 70
 }

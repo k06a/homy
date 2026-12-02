@@ -1,11 +1,17 @@
 // What the strongest charge costs in memory on a phone, held by a ratchet: node tools/boommem.test.mjs   (UPDATE=1 lowers the ceiling)
 // Anton, build 448 on an iPhone: the page was killed ten seconds after nine taps on ➕ (power 14). Measured here as a phone (its user
 // agent, no deviceMemory: Mem.budget 260 MB) a power-14 blast (reach 100 cells) took ~215 MB at once (the JS heap of its cell lists, the
-// undo record, the columns of the crater). Build 452 capped phones at power 10; Anton: "Не ограничивай динамит, сейчас нормально уже
-// работал на айфоне" (build 459 on), so the cap went and the cost is what may only go down (docs/ARCHITECTURE.md):
+// undo record, the columns of the crater). Build 452 capped phones at power 10; Anton asked not to limit the dynamite,
+// since it already worked fine on his iPhone (build 459 on), so the cap went and the cost is what may only go down (docs/ARCHITECTURE.md):
 // 1. as a phone, ➕ reaches every power (BOOM.top);
 // 2. the blast of the top power takes at once (JS heap not yet collected + array buffers + WebAssembly memory, against the world
-//    before it) at most the ceiling in tools/boommem.json; UPDATE=1 writes a lower ceiling after a saving, never a higher one.
+//    before it) at most the ceiling in tools/boommem.json; UPDATE=1 writes a lower ceiling after a saving, never a higher one;
+// 3. what it keeps after a collection (its undo record, the chunks it wrote) stays under the second ceiling there.
+// Anton, build 461 on the iPhone again: killed right after ×12 ➕ (237 of 260 MB before). The blast took 215-286 MB at once and kept
+// ~100 MB: its cell lists were JS arrays (8 bytes a number and the doubling slack), the undo record 16 bytes a change with the slack of
+// the gravity that followed, and the undo steps of furniture and cars were closures made inside Boom.blast, which kept the whole cell
+// list of the ball alive for as long as the step was in the history. Now: typed cell lists, 10-byte records packed after each
+// batch, the undo closures made outside blast: ~145 MB at once, ~55 MB kept.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -53,7 +59,16 @@ try {
   await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await ev('run(2)'); const u2 = await use();
   const took = Math.max(u1.js, u2.js) - u0.js + Math.max(u1.ext, u2.ext) - u0.ext + Math.max(u1.wasm, u2.wasm) - u0.wasm;
   console.log(`power ${top}: took ${took.toFixed(0)} MB (js ${u0.js.toFixed(0)}→${Math.max(u1.js, u2.js).toFixed(0)}, buffers ${u0.ext.toFixed(0)}→${Math.max(u1.ext, u2.ext).toFixed(0)}, wasm ${u0.wasm.toFixed(0)}→${Math.max(u1.wasm, u2.wasm).toFixed(0)}), ${await ev('G.Hist.cells')} cells in the undo record`);
-  if (process.env.UPDATE && took < ceil.mb) { ceil.mb = Math.ceil(took * 1.1); fs.writeFileSync(CEIL, JSON.stringify(ceil, null, 1) + '\n'); console.log('ceiling lowered to ' + ceil.mb + ' MB'); }
+  // what stays once the garbage is collected: the undo record, the chunks the blast and its rubble wrote, nothing of the work lists
+  await gc(); const u3 = await use(), kept = u3.js - u0.js + u3.ext - u0.ext + u3.wasm - u0.wasm;
+  console.log(`power ${top}: keeps ${kept.toFixed(0)} MB after a collection (js ${u3.js.toFixed(0)}, buffers ${u3.ext.toFixed(0)}, wasm ${u3.wasm.toFixed(0)})`);
+  if (process.env.UPDATE) {
+    if (took < ceil.mb / 1.1) { ceil.mb = Math.ceil(took * 1.1); console.log('ceiling lowered to ' + ceil.mb + ' MB'); }
+    if (kept < ceil.kept / 1.1) { ceil.kept = Math.ceil(kept * 1.1); console.log('ceiling of what stays lowered to ' + ceil.kept + ' MB'); }
+    fs.writeFileSync(CEIL, JSON.stringify(ceil, null, 1) + '\n');
+  }
+  assert.ok(kept <= ceil.kept, `a power-${top} blast keeps ${kept.toFixed(0)} MB after a collection, over the ceiling of ${ceil.kept} MB (tools/boommem.json): something holds the work of the blast (a closure in the history keeps its context)`);
+  pass(`a power-${top} blast keeps ${kept.toFixed(0)} MB once collected (ceiling ${ceil.kept} MB)`);
   assert.ok(took <= ceil.mb, `a power-${top} blast took ${took.toFixed(0)} MB at once, over the ceiling of ${ceil.mb} MB (tools/boommem.json): make it cheaper`);
   pass(`a power-${top} blast takes ${took.toFixed(0)} MB at once (ceiling ${ceil.mb} MB, phone budget ${budget} MB)`);
   assert.deepEqual(errs, [], 'no page errors');
