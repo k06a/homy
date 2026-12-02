@@ -42,7 +42,7 @@ const Fire = {
   douse(x, z) { const gx = Math.floor(x / FIRE.G), gz = Math.floor(z / FIRE.G); let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; } return n; },
   // the water cannon reached (x, z): the fire of a burning tree within a few cells goes out (how many fires it put out)
   wet(x, z) {
-    let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(Math.floor(x / FIRE.G) - f.gx) < 4 && Math.abs(Math.floor(z / FIRE.G) - f.gz) < 4 && this.trees(f).some(t => t.s === 1 && Math.hypot(t.x - x, t.z - z) < Math.max(3, t.H * .24) + 5)) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; }
+    let n = 0; for (const f of this.list) if (f.live && Math.abs(Math.floor(x / FIRE.G) - f.gx) < 4 && Math.abs(Math.floor(z / FIRE.G) - f.gz) < 4 && this.trees(f).some(t => t.s === 1 && Math.hypot(t.x - x, t.z - z) < Math.max(3, t.H * .24) + 5)) { f.o = Math.min(f.o, f.a); if (f.a < f.cA) f.cA = 0; n++; }   // the brigade on the spot stays to see it out; one still on its way is not needed
     return n;
   },
   // the lighter: a tap on a tree sets it on fire, a tap on a burning one stamps the fire out
