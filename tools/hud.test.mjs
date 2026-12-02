@@ -190,7 +190,7 @@ try {
     await cl('[data-kind=tool]'); assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-tool]')].map(b => b.dataset.tool).join()`), 'fire,flame,water,boom', 'four tools');
     await cl('[data-tool=flame]'); await sleep(200);
     assert.deepEqual(await ev(`[G.Catalog.isOpen(), G.Build.mode, G.Walk.slot.t, G.Walk.hud.querySelector('#tools [data-slot]').dataset.mode, G.Walk.fc.hold]`), [false, 'flame', 'flame', 'flame', 'act'], 'a tool from the catalog goes into the seventh hand and the green button uses it');
-    assert.deepEqual(await ev(`(() => { G.Tool.use('flame', G.Walk.pick(innerWidth / 2, innerHeight / 2)); for (let i = 0; i < 30; i++) G.Jet.update(1 / 60); return [G.Jet.on, G.Jet.list.length > 30, G.Jet.list.some(p => p.k === 0)]; })()`), ['flame', true, true], 'the flamethrower sends a jet while it is held');
+    assert.deepEqual(await ev(`(() => { const h = G.Walk.pick(innerWidth / 2, innerHeight / 2); for (let i = 0; i < 30; i++) { if (i % 10 === 0) G.Tool.use('flame', h); G.Jet.update(1 / 60); } return [G.Jet.on, G.Jet.list.length > 30, G.Jet.list.some(p => p.k === 0)]; })()`), ['flame', true, true], 'the flamethrower sends a jet while it is held');
     assert.equal(await ev(`G.Fire.douse(0, 0)`), 0, 'no fire to put out here');
     // a piece of furniture taken from the catalog replaces the tool in the seventh hand and becomes the newest recent one
     await ev(`(() => { const C = G.Catalog, it = G.Lib.get('nightstand'); G.Walk.setMode('look'); C.open(); C.showItem(it); C.click({ target: C.root.querySelector('[data-act=place]') }); return 1; })()`); await sleep(300);
@@ -204,8 +204,8 @@ try {
     await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(600);
     await ev(`(() => { const W = G.Walk; if (G.Catalog.isOpen()) G.Catalog.close(); W.pet(false); W.w.way = null; W.hud.querySelector('.mmw').click(); return 1 })()`);
     await until('G.BigMap.on && G.BigMap.fp > 3000', 'the big map opens and fills');
-    const bm = await ev(`(() => { const e = G.BigMap.el.getBoundingClientRect(), b = [...G.BigMap.el.querySelectorAll('.bmb .btn:not(.hidden)')].map(x => x.getBoundingClientRect()); return { w: e.width, h: e.height, n: b.length, min: Math.min(...b.map(r => Math.min(r.width, r.height))), in: b.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight) } })()`);
-    assert.ok(bm.w === 393 && bm.h === 852, 'the big map covers the screen'); assert.ok(bm.n === 5 && bm.min >= 44 && bm.in, 'its buttons are large and on the screen');
+    const bm = await ev(`(() => { const e = G.BigMap.el.getBoundingClientRect(), b = [...G.BigMap.el.querySelectorAll('.bmb .btn:not(.hidden), .bmx [data-bm=x], .bmg')].map(x => x.getBoundingClientRect()); return { w: e.width, h: e.height, n: b.length, min: Math.min(...b.map(r => Math.min(r.width, r.height))), in: b.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight) } })()`);
+    assert.ok(bm.w === 393 && bm.h === 852, 'the big map covers the screen'); assert.ok(bm.n === 6 && bm.min >= 44 && bm.in, 'its buttons (+ − 🎯 🔍 below, ✕ above, 🎮 Play) are large and on the screen: ' + JSON.stringify(bm));
     await page.touchscreen.tap(300, 300); await sleep(400);
     const way = await ev(`(() => { const W = G.Walk, B = G.BigMap, w = W.w.way; return w && { d: Math.hypot(w.x - W.p.x, w.z - W.p.z), want: Math.hypot(300 - 393 / 2, 300 - 852 / 2) / B.k * B.z, del: !B.el.querySelector('[data-bm=del]').classList.contains('hidden') } })()`);
     await until('!G.BigMap.el.querySelector("[data-bm=del]").classList.contains("hidden")', 'the remove button appears');

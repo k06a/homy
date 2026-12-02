@@ -256,6 +256,10 @@ const Folk = {
       for (const hh of P.hh) { const d = Math.hypot(hh.home.x - po.x, hh.home.z - po.z); if (d < 150 && R.chance(.4)) L.push(hh); }
       L.sort((a, b) => Math.atan2(a.home.z - po.z, a.home.x - po.x) - Math.atan2(b.home.z - po.z, b.home.x - po.x)); L.length = Math.min(L.length, 9);
       let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
+      // then the round of the post boxes (79_post.js), and the letters back to the post office
+      const B = typeof Post !== 'undefined' ? Post.round(P, ag) : [];
+      for (const b of B) { const p = Post.at(b); t += tt(pr, p); fix(p, t, t + .05, { tx: '📮 ' + tr('вынимает письма из почтового ящика', 'is emptying a post box'), pose: 1, cb: '#8a5a36' }); t += .05; pr = p; }
+      if (B.length) { t += tt(pr, po); fix(po, t, t + .35, { n: 1 }); }
     }
   },
   // the venue of one of the kinds nearest to a point
@@ -285,6 +289,7 @@ const Folk = {
     if (this.works(ag, wd)) this.work(P, ag, D, wd, W, tt);
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
     if (!tot) for (const f of ag.fr) { const m = this.meet(P, ag, f, D, wd); if (m && !(f.role === 'k' && f.age < 8)) W.push(m); }
+    if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) W.push(t); }   // a day in the next town by train (79_train.js)
     // the family walk at a weekend: everybody of the household, at the pace of the slowest, and maybe a treat after it
     if (we && hh.mem.length > 1) {
       const R = this.R(hh.seed, 61, D);
@@ -302,7 +307,7 @@ const Folk = {
       if (R() >= p) continue;
       if (r.hh) { const L = hh.mem.filter(m => r.who.includes(m.role) && (m.role !== 'k' || m.age > 9)); if (L[R.int(0, L.length - 1)] !== ag) continue; }   // an errand of the household: one of them goes
       const pl = this.spot(P, ag, tot ? 'yard' : r.at, this.R(ag.seed, 200 + n, D), wd, D); if (!pl) continue;
-      const T = pl.sh ? VENUES[pl.sh.kind].h : pl.hr || [0, 99], d = R.range(r.d[0], r.d[1]);
+      const T0 = pl.sh ? VENUES[pl.sh.kind].h : pl.hr || [0, 99], T = pl.sh && pl.hr ? [Math.max(T0[0], pl.hr[0]), Math.min(T0[1], pl.hr[1])] : T0, d = R.range(r.d[0], r.d[1]);
       W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + r.n, sit: r.sit, bag: r.bag, pose: r.pose,
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
@@ -464,7 +469,7 @@ const Folk = {
       if (t < tp.dur) { o.r = tp.r3; o.dist = (t - tp.t1 - tp.t2) * sp; this.along(tp.r3, o.dist, o, ag.ox, ag.oz); o.move = 1; o.go = 1; return o; }
       o.r = tp.r3;
     } else if (dist < r.len) { this.along(r, dist, o, ag.ox, ag.oz); o.move = dist > 0 ? 1 : 0; o.go = 1; return o; }
-    if (B.home) return null;
+    if (B.home || B.rl) return null;   // at home; in the station hall or away by train (Train gives the body there)
     o.move = 0; const t0 = ed + tp.dur, t1 = k + 1 < V.length ? this.left(P, ag, day, k + 1) : 99, sh = B.sh;
     if (sh) { if (sh.v.y0) return null; this.inside(P, ag, v, t0, t1, h, o); }   // a house on stilts: gone inside
     else if (B.seat) { o.x = B.x; o.z = B.z; o.yaw = B.seat.yaw; o.pose = 2; }

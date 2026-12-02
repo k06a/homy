@@ -69,6 +69,9 @@ The layers of `src/game`, bottom up:
   test is wrong (it aimed at geometry the generator legitimately moved), fix the test and say so in the commit.
 - **Generator safety net:** `node tools/gen.test.mjs` (determinism, workers vs main thread, houses, towns, land, roads, statistics over
   many seeds, golden hashes per layer); `tools/gen/known.mjs` lists known problems with a ceiling.
+- **Ratchets for old debts.** A test that came in red holds its known faults in a ceiling file that may only go down
+  (`tools/gen/known.mjs`): a new kind of fault or more of an old one fails,
+  fewer asks for `UPDATE=1`, which lowers the ceilings and never raises one. Raising a ceiling is loosening the test.
 - **Every feature ships its screenshot script:** `tools/shots/<build>.mjs` (format in `tools/shots/lib.mjs`). The `release` workflow
   takes the pictures after the merge, attaches them to the GitHub release `v<build>` and comments on the PR. Screenshots never go into git.
 
@@ -126,6 +129,37 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
 
+### Controls
+
+- **A stick is a direction, keys are pedals.** Whatever writes `Walk.joy` (a finger on the ring, a gamepad stick, a VR thumbstick or pinch
+  drag) asks for a heading on the screen and a speed; the arrow keys and WASD keep the pedals and the wheel. In a vehicle `Drive.input`
+  turns the stick into the same pedals and wheel a key gives (`Aim.pedals`, `src/game/73_aim.js`), so every vehicle keeps its one physics:
+  the wheel by a P-D on the heading error, the speed by how far it is pushed, slower in a sharp turn, pulled back on the move it brakes
+  first, still it backs up (on wheels) or turns where it stands (hooves, oars, boards). From above (north up) up on the stick is up on the
+  screen; in 3D the frame is the camera at the moment the stick leaves its dead zone, held fixed in the world while the stick is held (a
+  frame turning with a chase camera would keep the car circling). Not for what flies (it follows the gaze). Tests:
+  `tools/aim.test.mjs` (the mapping against the class physics in Node), `tools/aimplay.test.mjs` (the real game, 3D and from above).
+  Tests that drive by pedal numbers set `Drive.tank`.
+
+### HUD
+
+- **Only what can be seen takes room.** Layout code (`Walk.layoutHud`) measures obstacles by what is visible, not by boxes: a mode that
+  hides rows with `visibility: hidden` (playing from above) keeps their boxes, and the button column must not rise over buttons that are not
+  there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
+  `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
+
+### Input
+
+- **On foot the keys mean what a player of voxel games expects; one key has one meaning per context, decided in one table.** Anton,
+  2026-12-02: "Почему шифт не делает присед?" and "В машине присед не нужен". On foot Shift crouches (C too) and Ctrl or W tapped twice
+  runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive, Plane: down);
+  a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays). Every context reads the held keys
+  through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding is a row of that table and of its
+  test. A key the browser keeps for itself is not a held key of the game where it can bite: Ctrl + a game key is held back with
+  `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes while Ctrl is held. The help line in
+  ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then real key events in the page: a crouch
+  that stops at the edge of a platform, a run with Ctrl and with W twice, Shift in flight).
+
 ### Playing together
 
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:
@@ -172,3 +206,55 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   quality climbs past its old level only while the frame's own work fits 60% of the frame of the rate to hold. Test: `tools/fps.test.mjs`.
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
+
+## Performance
+
+- **Every system the frame runs is on a clock, found by its name, not by a list.** `Perf` (`src/game/98_perf.js`) puts a clock on every
+  per-frame entry (`tick`, `update`, `draw`, `frame`, `step`, …) of every object in `G`, on the hot methods of `Land` and on the GL
+  uploads; nested clocks count their own time only, so the labels add up to the frame and a new system shows up by itself. A new
+  per-frame entry is named like one of those (or added to `PERF_HOOK` / `PERF_LAND`), or its time turns into "dark" time.
+  Test: `tools/perf.test.mjs` (the main systems have clocks, own time adds up, spikes are caught).
+- **A performance claim is an A/B by turns on one machine.** Runs differ by up to 30% and machines by more, so a build is never compared
+  with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
+  turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
+  the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **The main thread builds only the far tiles a worker cannot**: those the player has edited (`modT`) and those under lava
+  (`Land.lodLocal`). Anything that follows from the seed, the street row with the neighbours' houses in their real shape included,
+  is a worker's job, because the worker's tile is byte for byte the same. Test: `tools/gen.test.mjs workers` (street tiles at levels 0 and 1).
+- **A ratchet gates on absolute numbers, never on numbers relative to the build's own median**: a hitch is a frame over 50 ms
+  (`slow/min`); spikes (three times the running median) only point at the system that jumped, because a faster build makes the same
+  hitches count as more spikes. Test: `tools/perf.test.mjs` (faster frames with the same hitches pass).
+- **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
+  (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
+  cause and merges only an objective win (docs/PERF.md).
+
+## Robustness
+
+- **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
+  derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
+  the next tick (build 392 freeze). Whoever clears the source clears what is derived from it. Test: `tools/netride.test.mjs` (random
+  join/ride/tick sequences keep `!pl.vn || pl.vu.length >= pl.vn`).
+- **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
+  parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
+  heals the shared state. An error is logged once a second per message (`errOnce`), not once per frame. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
+  reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
+  table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
+- **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
+  `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
+  constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+
+## Liquids in the voxel world
+
+- **Water that settles to a known end is moved as whole volumes, coarse to fine, never cell by cell.** Anton, 2026-12-02: "water runs
+  into pits slowly, it needs a better engine, a hierarchical one" (a crater 40 m wide by the sea stayed dry: 900 cells a second and a cap
+  of 60 000 cells per opening). `src/game/77_flood.js`: an opening finds its basin as a flood fill over chunks of 16³, bit-parallel
+  inside a chunk (128 words, shifts per axis) and FIFO between chunks (1M cells in ~30 ms); the source is walked as a 2D surface and is
+  endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
+  one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
+  `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
+  recorded as chunk bitsets (`Wet`) for undo and sent to guests as changed words (`fw`). The end state depends only on the world and the
+  opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
+  (`Crash.rc`). Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, net, determinism, a million cells in < `FLOOD.T` + 2 s),
+  `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
