@@ -157,7 +157,7 @@ const Farm = {
     if (v) {   // nor under a tree of the field, in a thicket, on a prop or an animal's home (they would stand in the bale)
       const x0 = cx - rx - 1, z0 = cz - rz - 1, x1 = cx + rx + 1, z1 = cz + rz + 1, r = Math.max(rx, rz) + 1, d = o => Math.hypot(o.x - cx, o.z - cz);
       v = !T.smalls(x0, z0, x1, z1, []).some(t => d(t) < (t.R || 4) * .8 + r) && !T.unders(x0, z0, x1, z1, []).some(t => d(t) < (t.R || 4) + r)
-        && !T.props(x0 - 6, z0 - 6, x1 + 6, z1 + 6, []).some(t => d(t) < 6 + (t.d || 0) + r) && !T.lairs(x0, z0, x1, z1, []).some(t => d(t) < 6 + r);
+        && !T.props(x0 - 6, z0 - 6, x1 + 6, z1 + 6, []).some(t => d(t) < 6 + (t.d || 0) + r) && !(T.gw >= RARE_GW ? T.lairs(x0, z0, x1, z1, []) : T.lairs0(x0, z0, x1, z1, [])).some(t => d(t) < 6 + r);   // (the rare homes since they are drawn)
     }
     T.q = q; WL = wl0; if (this.fit.size > 4096) this.fit.clear(); this.fit.set(key, v); return v;
   },

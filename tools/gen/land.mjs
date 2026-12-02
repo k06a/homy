@@ -37,7 +37,7 @@ export async function run(R, W) {
     for (let k = 0; k < 9; k++) { const b = L.col(x >> 4, z >> 4).ch[(y + k) >> 4], v = typeof b === 'number' ? b : b[(((y + k) & 15) << 8) | ((z & 15) << 4) | (x & 15)]; if (solid(v)) free = false; }
     R.ok(free, `${id}: the player is put inside blocks at the spawn point ${[x, y, z]}`);
     // the far levels stand where the exact voxels stand: the top of a far cube (from the ray field of the tile, its low 9 bits) against
-    // the top of the real column at the same spot. Until build 413 every far level stood a cell high: where it met the exact voxels a
+    // the top of the real column at the same spot. Until build 424 every far level stood a cell high: where it met the exact voxels a
     // step crossed the road, its riser lit by the head lights at night. Trees, houses and props raise single samples, so the middle counts
     for (const k of [0, 1]) {
       const st = 2 << k, size = 64 * st / 2, tx = Math.floor((2600 + d(3)) / size), tz = Math.floor((-1900 + d(13)) / size), fd = L.lodData(tx, tz, size, st, Math.max(1, st >> 1), 5), n = size / st, f = new Uint32Array(fd.buf), dif = [];
