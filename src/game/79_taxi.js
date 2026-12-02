@@ -324,8 +324,9 @@ const Taxi = {
     const c = this.car; if (!c) return null; const a = this.ag(); if (a) return a;
     this.lid = Lock.add('taxi', { seed: c.seed >>> 0, ph: this.st }, 'taxi.' + Lock.me() + '.' + this.n + '.' + Lock.n); this.lst = this.st; return Lock.A.get(this.lid);
   },
-  // an event of the rider (stamped a few ticks ahead, Lock.ahead: it reaches the other devices before its tick)
-  lev(k, d) { const a = this.lock(); if (a) Lock.ev(a.id, k, d); },
+  // an event of the rider: at the next tick (the others step back to it), never before the rider is made
+  lev(k, d, at) { const a = this.lock(); if (a) Lock.ev(a.id, k, d, at != null ? at : this.at1(a)); },
+  at1(a) { return Math.max(Lock.n + 1, a.t0 || 0); },
   // a new way: its points on the 1/8 grid with the straight runs merged (Lock.way), the car drives that very line, everybody gets it
   share(c, L) {
     const P = L.l.pts, q = P.length ? [P[0]] : [];
@@ -333,8 +334,8 @@ const Taxi = {
     if (P.length > 1) q.push(P[P.length - 1]);
     const r = Lock.way(q), pts = []; for (let i = 0; i < r.length; i += 2) pts.push([r[i], r[i + 1]]);
     if (pts.length < 2) return; L.l = Navi.line(pts); L.r = r; L.s = Math.min(L.s, L.l.L);
-    const v = c.hid ? L.V : c.v || 0;   // (a car that is nowhere yet appears at full pace)
-    this.lev('way', { r, s: TAXI_Q(Math.min(L.l.L, L.s + Math.max(0, v) * Math.max(0, Lock.ahead() - Lock.f) * Lock.DT)), v: TAXI_Q(v), V: TAXI_Q(L.V), o: TAXI_Q(c.lo || 0) });
+    const v = c.hid ? L.V : c.v || 0, ag = this.lock(), at = ag ? this.at1(ag) : Lock.n + 1;   // (a car that is nowhere yet appears at full pace)
+    this.lev('way', { r, s: TAXI_Q(Math.min(L.l.L, L.s + Math.max(0, v) * Math.max(0, at - Lock.n - Lock.f) * Lock.DT)), v: TAXI_Q(v), V: TAXI_Q(L.V), o: TAXI_Q(c.lo || 0) }, at);
   },
   // another player's taxi: a car of the same seed on the rider, while nobody rides in it (then Net shows it as that player's vehicle)
   view(a, f) {
@@ -354,7 +355,7 @@ const Taxi = {
   follow(c, dt) {
     const l = c.ll; if (!l) return Town.place(c, dt);
     const g = Kin.geo(c), rv = c.lv < 0, f = c.ls + (rv ? g.ar : g.af), P = Lock.pt(l, f), ex = rv ? 0 : Math.max(0, f - l.L), yaw = Math.atan2(P.dx, P.dz), sy = Math.sin(yaw), cy = Math.cos(yaw);
-    Kin.track(c, P.x + sy * ex + cy * c.lo, P.z + cy * ex - sy * c.lo, yaw, rv, dt); c.v = c.lv;
+    Kin.track(c, P.x + sy * ex + cy * c.lo, P.z + cy * ex - sy * c.lo, yaw, rv, dt * clamp(Math.abs(c.lv) / 8, .001, 1)); c.v = c.lv;   // (as Taxi.drive: the gap to the way closes as the car rolls)
     this.lay(c, dt); Town.place(c, dt);
   },
   // ---- after a reload (Ent 'taxi'): the trip as it was, once the town around the car is there ----

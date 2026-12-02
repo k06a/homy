@@ -2,6 +2,9 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  341: {
+    ru: ['🚕 В игре вместе такси теперь одно и то же у всех: другие игроки видят, как ваше такси едет к вам, ждёт и уезжает, там же и в то же мгновение. По сети идут только маршрут, этап и редкие поправки, когда настоящая машина уходит от общего правила; остальное каждое устройство считает само на общем такте мира'],
+    en: ['🚕 Playing together, the taxi is now the same for everybody: other players see your taxi come, wait and drive off at the same place and the same moment. Only the route, the stage and a rare correction (when the real car parts from the shared rule) go over the network; every device works out the rest on the shared world tick'] },
   340: {
     ru: ['🚕 Такси больше не замирает навсегда, задев что-то углом кузова (фонарь, бордюр, стену): оно отъезжает прямо назад и едет дальше. Стоящая машина больше не сползает в сторону'],
     en: ['🚕 A taxi no longer stands still for good after touching something with a corner of its body (a lamp, a kerb, a wall): it backs straight away and drives on. A standing car no longer slides sideways'] },

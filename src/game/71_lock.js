@@ -275,12 +275,11 @@ const Lock = {
     if (!a || !a.s || !this.mine(a) || this.re) return false;
     const s = a.s, f = this.f * this.DT; let off = Math.abs(s.s - s.v * (this.DT - f) - sb) > (ds || 1.5) || Math.abs(s.v - vb) > (dv || 3);   // (the state after the step of tick n is the moment n + 1; the body is at n + f)
     if (!off && x) for (const k in x) if (Math.abs((s[k] || 0) - x[k]) > .3) { off = true; break; }
-    if (!off || a.rk && this.n < a.rk) return false;   // (one correction at a time: the next is weighed once this one is in the rule)
-    const k = this.ahead(); a.rk = this.n + k;   // stamped ahead like any event (it reaches the others in time), where the body will be then
-    this.ev(a.id, 'at', Object.assign({ s: Math.round((sb + vb * (k * this.DT - f)) * 64) / 64, v: Math.round(vb * 64) / 64 }, x)); return true;
+    if (!off || a.rk && this.n - a.rk < 3) return false; a.rk = this.n + 1;
+    // at the next tick, where the body will be then: the others step back to it when it comes (a correction stamped ahead would be a guess
+    // about a car that may stop or turn in the meantime; stepped back, it is right as soon as it arrives)
+    this.ev(a.id, 'at', Object.assign({ s: Math.round((sb + vb * (this.DT - f)) * 64) / 64, v: Math.round(vb * 64) / 64 }, x), this.n + 1); return true;
   },
-  // how many ticks ahead an event of this device is stamped
-  ahead() { return 1 + (this.net() ? LOCK.lead : 0); },
   // the `at` event of a rider (and the other numbers it carries)
   onAt(s, e) { if (e.k === 'at' && e.d) { for (const k in e.d) if (typeof e.d[k] === 'number' && Number.isFinite(e.d[k])) s[k] = e.d[k]; return true; } return false; },
 };
