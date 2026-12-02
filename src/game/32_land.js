@@ -635,13 +635,14 @@ class Land {
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
-    const top = Math.max(hmax, wmax, pmax), reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
+    const snr = T.gw >= SNOWRD_GW, snow = snr ? new Uint8Array(256) : null;   // a layer of snow on the roads of a snowy land (cleared by a snowplough, 79_till.js)
+    const top = Math.max(hmax + (snr ? 1 : 0), wmax, pmax), reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s, u, rk;
+      let s, u, rk, rd = 1;
       const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
       else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > ROAD.c + .5 ? x === lk.x - lk.w - 3 || x === lk.x - lk.w - 4 : z < ROAD.c - .5 && (x === lk.x + lk.w + 3 || x === lk.x + lk.w + 4))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
@@ -649,11 +650,12 @@ class Land {
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else if (_rd[q] === 7 && _rg[q]) {   // a railway (35_track.js): ballast, sleepers, the platform of a station
-        const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone;
+        const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone; rd = 0;
       } else if (_rd[q] && (T.gw >= 15 ? _rg[q] : !_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
-      } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
+      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
+      if (snr && rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
@@ -669,6 +671,7 @@ class Land {
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
         } else
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
+        if (snow && snow[k * 16 + i] && h >= y0 && h < y0 + 16) a[(h - y0) << 8 | o] = B.snow;
       }
     }
     // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);
@@ -1178,6 +1181,7 @@ class Land {
       else if (T.lk) s = B.asph;
       else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
+      if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && T.gw >= SNOWRD_GW && !T.pool) s = B.snow;   // the roads of a snowy land under snow from afar too (near: col)
       if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
