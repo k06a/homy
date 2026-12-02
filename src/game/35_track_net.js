@@ -22,7 +22,7 @@
 // parallel to the line's axis at a lateral offset ("lane", the l of Train.pt): the main tracks (0 on a single line, ±LN_D/2 on a double
 // one), the loop tracks P (platform, the inbound track) and Q of a yard, the turnouts between them. A route (Rail.lane) says which way a
 // train takes through the points of each yard; so a train, its loco and its coaches are each placed by s and a route alone.
-const LN_GW = 71;   // = GENV.gw of the first worlds with the network (75_seed.js)
+const LN_GW = 76;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance
 const LN_UT2 = LN_UC - LN_LL / 2 - LN_Y, LN_UL0 = LN_UT2 + LN_Y, LN_UL1 = LN_UL0 + LN_LL, LN_UT1 = LN_UL1 + LN_Y, LN_UX1 = LN_UL1 + LN_X;   // along the yard from the end: far toe, the loop, near toe (single) / crossover end (double)
@@ -176,7 +176,7 @@ Object.assign(Rail, {
     for (let i = 0; i < n; i++) r.wb[i] = r.wd[i] = this.lmax(r, i * RD_STEP) + RL_W;
     for (const q of r.st) for (let d = -RL_PL - 1; d <= RL_PL + 1; d++) { const j = this.wrap(r, q.i + d); r.wb[j] = r.wd[j] = Math.max(r.wd[j], q.off + RL_PW[1] + 1); }
     for (const e of [0, 1]) for (let i = 0; i < n; i++) { const u = e ? L - i * RD_STEP : i * RD_STEP; if (u < U) r.wb[i] = r.wd[i] = Math.max(r.wd[i], LN_D / 2 + RL_W); }
-    if (T.gw >= RL_HGW) {   // the halls, on the town's side
+    {   // the halls, on the town's side
       r.ws = new Int8Array(n);
       for (const q of r.st) {
         const sp = this.hspot(T, N, r, q); if (!sp) continue; q.hall = 1; q.hu = sp[0]; q.hl = sp[1]; const c = q.i + Math.round(q.hu / RD_STEP), k = Math.ceil((q.hl + 14) / RD_STEP);
@@ -449,16 +449,10 @@ Object.assign(Rail, {
       for (let i = 1; i < n; i++) if (hy[i] < hy[i - 1] - s) hy[i] = hy[i - 1] - s;
       for (let i = m - 1; i >= 0; i--) if (hy[i] < hy[i + 1] - s) hy[i] = hy[i + 1] - s;
     }
-    // held: a yard level all along at its town's height (coaches left standing must not roll), the platforms between at theirs, the
-    // settlements the line passes through level with it
-    const H = [], U = r.yd ? r.yd[0] / RD_STEP : 0;
-    for (const q of r.st) H.push(q.term ? { c: q.e ? m - U / 2 : U / 2, y: q.y, k: U / 2 + 2, kb: 0, j: { up: -1 } } : { c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 } });
-    for (let i = 0; i < m; i++) {
-      const o = Settle.at(T, px[i], pz[i]); if (!o || Math.hypot(px[i] - o.x, pz[i] - o.z) > o.R + 40) continue;
-      let j = i; while (j + 1 < m && Settle.at(T, px[j + 1], pz[j + 1]) === o && Math.hypot(px[j + 1] - o.x, pz[j + 1] - o.z) <= o.R + 40) j++;
-      H.push({ c: (i + j) / 2, y: o.y, k: (j - i) / 2 + 2, kb: 0, j: { up: -1 } }); i = j;
-    }
-    Span.hold({ n, hy, closed: false }, H, s);
+    // held (Rail.passes): a yard level all along at its town's height, the platforms between at theirs, the settlements the line passes
+    // through level with it
+    const H = this.passes(T, r);
+    Span.hold({ n, hy, closed: false }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0);
     T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
     return hy;

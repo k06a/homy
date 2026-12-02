@@ -43,8 +43,6 @@ console.log(`${Object.values(found).reduce((a, l) => a + l.length, 0)} things in
   ok(key(a) === key(b), `world 0: a fresh copy of the game made other things (${a.length} vs ${b.length})`);
   const t1 = performance.now(); w2.L.T._odc = null; W2.Odds.over(w2.L.T, -R, -R, R, R, []); console.log(`warm: ${((performance.now() - t1) / cells * 3).toFixed(3)} ms a grid cell`);
 }
-// old worlds have none
-{ const w = land(W, { ...WORLDS[0], gw: 42 }); ok(O.over(w.L.T, -R, -R, R, R, []).length === 0, 'a world of gw 42 got odds and ends'); }
 // the voxels of each kind
 const id = (L, x, y, z) => vox(L, x, y, z), P = L => O.pal(L);
 const CHECK = {

@@ -1,6 +1,6 @@
 // Nobody of the road traffic vanishes before the eyes (74_town.js: Town.roadIn, seen), in headless Chrome:   node tools/roadin.test.mjs
-// Anton, 2026-12-02, as a guest: "Мотоциклист вез меня куда-то, потом остановился и когда я сел - он пропал… каждый обитатель может
-// куда угодно отправиться и детерминистично действовать". The vehicles of the roads between towns (rdn) are made where a lane comes into
+// Anton, 2026-12-02, as a guest: a motorcyclist took him somewhere, stopped, and was gone once he sat down; every inhabitant may go
+// anywhere and act deterministically. The vehicles of the roads between towns (rdn) are made where a lane comes into
 // sight and used to be dropped at the end of their road, at the edge of the town it leads to: the one he rode stood still there while
 // he sat in it and was gone with its rider the moment he got off.
 //   1. a ride to the end of a road into a planned town: the vehicle never leaves the world, drives on along the streets to a stall left to
@@ -24,12 +24,13 @@ await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.tot
 await page.evaluate(P => { localStorage.setItem('hsh.lang', '"en"'); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(+(process.env.SEED || 20261129)); G.Game.play(); }, TOWN).catch(() => page.evaluate(P => { localStorage.setItem('hsh.lang', '"en"'); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(20261129); G.Game.play(); }, TOWN));
 await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(3000);
 const fails = [];
-// a road lane that ends at a planned town, the nearest such ends to home first; the first whose last stretch is open (a road that runs
-// into rock is another story: tools/geo.test.mjs and the tunnels)
+// a road lane that ends at a street of a planned town with a car park or two (where a visitor can find a stall), the nearest such ends to home first;
+// the first whose last stretch is open (a road that runs into rock is another story: tools/geo.test.mjs and the tunnels)
 const roads = await page.evaluate(() => {
   const W = G.Walk, p = W.p, T = G.Town, w = W.w, L = [];
   for (const r of G.Roads.list(w.T, p.x - 4000, p.z - 4000, p.x + 4000, p.z + 4000, 1)) if (!r.ring) for (const dir of [0, 1]) {
-    const P = T.rdPath(r, dir, 0), e = P.n - 1; if (P.n < 400) continue; const s = G.Settle.at(w.T, P.x[e], P.z[e]); if (!s) continue; const Q = G.Settle.plan(w, s); if (!Q || !Q.zones) continue;
+    const P = T.rdPath(r, dir, 0), e = P.n - 1; if (P.n < 400) continue; const s = G.Settle.at(w.T, P.x[e], P.z[e]); if (!s) continue; const Q = G.Settle.plan(w, s); if (!Q || !Q.zones || Q.parking.reduce((a, l) => a + l.stalls.length, 0) < 12) continue;   // (a town with room for visitors: a grown village of 7 buildings has 2 stalls, build 454)
+    { const net = G.Urban.net(Q), hx = P.x[e] - P.x[e - 8], hz = P.z[e] - P.z[e - 8], hl = Math.hypot(hx, hz) || 1; if (!net || !G.Urban.gate(Q, net, P.x[e], P.z[e], hx / hl, hz / hl)) continue; }   // (and a street where the road ends: since build 454 many roads end 130 to 540 cells short of the streets of their town)
     L.push({ d: Math.hypot(P.x[e] - p.x, P.z[e] - p.z), r, dir, town: s.name });
   }
   L.sort((a, b) => a.d - b.d); window.RL = L.slice(0, 6); return RL.map(o => o.town);

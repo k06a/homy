@@ -1,0 +1,178 @@
+// @parts PART=slack,cliff,band,twin,moves,isls,vill,foot
+// The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
+// until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
+// "The network is one net"):
+//   slack — Rail.slack: a junction moves a track only within the band its platforms, settlements and the other crossings close by leave
+//           it (the loop through Long Ashby)
+//   cliff — no cliff in a track next to a crossing (two crossings 43 points apart held the track 43 cells apart, seed 4242)
+//   twin  — Rail.twin: a road that crosses a loop twice close by crosses it the same way at both (the level crossing at -3535,-4706)
+//   moves — Rail.reachW: every platform level, a station stands where its platform reaches the held stretches next to it (East Plaza);
+//           a town no place brings within reach is left out of the loop
+//   isls  — Xing.isls: the islands of a road's roundabouts do not depend on whether the road was profiled before; no way crosses one
+//   vill  — Vill.grow: the streets of a village are one net, and a footpath that comes in ends on it
+//   foot  — Span.fx / Roads.walk: a footpath crosses a road on it when their heights are close, never runs under a deck with no room, and
+//           goes round the islands of the roundabouts
+//   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
+import { load, fakeLand } from './city.mjs';
+import { GW } from './genv.mjs';
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan;' +
+  'X.C = { LN_GW, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
+const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
+const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
+let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
+const world = (seed, site, gw = GW) => { const T = new X.Terr(seed, 120, 124, { site, gw }); T.at(0, 0); return T; };
+const loops = T => Rail.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1);
+const SEEDS = [20261129, 20261139, 7, 123456, 99, 4242];
+for (const c of ['RL_BAND_GW', 'RL_TWIN_GW', 'RL_PASS_GW', 'VIL_NET_GW', 'FP_X_GW', 'SP_TOL_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
+
+// the reproductions: what the KNOWN lists of navi.test / rail.mjs held at the previous generator version, gone at this one
+if (part('slack')) {
+  // Rail.slack(i, dir) is the room to the edge of the band the holds leave: every hold h allows h.y ± (|i − h.c| − h.k)·s, and every other
+  // crossing of the loop within RL_XR points the line's height there ± half the grade between them
+  const T = world(99, ['river']), L = loops(T), s = X.RD_CLS[7].sl * S; let n = 0, bad = 0;
+  for (const r of L) for (let i = 0; i < r.n - 1; i += 7) {
+    const y = Rail.yat(T, r, i, 1); let lo = -1e9, hi = 1e9;
+    for (const h of r.H0) { const d = Rail.dI(r, i, h.c), m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
+    const E = C.RL_XR * S, x = r.px[i], z = r.pz[i];
+    for (const o of Roads.cand(T, T._rn, x - E, z - E, x + E, z + E, [])) if (!o.rail) for (const c of X.Xplan.xs(T, T._rn, r, o)) {
+      const ir = c.A === r ? c.iA : c.iB, d = Rail.dI(r, i, ir); if (d < .5 || d > C.RL_XR) continue;
+      const m = Math.max(0, d - 8) * s / 2, yo = Rail.yat(T, r, ir, 1); lo = Math.max(lo, yo - m); hi = Math.min(hi, yo + m);
+    }
+    const up = Rail.slack(T, r, i, 1), dn = Rail.slack(T, r, i, -1); n++;
+    if (Math.abs(up - Math.min(1e3, Math.max(0, hi - y))) > 1e-3 || Math.abs(dn - Math.min(1e3, Math.max(0, y - lo))) > 1e-3) bad++;
+  }
+  bad ? fail(`Rail.slack: ${bad} of ${n} points not the band of their holds`) : ok(`Rail.slack: the band of the holds at ${n} points`);
+  // the loop through Long Ashby (seed 99 river): the junction 12 points past the village moved the track 6 cells, the village lost its level
+  // (the worlds just before LN_GW: since then the towns of that region are joined by a line, which goes round the village)
+  const TL = world(99, ['river'], C.LN_GW - 1), r = loops(TL).find(r => r.key === 'rl2147516416'); let off = 0;
+  for (let i = 0; i < r.n; i++) { const o = Settle.at(TL, r.px[i], r.pz[i]); if (o && o.name === 'Long Ashby' && Math.hypot(r.px[i] - o.x, r.pz[i] - o.z) < o.R && Math.abs(r.hy[i] - o.y) > .6) off++; }
+  off ? fail(`seed 99: the loop runs through Long Ashby off its level at ${off} points`) : ok('seed 99: the loop runs through Long Ashby at its level');
+  // and at the version before the rule the fault is there (the test catches it)
+  const T0 = world(99, ['river'], C.RL_BAND_GW - 1), r0 = loops(T0).find(r => r.key === 'rl2147516416'); let off0 = 0;
+  for (let i = 0; i < r0.n; i++) { const o = Settle.at(T0, r0.px[i], r0.pz[i]); if (o && o.name === 'Long Ashby' && Math.hypot(r0.px[i] - o.x, r0.pz[i] - o.z) < o.R && Math.abs(r0.hy[i] - o.y) > .6) off0++; }
+  off0 ? ok(`gw ${C.RL_BAND_GW - 1}: the fault is caught (${off0} points)`) : fail(`gw ${C.RL_BAND_GW - 1}: the old fault is not seen: the test would not catch it`);
+}
+// no cliff in a track between two crossings close by: one crossing may move the track only by half the grade to the other (Rail.slack).
+// Steep steps of other causes are printed (a long flat bridge deck on a climbing line, a town out of reach: see docs/ARCHITECTURE.md)
+if (part('cliff')) {
+  const steps = gw => { let n = 0, two = 0; for (const seed of SEEDS) { const T = world(seed, ['town'], gw);
+    for (const r of loops(T)) { const XH = Xing.holds(T, T._rn, r), s = X.RD_CLS[7].sl * S, dd = (a, b) => Rail.dI(r, a, b);
+      for (let i = 1; i < r.n; i++) if (Math.abs(r.hy[i] - r.hy[i - 1]) > s * 2 + .3) {
+        n++; const A = XH.filter(h => h.c <= i && dd(i, h.c) < C.RL_XR || h.c > i && dd(i, h.c) < C.RL_XR);
+        // between two crossings, each moved off the line: the band rule is broken
+        const m = A.filter(h => Math.abs(h.y - Rail.yat(T, r, h.c, 1)) > 1);
+        if (A.length >= 2 && m.length && A.some(h => h.c < i) && A.some(h => h.c >= i) && m.some(h => !h.kb)) { two++; if (gw === GW) console.log('  cliff between crossings', seed, r.key, i, Math.round(r.px[i]), Math.round(r.pz[i]), (r.hy[i] - r.hy[i - 1]).toFixed(1)); }
+        else if (gw === GW) console.log('  info: steep step', seed, r.key, i, Math.round(r.px[i]), Math.round(r.pz[i]), (r.hy[i] - r.hy[i - 1]).toFixed(1));
+      } } }
+    return [n, two]; };
+  const [n, two] = steps(GW), [n0, two0] = steps(C.RL_TWIN_GW - 1);
+  two ? fail(`${two} cliffs in the tracks between two crossings`) : ok(`no cliff in a track between two crossings`);
+  // no step steeper than twice the grade anywhere in a track (Span.hold, SP_TOL: two holds at the line's height, a bridge and a level
+  // crossing 31 points apart on a line falling at the full grade, met with 0.02 cells to spare and left a step of 22 cells, seed 123456)
+  n ? fail(`${n} steep steps in the tracks`) : ok(`no steep step in a track (${n0} at gw ${C.RL_TWIN_GW - 1})`);
+  two0 ? ok(`gw ${C.RL_TWIN_GW - 1}: ${two0} cliffs between crossings are caught`) : fail(`gw ${C.RL_TWIN_GW - 1}: no cliff between crossings seen: the test would not catch it`);
+}
+// a junction moves a track only within the band its platforms, settlements and the other crossings leave it (Rail.slack), in every way
+// it is decided: a road held at a town's level by water (seed 99, Österdal: the road out of the town and its ring road meet at the line,
+// the track went 24 cells up over the one and stayed level with the other two points on, the station 25 points on was not level)
+if (part('band')) {
+  const over = gw => { let n = 0, bad = 0; for (const seed of SEEDS) for (const site of [['town'], ['river']]) { const T = world(seed, site, gw);
+    for (const r of loops(T)) for (const h of Xing.holds(T, T._rn, r)) { if (h.j.lc || h.j.sg) continue; n++;
+      const y = Rail.yat(T, r, h.c, 1), d = h.y - y; if (Math.abs(d) > Rail.slack(T, r, h.c, d) + 2.05) { bad++; if (gw === GW) console.log('  over the band', seed, site, r.key, Math.round(h.j.x), Math.round(h.j.z), 'by', d.toFixed(1), 'room', Rail.slack(T, r, h.c, d).toFixed(1)); } } }
+    return [n, bad]; };
+  const [n, bad] = over(GW), [, bad0] = over(C.RL_BAND_GW - 1);
+  bad ? fail(`${bad} of ${n} grade separations move a track beyond its band`) : ok(`${n} grade separations: every track within its band`);
+  bad0 ? ok(`gw ${C.RL_BAND_GW - 1}: ${bad0} moves beyond the band are caught`) : fail(`gw ${C.RL_BAND_GW - 1}: no move beyond the band: the test would not catch it`);
+}
+// every level crossing of the loops: road and track at one height; a road that crosses a loop twice within reach: one kind at both
+if (part('twin')) {
+  let xs = 0, bad = 0, tw = 0, mix = 0;
+  for (const seed of SEEDS) {
+    const T = world(seed, ['town']), N = T._rn;
+    for (const r of loops(T)) {
+      for (const j of r.xs) { const o = j.A.rail ? j.B : j.A, io = j.A.rail ? j.iB : j.iA, ir = j.A.rail ? j.iA : j.iB; Roads.prof(T, N, o); xs++; if (Math.abs(Xing.hy(o, io) - Xing.hy(r, ir)) > 1.05) { bad++; console.log('  crossing off', seed, Math.round(j.x), Math.round(j.z), Xing.hy(o, io).toFixed(1), Xing.hy(r, ir).toFixed(1)); } }
+      for (const o of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) {
+        const J = Xing.pair(T, N, r, o); if (J.length < 2) continue; const io = j => j.A === o ? j.iA : j.iB;
+        for (let a = 0; a < J.length; a++) for (let b = a + 1; b < J.length; b++) {
+          if (!!J[a].lc === !!J[b].lc) continue; const g = J[a].lc ? J[b] : J[a], l = J[a].lc ? J[a] : J[b], yo = g.A === o ? g.yA : g.yB, s = X.RD_CLS[o.cls].sl * S;
+          tw++; if (Math.abs(io(g) - io(l)) < Xing.hk(o, g).k + (X.RD_CLS[o.cls].w + 14) / S + Math.abs(yo - Xing.hy(r, l.A === r ? l.iA : l.iB)) / s) { mix++; console.log('  twin crossings of one road, one level, one bridge, too close:', seed, o.key, Math.round(l.x), Math.round(l.z)); }
+        }
+      }
+    }
+  }
+  bad ? fail(`${bad} of ${xs} level crossings with the road off the track`) : ok(`${xs} level crossings: road and track at one height`);
+  mix ? fail(`${mix} pairs of crossings of one road with one loop, a level crossing within reach of a bridge`) : ok(`${tw} pairs of a level crossing and a bridge of one road and one loop, all out of each other's reach`);
+}
+// every platform level; how many pairs of held stretches (platforms, settlements passed) the grade still cannot join
+if (part('moves')) {
+  let L = 0, pairs = 0, bad = 0, plat = 0, st = 0;
+  for (const seed of SEEDS) for (const site of [['town'], ['river'], ['island', 'sea']]) {
+    const T = world(seed, site), s = X.RD_CLS[7].sl * S;
+    for (const r of loops(T)) {
+      L++; const H = Rail.passes(T, r);
+      for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) { if (!H[a].q && !H[b].q) continue; const d = Rail.dI(r, H[a].c, H[b].c); pairs++; if (Math.abs(H[a].y - H[b].y) > Math.max(0, d - H[a].k - H[b].k) * s + .05) { bad++; if (bad < 5) console.log('  unreachable holds', seed, site, r.key, H[a].c, H[a].y, H[b].c, H[b].y); } }
+      for (const q of r.st) { st++; for (let k = -10; k <= 10; k++) if (Math.abs(r.hy[Rail.wrap(r, q.i + k)] - q.y) > .6) { plat++; console.log('  platform not level', seed, site, q.name); break; } }
+    }
+  }
+  // (a pair farther apart than a station may move, RL_SLIDE, is left as it was: a step in the track that tools/rail.mjs counts as steep)
+  bad ? fail(`${bad} of ${pairs} pairs of a platform and another held stretch out of the grade's reach (${L} loops)`) : ok(`${pairs} pairs of a platform and another held stretch within the grade's reach (${L} loops)`);
+  plat ? fail(`${plat} of ${st} platforms not level`) : ok(`${st} platforms level`);
+  // East Plaza (seed 99): the city 9 cells lower began 4 points past its platform at the version before the rule
+  const T0 = world(99, ['town'], C.RL_PASS_GW - 1), r0 = loops(T0).find(r => r.key === 'rl2147450879'), q0 = r0.st.find(q => q.name === 'East Plaza');
+  let lv = true; for (let k = -10; k <= 10; k++) if (Math.abs(r0.hy[Rail.wrap(r0, q0.i + k)] - q0.y) > .6) lv = false;
+  lv ? fail(`gw ${C.RL_PASS_GW - 1}: East Plaza level: the test would not catch the old fault`) : ok(`gw ${C.RL_PASS_GW - 1}: the fault is caught (East Plaza not level)`);
+}
+// the islands of a road asked before and after its profile are the same list; no point of a route of the navigator on an island
+if (part('isls')) {
+  let n = 0, bad = 0, isl = 0;
+  for (const seed of [20261140, 20261129]) {
+    const T = world(seed, seed === 20261140 ? ['river'] : ['town']), N = T._rn;
+    for (const r of Roads.list(T, -G, -G, 2 * G, 2 * G, 0)) {
+      if (r.hy) continue; const a = Xing.isls(T, N, r).map(s => s.x + ',' + s.z).sort().join(' '); Roads.prof(T, N, r); const b = (r.isl || []).map(s => s.x + ',' + s.z).sort().join(' ');
+      n++; isl += (r.isl || []).length; if (a !== b) { bad++; console.log('  islands differ', r.key, a, '|', b); }
+    }
+  }
+  bad ? fail(`${bad} of ${n} roads: other islands before their profile`) : ok(`${n} roads: the same ${isl} islands before and after their profile`);
+  // the way of seed 20261140 from Inverloch to Gouhuizen ran across the island at 1467,-612 (on a road not profiled yet)
+  for (const car of [false, true]) {
+    const T = world(20261140, ['river']), w = fakeLand(X, null); w.T = T; w.opt = { gw: GW }; w.inf = 1; X.Navi.full = 1;
+    const J = X.Navi.start(w, { x: 1916, z: -983 }, { x: 1195, z: -986 }, car); let k = 0; while (!X.Navi.step(w, J, 1e9)) if (++k > 1e5) break;
+    let on = 0; for (const p of J.out.pts) if (Math.hypot(p[0] - 1467, p[1] + 612) < 78) on++;
+    on ? fail(`seed 20261140 ${car ? 'car' : 'foot'}: ${on} points of the way on the island at 1467,-612`) : ok(`seed 20261140 ${car ? 'car' : 'foot'}: the way goes round the island at 1467,-612`);
+  }
+}
+// the streets of a village: one net (pieces that touch, Vill.grow's own test of touching); a footpath that comes in ends on a street
+if (part('vill')) {
+  let vs = 0, split = 0, ft = 0, loose = 0;
+  for (const seed of [20261140, 20261129, 20261139, 7, 123456, 99, 4242, 777]) {
+    const T = world(seed, ['town']), w = fakeLand(X, null); w.T = T; w.opt = { gw: GW }; w.inf = 1;
+    for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
+      const s = Settle.cell(T, gx, gz).s; if (!s || s.kind !== 0) continue; const V = Vill.make(T, s); if (!V || !V.st || !V.st.length) continue; vs++;
+      const st = V.st, up = st.map((q, i) => i), f = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+      for (const q of st) for (const o of st) if (o.i > q.i && f(o.i) !== f(q.i)) { let t = false; for (let k = 0; k < q.p.length && !t; k += 2) for (let m = 0; m < o.p.length; m += 2) if (Math.hypot(q.p[k] - o.p[m], q.p[k + 1] - o.p[m + 1]) < q.w + o.w + 8) { t = true; break; } if (t) up[f(o.i)] = f(q.i); }
+      const c = new Set(st.map(q => f(q.i))); if (c.size > 1) { split++; console.log('  village in pieces', seed, s.name, c.size); }
+      for (const e of Roads.feetInto(T, s)) { if (Math.hypot(e.x - s.x, e.z - s.z) > s.R + 40) continue; ft++; let d = 1e9; for (const q of st) for (let k = 0; k < q.p.length; k += 2) d = Math.min(d, Math.hypot(q.p[k] - e.x, q.p[k + 1] - e.z)); if (d > 24) { loose++; console.log('  footpath ends off the streets', seed, s.name, Math.round(e.x), Math.round(e.z), Math.round(d)); } }
+    }
+  }
+  split ? fail(`${split} of ${vs} villages with streets in pieces`) : ok(`${vs} villages: one street net each`);
+  loose ? fail(`${loose} of ${ft} footpaths into a village end off its streets`) : ok(`${ft} footpaths into villages end on a street`);
+}
+// footpaths and roads: a footpath meets a road at its height or passes with room; never on an island
+if (part('foot')) {
+  let xs = 0, low = 0, isl = 0, fp = 0;
+  for (const seed of [20261129, 20261139, 20261140, 7, 123456]) {
+    const T = world(seed, ['town']), N = T._rn, J = Xing.near4(T, N, -G, -G, 2 * G, 2 * G), IL = []; for (const j of J) for (const s of j.isl) IL.push(s);
+    for (const r of Roads.paths(T, -G, -G, 2 * G, 2 * G)) {
+      if (r.cls !== 5) continue; Span.fprof(T, r); fp++;
+      for (let i = 0; i < r.n; i++) for (const s of IL) if (Math.hypot(r.px[i] - s.x, r.pz[i] - s.z) < s.ri) { isl++; console.log('  footpath on an island', seed, r.key, Math.round(s.x), Math.round(s.z)); i = r.n; break; }
+      for (const o of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) {
+        if (o.cls === 5) continue; const c = []; Roads.cross(r, o, c); if (!c.length) continue; Roads.prof(T, N, o);
+        for (let q = 0; q < c.length; q += 3) { xs++; const d = Xing.hy(o, Xing.near(o, c[q + 1], c[q + 2])) - Xing.hy(r, Xing.near(r, c[q + 1], c[q + 2])); if (Math.abs(d) > 1.5 && Math.abs(d) < C.FP_CLR) { low++; console.log('  footpath crosses a road', d.toFixed(1), 'off its height', seed, r.key, o.key, Math.round(c[q + 1]), Math.round(c[q + 2])); } }
+      }
+    }
+  }
+  low ? fail(`${low} of ${xs} crossings of a footpath and a road neither level nor with room (${C.FP_CLR} cells)`) : ok(`${xs} crossings of ${fp} footpaths with roads: level, or with room to pass`);
+  isl ? fail(`${isl} footpaths across the island of a roundabout`) : ok(`no footpath across an island`);
+}
+console.log(fails ? `${fails} FAILED` : 'ok'); process.exit(fails ? 1 : 0);

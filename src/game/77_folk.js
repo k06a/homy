@@ -148,7 +148,7 @@ const Folk = {
       if (!b.hm && T && T.civ || !vs.length) continue;
       let y0 = 1e9; for (const v of b.vols) if (ok(v)) y0 = Math.min(y0, v.y0); if (y0 === 1e9) y0 = Math.min(...vs.map(v => v.y0));
       let n = 0, top = 0, A0 = 0; for (const v of vs) { const f = Math.max(1, Math.round(v.h / v.fh)) - (sh && v.y0 === y0 ? 1 : 0); top = Math.max(top, Math.round((v.y0 + v.h - y0) / v.fh)); if (v.y0 === y0) A0 = Math.max(A0, (v.x1 - v.x0 + 1) * (v.z1 - v.z0 + 1)); for (let k = 0; k < f; k++) n += Math.max(1, Math.round((v.x1 - v.x0 + 1) * (v.z1 - v.z0 + 1) / FLAT_A)); }
-      if (!sh && !above.length && top <= 3 && A0 <= 1100) n = 1;   // one family's house
+      if (!sh && !above.length && (top <= 3 && A0 <= 1100 || b.hm && b.hm.one)) n = 1;   // one family's house (an estate's townhouse or house is one family's whatever its size: 37_estate.js)
       if (n > 0) out.push({ x: b.hm ? b.hm.x : sh.x + .5, z: b.hm ? b.hm.z : sh.z + .5, b, n, hm: b.hm || null });
     }
     return P.dws = out;
@@ -247,9 +247,9 @@ const Folk = {
       if (b && b.lp && at === 'park') return this.onLoop(b.lp, R() * b.lp.len, '🌳 ' + tr('парк', 'the park'));   // a round of the park's walk (38_plaza.js)
       if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
-      // a round of the streets turns at a point of open ground: in towns of wide streets (gw 17) the blocks are big, and a point inside one would send
+      // a round of the streets turns at a point of open ground: in towns of wide streets the blocks are big, and a point inside one would send
       // the way round to its far side, far longer than the plan's guess (4 times the straight line) — a few tries for a point that is on a way already
-      const nm = '🚶 ' + tr('круг по улицам', 'a round of the streets'), nv = P.str ? this.nav(P) : null; let x = 0, z = 0;
+      const nm = '🚶 ' + tr('круг по улицам', 'a round of the streets'), nv = this.nav(P); let x = 0, z = 0;
       for (let i = 0; i < (nv ? 6 : 1); i++) {
         const a = R() * TAU, r = R.range(60, 110); x = clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30); z = clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30);
         if (!nv) break; const n = this.snap(P, nv, x, z); if (n >= 0 && Math.hypot((n % nv.W) * 2 + 1 + P.ox - x, ((n / nv.W) | 0) * 2 + 1 + P.oz - z) < 4) break;

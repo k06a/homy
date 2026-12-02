@@ -4,7 +4,7 @@
 //   node tools/rail.mjs info [seed]                           — the loops around home: length, stations, crossings, bridges
 import { load, drawMap } from './roads.mjs';
 import fs from 'node:fs';
-const X = load(), R = X.Roads, RL = X.Rail, G = X.ST_G, GW = +(process.env.GW || 23);
+const X = load(), R = X.Roads, RL = X.Rail, G = X.ST_G, GW = +(process.env.GW || (await import('./genv.mjs')).GW);
 const world = (seed, site) => new X.Terr(seed, 120, 124, { site: site || ['town'], gw: GW });
 const cmd = process.argv[2];
 const ppmRead = f => { const b = fs.readFileSync(f), m = /^P6\s+(\d+)\s+(\d+)\s+255\s/.exec(b.toString('latin1', 0, 40)); return { W: +m[1], H: +m[2], o: m[0].length, b }; };
@@ -58,6 +58,7 @@ if (cmd === 'test') {
     }
   }
   console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
+  if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
   // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
   // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
   if (X.RL_REACH_GW) {

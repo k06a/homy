@@ -15,10 +15,10 @@ export function load() {
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
   const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '38_port', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '35_rent', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = 'const StShare = { on: false, pre: null };\n' + files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_GW, RENT_G, rentSlot, SLIP_GW, SLIP_V, SLIP_W, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_G, rentSlot, SLIP_GW, SLIP_V, SLIP_W, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
   ctx.X.ctx = ctx; return ctx.X;
 }
-const X = load(), GW = Math.max(X.RENT_GW, +(process.env.GW || 0));
+const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
 const world = (seed, site) => new X.Terr(seed, 120, 124, { site, gw: GW });
 const R = +(process.env.R || 960);
 let fails = 0; const bad = (...a) => { fails++; console.log('❌', ...a); };

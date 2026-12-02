@@ -1,4 +1,4 @@
-// ---------- the trains (the railways of 35_track.js, GENV.gw 23) ----------
+// ---------- the trains (the railways of 35_track.js) ----------
 // Every loop has its trains (Rail.tt): a loco and RL_CARS carriages that go round by the timetable of the world clock (Wx.clock), so after
 // a reload a train is where the timetable puts it, and every player sees it at the same place. A train near the player is a vehicle of the
 // street (Town.cars, mode 'rail'): solid, its driver in the cab and its passengers in their seats; nothing of it is saved.
@@ -333,7 +333,7 @@ const Train = {
     }
     return lim;
   },
-  // ---- townsfolk who go by train (worlds with station halls, RL_HGW) ----
+  // ---- townsfolk who go by train (the station halls) ----
   // Now and then a resident of a town with a station spends a day in the next town of the line: out on a morning train, back on an
   // afternoon one (Train.plan, a fixed visit of Folk.day to the gate: the point of the town's streets nearest the hall). The person walks
   // there and is away until the return: Train gives the same people their bodies on the platform, in the seats and at the doors (Train.wait,
@@ -346,7 +346,7 @@ const Train = {
   hr(D, S) { return Life.hourOf(clamp(S - this.c7(D), 0, CYC_S - .01)); },
   // the station of town s and the gate of its streets towards the hall (cached on its plan P), or null
   stn(P, s) {
-    if (P.rl !== undefined) return P.rl; P.rl = null; const T = P.L && P.L.T; if (!T || !Rail.ok(T) || T.gw < RL_HGW) return null;   // the land of the town only: a day must not depend on what is loaded
+    if (P.rl !== undefined) return P.rl; P.rl = null; const T = P.L && P.L.T; if (!T || !Rail.ok(T)) return null;   // the land of the town only: a day must not depend on what is loaded
     const D = s.R + 700; let st = null;
     for (const r of Rail.list(T, s.x - D, s.z - D, s.x + D, s.z + D, 1)) r.st.forEach((q, k) => { if (!st && q.hall && Math.abs(q.s.x - s.x) < .5 && Math.abs(q.s.z - s.z) < .5) st = { r, q, k }; });
     if (!st) return null;

@@ -1,9 +1,12 @@
-// ---------- grass that feels who goes through it: it parts around walkers, wheels flatten it into tracks that grow back ----------
-// Two cheap halves, no blade is simulated:
-//  - parting is only a picture: the nearest walkers (people, players, animals) go to the main vertex shader as up to GRASS.np circles
-//    (uPart, 20_gl.js); the vertices of plants (the wind byte, see greedyQuads) inside a circle lean out of it and down, more the higher
-//    they are above their root. When the walker has gone, the grass stands up again in the same frame: nothing is stored;
-//  - a tyre track is a few records, one per flattened cell: x, y, z and the world time it was flattened (Life.T). Everything else follows
+// ---------- grass that feels who goes through it: it bends away from walkers, feet and wheels trample it into trails that grow back ----------
+// Two cheap halves, no blade is simulated (the split of responsive grass in games: a bend worked out per blade from colliders on the GPU,
+// Jahrmann & Wimmer 2017, Ghost of Tsushima 2020; and a lasting trampled state that recovers with time, kept here per cell of the land):
+//  - bending is only a picture: the nearest walkers (people, players, animals) go to the main vertex shader as up to GRASS.np circles
+//    (uPart, 20_gl.js); every stem whose root is inside a circle tilts away from it about its root as one rigid column of cells (the wind
+//    byte of its vertices is its height above the root, see greedyQuads). When the walker has gone, it stands up again: nothing is stored;
+//  - trampling is the lasting half, and it is one mechanism for everything that touches the ground: a tyre of any vehicle and the feet
+//    of anyone who walks (the player, townsfolk, workers, police, animals heavy enough: GRASS.heavy) mark the cells they go over (mark);
+//    such a mark is a few records, one per flattened cell: x, y, z and the world time it was flattened (Life.T). Everything else follows
 //    from them and the world clock. A tyre lays the plants flat (the cell it runs in and the next one: grass bends aside), the body of the
 //    vehicle (its whole outline, see wheels) leaves them as high as its clearance; then they come back one cell up per GRASS.grow world
 //    hours, a rut keeps the trodden colour of its ground until its plants are all back, and the record is gone. Plants are blocks of the land (the soft ones right over the ground),
@@ -28,6 +31,9 @@ const GRASS = {
   flush: .2,           // seconds between writes of new tracks into the land (all the cells of a stretch remesh at once)
   send: .3,            // seconds between messages with the cells of the player's own vehicle
   far: 220,            // cells from the player: vehicles further away leave no tracks (nobody would see them)
+  feet: 96,            // cells from the player: walkers further away leave no trails (a trail one or two cells wide is not seen further)
+  foot: .7,            // cells: the half width of a person's trail (one or two cells wide); an animal's grows with its size
+  heavy: 2,            // cells: a walker at least this tall tramples (a person, a dog, a deer; not a cat, a hare or a hen)
   shroom: 60,          // blocks of a small mushroom (a cluster of them) at most: a bigger one is a mushroom tree or a giant, and breaks for good (Crash)
   sh: 32,              // the flag of a mushroom record in c (the store, the net)
   // bare soft ground keeps a tyre's print (no plants on it) this many steps of GRASS.grow: snow fills in, sand and earth dry and blow over
@@ -126,7 +132,7 @@ const Grass = {
     this.walkers();
     if (!this.on) return;
     const T = this.T();
-    this.roll(T);
+    this.roll(T); this.feet(T);
     if ((this.fT += dt) >= GRASS.flush && this.pend.length) { this.fT = 0; const P = this.pend; this.pend = []; const net = Net.role && Net.live();
       for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, this.cw(r)); r.o = 0; } }
     if ((this.gT += dt) >= 1) {   // regrowth: once a second every record whose next step is due
@@ -236,22 +242,50 @@ const Grass = {
     }
     return (m.gw = out);
   },
+  // ---- everyone who walks on the ground, the same list for the picture (walkers) and for the trails (feet): fn(c, x, y (the feet), z,
+  // radius of the bend, height, src) where src says who marks its trail: 1 the player (sent to the others), 0 everyone each device moves
+  // itself (townsfolk, workers, animals), -1 another player (their own device marks it and sends the cells) ----
+  each(fn) {
+    const p = Walk.p; if (p && !Walk.ride && !p.fly && !Sit.on) fn(p, p.x, p.y, p.z, 3.2, 9, 1);
+    const ppl = (c, s = 0) => { if (c && !c.hide && !c.seat && !c.in && c.x != null) fn(c, c.x, c.y, c.z, 3, 9, s); };
+    for (const c of Town.ppl) ppl(c); for (const c of Life.dogs) fn(c, c.x, c.y, c.z, 2, c.ht || 2, 0); for (const c of Folk.list) ppl(c); for (const c of Fire.units) ppl(c); for (const c of Law.units) ppl(c); for (const c of Fix.units) ppl(c); for (const c of Ppl.show) ppl(c);
+    for (const pl of Net.players.values()) if (pl.c && !pl.vu) ppl(pl.c, -1);
+    for (const c of Fauna.list) if (!c.in && !c.home && c.mv !== 'swim' && c.mv !== 'fly' && !c.aq && c.rad > .3) fn(c, c.x, c.y, c.z, Math.min(5, c.rad * 1.4 + 1), c.ht, 0);
+  },
   // ---- the walkers nearest to the camera, for the shader: x, y (the feet), z, radius ----
   walkers() {
     const P = this.part; P.fill(0); const cam = Walk.cam, e = cam && cam.eye; if (!e || !this.pt) return;
     const L = [], add = (x, y, z, r) => { const d = Math.abs(x - e[0]) + Math.abs(z - e[2]); if (d < GRASS.near * 1.4) L.push([d, x, y, z, r]); };
-    const ppl = c => { if (c && !c.hide && !c.seat && !c.in && c.x != null) add(c.x, c.y, c.z, 3); };
     // the player's own legs, and where they were a moment ago: the grass behind stands up again over half a second
     const p = Walk.p, H = this.hist; if (p && !Walk.ride && !p.fly && !Sit.on) {
-      add(p.x, p.y, p.z, 3.2); const t = Anim.t, q = H[H.length - 1];
+      const t = Anim.t, q = H[H.length - 1];
       if (!q || Math.hypot(q[1] - p.x, q[3] - p.z) > .6) { H.push([t, p.x, p.y, p.z]); if (H.length > 8) H.shift(); }
       for (const h of H) { const a = t - h[0]; if (a < .6 && Math.hypot(h[1] - p.x, h[3] - p.z) > 1.2) add(h[1], h[2], h[3], 3.2 * (1 - a / .6)); }
     } else H.length = 0;
-    for (const c of Town.ppl) ppl(c); for (const c of Life.dogs) add(c.x, c.y, c.z, 2); for (const c of Folk.list) ppl(c); for (const c of Fire.units) ppl(c); for (const c of Law.units) ppl(c); for (const c of Fix.units) ppl(c); for (const c of Ppl.show) ppl(c);
-    for (const pl of Net.players.values()) if (pl.c && !pl.vu) ppl(pl.c);
-    for (const c of Fauna.list) if (!c.in && !c.home && c.mv !== 'swim' && !c.aq && c.rad > .3) add(c.x, c.y, c.z, Math.min(5, c.rad * 1.4 + 1));
+    this.each((c, x, y, z, r) => add(x, y, z, r));
     if (!L.length) return; L.sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < Math.min(GRASS.np, L.length); i++) { const q = L[i]; P[i * 4] = q[1]; P[i * 4 + 1] = q[2]; P[i * 4 + 2] = q[3]; P[i * 4 + 3] = q[4]; }
+  },
+  // ---- feet: every walker heavy enough tramples the cells it walks over, as a tyre does (c 0: the plants lie down, bare snow, sand and
+  // mud keep the print), through the same records, so the trail grows back by the same world clock, one cell a GRASS.grow, to the land the
+  // generator made. The trail is as wide as the walker (GRASS.foot for a person), cell by cell from where it was to where it is ----
+  feet(T) {
+    const p = Walk.p, fr = this.fr = (this.fr | 0) + 1; if (!p) return;
+    this.each((c, x, y, z, r, ht, src) => {
+      if (src < 0 || ht < GRASS.heavy || Math.abs(x - p.x) + Math.abs(z - p.z) > GRASS.feet) { c._gf = null; return; }
+      if (c.ground === false) { c._gf = [x, z, fr]; return; }   // in the air (a jump): nothing under the feet; the trail goes on from where it lands
+      const f = c === p || ht === 9 ? GRASS.foot : clamp((c.rad || 1) * .6, .5, 2.5), q = c._gf && c._gf[2] === fr - 1 ? c._gf : null;   // (not on the ground last frame: in a car, indoors: it starts here)
+      const px = q ? q[0] : x, pz = q ? q[1] : z, d = Math.hypot(x - px, z - pz);
+      if (q && d < .3) { q[2] = fr; return; }   // standing (shifting from foot to foot): the place counts from where it was
+      c._gf = [x, z, fr];
+      const n = d > 12 ? 1 : Math.max(1, Math.ceil(d / .5));   // put somewhere else: only where it is now
+      for (let s = d > 12 ? n : 1; s <= n; s++) {
+        const sx = px + (x - px) * s / n, sz = pz + (z - pz) * s / n;
+        for (let X = Math.floor(sx - f); X <= Math.floor(sx + f); X++) for (let Z = Math.floor(sz - f); Z <= Math.floor(sz + f); Z++) {
+          const dx = X + .5 - sx, dz = Z + .5 - sz; if (dx * dx + dz * dz <= f * f + .25) this.mark(X, y, Z, T, src, 0);
+        }
+      }
+    });
   },
   // the cells of another player's vehicle (Net 'gt'): the world time they rolled over them, x, y, z, plant cells left …
   netIn(T, c) {
