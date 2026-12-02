@@ -16,10 +16,11 @@ window.TRAIN = () => G.Town.cars.find(c => c.kind === 'coaster' && c.ck === Q.r.
 window.AT = () => G.Coaster.at(Q.q, G.Wx.clock());
 window.UNTIL = (f, n) => { for (let i = 0; i < (n || 3000); i++) { if (f()) return 1; RUN(1); } return 0; };
 window.BOARD = () => { const W = G.Walk, D = G.Drive, p = W.p; if (W.ride && W.ride.car.kind === 'coaster') return 'still in';
-  for (let lap = 0; lap < 4; lap++) { if (!UNTIL(() => TRAIN() && G.Coaster.open(TRAIN()) && AT().wait > 8)) return 'no open train'; const u = TRAIN().units.find(u => u.occ.some(o => !o));
-    if (!u) { UNTIL(() => !G.Coaster.open(TRAIN())); continue; }
-    p.fly = false; p.x = u.x + Q.nx * 3; p.z = u.z + Q.nz * 3; p.y = u.y; const n = D.find(p); if (!n) return 'no seat'; D.enter(n); RUN(3); return W.ride ? 'in seat ' + W.seat + ' of ' + W.ride.car.kind : 'not in'; }
-  return 'every seat taken'; };
+  for (let lap = 0; lap < 6; lap++) { if (!UNTIL(() => TRAIN() && G.Coaster.open(TRAIN()) && AT().wait > 8)) return 'no open train'; const u = TRAIN().units[0], S = u.veh.seats;
+    let n = 0; for (let j = 1; j < S.length; j++) if (D.seatAB(u, j)[0] > D.seatAB(u, n)[0]) n = j;
+    if (u.occ[n]) { UNTIL(() => !G.Coaster.open(TRAIN())); continue; }
+    p.fly = false; p.x = u.x + Q.nx * 3; p.z = u.z + Q.nz * 3; p.y = u.y; D.enter({ u, n, now: 1 }); RUN(3); return W.ride ? 'in the front seat ' + n + ' of ' + W.ride.car.kind : 'not in'; }
+  return 'the front seat was always taken'; };
 window.RIDETO = (s0, s1) => { const t = Q.q.t; const ok = UNTIL(() => { const a = AT(); return !a.open && a.s >= s0 && a.s <= s1 && a.v > 0; }); RUN(1); return ok ? 'at s ' + AT().s.toFixed(1) + ' v ' + (AT().v * .72).toFixed(0) + ' km/h' : 'never'; };
 window.FPV = (a, b) => { const W = G.Walk, p = W.p; W.tp = false; p.yaw = W.ride.yaw + (a || 0); p.pitch = b || 0; RUN(1); return 1; };
 window.VIEW = () => { const W = G.Walk, p = W.p, q = Q.q, t = q.t, b0 = t.L * 0; const c = TRAIN(); if (W.ride) { G.Drive.exit(true); RUN(2); }
