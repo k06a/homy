@@ -2,9 +2,9 @@
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
-const CUT_DRY_GW = 78;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
-const BROOK_GW = 78;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
-const WL_EVEN_GW = 78;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
+const CUT_DRY_GW = 79;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
+const BROOK_GW = 79;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
+const WL_EVEN_GW = 79;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.

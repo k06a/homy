@@ -89,10 +89,10 @@ export const WORLDS = [
   // again, and a snowy one for the snow on the ramps
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 77 },
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 9, gw: 77 },
-  // GENV gw 78 (the water of the world is what the land holds: 31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; a street to the end of every
+  // GENV gw 79 (the water of the world is what the land holds: 31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; a street to the end of every
   // road at a village, 34_vill.js VIL_IN_GW; tools/water.test.mjs): the cliff world of the remark of 2026-12-02 and a cliff over a sea
-  { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 78 },
-  { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 78 },
+  { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 79 },
+  { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 79 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

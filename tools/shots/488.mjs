@@ -15,6 +15,8 @@ export default {
     { id: 'cut-before', start: code(false), shots: [{ name: 'cut-before', note: 1, title: '🛣️ Before: right behind the house the cut of the road under the cliff filled with the water of the top, a wedge that ended in a wall at the asphalt', steps: look(318, 300, 118, 224, 378, -.6) }] },
     { id: 'cut-after', start: code(true), shots: [{ name: 'cut-after', note: 1, title: '🛣️ Now: the same place in the same seed. The road is drained and its slope is dry land', steps: look(318, 300, 118, 224, 378, -.6) }] },
     { id: 'seam-before', start: cliff(77), shots: [{ name: 'seam-before', note: 2, title: '🌊 Before: 1400 cells from the home the water level jumped from 20 to 60 along a straight line, the river and its bed stood as a wall of 40 cells', steps: look(1380, 600, 75, 1460, 537, -.4) }] },
-    { id: 'seam-after', start: cliff(0), shots: [{ name: 'seam-after', note: 2, title: '🏞️ Now: the river leaves the basin as rapids, a step of one cell at a time, between dry banks', steps: look(1490, 590, 60, 1535, 537, -.45) }] },
+    { id: 'seam-after', start: cliff(0), shots: [
+      { name: 'seam-after', note: 2, title: '🏞️ Now: the same place in the same seed. The basin has a dry rim, no water stands against a wall', steps: look(1380, 600, 75, 1460, 537, -.4) },
+      { name: 'rapids', note: 2, title: '🏞️ Now: the river leaves the basin as rapids, a step of one cell at a time, between dry banks', steps: look(1490, 590, 60, 1535, 537, -.45) }] },
   ],
 };
