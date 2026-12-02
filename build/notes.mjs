@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  453: {
+  454: {
     ru: ['💡 Светящиеся вещи теперь ярче белого: фонари, фары и стоп-сигналы, экраны, огонь, лава, биолюминесцентные растения, солнце и луна. Яркость каждого задаётся в одной таблице и проходит через одну функцию во всех шейдерах',
       '🌈 На HDR-экране (Chrome 129+, Mac с XDR, HDR-мониторы) свет показывается настоящей яркостью выше белого через WebGPU-холст в режиме extended',
       '✨ На обычном экране яркое растекается мягким пиксельным ореолом (bloom, метод Call of Duty: Advanced Warfare), а всё, что не ярче белого, остаётся ровно как было',
@@ -67,6 +67,25 @@ export const NOTES = {
       '🌊 Take-off and landing on the water: the plane is pushed off the pier, taxis to the end of the lane, runs along the water and lands on the lane of the other dock. On the water it rides the waves on its floats',
       '🎫 Tickets at the kiosk on the boardwalk: the same board with transfers as at the airport, with piers instead of gates. You are led along the pier, step onto the float, climb the ladder and take a window seat'],
   },  452: {
+    ru: ["🏍️ Машины и мотоциклы с трасс больше не исчезают в конце дороги: доехав до города, водитель сворачивает на его улицы, паркуется на свободном месте для приезжих, и люди идут к ближайшей двери. Если вы ехали с ним, после выхода он остаётся на месте",
+      "👀 Правило для всех: в поле зрения никто не пропадает. Машина трассы, которую видно, без города или места ждёт у края, а исчезнуть может только та, которую никто не видит",
+      "🅿️ Место, куда едет приезжий, держится за ним: «случайные» машины стоянки туда больше не ставятся, и машина встаёт ровно на своё место",
+      "🛣️ Полосы движения в городах объезжают всё, что стоит на улице и площади: киоски, фонари, скамейки, остановки, стволы деревьев. Раньше полоса могла пройти сквозь угол киоска, и машина вставала перед ним навсегда"],
+    en: ["🏍️ Cars and motorcycles of the roads between towns no longer vanish at the end of the road: in town the driver turns into its streets, parks in a stall left to visitors, and the people walk to the nearest door. If you rode along, it stays where it is after you get off",
+      "👀 A rule for everyone: nobody disappears in sight. A road vehicle that can be seen waits at the edge when no town or stall takes it, and only one that nobody sees may leave",
+      "🅿️ The stall a visitor drives to is held for them: no parked filler car is put there any more, and the car stops right on its stall",
+      "🛣️ The lanes of towns go round whatever stands on a street or a square: kiosks, lamps, benches, bus stops, tree trunks. A lane could run through the corner of a kiosk before, and a car stood in front of it for good"],
+  },  453: {
+    ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
+      '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
+      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 65); старые миры не меняются',
+      '🧪 Новый тест descent.test: миры на всех видах скал проходятся пешком по вокселям (шаг вверх не больше 2 блоков, вплавь по воде), и до каждой точки края скалы рядом с участками можно дойти снизу. На старых мирах тест находит 267 точек без спуска'],
+    en: ['🪜 A stair down the cliff: a house on a cliff now has a stair beside its lookout deck down the rock face to the shore, the water or the valley. Flights run along the face in turns with landings, at most 12 steps a flight, with headroom over every step. Where the rock stands out the steps are cut into it, over the drop they stand on posts',
+      '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
+      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 65); old worlds stay as they are',
+      '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
+  },
+  452: {
     ru: ["🏍️ Машины и мотоциклы с трасс больше не исчезают в конце дороги: доехав до города, водитель сворачивает на его улицы, паркуется на свободном месте для приезжих, и люди идут к ближайшей двери. Если вы ехали с ним, после выхода он остаётся на месте",
       "👀 Правило для всех: в поле зрения никто не пропадает. Машина трассы, которую видно, без города или места ждёт у края, а исчезнуть может только та, которую никто не видит",
       "🅿️ Место, куда едет приезжий, держится за ним: «случайные» машины стоянки туда больше не ставятся, и машина встаёт ровно на своё место",
