@@ -1,43 +1,43 @@
-// v417: what calls the police now (Anton): a house wall broken by the player's car or a blast, a tree set on fire, a car destroyed in front of
-// a witness. A lamp post, a tree or a bus stop knocked down is public property: the builders repair it, nobody is punished. And patrol cars are
-// driven by the one physics of every vehicle (Pilot, Drive.phys): solid, pedals and wheel, pushing what they touch
+// v417: the truck crane lifts cars and rubble and sets them down anywhere; the fire engine raises its ladder and puts out the burning tree
+// with the water monitor at its top, and the fire brigade on a call does the same (79_arm.js)
 import { game, TOWN, LOAD } from './lib.mjs';
-import C from './139.mjs';
-const CAR = C.start.find(s => s.startsWith('window.car'));   // car(), go(), ram(), cam(), look() of the crash pictures
-const LIB = `window.TK = (s, cond) => { const W = G.Walk; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return G.Law.st; };
-window.shoot = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p, L = G.Law; L.hold = 1; W.joy = [0, 0]; W.keys = {};
-  if (!window.P0) window.P0 = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
-  const x = tx + Math.sin(ang) * d, z = tz + Math.cos(ang) * d, y = ty + up; p.fly = true; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - y, d) }); return 1; };
-window.back = () => { const W = G.Walk, p = W.p; if (window.P0) { p.fly = false; Object.assign(p, P0, { vy: 0 }); window.P0 = null; } G.Law.hold = 0; return 1; };
-window.off = () => { const W = G.Walk, L = G.Law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } return 1; }; 1`.replace(/\n/g, ' ');
+// crane(kind, x, z, yaw, seed, col): a vehicle on the street with the player at the wheel (its body painted col); run(n): n frames;
+// cam(yaw, pitch, zoom): third person around it; aim(x, y, z): the crosshair on that spot (seen from straight above, Arm.at);
+// pile(x, z, n): a heap of rubble, n blocks a side, loose on the road; tree(k): the k-th tree from the middle of the world, burning;
+// brigade(t): the fire brigade called to it, its engine stopped 34 cells short of the tree (only for the picture: it stands there)
+const LIB = `window.run = n => { const W = G.Walk; for (let i = 0; i < n; i++) W.update(1 / 60); return 1; };
+window.crane = (kind, x, z, yaw, seed, col) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0;
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed, col }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
+window.other = (kind, x, z, yaw, seed, col) => { const T = G.Town, c = T.build(kind, x, z, yaw, { solo: 1, seed, col }); T.cars.push(c); const g = T.ground(x, z, G.Walk.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(G.Walk.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0); return c; };
+window.cam = (yaw, pitch, z) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; if (z != null) W.setZoom(z); return 1; };
+window.aim = (x, y, z) => { G.Arm.at = [x, y, z]; return 1; };
+window.pile = (x, z, n) => { const w = G.Walk.w, M = G.MAT, g = G.Town.ground(x, z, 90), ids = ['#9a4a32', '#b0603e', '#7c7a74', '#c9c3b6'].map(c => w.bid(c === '#7c7a74' ? M.concrete : M.brick, c)); let k = 0;
+  for (let dx = 0; dx < n; dx++) for (let dz = 0; dz < n; dz++) { const h = 1 + ((dx * 7 + dz * 3) % 3 === 0 ? 1 : 0) + (dx > 0 && dz > 0 && dx < n - 1 && dz < n - 1 ? 1 : 0); for (let dy = 0; dy < h; dy++) { w.set(x + dx, g + dy, z + dz, ids[(dx * 5 + dz * 3 + dy) % 4]); k++; } }
+  window.PG = g; return k; };
+window.tree = (k = 0) => { const W = G.Walk, T = W.w.T, t = T.smalls(-500, -500, 500, 500, []).filter(t => !G.Law.own(t.x, t.z) && !t.palm).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[k]; G.Fire.tap({ x: t.x, y: Math.floor(T.at(t.x, t.z)), z: t.z }); window.TT = t; window.FF = G.Fire.list[G.Fire.list.length - 1]; return t.x + ',' + t.z; };
+window.brigade = () => { const W = G.Walk, T = W.w.T, Tn = G.Town, t = TT; G.Law.reset(W.w); G.Fire.call('fire', { f: FF }); const eng = () => [...Tn.calls.values()][0]; for (let i = 0; i < 600 && !eng(); i++) W.update(1 / 30); const c = eng(); if (!c) return 0; window.EC = c;
+  const sc = Tn._sc || (Tn._sc = Tn.stepCall); Tn.stepCall = function (c2, dt, p) { if (c2 !== EC) return sc.call(this, c2, dt, p); c2.cAt = 1; c2.v = 0; c2.ct += dt; c2.inst = Math.floor(performance.now() / 200) % 2 ? c2.instB : c2.instA; };
+  c.x = t.x - 34; c.z = t.z + 6; c.yaw = Math.PI / 2; const g = Tn.ground(c.x, c.z, T.at(c.x, c.z) + 20); c.y = g == null ? Math.ceil(T.at(c.x, c.z)) : g; Tn.place(c, 0); return 1; };
+window.roofAt = (x0, z0, x1, z1) => { const w = G.Walk.w; let b = null; for (let x = x0; x <= x1; x += 2) for (let z = z0; z <= z1; z += 2) for (let y = 110; y > 40; y--) if (w.solid(x, y, z) && w.pm[w.get(x, y, z)] !== G.MAT.leaves) { if (!b || y > b[1]) b = [x + .5, y + 1, z + .5]; break; } return b; };
+window.look = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); W.setZoom(0); if (!p.fly) W.act('fly'); const x = tx + Math.sin(ang) * d, z = tz + Math.cos(ang) * d, y = ty + up; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(-up, d) }); return 1; }; 1`.replace(/\n/g, ' ');
 const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, CAR, '(()=>{ G.Quality.lock = 7; return 1 })()', day, 'wait:4000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, day, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
   shots: [
-    { name: 'pilot-push', title: 'A patrol car is driven by the same physics as the player\'s car: it brakes for a car in its way, then pushes it aside with its bumper', steps: [
-      // a parked car on the home street and a patrol car coming along it
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = L.ground(gx, gz);
-        const k = G.Drive.own('car', null, gx + 40, y, gz, Math.PI / 2, 0); G.Town.place(k, 0); window.PK = k; window.PK0 = [k.x, k.z];
-        const c = L.make('car_police', gx - 40, gz, Math.PI / 2); c.y = y; G.Town.place(c, 0); G.Town.cars.push(c); L.cars.push(c); window.PC = c;
-        c.lg = { k: 'leave', l: G.Navi.line([[gx - 40, gz], [gx + 160, gz]]), s: 0, V: 40 }; c.gen = 1; return 1 })()`,
-      'TK(12, () => Math.hypot(PK.x - PK0[0], PK.z - PK0[1]) > 3)',
-      '(()=>{ const c = PC, k = PK; return shoot((c.x + k.x) / 2, c.y + 2, (c.z + k.z) / 2, 38, Math.atan2(k.x - c.x, k.z - c.z) + 1.9, 18) })()', LOAD, 'wait:12000'] },
-    { name: 'pole-no-police', title: 'A lamp post knocked down by the car is public property: the repair crew will put it back, nobody calls the police', steps: [
-      'back()', 'off()', '(()=>{ const TC = G.Town.cars; for (const o of [window.PK, window.PC]) { const i = TC.indexOf(o); if (i >= 0) TC.splice(i, 1); } G.Law.reset(G.Walk.w); return car("car", 32.5, -18.5, Math.PI) })()', 'ram(40, 30)', 'TK(8)', 'look(40, 90, -20, Math.PI - .3, -.75)', 'wait:8000', '(()=>{ return G.Law.st + (G.Law.alarm ? 10 : 0) })()'] },
-    { name: 'crash-police', title: 'The car through the wall of the neighbours\' house: that is a crime, the neighbours phone and the police are on their way', steps: [
-      '(()=>{ const b = G.Walk.w.slot(-1).box; window.NX = Math.round((b.x0 + b.x1) / 2) + .5; G.Law.reset(G.Walk.w); return car("car", NX, 22.5, 0) })()', 'ram(45, 14)', '(()=>{ HC.v = 0; return 1 })()', 'TK(12, () => G.Law.st)',
-      '(()=>{ return look(NX + 12, G.Walk.w.meta.spawn.y + 5, 14, -.55, -.1) })()', 'wait:8000'] },
-    { name: 'car-blast-police', title: 'A parked car blown up in front of a passer-by: destroying a car is a crime, they phone the police', steps: [
-      // the same place as the law test: a stranger's car on the home street, the charge next to it, a passer-by watching the player set it
-      `(()=>{ const W = G.Walk, w = W.w, L = G.Law, p = W.p; back(); off(); L.reset(w); G.Evt.reset(); if (W.tp) W.act('tp'); p.fly = false;
-        const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z), TC = G.Town.cars;
-        for (const o of TC.filter(o => !o.own && Math.hypot(o.x - x, o.z - z) < 80)) TC.splice(TC.indexOf(o), 1);
-        const c = G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (TC.indexOf(c) < 0) TC.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0); window.BCC = c;
-        const wit = [{ x: x + 20, z, name: 'Witness' }]; window.F0 = L.folks; L.folks = (a, b, r) => wit.filter(q => Math.hypot(q.x - a, q.z - b) < r);
-        Object.assign(p, { x: x + 14, z, y: L.ground(x + 14, z) + 1, vy: 0, yaw: -Math.PI / 2, pitch: -.1 }); TK(.5);
-        const bx = Math.floor(x) + 3, bz = Math.floor(z); let by = Math.ceil(L.ground(bx, bz)) + 2; while (!w.get(bx, by - 1, bz) && by > 0) by--; by--;
-        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: bz, nx: 0, ny: 1, nz: 0, id: w.get(bx, by, bz) }); wit.length = 0; window.BC = [x, y, z]; return [bx, by, bz] })()`.replace(/\n/g, ' '),
-      'TK(30, () => G.Law.st)', '(()=>{ G.Law.folks = F0; return shoot(BC[0], BC[1] + 2, BC[2], 26, -.9, 30) })()', LOAD, 'wait:9000',
-      '(()=>{ return [G.Law.st, +(BCC.dmg || 0).toFixed(2), G.Law.cars.length] })()'] },
+    { name: 'crane-car', note: 1, title: 'The truck crane: its outriggers down, the boom slews and rises to where the player looks, the hook takes a car on its slings and carries it over the street', steps: [
+      'crane("car_crane", -60, -13.5, Math.PI / 2, 5, "#f2b705")', '(()=>{ const v = other("car", -12, -13.5, Math.PI / 2, 9, "#2a6fd6"); window.VC = v; run(30); G.Arm.toggle(); aim(v.x, v.y + 3, v.z); run(600); G.Arm.hook(); aim(-20, HC.y, 2); run(450); window.ST = [G.Arm.stow, G.Arm.tick]; G.Arm.stow = () => {}; G.Arm.tick = () => {}; return VC.y.toFixed(1) })()',
+      '(()=>{ G.Law.hold = 1; return look(VC.x - 10, VC.y, VC.z - 4, 58, 2.3, 20) })()', LOAD, 'wait:9000'] },
+    { name: 'crane-rubble', note: 2, title: 'Rubble is one piece on the hook: every loose block joined to what is under the hook (not the road or the houses the world made) goes up together and comes down where the hook is', steps: [
+      '(()=>{ G.Arm.stow = ST[0]; G.Arm.tick = ST[1]; G.Law.hold = 0; G.Arm.stow(HC); run(200); crane("car_crane", -60, -13.5, Math.PI / 2, 5, "#f2b705"); run(30); G.Arm.toggle(); pile(-18, -16, 4); aim(-16, PG + 3, -14); run(500); G.Arm.hook(); aim(-24, HC.y, -4); run(400); window.LA = HC.arm.load.at.slice(); G.Arm.stow = () => {}; G.Arm.tick = () => {}; return HC.arm.load.n })()',
+      '(()=>{ G.Law.hold = 1; return look(LA[0] - 10, LA[1] - 4, LA[2] - 4, 52, 2.3, 16) })()', LOAD, 'wait:9000'] },
+    { name: 'crane-folded', note: 3, title: 'Folded the crane drives like any truck (24 tonnes on three axles, slow to get going); 🏗️ (X) deploys the arm only when it stands', steps: [
+      '(()=>{ G.Arm.stow = ST[0]; G.Arm.tick = ST[1]; G.Law.hold = 0; G.Arm.stow(HC); run(200); G.Arm.at = null; crane("car_crane", -60, -13.5, Math.PI / 2, 5, "#f2b705"); run(300); return G.Arm.busy(HC) ? "busy" : "folded" })()', 'cam(Math.PI / 2 + 2.3, -.18, .45)', 'wait:12000'] },
+    { name: 'fire-ladder', note: 4, title: 'The fire engine: 🪜 raises the turntable ladder towards the crosshair, 💦 held shoots a jet from the monitor at its top over the arc it flies and puts out the burning tree', steps: [
+      '(()=>{ const t = tree().split(",").map(Number); crane("car_fire", t[0] - 40, t[1], Math.PI / 2, 5, "#c8281e"); run(240); G.Arm.toggle(); aim(TT.x, Math.floor(G.Walk.w.T.at(TT.x, TT.z)) + 6, TT.z); run(500); G.Fire._wet = G.Fire.wet; G.Fire.wet = () => 0; G.Walk.keys.spray = true; run(90); return 1 })()',
+      'cam(Math.PI / 2 + 2.2, -.2, .55)', LOAD, '(()=>{ G.Walk.keys.spray = true; return 1 })()', 'wait:9000'] },
+    { name: 'fire-crew', note: 5, title: 'A fire brigade called to a burning tree raises its ladder towards the fire and the crew sprays it from the top while they work', steps: [
+      '(()=>{ G.Fire.wet = G.Fire._wet; G.Walk.keys.spray = false; G.Arm.toggle(); run(60); G.Drive.exit(true); G.Drive.end(); G.Town.cars.length = 0; G.Fire.list.length = 0; tree(3); run(120); brigade(); run(420); return EC.arm ? EC.arm.ph.toFixed(2) : "none" })()',
+      '(()=>{ G.Law.hold = 1; return look(EC.x + 16, EC.y + 6, EC.z, 44, -2.4, 40) })()', LOAD, 'wait:9000'] },
   ],
 };
