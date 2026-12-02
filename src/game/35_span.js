@@ -15,6 +15,8 @@
 const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COVER: 7, ROPE: 8, BASC: 9, PONT: 10, DECK: 11 };
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [];
+const SPB_GW = 61, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
+// two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const CLIMB_GW = 46;   // worlds since this GENV.gw: no road climbs steeper than a car can (SP_CLIMB), whatever its junctions ask for (Span.ease)
 const SP_CLIMB = .22;   // the steepest any road climbs (since CLIMB_GW): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
@@ -67,17 +69,23 @@ const Span = {
   // ring of its city) lie side by side, their asphalts overlapping, for hundreds of cells: each with its own profile one ran over the other,
   // a lane over a lane, a step or a wall between them. Where they overlap the lesser one takes the heights (and the bridges) of the greater
   // (the ring, then the higher class, then the lower key: the greater never asks the lesser, so there is no loop); they part at 1 in 10.
+  // (since SPB_GW also where the asphalts only touch or a verge of under SPB_M cells parts them: edge to edge, each on its own profile, they
+  // met in a step of up to four cells, a cliff across the asphalt where a track leaves a road)
   // { c (1 alongside), y, b } per point, or null
   sib(T, N, r, H) {
     if (r.ring || r.rail || r.cls > 4) return null; const n = r.n, wr = RD_CLS[r.cls].w; let c = null, y = null, b = null;
-    const own = new Uint8Array(n); for (const h of H) for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) own[i] = 1;   // (its own junctions keep their heights)
+    const own = new Uint8Array(n), mark = C => { own.fill(0); for (const h of H) { if (C && h.j && (h.j.A === C || h.j.B === C)) continue; for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) own[i] = 1; } };   // (its own junctions keep their heights)
+    // (since SPB_GW but the junction with the greater road itself: at a shallow fork that hold is one flat height for as long as the lesser
+    // lies across the greater, while the greater climbs on under it; the lesser takes the greater's heights there, the way its asphalt runs)
+    mark(null); const sp = T.gw >= SPB_GW;
     for (const C of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) {
       if (C === r || C.rail || C.cls > 4 || !(C.ring || C.cls > r.cls || C.cls === r.cls && C.key < r.key)) continue;
+      if (sp) mark(C);
       if (C.x0 > r.x1 || r.x0 > C.x1 || C.z0 > r.z1 || r.z0 > C.z1) continue;
       if (!(r.a && (r.a === C.a || r.a === C.b) || r.b && (r.b === C.a || r.b === C.b))) continue;   // (of one settlement: a road crossing another at a shallow angle keeps its junction)
       const wc = RD_CLS[C.ring ? 3 : C.cls].w, on = new Uint8Array(n), oy = new Float32Array(n), ob = new Uint8Array(n); let any = 0;
       for (let i = 0; i < n; i++) {
-        if (own[i]) continue; const f = Xing.near(C, r.px[i], r.pz[i]), [x, z] = Xing.pt(C, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) >= wr + wc - 2) continue;
+        if (own[i]) continue; const f = Xing.near(C, r.px[i], r.pz[i]), [x, z] = Xing.pt(C, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) >= wr + wc + (T.gw >= SPB_GW ? SPB_M : -2)) continue;
         const [ax, az] = Xing.tan(C, f), [bx, bz] = Xing.tan(r, i); if (Math.abs(ax * bx + az * bz) < .9 && !(r.fk && T.gw >= XP_GW && (r.fk[0] && r.fk[0].r === C && i < 12 || r.fk[1] && r.fk[1].r === C && i > n - 13))) continue;   // (out of a fork: wherever its asphalt is still on the greater's)
         if (!any) { this.prof(T, N, C); any = 1; }
         const fi = Xing.fi(C, f), k = Math.min(C.n - 2, Math.floor(fi)), yc = Xing.hy(C, f);
@@ -289,7 +297,11 @@ const Span = {
     }
     if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; for (let k = 0; k < m; k++) if (P[k].r === e.r) { if (e.d > P[k].d + 1) dk.splice(q, 1); break; } }   // a deck only where it is the nearest part of its road: past the end of a span the land road is nearer (no seam a step higher)
     for (let a = 1; a < m; a++) { const e = P[a]; let b = a; while (b > 0 && P[b - 1].s < e.s) { P[b] = P[b - 1]; b--; } P[b] = e; }   // the farthest first
-    for (let k = 0; k < m; k++) { const e = P[k]; h = this.lay(T, x, z, e.r, e.i, e.t, e.d, h); e.r = null; }
+    for (let k = 0; k < m; k++) {
+      const e = P[k]; let i = e.i, t = e.t;
+      if (T.gw >= SPB_GW) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend)
+      h = this.lay(T, x, z, e.r, i, t, e.d, h); e.r = null;
+    }
     if (T.tn && dk) T.tn = 0;   // a deck over the point wins over a tunnel under it
     const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
     if (dk) {
@@ -300,6 +312,28 @@ const Span = {
       }
     }
     return h;
+  },
+  // Where along road r a point (x, z) by its segment i lies, as a point index with a fraction (since SPB_GW). The nearest point of the line
+  // jumps from one segment to the next across the bisector on the inner side of a bend, and the height of a wide road that climbs jumps
+  // with it, up to a cell and more: a step across the lanes no ramp can take. Instead each segment owns the strip between the bisectors
+  // of its two ends (the joint at a bend, the normal at the ends of the road), and the fraction is where the point lies between them:
+  // the line through the point that turns from the one bisector to the other, A + tD + s(nA + t(nB − nA)); t = 1 on a bisector is t = 0
+  // of the next segment, so the height runs on without a jump.
+  along(r, i, x, z) {
+    const px = r.px, pz = r.pz, n = r.n, nrm = (k, o) => {   // the bisector at point k: the sum of the unit normals of the segments meeting there
+      let ax = 0, az = 0; for (const j of [k - 1, k]) { if (j < 0 || j > n - 2) continue; const dx = px[j + 1] - px[j], dz = pz[j + 1] - pz[j], l = Math.hypot(dx, dz) || 1; ax -= dz / l; az += dx / l; }
+      const l = Math.hypot(ax, az) || 1; o[0] = ax / l; o[1] = az / l; return o; };
+    for (let it = 0; it < 3; it++) {
+      const A = nrm(i, _bA), B = nrm(i + 1, _bB), dx = px[i + 1] - px[i], dz = pz[i + 1] - pz[i], qx = x - px[i], qz = z - pz[i], ex = B[0] - A[0], ez = B[1] - A[1];
+      // cross(q − tD, nA + t·e) = 0:  a t² + b t + c = 0
+      const a = -(dx * ez - dz * ex), b = (qx * ez - qz * ex) - (dx * A[1] - dz * A[0]), c = qx * A[1] - qz * A[0];
+      let t;
+      if (Math.abs(a) < 1e-9) t = Math.abs(b) < 1e-12 ? .5 : -c / b;
+      else { const D = b * b - 4 * a * c; if (D < 0) t = ((qx * dx + qz * dz) / (dx * dx + dz * dz)); else { const s = Math.sqrt(D), t1 = (-b + s) / (2 * a), t2 = (-b - s) / (2 * a); t = Math.abs(t1 - .5) < Math.abs(t2 - .5) ? t1 : t2; } }
+      if (t < 0 && i > 0 && it < 2) { i--; continue; } if (t > 1 && i < n - 2 && it < 2) { i++; continue; }
+      return i + clamp(t, 0, 1);
+    }
+    return i + .5;
   },
   lay(T, x, z, r, i, t, d, h) {
     const C = RD_CLS[r.cls], W = r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms

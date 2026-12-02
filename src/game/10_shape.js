@@ -12,7 +12,7 @@
 // (Town.ground, Drive.floor, Walk.moveStep), everything else sees the ground cell under it as the floor, as before.
 // The mesher of the land cuts the shaped blocks out of the padded chunk before the greedy mesher (JS, Rust or the worker) sees it and draws
 // them as vertices of their own (QMesh.sm, the same path as the sloped faces of far tiles).
-const SHAPE_GW = 58;
+const SHAPE_GW = 58, SHSNOW_GW = 61;   // since SHSNOW_GW the snow on a ramp is a shaped block of snow over it (Land.gen) instead of whole cells on whole cells
 // the corners of each code: a (x 0, z 0), b (x 1, z 0), c (x 0, z 1), d (x 1, z 1), in quarters of a cell
 const SHC = new Uint8Array(625 * 4);
 for (let i = 0; i < 625; i++) { SHC[i * 4] = i % 5; SHC[i * 4 + 1] = (i / 5 | 0) % 5; SHC[i * 4 + 2] = (i / 25 | 0) % 5; SHC[i * 4 + 3] = i / 125 | 0; }
@@ -29,6 +29,12 @@ const Shape = {
     const m = L._shid || (L._shid = new Map()), k = base * 1024 + c; let id = m.get(k);
     if (!id) { const p = L.pal[base]; id = L.bid(p[0], p[1].split('/')[0] + '/' + c); m.set(k, id); }
     return id;
+  },
+  // the block a shaped block is cut from (its base: the road surface, the snow on a ramp); a block that is not shaped is its own base
+  base(L, id) {
+    if (!id || !L.shp || !L.shp[id]) return id; const m = L._shb || (L._shb = new Map()); let b = m.get(id);
+    if (b === undefined) { const p = L.pal[id]; b = L.bid(p[0], p[1].split('/')[0]); m.set(id, b); }
+    return b;
   },
   // The road surface over the 18×18 corner heights hf of a column (Land.gen): the shape code of cell o (inside index q = o's place in hf)
   // and the cell its block stands in. Corners are rounded down to quarters, so a top is never higher than the road and a level road keeps

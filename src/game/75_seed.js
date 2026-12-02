@@ -137,7 +137,11 @@
 //   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
 //   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
 //   goes round its stairs too
-const GENV = { gh: 9, gl: 8, gw: 60 };
+// gw 61: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
+//   between the bisectors of its ends, so the height along the road runs on without a jump where the nearest point of the line would jump; and two roads of a settlement
+//   that leave it side by side share one profile while under SPB_M cells of verge part their asphalts (no step where a track leaves a road);
+//   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
+const GENV = { gh: 9, gl: 8, gw: 61 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

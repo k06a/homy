@@ -126,7 +126,7 @@ const Till = {
   },
   // the top solid cell of a column near y (not water, not a plant); null — none within reach
   top(L, X, Z, y) { for (let Y = Math.floor(y) + 3; Y >= Math.floor(y) - 5; Y--) { const id = L.get(X, Y, Z); if (id && L.transp[id] !== 2 && !L.plant[id] && !L.soft[id]) return Y; } return null; },
-  snowy(L, x, y, z) { const X = Math.floor(x), Z = Math.floor(z), Y = this.top(L, X, Z, y); return Y != null && L.get(X, Y, Z) === L.B.snow; },
+  snowy(L, x, y, z) { const X = Math.floor(x), Z = Math.floor(z), Y = this.top(L, X, Z, y); return Y != null && Shape.base(L, L.get(X, Y, Z)) === L.B.snow; },   // (the snow on a ramp is a shaped block of snow)
   // ---- a record of a tool against its column (called by Grass.show for records of a kind): the first time it finds what it changes and keeps
   // the cells as they were (r.was: Y, id, …), then shows its age; true when the land changed. Done (all back): the record is dropped ----
   show(G, L, c, r, T) {
@@ -148,7 +148,7 @@ const Till = {
         for (let i = 1; i <= (r.c & 31); i++) { const id = at(gy + i); if (id && !L.plant[id]) break; was.push(gy + i, id); }
         if (!was.length) { G.drop(r); return false; }
       } else {   // the snow pushed off: its top cell (on the road, on the ground) and the frost flowers on it
-        if (g !== L.B.snow || !at(gy - 1)) { G.drop(r); return false; }
+        if (Shape.base(L, g) !== L.B.snow || !at(gy - 1)) { G.drop(r); return false; }
         for (let i = 0; i < ids.length; i++) was.push(gy + 1 + i, ids[i]);
         was.push(gy, g);
       }
