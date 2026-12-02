@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  449: {
+  450: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
       '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
@@ -15,6 +15,10 @@ export const NOTES = {
       '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
       '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
       '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
+  },
+  449: {
+    ru: ['🤝 Игра вдвоём снова соединяется напрямую и держит общие часы: окно ошибок раз в 2 с спрашивало у видеокарты флаг ошибки, а этот вопрос ждёт, пока GPU дорисует всё из очереди. На слабой графике главный поток вставал на 2–9 с, прямой канал не успевал, время мира и гудок у гостя плыли. Теперь флаг читается только когда собирается отчёт'],
+    en: ['🤝 Playing together links directly again and keeps the shared clock: the error guard asked the graphics card for its error flag every 2 s, and that question waits until the GPU has drawn everything queued. On weak graphics the main thread stood for 2–9 s, the direct link timed out, and a guest\'s world time and horn ran late. Now the flag is read only when a report is made'],
   },
   448: {
     ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
