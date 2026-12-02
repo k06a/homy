@@ -49,8 +49,8 @@ const STRIP = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, S = G.Shape, R = {
   for (const shaped of [0, 1]) {
     if (shaped && !S) break;
     bend(shaped); w.remesh && w.remesh(1e4); let jump = 0, n = 0, at = null;
-    for (const dr of [-5, -2.5, 0, 2.5, 5]) { let prev = null; for (let a = .05; a < Math.PI / 2 - .05; a += .1 / (R0 + dr)) { const x = CX + Math.cos(a) * (R0 + dr), z = CZ + Math.sin(a) * (R0 + dr), g = G.Town.ground(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [dr, +a.toFixed(2)]; } prev = g; } }
-    let cross = 0; for (let a = .1; a < Math.PI / 2 - .1; a += .2) { let prev = null; for (let r = R0 - 5.5; r <= R0 + 5.5; r += .1) { const x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, g = G.Town.ground(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } if (prev != null) cross = Math.max(cross, Math.abs(g - prev)); prev = g; } }
+    for (const dr of [-5, -2.5, 0, 2.5, 5]) { let prev = null; for (let a = .05; a < Math.PI / 2 - .05; a += .1 / (R0 + dr)) { const x = CX + Math.cos(a) * (R0 + dr), z = CZ + Math.sin(a) * (R0 + dr), g = G.Ground.at(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [dr, +a.toFixed(2)]; } prev = g; } }
+    let cross = 0; for (let a = .1; a < Math.PI / 2 - .1; a += .2) { let prev = null; for (let r = R0 - 5.5; r <= R0 + 5.5; r += .1) { const x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, g = G.Ground.at(x, z, HA(x, z) + 2); if (g == null) { prev = null; continue; } if (prev != null) cross = Math.max(cross, Math.abs(g - prev)); prev = g; } }
     R.bend[shaped ? 'ramp' : 'stairs'] = { jump: +jump.toFixed(2), cross: +cross.toFixed(2), at, n };
   }
   console.log('STRIP ' + JSON.stringify(R)); return 1 })()`;
