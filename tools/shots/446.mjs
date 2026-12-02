@@ -44,7 +44,7 @@ export default {
     { name: 'prop-flight', note: 1, title: 'A turboprop of the timetable climbing out, its propellers a blur', steps: ['flying()', 'G.Airway.held = null; 1', 'wait:10000'] },
     { name: 'tickets-board', note: 3, title: 'The departures board at the check-in desks: direct flights and flights with a transfer, boarding, gate and arrival', steps: [BOARD, 'wait:10000'] },
     { name: 'airway-contrail', note: 4, title: 'A long-haul airliner high over the clouds on its airway, its contrail across the sky', steps: [`sky('jet', 600, 1100, 380, .1, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
+    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
     { name: 'airway-sunset', note: 5, title: 'At sunset the contrails turn pink', steps: [SETH(20.8), `sky('jet', 900, 1500, 300, .02, .4)`, LOAD, 'wait:12000'] },
     { name: 'airway-night', note: 5, title: 'At night: the red and green lights at the wing tips, the beacon and the strobes', steps: [SETH(23.5), `(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 300, 100, 300, 0, 0); G.Walk.night = true; G.Walk.setZoom(-.5, true); tk(3); return r })()`, 'wait:12000'] },
   ],
