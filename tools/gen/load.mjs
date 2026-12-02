@@ -28,9 +28,9 @@ async function source() {
   SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
   return SRC;
 }
-// opt.quiet (default true): the game's own console output is dropped
+// opt.quiet (default true): the game's own console output is dropped; opt.patch(src) → src: a changed copy of the game (A/B tests)
 export async function game(opt = {}) {
-  const src = await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
+  const src = opt.patch ? opt.patch(await source()) : await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
   const win = {}, ctx = vm.createContext({ console: con, window: win, performance, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, atob, btoa, WebAssembly, navigator: { language: 'en', languages: ['en'], hardwareConcurrency: 4, userAgent: 'node' }, TextEncoder, TextDecoder, URL, Blob, queueMicrotask, structuredClone });
   ctx.self = ctx;
   vm.runInContext(src, ctx, { filename: 'homy-game.js' });

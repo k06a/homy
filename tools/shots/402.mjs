@@ -1,4 +1,4 @@
-// v400: big ships and sea ports (build/items/72_ships.mjs, src/game/38_port.js, src/game/77_ship.js): the 20 kinds side by side at sea, a
+// v402: big ships and sea ports (build/items/72_ships.mjs, src/game/38_port.js, src/game/77_ship.js): the 20 kinds side by side at sea, a
 // ferry at the pier of Havdal (seed 11: the ferry line Havdal ↔ Jodhsar), the 🛳️ button on the pier, the deck of the ferry under way.
 // The ships of a line are put at the berth by moving their clock (Ships.clock), the fleet is a row of ships lying still (a voyage of one
 // 'dock' leg), far from the lane of the line so the ferries do not sail through the picture.
