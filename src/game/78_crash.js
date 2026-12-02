@@ -37,7 +37,7 @@ const Crash = {
         for (let Y = by; Y < by + top; Y++) {
           const id = w.get(X, Y, Z);
           if (!id) { if (w.occAt(X, Y, Z)) hard = true; continue; }   // furniture stays
-          if (w.transp[id] === 2) continue;
+          if (w.transp[id] === 2 || w.plant[id] && w.rooted(X, Y, Z)) continue;   // grass and flowers lie down under the wheels (79_grass.js), they do not break
           const st = CRASH_S[w.pm[id]]; if (!st) { hard = true; continue; }
           if (CRASH_SOIL[w.pm[id]] && Y < by + DRIVE_STEP) continue;   // a hillside is cut down to a step the wheels then climb
           cells.push(X, Y, Z, id); cost += st;
@@ -76,10 +76,17 @@ const Crash = {
     const S = this.scan(c, x, z, yaw); if (!S) return 0;
     const E = Vcls.energy(c, sp) * CRASH.K, dent = S.hard || S.cost > E; if (dent && sp < CRASH.v0) return 0;
     const cells = dent ? this.dent(c, S, E, x, z, yaw) : S.cells; if (!cells.length) return 0;
-    if (me) Law.harm(cells, 4, 'crash');   // the player broke into somebody else's house: the police (79_law.js); an angry driver is not the player
-    Net.cr = 1;   // playing together: the owner's record of this guest's actions marks it as a crash
     const sg = Math.sign(c.v || 1);   // the way it was going
     if (dent) c.v = -Math.sign(c.v) * Math.min(3, sp * .12); else c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
+    this.smash(c, cells, x, z, yaw, sg, sp, dent, dent ? E : S.cost, false);
+    return dent ? 2 : 1;
+  },
+  // the blocks of a blow leave the world: one command of the history for the whole crash, the rubble flies to the ground around
+  // (dust: everything bursts into splinters, as a stick under a wheel)
+  smash(c, cells, x, z, yaw, sg, sp, dent, en, dust) {
+    const w = Walk.w, me = !!Walk.ride && (Walk.ride === c || Walk.ride.car === c);
+    if (me) Law.harm(cells, 4, 'crash');   // the player broke into somebody else's house: the police (79_law.js); an angry driver is not the player
+    Net.cr = 1;   // playing together: the owner's record of this guest's actions marks it as a crash
     const ox = Math.floor(x), oz = Math.floor(z);
     // one command for the whole crash: the blows of the next moments join it
     let cmd = this.cur; const fresh = !cmd || this.t <= 0 || Hist.list[Hist.at - 1] !== cmd;
@@ -91,7 +98,7 @@ const Crash = {
     for (let i = 0; i < cells.length; i += 4) cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals before the landings: undo walks backwards
     for (let i = 0, q = 0; i < cells.length; i += 4, q++) {
       const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), h2 = hash2(Z - Y * 31, X, sd + 9);
-      if (CRASH_DUST[w.pm[id]]) { if (q % 3 === 0) this.dust(X, Y, Z, id, fx * sp * .3 + (h - .5) * 8, 3 + h2 * 6, fz * sp * .3 + (h2 - .5) * 8); continue; }
+      if (dust || CRASH_DUST[w.pm[id]]) { if (dust || q % 3 === 0) this.dust(X, Y, Z, id, fx * sp * .3 + (h - .5) * 8, 3 + h2 * 6, fz * sp * .3 + (h2 - .5) * 8); continue; }
       let to = null;
       for (let k = 0; k < 3 && !to; k++) {
         const hk = hash2(X + k * 7, Z + Y, sd + 21 + k), a = Math.atan2(fx, fz) + (hk - .5) * (dent ? 3.4 : 2.2 + k), d = dent ? 1 + h * 3 + k : 2 + h * (3 + sp * .12 + Math.sqrt(nAll) * .3) + k * 2;   // a dent: the rubble pours down at the foot of the wall, back towards the vehicle and aside
@@ -104,18 +111,50 @@ const Crash = {
     }
     cmd.grow(before);
     if (fresh) { Build.push(cmd); if (nAll >= 12) Evt.emit({ k: 'crash', x, z }); } else { Save.touch(); Walk.refreshHist(); }
-    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = 1; Drive.wild += Math.min(1.2, (dent ? E : S.cost) / 120);
-    return dent ? 2 : 1;
+    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play(dust ? 'step' : 'crash', c); } } c.shake = Math.max(c.shake || 0, dust ? .4 : 1); if (me) Drive.wild += Math.min(1.2, en / 120);
+  },
+  // A lone low thing at the bumper (a stick, a stump, a post two or three cells high, at most two by two cells): the wheels just go over it
+  // and crush it, at any speed, pulling away from a standstill too. A wall, a fence across the way, a kerb or the ground is not lone and is
+  // left to the blow (hit). (x, z, yaw): the pose the vehicle moves to, sg: forwards (1) or backwards (-1). Returns true when it crushed something
+  crush(c, x, z, yaw, sg) {
+    const w = Walk.w; if (c.ghost || !w.inf || Net.ro) return false;
+    const s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), hl = c.len / 2, hw = c.wid / 2 - .2, seen = new Set(), cells = [];
+    // a column that is such a thing: a breakable block two cells up from the wheels, nothing three and four up
+    const post = (X, by, Z) => { const id = w.get(X, by + 1, Z); return id && w.solid(X, by + 1, Z) && w.transp[id] !== 2 && CRASH_S[w.pm[id]] && !CRASH_SOIL[w.pm[id]] && !w.solid(X, by + 3, Z) && !w.solid(X, by + 4, Z) && !w.occAt(X, by + 1, Z); };
+    for (let a = hl - 1.2; a <= hl + .81; a += .5) for (let b = -hw; b <= hw + 1e-6; b += .5) {
+      const aa = a * sg, X = Math.floor(x + s * aa + cs * b), Z = Math.floor(z + cs * aa - s * b), k = (X + 32768) * 65536 + Z + 32768;
+      if (seen.has(k)) continue; seen.add(k);
+      const by = Math.round(c.y - slope * aa); if (!post(X, by, Z)) continue;
+      // the thing at the height of the bumper around it: at most four columns, all of them as low
+      const blob = [[X, Z]], bs = new Set([k]); let lone = true;
+      for (let i = 0; i < blob.length && lone; i++) for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = blob[i][0] + ex, nz = blob[i][1] + ez, nk = (nx + 32768) * 65536 + nz + 32768; if (bs.has(nk) || !w.solid(nx, by + 1, nz)) continue;
+        if (blob.length >= 4 || !post(nx, by, nz)) { lone = false; break; }
+        bs.add(nk); blob.push([nx, nz]);
+      }
+      if (!lone) continue;
+      for (const [bx, bz] of blob) { seen.add((bx + 32768) * 65536 + bz + 32768); for (let Y = by; Y <= by + 2; Y++) { const id = w.get(bx, Y, bz); if (id && w.transp[id] !== 2 && CRASH_S[w.pm[id]] && !(CRASH_SOIL[w.pm[id]] && Y === by)) cells.push(bx, Y, bz, id); } }
+    }
+    if (!cells.length) return false;
+    this.smash(c, cells, x, z, yaw, sg, Math.max(3, Math.abs(c.v)), false, cells.length, true);
+    c.v *= .92; return true;   // a small jolt
   },
   // ---- gravity (77_fall.js) ----
   // The blows of one pass through a wall are worked out together: the first takes a picture of the blocks around (snap), the next ones
   // only add their cells, and a moment after the last one the kernel says what comes down (flush → collapse).
-  snap(cells) {
-    const w = Walk.w, R = FALL.r + 2; let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9;
+  // the region of the picture round the cells (x, y, z, id, …)
+  reg(cells) {
+    const R = FALL.r + 2; let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9;
     for (let i = 0; i < cells.length; i += 4) { const X = cells[i], Y = cells[i + 1], Z = cells[i + 2]; if (X < ax) ax = X; if (X > bx) bx = X; if (Y < ay) ay = Y; if (Y > by) by = Y; if (Z < az) az = Z; if (Z > bz) bz = Z; }
     // layer 0 and the outer ring stay empty (the kernel checks no bounds); layer 1 and the ring next to the outer one are anchors
-    const x0 = ax - R, z0 = az - R, y0 = ay - 2, nx = bx - ax + 1 + 2 * R, nz = bz - az + 1 + 2 * R, y1 = Math.min(LSY - 1, by + FALL.up), nyA = y1 - y0 + 2, g = new Uint8Array(nx * nyA * nz);
-    const cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
+    const x0 = ax - R, z0 = az - R, y0 = ay - 2, nx = bx - ax + 1 + 2 * R, nz = bz - az + 1 + 2 * R, y1 = Math.min(LSY - 1, by + FALL.up);
+    return { x0, y0, z0, nx, nz, y1, nyA: y1 - y0 + 2 };
+  },
+  // the picture: the cells (or a region from reg); core: the chunks of the region are staged in the Rust core (BoomCore, 79_boom.js)
+  snap(cells, core) {
+    const w = Walk.w, r = cells.nyA ? cells : this.reg(cells), { x0, y0, z0, nx, nz, y1, nyA } = r;
+    if (core) { const [g, top] = BoomCore.snap(r); if (Core.verify) { const j = this.snap(r); if (j.ny !== top + 2 || j.g.some((v, k) => v !== g[k])) Core.bad++; } return { w, g, x0, y0, z0, nx, ny: top + 2, nz, hit: [], t: 0, T: 0 }; }
+    const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
     for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) {
       const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
       for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= y1 >> 4; cy++) {
@@ -145,7 +184,7 @@ const Crash = {
   // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
   flush(now) {
     const b = this.bat; if (!b) return; this.bat = null; const hit = Int32Array.from(b.hit), g = b.g; b.g = b.hit = null;
-    if (!now && !this.sync) { const j = LodPool.fall({ g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
+    if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },
   solved(j, r) { const b = this.jobs.get(j); if (!b) return; this.jobs.delete(j); this.collapse(b, r); },
@@ -333,6 +372,7 @@ const Crash = {
       const i16 = this.i16, u8 = this.u8, F = this.face, ox = Math.floor(L[0].x0), oy = Math.floor(L[0].y0), oz = Math.floor(L[0].z0), M = this.M; M[12] = ox; M[13] = oy; M[14] = oz;
       let v = 0;
       for (const p of L) {
+        if (v >= CRASH.max * 24) break;   // more in the air than the buffer holds (a hundred charges at once, each a cube of its own): the rest wait for room
         if (p.x == null) { p.x = p.x0; p.y = p.y0; p.z = p.z0; }
         const sz = p.s * 16, o = (1 - p.s) * 8, bx = (p.x - ox) * 16 + o, by = (p.y - oy) * 16 + o, bz = (p.z - oz) * 16 + o, r = w.pr[p.id], g = w.pg[p.id], b = w.pb[p.id], m = w.pm[p.id];
         for (let f = 0; f < 24; f++, v++) {

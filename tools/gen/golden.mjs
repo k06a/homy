@@ -42,6 +42,33 @@ export const WORLDS = [
   // build 293: GENV gh 5, gl 4, gw 18 (rooms half as big again in width, depth and height: 40_house.js HM_XL)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], gh: 5, gl: 4, gw: 18 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 5, gl: 4, gw: 18 },
+  // build 297: GENV gw 19 (village streets two cars wide, villages 6% wider; bandstand roofs without gaps)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 5, gl: 4, gw: 19 },
+  { seed: 182254764, type: 'any', site: ['river', 'town'], biome: 'snow', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'track', gh: 5, gl: 4, gw: 19 },
+  // build 307: GENV gw 21 (cars 25% wider, streets grown for them: 34_settle.js CAR_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 5, gl: 4, gw: 21 },
+  // build 317: GENV gh 6, gl 5, gw 22 (houses true to the scale of the person: 3.0 m ceilings, 1.0 × 2.2 m doors, stairs of 40 cm treads, 40_house.js HM_REAL)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], gh: 6, gl: 5, gw: 22 },
+  { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 6, gl: 5, gw: 22 },
+  // build 319: GENV gw 23 (railways: loops of track past the towns, stations, bridges and level crossings, 35_track.js)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 23 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 6, gl: 5, gw: 23 },
+  // build 322: GENV gw 24 (villages grow along their streets and the land instead of filling a disc: 34_vill.js)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 24 },
+  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 6, gl: 5, gw: 24 },
+  // build 323: GENV gw 25 (street lamps, bus stop kerbs and multistorey car parks on the scale of the person, 34_settle.js SCL_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 25 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 6, gl: 5, gw: 25 },
+  // build 325: GENV gh 7, gl 6, gw 26 (door openings 1.2 × 2.4 m, a garage door a van gets through: 40_house.js HM_R7)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 7, gl: 6, gw: 26 },
+  { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 7, gl: 6, gw: 26 },
+  // build 327: GENV gw 27 (roads between settlements built for the grown cars: 35_roads.js RDW_GW)
+  { seed: 20261139, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 7, gl: 6, gw: 27 },
+  // build 332: GENV gw 28 (every lane of a village street at least 14 cells: 34_settle.js VLN_GW)
+  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 7, gl: 6, gw: 28 },
+  // build 337: GENV gw 31 (town storeys 3.6 m floor to floor instead of 2.6-3.0 m, windows with them: 34_settle.js TALL_GW)
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 7, gl: 6, gw: 31 },
+  { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 7, gl: 6, gw: 31 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);

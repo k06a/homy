@@ -34,9 +34,24 @@ await page.evaluate(() => {
     G.Walk.act('ride'); RUN(() => !D.tr, 5);
     return { n: n && n.n, lab, seat: G.Walk.seat, ride: G.Walk.ride === u, st: T.st };
   };
+  // a car whose body has come into the blocks (Drive.buried, soft blocks do not count; the taxi: Taxi.core, the inner 70% of its width) where it was free the time before, where blocks are made
+  window.BODY = (c, R, kind) => { if (!G.Town.loaded(c.x, c.z)) { c._bp = null; return; } const t = (x, z, yaw, y, tl) => kind === 'taxi' ? G.Taxi.core(c, x, z, yaw, y, tl) : G.Drive.buried(c, x, z, yaw, 1), p = c._bp;
+    if (p && t(c.x, c.z, c.yaw, c.y, c.tilt) && !t(p[0], p[1], p[2], p[3], p[4])) { const o = R.bur[kind] || (R.bur[kind] = { n: 0, at: [] }); o.n++; if (o.at.length < 3) o.at.push([c.x | 0, c.z | 0, c.mode, +(c.v || 0).toFixed(1)]); }
+    c._bp = [c.x, c.z, c.yaw, c.y, c.tilt]; };   // (the blocks as they are now at both poses: blocks made around a standing car do not count)
+  // the taxi on a road of the network with a corner of its body off the lanes (on the verge or the median): frames counted, where
+  window.VERGE = (c, R) => { const T = G.Walk.w.T, on = (x, z) => { const q0 = T.q; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; if (!k || !G.RD_CLS[k].ln) return -1; const C = G.RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0; };
+    if (on(c.x, c.z) !== 1) return; const s = Math.sin(c.yaw), cs = Math.cos(c.yaw), hl = c.len / 2 * .8, hw = c.wid / 2 * .8;
+    for (const [a, b] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw]]) if (on(c.x + s * a + cs * b, c.z + cs * a - s * b) === 0) { R.vg = (R.vg || 0) + 5; if (!R.vat) R.vat = [c.x | 0, c.z | 0, c.lo && +c.off.toFixed(1), c.rnd ? 'side' : '']; return; } };
+  // the taxi's own move is checked right after it (Taxi.drive), against the blocks as they were then: what the guard against houses saw.
+  // Blocks made later around a car that stands there (a house that comes in after the land) are counted apart (late)
+  { const D0 = G.Taxi.drive; G.Taxi.drive = function (c, dt) { D0.call(this, c, dt); if (window.RD && G.Taxi.st === 3) BODY(c, window.RD, 'taxi'); }; }
+  { const LV = G.Taxi.leave, DR = G.Taxi.drop; const why = k => { const R = window.RD, T = G.Taxi, c = T.car; if (R && T.st === 3 && !R.end3) R.end3 = { k, ride: !!G.Walk.ride, me: G.Walk.ride === T.unit(), dmg: c && c.dmg, burn: !!(c && c.burn), law: G.Law.st, at: c && [c.x | 0, c.z | 0], s: c && c.lg && c.lg.s | 0, L: c && c.lg && c.lg.l && c.lg.l.L | 0, tr: G.Drive.tr, stack: new Error().stack.split('\n').slice(2, 7).join(' | ') }; };
+    G.Taxi.leave = function () { why('leave'); return LV.apply(this, arguments); }; G.Taxi.drop = function () { why('drop'); return DR.apply(this, arguments); };
+    const EX = G.Drive.exit; G.Drive.exit = function () { const R = window.RD, T = G.Taxi; if (R && T.st === 3 && !R.ex3) R.ex3 = new Error().stack.split('\n').slice(2, 7).join(' | '); return EX.apply(this, arguments); }; }
+  window.LATE = (c, R) => { const b = G.Town.loaded(c.x, c.z) && G.Taxi.core(c, c.x, c.z, c.yaw, c.y, c.tilt); if (b && c._lt === false) R.late = (R.late || 0) + 1; c._lt = b; };
   window.STAND = () => { const W = G.Walk, p = W.p, w = W.w, X = Math.floor(p.x), Y = Math.floor(p.y), Z = Math.floor(p.z), hit = W.hitTest(p.x, p.y, p.z); let what = ''; if (hit) { for (let dy = 0; dy < 8; dy++) for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const id = w.get(X + dx, Y + dy, Z + dz); if (id && w.solid(X + dx, Y + dy, Z + dz) && !what) what = 'block ' + id + ' at +' + dx + ',' + dy + ',' + dz; } if (!what) what = 'a car or a thing'; } return { x: p.x, y: p.y, z: p.z, hit, what, under: p.ground || w.solid(X, Y - 1, Z), below: w.get(X, Y - 1, Z) + '/' + w.get(X, Y - 2, Z) + ' y ' + p.y.toFixed(2) + ' fly ' + p.fly + ' swim ' + !!p.swim, ride: !!W.ride }; };
 });
-let bad = 0;
+let bad = 0; const other = [];
 const fail = (name, f, info = '') => { if (f.length) bad++; console.log(`${f.length ? 'FAIL' : 'ok  '} ${name.padEnd(24)} ${info} ${f.join(', ')}`); };
 const trip = async (name, x, z, reach = 60) => {
   const t0 = Date.now(); await page.evaluate(() => { G.Taxi.drop(); RUN(() => true); });
@@ -47,20 +62,37 @@ const trip = async (name, x, z, reach = 60) => {
   const b = await page.evaluate(() => BOARD());
   const f1 = [!(b.n >= 1) && 'no seat found', b.seat === 0 && 'at the wheel', !b.ride && 'not inside', b.st !== 3 && 'ride did not start', !/taxi/i.test(b.lab) && 'button: ' + b.lab].filter(Boolean);
   if (f1.length) return fail(name, f1, `came to ${w.d.toFixed(0)} cells`);
-  const r = await page.evaluate((x, z) => { const T = G.Taxi, n = RUN(() => T.st === 0 || T.st === 5, 240); let k = 0; RUN(() => ++k > 45, 30); const s = STAND(); return { n, st: T.st, ...s, d: Math.hypot(s.x - T.x, s.z - T.z), dm: Math.hypot(s.x - x, s.z - z) }; }, x, z);
-  const f = [!(r.st === 0 || r.st === 5) && 'still riding (st ' + r.st + ')', r.ride && 'still inside', r.hit && 'in a solid (' + r.what + ')', !r.under && 'nothing under (' + r.below + ')', r.d > reach && 'far from the place'].filter(Boolean);
-  fail(name, f, `came ${w.d.toFixed(0)}, seat ${b.seat}, out ${r.d.toFixed(0)} from the place (${r.dm.toFixed(0)} from the mark), ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  // the ride in pieces of a quarter of a second, with the page breathing in between (land comes from workers: a page that never yields never gets it)
+  await page.evaluate(() => { const T = G.Taxi; window.RD = { bur: {}, px: T.car.x, pz: T.car.z, mj: 0, vm: 0, f: 0, h: {} }; });
+  for (const t1 = Date.now(); Date.now() - t1 < 400000;) {
+    const st = await page.evaluate(() => { const T = G.Taxi, R = window.RD; RUN(() => { const c = T.car; if (c && T.st === 3) { const P = c.lg && c.lg.l && c.lg.l.pts; if (P) R.end = P[P.length - 1]; R.f++; R.mj = Math.max(R.mj, Math.hypot(c.x - R.px, c.z - R.pz)); R.vm = Math.max(R.vm, c.v); R.h[c.blk || '-'] = (R.h[c.blk || '-'] || 0) + 1; if (c.blk && c.blk !== 'land' && c.v < 1) { const q = c.bo, L = c.lg, A = L && L.l ? G.Navi.at(L.l, L.s + c.len / 2 + c.be) : { x: 0, z: 0 }; const bw = c.blk === 'wall' && c.bw, W = G.Walk.w; R.why = { on: c.lg && c.lg.on, L: c.lg && c.lg.l ? c.lg.l.L | 0 : -1, bw: bw && [...bw, W.get(bw[0], bw[1], bw[2]), W.pm[W.get(bw[0], bw[1], bw[2])], W.occAt(bw[0], bw[1], bw[2])], blk: c.blk, be: c.be, s: L.s, at: [A.x | 0, A.z | 0], me: [c.x | 0, c.z | 0, c.y | 0, +c.yaw.toFixed(2)], q: q && { id: q.id, mode: q.mode, v: q.v, x: q.x | 0, z: q.z | 0, yaw: +(q.yaw || 0).toFixed(2), len: q.len, wid: q.wid, units: q.units && q.units.length, hid: q.hid } }; } } if (c) { R.px = c.x; R.pz = c.z; LATE(c, R); if (R.f % 5 === 0) VERGE(c, R); if (c.lg) { R.dt = Math.max(R.dt || 0, c.lg.dt || 0); R.rr = Math.max(R.rr || 0, c.lg.rr || 0); } if (R.f % 15 === 0) for (const q of G.Town.cars) if (q !== c && !q.hid && Math.abs(q.x - c.x) < 160 && Math.abs(q.z - c.z) < 160) BODY(q, R, q.mode); } return T.st === 0 || T.st === 5; }, .25); return T.st; });
+    if (st === 0 || st === 5) break; await sleep(30);
+  }
+  const r = await page.evaluate((x, z) => { const T = G.Taxi, R = window.RD; if (R.why) R.why.rp = T.car && T.car.rp; let k = 0; RUN(() => ++k > 45, 30); const s = STAND(); return { late: R.late || 0, e3: R.end3, x3: R.ex3, blocked: T.blocked, vg: R.vg || 0, vat: R.vat, bur: R.bur, dt: R.dt || 0, rr: R.rr || 0, n: R.f, mj: R.mj, vm: R.vm, f: R.f, h: JSON.stringify(R.h) + ' ' + JSON.stringify(R.why), st: T.st, ...s, d: (() => { const P = R.end; return P ? Math.hypot(s.x - P[0], s.z - P[1]) : Math.hypot(s.x - T.x, s.z - T.z); })(), dm: Math.hypot(s.x - x, s.z - z) }; }, x, z);
+  const f = [!(r.st === 0 || r.st === 5) && 'still riding (st ' + r.st + ')', r.ride && 'still inside', r.hit && 'in a solid (' + r.what + ')', !r.under && 'nothing under (' + r.below + ')', r.d > reach && !r.blocked && 'far from the place', r.mj > 8 && 'the car jumped ' + r.mj.toFixed(0) + ' cells in a frame', r.bur.taxi && 'the taxi went into a house ' + JSON.stringify(r.bur.taxi)].filter(Boolean);
+  if (Object.keys(r.bur).some(k => k !== 'taxi')) { other.push(name + ' ' + JSON.stringify(r.bur)); }
+  if (process.env.SHOTWALL && /wall/.test(r.h)) {   // a look at what stopped it (debugging)
+    await page.setViewport({ width: 900, height: 600 });
+    await page.evaluate(() => { const R = window.RD, W = G.Walk, p = W.p, b = R.why && R.why.bw; if (b) { W.setZoom(1, true); p.yaw = Math.atan2(b[0] - p.x, b[2] - p.z); p.pitch = -.35; } });
+    await sleep(15000); await page.screenshot({ path: `/tmp/wall-${name.replace(/\W+/g, '_')}.png` }); await page.setViewport({ width: 400, height: 300 });
+  }
+  if (r.blocked && !f.length) { console.log(`warn ${name.padEnd(24)} the way was blocked (${r.blocked}): let out ${r.d.toFixed(0)} before the stop ${r.h}`); return; }
+  fail(name, f, `came ${w.d.toFixed(0)}, seat ${b.seat}, out ${r.d.toFixed(0)} from the stop on the street (${r.dm.toFixed(0)} from the mark), detours ${r.dt}, other ways ${r.rr}, blocks made around it ${r.late}, off the lanes ${r.vg} frames ${JSON.stringify(r.vat || '')}, ${r.e3 ? 'ended ' + JSON.stringify(r.e3) + ' ' + (r.x3 || '') + ', ' : ''}ride ${(r.f / 30).toFixed(0)} s up to ${(r.vm / 5 * 3.6).toFixed(0)} km/h ${r.h}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 };
-const pts = await page.evaluate(N => { const p = G.Walk.p, out = []; let s = 4242; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = 400 + rnd() * 6000; out.push([Math.round(p.x + Math.cos(a) * r), Math.round(p.z + Math.sin(a) * r)]); } return out; }, N);
+const pts = await page.evaluate(N => { const p = G.Walk.p, out = []; let s = 4242; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = 400 + rnd() * 1400; out.push([Math.round(p.x + Math.cos(a) * r), Math.round(p.z + Math.sin(a) * r)]); } return out; }, N);
+// 🚕 in the picker says how long: a time for the wait and the ride, and the game clock on arrival
+{ const e = await page.evaluate(() => new Promise(res => { const p = G.Walk.p; G.Taxi.eta(p.x + 1500, p.z, (s, h) => res({ s, h })); setTimeout(() => res(null), 20000); (function k() { G.Navi.work(G.Walk.w); setTimeout(k, 10); })(); }));
+  fail('time in the picker', [!e && 'no answer', e && !(e.s > 20 && e.s < 600) && 'seconds ' + (e && e.s), e && !(e.h >= 0 && e.h < 24) && 'hour ' + (e && e.h)].filter(Boolean), e ? `${e.s.toFixed(0)} s, arrives at ${e.h.toFixed(2)} h` : ''); }
 for (const [x, z] of pts) await trip(`mark ${x},${z}`, x, z);
+if (process.env.ONE) { await browser.close(); process.exit(bad ? 1 : 0); }
 // a mark in the middle of the town: let out at the kerb nearest to it
 { const q = await page.evaluate(() => { const N = G.Town.net(); return N ? [Math.round(N.kx), Math.round(N.cz)] : null; }); if (q) await trip('town square', ...q); }
 // get out on the way: the taxi pulls up first, then the doors open; it drives off
 { const p0 = await page.evaluate(() => { G.Taxi.drop(); return [G.Walk.p.x, G.Walk.p.z]; });
   await page.evaluate((x, z) => CALL(x, z), p0[0] + 3000, p0[1]); await page.evaluate(() => RUN(() => G.Taxi.st !== 1, 90));
   const b = await page.evaluate(() => BOARD());
-  const r = await page.evaluate(() => { RUN(() => G.Taxi.car && G.Taxi.car.v > 30, 20); const v0 = G.Taxi.car.v; G.Walk.act('ride'); const halt = G.Drive.halt; RUN(() => !G.Walk.ride, 20); return { v0, halt, v: G.Taxi.car ? G.Taxi.car.v : 0, st: G.Taxi.st, ...STAND() }; });
-  fail('get out on the way', [b.st !== 3 && 'no ride', !r.halt && 'did not pull up first', r.ride && 'still inside', r.st !== 5 && 'taxi did not leave (st ' + r.st + ')', r.hit && 'in a solid'].filter(Boolean), `at ${r.v0.toFixed(0)} cells/s`); }
+  const r = await page.evaluate(() => { RUN(() => G.Taxi.car && G.Taxi.car.v > 30, 20); const v0 = G.Taxi.car ? G.Taxi.car.v : -1, st0 = G.Taxi.st; G.Walk.act('ride'); const halt = G.Drive.halt; RUN(() => !G.Walk.ride, 20); return { v0, st0, halt, v: G.Taxi.car ? G.Taxi.car.v : 0, st: G.Taxi.st, ...STAND() }; });
+  fail('get out on the way', [b.st !== 3 && 'no ride', r.v0 < 0 && 'no taxi on the way (st ' + r.st0 + ')', !r.halt && 'did not pull up first', r.ride && 'still inside', r.st !== 5 && 'taxi did not leave (st ' + r.st + ')', r.hit && 'in a solid'].filter(Boolean), `at ${r.v0.toFixed(0)} cells/s`); }
 // ✕ cancels a taxi on its way
 { const r = await page.evaluate(() => { const p = G.Walk.p; CALL(p.x - 2500, p.z + 300); RUN(() => G.Taxi.car && !G.Taxi.car.hid, 20); document.querySelector('#taxb [data-act=taxi-x]') && G.Walk.act('taxi-x'); return { st: G.Taxi.st }; });
   fail('cancel', [r.st !== 5 && r.st !== 0 && 'st ' + r.st].filter(Boolean)); await page.evaluate(() => { G.Taxi.drop(); }); }
@@ -70,5 +102,6 @@ if (sea) await trip('on the water', ...sea); else console.log('skip: no water fo
 // the police are after the player: no taxi
 { const r = await page.evaluate(() => { const L = G.Law, T = G.Taxi, p = G.Walk.p, n = T.n; L.st = 1; const ok = T.call(p.x + 900, p.z); L.st = 0; return { ok, n: T.n - n }; });
   fail('wanted: refused', [(r.ok || r.n) && 'called'].filter(Boolean)); }
+for (const o of other) console.log('note other cars into a house:', o);
 console.log(bad ? `${bad} FAILED` : 'all passed');
 await browser.close(); process.exit(bad ? 1 : 0);

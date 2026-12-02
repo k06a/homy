@@ -100,8 +100,10 @@ if (/<\/script/i.test(langzJs)) throw new Error('language packs contain a closin
 html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*LANGZ*/').join(langzJs).split('/*GAME*/').join(js);
 
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
-// h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match
-fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), items: resources.length, notes }));
+// h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match; hc: SHA-256 of the
+// game's own code (the text of every <script> without attributes, each followed by a newline: core() in sw.js), which still matches
+// when an antivirus or a proxy put a script of its own into the page on the way; len: the size of index.html in bytes
+fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), hc: crypto.createHash('sha256').update([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: Buffer.byteLength(html), items: resources.length, notes }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';

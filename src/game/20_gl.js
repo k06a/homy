@@ -35,6 +35,7 @@ layout(location=4) in float aCorner;   // and which corner of it this is, 1..4 (
 uniform mat4 uVP, uModel;
 uniform vec4 uWind;
 uniform vec2 uWindP;
+uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
 uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
@@ -85,6 +86,16 @@ void main(){
     w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
     w.y -= lean*lean*.35;
   }
+  // plants part around whoever walks through them: a stem inside a walker's circle bends away from them about its root, the more the nearer
+  // (right at the legs it lies nearly flat); the wind byte says how high above its root a vertex is (2 at the root … 5), so the root stays
+  if (rot > 2.5 && rot < 7.5 && uPart[0].w > 0.) {
+    float hh = min(rot, 5.) - 2.;
+    for (int i = 0; i < 8; i++) {
+      vec4 P = uPart[i]; if (P.w <= 0.) break;
+      vec2 d = w.xz - P.xz; float l = length(d), h = w.y - P.y;
+      if (l < P.w && h > -2. && h < 7.) { float k = 1. - l/P.w, th = 1.35*k*sqrt(k); w.xz += d/max(l, .2)*hh*sin(th); w.y -= hh*(1. - cos(th)); }
+    }
+  }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)
   if (uPlanet.z > 0.) { float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w); w.y -= pd*pd*uPlanet.z; }
@@ -114,6 +125,7 @@ flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
+uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -306,7 +318,7 @@ void main(){
   }
   // the weather over this very spot: r — cloud, g — rain, b — thunder
   vec4 wx = vec4(0.);
-  if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.); }
+  if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.)*min(uWxO.w, 1.); }
   float wc = smoothstep(.1, .55, wx.r), wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
@@ -332,6 +344,10 @@ void main(){
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
+    }
+    if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
+      vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
+      if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
     }
   }
   if (!gl_FrontFacing) {
@@ -670,7 +686,7 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
-  far: 1200, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
+  far: 1200, near: .35, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
@@ -696,7 +712,7 @@ const Render = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
+    this.time = t; this.resize(); this.far = 1200; this.near = .35; this.fogA = 0; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
@@ -708,7 +724,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : .35); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
+    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
     // to the screen: k× upscale without smoothing
@@ -758,7 +774,7 @@ const Render = {
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
-    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
+    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon, so there is
     // no fog at all (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
@@ -771,6 +787,7 @@ const Render = {
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    if (u.uJL) { const j = typeof Jet !== 'undefined' && Jet.light; gl.uniform4fv(u.uJL, j || BM0); gl.uniform4fv(u.uJLC, j ? Jet.LC : BM0); }   // the light of a flamethrower (79_jet.js)
     if (u.uBm) { const b = this.bm; gl.uniform4fv(u.uBm, b || BM0); gl.uniform4fv(u.uBmC, b ? this.bmC : BM0); }   // the beam of a flying saucer (79_ufo.js)
     if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
@@ -814,7 +831,7 @@ const FarLayer = {
   P: compile(VS_FS, FS_FARC), fbo: null, col: null, dep: null, w: 0, h: 0, f: 1, on: false, off: false, cur: [0, 0, 1, 1],
   // the factor for this view (1 — no far layer: the cubes are as fine as the pixels, or the view is not the main flat one)
   factor(cam, L) {
-    if (this.off || !L || !L.inf || VR.two || Render.tgt || Render.uw || cam !== Walk.cam || Render.cur[0] || Render.cur[1]) return 1;
+    if (this.off || !L || !L.inf || VR.two || cam.all || Render.tgt || Render.uw || cam !== Walk.cam || Render.cur[0] || Render.cur[1]) return 1;
     const e = Render.rt.h / (L.lodC * 2 * Math.tan(cam.fov / 2));   // pixels a cube covers at the inner edge of its ring (lodC may be capped: the real number)
     return Math.floor(clamp(e / 2, 1, 4));   // whole numbers: a coarse pixel is exactly f×f fine ones (an uneven grid shimmers as moiré)
   },

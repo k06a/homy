@@ -7,14 +7,80 @@
 // Nothing is random in what the blast does to the world: it follows from the place, the power and the world as it is at that moment.
 // Playing together: the charge itself travels as one message ('dy': place, power, time left) and every device shows it, counts it down
 // and plays the blast; only the device of whoever put it changes the blocks, and those travel like any other edit (81_net.js).
-const BOOM = { fuse: 10, live: 8, gap: .45, R: n => 2 + n * 2, fire: .2, wreck: .6, burn: 30, fix: 8 };   // seconds, charges at once, seconds between two placements, cells; a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works
+const BOOM = { fuse: 10, live: 32, gap: .45, top: 14, fly: 20000, big: 1 << 20, R: n => n <= 8 ? 2 + n * 2 : [24, 32, 44, 60, 80, 100][n - 9] || 100, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96 };   // seconds, charges at once, seconds between two placements, the strongest power, the most blocks one blast throws (the rest is dust), the most cells of a ball staged in the core; reach in cells by power (8 → 18, 14 → 100); a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts)
+// ---- blasts in the Rust core (wasm/src/world.rs) ----
+// The two loops of a blast that walk every cell of a box run in the core next to a copy of the chunks: the picture of the world for
+// gravity (Crash.snap) and the ball a charge tears out (Boom.scan). Boom.blasts copies the chunks of the box of a frame's charges once
+// (a uniform chunk is only its id); the charges then take their cells one after the other, a bit per cell of the box remembering what
+// the ones before took. The JS loops stay as the reference and the fallback (Core off); Core.verify runs both and counts differences.
+const BoomCore = {
+  box: null, mt: 0, use: true,   // use = false: the JS twins only (for measuring)
+  on() { const x = Core.x; return this.use && Core.on && !!x && !!x.boom_ball; },
+  // stage the chunks over the cells [ax, bx] × [ay, by] × [az, bz] of the land w; cap: cells one charge may take, gN: bytes of a picture
+  stage(w, ax, ay, az, bx, by, bz, cap, gN) {
+    this.box = null; if (!this.on()) return false;
+    const x = Core.x; Core.tables(w);
+    const cx0 = ax >> 4, cz0 = az >> 4, cy0 = Math.max(0, ay >> 4), cy1 = Math.min(LNCY - 1, by >> 4), ncx = (bx >> 4) - cx0 + 1, ncz = (bz >> 4) - cz0 + 1, ncy = cy1 - cy0 + 1;
+    if (ncy <= 0 || ncx <= 0 || ncz <= 0) return false;
+    const n = ncx * ncy * ncz, D = [], O = [], slot = new Int32Array(n), occ = new Int32Array(n).fill(-1);
+    for (let cz = cz0; cz < cz0 + ncz; cz++) for (let cx = cx0; cx < cx0 + ncx; cx++) {
+      const col = w.col(cx, cz);
+      for (let cy = cy0; cy <= cy1; cy++) {
+        const s = ((cy - cy0) * ncz + cz - cz0) * ncx + cx - cx0, ch = col.ch[cy], oc = col.occ && col.occ[cy];
+        if (typeof ch === 'number') slot[s] = ch; else { slot[s] = -1 - D.length; D.push(ch); }
+        if (oc) { occ[s] = O.length; O.push(oc); }
+      }
+    }
+    const a8 = v => (v + 7) & ~7, oO = a8(n * 4), oD = a8(oO + n * 4), oQ = oD + D.length * 8192, oB = oQ + O.length * 8192, oR = oB + n * 512, oX = a8(oR + n * 512), oG = oX + cap * 16;
+    const base = x.wk_reserve(oG + gN); if (!base) return false;
+    Core.views(); const B = Core.buf;
+    if (!this.mt) { const S = new Float64Array(B, x.wk_strength(), 64), K = new Uint8Array(B, x.wk_cls(), 64); for (let m = 0; m < 64; m++) { S[m] = CRASH_S[m] || 1.2; K[m] = CRASH_S[m] && !CRASH_SOIL[m] ? FALL_L[m] : 255; } this.mt = 1; }
+    new Int32Array(B, base, n).set(slot); new Int32Array(B, base + oO, n).set(occ);
+    const d = new Uint16Array(B, base + oD, D.length * 4096); for (let k = 0; k < D.length; k++) d.set(D[k], k << 12);
+    const q = new Uint16Array(B, base + oQ, O.length * 4096); for (let k = 0; k < O.length; k++) q.set(O[k], k << 12);
+    new Uint8Array(B, base + oB, n * 1024).fill(0);   // the bits of what the charges took and of the cells rubble is on its way to
+    x.wk_box(base, base + oO, base + oD, base + oQ, cx0, cy0, cz0, ncx, ncy, ncz, D.length, O.length);
+    this.box = { w, ax: cx0 << 4, az: cz0 << 4, ay: cy0 << 4, bx: (cx0 + ncx) * 16 - 1, bz: (cz0 + ncz) * 16 - 1, by: cy1 * 16 + 15, gone: base + oB, rsv: base + oR, out: base + oX, cap, g: base + oG, gN, cx0, cy0, cz0, ncx, ncy, ncz, oQ: base + oQ, occ: base + oO };
+    for (const k of Crash.rc) { const x = k % 65536 - 32768, q = Math.floor(k / 65536), z = q % 65536 - 32768, y = Math.floor(q / 65536); this.mark(x, y, z); }   // rubble of earlier blows still on its way
+    return true;
+  },
+  // the number of a cell in the box, or -1
+  cell(x, y, z) { const b = this.box, cx = (x >> 4) - b.cx0, cy = (y >> 4) - b.cy0, cz = (z >> 4) - b.cz0; if (cx < 0 || cx >= b.ncx || cy < 0 || cy >= b.ncy || cz < 0 || cz >= b.ncz || y < 0) return -1; return ((cy * b.ncz + cz) * b.ncx + cx) * 4096 + ((y & 15) << 8 | (z & 15) << 4 | (x & 15)); },
+  // a block is on its way to this cell (Crash.rc)
+  mark(x, y, z) { const c = this.cell(x, y, z); if (c >= 0) Core.views(), Core.u8[this.box.rsv + (c >> 3)] |= 1 << (c & 7); },
+  // a thing blown away leaves its cells (as removeInst does to the land): the copy of the furniture in the box follows
+  unocc(w, i) {
+    const b = this.box, me = w.insts.indexOf(i) + 1; if (!me || i.it.meta.walk) return; Core.views(); const B = Core.buf, sl = new Int32Array(B, b.occ, b.ncx * b.ncy * b.ncz), q = new Uint16Array(B, b.oQ);
+    maskCells(i.it, i.r, (a, c, e) => { const x = i.x + a, y = i.y + c, z = i.z + e, k = this.cell(x, y, z); if (k < 0) return; const v = sl[k >> 12]; if (v >= 0 && q[v * 4096 + (k & 4095)] === me) q[v * 4096 + (k & 4095)] = 0; }, i.h);
+  },
+  // Crash.rest in the box: [x, y, z], null (lost), or Crash.rest itself when the search leaves the box
+  rest(w, x, ys, z, roll, h) {
+    Core.views(); const b = this.box, r = Core.x.boom_rest(x, ys, z, roll, h, LSY, b.gone, b.rsv, b.out);
+    const a = r > 0 ? Array.from(new Int32Array(Core.buf, b.out, 3)) : r === 0 ? null : Crash.rest(w, x, ys, z, roll, h);
+    if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.bad++; }
+    return a;
+  },
+  // the box holds the ball of this charge (and the land is the one staged)
+  has(w, x, y, z, E) { const b = this.box; return !!b && b.w === w && x - E >= b.ax && x + E <= b.bx && z - E >= b.az && z + E <= b.bz && Math.max(1, y - E) >= b.ay && Math.min(LSY - 1, y + E) <= b.by && (2 * E + 1) ** 3 <= b.cap; },
+  // the cells (x, y, z, id, …) a charge at d of reach R with the seed sd takes
+  ball(d, R, sd) { Core.views(); const b = this.box, n = Core.x.boom_ball(d.x, d.y, d.z, R, sd, LSY, b.gone, b.out, b.cap * 4); return Array.from(new Int32Array(Core.buf, b.out, n * 4)); },
+  // Crash.snap of the region r into a new byte grid → [g, top]
+  snap(r) { Core.views(); const b = this.box, top = Core.x.boom_snap(r.x0, r.y0, r.z0, r.nx, r.nyA, r.nz, r.y1, b.g); return [new Uint8Array(Core.buf, b.g, r.nx * (top + 2) * r.nz).slice(), top]; },
+  // Boom.aim for the cells c (x, y, z, id, …) from cell i0 on, in pieces of at most cap cells → Int32Array (ok, x, y, z per cell) and
+  // how many cells it holds from i0 (the kernel stops at a cell whose landing is not in the box: Boom.fling aims that one in JS)
+  fling(c, i0, cx, cy, cz, R, sd) {
+    const x = Core.x, b = this.box; if (!this.fm) { Core.views(); const D = new Uint8Array(Core.buf, x.wk_fdust(), 64), S = new Float64Array(Core.buf, x.wk_fstr(), 64); for (let m = 0; m < 64; m++) { D[m] = CRASH_DUST[m] ? 1 : 0; S[m] = CRASH_S[m] || 1.5; } this.fm = 1; }
+    Core.tables(b.w); const n = Math.min(b.cap, (c.length >> 2) - i0); Core.views(); const io = new Int32Array(Core.buf, b.out, n * 4); io.set(c.subarray ? c.subarray(i0 * 4, (i0 + n) * 4) : c.slice(i0 * 4, (i0 + n) * 4));
+    const k = x.boom_fling(b.out, n, 0, cx, cy, cz, R, sd, LSY, b.gone, b.rsv); Core.views(); return [new Int32Array(Core.buf, b.out, k * 4).slice(), k, n];
+  },
+};
 const Boom = {
-  list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, 8), last: 0, sh: 0, off: 0, el: null,
+  list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, BOOM.top), last: 0, sh: 0, off: 0, el: null, fk: 0,
   reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
   land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } Net.cr = 1; w.set(x, y, z, p.id); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
-  setPow(n) { n = clamp(n | 0, 1, 8); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
+  setPow(n) { n = clamp(n | 0, 1, BOOM.top); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
   // the free cell a charge would stand in for this hit of the crosshair
   cell(hit) { const w = Walk.w; if (!hit || hit.x == null || hit.winst) return null; const x = hit.x + (hit.nx || 0), y = hit.y + (hit.ny || 0), z = hit.z + (hit.nz || 0); return w.inb(x, y, z) && !w.get(x, y, z) ? [x, y, z] : null; },
   // the tool: a charge at the crosshair
@@ -26,7 +92,7 @@ const Boom = {
     if (!this.told) { this.told = 1; toast(tr('🧨 Динамит поставлен: 10 секунд, бегите!', '🧨 The dynamite is set: 10 seconds, run!'), 2600); }
   },
   add(x, y, z, n, t, own) {
-    const d = { x: x | 0, y: y | 0, z: z | 0, n: clamp(n | 0, 1, 8), t: clamp(+t || 0, .05, BOOM.fuse), own: !!own, nb: 0, lit: 0, lamp: null }; d.nb = d.t - .3;
+    const d = { x: x | 0, y: y | 0, z: z | 0, n: clamp(n | 0, 1, BOOM.top), t: clamp(+t || 0, .05, BOOM.fuse), own: !!own, nb: 0, lit: 0, lamp: null }; d.nb = d.t - .3;
     this.list.push(d); this.body(d); return d;
   },
   // the charge is drawn with the flying cubes (they simply do not fly): three red sticks, a timer box and its lamp
@@ -44,22 +110,42 @@ const Boom = {
     if (this.sh > 0) { this.sh -= dt * 2.2; if (this.sh > 0 && !VR.two) { this.off = (Math.random() - .5) * .05 * this.sh; Walk.p.pitch += this.off; } }
     if (!Crash.hold) { this.burnTick(dt); this.after(dt); }
     if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q; for (const p of Q) { p.t -= dt; if (p.t <= 0) this.land(p); else Q[k++] = p; } Q.length = k; }
-    const L = this.list; if (!L.length || Crash.hold) return;
+    const L = this.list, due = []; if (!L.length || Crash.hold) return;
     for (let i = L.length - 1; i >= 0; i--) {
       const d = L[i]; d.t -= dt;
       if (d.lit > 0 && (d.lit -= dt) <= 0) this.lamp(d, false);
       if (d.t <= d.nb && d.t > 0) { d.nb = d.t - Math.max(.07, d.t * .12); Sfx.beep(d.t < 1.2, [d.x + .5, d.y + .5, d.z + .5]); this.lamp(d, true); d.lit = Math.min(.09, Math.max(.035, d.t * .05)); }
-      if (d.t <= 0) { L.splice(i, 1); this.unbody(d); try { this.blast(d); } catch (e) { console.error('boom', e); } i = Math.min(i, L.length); }
+      if (d.t <= 0) { L.splice(i, 1); this.unbody(d); due.push(d); i = Math.min(i, L.length); }
+    }
+    if (due.length) this.blasts(due);
+  },
+  // The charges that go off in the same frame close to one another share one picture of the world for the gravity kernel (Crash.snap,
+  // the dearest part of a blast): one snap of the box round all of them instead of one each (a hundred at once: 300 ms → a few). The
+  // picture is taken before any of them removes a block; the cells each one removes are added to it (Crash.note), as the blows of a crash.
+  blasts(D) {
+    const w = Walk.w;
+    while (D.length) {
+      const d0 = D.shift(), C = [d0], E = d => Math.ceil(BOOM.R(d.n) * 1.1); let ax = d0.x - E(d0), bx = d0.x + E(d0), az = d0.z - E(d0), bz = d0.z + E(d0), ay = d0.y - E(d0), by = d0.y + E(d0);
+      for (let k = 0; k < D.length;) { const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) <= BOOM.span && Math.max(bz, d.z + e) - Math.min(az, d.z - e) <= BOOM.span) { C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e); } else k++; }
+      const cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3)), own = !!w && C.some(d => d.own) && cap <= BOOM.big;   // own: staged in the core; a ball too big for it (power 11 and up) runs on the JS twins
+      const F = Math.ceil(Math.max(...C.map(d => BOOM.R(d.n))) * 3);   // the box reaches as far as most rubble flies (Boom.aim): a landing outside it is worked out in JS
+      if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0]); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, Math.min(r.x0 + 1, ax - F), Math.max(0, r.y0 + 1), Math.min(r.z0 + 1, az - F), Math.max(r.x0 + r.nx - 2, bx + F), Math.max(r.y1, by + 3), Math.max(r.z0 + r.nz - 2, bz + F), cap, r.nx * r.nyA * r.nz)); }
+      else if (own) BoomCore.stage(w, ax - F, Math.max(1, ay), az - F, bx + F, by + 3, bz + F, cap, 0);   // one charge: the picture for gravity stays in JS, after the furniture it blew away is gone
+      // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)
+      let I = null; if (w && C.length > 1) { const m = 2 * Math.max(...C.map(d => BOOM.R(d.n))) + 1; I = w.insts.filter(i => { if (!i || !i.it || !i.it.model) return false; const b = Cmd.ibox(i); return b[3] >= ax - m && b[0] <= bx + m && b[5] >= az - m && b[2] <= bz + m && b[4] >= ay - m && b[1] <= by + m; }); }
+      try { for (const d of C) { try { this.blast(d, I); } catch (e) { console.error('boom', e); } } } finally { BoomCore.box = null; }
+      Crash.flush();
     }
   },
   lamp(d, on) { const w = Walk.w; if (d.lamp) { d.lamp.id = on ? w.bid(MAT.glow, '#ff3020') : w.bid(MAT.metal, '#2a2a30'); d.lamp.s = d.lamp.s0 = on ? .3 : .2; Crash.dirty = true; } },
   // A blast: d = { x, y, z, n — power, own — this device writes the blocks, car — the burning car that goes off (or none) }
-  blast(d) {
+  blast(d, I) {
     const w = Walk.w, R = BOOM.R(d.n), cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     this.fx(d, R);
     for (const o of this.list) if (Math.hypot(o.x - d.x, o.y - d.y, o.z - d.z) < R * 1.4) o.t = Math.min(o.t, .1 + .25 * hash2(o.x + o.y * 57, o.z, 3));   // the charges near it go off after it
     if (!w) return;
-    const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), cells = [], loose = [];
+    if (!I) I = w.insts;   // the things put into the world that may be near (blasts gives the few round its charges)
+    const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), loose = [];
     // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt
     for (const c of Town.cars.slice()) {
       if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
@@ -71,29 +157,39 @@ const Boom = {
     // whatever stands within twice the reach of the blast is checked once the dust settles: nothing may hang over a hole (after)
     const a = { x: cx, y: cy, z: cz, r: R * 2, t: 1.2, n: 3, cmd: null, held: [] }; this.aft.push(a);
     if (!own) return;
-    a.cmd = cmd; for (const i of w.insts) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); }
-    for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
-      const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
-      const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
-      // soft things give way a little further out, stone and concrete a little nearer; the edge is ragged
-      if (Math.sqrt(r2) / R + (hash2(x + y * 57, z, sd) - .5) * .16 + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06 > 1) continue;
-      cells.push(x, y, z, id);
-    }
+    a.cmd = cmd; for (const i of I) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); }
+    const core = BoomCore.has(w, d.x, d.y, d.z, E), cells = core ? BoomCore.ball(d, R, sd) : this.scan(w, d, R, E, sd);
+    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); if (j.length !== cells.length || j.some((v, k) => v !== cells[k])) Core.bad++; }
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
-    for (const i of w.insts) {
-      if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
-      this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); w.removeInst(i);
+    for (let k = 0; k < I.length; k++) {
+      const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
+      this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); if (BoomCore.box) BoomCore.unocc(w, i); w.removeInst(i); if (I !== w.insts) I[k] = null;
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
     if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
-    if (n0) { if (Crash.bat) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0); }
-    Flood.cur = cmd; try { for (let i = 0; i < n0; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0); } finally { Flood.cur = null; }   // the water that runs in belongs to this command (77_flood.js)
-    for (let i = 0; i < n0; i += 4) cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals come first: undo walks backwards
-    this.fling(cells.concat(loose), cx, cy, cz, R, cmd, sd);
-    cmd.grow(0); Build.push(cmd); Crash.flush();
+    if (n0) { if (Crash.bat && !Crash.fits(Crash.bat, cells)) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0); }   // one picture for the charges of this frame (blasts)
+    Flood.cur = cmd; try { w.clear(cells); } finally { Flood.cur = null; }   // the water that runs in belongs to this command (77_flood.js)
+    let fl = cells.concat(loose); const nf = fl.length >> 2;
+    if (nf > BOOM.fly) { const k = BOOM.fly / nf, o = []; for (let i = 0; i < fl.length; i += 4) if (hash2(fl[i] * 3 + fl[i + 2], fl[i + 1], sd + 5) < k) o.push(fl[i], fl[i + 1], fl[i + 2], fl[i + 3]); fl = o; }   // a huge blast: most of it is dust, a share is thrown
+    const rc = cmd.rec, need = rc.n + (n0 >> 2) + (fl.length >> 2) + 16; if (rc.a.length < need) rc.size(need);   // room for the removals and the landings at once, not doubling on the way
+    for (let i = 0; i < n0; i += 4) rc.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals come first: undo walks backwards
+    this.fling(fl, cx, cy, cz, R, cmd, sd);
+    cmd.grow(0); Build.push(cmd);
+  },
+  // the cells a charge at d of reach R tears out (the JS twin of BoomCore.ball): soft things give way a little further out, stone and
+  // concrete a little nearer; the edge is ragged
+  scan(w, d, R, E, sd) {
+    const cells = [], cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
+    for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
+      const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
+      const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
+      if (Math.sqrt(r2) / R + (hash2(x + y * 57, z, sd) - .5) * .16 + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06 > 1) continue;
+      cells.push(x, y, z, id);
+    }
+    return cells;
   },
   // ---- after a blast nothing hangs in the air ----
   // Within twice the reach of the blast, a moment after it (when the gravity kernel has answered and the rubble has landed), and twice
@@ -197,24 +293,35 @@ const Boom = {
   // comes down on others rolls off them (Crash.rest), so the near ones build the rim of the crater and the far ones lie scattered.
   // All of it follows from the place, the power and the world (hash2); the landings are recorded after every removal of the command.
   fling(cells, cx, cy, cz, R, cmd, sd) {
-    const w = Walk.w, n0 = cells.length, n = n0 >> 2; if (!n) return;
-    const show = Math.max(0, Math.min(140 + 12 * R, CRASH.max - Crash.list.length - 90)), ps = show / n; let puffs = 50;
-    for (let i = 0; i < n0; i += 4) {
-      const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd + 1), h2 = hash2(Z - Y * 31, X, sd + 9);
-      const dx = X + .5 - cx, dy = Y + .5 - cy, dz = Z + .5 - cz, r = Math.hypot(dx, dy, dz) / R, dh = Math.hypot(dx, dz), a0 = dh > .7 ? Math.atan2(dx, dz) : h * TAU;
-      const fine = CRASH_DUST[w.pm[id]] ? 1.6 : clamp(1.35 - (CRASH_S[w.pm[id]] || 1.5) * .12, .8, 1.25), far = R * (.3 + 2.2 * Math.max(.15, 1 - r) * (.65 + .7 * h)) * fine * (dy > -1 ? 1 : .75);
-      if (h2 < .03 && puffs-- > 0) Crash.dust(X, Y, Z, id, Math.sin(a0) * 9, 6 + h * 8, Math.cos(a0) * 9);
-      let to = null;
-      for (let k = 0; k < 4 && !to; k++) {
-        const a = a0 + (hash2(X + k * 7, Z + Y, sd + 21 + k) - .5) * (.7 + k * .9), dist = far * (1 - k * .18) + k;
-        to = Crash.rest(w, Math.floor(X + .5 + Math.sin(a) * dist), Math.max(Y, Math.floor(cy)) + 2, Math.floor(Z + .5 + Math.cos(a) * dist), 3, (h * 64) | 0);
-      }
+    const w = Walk.w, n0 = cells.length, n = n0 >> 2, core = !!BoomCore.box && BoomCore.box.w === w, kc = core && BoomCore.on(); if (!n) return;
+    const show = Math.max(0, Math.min(140 + 12 * R, CRASH.max - Crash.list.length - 90)), ps = show / n; let puffs = 50, got = null, g0 = 0, gN = 0, js = -1;   // the core's answers for the cells g0 … g0 + gN; js: the cell it could not aim
+    for (let j = 0; j < n; j++) {
+      const i = j * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd + 1), h2 = hash2(Z - Y * 31, X, sd + 9);
+      if (h2 < .03 && puffs > 0) { puffs--; const dx = X + .5 - cx, dz = Z + .5 - cz, a0 = Math.sqrt(dx * dx + dz * dz) > .7 ? datan2(dx, dz) : h * TAU; Crash.dust(X, Y, Z, id, dsin(a0) * 9, 6 + h * 8, dcos(a0) * 9); }
+      let to;
+      if (kc && j >= g0 + gN && j !== js) { let m; [got, gN, m] = BoomCore.fling(cells, j, cx, cy, cz, R, sd); g0 = j; if (gN < m) js = j + gN; }
+      if (kc && j < g0 + gN) {   // the core aimed it
+        const o = (j - g0) * 4; to = got[o] ? [got[o + 1], got[o + 2], got[o + 3]] : null;
+        if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.bad++; }
+      } else to = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, core);   // the JS twin (no core, or a landing out of the box)
       if (!to) continue;   // into the water: gone
-      const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.rc.add(Crash.ck(to[0], to[1], to[2]));
-      const dist = Math.hypot(to[0] - X, to[2] - Z), T = .5 + Math.sqrt(dist) * .16 + h2 * .25, H = 2 + dist * .45 + h * 3;
+      const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.rc.add(Crash.ck(to[0], to[1], to[2])); if (core) BoomCore.mark(to[0], to[1], to[2]);
+      const dx = to[0] - X, dz = to[2] - Z, dist = Math.sqrt(dx * dx + dz * dz), T = .5 + Math.sqrt(dist) * .16 + h2 * .25, H = 2 + dist * .45 + h * 3;
       if (hash2(X, Z + Y * 13, sd + 3) < ps) Crash.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -h2 * .1, T, h: H, id, cmd, s: 1 });
       else this.q.push({ t: T, rec, cmd, id });   // too many to draw: lands unseen at the moment it would
     }
+  },
+  // where one block of a blast lands (the JS twin of world::fling in the core, bit for bit: dsin/dcos/datan2 and sqrt, no Math.sin):
+  // [x, y, z] or null; box: look in the staged box first (BoomCore.rest), else in the land itself (Crash.rest)
+  aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, box) {
+    const dx = X + .5 - cx, dy = Y + .5 - cy, dz = Z + .5 - cz, r = Math.sqrt(dx * dx + dy * dy + dz * dz) / R, a0 = Math.sqrt(dx * dx + dz * dz) > .7 ? datan2(dx, dz) : h * TAU, m = w.pm[id] & 63;
+    const fine = CRASH_DUST[m] ? 1.6 : clamp(1.35 - (CRASH_S[m] || 1.5) * .12, .8, 1.25), far = R * (.3 + 2.2 * Math.max(.15, 1 - r) * (.65 + .7 * h)) * fine * (dy > -1 ? 1 : .75);
+    for (let k = 0; k < 4; k++) {
+      const a = a0 + (hash2(X + k * 7, Z + Y, sd + 21 + k) - .5) * (.7 + k * .9), dist = far * (1 - k * .18) + k;
+      const tx = Math.floor(X + .5 + dsin(a) * dist), ty = Math.max(Y, Math.floor(cy)) + 2, tz = Math.floor(Z + .5 + dcos(a) * dist), to = box ? BoomCore.rest(w, tx, ty, tz, 3, (h * 64) | 0) : Crash.rest(w, tx, ty, tz, 3, (h * 64) | 0);
+      if (to) return to;
+    }
+    return null;
   },
   // the command of a blast: the block diff of a crash (Crash.cmd) plus ops for furniture and vehicles (done before the blocks, undone after)
   cmd() {
@@ -286,7 +393,7 @@ const Boom = {
       if ((b.fT = (b.fT || 0) - dt) <= 0) { b.fT = .07; const r = () => Math.random() - .5, h = c.ht || 6, s = (c.len || 8) * .4; for (let i = 0; i < 3; i++) Crash.dust(c.x + r() * s, c.y + h * (.5 + Math.random() * .4), c.z + r() * s, fl[i], r() * 2, 4 + Math.random() * 4, r() * 2, .5 + Math.random() * .6, i === 2 ? 1.2 : .7, i === 2 ? -3 : -1.5); }
       if (!b.cA && !b.asked && b.a > 6) { b.asked = 1; if (b.ev && !b.ev.called) Evt.call('fire', b.ev, null); }   // nobody of the street phoned: a passer-by does
       if (b.cA && b.a >= b.cA + BOOM.fix) { this.unburn(c); c.dmg = 0; this.tint(c); toast(tr('🚒 Пожарные потушили машину и починили её', '🚒 The fire brigade put the car out and repaired it'), 3000); Sfx.play('ok'); continue; }
-      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); try { this.blast({ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c }); } catch (e) { console.error('boom car', e); } }
+      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); this.blasts([{ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c }]); }
     }
   },
   // what everybody sees and hears: the flash, the fireball, the smoke, the thump; whoever is near is thrown up, animals bolt, people run
@@ -305,7 +412,9 @@ const Boom = {
     }
     Evt.emit({ k: 'boom', x: cx, y: cy, z: cz, r: 50 + R * 4 });
   },
-  flash(k) {
+  // the white of a blast on the screen: the charges of one frame give one flash (each set of the style makes the page lay itself out)
+  flash(k) { if (!this.fk) queueMicrotask(() => { const v = this.fk; this.fk = 0; this.glare(v); }); this.fk = Math.max(this.fk || 0, k); },
+  glare(k) {
     let e = this.el; if (!e) { e = this.el = document.createElement('div'); e.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(circle,#fff 0%,#ffe9b0 55%,#ffb060 100%);opacity:0'; document.body.appendChild(e); }
     e.style.transition = 'none'; e.style.opacity = Math.min(.9, k); void e.offsetWidth; e.style.transition = 'opacity .7s ease-out'; e.style.opacity = 0;
   },

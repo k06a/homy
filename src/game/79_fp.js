@@ -15,11 +15,14 @@ const FP_TOOLS = {
   paint: [[3, 10, 1], [['', '#8a5a34', 'wood'], ['', '#b4bcc8', 'metal'], ['', '#e8604c', 'fabric']], m => { m.box(1, 0, 0, 1, 6, 1, 0); m.box(0, 6, 0, 3, 1, 1, 1); m.box(0, 7, 0, 3, 3, 1, 2); m.set(1, 9, 0, 2, 6); }, [1.5, 2, .5], .5, .9],
   add: [[3, 3, 3], [['', '#e8e2d5', 'plain']], m => m.box(0, 0, 0, 3, 3, 3, 0), [1.5, -.6, 1.5], -.25, .5],
   boom: [[3, 7, 1], [['', '#c8281e', 'plain'], ['', '#e8d8a8', 'plain'], ['', '#2a2a30', 'metal']], m => { m.box(0, 0, 0, 3, 6, 1, 0); m.box(0, 2, 0, 3, 1, 1, 1); m.box(1, 6, 0, 1, 1, 1, 2); }, [1.5, 2, .5], .2, .9],
+  // the flamethrower and the water cannon lie along the forearm (model z points ahead); the 7th entry is the nozzle, where the jet leaves (79_jet.js)
+  flame: [[3, 5, 11], [['', '#2a2a30', 'plain'], ['', '#b4bcc8', 'metal'], ['', '#c8281e', 'plain'], ['', '#feae34', 'flame']], m => { m.box(1, 0, 2, 1, 3, 1, 0); m.box(0, 2, 0, 3, 3, 5, 2); m.box(1, 3, 5, 1, 1, 5, 1); m.box(0, 2, 9, 3, 3, 1, 1); m.box(1, 3, 10, 1, 1, 1, 0); m.set(1, 1, 9, 3); }, [1.5, 1.5, 2.5], 0, .15, [1.5, 3.5, 11.3]],
+  water: [[3, 5, 10], [['', '#2a2a30', 'plain'], ['', '#d8b040', 'metal'], ['', '#d03a2a', 'plain'], ['', '#3c4a5a', 'fabric']], m => { m.box(1, 0, 2, 1, 3, 1, 0); m.box(0, 2, 0, 3, 3, 6, 2); m.box(0, 2, 6, 3, 3, 1, 1); m.box(1, 3, 7, 1, 1, 3, 1); m.box(1, 2, 0, 1, 1, 1, 3); }, [1.5, 1.5, 2.5], 0, .15, [1.5, 3.5, 10.3]],
   fire: [[2, 6, 1], [['', '#d8443c', 'plain'], ['', '#b4bcc8', 'metal'], ['', '#feae34', 'flame']], m => { m.box(0, 0, 0, 2, 3, 1, 0); m.box(0, 3, 0, 1, 1, 1, 1); m.box(1, 3, 0, 1, 2, 1, 2); m.set(1, 5, 0, 2, 6); }, [1, 1, .5], .2, .9],
 };
 const Fp = {
   K: { tx: .3, txp: .56, ty: -.56, tz: 3.4, ts: .75, ox: -.25, oy: .8, roll: 1.2 }, it: null, inst: null, stale: true, tl: {}, arm: [null, null], sw: 0, rt: 0, T: 0, L: null, sp: 0, on: true,
-  M: new Float32Array(16), MA: new Float32Array(16), MT: new Float32Array(16),
+  M: new Float32Array(16), MA: new Float32Array(16), MT: new Float32Array(16), tip: [0, 0, 0], tipT: 0,
   // the body without a head, in the colours of the look
   model() {
     if (this.inst && !this.stale) return this.inst;
@@ -36,7 +39,7 @@ const Fp = {
       const it = { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '', def: null, state: 2, meta: null, model: null, thumb: null };
       const b = bakeItem({ id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: d[0], slots: d[1] }, fn: d[2] });
       decodeItem(it, b.meta, b.chunks); it.model.own();
-      t = this.tl[k] = { inst: makeInst(it, 0, 0, 0, 0), g: d[3], tau: d[4], phi: d[5], key: '' };
+      t = this.tl[k] = { inst: makeInst(it, 0, 0, 0, 0), g: d[3], tau: d[4], phi: d[5], tip: d[6], key: '' };
     }
     // the block and the brush show the colour (and the block its material) that is chosen now
     const bl = Build.blk, i = k === 'add' ? 0 : k === 'paint' ? 2 : -1;
@@ -44,7 +47,7 @@ const Fp = {
     return t;
   },
   // a tap: the free hand reaches out, a tool swings
-  act() { if (Build.mode === 'look' || Build.mode === 'place') this.rt = .42; else if (this.sw <= 0 || this.sw > .12) this.sw = 1e-4; },
+  act() { if (Build.mode === 'look' || Build.mode === 'place') this.rt = .42; else if (Build.mode === 'flame' || Build.mode === 'water') return; else if (this.sw <= 0 || this.sw > .12) this.sw = 1e-4; },
   // where a hand should be: [how much the arm is raised 0..1, across the screen −1..1, up the screen −1..1, how far from the eye]
   goal(side, g, ph, qs, tool, out) {
     const W = Walk, p = W.p, t = this.T, mode = Build.mode, mine = side === (W.lh ? -1 : 1), sn = Math.sin(ph + (side > 0 ? 0 : Math.PI));
@@ -84,7 +87,7 @@ const Fp = {
     // leaves the middle of the view); on a seat, where the seat is
     let yaw = qs ? p.yaw + _wrap((v ? v.yaw : me.yaw) - p.yaw) * qs : p.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
     const back = k * 3 + Math.max(0, -f[1] - .5) * 1.3, O = [p.x - sy * back, W.eyeY - s0 * eyeV / 4, p.z - cy * back];
-    if (qs) { const sx = v ? p.x : me.x, sz = v ? p.z : me.z, sY = v ? (st != null ? v.y + (v.jy || 0) + st / 4 : p.y + EYE - (inst.hip + 17) / 4) : me.y; O[0] += (sx - O[0]) * qs; O[1] += (sY - O[1]) * qs; O[2] += (sz - O[2]) * qs; }
+    if (qs) { const sx = v ? p.x : me.x, sz = v ? p.z : me.z, sY = v ? (st != null ? v.y + (v.jy || 0) + st / 4 : p.y + EYE - (inst.hip + 18) / 4) : me.y; O[0] += (sx - O[0]) * qs; O[1] += (sY - O[1]) * qs; O[2] += (sz - O[2]) * qs; }
     // flying, the body lies along the flight path (Walk.meTick): it hangs from the eyes and trails behind them
     const ft = qs || !me.ft ? 0 : me.ft, tl = qs && !v ? (me.tilt || 0) * qs : ft, tc = Math.cos(tl), ts = Math.sin(tl);
     if (ft) { const fy = me.yaw, fs = Math.sin(fy), fc = Math.cos(fy), hh = s0 * eyeV / 4; yaw = fy; sy = fs; cy = fc; O[0] = p.x - fs * (back * tc + hh * ts); O[1] = W.eyeY - hh * tc + back * ts; O[2] = p.z - fc * (back * tc + hh * ts); }
@@ -139,6 +142,7 @@ const Fp = {
         const th2 = Math.PI / 2 + tool.tau + sw * (mode === 'add' ? .5 : 1.1), c2 = Math.cos(th2), s2 = Math.sin(th2), phi = tool.phi * side, c3 = Math.cos(phi), s3 = Math.sin(phi);
         const ax3 = (x, y, z) => { const x1 = c3 * x + s3 * z, z1 = -s3 * x + c3 * z, y2 = c2 * y - s2 * z1, z2 = s2 * y + c2 * z1; return [Xa[0] * x1 + Ya[0] * y2 + Za[0] * z2, Xa[1] * x1 + Ya[1] * y2 + Za[1] * z2, Xa[2] * x1 + Ya[2] * y2 + Za[2] * z2]; };
         this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts, tool.g);
+        if (tool.tip) { const T = tool.tip, M = this.MT, P = this.tip; for (let i = 0; i < 3; i++) P[i] = M[i] * T[0] + M[4 + i] * T[1] + M[8 + i] * T[2] + M[12 + i]; this.tipT = now(); }   // the nozzle in the world: the jet starts there
         const ti = tool.inst, tm = ti.it.model; gl.uniform3fv(u.uSlotCol, ti.cols); gl.uniform1fv(u.uSlotMat, ti.mats); gl.uniformMatrix4fv(u.uModel, false, this.MT);
         for (const tp of tm.parts) if (tp.no) tm.mesh.draw(tp.q0, tp.no);
       }

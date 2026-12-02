@@ -21,9 +21,9 @@ const lifeOn = (opt, k) => Array.isArray(opt && opt.life) ? opt.life.includes(k)
 const lifeOf = it => { const a = it.meta.animal; return a.kind || (a.wild ? 'wild' : 'pet'); };
 // homes an animal can disappear into, and how far in front of the home its "door" is
 const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
-const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1 };
+const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6 };
 const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1 };   // these do not sleep at night
-const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
+const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'camel', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
 const SURF_HAIR = ['#e8c46a', '#5a3a22', '#2a2018', '#d8703a', '#f4efe2'], SURF_SUIT = ['#2a3a5a', '#1b1b1f', '#c8443c', '#2f7a6a', '#6a3a8a', '#e8843a'], SURF_BOARD = ['#f4f0e2', '#f7d04a', '#7ad0e8', '#f08aa8', '#9ad86a', '#e8604c'];
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
 
@@ -166,6 +166,8 @@ const Fauna = {
       return;
     }
     if (c.surfer) return this.surf(c, dt);
+    // a camel rests kneeling (by its oasis, at night) and gets up before it goes anywhere (the legs fold, see build/items/95_animals.mjs)
+    if (c.it.id === 'camel') { const rest = !c.go && (c.wait > 5 || Walk.night && c.wait > 1); c.kn = clamp((c.kn || 0) + (rest ? .7 : -1.2) * dt, 0, 1); if (c.go && c.kn > 0) { c.gait = 0; return; } }
     // shy ones run away from the player
     if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') {
       // into the burrow if it is near and the player is not standing on it, otherwise simply away
@@ -274,7 +276,7 @@ const Fauna = {
     for (let t = 0; t < 5 && !ok; t++) { const a = Math.random() * TAU, r = 50 + Math.random() * 65; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const fwd = Math.sin(p.yaw) * Math.cos(a) + Math.cos(p.yaw) * Math.sin(a); ok = this.loaded(x, z) && (fwd < .35 || r > 95); }
     if (!ok) return;
     const tag = this.tagAt(x, z); if (!tag) return;
-    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
+    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' && (it.id !== 'camel' || this.w.T.gw < 30) || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
     if (!list.length) return;
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
@@ -334,7 +336,7 @@ const Fauna = {
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) && !cam.ortho || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
+      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq || c.lg ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
@@ -343,6 +345,7 @@ const Fauna = {
         M[4] = -sn * sp; M[5] = .25 * cp; M[6] = -cs * sp; M[8] = sn * cp; M[9] = .25 * sp; M[10] = cs * cp;
         M[12] = c.x - (M[0] * hx + M[4] * hy + M[8] * hz); M[13] = c.y + hy * .25 - (M[5] * hy + M[9] * hz); M[14] = c.z - (M[2] * hx + M[6] * hy + M[10] * hz);
       }
+      if (c.kn) { const k = c.kn * c.kn * (3 - 2 * c.kn); M[13] -= k * CAMEL_KNEEL; I.act = k; }   // a resting camel (step)
       I.gait = c.gait; Anim.t = c.aq || c.lg ? c.at : t0 + c.ph; drawInst(I, pass);
     }
     Anim.t = t0;
@@ -381,7 +384,7 @@ Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx
   save() {
     const out = (Fauna.pending || []).slice();
     // a dragon the player rides right now is out of the list (see Drive.mount): it is saved where it flies, fl 8 puts the player back on it
-    { const u = Walk.ride, c = u && u.fa; if (c) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
+    { const u = Walk.ride, c = u && u.fa; if (c && !Net.pk) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
     for (const c of Fauna.list) if (!c.home && !c.aq && !c.lg) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
     return out;
   },

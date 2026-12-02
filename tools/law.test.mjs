@@ -94,7 +94,13 @@ try {
     await drive(6, 'home'); assert.equal(await ev('G.Law.st'), 6, 'home on parole');
     await ev('G.Law.t = 123; reload()'); await until('!G.Law.pend', 'the restore of the parole'); const r6 = await R();
     assert(r6.st === 6 && Math.abs(r6.t - 123) <= 1, 'the parole after a reload ' + JSON.stringify(r6));
-    console.log('reload: handcuffed, the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were');
+    // a save of an older build (Ent 'law' v1: no station in it) brings back the ride too, not a parole
+    await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; L.reset(w); K.load([{ s: 3 }], 1, w); return 1 })()`); await until('!G.Law.pend', 'the restore of an old save'); const r1 = await R();
+    assert(r1.st === 3 && r1.ride && r1.k === 'go', 'an old save: on the way to the station ' + JSON.stringify(r1));
+    // the player's own story: it is no part of the world sent to a guest, and comes back by itself when the surroundings are rebuilt
+    const mine = await ev(`(() => { const E = G.Ent, w = G.Walk.w, m = E.mine(E.pack(w)); return { own: Object.keys(m), law: m.law && m.law.r[0] && m.law.r[0].s, now: E.mineNow().law.r[0].s } })()`);
+    assert(mine.own.includes('law') && mine.law === 3 && mine.now === 3, 'the police are the player\'s own: ' + JSON.stringify(mine));
+    console.log('reload: handcuffed, the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were; an old save too');
   }
   // 5. the chase by car: the officers get back in, the car follows the player at the wheel, they are caught once they stop
   {

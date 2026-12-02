@@ -92,7 +92,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #news li{margin:2px 0}
 #news ul.nd{list-style:none;padding-left:0}
 #news ul.nd i{font-style:normal}
-#news .nf{display:flex;gap:8px;justify-content:flex-end}
+#news .nf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#news .nlog{flex:1 1 auto;min-height:120px;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.35);padding:8px;border-radius:6px;user-select:text;-webkit-user-select:text}
 body.clean #news{display:none!important}
 .toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;width:max-content;max-width:min(92vw,560px);text-align:center;white-space:normal}
 
@@ -163,6 +164,8 @@ body.clean #news{display:none!important}
 #acts .low2{display:flex;gap:6px;flex:none;align-items:flex-end;width:max-content}
 /* the row is a .row2, whose buttons share its width (flex:1): here each keeps its own size, so crouch (and ▼ in flight) is exactly as large as the jump above it */
 #acts .low2 .btn{flex:none}
+#acts .low2 [data-act=radio]{position:relative}
+#acts .rdf{position:absolute;left:0;right:0;bottom:3px;font-size:11px;line-height:1;font-style:normal;font-weight:bold;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
 #acts .low2 .big:first-child{width:var(--jb);height:var(--jb);font-size:calc(var(--jb)*.46)}
 #acts.col{width:var(--gb)}
 #acts .selname{flex:none;width:max-content;max-width:44vw;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -309,7 +312,7 @@ html.rtl .fd{direction:rtl}
 .lc{text-transform:lowercase}
 html:lang(de) .lc{text-transform:none}
 /* right-to-left languages: the text panels mirror, the controls of the game stay where the hands expect them */
-html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #lawb,html.rtl #taxb,html.rtl .ntag.say,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
+html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #lawb,html.rtl #taxb,html.rtl .ntag.say,html.rtl .ntag.say.mind,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
 html.rtl #news ul{padding-left:0;padding-right:20px}
 
 /* no-UI mode: only a translucent 👁️ button stays (the joystick and looking still work) */
@@ -521,10 +524,9 @@ html.rtl #netm,html.rtl #netu{direction:rtl}
 #taxb{position:absolute;left:50%;top:calc(54px + var(--sat));transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;background:rgba(24,20,37,.92);border:3px solid #f2c230;color:#fff;font-size:14px;white-space:nowrap;max-width:calc(100vw - 24px)}
 #taxb span{overflow:hidden;text-overflow:ellipsis}
 #taxb .xb{min-width:32px;min-height:32px}
-#taxf{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:58}
-#taxf.on{opacity:1}
 #lawt{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .ntag.say{white-space:normal;max-width:240px;text-align:center;background:rgba(250,248,240,.95);color:#1b1b1f;border-color:#1b1b1f;font-size:14px}
+.ntag.say.mind{max-width:220px;font-size:13px;line-height:1.25;transition:opacity .2s}
 .ntag small{margin-left:5px;opacity:.75;font-size:11px}
 .netb.on{animation:updp 1.2s ease-in-out infinite}
 .improw{display:flex;gap:6px;flex-wrap:wrap}
@@ -597,11 +599,31 @@ body.clean #netj{display:none!important}
 /* playing from above (🎮): the action buttons and the joystick of the walk come over the map, the buttons of the map move to the top */
 #hud.bmap.bmplay>#acts,#hud.bmap.bmplay>#pet,#hud.bmap.bmplay>#joyb{visibility:visible!important;z-index:41}
 #hud.bmap.bmplay>#joyb{z-index:42}
-#bmap.play .bmb{bottom:auto;top:calc(10px + var(--sat))}
-#bmap.play .bmb .btn{min-width:calc(var(--gb,64px)*.78);height:calc(var(--gb,64px)*.78);font-size:21px}
-#bmap.play .bmt{top:auto;bottom:calc(10px + var(--sab))}
-#hud.lh #bmap.play .bmt{left:auto;right:calc(10px + var(--sar))}
-#bmap .bmb .btn.on{border-color:#fff}
+#bmap .bmb .btn.on{border-color:#fff;background:#4a4f7a}
+/* the frame both modes share: where am I top left, ✕ (and 🗺️ while playing) top right. The map (🗺) adds + − 🎯 🔍 bottom right and the
+   big 🎮 Play where the thumb of the joystick is; playing adds nothing but the ring of the joystick and the actions of the walk */
+#bmap .bmw{font-size:13px;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bmap .bmw:empty{display:none}
+#bmap .bmx{position:absolute;z-index:2;right:calc(10px + var(--sar));top:calc(10px + var(--sat));display:flex;gap:8px}
+#bmap .bmx .btn{min-width:calc(var(--gb,64px)*.78);height:calc(var(--gb,64px)*.78);padding:0 8px;font-size:21px}
+#bmap:not(.play) .bmx [data-bm=play],#bmap.play .bmb,#bmap.play .bmg,#bmap.play .bms{display:none}
+#bmap .bmg{position:absolute;z-index:2;left:calc(10px + var(--sal));bottom:calc(10px + var(--sab));height:var(--gb,64px);padding:0 20px;font-size:22px;background:#f5c542;color:#1d1830;border-color:#fff}
+#hud.lh #bmap .bmg{left:auto;right:calc(10px + var(--sar))}
+@media (max-aspect-ratio:1/1){#bmap .bmb{flex-direction:column-reverse;flex-wrap:nowrap}#hud.lh #bmap .bmb{flex-direction:column-reverse}}   /* upright: the buttons of the map in a column, the 🎮 Play beside it */
+#bmap .bms{position:absolute;z-index:3;left:calc(10px + var(--sal));top:calc(76px + var(--sat));width:min(340px,calc(100% - 20px));max-height:calc(100% - var(--gb,64px) - 110px - var(--sat) - var(--sab));overflow-y:auto;padding:6px;border-radius:14px;background:rgba(24,20,37,.94);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#bmap .bms.hidden{display:none}
+#bmap .bmsl{display:flex;flex-direction:column;gap:4px}
+#bmap .bmsl .btn{display:flex;align-items:center;justify-content:flex-start;gap:8px;height:42px;padding:0 10px;font-size:15px;text-align:left}
+#bmap .bmsl .btn i{font-style:normal;font-size:20px}
+#bmap .bmsl .btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bmap .bmsl .btn b{font-weight:normal;font-size:13px;opacity:.8}
+#bmap .bmsw{text-align:center;opacity:.6;padding:2px}
+#bmap>i.bmz{display:none;top:auto;left:22%;bottom:calc(20% + var(--sab));width:120px;height:120px;margin:0 0 -60px -60px;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:rgba(255,255,255,.07);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#hud.lh #bmap>i.bmz{left:78%}
+#bmap.play:not(.desk):not(.jy)>i.bmz{display:block}
+.bme{width:0;height:0}
+.bme>b{position:absolute;left:-10px;top:-12px;width:0;height:0;border:10px solid transparent;border-top:0;border-bottom:24px solid #2ce8f5;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);transform-origin:10px 12px}
+.bme>span{position:absolute;left:0;top:16px;transform:translateX(-50%);padding:1px 7px;background:rgba(24,20,37,.85);border:2px solid #2ce8f5;border-radius:8px;font-size:13px;font-style:normal;white-space:nowrap;color:#fff}
 
 /* the ☰ menu: actions as tiles on top, settings by owner, the way out alone at the bottom */
 #menu .mtiles{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:8px}

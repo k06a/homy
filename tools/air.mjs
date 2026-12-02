@@ -10,16 +10,16 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en, ...a) => en.replace(/\{(\d)\}/g, (m, i) => a[i]), trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '33_flora', '33_species', '34_settle', '35_roads', '36_arch', '38_air', '47_venue', '73_navi'];
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'];
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, hash2, getWL: () => WL };', ctx);
+  vm.runInContext(code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, AIR_ST, AIR_SV, hash2, getWL: () => WL };', ctx);
   return ctx.X;
 }
 const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`), img]));
 const world = (X, seed) => new X.Terr(seed, 120, 124, { site: ['town'], gw: 8 });
 // the airports of the regions around the home
 function airports(X, T, r) { const out = []; for (let rz = -r; rz < r; rz++) for (let rx = -r; rx < r; rx++) { const A = X.Air.site(T, rx, rz); if (A) out.push(A); } return out; }
-const cmd = process.argv[2];
+const cmd = process.argv[1].endsWith("air.mjs") ? process.argv[2] : null;
 if (cmd === 'map') {
   const X = load(), seed = +(process.argv[4] || 20261139), T = world(X, seed); let t0 = performance.now();
   const L = airports(X, T, 2); console.log('airports', L.length, Math.round(performance.now() - t0), 'ms'); const A = L[0]; if (!A) process.exit(0);
@@ -59,7 +59,7 @@ if (cmd === 'test') {
           if (vmax > 300) fail(`seed ${seed} speed ${vmax}`); if (ymax > 1100) fail(`seed ${seed} height ${ymax}`);
           // clear of the ground in the air, away from the ends (where it climbs out of and glides into the airports)
           for (let i = 0; i < p.n; i += 4) { if (p.gnd[i] || i * .25 < p.tOff + 6 || i * .25 > p.tTd - 9) continue; T.q = 0; const g = T.nat(p.x[i], p.z[i]), c = p.y[i] - g; clr = Math.min(clr, c); if (c < 50) fail(`seed ${seed} ${A.name}: ${Math.round(c)} cells over the ground at ${i * .25} s`); }
-          const e = p.n - 1, [ex, ez] = X.Air.xz(p.B, [-120, -40, 40, 120][p.sb], 160); if (Math.hypot(p.x[e] - ex, p.z[e] - ez) > 1) fail(`seed ${seed} flight ends off the stand`);
+          const e = p.n - 1, [ex, ez] = X.Air.xz(p.B, X.AIR_ST[p.sb], X.AIR_SV); if (Math.hypot(p.x[e] - ex, p.z[e] - ez) > 1) fail(`seed ${seed} flight ends off the stand`);
         } }
     }
     console.log('seed', seed, 'airports', L.length, Math.round(ms), 'ms', L.map(A => `${A.name}(${A.s.kind})`).join(' '));

@@ -12,7 +12,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load(extra = [], more = {}, expose = '') {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, ...more });
-  const files = ['00_util', '08_mats', '31_terrain', '33_flora', '33_species', '34_settle', '36_arch', '36_cult', '37_garage', '37_urban', '38_plaza', '47_venue', '49_dwell', ...extra, '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '31_terrain', '33_flora', '33_species', '34_settle', '34_vill', '36_arch', '36_cult', '37_garage', '37_urban', '38_plaza', '47_venue', '49_dwell', ...extra, '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(code + '\n;globalThis.X = { Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, TAU, clamp };' + expose + ';', ctx);
   return ctx.X;
@@ -26,7 +26,7 @@ export function fakeLand(X, link) {
   return { pal, bid, B, opt: { gw: process.env.OLD ? 0 : process.env.GW ? +process.env.GW : 1 }, T: { link: link || null, s: 1, lx: 120, lz: 124 }, sleaf: t => B.leaf[t.k % 4] };
 }
 export function town(X, L, o) {
-  const st = X.ST_STYLES[o.style], kind = o.kind, R = o.R || Math.round([190, 300, 460][kind] * (kind && (+process.env.GW || 1) >= 17 ? 1.2 : 1)), seed = o.seed | 0;   // GW 16: towns are 20% wider for their wider streets (Settle.site)
+  const st = X.ST_STYLES[o.style], kind = o.kind, R = o.R || Math.round([190, 300, 460][kind] * (kind ? ((+process.env.GW || 1) >= 17 ? 1.2 : 1) : 1) * ((+process.env.GW || 1) >= 21 ? (kind ? 1.12 : 1.1) : !kind && (+process.env.GW || 1) >= 19 ? 1.06 : 1)), seed = o.seed | 0;   // GW 16: towns are 20% wider for their wider streets (Settle.site)
   const s = { gx: 0, gz: 0, x: 2000, z: 2000, y: 70, R, kind, b: o.b == null ? 0 : o.b, style: o.style, cu: o.cu || null, layout: o.layout, seed, wall: !!o.wall, name: 'Test', plan: null };
   if (L.T.link === true) L.T.link = { s, x: s.x, z0: 0, z1: s.z + R, pr: 0, w: 12, sg: 1, hs: 0 };
   X.Settle.at = () => s; X.Settle.lru = [];

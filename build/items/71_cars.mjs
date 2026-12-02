@@ -211,11 +211,20 @@ export const CAR = {
     return [c, b, r(5), r(4), r(4), r(4), x[r(x.length)], r(3), B[b].bed || B[b].split ? r(2) * 3 : r(7) < 4 ? 0 : 1 + r(3), r(3)];
   },
   // the model of a look: its box, the seats (see TOWN_VEH in src/game/74_town.js) and the drawing
+  // the cars grew in build 298 (Anton: "сделай попросторней на 20-30%"): every body is RX voxels wider (a saloon 34 → 42, 2.1 m: people
+  // are 12 voxels = 0.6 m wide, so a car is about 3.5 people across as in life) and RL longer, the height stays (a seated person did not grow)
+  RX: 8, RL: 1.1,
+  // vans and pickups are longer still: real ones are 5.0 and 5.3-5.9 m, a saloon 4.7 m (RC: the length of a class against RL)
+  RC: { car_van: 1.14, car_pickup: 1.08 },
+  grown(B0, c) {
+    const k = this.RL * (this.RC[c] || 1), z = v => v == null ? v : Math.round(v * k);
+    return Object.assign({}, B0, { L: z(B0.L), bw: B0.bw + this.RX, zr: z(B0.zr), zf: z(B0.zf), za: z(B0.za), zb: z(B0.zb), bed: z(B0.bed) });
+  },
   make(q) {
-    const B = this.body[q[0]][q[1]] || this.body.car[0], d = q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
+    const B = this.grown(this.body[q[0]][q[1]] || this.body.car[0], this.body[q[0]] ? q[0] : 'car'), d = q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
     S.L = B.L + d * 2; S.zb = B.zb + d; S.W = B.bw + 4; S.belt = S.hip + 10; S.top = S.hip + S.rh; S.sx = Math.max(6, B.bw / 2 - 10);   // a person is 12 wide: two sit side by side, see tools/seats.test.mjs
     S.f = q[2]; S.t = q[3]; S.g = q[4]; S.r = q[5]; S.x = q[6]; S.k = q[7]; S.s = q[8];
-    S.rows = []; for (let i = 0; i < B.rows; i++) S.rows.push(B.zf - 14 - i * 14);
+    S.rows = []; for (let i = 0; i < B.rows; i++) S.rows.push(B.zf - 15 - i * 15);   // a little more room for the knees too
     S.pil = S.rows.slice(0, B.dr > 2 || B.rows > 1 ? 9 : 0).map(z => z - 8); S.blind = B.blind ? S.pil[0] || S.rows[0] - 8 : 0; if (B.blind) S.pil = [S.rows[0] - 8];
     // doors: [z from, z to] of the front and the back one
     const zB = S.rows[0] - 8; S.doors = [[zB + 2, B.zf]]; if (B.dr > 2) S.doors.push([Math.max(B.zr + 4, S.rows[1] - 9), zB - 1]);
