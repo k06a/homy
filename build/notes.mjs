@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🌾 Трава, цветы, посевы и камыш отклоняются от идущего целым стеблем: стебель наклоняется вокруг своего основания, кубики остаются кубиками и не растягиваются. Высокие растения (подсолнух, камыш до 12 клеток) наклоняются целиком, вместе с головкой и листьями',
+      '👣 Пешком тоже остаются следы: под ногами трава ложится, земля темнеет, на снегу, песке и грязи остаются отпечатки. Тропу оставляют все, кто достаточно тяжёл: ты, жители, рабочие, полиция, собаки, олени и коровы, но не кошка и не курица. В игре вдвоём твои следы видят все',
+      '🌱 Всё примятое отрастает: следы ног, колеи, след днища машины, сбитые грибы, борозды плуга и покос возвращаются по мировым часам, по клетке в минуту, пока земля не станет ровно такой, какой её создал генератор',
+      '🧪 Новый тест trample.test: наклон стебля проверяется настоящим шейдером (расстояния между вершинами не меняются), следы ног, отрастание и полное возвращение земли к сгенерированной'],
+    en: ['🌾 Grass, flowers, crops and reeds lean away from a walker as whole stems: a stem tilts about its foot, its cubes stay cubes and never stretch. Tall plants (a sunflower, reeds up to 12 cells) tilt as one piece, head and leaves with them',
+      '👣 Walking leaves a trail too: the grass under the feet lies down and the ground darkens, snow, sand and mud keep footprints. Everyone heavy enough leaves one: you, townsfolk, workers, police, dogs, deer and cows, but not a cat or a hen. Playing together, everyone sees your trail',
+      '🌱 Whatever is pressed grows back: footprints, ruts, the mark of a car body, knocked mushrooms, plough furrows and mown strips return by the world clock, a cell a minute, until the land is exactly what the generator made',
+      '🧪 A new test, trample.test: the tilt of a stem is checked with the real shader (no distance between its vertices changes), foot trails, regrowth and the land coming back to the generated one'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',

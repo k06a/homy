@@ -270,6 +270,32 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   pit blown in the wild with a town around it: empty list, no truck, the pit stays; a blast on the road: the road and its bed come
   back, the wild ground beside it does not).
 
+### Plants under feet and wheels
+
+- **Every press on plants is transient and grows back to the generated land.** Feet, tyres, the body of a vehicle, a mushroom knocked
+  over, a plough, a mower, a snowplough: whatever flattens plants or prints bare snow, sand or mud writes a record per cell
+  (`Grass.mark`, 79_grass.js) and nothing else. A record changes the column in place (never an edit, never saved as one), and its
+  state is a pure function of its time and the world clock (`Life.T`): one plant cell back per `GRASS.grow` (a minute), a tool mark
+  after `Till.life`. When the time is up the record is gone and the column is block for block what the generator makes of it. No
+  system may add a mark that does not run out, and none may keep the trodden state by other means (a separate map, an edit, a
+  colour baked into the column). Only a chunk the player edits keeps what it has (`Grass.lift` puts the generator's plants back first).
+  Test: `tools/trample.test.mjs` PART=canon (feet, a tyre, a body, a plough and a mower on one strip; after their whole life no
+  record is left and every column equals a fresh generation of it), PART=feet (a trail grows back one cell a minute).
+- **One contact path for everything that touches the ground.** Wheels (`Grass.roll`) and feet (`Grass.feet`) go through the same
+  `mark → show → regrowth`; the list of who walks (`Grass.each`: the player, townsfolk, workers, police, pets, wild animals) is one
+  list for the picture (bending) and for the trails. A walker tramples when it is heavy enough (`GRASS.heavy`, its height), not by
+  kind; a new kind of walker or vehicle joins by being in that list or in `Town.cars`, never by a path of its own. The player's own
+  marks go to the other players (src 1), everyone else's are made by each device from the same deterministic movement.
+- **A stem bends as one rigid piece about its foot.** Plants bend away from walkers in the vertex shader (VS_MAIN), worked out once per
+  stem from its root, as responsive grass in games does per blade (Jahrmann & Wimmer, *Responsive Real-Time Grass Rendering for
+  General 3D Scenes*, I3D 2017; Sucker Punch, *Procedural Grass in Ghost of Tsushima*, GDC 2021). The mesher writes each plant
+  vertex's height over its root (wind byte 16 + level, up to `PLANT_LV` = 12; the padded chunk copy reaches `PADB` = 12 cells below
+  the chunk so a stem across a chunk's floor knows its root) and the corner of its cell, so every vertex of a stem gets the same
+  rotation: cells stay cubes, stay stacked, keep the stem's length, and the foot pivots on its edge towards the walker without
+  lifting off. Never displace plant vertices one by one (that shears the voxels). Test: `tools/trample.test.mjs` PART=bend (the
+  real shader through transform feedback: distances kept, the foot's edge fixed, near-chunk records bend like vertices) and
+  PART=pad (a reed across the chunk floor; Rust and JS meshers give the same bytes).
+
 ### Where water may show
 
 **Rule.** Moving water shows only where the column over the still water is open. A wave never rises through a solid voxel (a pier deck or

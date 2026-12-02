@@ -6,7 +6,7 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   LW = 160, LH = 128;
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
+const _pad = new Uint16Array(PADN), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
@@ -1115,17 +1115,23 @@ class Land {
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
       if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) { if (keep) drop(); if (aw) this.fin(col); return; }
     }
-    // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, 3 below, to see the support under the stems) → the usual greedy mesher
+    // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, PADB below, to see the root under the stems) → the usual greedy mesher
     const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
-      for (let py = 0; py < 20; py++) {
-        const wy = y0 - 3 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
+      // (below the three cells the faces and their shading read, only the chunk's own columns matter: a stem looks for its root straight down)
+      if (!ox && !oz) for (let py = 0; py < PADB - 3; py++) {
+        const wy = y0 - PADB + py, src = wy < 0 ? bed : nc.ch[wy >> 4], ly = (wy & 15) << 8, o = py * 324 + 19;
+        if (typeof src === 'number') for (let pz = 0; pz < 16; pz++) P.fill(src, o + pz * 18, o + pz * 18 + 16);
+        else for (let pz = 0; pz < 16; pz++) P.set(src.subarray(ly | pz << 4, (ly | pz << 4) + 16), o + pz * 18);
+      }
+      for (let py = PADB - 3; py < PADY; py++) {
+        const wy = y0 - PADB + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
         if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
     }
-    const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
+    const ax = (cx & 1) * 16 - 1, ay = y0 - PADB, az = (cz & 1) * 16 - 1;
     if (this.nshp) { const sv = Shape.cut(this, P, ax, ay, az); if (sv || col.sm) (col.sm || (col.sm = new Array(LNCY).fill(null)))[cy] = sv; if (keep) this.gdirty.add(ckey(cx >> 1, cz >> 1)); }   // shaped blocks: drawn apart, cut out of the copy
     if (aw) { MeshW.send(this, col, cy, P, ax, ay, az); return; }
     if (Core.rec) Core.rec.push(P.slice());
@@ -1141,7 +1147,7 @@ class Land {
   meshJs(P, ax, ay, az) {
     const tr = this.transp;
     _qo.n = 0; _qt.n = 0;
-    greedyQuads(P, 18, 20, 18, 1, 3, 1, 17, 19, 17, tr, _qo, _qt, this.soft);
+    greedyQuads(P, 18, PADY, 18, 1, PADB, 1, 17, PADB + 16, 17, tr, _qo, _qt, this.soft);
     if (!_qo.n && !_qt.n) return null;
     for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
     const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
