@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  437: {
+  439: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
       '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
@@ -19,6 +19,20 @@ export const NOTES = {
       '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2250 venues of 12 worlds',
       '🏠 In tiny houses the floor at the foot of the stairs is part of the room again: the kitchen-diner and the one room of a small flat go round the stairs instead of losing the strip of floor beside them. The share of houses where the critic finds a room too small fell from 25.6 % to 22.3 %',
       '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  438: {
+    ru: ['🚁 Если игрока поймал спецназ, патрульную машину больше не ждут: вертолёт поднимает его на тросе на борт, камера летит вместе с ним',
+      '🏢 Вертолёт летит через город к полицейскому участку и садится на ближайшем свободном месте у входа, где винту хватает простора, дальше камера. В игре вдвоём другой игрок видит этот полёт',
+      '🔒 Камера в участке в 4 раза больше по площади (в самых маленьких участках в 3,4 раза): вся задняя часть участка за решёткой, решётка целая, дверь из прутьев в стальной раме. Старые миры не меняются'],
+    en: ['🚁 Caught by the SWAT team, the player no longer waits for a patrol car: the helicopter pulls them up on the rope, the camera flies along',
+      '🏢 The helicopter flies over the town to the police station and sets down on the nearest open ground by its door with room for the rotor, then the cell. Playing together, the other player sees the flight',
+      '🔒 The holding cell of a police station is four times the floor it was (3.4 times in the smallest stations): the whole back of the station behind bars that are whole, a barred door in a steel frame. Old worlds stay as they were'],
+  },
+  437: {
+    ru: ['🏡 Флигели в глубине сада снова на месте у всех: сарай, баня, теплица, беседка и стеклянный дом в дальней части большого участка (дальше 35 м от улицы) иногда строились без стен, и их мебель стояла прямо на траве. Так бывало у гостя и у любого устройства, где землю помогают строить фоновые потоки: им не передаются блоки участка, а граница участка для них считалась по ширине одного соседского участка, а не по глубине твоего сада. Теперь весь участок целиком строится там, где есть его блоки, а фоновый поток сам отказывается от колонки участка',
+      '🧪 Новый тест lotw.test: глубокий участок с четырьмя флигелями у хозяина и у гостя, собранного из сохранения хозяина, совпадает блок в блок, а мебель флигелей стоит под их крышами'],
+    en: ['🏡 The outbuildings at the back of the garden are there again for everybody: the shed, the bath house, the greenhouse, the gazebo and the glass house at the far end of a big lot (past 35 m from the street) were sometimes built without walls, and their furniture stood on the grass. It happened to a guest and on any device where background threads help build the land: they are not given the blocks of the lot, and the edge of the lot was taken for them as the width of one neighbour\'s lot, not the depth of your garden. Now the whole lot is built where its blocks are, and a background thread itself refuses a column of the lot',
+      '🧪 A new test, lotw.test: a deep lot with four outbuildings is the same block for block for the owner and for a guest built from the owner\'s save, and the furniture of the outbuildings stands under their roofs'],
   },
   436: {
     ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
