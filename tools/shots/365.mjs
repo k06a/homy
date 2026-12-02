@@ -1,48 +1,35 @@
-// v365: cars of the generator dressed in kits (luxury, sport, off-road, retro, work, eco, painted, taxi) whose parts combine; cars with
-// three rows of seats, long people carriers and a limousine; three-wheelers (a tuk-tuk, cargo trikes, a small car with one front wheel,
-// a roadster with two); tipping over in a hard bend, worked out from the geometry in the shared physics (Kin.tip, Drive.tip).
+// v365: town life (79_fest.js, 79_icevan.js): street-food carts of the town's culture, street acts (a mime, a juggler, a musician with
+// the instrument of the region, a living statue, a bubble artist) with a hat for coins, and the ice-cream van that tours the streets
+// while the kids run out to the kerb. The residents come by their own plans (FOLK_DO rows 'snack', 'show', 'van').
 import { game, TOWN } from './lib.mjs';
-// park(kinds, x0, z, dx, yaw, seed): vehicles parked one after another where the street is level under the whole car (no kerb, no bus stop); view(tx, tz, dx, dy, dz): the camera dx, dy, dz away looks at (tx, tz); look(x, y, z, yaw, pitch): the player flies there.
-// car(kind, body, x, z, yaw): a car of that body with the player at the wheel; go(n, thr, st): n frames with the joystick held;
-// tip(n): the joystick full to the side with the throttle off until the car lifts its wheels; cam(yaw, pitch): the third person view.
-// sheet(list of [item, colours]): pictures of models side by side over the game; sheet() takes them away.
-const LIB = `window.park = (kinds, x0, z, dx, yaw, seed0) => { const T = G.Town, W = G.Walk, Y = W.w.meta.spawn.y + 2, gr = (x, z) => T.ground(x, z, Y), g0 = gr(x0, z); let x = x0; T.carT = 1e9; T.routeT = 1e9; W.night = false;
-  kinds.forEach((k, i) => { for (let t = 0; t < 60 && ![-11, -5, 0, 5, 11].every(d => [-6, 0, 6].every(e => gr(x + d, z + e) === g0)); t++) x += 2;
-    const c = T.build(k, x, z, yaw, { solo: 1, seed: seed0 + i * 7919 }); if (!c) return; T.cars.push(c); c.y = g0; c.mode = 'park'; c.v = 0; T.place(c, 0); window.GY = c.y; x += dx; });
-  return T.cars.length; };
-window.view = (tx, tz, ox, oy, oz) => look(tx + ox, GY + oy, tz + oz, Math.atan2(-ox, -oz), -Math.atan2(oy, Math.hypot(ox, oz)));
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.seedFor = (k, b) => { for (let s = 1; s < 20000; s++) if (G.CAR.look(k, (Math.imul(s, 2654435761) >>> 9) % 40)[1] === b) return s; return 1; };
-window.car = (kind, b, x, z, yaw) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed: seedFor(kind, b) }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
-  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
-window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1); };
-window.tip = (n, to) => { const W = G.Walk; W.joy = [1, 0]; for (let i = 0; i < n && (HC.tp || 0) < to; i++) W.update(1 / 60); return (HC.tp || 0).toFixed(2); };
-window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
-window.sheet = (L, px) => { const old = document.getElementById('sheet'); if (old) old.remove(); if (!L) return 0; const d = document.createElement('div'); d.id = 'sheet';
-  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#8fb8d8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center';
-  for (const [it, sl] of L) { const i = new Image(); i.src = G.Thumb.render(it, sl, px); i.style.cssText = 'width:' + px + 'px;height:' + px + 'px'; d.appendChild(i); } document.body.appendChild(d); return L.length; }; 1`.replace(/\n/g, ' ');
-// looks of every class side by side, each in the colours its kit picks (Cars.slots with no colour given)
-const LOOKS = (list) => `(()=>{ const C = G.Cars, keep = C.gc; C.gc = () => {}; const o = []; let i = 0;
-  for (const [k, ns] of ${JSON.stringify(list)}) for (const n of ns) { const it = C.it(k, n); o.push([it, C.slots(it, (Math.imul(++i, 2654435761) >>> 0))]); }
-  const r = sheet(o, o.length > 24 ? 160 : 190); C.gc = keep; return r; })()`.replace(/\n/g, ' ');
-const KITS = LOOKS([['car', [0, 3, 9, 14, 17, 22, 28, 33, 41, 47, 52, 60, 66, 71, 79, 85]], ['car_mini', [2, 7, 13, 20]], ['car_pickup', [1, 6, 11, 17]], ['car_van', [0, 5, 9]], ['car_xl', [2, 6]]]);
-const BIG = LOOKS([['car_xl', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], ['car_van', [3, 4, 8, 13, 18, 23]]]);
-const MON = LOOKS([['car_monster', [0, 1, 2, 3, 4, 5, 6, 7, 8]]]);
-const TRI = LOOKS([['car_tri', [0, 5, 10, 15, 20, 25, 1, 6, 11, 2, 7, 12, 3, 8, 13, 4, 9, 14]]]);
-const ROWS = `(()=>{ sheet(); const T = G.Town, R = G.dbg.ROAD, x = G.Walk.w.T.lx / 2 + 20; T.cars.length = 0;
-  park(['car', 'car_xl', 'car_mini', 'car_tri', 'car_van', 'car_pickup'], x, R.ln[1], 27, Math.PI / 2, 300); park(['car_xl', 'car', 'car_tri', 'car_van', 'car_mini', 'car'], x, R.ln[-1], 27, -Math.PI / 2, 900);
-  window.PX = T.cars.reduce((a, c) => a + c.x, 0) / T.cars.length; return T.cars.length })()`.replace(/\n/g, ' ');
+const SETH = `window.setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
+// the nearest town; clear sky; helpers: step the game, jump to a day where something is on, frame a point
+const PREP = `(()=>{ ${SETH} const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;}
+ window.S0=s; W.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; setH(13); G.Wx.setMode(1); G.Quality.lock=3; const E=G.Evt,e0=E.emit; E.emit=function(o){return o&&o.k==='erupt'?null:e0.call(this,o)}; for(const e of E.list) if(e.k==='erupt') E.end(e); if(G.Fp) G.Fp.on=false; G.Law.harm=()=>false;
+ window.STEP=(n,f)=>{for(let i=0;i<n;i++){W.update(1/30); f&&f();}};
+ window.PL=()=>G.Settle.plan(w,s);
+ window.DAY=k=>{G.Life.T+=24*k;};
+ window.CLR=(x,y,z,d,h,a0)=>{const ac=(X,Y,Z)=>{const b=w.get(Math.floor(X),Math.floor(Y),Math.floor(Z)); return b&&!(w.plant&&w.plant[b]);}; const TR=PL().trees.filter(r=>Math.hypot(r.x-x,r.z-z)<d*1.5+30); let B=[a0,d,h],bc=1e9; for(const [dk,hk,pen] of [[1,1,0],[.75,1.3,1],[1.2,1.5,2],[.6,1.8,3],[.4,2.4,4],[.3,3,5]]) for(let i=0;i<24;i++){const a=a0+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12, D=d*dk, H=h*hk, cx=x+Math.sin(a)*D, cz=z+Math.cos(a)*D, cy=y+H; let c=pen+i*.05; for(let k=0;k<58;k++){const t=k/60,X=cx+(x-cx)*t,Y=cy+(y+3-cy)*t,Z=cz+(z-cz)*t; if(ac(X,Y,Z)) c+=k<4?20:1; for(const r of TR) if(Y>r.y+r.H*.3&&Y<r.y+r.H+2&&Math.hypot(X-r.x,Z-r.z)<r.H*.4+2) c++;} if(c<bc){bc=c;B=[a,D,H];}} window.BC=bc; return B;};
+ window.LOOK=(x,y,z,d,h,a)=>{p.fly=true; p.x=x+Math.sin(a)*d; p.z=z+Math.cos(a)*d; p.y=y+h; p.vy=0; p.yaw=Math.atan2(x-p.x,z-p.z); p.pitch=Math.atan2(y+4-G.Walk.eyeY,d);};
+ window.UP=()=>{p.pitch=1.5;};
+ window.ACT=kinds=>{UP(); const P=PL(),fs=G.Fest.site(P); for(let k=0;k<21;k++){const D=G.Folk.dayN(); for(const a of fs.acts){const r=G.Fest.act(P,a,D); if(r&&kinds.split(',').includes(r.kind)){const q=r.sets[Math.min(1,r.sets.length-1)]; setH(q[0]+(q[1]-q[0])*.45); window.AA=a; return r.kind+' '+r.inst+' D'+D;}} DAY(1);} return 'none'};
+ window.CART=()=>{UP(); const P=PL(),fs=G.Fest.site(P); if(!fs.carts.length) return 'no carts'; for(let k=0;k<14;k++){const D=G.Folk.dayN(); let b=null,n=0,t=13.5; for(const c of fs.carts){const hr=G.Fest.cartHours(P,c,D); if(!hr) continue; let m=0,t0=0; for(const ag of P.folk) for(const v of G.Folk.day(P,ag,D).V) if(v.id==='snack'&&v.p.cart===c&&v.s<16&&v.s>12){m++; t0=t0||v.s;} if(m>n||!b){n=m;b=c;t=t0?t0+.05:Math.max(13.5,hr[0]+.5);}} if(b&&n>0){window.KK=b; setH(t); return b.food+' '+n+' D'+D;} DAY(1);} return 'no customers'};
+ window.VAN=()=>{const P=PL(); let bd=-1,bn=-1,bv=null; for(let k=0;k<14;k++){const D=G.Folk.dayN()+k,r=G.IceVan.day(P,D); if(!r) continue; for(const v of r.V){let c=0; for(const ag of P.folk) for(const u of G.Folk.day(P,ag,D).V) if(u.id==='van'&&u.p.van===P.iv.S[v.k]&&u.s>=v.a-.05&&u.s<=v.d) c++; if(c>bn){bn=c;bv=v;bd=k;}}} if(!bv) return 'none'; DAY(bd); window.VV=bv; window.VQ=P.iv.S[bv.k]; setH(bv.a-.06); return 'D+'+bd+' kids '+bn;};
+ return s.name })()`.replace(/\n/g, ' ');
+const close = '(()=>{ G.Who.close(); G.Mind.bubs.length=0; return 1 })()';
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+  start: [...game(TOWN, 20261129), PREP, 'wait:12000'],
   shots: [
-    { name: 'cars-park', title: 'A street parked full: saloons, hatchbacks, estates, coupes, off-roaders, seven-seaters, minivans, pickups and three-wheelers, each in a kit with its own bumpers, grille, lamps, rims and colours', steps: [ROWS, 'view(PX, G.dbg.ROAD.c, 20, 45, -50)', 'wait:14000'] },
-    { name: 'cars-park-low', title: 'The same street at eye height', steps: [ROWS, 'look(PX - 80, GY + 7, G.dbg.ROAD.c, Math.PI / 2, -.08)', 'wait:14000'] },
-    { name: 'cars-kits', title: 'Kits and their parts combined: chrome or sport bumpers, bull bars, snorkels, scoops, roof racks, wings, running boards, two-tone and wood paint, eight rim designs', steps: [KITS, 'wait:2500'] },
-    { name: 'cars-three-rows', title: 'Three rows of seats: seven-seat SUVs, crossovers and estates, a limousine, long people carriers and a high-roof minibus with four rows', steps: [BIG, 'wait:2500'] },
-    { name: 'cars-three-wheelers', title: 'Three-wheelers: tuk-tuks, cargo trikes with a bed or a box, a small car with one front wheel and a roadster with two wheels in front and a V-twin', steps: [TRI, 'wait:2500'] },
-    { name: 'monster-trucks', title: 'Monster trucks: 1.7 m tyres with a deep tread, beam axles, shocks and springs under a pickup, an off-roader or a muscle car body', steps: [MON, 'wait:2500'] },
-    { name: 'monster-street', title: 'A monster truck (3.7 m wide) on the street next to an ordinary car', steps: ['sheet()', '(()=>{ const T = G.Town, R = G.dbg.ROAD, x = G.Walk.w.T.lx / 2 + 30; T.cars.length = 0; park(["car_monster", "car"], x, R.ln[1], 32, Math.PI / 2, 4250); window.PX = T.cars[0].x; return T.cars.length })()', 'view(PX + 6, G.dbg.ROAD.ln[1], 12, 9, 28 * (Math.sign(G.dbg.ROAD.c - G.dbg.ROAD.ln[1]) || 1))', 'wait:14000'] },
-    { name: 'tuk-tip', title: 'A tuk-tuk taken through a hard bend at full speed lifts its inner wheels and rolls over: the limit comes from the track and the height of its centre of mass', steps: ['sheet()', 'car("car_tri", 0, G.Walk.w.T.lx / 2 + 40, G.dbg.ROAD.ln[1], Math.PI / 2)', 'go(200)', 'tip(70, .5)', 'cam(Math.PI / 2 + 2.4, -.25)', 'go(1, 0, 1)', 'wait:8000'] },
+    { name: 'cart', title: 'A street-food cart of the town\'s culture: the vendor behind the counter, residents queue in front of it and leave with their food', steps: [
+      'CART()', 'wait:6000', `(()=>{ const k=KK; const A=CLR(k.x,S0.y,k.z,30,24,k.yaw+.5); STEP(120,()=>LOOK(k.x,S0.y,k.z,A[1],A[2],A[0])); return k.food })()`, 'wait:3000'] },
+    { name: 'juggler', title: 'A juggler on the square with a hat for coins; the passers-by stop to watch', steps: [close,
+      `ACT('juggle')`, 'wait:6000', `(()=>{ const a=AA; const A=CLR(a.x,S0.y,a.z,26,20,a.yaw+.5); STEP(150,()=>LOOK(a.x,S0.y,a.z,A[1],A[2],A[0])); return 1 })()`, 'wait:3000'] },
+    { name: 'musician', title: 'A street musician plays the instrument of the region (an accordion, a violin or a guitar) sitting on a crate', steps: [close,
+      `ACT('music')`, 'wait:6000', `(()=>{ const a=AA; const A=CLR(a.x,S0.y,a.z,22,16,a.yaw+.3); STEP(150,()=>LOOK(a.x,S0.y,a.z,A[1],A[2],A[0])); return 1 })()`, 'wait:3000'] },
+    { name: 'mime', title: 'A mime feels for an invisible wall in front of the passers-by', steps: [close,
+      `ACT('mime')`, 'wait:6000', `(()=>{ const a=AA; const A=CLR(a.x,S0.y,a.z,22,16,a.yaw+.3); STEP(150,()=>LOOK(a.x,S0.y,a.z,A[1],A[2],A[0])); return 1 })()`, 'wait:3000'] },
+    { name: 'van', title: 'The ice-cream van tours the town with its jingle; the kids run out to the kerb and get a cone', steps: [close,
+      'VAN()', 'wait:4000', `(()=>{ const q=VQ; LOOK(q.x,S0.y,q.z,30,12,Math.atan2(q.rx,q.rz)); G.Walk.p.yaw+=Math.PI; STEP(60); const c=G.IceVan.car; return c?'van '+Math.hypot(c.x-q.x,c.z-q.z).toFixed(0):'no van yet' })()`, 'wait:6000',
+      `(()=>{ const q=VQ; setH(VV.a+.08); const A=CLR(q.x,S0.y,q.z,40,20,Math.atan2(q.rx,q.rz)+.7); STEP(240,()=>LOOK(q.x,S0.y,q.z,A[1],A[2],A[0])); const c=G.IceVan.car; const iv=G.Fest&&PL().iv; return c?('van '+Math.hypot(c.x-q.x,c.z-q.z).toFixed(1)+' lane '+Math.hypot(c.x-iv.p[2*q.i],c.z-iv.p[2*q.i+1]).toFixed(1)+' v '+c.v.toFixed(1)):'no van' })()`, 'wait:3000'] },
   ],
 };

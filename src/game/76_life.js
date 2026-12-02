@@ -105,6 +105,13 @@ function posed(a, inst, ang, t) {
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
     case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
     case 9: return right ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
+    // the street (79_fest.js)
+    case 10: return -1.3 + .22 * Math.sin(TAU * t * 4.2);                                                     // clapping
+    case 11: return -1.05 + .3 * Math.sin(TAU * t / .62 + (right ? 0 : Math.PI));                           // juggling: the hands toss in turn
+    case 12: return -1.6 + .25 * Math.sin(TAU * t * .45 + (right ? 0 : Math.PI));                          // a mime feels an invisible wall
+    case 13: return right ? -1.25 + .32 * Math.sin(TAU * t * .9) : -2.05;                                   // a violin: the bow arm saws, the other holds the neck
+    case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (right ? 1 : -1);                                // an accordion: the bellows open and close
+    case 15: return right ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
   }
   return ang;
 }
