@@ -14,6 +14,8 @@
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
 const TAXI = { core: .7, rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
+// the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells) since GENV gw 32/33, so up to a whole lane over
+const TAXI_OFF = [-4, 4, -7, 7, -10, 10, -14, 14, -20, 20];
 const Taxi = {
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0, lid: null, lst: -1,
   busy() { return this.st > 0; },
@@ -152,7 +154,7 @@ const Taxi = {
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
     // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
     if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
-      for (const o of [-4, 4, -7, 7, -10, 10]) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
+      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
       c.wt = 0; A({ off: c.lo || 0 });
     } else if (blk !== 'wall') c.wt = 0;
     if (R) {
@@ -194,6 +196,10 @@ const Taxi = {
     // over in a moment instead); Kin keeps its axles moved by the same amount
     if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25 * Math.min(1, Math.abs(c.v) / 2);
       if (d > mx) { const k = c.kt, ox = dx * (mx / d - 1), oz = dz * (mx / d - 1); c.x += ox; c.z += oz; if (k) { k.fx += ox; k.rx += ox; k.fz += oz; k.rz += oz; } } }
+    // a pose that is not a number (seen on the phones: then every look at the land under it failed, every frame) is never kept: back to the
+    // last good one, standing, and the log gets one line about how it came (🧾)
+    if (!Number.isFinite(c.x + c.z + c.yaw + c.v + L.s + (c.lo || 0))) { const q = c.lq; if (!this.nan) { this.nan = 1; Log.add('err', 'taxi pose NaN · ' + JSON.stringify({ x: c.x, z: c.z, yaw: c.yaw, v: c.v, s: L.s, L: l.L, lo: c.lo, tv, kt: c.kt, q, rnd: c.rnd, k: L.k })); }
+      c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.kt = null; L.s = Number.isFinite(q[4]) ? q[4] : 0; c.y = q[5]; c.tilt = q[6]; c.v = 0; c.lo = 0; c.rnd = null; c.lp = null; if (!Number.isFinite(c.x + c.z + c.yaw)) { const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; } }
     this.lay(c, dt);
     // never into a house: a pose where the body is in the blocks (Drive.buried, the same test as for the player's car) while the last one was
     // free is not taken; the car stays, stopped, and the next frame sees a wall (round it, off the road, another way)
@@ -233,10 +239,9 @@ const Taxi = {
   core(c, x, z, yaw, y, tilt) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(tilt || 0);
     for (const u of c.units) {
-      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 * TAXI.core), na = Math.max(1, Math.ceil(hl)), top = clamp(Math.ceil(u.ht), 4, 8);
-      for (let i = -na; i <= na; i++) for (const j of [-1, 0, 1]) {
-        if (j === 0 && i % 2) continue;
-        const a = hl * i / na, b = hw * j, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(y - slope * (u.off + a));
+      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 * TAXI.core), na = Math.max(1, Math.ceil(hl / .7)), nb = Math.max(1, Math.ceil(hw / .7)), top = clamp(Math.ceil(u.ht), 4, 8);
+      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {   // every cell of the core: points under .7 apart, so that a lamp post one cell thin never slips between them however the car is turned
+        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(y - slope * (u.off + a));
         for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]]) return true;
       }
     }
@@ -251,10 +256,13 @@ const Taxi = {
   },
   buried0(c) { const q = c.lq; return this.core(c, q[0], q[1], q[2], q[5], q[6]); },
   // a side shift that keeps the car on the carriageway: where the way runs along a road of the network, the whole width of the car at offset o
-  // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); in town streets
-  // and off the roads there is no such limit (the walls decide)
+  // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); on the home street
+  // the same with its asphalt and markings (never onto the curb or the sidewalk with its lamps and posts: T.road 1 and 4, 5 a track);
+  // in town streets and off the roads there is no such limit (the walls decide)
   paved(c, l, s, o, be) {
-    const T = Walk.w.T, hw = (c.wid || 6) / 2 * .9, on = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; WL = w0; if (!k) return -1; const C = RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0; };
+    const T = Walk.w.T, hw = (c.wid || 6) / 2 * .9, on = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; T.at(x, z); const k = T.rd, d = Math.abs(T.rdl || 0); T.q = q0; WL = w0;
+      if (!k) { const r = T.road(Math.floor(x), Math.floor(z)); return r ? (r === 1 || r === 4 || r === 5 ? 1 : 0) : -1; }
+      const C = RD_CLS[k]; return d <= C.w - 1.2 && !(C.md && d < C.md + .7) ? 1 : 0; };
     for (let e = 0; e <= be + c.len + 16; e += 6) {
       const a = Navi.at(l, s + c.len / 2 + e), nx = Math.cos(a.yaw), nz = -Math.sin(a.yaw);
       if (on(a.x, a.z) !== 1) continue;

@@ -1,6 +1,7 @@
 // Helpers for the per-build screenshot lists (tools/shots/<build>.mjs, used by tools/release.mjs).
 // A list is { start: [...steps], shots: [{ name, title, steps: [...] }] }; steps are tools/shot.mjs steps,
-// a picture is taken after the steps of each shot.
+// a picture is taken after the steps of each shot. The release text shows each picture under the note of build/notes.mjs it
+// illustrates: give a shot `note: <n>` (1-based, the order of the notes) when its title shares few words with that note (tools/relnotes.mjs).
 const HIDE = toast => `(()=>{const s=document.createElement('style'); s.textContent='${toast ? '' : '#toast,'}#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 // the catalog library has streamed in: Create works from here on
 // build everything in view at the current quality without waiting for frames (a software renderer draws one in seconds)

@@ -32,12 +32,12 @@ const Crash = {
         const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), k = (X + 32768) * 65536 + Z + 32768;
         if (seen.has(k)) continue; seen.add(k);
         const by = Math.round(c.y - slope * (u.off + a));   // where the wheels are; two cells up are a step they climb, anything higher is in the way
-        let any = false; for (let Y = by + 2; Y < by + top; Y++) if (w.solid(X, Y, Z)) { any = true; break; }
+        let any = false; const v0 = w.veh; w.veh = 1; for (let Y = by + 2; Y < by + top; Y++) if (w.solid(X, Y, Z)) { any = true; break; } w.veh = v0;
         if (!any) continue;
         for (let Y = by; Y < by + top; Y++) {
           const id = w.get(X, Y, Z);
           if (!id) { if (w.occAt(X, Y, Z)) hard = true; continue; }   // furniture stays
-          if (w.transp[id] === 2 || w.plant[id] && w.rooted(X, Y, Z)) continue;   // grass and flowers lie down under the wheels (79_grass.js), they do not break
+          if (w.transp[id] === 2 || w.plant[id] || w.shroom[id] === 1 && Grass.small(w, X, Y, Z)) continue;   // plants (grass, flowers, reeds, crops) lie down under the wheels (79_grass.js), they do not break
           const st = CRASH_S[w.pm[id]]; if (!st) { hard = true; continue; }
           if (CRASH_SOIL[w.pm[id]] && Y < by + DRIVE_STEP) continue;   // a hillside is cut down to a step the wheels then climb
           cells.push(X, Y, Z, id); cost += st;

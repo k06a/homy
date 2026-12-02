@@ -24,6 +24,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
     const c = G.Hist.at > h0 ? G.Hist.list[G.Hist.at - 1] : null, b = c ? c.rec.rows().filter(r => r[3] && !r[4]).length : 0;
     blow.push([k, G.Vcls.get(HC).cls, v, Math.round(G.Vcls.energy(HC, v)), b, (HC.z + L / 2).toFixed(1), free ? '' : 'stuck at start']); HC.v = 0; if (c) G.Build.undoLast(); }
   R.blow = blow; for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0);
+  HC.mode = "park"; HC.v = 0; G.Town.cars.splice(0);   /* the cars of the blows (the last bus too) stay parked on the way: pushing a bus aside costs speed (Drive.shove by mass) */
   const step = []; for (const h of [1, 2, 3]) {
     for (let z = 0; z <= 30; z++) for (let x = -10; x <= 10; x++) { for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0); if (z >= 10) for (let Y = y0; Y < y0 + h; Y++) w.set(x, Y, z, 1); }
     car('car', .5, -4, 0); HC.y = y0; G.Town.place(HC, 0); W.joy = [0, -.35]; for (let i = 0; i < 60 * 5; i++) { W.update(1 / 60); if (HC.v > 6) HC.v = 6; } W.joy = [0, 0];

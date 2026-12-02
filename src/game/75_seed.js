@@ -67,10 +67,27 @@
 // gw 31: town storeys to the scale of the 1.75 m person: 18 cells floor to floor (3.6 m) instead of 13 to 15, windows with them (34_settle.js TALL_GW)
 // gw 32: the home street has two lanes of about 4 m (a car is 2.1 m) instead of 2.7 m: the carriageway is 41 cells (8.2 m) instead of 27, the far
 //   sidewalk moves out with it (31_terrain.js ROAD.use, HOME_GW)
-// gw 38: the road from the home street to town climbs up to 1 in 4 where the town stands too high or too low for 1 in 8, and a settlement it
-//   cannot reach so is not its town (31_terrain.js CLIMB_GW): before, a cliff joined the two held ends and the traffic to town stood at its foot.
-//   (gw 33 to 37 are the versions of other changes made in parallel on main: the number keeps clear of them)
-const GENV = { gh: 7, gl: 6, gw: 38 };
+// gw 33: the road from the home street to town and the avenue it becomes have lanes of about 4 m: the link 40 cells between its edge lines
+//   instead of 24, a village avenue 40, a town avenue 62 with its parking strips (31_terrain.js LINK_GW, 34_settle.js P.ave)
+// gh 8 · gw 34: house plans graded by the critic of 42_plan.js (entry, landing, reach, privacy, room size by furniture, shape, daylight, wet rooms):
+//   the day rooms are one run that opens into each other, a toilet by them, a bathroom on every sleeping storey, no wing room one reaches
+//   through a bedroom, no pencil-case rooms; villa roof terraces have rails on every open edge; the neighbours build the same way (PLAN_GW)
+// gh 9 · gw 36: the Dubai villa (40_house.js gulf, 41_villa.js GU): a majlis with the guests' door, the maid's room behind the kitchen, a garage,
+//   a parapet round the flat roofs, a mashrabiya on the street face, a solid wall round the lot; an older generator never picks the type (htOf)
+// gw 37: a door behind a porch, an arcade or a veranda stays where the house faces the street: their piers are open (34_settle.js PRC_GW);
+//   before, A.doors took the porch for a wall and moved the door to the back of the house; and a village house turns its front to the street
+//   of its slot (place fr), not to the side with the most taken cells around it
+// gw 38: the island bridge deck spans the whole width of the street (no strip of bank with reeds at its ends), a level street lies exactly
+//   at LG (it was a cell lower at the ramps over deep water: holes in the asphalt) (31_terrain.js BRG_GW)
+// gw 39: the insides of village and town houses to the person (49_dwell.js DW2_GW): a closed string with a railing along the open side of the
+//   stairs and their landing, a railing round the stairwell on the top storey, nothing within 1.6 m straight in through the front door, rooms
+//   at least 3.2 m wide, a bedroom only where its bed fits with a way round it (tools/dwell.test.mjs)
+// gw 40: kayaks for rent: by rivers and lakes a jetty with a kiosk and kayaks moored along it, one place in a grid of 480 cells at most (35_rent.js, 77_rent.js)
+// gw 41: the farming year (79_farm.js FARM_GW): fields are sown, grow green, ripen to gold and are harvested by a combine plot after plot,
+//   ploughed and sown again by a tractor, by the world clock; lavender is cut and flowers again, hay meadows are mown with bales left in rows
+// gw 42: the road from the home street climbs evenly to a town that stands high or near (31_terrain.js GRADE_GW): shorter flats at its ends and
+//   a steeper grade where the height asks for it, instead of a wall of up to 10 cells where the old 1-in-8 slope ran out (half the worlds)
+const GENV = { gh: 9, gl: 6, gw: 42 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
@@ -82,7 +99,7 @@ const Seed = {
     ['life', 's', 9, ['pet', 'wild', 'people', 'alien', 'magic']],
     // the house
     // a house type or a tradition (the seed picks a house of it): both live in one list
-    ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian', 'patio', 'pavilion']],
+    ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian', 'patio', 'pavilion', 'gulf']],
     ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved']],
     ['roof', 'e', 5, ['any', 'flat', 'gable', 'hip', 'mansard', 'gambrel', 'saddle']],
     ['floors', 'n', 3, 1, 3],
