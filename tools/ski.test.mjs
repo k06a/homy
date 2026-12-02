@@ -27,14 +27,16 @@ for (const seed of seeds) {
     if (hit) bad(name, 'a chair runs into', hit, 'blocks, the first at u', first[0], 'v', first[1], first[2], 'cells over its bottom');
     // the piste on both sides: never rising on the way down from the top apron to the bottom station, and room over it to ski (6 cells;
     // a crown higher up, over the head of a skier, is no matter)
-    for (const sd of [1, -1]) { let up = 0, low = 0, prev = null, at = null;
-      for (let u = LIFT.out + 1; u <= r.D - 15; u++) { const x = Math.floor(r.x + r.dx * u - r.dz * 12 * sd), z = Math.floor(r.z + r.dz * u + r.dx * 12 * sd); let y = r.P[u] + 7; while (y > 0 && !vox(L, x, y - 1, z)) y--;
-        if (prev != null && y < prev) { up++; if (!at) at = u; } prev = y; for (let k = 0; k < 6; k++) if (vox(L, x, y + k, z)) { low++; break; } }
+    let dev = 0; for (const sd of [1, -1]) { let up = 0, low = 0, prev = null, at = null;
+      for (let u = LIFT.out + 1; u <= r.D - 15; u++) { const x = Math.floor(r.x + r.dx * u - r.dz * 12 * sd), z = Math.floor(r.z + r.dz * u + r.dx * 12 * sd); let y = r.P[sd < 0 ? 0 : 1][u] + 7; while (y > 0 && !vox(L, x, y - 1, z)) y--;
+        dev = Math.max(dev, Math.abs(r.P[sd < 0 ? 0 : 1][u] - Math.floor(T.at(x, z)))); if (prev != null && y < prev) { up++; if (!at) at = u; } prev = y; for (let k = 0; k < 6; k++) if (vox(L, x, y + k, z)) { low++; break; } }
       if (up) bad(name, 'the piste on side', sd, 'falls the wrong way', up, 'times, the first at u', at); if (low) bad(name, 'the piste on side', sd, 'has no room over it at', low, 'cells'); }
+    // (the generator bounds the mean across the piste by LIFT.dev, here one cell of it is sampled: a few cells more of cross slope)
+    if (dev > LIFT.dev + 4) bad(name, 'the piste leaves the land by', dev, 'cells (cut or fill)');
     // the stations and the skis
     for (const [u0, py] of [[0, r.y0], [r.D, r.y1]]) { const x = Math.floor(r.x + r.dx * u0), z = Math.floor(r.z + r.dz * u0); if (vox(L, x, py, z) !== L.B.plank && vox(L, x, py, z) !== L.B.snow) bad(name, 'no platform at u', u0); }
     for (let k = 0; k < 5; k++) { const [x, z] = Lift.rack(r, k); for (let y = r.y1 + 1; y <= r.y1 + 3; y++) if (vox(L, Math.floor(x), y, Math.floor(z))) bad(name, 'the skis', k, 'lie in a block'); if (vox(L, Math.floor(x), r.y1, Math.floor(z)) !== L.B.snow) bad(name, 'the skis', k, 'lie off the snow of the platform'); }
-    console.log(`  ${name}: ${r.D.toFixed ? Math.round(r.D) : r.D} cells, ${Math.round(r.y1 - r.y0)} up (${(gr * 100).toFixed(0)}%), ${r.S.length - 2} towers up to ${Math.max(...r.S.slice(1, -1).map(s => s[1] - T.at(r.x + r.dx * s[0], r.z + r.dz * s[0]))).toFixed(0)} cells, the lowest chair ${lo} cells over the ground`);
+    console.log(`  ${name}: ${r.D.toFixed ? Math.round(r.D) : r.D} cells, ${Math.round(r.y1 - r.y0)} up (${(gr * 100).toFixed(0)}%), ${r.S.length - 2} towers up to ${Math.max(...r.S.slice(1, -1).map(s => s[1] - T.at(r.x + r.dx * s[0], r.z + r.dz * s[0]))).toFixed(0)} cells, the lowest chair ${lo} cells over the ground, the piste within ${dev} cells of the land`);
   }
 }
 if (n < 4) bad('only', n, 'lifts over', seeds.length, 'snowy worlds');

@@ -10,8 +10,8 @@
 // player is far away (the staff fetch them).
 // the skis at the top: [kind, w out of the station towards the slope, v across the line]; they lie along the line, tips downhill, on the
 // aprons of packed snow beside the path of the chairs (a chair sweeps 0…6 cells to either side of the middle; 35_ski.js SkiGen.draw)
-const LIFT_NEAR = 520, LIFT_FAR = 620, SKI_RACK = [['ski_pair', 8.5, 8.5], ['ski_pair', 8.5, -8.5], ['ski_pair', 8.5, -11], ['snowboard', 8.5, 10.75], ['snowboard', 8.5, 12.75]];
-TOWN_VEH.lift_chair = { hip: 8, hw: 3, sh: 9, seats: [[-6, 6], [6, 6]] }; TOWN_EMO.lift_chair = '🚠';
+const LIFT_NEAR = 520, LIFT_FAR = 620, SKI_RACK = [['ski_pair', 8.5, 10.5], ['ski_pair', 8.5, -10.5], ['ski_pair', 8.5, -13], ['snowboard', 8.5, 13], ['snowboard', 8.5, 15]];
+TOWN_VEH.lift_chair = { pax: 1, hip: 8, hw: 3, sh: 9, seats: [[-6, 6], [6, 6]] };   // pax: a passenger seat, no horn or radio TOWN_EMO.lift_chair = '🚠';
 
 const Lift = {
   w: null, Q: new Map(), live: new Map(), t: 0, rideT: 0,

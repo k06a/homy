@@ -5,7 +5,7 @@
 // line is kept clear of trees (kp), as on a real lift. SkiGen.draw builds the stations, the towers and the cable with the land; the chairs
 // and the skis are things of the game (77_lift.js). Pure functions of the seed: tools load this file without the game.
 const SKI_GW = 54, SKI_G = 896;
-const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade
+const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
   // the lifts whose line or stations reach into [x0, x1] × [z0, z1]
   lifts(x0, z0, x1, z1, out) {
@@ -79,13 +79,20 @@ Object.assign(Terr.prototype, {
       if (it === 12) return null;
     }
     for (let i = 2; i < S.length - 2; i++) if (S[i][1] - gAt(S[i][0]) > LIFT.tmax) return null;
-    // the groomed piste on both sides of the line (LIFT.p0 <= |v| <= LIFT.p1): the height of its snow (the first air cell) at every cell along u,
-    // the highest of the ground across it, built up from the bottom so that it never rises on the way down (at least LIFT.pg a cell: no
-    // hollow to stop in, no flat to stand still on), level with the platforms at both ends
-    const nu = Math.ceil(D), P = new Int16Array(nu + 1); let q = y0 + 1;
-    for (let u = 0; u <= nu; u++) {
-      let m = -1e9; for (let v = LIFT.p0; v <= LIFT.p1; v += 3) for (const sd of [-1, 1]) m = Math.max(m, Math.floor(this.at(Math.round(bx + dx * u - dz * v * sd), Math.round(bz + dz * u + dx * v * sd))));
-      q = u <= LIFT.out ? y0 + 1 : u >= D - 14 ? y1 + 1 : Math.min(y1 + 1, Math.max(m, q + LIFT.pg)); P[u] = Math.ceil(q - 1e-6);
+    // the groomed piste on each side of the line (LIFT.p0 <= |v| <= LIFT.p1): the height of its snow (the first air cell) at every cell along u.
+    // The land across the piste is levelled to its mean; along it the surface must never rise on the way down (no hollow to stop in, at
+    // least LIFT.pg a cell). Of all such profiles the lowest one over the land fills every hollow, the highest under it cuts every bump:
+    // the piste is their mean, so it cuts as much as it fills and keeps close to the land. Level with the platforms at both ends
+    const nu = Math.ceil(D), P = [];
+    for (const sd of [-1, 1]) {
+      const m = new Float32Array(nu + 1), lo = new Float32Array(nu + 1), hi = new Float32Array(nu + 1), p = new Int16Array(nu + 1);
+      for (let u = 0; u <= nu; u++) { let t = 0, k = 0; for (let v = LIFT.p0; v <= LIFT.p1; v += 3, k++) t += Math.floor(this.at(Math.round(bx + dx * u - dz * v * sd), Math.round(bz + dz * u + dx * v * sd))); m[u] = u <= LIFT.out ? y0 + 1 : u >= D - 14 ? y1 + 1 : t / k; }
+      let q = -1e9; for (let u = 0; u <= nu; u++) lo[u] = q = Math.max(m[u], q + LIFT.pg);   // filled: over the land
+      q = 1e9; for (let u = nu; u >= 0; u--) hi[u] = q = Math.min(m[u], q - LIFT.pg);        // cut: under the land
+      for (let u = 0; u <= nu; u++) p[u] = u <= LIFT.out ? y0 + 1 : u >= D - 14 ? y1 + 1 : Math.round((lo[u] + hi[u]) / 2);
+      for (let u = 1; u <= nu; u++) if (p[u] < p[u - 1]) p[u] = p[u - 1];   // (the rounding never lets it rise downhill)
+      for (let u = LIFT.out + 1; u < D - 14; u++) if (Math.abs(p[u] - m[u]) > LIFT.dev) return null;   // a canyon or a cliff beside the line: no piste, no lift here
+      P.push(p);
     }
     return { x: bx, z: bz, x2, z2, dx, dz, D, y0, y1, S, P, key, seed: (gx * 83492791) ^ (gz * 19349663) ^ s, gx, gz };
   },
@@ -106,18 +113,19 @@ const SkiGen = {
       kp(x, z, Math.max(g + 24, Math.ceil(liftCable(r, clamp(u, wb, wt))) + 3));   // a strip along the line stays clear of trees and bushes up over the cable
       // (wide enough that no crown from beside it reaches a chair; as high as the cable, since over a dip the chairs ride 60 cells up and more)
       if (av >= LIFT.p0 && av <= LIFT.p1 + LIFT.pb && u >= 0 && u <= D) {   // the piste: its snow at the height of the profile, blending into the land at its edges
-        const y = r.P[Math.round(u)], t = clamp((av - LIFT.p1) / LIFT.pb, 0, 1), ys = Math.round(y + (g - y) * t);
+        const y = r.P[v < 0 ? 0 : 1][Math.round(u)], t = clamp((av - LIFT.p1) / LIFT.pb, 0, 1), ys = Math.round(y + (g - y) * t);
         fill(Math.min(g, ys - 3), ys, B.snow); if (g > ys) fill(ys, g, 0);   // a lid of snow at least 3 deep: also over a cave mouth or a sinkhole the column's height does not show
       }
-      if (av > 14) continue;
-      if (av <= 7.5 && u > LIFT.out - 2 && u < D - LIFT.out + 2) {   // the chairs' way: ground that reaches into it is cut down (near the stations)
+      if (av > 16) continue;   // (the widest thing below: the snow aprons of the top station)
+      if (av <= 7.5 && u > LIFT.out - 2 && u < D - LIFT.out + 2 && (u < LIFT.cut + 2 || u > D - LIFT.cut - 2)) {   // the chairs' way near the stations: ground that reaches into it is cut down
+        // (further on the towers are tall enough: Terr.lift raises them; a cut there would leave a trench along the line)
         const lim = Math.floor(liftCable(r, u) - LIFT.hang) - 2; if (g - 1 > lim) { fill(lim + 1, g, 0); put(x, lim, z, B.snow); }
       }
       // the stations: the bottom one round u = 0, the top one round u = D (mirrored)
       for (const [top, uc, py] of [[0, 0, r.y0], [1, D, r.y1]]) {
         const w = top ? uc - u : u - uc;   // w: along the line, out of the station towards the slope; the bull wheel at w = -2R
         // at the top two aprons of packed snow run on downhill beside the way of the chairs (|v| > 7): the skis lie there, on snow they glide off
-        if (w < -20 || av > (top && w > 6 ? 14 : 13) || w > (top && av > 7 ? 14 : 6)) continue;
+        if (w < -20 || av > (top && w > 2 ? 16 : 13) || w > (top && av > 7 ? 14 : 6)) continue;
         if (g < py) fill(g, py, B.stone); fill(py + 1, py + 22, 0); put(x, py, z, w > -2 ? B.snow : B.plank);   // the platform, level, the ground cut or built up: planks under the roof, packed snow out of it
         const wc = Math.hypot(w + R * 2, v);   // the bull wheel: a ring in the plane of the cable at the height of the cable
         if (Math.abs(wc - R) < .7) put(x, py + LIFT.st, z, I.dark);

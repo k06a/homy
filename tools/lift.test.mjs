@@ -9,7 +9,7 @@
 //  6) on dry planks the skis barely move.
 import { execFileSync } from 'node:child_process';
 import { game, LOAD } from './shots/lib.mjs';
-const T = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, L = G.Lift, p = W.p, R = {}; G.Fp.on = false; W.night = false; W.dayT = 500;
+const T = `(()=>{ try { return (()=>{ const W = G.Walk, w = W.w, D = G.Drive, L = G.Lift, p = W.p, R = {}; G.Fp.on = false; W.night = false; W.dayT = 500;
   const run = (n, f) => { for (let i = 0; i < n; i++) { W.update(1 / 30); if (i % 10 === 0) w.update(p.x, p.y, p.z, 60); if (f && f(i)) return i; } return n; };
   const all = L.near(p.x, p.z, 4000); if (!all.length) return JSON.stringify({ err: 'no lift' });
   const r = all.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], LF = G.LIFT, Rr = LF.r;
@@ -38,7 +38,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, L = G.Lift, p = W.p, R
   /* 6) on dry planks: the skis set on the platform of the bottom station */
   if (W.ride) { D.exit(true); run(5); }
   { const [x, z] = at(-12, 0); const u = D.own('ski_pair', null, x, r.y0 + 1, z, Math.atan2(r.dx, r.dz), 0); if (u) { D.enter({ u, n: 0, now: 1 }); run(3); G.Drive.tank = 1; W.joy = [0, -1]; run(30 * 3); W.joy = [0, 0]; G.Drive.tank = 0; R.dry = +u.v.toFixed(2); D.exit(true); } }
-  return JSON.stringify(R); })()`.replace(/\n/g, ' ');
+  return JSON.stringify(R); })(); } catch (e) { return JSON.stringify({ err: String(e.stack).slice(0, 700) }); } })()`.replace(/\n/g, ' ');
 const out = execFileSync('node', ['tools/shot.mjs', ...game({ type: 'north', site: ['mount'], biome: 'snow' }, +(process.env.SEED || 20261129)), T], { encoding: 'utf8', env: { ...process.env, MOUSE: '1' }, maxBuffer: 1 << 26 });
 const line = out.split('\n').find(l => l.startsWith('=> {')); console.log(out.split('\n').filter(l => /error|=> \{/i.test(l)).join('\n'));
 if (!line) { console.log('✗ no result'); process.exit(1); }
