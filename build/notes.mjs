@@ -2,6 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  359: {
+    ru: ['🚙 У машин появилась подвеска: над каждым колесом пружина и амортизатор. При разгоне нос чуть поднимается, при торможении клюёт, в поворотах кузов кренится наружу, а на кочках покачивается. Это одна физика для всех: игрока, такси, полиции и водителей потока',
+      '🦘 Прыжки: на скорости через гребень горки машина взлетает и приземляется на пружины, с обрыва летит вниз, а не упирается в край. Ступенька в 1-2 куба на скорости подбрасывает машину, а не ломается. Чем больше колесо, тем большую ступеньку оно сглаживает',
+      '👀 Вид из водительского кресла, пассажиры и твоё тело в машине качаются вместе с кузовом',
+      '⛰️ Причина тарана на горной дороге: у двух соседних развязок (мост дороги над железной дорогой у станции и кольцо у города) были высоты, между которыми машине не подняться, и генератор оставлял обрыв до 40 кубов на 16 клеток. Теперь в выемке дорога пересекает рельсы в одном уровне, понтонный мост спускается к воде по уклону, а любая дорога не круче 1 к 4,5. В 8 проверенных мирах таких обрывов было 45, стало 0. Работает в новых мирах'],
+    en: ['🚙 Cars have a suspension now: a spring and a damper over every wheel. Speeding up lifts the nose a little, braking dips it, in a turn the body rolls out of it, and it sways over bumps. One physics for everyone: the player, the taxi, the police and the traffic',
+      '🦘 Jumps: over a crest at speed a car takes off and lands on its springs, off a cliff it flies down instead of stopping at the edge. A step of 1-2 cubes at speed kicks the car up instead of being smashed. A bigger wheel smooths a bigger step',
+      '👀 The view from the driver\'s seat, the passengers and your own body in the car sway with the body',
+      '⛰️ Why the car rammed the mountain road: two junctions next to each other (the road over the railway at a station and the roundabout by the town) had heights no car could climb between, and the generator left a cliff of up to 40 cubes in 16 cells. Now in a cutting the road crosses the track level, a pontoon bridge comes down to the water at its slope, and no road is steeper than 1 in 4.5. In 8 worlds checked there were 45 such cliffs, now 0. Works in new worlds'] },
   358: {
     ru: ['💡 «Кресты» в центрах городов это уличные фонари с перекладиной. Они твёрдые для всех машин, а такси теперь замечает даже столб толщиной в одну клетку: проверка кузова и взгляд вперёд идут с шагом меньше 0,7 клетки (раньше было 3 линии вдоль машины, и тонкий столб проскальзывал между ними). Замер: столб в любой из 1008 точек под кузовом ловится, было с пропусками',
       '🚗 Машины потока тоже смотрят вперёд чаще: между точками проверки больше не помещается столб',

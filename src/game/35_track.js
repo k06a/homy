@@ -215,7 +215,7 @@ const Rail = {
   slack(T, R, i) { this.pre0(T, R); const s = RD_CLS[7].sl * RD_STEP, P = R.n - 1; let m = 1e3; for (const h of R.H0) { let d = Math.abs(i - h.c); d = Math.min(d, P - d); m = Math.min(m, Math.max(0, d - h.k) * s); } return m; },
   yat(T, R, i, z) { const p = z ? this.pre0(T, R) : this.pre(T, R), a = Math.floor(i), f = i - a; return p[this.wrap(R, a)] * (1 - f) + p[this.wrap(R, a + 1)] * f; },
   junc(X, T, A, B, iA, iB, x, z) {
-    const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
+    const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), gr = T.gw >= GRADE_GW, yp = gr ? Span.gnd(T, x, z) : y0n, low = y => gr ? y - yp <= 8 : Math.abs(y - y0n) <= 8, wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
     const rA = !!A.rail, R = rA ? A : B, O = rA ? B : A, iR = rA ? iA : iB, iO = rA ? iB : iA;
     const pO = O.rail ? null : X.pin(O, iO), nO = pO == null && !O.rail ? X.npin(O, iO) : null, yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
     const nJ = O.rail ? null : X.jpin(T, O, iO, (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP);   // an interchange on the road close by holds it at its level
@@ -237,7 +237,7 @@ const Rail = {
       up = d > 0 || d === 0 && R.key > O.key; const D = Math.max(0, up ? fO + XG_CLR - yR : yR + XG_CLR - fO), sR = this.slack(T, R, iR), sO = this.slack(T, O, iO), a = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
       yr = yR + (up ? a : -a); yo = fO + (up ? a - D : D - a); }
     else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO;
-      if (Math.abs(yr - yR) > this.slack(T, R, iR) + 2 && Math.abs(pO - yR) <= 2 && !wet && Math.abs(yR - y0n) <= 8) { set(pO, pO); j.lc = 1; return j; } }   // (the track cannot leave its platform: the road crosses it level)
+      if (Math.abs(yr - yR) > this.slack(T, R, iR) + 2 && Math.abs(pO - yR) <= 2 && !wet && low(yR)) { set(pO, pO); j.lc = 1; return j; } }   // (the track cannot leave its platform: the road crosses it level)
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
       yo = up ? yR - XG_CLR : yR + XG_CLR;
@@ -246,7 +246,7 @@ const Rail = {
         const opt = u => { const o = rO(u ? yR - XG_CLR : yR + XG_CLR), t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o : t) < lo ? 1e9 : 0) }; };
         const a = opt(1), b = opt(0), m = (up ? a : b).c <= 1 ? (up ? a : b) : a.c < b.c ? a : b;
         if (m.c < 1e9 && m.c <= Math.max(1, this.slack(T, R, iR))) { up = m.u; yo = m.o; yr = m.t; }
-        else if (Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && Math.abs(yR - y0n) <= 8) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges)
+        else if (Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && low(yR)) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges. Since GRADE_GW the ground of a town is its pad, and in a cutting, with the land above both, they cross level too: before, the road went over the track there and left a cliff to the junction it is held at)
         else if (m.c < 1e9) { up = m.u; yo = up ? yR - XG_CLR : yR + XG_CLR; }
       }
     }

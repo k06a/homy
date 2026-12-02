@@ -923,6 +923,7 @@ const Town = {
   near(x, z, y) { for (const c of this.ppl) if (Math.abs(c.x - x) < 6 && Math.abs(c.z - z) < 6 && Math.abs(c.y - y) < 6) return true; return false; },
   // ---- drawing ----
   draw(cam, pass) {
+    const _crewP = this._crewP || (this._crewP = [0, 0, 0]);
     const t0 = Anim.t, e = cam.eye;
     const one = c => {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);
@@ -946,7 +947,7 @@ const Town = {
       const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
       const st = c.veh.st;   // a deck to stand on (a scooter)
       o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 18) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
-      o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : c.veh.sway ? (c.y + (c.jy || 0) + (c.bp || 0) / 4 - o.y) * 4 : 0; one(o); o.bank = 0;
+      o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : c.veh.sway ? (c.y + (c.jy || 0) + (c.bp || 0) / 4 - o.y) * 4 : 0; const t0 = o.tilt; o.tilt = (c.tilt || 0) * s; one(o); o.bank = 0; o.tilt = t0;
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
     if (!pass && Net.role) for (const c of Net.bodies()) { one(c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
@@ -955,7 +956,7 @@ const Town = {
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
-      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); o.x = c.x + cs * sx + sn * sz; o.z = c.z - sn * sx + cs * sz; o.y = c.y + (c.jy || 0) + o.sy + (L ? L[1] * lk : 0); o.yaw = c.yaw + (o.ry || 0); if (c.veh.lean) { o.bank = c.bank || 0; o.bp = -o.sy * 4; } one(o); } }
+      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0), q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0); const t0 = o.tilt; o.tilt = (c.tilt || 0) + (t0 || 0); if (!c.veh.sway && c.bank) { o.bank = c.bank; o.bp = 0; } one(o); o.tilt = t0; if (!c.veh.lean) o.bank = 0; } }   // the people inside sway with the body on its springs (Drive.body)
       // whoever gave their seat to the player waits where they got out
       if (!pass && c.out) for (const o of c.out) if (o.wp) { if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; } o.inst.legs = 0; o.inst.arms = 0; o.gait = 0; o.x = o.wp[0]; o.y = o.wp[1]; o.z = o.wp[2]; o.yaw = o.wp[3]; one(o); }
       if (!pass && v.empty && c === v && v.route && v.route.trip && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
