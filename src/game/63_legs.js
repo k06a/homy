@@ -49,6 +49,8 @@ const Legs = {
       case 6: o[0] = -1.5; o[1] = kid ? .85 : 1.5; return o;                       // on a chair or a bench: the shins straight down to the floor
       case 3: o[0] = -1.3 + ang * .4; o[1] = 2.6; return o;                         // a squat: the knees forward, the feet back under the hips
       case 4: o[0] = -1.45; o[1] = 1.35 + .3 * Math.sin(TAU * t * .45 + ph); return o;   // sitting on an edge: the shins hang and swing
+      case 7: { const sw = inst.sw || 0; if (ph) { o[0] = ang * .3; o[1] = .15; return o; }   // a kick (79_sport.js, sw 1 at the strike): the kicking leg
+        o[0] = .5 - 1.9 * sw; o[1] = 1.4 * (1 - sw) * (1 - sw); return o; }   // winds up behind with the knee folded and swings through straight
       case 2: {   // pedalling where there are no pedals to see (the exercise bike): the feet go round a crank in front of and below the hips
         const L = L1 + L2, c = TAU * t * 1.3 + ph, r = .17 * L;
         return this.ik2(L1, L2, .25 * L + r * Math.sin(c), -.78 * L + r * Math.cos(c), o);
