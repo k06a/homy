@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { VM_FAST } from '../vmfast.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const EXPOSE = ['Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Odds', 'ODD_KIND', 'Fauna', 'Aqua', 'Night', 'Nest', 'NEST', 'Farm', 'FARM', 'Bloom', 'BLOOM', 'Quake', 'QUAKE', 'Wx', 'Life', 'Walk', 'Sky', 'Urban', 'Arch',
-  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE'];
+  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE', 'ST_G', 'ISL', 'MACRO_GW', 'RD_SEA'];
 let SRC = null;
 async function source() {
   if (SRC) return SRC;
@@ -28,9 +28,9 @@ async function source() {
   SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
   return SRC;
 }
-// opt.quiet (default true): the game's own console output is dropped
+// opt.quiet (default true): the game's own console output is dropped; opt.patch(src) → src: a changed copy of the game (A/B tests)
 export async function game(opt = {}) {
-  const src = await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
+  const src = opt.patch ? opt.patch(await source()) : await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
   const win = {}, ctx = vm.createContext({ console: con, window: win, performance, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, atob, btoa, WebAssembly, navigator: { language: 'en', languages: ['en'], hardwareConcurrency: 4, userAgent: 'node' }, TextEncoder, TextDecoder, URL, Blob, queueMicrotask, structuredClone });
   ctx.self = ctx;
   vm.runInContext(src, ctx, { filename: 'homy-game.js' });

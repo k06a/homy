@@ -29,7 +29,7 @@ const RL_CARS = 3, RL_U = 100, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_
 // the station hall (worlds since GENV.gw RL_HGW): behind the platform on the town's side, its floor level with the platform, doors onto the
 // platform and towards the town, steps down to the forecourt. RL_HL: half its length · RL_HD: its depth · RL_HT: the height of its walls ·
 // RL_HW: the half width of the bed there on the hall's side (the platform, the hall, the steps and a forecourt)
-const RL_HGW = 49, RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
+const RL_HGW = 50, RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
   ok(T) { return this.on && T.gw >= RL_GW && Roads.ok(T); },

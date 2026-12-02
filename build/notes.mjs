@@ -2,6 +2,40 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  401: {
+    ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],
+    en: ['🏠 House plans are faster again: a try is dropped as soon as its penalty can no longer win, before its other storeys, doors and windows are drawn. The same plans win, and planning is another 1.3 times faster'],
+  },
+  400: {
+    ru: ['🏠 Дома планируются почти вдвое быстрее: критик планировок больше не оценивает варианты, которые уже не могут победить (их штраф и так хуже лучшего). Побеждают те же планы, а улица соседей строится на 31% быстрее'],
+    en: ['🏠 House plans are made almost twice as fast: the plan critic no longer grades tries that can no longer win (their own penalty is already worse than the best). The same plans win, and the neighbours\' street builds 31% faster'],
+  },
+  399: {
+    ru: ['🚐 Прицепы для отдыха: большой караван с дверью, окнами и подножкой и маленький кемпер-капля с откидной кухней сзади. Стоят в каталоге (Улица, Велосипеды и повозки) как мебель, а на улицах иногда едут за машинами горожан',
+      '🔗 Подъедьте задом к прицепу на своей машине и нажмите 🪝 (или T): он садится на шаровой фаркоп и едет следом в той же физике, что и все машины. Его масса прибавляется к машине, в повороте он уходит внутрь и выпрямляется. Ещё раз 🪝, и прицеп стоит там, где его оставили',
+      '⛺ Тап 👆 по прицепу разбивает лагерь: дверь открывается, выдвигается подножка, у двери встаёт тент над ковриком со столиком, фонарём и двумя стульями (на них можно сесть), чуть дальше костёр. Рядом с водой это лагерь у озера. Ещё тап, и лагерь свёрнут, а прицеплённый прицеп сворачивает его сам',
+      '🛞 Исправлено: колея эвакуатора и других машин снова считается по ширине шин'],
+    en: ['🚐 Holiday trailers: a big caravan with a door, windows and a step, and a small teardrop camper with a galley hatch at the back. They stand in the catalog (Street, Bikes and carts) as furniture, and on the streets they sometimes follow the townsfolk’s cars',
+      '🔗 Back your own car up to a trailer and press 🪝 (or T): it goes onto the ball hitch and follows in the same physics as every car. Its mass adds to the car, in a bend it swings inside and straightens out. Press 🪝 again and the trailer stands where you leave it',
+      '⛺ A 👆 tap on a trailer makes camp: the door opens, the step comes out, an awning goes up by the door over a rug with a table, a lantern and two chairs you can sit in, and a fire pit a little further out. Near water it is a camp by the lake. Another tap packs it up, and hitching the trailer packs it up too',
+      '🛞 Fixed: the ruts of the tow truck and other cars use the width of the tyres again'],
+  },
+  398: {
+    ru: ['🌍 У мира появился уровень выше: континенты и океаны. Океаны шириной от 5 до 40 км, глубже у открытой воды и мелкие на шельфе; берега изрезаны заливами, бухтами, мысами и шхерами, кое-где внутри материка лежат внутренние моря',
+      '🏝️ В открытом море острова 14 видов, у каждого своя форма и природа: 🌋 вулканический с кратером и чёрными пляжами, 🪸 атолл с лагуной и проходами в рифе, 🏝️ архипелаг из островков, 🏔️ остров фьордов с узкими глубокими заливами в отвесных стенах, 🌴 тропический, 🧊 полярный в паковом льду, 🏜️ остров-пустыня с дюнами, 🪨 скалистый на обрывах, 🏖️ песчаный островок с пальмами, 🌿 мангровый с протоками, 🌲 лесной, 🌸 сакуровый, 🍄 грибной и ⛰️ столовая гора из красного камня',
+      '🌡️ Климатические пояса: целые края теплее или холоднее, поэтому у материка бывает снежный север или пустынный юг, а вид острова зависит от климата его моря',
+      '🏞️ Реки расширяются в эстуарии у моря и получают притоки, которые начинаются родником и впадают в реку',
+      '🏘️ Города встают туда, где их поставили бы люди: в устьях рек, в глубине заливов, у слияния рек и на островах. Порты отмечены для кораблей, а дороги не перекидывают мосты через открытое море: на острова попадают по воде и по воздуху',
+      '🗺️ Большая карта отдаляется до 210 км: видно материки, океаны и россыпи островов, а море показывает глубину, светлый шельф и тёмный океан',
+      '🏠 Твой дом и всё вокруг него в пределах полукилометра остаются прежними; изменения только в новых мирах'],
+    en: ['🌍 The world got a level above: continents and oceans. Oceans 5 to 40 km wide, deep out in the open water and shallow on the shelf; coasts cut into bays, coves, headlands and skerries, and here and there an inland sea',
+      '🏝️ The open sea has islands of 14 kinds, each with its own shape and nature: 🌋 a volcanic one with a crater and black beaches, 🪸 an atoll with its lagoon and passes in the reef, 🏝️ an archipelago of islets, 🏔️ a fjord island with narrow deep inlets between sheer walls, 🌴 tropical, 🧊 polar in pack ice, 🏜️ a desert island with dunes, 🪨 a rocky one on cliffs, 🏖️ a sandy cay with palms, 🌿 a mangrove island with channels, 🌲 a forest island, 🌸 a sakura island, 🍄 a mushroom island and ⛰️ a table mountain of red rock',
+      '🌡️ Climate belts: whole regions are warmer or colder, so a continent can have a snowy north or a desert south, and the kind of an island follows the climate of its sea',
+      '🏞️ Rivers widen into estuaries at the sea and get tributaries that rise at a spring and run into them',
+      '🏘️ Towns stand where people would put them: at river mouths, at the heads of bays, where rivers meet and on islands. Ports are marked for ships, and roads never bridge the open sea: islands are reached by water and by air',
+      '🗺️ The big map zooms out to 210 km: continents, oceans and scattered islands, and the sea shows its depth, the light shelf and the dark ocean',
+      '🏠 Your house and everything within half a kilometre of it stay as they were; the changes are in new worlds only'],
+  },
   397: {
     ru: ['🏎️ Мир впереди на скорости строится быстрее: каждый фоновый поток теперь планирует дороги, города, железные дороги и аэропорты нового края один раз, а не два (раньше дальние плитки и ближние колонки считали их порознь). Колонки ближнего мира в потоке готовы в 1,2–1,8 раза быстрее, вся работа потока на 9–22% меньше, мир тот же до блока'],
     en: ['🏎️ The world ahead builds faster when you travel fast: each background thread now plans the roads, towns, railways and airports of a new region once instead of twice (far tiles and near columns used to plan them apart). Near columns are ready 1.2–1.8 times sooner, a thread does 9–22% less work in all, and the world is the same block for block'],

@@ -71,9 +71,10 @@ Object.assign(Terr.prototype, {
   // Terr.nat hook: the height with the landforms on it. m — "mountainness" so far (the result goes to this.fm), wl — the water level here
   form(x, z, h, m, wl) {
     this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.dl = 0;
-    const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180) return h;
+    const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180 || this.q >= 1024) return h;   // q >= 1024: the map of continents (73_minimap_big.js), where a landform is less than a texel
     // the endless street and the road to town keep their own level: the landforms stop short of them
     let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
+    if (this.gw >= MACRO_GW) { if (this.igf >= 0) return h; mk *= sstep(-.012, .002, this.gco); }   // MACRO_GW: nothing out in the open sea, and the islands have their own shapes (31_terrgeo.js)
     if (k && z < k.z0 + 260 && z > k.z1 - 260) mk *= sstep(90, 300, Math.abs(x - k.x));
     if (mk <= 0) return h;
     const far = sstep(1000, 1600, dh), H = this.hp;
@@ -227,6 +228,7 @@ Object.assign(Terr.prototype, {
   },
   // Terr.nat calls this first: the lava flows of an awake volcano are traced before the first point of its cone is asked for
   lavaReady(x, z) {
+    if (this.q >= 1024) return;
     const a = this.forms(Math.floor(x / FORM_G), Math.floor(z / FORM_G));
     for (let i = 0; i < a.length; i++) { const f = a[i]; if (f.t === 0 && f.act && !f.lp && Math.abs(x - f.x) < f.R + 40 && Math.abs(z - f.z) < f.R + 40) this.lavaPlan(f); }
   },

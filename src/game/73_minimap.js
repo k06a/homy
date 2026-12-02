@@ -7,6 +7,7 @@
 // streets, the road to town and the streets of that town. Nothing is searched in voxels: outside the town the roads are a few
 // axis-aligned lines, inside it one flood fill of the street plan (done once) gives the way to the town gate from any street.
 const MM_S = 256;   // bitmap size, texels
+const MM_SEA = [0xd0a34a, 0xc0802f, 0x9f5f1f, 0x824a17];   // the sea from far out by its depth: #4aa3d0 #2f80c0 #1f5f9f #174a82 (packed b, g, r)
 // Zoom levels: [size of the circle on screen (× the base size), visible radius in texels, cells per texel]. The circle grows faster
 // than the picture inside it, so every step shows more of the surroundings (a radius of 42, 56, 74 m); once the circle is at its
 // largest the last two steps only widen the view (147 and 294 m).
@@ -70,16 +71,17 @@ const Minimap = {
       if (this.src[q] && this.src[q] !== 3) return false;   // the landscape does not change; texels of unloaded columns keep their last real look (3: a stand-in from the coarse pass of the big map)
       const T = w.T, B = w.B, q0 = T.q; T.q = sc > 8 ? sc : 0;   // far out the generator is asked for a coarse scale, as the far tiles do
       const h = T.at(x, z), wl = Math.max(T.pool, WL), st = T._stl && T._stl.s, P = st && st.plan; let id; T.q = q0;
-      const sv = P && x >= P.ox && z >= P.oz && x < P.ox + P.S && z < P.oz + P.S ? P.lf[P.m[(z - P.oz) * P.S + x - P.ox]] : 0;   // streets, squares and fields of a town that is already planned
+      let sd = 0; const sv = P && x >= P.ox && z >= P.oz && x < P.ox + P.S && z < P.oz + P.S ? P.lf[P.m[(z - P.oz) * P.S + x - P.ox]] : 0;   // streets, squares and fields of a town that is already planned
       y = Math.floor(h);
       const rs = T.flat > .999 || ((T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x)) ? T.road(x, z) : 0;
       if (rs) id = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (sv) id = sv;
       else if (T.lk) id = B.asph;   // the road to town
       else if (T.rd && 2 * RD_CLS[T.rd].w >= sc * .75) { id = T.rd === 1 || T.rd === 5 ? B.dirt : B.asph; if (T.rdb > y) y = Math.floor(T.rdb); }   // the road network
-      else if (h < wl) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; }
+      else if (h < wl && !(sc >= 1024 && !T.sea && !T.pool && T.gw >= MACRO_GW)) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; if (T.sea && sc >= 64 && id === B.water) sd = Math.min(3, Math.floor((wl - h) / 12)) + 1; }   // far out the sea shows its depth: the shelf light, the open ocean dark
+      else if (h < wl) id = w.surf(x, z, wl + 1, 0, T.b, T.m, T.f, T.rk, 0, 1, 0, false);   // the map of continents: a lake is less than a texel there, the land around it is what shows
       else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
-      c = w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
+      c = sd ? MM_SEA[sd - 1] : w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
       // roofs: the home and the neighbours' houses and shops
       let hb = w.meta.box;
       if (!(hb && x >= hb.x0 - 2 && x < hb.x1 + 2 && z >= hb.z0 - 2 && z < hb.z1 + 2)) { hb = null; if (z >= 0 && z < SLOT) { const k = Math.floor(x / SLOT); if (k && T.built(k)) { const b = w.slot(k).box; if (x >= b.x0 - 2 && x < b.x1 + 2 && z >= b.z0 - 2 && z < b.z1 + 2) hb = b; } } }

@@ -28,7 +28,7 @@ const Hitch = {
     return rv ? { hb: -g.ar, ta: -g.af } : { hb: g.af, ta: g.ar };
   },
   // where the hitch of the vehicle in front is: the cradle of a tow truck, else the ball under its rear bumper
-  spot(a) { const t = a.veh.tw; return t ? t.lz : -a.len / 2 - .2; },
+  spot(a) { const t = a.veh.wl; return t ? t.lz : -a.len / 2 - .2; },
   // b goes on the hitch of a (b is a vehicle of the street, alone; at: already up, a reload)
   join(a, b, k, rv, at) {
     if (b.units.length > 1 || b === a || b.hk) return false;
@@ -36,9 +36,11 @@ const Hitch = {
     this.unrope(b, true);
     const g = this.geo(b, k, rv), ho = this.spot(a);
     b.hk = { k, ho, hb: g.hb, ta: g.ta, rv: !!rv, dy: at && k === 'lift' ? HITCH.lift : 0, dyT: k === 'lift' ? HITCH.lift : 0 };
-    b.off = ho - g.hb; b.car = a; b.v = 0; b.mode = 'hitch'; b.ka = null; a.units.push(b); a.vc = null; this.ends(a);
-    if (a.veh.tw) a.inst.cab = 0;
-    Kin.tow(a, 0); if (!at) Save.touch(); return true;
+    b.off = ho - g.hb; b.car = a; b.v = 0; b.mode = 'hitch'; a.units.push(b); a.vc = null; this.ends(a);
+    // it keeps the heading it stands at (its trailing axle stays where it is, Kin.tow swings it in behind as the car moves off)
+    const sg = rv ? -1 : 1; b.ka = at ? null : [b.x + sg * Math.sin(b.yaw) * g.ta, b.z + sg * Math.cos(b.yaw) * g.ta];
+    if (a.veh.wl) a.inst.cab = 0;
+    Kin.tow(a, at ? 0 : 1e-6); if (!at) Save.touch(); return true;
   },
   // and off again: it stands where it is (a car of the street is parked there, one of the player's own becomes furniture where it can)
   part(a, b) {
@@ -48,14 +50,14 @@ const Hitch = {
     const y = Town.ground(b.x, b.z, b.y + 2); if (y != null) b.y = y;
     b.mode = b.occ[0] && b.occ[0] !== 'you' ? 'back' : 'park'; b.stuck = 0; b.rev = 0; b.lost = 0; b.empty = !b.occ[0];
     Town.cars.push(b); Town.place(b, 0); Net.touch(b);
-    if (b.own && !Walk.ride) Drive.park(b);
+    if (b.own && !b.occ.includes('you')) Drive.park(b);   // an own trailer (or a car let down off the lift) left behind is furniture again, unless the player sits in it
     Save.touch(); return true;
   },
   ends(a) { a.head = 0; a.tail = 0; for (const u of a.units) { a.head = Math.max(a.head, u.off + u.len / 2 - a.len / 2); a.tail = Math.max(a.tail, -u.off + u.len / 2 - a.len / 2); } },
   // ---- the winch cable ----
   // the world points of a tow truck: the pulley at the tip of the boom (where the cable comes from) and the cradle of the wheel-lift
-  tip(a) { const t = a.veh.tw, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return [a.x + s * t.bz, a.y + t.by, a.z + c * t.bz]; },
-  cradle(a) { const t = a.veh.tw, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return [a.x + s * t.lz, a.z + c * t.lz]; },
+  tip(a) { const t = a.veh.wl, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return [a.x + s * t.bz, a.y + t.by, a.z + c * t.bz]; },
+  cradle(a) { const t = a.veh.wl, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return [a.x + s * t.lz, a.z + c * t.lz]; },
   // the end of b the cable is hooked to (end: 1 its front, −1 its rear), a little inside the bumper
   hook(b, end) { const o = end * (b.len / 2 - .4); return [b.x + Math.sin(b.yaw) * o, b.z + Math.cos(b.yaw) * o]; },
   rope(a, b, end) {
@@ -90,7 +92,7 @@ const Hitch = {
     for (const r of this.ropes.slice()) {
       const { a, b } = r;
       if (Town.cars.indexOf(a) < 0 && !(Walk.ride && Walk.ride.car === a) || Town.cars.indexOf(b) < 0 || b.mode !== 'tow') { this.unrope(b); continue; }
-      const C = this.cradle(a), mb = VCLS[Vcls.name(b)].m, cap = (a.veh.tw ? a.veh.tw.cap : HITCH.cap);
+      const C = this.cradle(a), mb = VCLS[Vcls.name(b)].m, cap = (a.veh.wl ? a.veh.wl.cap : HITCH.cap);
       const l0 = r.len; if (r.reel) r.len = Math.max(0, r.len - HITCH.wv * clamp(cap / mb, .3, 1) * dt);
       let H = this.hook(b, r.end), dx = C[0] - H[0], dz = C[1] - H[1], d = Math.hypot(dx, dz);
       a.hm = d > r.len - .05 && Math.abs(a.v) > .2 ? mb : 0;
@@ -116,8 +118,8 @@ const Hitch = {
       }
     }
     // the wheel-lifts go up and down as their cars are lifted or set down (the part of the model swings, 71_cars.mjs TOW)
-    const v = Walk.ride && Walk.ride.car; if (v && v.veh && v.veh.tw) { let k = 0; for (const u of v.units) if (u.hk && u.hk.k === 'lift') k = u.hk.dy / HITCH.lift; v.inst.lift = k; }
-    for (const c of Town.cars) if (c.veh.tw && c.units.length > 1) { let k = 0; for (const u of c.units) if (u.hk && u.hk.k === 'lift') k = u.hk.dy / HITCH.lift; c.inst.lift = k; }
+    const v = Walk.ride && Walk.ride.car; if (v && v.veh && v.veh.wl) { let k = 0; for (const u of v.units) if (u.hk && u.hk.k === 'lift') k = u.hk.dy / HITCH.lift; v.inst.lift = k; }
+    for (const c of Town.cars) if (c.veh.wl && c.units.length > 1) { let k = 0; for (const u of c.units) if (u.hk && u.hk.k === 'lift') k = u.hk.dy / HITCH.lift; c.inst.lift = k; }
     this.ui(dt);
   },
   // ---- the player at the wheel ----
@@ -128,7 +130,7 @@ const Hitch = {
     const u = Walk.ride, a = u && u.car; if (!a || u !== a || Walk.seat !== 0 || a.net != null || Math.abs(a.v || 0) > 1.2 || !a.units) return null;
     const on = a.units.find(q => q.hk); if (on) return { k: 'drop', b: on };
     const r = this.ropes.find(q => q.a === a); if (r) return { k: 'free', b: r.b };
-    if (a.veh.tw) {
+    if (a.veh.wl) {
       const C = this.cradle(a), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); let best = null, bd = HITCH.reach;
       const look = (b, i) => {
         if (!b.veh || !b.veh.wr || HITCH_NO[b.kind || b.id] || b.mode === 'you' || b.mode === 'cop' || b.mode === 'taxi' || b.mode === 'call' || b.mode === 'fix' || b.mode === 'tow') return;
@@ -149,6 +151,11 @@ const Hitch = {
     for (const b of Town.cars) if (b !== a && b.veh.tr && b.units.length === 1 && !b.occ[0]) {
       const H = this.hook(b, 1); if (Math.hypot(H[0] - P[0], H[1] - P[1]) < HITCH.ball && Math.abs(b.y - a.y) < 3) return { k: 'ball', b };
     }
+    // or one standing as furniture (a caravan in the garden, one left by a lake)
+    for (const i of Walk.w.insts) if (i && TOWN_VEH[i.id] && TOWN_VEH[i.id].tr && Math.abs(i.y - a.y) < 3 && Math.hypot(i.x + i.d[0] / 2 - P[0], i.z + i.d[2] / 2 - P[1]) < 40) {
+      const it = i.it, b = { veh: TOWN_VEH[i.id], id: i.id, x: i.x + i.d[0] / 2, y: i.y, z: i.z + i.d[2] / 2, yaw: Camp.yaw(i), len: it.model.size[2] / 4 }, H = this.hook(b, 1);
+      if (Math.hypot(H[0] - P[0], H[1] - P[1]) < HITCH.ball) return { k: 'ball', b, i };
+    }
     return null;
   },
   label(o) {
@@ -162,10 +169,12 @@ const Hitch = {
     else if (o.k === 'free') { this.unrope(o.b); toast(tr('🪝 Трос отцеплен', '🪝 The cable is off'), 1600); }
     else if (o.k === 'hook') {
       let b = o.b; if (o.i) { b = Drive.adopt(o.i); if (!b) return; }
-      const mb = VCLS[Vcls.name(b)].m, cap = a.veh.tw.cap; if (mb > cap) { Sfx.play('err'); toast(tr('🪝 Слишком тяжёлая: подъёмник берёт до {0} т', '🪝 Too heavy: the wheel-lift takes up to {0} t', cap), 2400); return; }
+      const mb = VCLS[Vcls.name(b)].m, cap = a.veh.wl.cap; if (mb > cap) { Sfx.play('err'); toast(tr('🪝 Слишком тяжёлая: подъёмник берёт до {0} т', '🪝 Too heavy: the wheel-lift takes up to {0} t', cap), 2400); return; }
       if (!this.rope(a, b, o.e)) return;
       Sfx.play('swish', a); toast(tr('🪝 Трос зацеплен, лебёдка тянет', '🪝 The cable is on, the winch pulls'), 2000);
-    } else if (o.k === 'ball') { if (this.join(a, o.b, 'ball', false)) { Sfx.play('door', a); toast(tr('🔗 Прицеп на крюке. Поехали', '🔗 The trailer is on the ball. Off we go'), 2000); } }
+    } else if (o.k === 'ball') {
+      let b = o.b; if (o.i) { if (Camp.is(o.i) && o.i.on) Camp.pack(o.i); b = Drive.adopt(o.i); if (!b) return; }   // a camp is packed up first
+      if (this.join(a, b, 'ball', false)) { Sfx.play('door', a); toast(tr('🔗 Прицеп на крюке. Поехали', '🔗 The trailer is on the ball. Off we go'), 2000); } }
     Walk.refreshActs();
   },
   // the button appears and goes as the offer changes (looked at a few times a second)
