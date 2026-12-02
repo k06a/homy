@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  347: {
+    ru: ['🅿️ Водитель умеет манёвры: разворот в узкой улице в несколько приёмов, параллельная парковка, заезд задом в гараж, выезд из тупика и из зажатого кармана. Он заранее прокладывает путь вперёд и назад по дугам, которые реально дают передние колёса, и держит его рулём с точностью до пары сантиметров',
+      '🐑 Людей и животных пропускает и объезжает только сзади: перед идущим не проскакивает, стоящую корову ждёт и потом аккуратно объезжает, а если кто-то шагнул на путь посреди манёвра, останавливается и ждёт',
+      '🚧 Застрял (перекрытая дорога, машина или животное поперёк): ждёт по своему терпению, потом сам находит путь в объезд и возвращается на дорогу, никогда сквозь дома, машины и животных',
+      '🧑‍✈️ Один алгоритм на всех, разный характер: таксист, полиция, пожарные, автобус и жители (у жителя черты водителя берутся из его характера и настроения: злой жмёт, испуганный держит дистанцию, уставший рулит небрежнее)',
+      '🏁 Конусный автодром из 11 упражнений и соревнование водителей с эволюцией настроек: победитель стал рулём всех машин. Все упражнения без единого сбитого конуса',
+      '🪵 Колёса больше не давят палки и пеньки в клетке перед бампером, только то, на что реально наезжают'],
+    en: ['🅿️ The driver can manoeuvre: a turn in a narrow street in several moves, parallel parking, backing into a garage, getting out of a dead end and out of a tight kerb space. It plans the way forward and back ahead on arcs the front wheels really make and keeps to it with the wheel within a couple of centimetres',
+      '🐑 People and animals are let go and passed only behind: never across the front of one that walks, a cow standing on the road is waited for and then gone round with care, and if somebody steps into the way during a manoeuvre the driver stops and waits',
+      '🚧 Stuck (a road shut, a car or an animal across it): the driver waits as long as its patience lasts, then finds a way round by itself and gets back onto the road, never through houses, cars or animals',
+      '🧑‍✈️ One algorithm for everybody, different characters: the taxi driver, the police, the fire brigade, the bus and the residents (a resident drives with the traits of their character and mood: angry presses on, frightened keeps more room, tired steers sloppier)',
+      '🏁 A cone course of 11 exercises and a race of drivers with evolving settings: the winner became the wheel of every car. Every exercise without a single cone hit',
+      '🪵 The wheels no longer crush sticks and stumps a cell before the bumper, only what they really drive onto'],
+  },
   346: {
     ru: ['🛣️ Две дороги из одного города, которые уходят в одну сторону и лежат рядом внахлёст, идут на одной высоте: больше нет полосы над полосой со стенкой между ними, расходятся они плавно, не круче 1 к 10',
       '⛰️ Развязка над дорогой, идущей в тоннеле глубоко в горе, больше не роет к ней съезды сквозь скалу: верхняя дорога просто проходит над ней',
