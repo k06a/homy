@@ -124,10 +124,15 @@
 //   kind in several sizes and a critic prices each layout (earthworks, bridges, lost movements, clashes with roads and tracks); a road into
 //   a city comes in along a radius and meets its ring on a roundabout (35_roads.js radial); two roads that leave a settlement the same way
 //   are one road up to a fork (35_roads.js fork); a railway close by decides which road goes over
-// gw 57: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
+// gw 57: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
+//   lava flows of the volcanoes (31_terrain.js SITE_GW, Terr.natC): the flows are traced only where the land by a volcano is made, and the
+//   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
+// gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
+//   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
+// gw 59: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
 //   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
 //   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
-const GENV = { gh: 9, gl: 8, gw: 57 };
+const GENV = { gh: 9, gl: 8, gw: 59 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

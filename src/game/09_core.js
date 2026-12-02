@@ -98,7 +98,7 @@ pad.set(m.p);const r=x.mesh_chunk(m.ax,m.ay,m.az),no=r&65535,nt=r>>>16;
 if(!no&&!nt){postMessage({j:m.j,p:m.p},[m.p.buffer]);return;}
 const vo=PQ(u8.subarray(oo,oo+no*64),AOI),vt=PQ(u8.subarray(ot,ot+nt*64),AOI);postMessage({j:m.j,p:m.p,vo,vt,no,nt},[m.p.buffer,vo.buffer,vt.buffer]);};`;
       const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      w.onmessage = e => this.got(e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'mesh: ' + (e && e.message || 'error')); this.fail(); };
+      w.onmessage = e => this.got(e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'mesh: ' + (e && e.message || 'error')); Guard.fail('worker:mesh', new Error(e && e.message || 'error')); this.fail(); };
       w.postMessage({ mod: Core.mod }); this.w = w;
     } catch (e) { this.fail(); }
   },

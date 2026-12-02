@@ -6,7 +6,7 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   LW = 160, LH = 128;
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
@@ -48,7 +48,7 @@ const LodPool = {
       // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
       const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
-      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); this.fail(); }; this.ws.push(w); }
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); Guard.fail('worker:far tiles', new Error((e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : ''))); this.fail(); }; this.ws.push(w); }
       this.ok = true;
     } catch (e) { Log.add('worker', 'far tiles: ' + Log.str(e)); this.fail(); }
   },
@@ -105,7 +105,7 @@ const LodPool = {
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
-    if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
+    if (m.err) { console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) })); this.fail(); return; }
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); J.L.genFeed(); } return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
@@ -277,7 +277,7 @@ class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
     this.pal = [null]; this.palKey = new Map();
-    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536); this.plant = new Uint8Array(65536); this.shroom = new Uint8Array(65536);
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536); this.plant = new Uint8Array(65536); this.shroom = new Uint8Array(65536); this.shp = new Uint16Array(65536); this.nshp = 0;
     this.wave = new Uint8Array(65536);   // water ids: 8..11 — a lake by depth, 12..15 — the sea (goes to the shader in the "wind" byte)
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft, wv = this.wave;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id] || wv[id]; };
@@ -435,7 +435,7 @@ class Land {
   }
   occAt(x, y, z) { if (y < 0 || y >= LSY) return 0; const col = this.col(x >> 4, z >> 4), o = col.occ && col.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   occPut(x, y, z, v) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); if (!col.occ) col.occ = new Array(LNCY).fill(null); const cy = y >> 4; (col.occ[cy] || (col.occ[cy] = new Uint16Array(4096)))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = v; }
-  solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z)); return this.occAt(x, y, z) !== 0; }
+  solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] < 2) return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z)); return this.occAt(x, y, z) !== 0; }
   // veh: 1 while vehicles move (Town.update, Town.ahead, Crash.scan): no plant and no small mushroom is an obstacle to them, a car lays
   // down reeds and crops at any speed (Grass.roll) and knocks small mushrooms down (Grass.knock)
   // a low plant standing on the ground (a chain of plants down to something solid that is not a plant): bodies and wheels go through it
@@ -729,33 +729,46 @@ class Land {
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false, fT: Farm.T };
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
-      const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
+      const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
+      _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
     const snr = T.gw >= SNOWRD_GW, snow = snr ? new Uint8Array(256) : null;   // a layer of snow on the roads of a snowy land (cleared by a snowplough, 79_till.js)
-    const top = Math.max(hmax + (snr ? 1 : 0), wmax, pmax), reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
+    let top = Math.max(hmax + (snr ? 1 : 0), wmax, pmax); const reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s, u, rk, rd = 1;
+      let s, u, rk, rd = 1; _rc[k * 16 + i] = 0;
       const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
       else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > ROAD.c + .5 ? x === lk.x - lk.w - 3 || x === lk.x - lk.w - 4 : z < ROAD.c - .5 && (x === lk.x + lk.w + 3 || x === lk.x + lk.w + 4))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
       else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
-        const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
+        const d = x - lk.x; u = B.stone; _rc[k * 16 + i] = 1; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else if (_rd[q] === 7 && _rg[q]) {   // a railway (35_track.js): ballast, sleepers, the platform of a station
         const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone; rd = 0;
       } else if (_rd[q] && (T.gw >= 15 ? _rg[q] : !_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
-        s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone;
+        s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone; if (_rd[q] !== 5) _rc[k * 16 + i] = 1;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
       } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
       if (snr && rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
+    }
+    // gw SHAPE_GW: the top cell of a road that climbs is cut to its slope (10_shape.js): the corners from the heights of the land around it
+    // (the cell of the lowest corner, which may be a cell lower or higher than the floor of its own height); where the road is level all round
+    // the cell (the street, a town pad, the flat ends of the road to town; even when that level is not a whole cell) it stays as it was
+    _sc.fill(0);
+    if (T.gw >= SHAPE_GW) for (let o = 0; o < 256; o++) {
+      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow && snow[o]) continue;   // a road under snow (gw 50) keeps whole cells: its snow is a whole cell too
+      let lo = _hf[q], hi = lo; for (const j of [-19, -18, -17, -1, 1, 17, 18, 19]) { const v = _hf[q + j]; if (v < lo) lo = v; else if (v > hi) hi = v; } if (hi - lo < .03) continue;   // level here (a town pad, the flat ends of the road to town)
+      // a corner more than half a cell off this one is another level (the bank under a bridge, the land under the edge of a deck, a cliff
+      // beside the road; a road climbs a quarter of a cell at most, a third along a diagonal): no slope that way
+      const hc = _shc, h0 = _hf[q]; hc[19] = h0; for (const [j, k] of [[1, 20], [18, 37], [19, 38]]) hc[k] = Math.abs(_hf[q + j] - h0) > .5 ? h0 : _hf[q + j];
+      const c = Shape.fit(hc, 19), y = Shape.y; _hs[q] = y; if (y < hmin) hmin = y; if (y + 1 > top) top = y + 1;
+      if (c) _sc[o] = Shape.id(this, surf[o], c);
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
@@ -769,7 +782,7 @@ class Land {
           const x = X0 + i, z = Z0 + k, off = 64 + Math.floor(vnoise(x / 37, z / 37, this.seed + 91) * 14 + hash2(x, z, 9) * 1.3), S = _lf[q] === 1 ? this.rfx().red : B.strata;
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
         } else
-        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
+        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y === h && _sc[o] ? _sc[o] : y < wl ? (y === ice ? B.ice : wat) : 0; }
         if (snow && snow[k * 16 + i] && h >= y0 && h < y0 + 16) a[(h - y0) << 8 | o] = B.snow;
       }
     }
@@ -1071,6 +1084,7 @@ class Land {
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.z) this.thaw(col);
     if (col.mj) col.mj[cy] = 0;   // an answer of the worker still on its way is too old now
+    if (col.sm) col.sm[cy] = null;   // the faces of its shaped blocks (10_shape.js), made again below
     const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp, drop = () => { this.gdirty.add(ckey(cx >> 1, cz >> 1)); col.mesh[cy] = null; };
     if (!keep) drop();
     if (c === 0) { if (keep) drop(); if (aw) this.fin(col); return; }
@@ -1089,6 +1103,7 @@ class Land {
       }
     }
     const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
+    if (this.nshp) { const sv = Shape.cut(this, P, ax, ay, az); if (sv || col.sm) (col.sm || (col.sm = new Array(LNCY).fill(null)))[cy] = sv; if (keep) this.gdirty.add(ckey(cx >> 1, cz >> 1)); }   // shaped blocks: drawn apart, cut out of the copy
     if (aw) { MeshW.send(this, col, cy, P, ax, ay, az); return; }
     if (Core.rec) Core.rec.push(P.slice());
     if (Core.on) {
@@ -1111,18 +1126,22 @@ class Land {
     return { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
   }
   buildGroup(gk) {
-    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = []; let no = 0, nt = 0, y0 = 1e9, y1 = -1;
+    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = []; let no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1;
     for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
       const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k)); if (!col || !col.mesh) continue;
-      for (let cy = 0; cy < LNCY; cy++) { const m = col.mesh[cy]; if (!m) continue; list.push(m); no += m.no; nt += m.nt; if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16; }
+      for (let cy = 0; cy < LNCY; cy++) {
+        const sv = col.sm && col.sm[cy]; if (sv) { sl.push(sv); ns += sv.length >> 6; }
+        const m = col.mesh[cy]; if (!m && !sv) continue; if (m) { list.push(m); no += m.no; nt += m.nt; } if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
+      }
     }
     let g = this.groups.get(gk);
-    if (!no && !nt) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
+    if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
+    let sbuf = null; if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }   // the faces of shaped blocks as vertices (10_shape.js)
     const buf = new Uint8Array((no + nt) * 16); let o = 0;
     for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
     for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
     if (!g) { g = { mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
-    g.mesh.upload({ buf, nq: no, nt }); g.no = no; g.nt = nt; g.y0 = y0; g.y1 = y1;
+    g.mesh.upload({ buf, nq: no, nt, sbuf, ns }); g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
   remesh(ms) {
     if (!this.dirty.size && !this.gdirty.size) return true;

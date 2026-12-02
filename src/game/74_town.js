@@ -135,10 +135,10 @@ const Town = {
   // ground under a walker: the first free cell above something solid around the street level
   ground(x, z, y) {
     const w = this.w, X = Math.floor(x), Z = Math.floor(z); let Y = Math.floor(y) + 3;
-    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y;
+    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y + Shape.lift(w, x, Y, z);   // on a road ramp: its sloped top (10_shape.js)
     // nothing within a step or two, only air below: a pit (a crater, a hole blown or dug). What stands here goes down to its bottom;
     // water on the way means a lake or the sea, where nothing walks
-    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y; }
+    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y + Shape.lift(w, x, Y, z); }
     return null;
   },
   loaded(x, z) { return Fauna.loaded(x, z); },

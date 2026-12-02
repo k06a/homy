@@ -1,4 +1,4 @@
-// v433: nothing is inside anything (src/game/71_occ.js): the home's rowing boat moored over open water for its whole hull (Terr.moor),
+// v436: nothing is inside anything (src/game/71_occ.js): the home's rowing boat moored over open water for its whole hull (Terr.moor),
 // kayaks of a rental afloat in the open, the player stepping out of a car onto free floor. World 2771481607 (town + river, meadow): before
 // this build its rowing boat lay on the bank among the leaves of the bushes there.
 import { game, LOAD } from './lib.mjs';
