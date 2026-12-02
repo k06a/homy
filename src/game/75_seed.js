@@ -145,9 +145,19 @@
 // gw 64: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
 // gw 65: a stair down the cliff behind the lots (35_stair.js STAIR_GW): beside the lookout deck of a house on a cliff and in every street slot
 //   along the cliff rim, down to the ground or a landing stage on the water (the connectivity rule of docs/ARCHITECTURE.md)
-// gw 66: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+// gw 66: towns and cities grow (34_weave.js WEAVE_GW): an old core in the planning tradition of their culture, a wall line, extensions,
+//   streets from a tensor field of the land, the shore and the roads that come in; the town is levelled only where it stands, never a disc;
+//   and the rungs of a manhole hang on a stile from the floor (35_under.js UG_LADDER_GW)
+// gw 67: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
+//   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
+//   wild herds roam (72_herd.js)
+// gw 68: a rental by the water has a concrete slipway beside its jetty, for a boat on its trailer (35_rent.js SLIP_GW, 79_slip.js)
+// gw 69: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
+//   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
+//   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
+// gw 70: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
 //   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
-const GENV = { gh: 9, gl: 8, gw: 66 };
+const GENV = { gh: 9, gl: 8, gw: 70 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

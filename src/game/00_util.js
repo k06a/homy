@@ -79,7 +79,7 @@ const store = {
 // lines of its own story in localStorage: errors (with stacks), rejected promises, console output, a lost graphics context,
 // worker failures, taps on the HUD (`crumb`), plus a snapshot of the state every 2 s (what was on screen, memory, quality).
 // The next start moves the story of a visit that ended without a goodbye (see Mem.init) to `logc` and offers it (News 'log'
-// card: show, copy, share); ☰ → Screen and sound → 🧾 shows it at any time. Nothing here may throw or block: every write is
+// card: show, copy, share); ☰ → System → 🧾 shows it at any time. Nothing here may throw or block: every write is
 // capped, repeated lines fold into one with a count, storage is written at most every 2 s (at once for an error).
 const Log = {
   N: 160, t0: Date.now(), lines: [], ctx: '', dev: '', gl: false, dirty: false, end: '', crash: null, fresh: false,

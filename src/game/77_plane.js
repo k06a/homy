@@ -331,7 +331,7 @@ const Plane = {
     const it = Town.it('plane'); if (!it) return null; const sl = it.meta.slots.map(s => [s[1], s[2]]); sl[2][0] = '#e8eaee'; sl[3][0] = '#2a8f4a'; sl[6][0] = '#2a8f4a';
     const u = Town.unit('plane', sl, x, z, yaw); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, vy: 0, pw: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, bank: 0, bp: PLANE.c, y, seed: 77, empty: true, far: PLANE_VIS, air: 0, sndT: 0, home: A });
-    Town.cars.push(u); return u;
+    return Occ.add(u, 'must');
   },
   // one step of a plane flown by the player (or left to itself: it rolls to a stop on the ground, glides down in the air)
   fly(c, dt, p) {

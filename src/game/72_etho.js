@@ -480,11 +480,13 @@ const Etho = {
     const stamp = ++S.stamp, g = S.g, st = S.st, fr = S.fr, ty = S.ty, cs = S.cs, cv = S.cv;
     const solid = (X, Y, Z) => w.solid(X, Y, Z), wet = (X, Y, Z) => { const id = w.get(X, Y, Z); return id !== 0 && w.transp[id] === 2; };
     const room = (X, Y, Z, n) => { for (let k = 0; k < n; k++) if (solid(X, Y + k, Z) || wet(X, Y + k, Z)) return false; return true; };
-    // the places of a column (top first), computed once per search: cv[col*10 ..] heights relative to Y0, -1 ends the list
+    // the places of a column (top first), computed once per search: cv[col*10 ..] heights relative to Y0, -1 ends the list. A place is a
+    // solid cell with hh free dry cells over it (run counts the free cells from Y up: with hh - 1 a squirrel stood under the leaves of a
+    // crown with its head in them, and Nav.keep, which asks the same room of a body, threw it on top of the crown: walls.test)
     const col = (ix, iz) => {
       const q = iz * N + ix; if (cs[q] === stamp) return q * 10; cs[q] = stamp; const o = q * 10; let n = 0;
       const X = X0 + ix, Z = Z0 + iz;
-      if (Fauna.loaded(X, Z)) { let run = 0; for (let iy = NH + hh - 1; iy >= 0 && n < 9; iy--) { const Y = Y0 + iy; if (solid(X, Y - 1, Z)) { if (run >= hh - 1 && !solid(X, Y, Z) && !wet(X, Y, Z) && iy < NH) cv[o + n++] = iy; run = 0; } else if (!wet(X, Y - 1, Z)) run++; else run = 0; } }
+      if (Fauna.loaded(X, Z)) { let run = 0; for (let iy = NH + hh - 1; iy >= 0 && n < 9; iy--) { const Y = Y0 + iy; if (solid(X, Y - 1, Z)) { if (run >= hh && iy < NH) cv[o + n++] = iy; run = 0; } else if (!wet(X, Y - 1, Z)) run++; else run = 0; } }
       cv[o + n] = -1; return o;
     };
     const bark = (X, Y, Z) => { const id = w.get(X, Y, Z); return id !== 0 && w.nat && w.nat[id] === 2; };

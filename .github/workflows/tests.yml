@@ -1,6 +1,7 @@
 # The merge gate. Every pull request and every push to main builds the bundle from its sources and runs all the tests.
 # "tests ok" (the last job) is the required check: it is green only when the bundle matches its sources and every test passed.
 # Merge a PR only when "tests ok" is green on its head (docs/ARCHITECTURE.md, "Tests and the merge gate").
+# A run whose head is no longer its PR's head, or whose PR was closed, cancels itself in its first step ("stale").
 #
 # The tests run in 12 shares side by side (tools/test.mjs --shard i/12 splits the jobs by the CI times in tools/test-times.json,
 # browser jobs one after another and node jobs on the other cores of a runner): about 13 minutes from push to result.
@@ -22,7 +23,8 @@ on:
         default: ''
 permissions:
   contents: read
-  actions: read
+  actions: write          # a run of a PR head that is no longer the head cancels itself (the "stale" step)
+  pull-requests: read
 concurrency:
   # a new push to a PR cancels the run of its old head; a hand run cancels an older hand run of the same tests on the same branch;
   # on main the runs queue (one waits, a newer one replaces it) so main always gets a whole run. Runs of a PR that is merged or
@@ -39,6 +41,21 @@ jobs:
     outputs:
       jobs: ${{ steps.list.outputs.jobs }}
     steps:
+      # A run of a PR head that is no longer the head, or of a PR that was closed, cancels itself at once and frees its runner. A new push
+      # cancels the old run by itself (concurrency), but not when GitHub makes no run for the new head (a PR in conflict with main):
+      # the old run then held 12 runners for nothing (#420, #465 on 2026-12-02)
+      - name: stale
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.state + " " + .head.sha') || exit 0
+          if [ "$now" != "open $SHA" ]; then
+            echo "::warning::PR #$PR is now '$now', this run tests $SHA: cancelled"
+            gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"; sleep 60; exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -108,6 +125,21 @@ jobs:
       matrix:
         job: ${{ fromJSON(needs.list.outputs.jobs) }}
     steps:
+      # A run of a PR head that is no longer the head, or of a PR that was closed, cancels itself at once and frees its runner. A new push
+      # cancels the old run by itself (concurrency), but not when GitHub makes no run for the new head (a PR in conflict with main):
+      # the old run then held 12 runners for nothing (#420, #465 on 2026-12-02)
+      - name: stale
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.state + " " + .head.sha') || exit 0
+          if [ "$now" != "open $SHA" ]; then
+            echo "::warning::PR #$PR is now '$now', this run tests $SHA: cancelled"
+            gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"; sleep 60; exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

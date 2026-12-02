@@ -33,7 +33,6 @@ const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class 
 const RD_SEA = 700;   // MACRO_GW: the longest stretch of open sea a road crosses on a bridge (140 m)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork (since XP_GW): roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 const Roads = {
-  on: true,
   ok(T) { this.use(T); return this.on && T.gw >= 5 && Settle.on; },
   // the widths of the classes for the world of T (old worlds keep theirs)
   use(T) { const v = !T ? 0 : T.gw >= TRK_GW ? 2 : T.gw >= RDW_GW ? 1 : 0; if (v === RD_WV) return; RD_WV = v; const W = [RD_W0, RD_W1, RD_W2][v]; RD_CLS.forEach((c, i) => c && W[i] && Object.assign(c, W[i])); },
@@ -349,10 +348,11 @@ const Roads = {
   },
   // is (x, z) on the carriageway of a road of the world (not a footpath), with pad cells to spare? A town paints its sidewalks before the
   // corridors of the roads through it are kept (Settle.plan, keep), so a sidewalk cell can lie under a road: street lamps and trees ask here
-  on(T, x, z, pad = 0) {
+  // foot: footpaths count too (a tree does not grow on one either, Terr.clear)
+  on(T, x, z, pad = 0, foot) {
     if (!this.ok(T)) return false; const q0 = T.q; T.q = 0; const bk = this.near(T, x, z); T.q = q0; if (!bk) return false;
     for (let q = 0; q < bk.length; q += 2) {
-      const r = bk[q], i = bk[q + 1]; if (r.cls === 5) continue;
+      const r = bk[q], i = bk[q + 1]; if (r.cls === 5 && !foot) continue;
       const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
       if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : RD_CLS[r.cls].w) + pad) return true;
     }

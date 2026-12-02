@@ -147,12 +147,12 @@ const Hitch = {
       return best;
     }
     // a trailer standing behind: its drawbar within reach of the ball
-    const P = [a.x + Math.sin(a.yaw) * this.spot(a), a.z + Math.cos(a.yaw) * this.spot(a)];
+    const P = [a.x + Math.sin(a.yaw) * this.spot(a), a.z + Math.cos(a.yaw) * this.spot(a)], gy = Town.ground(P[0], P[1], a.y + 2), py = gy == null ? a.y : gy;   // the ground under the ball: on a slope the car's middle stands higher or lower than the coupling it meets
     for (const b of Town.cars) if (b !== a && b.veh.tr && b.units.length === 1 && !b.occ[0]) {
-      const H = this.hook(b, 1); if (Math.hypot(H[0] - P[0], H[1] - P[1]) < HITCH.ball && Math.abs(b.y - a.y) < 3) return { k: 'ball', b };
+      const H = this.hook(b, 1); if (Math.hypot(H[0] - P[0], H[1] - P[1]) < HITCH.ball && Math.min(Math.abs(b.y - py), Math.abs(b.y - a.y)) < 3) return { k: 'ball', b };
     }
     // or one standing as furniture (a caravan in the garden, one left by a lake)
-    for (const i of Walk.w.insts) if (i && TOWN_VEH[i.id] && TOWN_VEH[i.id].tr && Math.abs(i.y - a.y) < 3 && Math.hypot(i.x + i.d[0] / 2 - P[0], i.z + i.d[2] / 2 - P[1]) < 40) {
+    for (const i of Walk.w.insts) if (i && TOWN_VEH[i.id] && TOWN_VEH[i.id].tr && Math.min(Math.abs(i.y - py), Math.abs(i.y - a.y)) < 3 && Math.hypot(i.x + i.d[0] / 2 - P[0], i.z + i.d[2] / 2 - P[1]) < 40) {
       const it = i.it, b = { veh: TOWN_VEH[i.id], id: i.id, x: i.x + i.d[0] / 2, y: i.y, z: i.z + i.d[2] / 2, yaw: Camp.yaw(i), len: it.model.size[2] / 4 }, H = this.hook(b, 1);
       if (Math.hypot(H[0] - P[0], H[1] - P[1]) < HITCH.ball) return { k: 'ball', b, i };
     }
@@ -187,7 +187,7 @@ const Hitch = {
   lines(f) { for (const r of this.ropes) { const P = this.tip(r.a), H = this.hook(r.b, r.end); f(P[0], P[1], P[2], H[0], r.b.y + 1.4, H[1]); } },
   // ---- between sessions: the rows of the 'cars' kind (74_town.js) ----
   // a vehicle on a hitch, as a row after the one of the vehicle in front (ti: 1 + its row)
-  row(u, ti) { return { seed: u.seed >>> 0, kind: u.kind || u.id, x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), v: 0, mode: 3, you: 0, rs: 0, rt: 0, own: u.own ? 1 : 0, vo: u.own ? u.own.vo : 0, sl: u.own ? JSON.stringify(u.inst.slots) : '', tw: ti, tk: u.hk.k === 'lift' ? 1 : 2, te: u.hk.rv ? -1 : 1 }; },
+  row(u, ti) { return { seed: u.seed >>> 0, kind: u.kind || u.id, x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), v: 0, mode: 3, you: 0, rs: 0, rt: 0, own: u.own ? 1 : 0, vo: u.own ? u.own.vo : 0, sl: u.own ? JSON.stringify(u.inst.slots) : '', tw: ti, tk: u.hk.k === 'lift' ? 1 : 2, te: u.hk.rv ? -1 : 1, on: u.inst && u.inst.on ? 1 : 0 }; },   // on: a boat trailer without its boat (79_slip.js)
   // the cables, as fields of the row of the dragged vehicle
   mark(out, idx) { for (const r of this.ropes) { const ia = idx.get(r.a), ib = idx.get(r.b); if (ia && ib) Object.assign(out[ib - 1], { tw: ia, tk: 3, te: r.end, tl: r.len }); } },
   // after the rows are back: the links again

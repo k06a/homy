@@ -1,7 +1,7 @@
 // The drivers of the game never roll into the water or over an edge (Pilot.edge, Drive.brink): a world with a ferry, where the home street
 // ends on the quay in a turning place (Terr.rdc.term), the last stop of the bus line. Buses and cars are put on the line some way before the
 // turning place and driven through it by the one physics (the player stands at the quay, so everything there is driven, not placed); not
-// one of them may have a wheel in the water or any part of the body over the quay edge, or stray from the path of the line (since GENV.gw 66 the
+// one of them may have a wheel in the water or any part of the body over the quay edge, or stray from the path of the line (since GENV.gw 70 the
 // loop is as wide as the bus turns, Terr.rdc.L), and each must come out of the turning place on its way back. NOEDGE=1: the drivers without
 // the sense of the edge (Pilot.edge), to see the test catch them.
 //   node tools/quay.test.mjs            (SEED=3 KINDS=car_bus,car_bus,car,car_van)
@@ -42,13 +42,15 @@ for (const kind of KINDS) {
   // the car comes into the turning place from the street (P.loop: where the line comes back to its start, after the loop) and must leave it again
   const r = await page.evaluate(kind => {
     const w = G.Walk.w, T = w.T, rc = T.rdc, P = G.Town.net().bus, p = G.Walk.p, D = G.Drive;
-    for (let i = G.Town.cars.length - 1; i >= 0; i--) if (G.Town.cars[i].tq) G.Town.cars.splice(i, 1);   // (the one before, whatever it is doing)
+    // the quay and the sense of the edge are tested here, not the traffic (tools/traffic.test.mjs): the car drives the line alone, every
+    // other vehicle is taken off it now and while it drives (a town car standing at the start, or met in the loop, made the runs differ)
+    const alone = () => { for (let i = G.Town.cars.length - 1; i >= 0; i--) if (G.Town.cars[i] !== c && G.Town.cars[i].kind !== 'ferry' && G.Town.cars[i].mode !== 'ferry') G.Town.cars.splice(i, 1); };
     let s0 = P.loop; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) > rc.R) s0--; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) < rc.R + 40) s0--;   // the whole turning place, from where the line comes near it
     s0 = Math.max(10, s0 - 40); const c = G.Town.addRoute(kind, P, s0, [], { solo: true, seed: 11 }); if (!c) return { err: 'no ' + kind };
-    c.tq = 1; const F = T.fer; let inq = 0, onp = 0, wr = 0, ls = s0, dq = 1e9, dev = 0, wet = 0, edge = 0, wx = null, out = false, t = 0, mx = 0, back = 0;
+    c.tq = 1; alone(); const F = T.fer; let inq = 0, onp = 0, wr = 0, ls = s0, dq = 1e9, dev = 0, wet = 0, edge = 0, wx = null, out = false, t = 0, mx = 0, back = 0;
     const end = Math.min(P.n - 2, P.loop + 40);   // past the start of the line again: out of the turning place
     for (let f = 0; f < 30 * 150; f++) {
-      G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); t += 1 / 30;
+      if (f % 15 === 0) alone(); G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); t += 1 / 30;
       if (G.Town.cars.indexOf(c) < 0) { out = true; break; }
       mx = Math.max(mx, Math.hypot(c.x - rc.x, c.z - rc.z) < rc.R + 30 ? 1 : 0); if (Math.hypot(c.x - rc.x, c.z - rc.z) < rc.R) { inq++; if (c.phy) onp++; } if (c.mode === 'back') back++;
       for (const u of c.units) { const s = Math.sin(u.yaw), cs = Math.cos(u.yaw), hl = u.len / 2, hw = u.wid / 2;

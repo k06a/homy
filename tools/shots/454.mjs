@@ -1,57 +1,23 @@
-// Build 454 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
-// a car waved down that stands (81_net.js trFix). Each scene in its own world.
-import { game, TOWN } from './lib.mjs';
-import { lib } from '../escape.lib.mjs';
-const cam0 = `W.night = false; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');`, cam = `const W = G.Walk, p = W.p; ${cam0}`;   // (cam0: where W and p are already there)
-// the camera at (x, z), h above the ground there, looking along yaw, pitched down; the land around is made first
-const at = (x, z, h, yaw, pitch) => `${cam} Object.assign(p, { x: ${x}, z: ${z}, y: G.Town.ground(${x}, ${z}, 90) + ${h}, vy: 0, yaw: ${yaw}, pitch: ${pitch} }); const PITCH = ${pitch}; for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = PITCH; }`;
-// a bus put on the line of the ferry world some way before the turning place, driven by the physics until it is k cells of its
-// path short of P.loop (where the line, out of the loop, comes back to its start), then everything stops and the camera looks down on it (the town runs again for the next shot)
-// the player over the turning place first, and time for the land there to be made (in workers, between the frames of the page): before
-// it is, a car there is placed on its way, not driven
-const BUS0 = `(()=>{ const w = G.Walk.w, rc = w.T.rdc, W = G.Walk, p = W.p; G.Law.harm = () => false; if (G.Town.u0) G.Town.update = G.Town.u0; else G.Town.u0 = G.Town.update;
-  ${cam0} Object.assign(p, { x: rc.x, z: rc.z, y: G.Town.ground(rc.x, rc.z, 90) + 40 || 120, vy: 0 }); return 1 })()`.replace(/\n/g, ' ');
-const BUS = (k, h) => `(()=>{ const w = G.Walk.w, rc = w.T.rdc, P = G.Town.net().bus, W = G.Walk, p = W.p;
-  G.Town.cars.splice(0); let s0 = P.loop; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) > rc.R) s0--; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) < rc.R + 40) s0--;
-  const c = G.Town.addRoute('car_bus', P, Math.max(10, s0 - 40), [], { solo: true, seed: 11 }); let f = 0;
-  for (; f < 30 * 120 && G.Town.cars.indexOf(c) >= 0 && c.route && c.route.s < P.loop - ${k}; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  G.Town.update = () => {}; c.v = 0;
-  Object.assign(p, { x: rc.x + rc.side * 20, z: rc.z - 30, y: G.Town.ground(rc.x, rc.z, 90) + ${h}, vy: 0, yaw: Math.PI, pitch: -1.45 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.45; }
-  return f + ' ' + (c.phy ? 'phy ' : 'placed ') + Math.round(c.x - rc.x) + ',' + Math.round(c.z - rc.z) + ' ' + [c.mode, (c.edgeT || 0).toFixed(1), (+c.v).toFixed(1), c.wq ? (c.wq.sp != null ? 'animal' : 'person') : '-', c.route && Math.round(c.route.s), P.loop].join(' ') })()`.replace(/\n/g, ' ');
-// the taxi called to the player: frames until it stands at the kerb, then the camera behind and above the player
-const TAXI = `(()=>{ const W = G.Walk, w = W.w, p = W.p; G.Law.harm = () => false; ${cam0} p.fly = false;
-  Object.assign(p, { x: 40, z: -2, y: G.Town.ground(40, -2, 90) + 1, vy: 0 }); G.Taxi.call(p.x + 600, p.z); let f = 0;
-  for (; f < 30 * 400 && G.Taxi.st !== 2; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  const c = G.Taxi.car; G.Town.update = () => {}; if (!c) return 'no taxi';
-  Object.assign(p, { x: c.x - Math.sin(c.yaw) * 40 + 10, z: c.z + 22, y: c.y + 22, vy: 0, yaw: Math.atan2(c.x - (c.x - Math.sin(c.yaw) * 40 + 10), c.z - (c.z + 22)), pitch: -.45 }); if (!p.fly) W.act('fly');
-  for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.45; }
-  return G.Taxi.st + ' ' + f })()`.replace(/\n/g, ' ');
-// a car of the street waved down: it pulls up and waits with all four indicators flashing
-const HAIL = `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = G.Town; G.Law.harm = () => false; let c = null, f = 0;
-  for (; f < 30 * 120 && !c; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); c = T.cars.find(c => c.mode === 'lane' && c.v > 3 && !c.empty && c.kind.slice(0, 3) === 'car' && Math.abs(c.x - p.x) < 50 && (c.x - p.x) * c.dir < -20) || null; }
-  if (!c) return 'nothing came'; T.tap(c.units[0]);
-  for (let i = 0; i < 30 * 5; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  T.update = () => {}; ${cam0} Object.assign(p, { x: c.x - c.dir * 26, z: c.z + 20, y: c.y + 14, vy: 0, yaw: Math.atan2(c.dir * 26, -20), pitch: -.35 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.35; }
-  return Math.round(c.v * 10) / 10 + ' ' + c.kind })()`.replace(/\n/g, ' ');
-// the escape course on its floor high above the town: the run stopped at t seconds, the camera straight above the bus moved by (x, z)
-const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
-const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${x}, z: c.z + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: 0, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
-const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
-export default {
-  scenes: [
-    { id: 'quay', start: S({ ...TOWN, site: ['island'], biome: 'meadow', ferry: 1 }, 3), shots: [
-      { name: 'quay-loop', note: 5, title: '🐢 The bus goes round the ferry loop at the pace its lock allows, on its path, the paving reaching where its nose swings, the quay edge clear', steps: [BUS0, 'wait:20000', BUS(240, 150), 'wait:20000'] },
-      { name: 'quay-bend', note: 4, title: '⛴️ Out of the loop on a curve of the same radius, back into the lane towards town', steps: [BUS0, 'wait:5000', BUS(90, 150), 'wait:20000'] },
-    ] },
-    { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
-    ] },
-    { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'hail-stop', note: 7, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
-    ] },
-    { id: 'alley', start: [...S({ ...TOWN, site: ['town'] }, 20261129), ESCL], shots: [
-      { name: 'alley-back', note: 3, title: '🔄 A bus nose first in a blind alley with no room to turn: it backs out the way it came, as a driver does', steps: [OVER('deadend_car_bus', 24, 0, 25, 115), 'wait:20000'] },
-      { name: 'alley-turn', note: 3, title: 'Then it turns round in the street across the mouth, forward and back, its body kept clear of the walls by the swing about the rear axle', steps: [OVER('deadend_car_bus', 38, 15, 5, 115), 'wait:20000'] },
-    ] },
-  ],
-};
+// Towns that grow (worlds since GENV.gw WEAVE_GW, src/game/34_weave.js): an old core in the planning tradition of the town's culture (a
+// medieval burg round its market, a castrum, a medina, a planned grid, a star of avenues, a street town along a shore), the wall line as a
+// ring boulevard, the extensions that grew round it; streets follow the land, the shore and the roads that come in, and the town is levelled
+// only where it stands, never as a disc
+import { game, TOWN, LOAD } from './lib.mjs';
+// TW(core): the nearest town (or city) whose old core is of that tradition; its plan in G.__P. SKY(d, h, a): the camera d cells from the
+// middle of the town in the direction a, h cells above it, looking at the middle. LANE(): low over the longest street of the town
+const LIB = `window.TW = (core) => { const W = G.Walk, w = W.w; let s = null; for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (!q || q.kind < 1) continue; const V = G.Weave.make(w.T, q); if (core && V.tr.core !== core) continue; if (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z)) s = q; } G.__s = s; if (!s) return 'none'; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.wv.tr.core + '+' + s.wv.tr.ext + ' ' + s.cu + ' R ' + s.R; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.wv, cx = V.cx, cz = V.cz; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.LANE = () => { const s = G.__s, V = s.wv, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.art || q.ring) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
+  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.2; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = core => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${JSON.stringify(core)}) })()`;
+const scene = (id, seed, core, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day(core), 'wait:3000'], shots });
+const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
+export default { scenes: [
+  scene('burg', 20261201, 'burg', [sky('town-burg', 'A medieval town: crooked lanes round the market, the line of the old wall as a ring road, suburbs grown along the roads out', 260, 620, .6),
+    { name: 'town-lane', title: 'A lane of the old town bends with the land', steps: ['LANE()', LOAD, 'wait:20000'] }]),
+  scene('medina', 20261201, 'medina', [sky('town-medina', 'A medina: winding lanes that branch and end in courts, a few through streets to the gates', 260, 620, 2.2)]),
+  scene('grid', 20261201, 'indies', [sky('town-grid', 'A planned town: a grid round the main square, curved suburbs with loops beyond it', 280, 700, 4)]),
+  scene('strip', 20261139, 'strip', [sky('town-strip', 'A street town stretched along the shore: long streets with the water, short ones down to it', 280, 700, 1.2)]),
+] };
