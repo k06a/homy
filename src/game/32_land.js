@@ -1143,7 +1143,7 @@ class Land {
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant, k) { return this.lodTile(this.lodData(tx, tz, size, step, quant, this.rayK(k)), k); }
   // is level k drawn by the ray (see 33_ray.js): then its tiles are fields of columns, not meshes
-  rayK(k) { return this.inf && !this.opt.hole && RayFar.on && k >= RAYK && Walk.w === this ? RayFar.ts : 0; }
+  rayK(k) { return this.inf && !this.opt.hole && !this.lodU && RayFar.on && k >= RAYK && Walk.w === this ? RayFar.ts : 0; }   // the big map (lodU) looks straight down at one level: meshes there
   // the far tiles of the levels the ray may take are dropped (the switch was turned): they come back in the other kind
   rayDrop() { for (let k = RAYK; k < LODN; k++) { const m = this.lods[k]; for (const l of m.values()) l.mesh.free(); m.clear(); } this.lplan = null; this.lready.length = 0; }
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
@@ -1355,7 +1355,7 @@ class Land {
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], size = LODT * (2 << k);
       for (const [key, l] of m) {
-        let drop = this.mapOut(l.x0, l.z0, l.x1, l.z1, k === K ? sK : sK + size);
+        let drop = this.mapOut(l.x0, l.z0, l.x1, l.z1, k === K ? sK : sK + size) || !l.f !== !this.rayK(k);   // a ray field from the walk is no picture for the map
         if (!drop && k < K) drop = mK.has(ckey(Math.floor(l.x0 / sK), Math.floor(l.z0 / sK)));
         else if (!drop && k > K && k - K <= 4) { const n = 1 << (k - K), a = Math.floor(l.x0 / sK), b = Math.floor(l.z0 / sK); drop = true; for (let j = 0; j < n && drop; j++) for (let i = 0; i < n; i++) if (!mK.has(ckey(a + i, b + j))) { drop = false; break; } }
         if (drop) { l.mesh.free(); m.delete(key); }
@@ -1374,7 +1374,7 @@ class Land {
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
-      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 || df(l.x0, l.z0) < rin * .6) { l.mesh.free(); m.delete(key); }
+      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 || df(l.x0, l.z0) < rin * .6 || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }   // (a tile of the other kind: the map was closed, or the ray failed)
       if (k > top) continue;
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {

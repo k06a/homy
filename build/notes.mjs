@@ -2,7 +2,41 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  347: {
+  348: {
+    ru: ['🔭 Дальний горизонт теперь всегда рисуется лучом, переключатель «Горизонт лучом» убран. Замер на Mac M5 Max при одинаковой дальности: 20 км лучом — 8.9 мс и 155 тыс. треугольников против 29.6 мс и 713 тыс. сетками. Луч платит за пиксели экрана, а не за километры, поэтому выигрыш растёт с дальностью на любой видеокарте, а слабым устройствам по-прежнему помогает регулятор «Держать FPS». Если видеокарта не соберёт шейдер луча, игра сама рисует даль сетками, как раньше',
+      '🗺️ Большая карта на среднем и дальнем масштабе снова показывает настоящую картинку сверху: при включённом луче там оставалась только схема',
+      '🖥️ На больших чётких экранах дальние участки больше не вытесняют друг друга: текстура луча растёт до 2048, и стоя на месте игра не перегружает горизонт по кругу (было до 200 участков за 15 секунд). Телефонам и планшетам текстура больше 1024 не нужна по памяти: там кольца дали начинаются чуть ближе, зато страница не вылетает'],
+    en: ['🔭 The far horizon is now always drawn by a ray, the "Ray-traced horizon" switch is gone. Measured on a Mac M5 Max at the same distance: 20 km by the ray took 8.9 ms and 155k triangles against 29.6 ms and 713k as meshes. The ray pays for the pixels of the screen, not for kilometres, so it wins more the farther you look on any graphics card, and weak devices still have the Hold FPS controller. If a graphics card cannot build the ray shader, the game draws the distance as meshes by itself, as before',
+      '🗺️ The big map at middle and far scales shows the real picture from above again: with the ray on only the schematic was left there',
+      '🖥️ On big sharp screens far tiles no longer push each other out: the ray texture grows to 2048, and standing still no longer reloads the horizon in circles (up to 200 tiles in 15 seconds before). Phones and tablets keep the texture at 1024 for their memory: the far rings start a little nearer there, and the page is not killed'],
+  },  296: {
+    ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
+      'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
+      'Движения других игроков приходят чаще, до 12 раз в секунду, и предсказываются по скорости: чужое тело и машина друга видны там, где они сейчас, а не где были, когда ушло сообщение'],
+    en: ['The way round is faster: every two seconds the game measures the delay through every invitation service and sends through the fastest ones. Reliable messages go along two paths at once and the first to arrive wins, the moves of the players go along the fastest',
+      'The ping of a player is now the delay of the fastest path, and the menu of the player shows the delays of all paths',
+      'The moves of the other players come more often, up to 12 times a second, and are predicted from their speed: another body and a friend\'s car are seen where they are now, not where they were when the message left'],
+  },  346: {
+    ru: ['🛣️ Две дороги из одного города, которые уходят в одну сторону и лежат рядом внахлёст, идут на одной высоте: больше нет полосы над полосой со стенкой между ними, расходятся они плавно, не круче 1 к 10',
+      '⛰️ Развязка над дорогой, идущей в тоннеле глубоко в горе, больше не роет к ней съезды сквозь скалу: верхняя дорога просто проходит над ней',
+      '🚗 Тест проезда: 511 → 501 место с огрехами; точек, где две дороги внахлёст лежат на разной высоте, на двух проверочных мирах стало 28 вместо 72'],
+    en: ['🛣️ Two roads of one town that leave it the same way and lie side by side, their asphalt overlapping, run at one height: no more lane over a lane with a wall between them, and they part smoothly, no steeper than 1 in 10',
+      '⛰️ An interchange over a road that runs in a tunnel deep in the mountain no longer digs ramps down to it through the rock: the upper road just passes over',
+      '🚗 The drive test: 511 → 501 places with faults; points where two overlapping roads lie at different heights: 28 instead of 72 on two test worlds'] },
+  345: {
+    ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
+      '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',
+      '🌫️ Вдали от игрока, где земля не загружена, машины едут по пути упрощённо с той же скоростью педалей, а при приближении продолжают физикой с того же места, без скачков',
+      '🚒 Пожарная больше не призрак: едет по дорогам физикой, с сиреной, и расчёт выходит, только когда машина реально приехала',
+      '🪵 Одиночные палки и пеньки высотой 2-3 машины просто давят, даже трогаясь с места: они разлетаются щепками, а забор или стена по-прежнему останавливают',
+      '🛣️ Манера езды: водитель тормозит заранее перед поворотом, на свободной прямой трассе разгоняется быстрее, держит дистанцию по скорости и не едет, если впереди на тормозном пути что-то есть'],
+    en: ['🚗 One physics for every vehicle: the traffic, the buses, the cars of the home street and the fire engine now drive like the player\'s car. The driver only works the pedals and the wheel, and the same physics moves the car: the pull and the brakes of its class, the turn on the front wheels, walls, blows by ½mv² and pushes between cars',
+      '🧭 The driver keeps to the way with the wheel (pure pursuit about the rear axle), slows down before bends and stops at stops and lights with the pedals, nobody puts the car anywhere',
+      '🌫️ Far from the player, where the land is not loaded, cars go along their ways the simple way at the speed of the same pedals, and coming near they carry on with the physics from where they are, without a jump',
+      '🚒 The fire engine is no ghost any more: it drives along the roads by the physics with its siren on, and the crew gets out only once it has really arrived',
+      '🪵 Cars simply crush lone sticks and stumps 2-3 high, even pulling away from a standstill: they fly off as splinters, while a fence or a wall still stops the car',
+      '🛣️ The manner of driving: the driver brakes early before a bend, goes faster on a free straight highway, keeps a gap that grows with the speed and does not go on while something is within its stopping distance ahead'],
+  },  347: {
     ru: ['🅿️ Водитель умеет манёвры: разворот в узкой улице в несколько приёмов, параллельная парковка, заезд задом в гараж, выезд из тупика и из зажатого кармана. Он заранее прокладывает путь вперёд и назад по дугам, которые реально дают передние колёса, и держит его рулём с точностью до пары сантиметров',
       '🐑 Людей и животных пропускает и объезжает только сзади: перед идущим не проскакивает, стоящую корову ждёт и потом аккуратно объезжает, а если кто-то шагнул на путь посреди манёвра, останавливается и ждёт',
       '🚧 Застрял (перекрытая дорога, машина или животное поперёк): ждёт по своему терпению, потом сам находит путь в объезд и возвращается на дорогу, никогда сквозь дома, машины и животных',

@@ -501,7 +501,6 @@ const Walk = {
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': Wx.setMode(+b.dataset.m || 0); this.menu(1); break;   // the weather: as the world goes, or the one chosen here
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
-      case 'm-ray': RayFar.set(!RayFar.on, this.w); this.said('🔭 ', tr('Горизонт лучом', 'Ray-traced horizon'), RayFar.on); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'm-ver': News.diag(); break;
@@ -619,7 +618,7 @@ const Walk = {
       (T === 'd' ?
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button>${I18N.select()}</div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
-      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${ic('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
+      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
       // the version and the state of updates; a tap opens the card that says why no update is offered (99_main.js News.diag)
       `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button><button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
@@ -964,7 +963,7 @@ const Walk = {
     // The angle of a game pixel for the eye: in a headset it is the field of view over the pixels of an eye; on a flat screen a
     // CSS pixel is by its definition about 1.28 minutes of arc at the usual viewing distance of the device (0.000372 rad).
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
-    if (w.inf) { const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null; w.noGen = !!mf && (w.noX || BigMap.moving()); }   // the map looks straight down: its own detail (the walk's perspective rule says nothing there), one level over the screen (lodU) far out, no exact voxels while it moves   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
+    if (w.inf) { const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, RayFar.on && !mf ? RayFar.cap() : 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null; w.noGen = !!mf && (w.noX || BigMap.moving()); }   // the map looks straight down: its own detail (the walk's perspective rule says nothing there), one level over the screen (lodU) far out, no exact voxels while it moves   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
     if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs(), mf[5], mf[6]); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); Dwell.tick(w, p, 2); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);

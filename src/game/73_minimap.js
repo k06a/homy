@@ -243,4 +243,4 @@ const MMRoute = {
     this.key = key; this.path = out; return out;
   },
 };
-for (const k of ['mm', 'mmz', 'autoday', 'wind', 'spd']) store.del(k);   // settings that are gone: the minimap is always shown, day and night always cycle, the wind comes from the world, walking has one speed
+for (const k of ['mm', 'mmz', 'autoday', 'wind', 'spd', 'ray']) store.del(k);   // settings that are gone: the minimap is always shown, day and night always cycle, the wind comes from the world, walking has one speed, the far horizon is always drawn by the ray
