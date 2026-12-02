@@ -2,9 +2,17 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  438: {
+  439: {
     ru: ['⚡ Люди, животные и машины рисуются в 2,4 раза меньшим числом вызовов отрисовки: все движущиеся части модели (руки, бёдра, голени, колёса, шатуны, двери) идут одним вызовом, каждая на своей матрице в шейдере. Колени из сборки 432 больше ничего не стоят, а сцены с людьми рисуются на 23–38% меньшим числом вызовов, чем до этой сборки'],
     en: ['⚡ People, animals and vehicles draw in 2.4 times fewer draw calls: all the moving parts of a model (arms, thighs, shins, wheels, cranks, doors) go in one call, each on its own matrix in the shader. The knees of build 432 cost nothing now, and scenes with people draw in 23–38% fewer calls than before this build'],
+  },
+  438: {
+    ru: ['🚁 Если игрока поймал спецназ, патрульную машину больше не ждут: вертолёт поднимает его на тросе на борт, камера летит вместе с ним',
+      '🏢 Вертолёт летит через город к полицейскому участку и садится на ближайшем свободном месте у входа, где винту хватает простора, дальше камера. В игре вдвоём другой игрок видит этот полёт',
+      '🔒 Камера в участке в 4 раза больше по площади (в самых маленьких участках в 3,4 раза): вся задняя часть участка за решёткой, решётка целая, дверь из прутьев в стальной раме. Старые миры не меняются'],
+    en: ['🚁 Caught by the SWAT team, the player no longer waits for a patrol car: the helicopter pulls them up on the rope, the camera flies along',
+      '🏢 The helicopter flies over the town to the police station and sets down on the nearest open ground by its door with room for the rotor, then the cell. Playing together, the other player sees the flight',
+      '🔒 The holding cell of a police station is four times the floor it was (3.4 times in the smallest stations): the whole back of the station behind bars that are whole, a barred door in a steel frame. Old worlds stay as they were'],
   },
   437: {
     ru: ['🏡 Флигели в глубине сада снова на месте у всех: сарай, баня, теплица, беседка и стеклянный дом в дальней части большого участка (дальше 35 м от улицы) иногда строились без стен, и их мебель стояла прямо на траве. Так бывало у гостя и у любого устройства, где землю помогают строить фоновые потоки: им не передаются блоки участка, а граница участка для них считалась по ширине одного соседского участка, а не по глубине твоего сада. Теперь весь участок целиком строится там, где есть его блоки, а фоновый поток сам отказывается от колонки участка',

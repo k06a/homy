@@ -129,7 +129,9 @@
 //   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
 // gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
 //   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
-const GENV = { gh: 9, gl: 8, gw: 58 };
+// gw 59: the holding cell of a police station has four times the floor of the old one and its bars are whole: a barred door in a
+//   steel frame (47_venue.js JAIL_GW)
+const GENV = { gh: 9, gl: 8, gw: 59 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
