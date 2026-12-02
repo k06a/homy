@@ -24,7 +24,7 @@ const setH = (D, h) => { Life.h = h; Life.T = D * 24 + h; };
 // towns: every culture once, kinds 1 and 2 and the layouts in turn (FEST=a: the first half of the cultures, b: the second)
 const TOWNS = [];
 CULT.forEach((cu, i) => { const kind = 1 + (i & 1), lay = X.ST_LAYOUTS[kind]; TOWNS.push({ style: cu.f, cu: cu.id, kind, layout: lay[(i >> 1) % lay.length], seed: 11 + i * 13 }); });
-const part = process.env.FEST, pick = part === 'a' ? TOWNS.slice(0, TOWNS.length >> 1) : part === 'b' ? TOWNS.slice(TOWNS.length >> 1) : TOWNS;
+const part = process.env.FEST, only = process.env.ONLY, pick = only ? TOWNS.filter(t => only.split(',').includes(t.cu)) : part === 'a' ? TOWNS.slice(0, TOWNS.length >> 1) : part === 'b' ? TOWNS.slice(TOWNS.length >> 1) : TOWNS;   // ONLY=persian,croft: a few cultures (a quick look)
 const mk = (Y, o) => { const L = fakeLand(Y, null), s = town(Y, L, o), P = Y.Settle.plan(L, s), A = Y.Folk.pop(P, s); Y.Folk.nav(P); return { L, s, P, A }; };
 const sig = fs => JSON.stringify(fs, (k, v) => typeof v === 'number' ? Math.round(v * 100) : v);
 const OPEN = [SM.PLAZA, SM.WALK, SM.PATH, SM.PARK];
@@ -44,7 +44,7 @@ if (process.argv[2] === 'map') {
   process.exit(0);
 }
 
-const T = { noCart: 0, noAct: 0, van: 0, vanT: 0, vanOff: 0, vanPts: 0, kids: 0, kidsOk: 0, towns: 0, carts: 0, acts: 0, own: 0, fam: 0, snack: 0, show: 0, jump: 0, worst: 0, at: '', front: 0, face: 0, reach: 0, homes: 0 };
+const T = { noCart: 0, noAct: 0, van: 0, vanT: 0, vanNo: {}, vanOff: 0, vanPts: 0, kids: 0, kidsOk: 0, towns: 0, carts: 0, acts: 0, own: 0, fam: 0, snack: 0, show: 0, jump: 0, worst: 0, at: '', front: 0, face: 0, reach: 0, homes: 0 };
 for (const o of pick) {
   const id = `${o.cu} (${o.style}) kind ${o.kind} ${o.layout}`;
   const a = mk(X, o), b = mk(X2, o), P = a.P, fs0 = P.fs;
@@ -75,10 +75,11 @@ for (const o of pick) {
   // the ice-cream van
   const iv = IceVan.plan(P), iv2 = X2.IceVan.plan(b.P); T.vanT++;
   if (!iv !== !iv2 || iv && sig(iv.S) !== sig(iv2.S)) throw new Error('the tour of the van is not deterministic: ' + id);
+  if (!iv) { const w = String(IceVan.no).split(' ')[0]; T.vanNo[w] = (T.vanNo[w] || 0) + 1; }
   if (iv) {
     T.van++;
     for (let j = 0; j < iv.n; j += 3) { T.vanPts++; if (!X.Urban.drv(at(iv.p[2 * j], iv.p[2 * j + 1]))) T.vanOff++; }
-    for (const q of iv.S) if (!OPEN.includes(at(q.x - q.rx * 1.5, q.z - q.rz * 1.5))) throw new Error('a stop of the van with no kerb: ' + id);
+    for (const q of iv.S) { const v = at(q.x, q.z); if (!OPEN.includes(v) && v !== SM.ROAD) throw new Error('a stop of the van with no kerb: ' + id + ' v ' + v + ' row ' + [-6,-4,-2,0,2,4,6].map(o => at(q.x + q.rx * o, q.z + q.rz * o)).join(',')); if (v === SM.ROAD && at(q.x + q.rx * 4, q.z + q.rz * 4) === SM.ROAD) throw new Error('the kids of a stop wait in the middle of the road: ' + id); }
     for (const D of [0, 2, 5, 6]) { const r1 = IceVan.day(P, D), r2 = X2.IceVan.day(b.P, D); if (JSON.stringify(r1) !== JSON.stringify(r2)) throw new Error('the timetable of the van differs: ' + id); if (r1) for (let i = 0; i < r1.V.length; i++) { const v = r1.V[i]; if (!(v.d > v.a && (!i || v.a >= r1.V[i - 1].d))) throw new Error('a bad timetable: ' + id); } }
   }
   // the residents through two days: those at a cart or a show
@@ -115,8 +116,8 @@ if (!T.snack || !T.show) throw new Error('nobody goes for street food or a show'
 if (T.reach < T.homes * .97) throw new Error('the carts cut homes off the square');
 if (n < tot * .6) throw new Error('the carts sell food foreign to their towns');
 if (T.noCart > T.towns * .1 || T.noAct > T.towns * .1) throw new Error(`towns with no cart ${T.noCart}, no act ${T.noAct} of ${T.towns}`);
-console.log(`ice-cream van in ${T.van}/${T.vanT} towns, off the asphalt ${T.vanOff}/${T.vanPts}; kids who ran to the van ${T.kidsOk}/${T.kids} met it`);
-if (T.van < T.vanT * .5) throw new Error('too few towns have an ice-cream van');
+console.log(`ice-cream van in ${T.van}/${T.vanT} towns, off the asphalt ${T.vanOff}/${T.vanPts}; kids who ran to the van ${T.kidsOk}/${T.kids} met it; no van: ${JSON.stringify(T.vanNo)}`);
+if (T.van < T.vanT * .9) throw new Error('too few towns have an ice-cream van');
 if (T.vanOff > T.vanPts * .03) throw new Error('the van drives off the streets');
 if (!T.kids || T.kidsOk < T.kids * .9) throw new Error('the kids wait at the kerb without the van');
 console.log('ok');
