@@ -1,21 +1,17 @@
-// v460: no steps on roads in new worlds (gw 67): the height of a wide road runs on across its bends (Span.along), a track that leaves a
-// road at a fork follows the road's profile where it lies on it (Span.sib), the snow on a ramp is a shaped block (Land.gen SHSNOW_GW), and
-// the markings are lines of pixels (Roads.surf with Roads.px). Seed 20261139: the link road climbs to town along x = -643; seed 20261129:
-// a bend of a 3+3 road at (3009, 1642); seed 4242: a track leaves a 1+1 road at (5951, 1640) heading to (5975, 1700).
-import { game, TOWN, LOAD } from './lib.mjs';
-// the camera at (x, z) dy cells over the land, looking at (tx, tz) tdy cells over the land, in the morning
-const AIM = (x, z, dy, tx, tz, tdy) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T; W.night=false; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const y=T.at(${x},${z})+${dy}, ty=T.at(${tx},${tz})+${tdy}; Object.assign(p,{x:${x},y,z:${z},vy:0,yaw:Math.atan2(${tx}-(${x}),${tz}-(${z})),pitch:Math.atan2(ty-y,Math.hypot(${tx}-(${x}),${tz}-(${z})))}); return 1 })()`;
-const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
+// build 460: far tiles keep coming on the move (their own hands in the workers, one clock of urgency with the columns); high over the land
+// no exact columns are made (Land.aloft)
+import { game } from './lib.mjs';
+const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['town'], biome: 'meadow', town: 1, relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'] };
+// straight to the canyon of the home (a fresh region: nothing of it was made yet), hovering over its rim
+const GO = `(()=>{ const W = G.Walk, p = W.p, T = W.w.T, C = T.hp; W.night = false; W.dayT = 400; p.fly = true; const x = C.x + 40, z = C.z + 60, y = Math.max(T.at(x, z), T.at(C.x, C.z)) + 70;
+  setInterval(() => { p.x = x; p.z = z; p.y = y; p.vy = 0 }, 50); p.yaw = Math.atan2(-1, -1.5); p.pitch = -.3; return 1 })()`;
+// high over the land, looking down the way ahead
+const HIGH = `(()=>{ const W = G.Walk, p = W.p, T = W.w.T, C = T.hp; const x = C.x - 900, z = C.z + 900, y = T.at(x, z) + 600; setInterval(() => { p.x = x; p.z = z; p.y = y; p.vy = 0 }, 50); p.yaw = Math.atan2(1, -1); p.pitch = -.35; return 1 })()`;
 export default {
-  scenes: [
-    { id: 'bend', start: game(TOWN, 20261129), shots: [
-      { name: 'bend-lines', title: 'On a bend the lines are even rows of pixels: one cell wide, the median of one width', steps: [AIM(3046, 1606, 30, 2992, 1668, 0), ...SETTLE] },
-    ] },
-    { id: 'fork', start: game(TOWN, 4242), shots: [
-      { name: 'fork', title: 'A track leaves the road at a fork on the level of the road: no step between their asphalts', steps: [AIM(5928, 1606, 18, 5975, 1700, 0), ...SETTLE] },
-    ] },
-    { id: 'snow', start: game(TOWN, 20261139), shots: [
-      { name: 'snow-ramp', title: 'In winter too the road to town is a smooth slope: the snow lies on the ramp', steps: [AIM(-647, -140, 9, -647, -260, 4), ...SETTLE] },
-    ] },
+  start: game(P, 4242),
+  shots: [
+    { name: 'canyon-arrival-5s', title: 'Five seconds after arriving at a canyon nobody has seen yet: the far levels are already there under the first exact columns (before this build they waited behind the columns, and the sky showed through the dithered borders of the rings)', steps: [GO, 'wait:5500'] },
+    { name: 'canyon-arrival-30s', title: 'The same canyon half a minute later', steps: ['wait:25000'] },
+    { name: 'high-over-land', title: '120 m over the land: no exact columns are made or drawn up here, the far levels show it all', steps: [HIGH, 'wait:30000'] },
   ],
 };

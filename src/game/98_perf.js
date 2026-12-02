@@ -71,7 +71,7 @@ const Perf = {
     const cpu = now() - this.ft0, row = Float32Array.from(this.row); let own = 0; for (let i = 0; i < this.N; i++) own += row[i];
     c.rows.push(row); c.cpu.push(cpu); c.draws.push(Stats.lastDraws); c.tris.push(Stats.lastTris); c.up.push(this.gl.b); c.dark = (c.dark || 0) + Math.max(0, cpu - own);
     const gi = this.ix.get('Land.gen'); c.gens.push(gi != null && row[gi] > 0 ? 1 : 0);
-    const w = typeof Walk !== 'undefined' && Walk.w, p = Walk.p; if (w && w.inf && p && !w.fineReady(Math.floor(p.x / TILE), Math.floor(p.z / TILE))) c.miss++;
+    const w = typeof Walk !== 'undefined' && Walk.w, p = Walk.p; if (w && w.inf && p && !w.noX && !w.fineReady(Math.floor(p.x / TILE), Math.floor(p.z / TILE))) c.miss++;   // (noX: no exact voxels are wanted, Land.aloft)
     // a spike: over three times the running median of the last 60 frames and 12 ms over it
     const m = c.med; m.push(cpu); if (m.length > 60) m.shift();
     if (m.length >= 20) { const s = m.slice().sort((a, b) => a - b), md = s[s.length >> 1]; if (cpu > 3 * md && cpu > md + 12) c.spikes.push({ f: c.cpu.length - 1, ms: +cpu.toFixed(1), med: +md.toFixed(1), up: this.gl.b, top: this.top(row, 3) }); }
@@ -170,8 +170,9 @@ const PERF_SCEN = {
   // a car at 216 km/h (300 cells a second) straight across the land at the height of a driver: the near world must keep up
   drive: { sec: 12, async setup(h) { Perf.put(h.x, Perf.ground(h.x, h.z) + 9, h.z, HALF_PI, -.08); await Perf.settle(15000); return { x: h.x, z: h.z }; },
     step(s, t) { const x = s.x + 300 * t, p = Walk.p; p.x = x; p.z = s.z; p.y = Perf.ground(x, s.z) + 9; p.vy = 0; p.yaw = HALF_PI; } },
-  // flying 120 m over the land at 100 m/s: the far levels must keep up
-  flight: { sec: 12, async setup(h) { const a = .7; Perf.put(h.x, Perf.ground(h.x, h.z) + 600, h.z, a, -.3); await Perf.settle(15000); return { x: h.x, z: h.z, a }; },
+  // flying 120 m over the land at 100 m/s: the far levels must keep up. fill: fresh land comes into view all the time, and a build whose far
+  // tiles keep up draws more of it in the same seconds (up to build 442 the far tiles of a flight starved behind columns: fewer draws)
+  flight: { sec: 12, fill: 1, async setup(h) { const a = .7; Perf.put(h.x, Perf.ground(h.x, h.z) + 600, h.z, a, -.3); await Perf.settle(15000); return { x: h.x, z: h.z, a }; },
     step(s, t) { const d = 500 * t, x = s.x + Math.sin(s.a) * d, z = s.z + Math.cos(s.a) * d, p = Walk.p; p.x = x; p.z = z; p.y = Math.max(p.y - 1, Perf.ground(x, z) + 450); p.vy = 0; } },
   // through the nearest long road tunnel at 90 km/h, lit by its own lamps
   tunnel: { sec: 12, async setup(h) {
