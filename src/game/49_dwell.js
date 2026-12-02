@@ -35,7 +35,7 @@ const dwFit = (t, r) => t === 'bed' ? (dwFits(r, DW_FIT.bed) ? 'bed' : dwFits(r,
 // house whose day room cannot hold a kitchen and a living room gets a kitchen-diner (and its living room upstairs where there is a
 // storey for it), a bedroom is planned in whichever part of the L holds its bed, and among the stairs that reach the most storeys
 // (mirrored, further in) the one whose plan the critic grades best is built
-const DW3_GW = 43;
+const DW3_GW = 44;
 const DW_LMIN = 6;   // the part beside the stairs joins the room when it is this wide (1.2 m)
 // the rooms of a narrow house of one room a storey with a kitchen-diner below (DW3_GW), four storeys or more: the living room above it
 // (three: a bedroom with its bath, a bedroom)

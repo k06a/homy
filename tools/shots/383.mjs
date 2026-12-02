@@ -1,20 +1,29 @@
-// v383: the insides of village and town houses planned with the plan critic (gw 43, 49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room
-// with the stairs is the L round them (the floor beside the stairs belongs to it), a kitchen-diner where a kitchen and a living room do not
-// both fit, a bedroom whose bed stands in the part of the L that holds it, a cottage room in a small house of one room
-import { game, TOWN } from './lib.mjs';
-const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
-const town = h => `(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} W.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; ${SETH} setH(${h}); G.__s=s; return s.name})()`;
-// the building nearest to the centre of the nearest settlements that passes f(b, d) (d = its plan of rooms and stairs, 49_dwell.js)
-const pick = f => `(()=>{const w=G.Walk.w,f=${f},T=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q) T.push(q);} T.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); for(const s of T){ const P=G.Settle.plan(w,s); const bs=P.bld.filter(b=>G.Dwell.lay(P,b)&&f(b,b.dw)).sort((a,b)=>Math.hypot((a.x0+a.x1)/2-s.x,(a.z0+a.z1)/2-s.z)-Math.hypot((b.x0+b.x1)/2-s.x,(b.z0+b.z1)/2-s.z)); if(bs.length){ G.__s=s; G.__b=bs[0]; return s.name+' '+bs.length+' '+JSON.stringify(bs[0].dw.rooms.map(r=>r.rs.map(q=>q.t))); } } return 0})()`;
-// the camera at the cell (u, w) of the building's frame on storey i, dy over the floor, looking at (u2, w2); u, w are functions of d
-const at = (uw, i, uw2, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,d=G.__b.dw,s=G.__s,st=d.st,len=d.len,e=d.e; const q=d.pt(${uw}), t=d.pt(${uw2}); p.fly=true; p.x=q[0]+.5; p.z=q[1]+.5; p.y=s.y+d.base.y0+${i}*d.fh+${dy}; p.vy=0; p.yaw=Math.atan2(t[0]-q[0],t[1]-q[1]); p.pitch=${pitch}; return 1})()`;
-const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
-const L1 = '(b,d)=>!b.shop&&d.n3&&d.st&&!d.st.side&&d.n===2&&d.rooms[0].rs.length===1&&!!d.rooms[0].rs[0].L&&d.rooms[1].rs[0].t!=="bath"';
+// v383: ten odds and ends of the land (33_odds.js, GENV.gw 43), each in a world where it stands near the house:
+// fairy ring, anthill, cairn, stone circle, old well, ruined cottage, old campfire, hot spring, shipwreck, torii gate.
+import { game, view } from './lib.mjs';
+const SET = '(()=>{ G.Quality.lock = 3; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 600; G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(1); return 1 })()';
+// the camera dist cells from the thing of that kind nearest to (X, Z) (and ok(o), JS text), hgt cells over the ground there, at angle ang from the thing's own turn
+const look = (kind, X, Z, dist, hgt, ang = .6, ok = 'null') => view(`G=>{ const T = G.Walk.w.T, o = G.Odds.near(T, '${kind}', ${X}, ${Z}, 400, ${ok}) || G.Odds.near(T, '${kind}', 0, 0, 2400, ${ok});
+  const a = ${ang} + o.d * Math.PI / 2, x = o.x + Math.sin(a) * ${dist}, z = o.z + Math.cos(a) * ${dist}, y = Math.max(o.y, T.at(x, z)) + ${hgt};
+  return [x, z, y, Math.atan2(o.x - x, o.z - z), -Math.atan2(y - o.y - 3, ${dist})] }`, 0, 20000, true);
+const P = (site, biome) => ({ type: 'any', site, biome, town: 1 });
 export default {
-  start: [...game(TOWN, 20261133), town(12), 'wait:3000'],
-  shots: [
-    { name: 'dwell-l', title: 'A small town house, the ground floor: the room goes round the stairs, the corner beside them is part of it now (before, the room ended at the front of the stairs)', steps: [pick(L1), at('len-2,1', 0, '2,e-1', 6, -.45), run(90), 'wait:25000'] },
-    { name: 'dwell-l-up', title: 'The storey above in the same house: the bed stands in the part of the room that holds it', steps: [at('len-2,1', 1, '2,e-1', 6, -.45), run(90), 'wait:25000'] },
-    { name: 'dwell-cot', title: 'A small house of one room: a cottage room with a kitchen, its table and a single bed', steps: [pick('(b,d)=>!b.shop&&d.n3&&d.rooms.length===1&&d.rooms[0].rs[0].t==="cot"'), at('len-2,1', 0, '2,e-1', 6, -.45), run(90), 'wait:25000'] },
+  scenes: [
+    { id: 'snow', start: [...game(P(['mount', 'lake'], 'snow'), 11077), SET], shots: [
+      { name: 'cairn', note: 1, title: '🪨 A cairn: flat stones piled up on a mountain pass', steps: look('cairn', 211, -224, 13, 5) },
+      { name: 'hot-spring', note: 1, title: '♨️ A hot spring in the snow: turquoise water in a rim of mineral crust', steps: look('spring', -302, -337, 26, 12) },
+      { name: 'ruined-cottage', note: 1, title: '🏚️ A ruined cottage: broken stone walls, the gable end and the chimney stack still standing, moss on top', steps: look('ruin', 503, -294, 34, 14) },
+      { name: 'stone-circle', note: 1, title: '🗿 A stone circle with lintels and a fallen stone, an altar stone in the middle', steps: look('henge', -187, -578, 44, 16) },
+      { name: 'old-well', note: 1, title: '🪣 An old well with a windlass, a bucket and a little roof', steps: look('well', 754, -526, 20, 8) },
+      { name: 'fairy-ring', note: 1, title: '🍄 A fairy ring: mushrooms in a circle of darker grass', steps: look('fairy', -349, -770, 16, 8, .6, 'o => o.b !== 8') },
+      { name: 'anthill', note: 1, title: '🐜 An anthill in the forest', steps: look('ants', -523, 272, 11, 10) },
+      { name: 'old-campfire', note: 1, title: '🔥 An old campfire: embers in a ring of stones, logs to sit on', steps: look('camp', -933, -119, 12, 9) },
+    ] },
+    { id: 'sakura', start: [...game(P(['sea'], 'sakura'), 22066), SET], shots: [
+      { name: 'torii', note: 1, title: '⛩️ A torii gate in the sakura land, a stone path and two stone lanterns', steps: look('torii', 39, -200, 26, 6, 0) },
+    ] },
+    { id: 'beach', start: [...game(P(['sea'], 'tropic'), 7777), SET], shots: [
+      { name: 'shipwreck', note: 1, title: '⚓ A shipwreck half sunk in the sand of a sea beach, its mast lying beside it', steps: look('wreck', -682, 217, 30, 14, 1.2) },
+    ] },
   ],
 };

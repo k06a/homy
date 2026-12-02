@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  383: {
+  386: {
     ru: ['🏠 Дома в деревнях и городах стали умнее внутри: планировку каждого дома теперь проверяет тот же критик архитектуры, что и твой дом, и из вариантов лестницы строится тот, что он оценил лучше',
       '🪜 Комната с лестницей теперь огибает её буквой «Г»: угол рядом с лестницей больше не пропадает, там встаёт кухня, ванная или кровать',
       '🍳 Где кухня и гостиная вместе не помещаются, внизу кухня-столовая со столом, а гостиная этажом выше (в домах от четырёх этажей)',
@@ -19,6 +19,35 @@ export const NOTES = {
       '🏘️ A narrow house of four storeys and more is one family\'s tall house now, not flats of one room each',
       '📊 Over 5781 houses: the mean critic score 87 → 94, houses with a plan error 56% → 23%. What is left is mostly the tiniest two-storey houses (3 to 4 m wide): the stairs with a landing eat almost a whole storey there, they come next',
       '🆕 In new worlds'],
+  },
+  385: {
+    ru: ['💥 Машины мнутся там, куда пришёлся удар: в стену передом мнётся капот и бампер, задом в столб мнётся багажник, в угол срезается угол, в бок другой машины вдавливается её дверь, а перевернувшись, машина ложится на бок и сминает край крыши',
+      '⚖️ Глубина вмятины из энергии удара вдоль нормали контакта: ½·m·v² против жёсткости кузова. Узкий удар (столб, угол чужого бампера) мнёт глубже, чем вся стена; скользящий удар вдоль стены только царапает. Несколько ударов в одно место вминают всё глубже',
+      '🚗 Один механизм для всех: машины из деталей всех классов, обвесы, трёхколёсные, монстр-траки, автобус, трактор, пожарная. Вмятина вдавливает воксели самой модели: краска остаётся, складки темнее, стекло в центре удара бьётся, а между вмятиной и салоном не открывается дыр',
+      '💾 Вмятины сохраняются вместе с машиной, видны другим игрокам и возвращаются назад, если отменить аварию. Помятая своя машина остаётся машиной, пока её не починят',
+      '🛠️ Автосервис в городе выправляет вмятины: остановитесь перед ним, и через несколько секунд кузов как новый. Пожарные, потушив машину после взрыва, тоже её чинят'],
+    en: ['💥 Cars crumple where the blow lands: nose first into a wall the bonnet and bumper fold, reversing into a post the boot does, a corner gets cut off, a door caves in when another car hits its side, and a car that rolls over lands on its side and crushes the edge of its roof',
+      '⚖️ The depth of a dent comes from the energy of the blow along the contact normal: ½·m·v² against the stiffness of the body. A narrow blow (a post, the corner of another bumper) goes deeper than a whole wall; a glancing blow along a wall only scrapes. Several blows in one place push it further in',
+      '🚗 One mechanism for all of them: the cars from parts of every class and kit, the three-wheelers, the monster trucks, the bus, the tractor, the fire engine. The dent presses in the voxels of the model itself: the paint stays, the folds are darker, the glass in the middle of the blow shatters, and no hole opens between the dent and the cabin',
+      '💾 Dents are saved with the car, seen by the other players and go away when you undo the crash. A dented car of your own stays a car until it is repaired',
+      '🛠️ A car repair shop in town beats the dents out: stop in front of it and in a few seconds the body is as good as new. The fire brigade also repairs a car after putting it out'],
+  },
+  384: {
+    ru: ['🛹 Скейтборд и 🛼 ролики: в новом мире они лежат на участке у дома (и есть в каталоге). Встань на скейт, джойстик вперёд отталкивает, назад тормозит, в стороны поворачивает: на скорости плавный вираж с наклоном, на месте разворот',
+      '⤴️ Олли: прыжок с доской примерно на полметра. Допрыгни до перил, бордюра или края скамейки вдоль хода, и скейт поедет по нему грайндом с искрами, пока перила не кончатся',
+      '⛰️ Своя физика катания: отпустил джойстик, и доска катится дальше, понемногу теряя скорость; с горки разгоняется сама, в горку замедляется, ступеньки и бордюры проезжает',
+      '🛼 На роликах катаются лицом вперёд и покачиваются с ноги на ногу при каждом толчке, на перилах тоже скользят'],
+    en: ['🛹 A skateboard and 🛼 roller skates: in a new world they lie on the lot by the house (and are in the catalog). Step on the board: the joystick forward pushes, back brakes, sideways turns: a smooth leaning carve at speed, a kick turn on the spot',
+      '⤴️ Ollie: a jump with the board of about half a metre. Land on a rail, a curb or the edge of a bench along the way and the board grinds along it with sparks until the rail ends',
+      '⛰️ Physics of their own: let go of the joystick and the board rolls on, slowly losing speed; down a hill it speeds up by itself, up one it slows, it rolls down steps and curbs',
+      '🛼 On roller skates you face ahead and sway from foot to foot with every push; they grind on rails too'] },
+  383: {
+    ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
+      '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',
+      '📅 Это первая ежедневная десятка: теперь каждый день мир пополняется десятью новыми вещами'],
+    en: ['🗺️ Ten new things to come across on a walk (in new worlds): 🍄 fairy rings of mushrooms, 🐜 anthills in the forest, 🪨 cairns on mountain passes, 🗿 stone circles with lintels and an altar stone, 🪣 old wells with a windlass and a bucket, 🏚️ ruined cottages with the gable end and the chimney still standing, 🔥 old campfires with logs around them, ♨️ hot springs in the snow and the mountains, ⚓ shipwrecks on sea beaches, ⛩️ torii gates with a stone path and lanterns in the sakura lands',
+      '🧭 Each stands where it belongs: in a level clearing, away from roads, towns and fields, and the hint at the bottom of the screen names it when you are near',
+      '📅 The first daily ten: from now on the world grows by ten new things every day'],
   },
   382: {
     ru: ['🌼 Луга на сено живут по календарю: после покоса скошенная трава сохнет в валках, потом сено скатывают в большие круглые рулоны (часть обмотана белой плёнкой) или мечут в высокие стога на шесте, которые стоят, пока трава не отрастёт',
