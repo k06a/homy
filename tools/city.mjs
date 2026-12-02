@@ -11,10 +11,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 export function load(extra = [], more = {}, expose = '') {
-  const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
+  const ctx = vm.createContext({ console, Math, structuredClone, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, TOWN_VEH: {}, TOWN_EMO: {}, ...more });
   const files = ['00_util', '08_mats', '31_terrain', '33_flora', '33_species', '34_settle', '34_vill', '36_arch', '36_cult', '37_garage', '37_urban', '38_plaza', '42_plan', '47_venue', '49_dwell', ...extra.filter(f => f < '79_bldg'), '79_bldg', '79_coaster', ...extra.filter(f => f > '79_bldg' && f !== '79_coaster')].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
-  const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
+  const code = 'const StShare = { on: false, pre: null };\n' + files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Coaster: typeof Coaster === "undefined" ? null : Coaster, Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, TAU, clamp };' + expose + ';', ctx);
   return ctx.X;
 }
