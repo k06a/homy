@@ -926,7 +926,7 @@ const Walk = {
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    Town.drawLines(cam); Ufo.beam(cam); w.layer = 0;
+    Town.drawLines(cam); Ufo.beam(cam); Flare.draw(cam); w.layer = 0;   // the lamps as points of light (57_flare.js)
   },
   // whatever casts a shadow, as seen from the light: i = 0..2 — the still world (the land and, for the two nearer maps, the furniture),
   // 3 — everything that moves (door leaves, animals, people, cars, the player's own body)
