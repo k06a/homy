@@ -19,7 +19,7 @@ const UG_GW = 38;
 // SH: the clear height of a service tunnel; CH + CA: the walls of a collector and the rise of its vault; CC: the half width of its channel;
 // WB: the lining round a tunnel; MH: a manhole every MH cells of a tunnel, never closer than MHD to another; PAS: how far a passage
 // looks for the tunnel of its street; RIM: how far inside the town's radius the tunnels end
-const UG = { F: 26, SI: 4, SI0: 3, CI: 7, CW: 9, SH: 12, CH: 11, CA: 3, CC: 2.5, WB: 1.5, MH: 80, MHD: 16, PAS: 40, RIM: 24 };
+const UG = { F: 26, SI: 4, SI0: 3, CI: 7, CW: 18, SH: 12, CH: 11, CA: 3, CC: 2.5, WB: 1.5, MH: 80, MHD: 16, PAS: 40, RIM: 24 };
 const UG_ROOMS = ['pump', 'power', 'valve', 'store'];
 const Under = {
   // ---- the plan ----
@@ -140,7 +140,7 @@ const Under = {
         else { put(x, F - 3, z, C.lin2); if (gut) { put(x, F - 2, z, C.bed); put(x, F - 1, z, 0); } else { put(x, F - 2, z, C.lin2); put(x, F - 1, z, room ? C.lin : C.walk); } }
         for (let y = F; y < ci; y++) put(x, y, z, pil ? lin : 0);
         put(x, ci, z, lamp ? C.glow : lin); put(x, ci + 1, z, C.lin2);
-        if (pipe && !deep) { if (pipe === 1) { put(x, F + 8, z, C.pipeW); put(x, F + 6, z, C.pipeG); } else { put(x, F + 9, z, C.cable); put(x, F + 10, z, C.cable); } }
+        if (pipe && !deep && !room) { if (pipe === 1) { put(x, F + 8, z, C.pipeW); put(x, F + 6, z, C.pipeG); } else { put(x, F + 9, z, C.cable); put(x, F + 10, z, C.cable); } }
         if (room && room.kind && !deep && !ch) this.prop(room, x, z, F, put, C);
       } else if (wt >= 0) ln(x, z, F - 4, wt, lin);
       // the shafts: the cover in the street, the lined shaft, rungs on its outer side down to the walkway
