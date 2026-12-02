@@ -456,6 +456,39 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct
   into Königsstadt with the traffic queued behind (seed 20261129, release shots of build 452). Test: `tools/climb.test.mjs` (each kind of
   the road traffic climbs the steepest stretch of a road into a town without standing; a wall of blocks across it still stops a lorry).
+### One side of the road
+
+The world drives on the right, everywhere and for everybody: there is no left-hand world and no setting for one. One convention means
+one geometry of lanes, junctions, stops, doors and wheels to keep right; a second one would double every one of them.
+
+- **Every way a driver follows lies on the right of its carriageway.** The lanes of the home street (`TOWN_LANE`), of the roads
+  (`Town.rdPath`), of the town streets (`Urban.lane`, `Street.lane`) and of the navigator (`Navi.lane`) are all offsets to the right of
+  the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
+  residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
+  of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **The driver sits on the left.** In every wheeled vehicle seat 0 is the left one of its row (or in the middle when the row has one
+  seat), the steering wheel is in front of it, handlebars are on the middle line, and doors count from the driver's: even ones on the
+  left, odd ones on the right. A model's +x is its left. Test: `tools/lhd.test.mjs` (every wheeled vehicle of `TOWN_VEH` and 24 looks
+  of every class of the car generator, from the models as the build draws them).
+- **A driver leaves its side for one thing only: to go round what stands in its lane for good, and only through a free lane.**
+  `Town.round` (`74_town_round.js`) is one decision for every driver of a lane or a route (`stepCar`, `stepRoute`):
+  - what stands for good (`Town.stood`): a wall built across the lane, a parked or empty car, one at a stop of its route, one that waits
+    for a passenger. A queue, a red light and a person crossing are waited for;
+  - which side: the other lane first (the left), the kerb side only when the left has no room for the body (`Town.avFits`: the ground,
+    everything built, every standing vehicle, the edge of the asphalt, with a trailer in a line behind);
+  - when (`Town.avClear`): the gap rule of a passing manoeuvre on a two-lane road. Nobody may be coming within the way of the move, plus
+    the way they cover in the time it takes (with a margin), plus a clearance; nobody may be passing from behind on that side. This is
+    the d2 + d3 + d4 of the AASHTO passing sight distance, and the rule SUMO uses for opposite-direction driving;
+  - how: the lane moved sideways by an S-curve no tighter than the car turns, followed with the same wheel and pedals as any way
+    (`Pilot.drive`); a driver stops a turn-out short of the thing (`Town.roundGap`) so that it has room to pull out, and with the lane
+    free it never stops at all;
+  - hardly out and somebody would be met after all: back in behind. Further out the move is finished, and whoever comes the other way
+    keeps off its whole line up to where the car is back in its lane (`Town.avClaim`), not nose to nose in the middle of it;
+  - no way round on either side (a wall right across the road): the driver waits and honks as before, and an angry one still rams it.
+  Test: `tools/round.test.mjs` (a wall across one lane and a parked car in the live stream of the street, both directions; a car on a
+  route; the decision with somebody coming, far off, and gone by; a wall right across the road; nobody touches anything, nothing is
+  rammed, the other lane keeps flowing).
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own

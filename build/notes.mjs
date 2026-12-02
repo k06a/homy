@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ["🚗 Объезд по встречной: водитель, которому полосу перегородила стена или стоящая машина (припаркованная, брошенная, автобус на остановке), больше не стоит до злости и тарана. Он смотрит, свободна ли встречная полоса на весь манёвр, выезжает, объезжает и возвращается в свой ряд. Так делают все: поток улицы, автобусы, машины на маршрутах, с прицепом и верхом",
+      "👀 Встречную занимают только когда она свободна: никто не едет навстречу на расстоянии манёвра и пути, который он успеет пройти за это время, и никто не обгоняет сзади. Встречные уступают весь участок объезда, а не встают нос к носу",
+      "➡️ Мир только правосторонний: каждая полоса лежит справа от оси дороги, и это теперь проверяет тест по живому движению в нескольких мирах. Стена поперёк всей дороги по-прежнему кончается тараном",
+      "🪑 Руль слева у всего колёсного транспорта: возница телеги с сеном пересел на левое место, тест проверяет 204 машины (место водителя, руль перед ним, счёт дверей)",
+      "🧪 Новые тесты: keepright.test (сторона движения), lhd.test (левый руль), round.test (объезд по встречной)"],
+    en: ["🚗 Round it through the other lane: a driver whose lane is blocked by a wall or a standing vehicle (parked, left empty, a bus at its stop) no longer waits until it rams. It looks whether the other lane is free for the whole move, pulls out, drives by and comes back to its own. Everybody does it: the stream of the street, buses, cars on routes, with a trailer and on horseback",
+      "👀 The other lane is taken only when it is free: nobody is coming within the way of the move plus the way they cover meanwhile, and nobody is passing from behind. Whoever comes the other way keeps off the whole stretch instead of standing nose to nose",
+      "➡️ The world drives on the right only: every lane lies to the right of the centre line, and a test now measures it on live traffic in several worlds. A wall right across the road still ends in a ram",
+      "🪑 The wheel is on the left in everything on wheels: the driver of the hay cart moved to the left seat, and a test checks 204 vehicles (the driver's place, the wheel in front of it, the count of doors)",
+      "🧪 New tests: keepright.test (the side of the road), lhd.test (left-hand drive), round.test (round it through the other lane)"],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",

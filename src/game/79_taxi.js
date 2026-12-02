@@ -15,7 +15,7 @@
 // the rider is drawn on the way there, while waiting and driving away.
 const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
-const TAXI_OFF = [-4, 4, -7, 7, -10, 10, -14, 14, -20, 20];
+const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
 const Taxi = {
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0, lid: null, lst: -1,
   busy() { return this.st > 0; },
