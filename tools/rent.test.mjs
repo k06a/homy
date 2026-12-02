@@ -15,7 +15,7 @@ export function load() {
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
   const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_tunnel', '35_rent', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_GW, RENT_G, rentSlot, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_GW, RENT_G, rentSlot, SLIP_GW, SLIP_V, SLIP_W, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
   ctx.X.ctx = ctx; return ctx.X;
 }
 const X = load(), GW = Math.max(X.RENT_GW, +(process.env.GW || 0));
@@ -58,6 +58,22 @@ for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) {
 }
 console.log(`${n} places in ${SEEDS * 2} worlds (${riv} on a river), ${Math.round(performance.now() - t0)} ms`);
 if (n < SEEDS / 2) bad('too few places', n);
+// 1b. the slipways beside the places (gw SLIP_GW): dry bank along them inland, open water beyond their end for a boat, clear of the moorings
+{
+  let ns = 0, nr = 0;
+  for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) {
+    const T = new X.Terr(s * 7919 + 13, 120, 124, { site, gw: Math.max(GW, X.SLIP_GW) }), L = T.rents(-R, -R, R, R, []);
+    for (const r of L) {
+      nr++; if (!r.sl) continue; ns++; const at = (u, v) => T.at(r.x + r.dx * u - r.dz * v, r.z + r.dz * u + r.dx * v);
+      if (Math.abs(r.sl) !== X.SLIP_V) bad('a slipway off its side of the jetty', s, site, r.x, r.z, r.sl);
+      for (const e of [-X.SLIP_W, 0, X.SLIP_W]) {
+        for (const u of [-24, -12]) { const h = at(u, r.sl + e); if (h < X.WL0 - 1 || T.rd || T.sea) bad('the top of a slipway is not on dry land', s, site, r.x, r.z, u, e); }
+        for (const u of [r.b + 10, r.b + 24]) if (at(u, r.sl + e) >= T.wl - 1.2) bad('no open water beyond a slipway', s, site, r.x, r.z, u, e);
+      }
+    }
+  }
+  console.log(`${ns} of ${nr} places have a slipway`); if (!ns) bad('no slipway anywhere');
+}
 // 2. the river of the home scene runs one way along its whole bed, fastest in the middle
 for (let s = 1; s <= 40; s++) {
   const T = world(s * 104729 + 7, ['river']); if (!T.wR) continue; const o = [0, 0];
