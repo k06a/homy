@@ -422,6 +422,9 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS_SKY = `#version 300 es
 precision highp float;
 uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC, uFogC; uniform float uTime, uDay, uDusk, uFogA; uniform vec2 uCl;
+// the night sky through a spyglass or a telescope (79_art.js): uPx — the angle of one pixel (radians), uZ — the magnification;
+// uPl[i] — the direction of a planet (w: its kind), uPc[i] — its colour (w: 0 — none)
+uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
 // the weather (25_wx.js): the map of the clouds around the eye. uWxO: xy — its corner from the eye (cells), z — texels per cell, w — on;
 // uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead;
 // uFl: xy — where a bolt has struck (from the eye), z — its flash, w — the size of the map in texels
@@ -451,7 +454,30 @@ void main(){
   float up = smoothstep(-.06, .02, d.y), sg = max(sd, 0.);
   c += uSunC*uDay*up*(.5*pow(sg, 700.) + .2*pow(sg, 90.) + (.05 + .22*uDusk)*pow(sg, 9.));
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
-  if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
+  if (d.y > .02) {
+    // stars stay points at any magnification: each lies somewhere in its cell and lights only the pixels within reach of it; the more the
+    // view is magnified, the more of the faint ones show (a second, denser layer)
+    float k = 1./(d.y + .25), rp = max(uPx*.7, .5/110.)/k*110.;
+    vec2 g = d.xz*k*110., sp = floor(g); float st = h2(sp);
+    if (st > .9965 && length(fract(g) - .2 - .6*vec2(h2(sp + .31), h2(sp + .77))) < rp) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.));
+    // the faint layer is laid out on a grid that shrinks with the magnification, so a telescope finds as many new stars in its small
+    // field as binoculars do in their wide one (each star about a pixel across)
+    if (uZ > 1.5) { float S2 = 55.*uZ; vec2 g2 = d.xz*k*S2, s2 = floor(g2); float t2 = h2(s2 + 17.); if (t2 > .988 && length(fract(g2) - .2 - .6*vec2(h2(s2 + .13), h2(s2 + .57))) < max(uPx*.9, .5/S2)*k*S2) nc += vec3(.75, .8, 1.)*(.2 + .6*fract(t2*977.))*smoothstep(1.5, 6., uZ); }
+  }
+  // the planets: bright points to the eye, discs through a telescope (Jupiter's bands and moons, Saturn's ring, the phase lit by the sun)
+  for (int i = 0; i < 5; i++) {
+    if (uPc[i].w < .5 || d.y < .0) continue; vec3 P = uPl[i].xyz; float kd = uPl[i].w, R = kd == 2. ? 9e-4 : kd == 3. ? 7e-4 : kd == 1. ? 3.5e-4 : 4.5e-4, a = length(d - P);
+    if (a > max(R*2.6, uPx*1.2)) continue;
+    vec3 col = uPc[i].rgb;
+    if (R < uPx*1.5) { nc += col*1.4*(1. - smoothstep(uPx*.5, uPx*1.2, a)); continue; }
+    vec3 e1 = normalize(cross(P, vec3(0., 1., 0.)) + 1e-5), e2 = cross(e1, P); vec2 q = vec2(dot(d - P, e1), dot(d - P, e2))/R; float r2 = dot(q, q);
+    if (kd == 3.) { vec2 rq = vec2(q.x, q.y*3.2); float rr = length(rq); if (rr > 1.35 && rr < 2.3 && (r2 > 1. || q.y < 0.)) { nc = mix(nc, vec3(.85, .78, .6)*(rr < 1.8 ? 1. : .7), .9); continue; } }
+    if (kd == 2.) for (int j = 0; j < 4; j++) { float mx = (float(j) - 1.5)*2.2 + .6*sin(uTime*.01 + float(j)*2.); if (length(q - vec2(mx + sign(mx)*1.2, 0.)) < max(.12, uPx/R*.8)) nc = vec3(.95); }
+    if (r2 > 1.) continue;
+    vec3 n = vec3(q, sqrt(1. - r2)), L = normalize(vec3(dot(uSun, e1), dot(uSun, e2), -dot(uSun, P)) + vec3(0., 0., .35));
+    if (kd == 2.) col *= .8 + .25*sin(q.y*11. + .6*sin(q.x*4.)); if (kd == 1.) col *= .85 + .3*vn(q*3.5 + 7.); if (kd == 3.) col *= .9 + .12*sin(q.y*8.);
+    nc = col*(.18 + .9*max(dot(n, L), 0.));
+  }
   c = mix(nc + c*.06, c, uDay);
   if (uFogA > 0.) {   // the fog of war rises from the horizon in the same dithered bands
     float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
@@ -464,7 +490,9 @@ void main(){
     vec3 mo = normalize(uMoon + normalize(cross(uMoon, vec3(0., 1., 0.)))*.022 + vec3(0., .012, 0.));
     float nt = 1. - uDay;
     c += vec3(.5,.56,.75)*nt*.16*pow(max(md, 0.), 250.);
-    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : vec3(.93,.95,1.), nt);
+    vec2 mq = vec2(dot(d - uMoon, normalize(cross(uMoon, vec3(0., 1., 0.)))), d.y - uMoon.y)*700.;   // seas and craters show as it is magnified
+    vec3 mc = vec3(.93,.95,1.)*(1. - .18*smoothstep(.5, .7, vn(mq*.11 + 3.)) - .12*smoothstep(.62, .8, vn(mq*.6))*smoothstep(1.5, 5., uZ));
+    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : mc, nt);
   }
   if (uWxO.w > 0.) {
     // The clouds are slabs of voxels: the map says how dense the cloud is over a point, and the denser it is the more slabs stand on
@@ -745,6 +773,7 @@ const Render = {
     Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : this.near); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
+    if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
     // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -765,6 +794,7 @@ const Render = {
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
+    gl.uniform1f(u.uPx, 2 * t / Math.max(1, r[3])); gl.uniform1f(u.uZ, Art.zoom); Planets.tick(); gl.uniform4fv(u.uPl, Planets.u); gl.uniform4fv(u.uPc, Planets.c);
     gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
     { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
