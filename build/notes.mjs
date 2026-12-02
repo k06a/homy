@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  407: {
+    ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',
+      '🧪 Сценарии производительности: ?perf=idle,night,drive,flight,tunnel,taxi,map прогоняет сценарии (покой, ночной город, езда на скорости, полёт, туннель, такси в далёкий район, большая карта) и показывает отчёт: кадры, перцентили CPU, рывки, промахи подгрузки, генерации на главном потоке, загрузку в видеокарту',
+      '🔒 Храповик производительности: каждый PR сравнивается с main по очереди на одной машине (tools/perf.mjs), регрессия сверх шума не мержится. Ночной прогон main пишет историю, а дашборд /perf/ показывает её по сценариям и системы сверх бюджета'],
+    en: ['📈 A profiler of the game: with ?perf in the address an overlay shows how many milliseconds of the frame each system spends (own time, mean and 95th percentile), the system budgets, the spikes and the time no system covers. The clocks put themselves on the systems by the names of their methods, so a new system shows up without touching the profiler',
+      '🧪 Performance scenarios: ?perf=idle,night,drive,flight,tunnel,taxi,map runs the scenarios (idle, night town, fast drive, flight, tunnel, a taxi to a far district, the big map) and shows the report: frames, CPU percentiles, spikes, streaming misses, generation on the main thread, uploads to the graphics card',
+      '🔒 A performance ratchet: every PR is compared with main by turns on one machine (tools/perf.mjs), and a regression past the noise does not merge. A nightly run of main keeps a history, and the /perf/ dashboard shows it per scenario with the systems over budget'],
+  },
   406: {
     ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
       '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
