@@ -179,17 +179,17 @@ const Settle = {
   },
   // what the spot (x, z) offers to a settlement of radius R: { t: river | coast | lake | mount | plain, sc: how good, y: its level } or null
   look(T, x, z, R, kind) {
-    const v0 = T.nat(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
+    const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
     const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.gw >= MACRO_GW ? T.geoDist(x, z) - 25 : 1e9, mt = m0 > .2;   // MACRO_GW: the bank of a river a little further away too (a mouth)
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
     for (let i = 1; i < 21; i++) {   // the disc: 8 points half way out, 12 at the edge (a few wet ones are filled: a quay, a harbour)
-      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.natC(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
       if (T.m > .2) steep++;
       if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; continue; }
       if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
     }
     for (let i = 0; i < 10; i++) {   // the shore around: what lies just outside the town
-      const a = i * TAU / 10 + .26, v = T.nat(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
+      const a = i * TAU / 10 + .26, v = T.natC(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
       if (v < WL - .5) { if (T.sea || T.gco < 0) ws++; else wl++; } else ring += v;
     }
     let t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain', I = null;
@@ -716,7 +716,7 @@ const Settle = {
         }
         // asian houses of several floors get an eave on every floor
         if (s.style === 'asian' && F > 1 && !dense) { v.h = fh; v.cap = 3; for (let f = 1; f < F; f++) vols.push(vol(r.x0 + 2 * f, r.z0 + 2 * f, r.x1 - 2 * f, r.z1 - 2 * f, y0 + f * fh, fh, { wl, rt: 'hip', rid, o: v.o, lift: 1, cap: f === F - 1 ? 999 : 3 })); }
-        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk); else { const d = front(v, dir, flen(v, dir) >> 1, y0 + 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); }
+        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk); else { const d = front(v, dir, flen(v, dir) >> 1, y0 + 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         const top = y0 + v.h, len = flen(v, dir), mid = len >> 1;
         if (y0) { stilts(r, y0); stairs(v, dir, y0); }
         if (shop && st.awn && !y0) { const a = front(v, dir, 2, 1), b = front(v, dir, len - 3, 3); box(a[0], 12, a[1], b[0], 12, b[1], rnd.pick(I.awn)); }
@@ -732,7 +732,7 @@ const Settle = {
           x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; const n = vols.length > 1 ? Math.min(left, rnd.int(2, 6)) : Math.max(1, left - (rnd() < .5 ? rnd.int(2, 6) : 0));
           vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 })); y += n * fh; left -= n; ins = rnd.int(3, 6);
         }
-        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); }
+        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         if (rnd() < .7) box(cx, y, cz, cx, Math.min(LIM + 8, y + rnd.int(12, 34)), cz, I.dark); else box(cx - 4, y, cz - 3, cx + 4, y + 4, cz + 3, I.dark);
         box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
       },

@@ -40,13 +40,13 @@ const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of t
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
 const GRADE_GW = 42;
-// since GENV.gw 56 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
+// since GENV.gw 61 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
 // circle of QUAY_L cells (the rear axle of the bus turns no tighter than Kin.rmin ≈ 41.6) and leaves it on a bend of the same radius into the lane
 // back (Terr.rdc.L, .bx, .D). The paving reaches QUAY_SW past the circle, where the front corner of the bus swings out (its reach from the rear axle
 // and half its width: √((46 + 7)² + 48²) − 46 ≈ 25), and QUAY_W inside the bend; it stops at the edge of the street by the houses, where the bus
 // still drives straight. tools/quay.test.mjs checks the radius and that no body reaches over the quay. Before, the circle was 28 and the bend 14:
 // a bus could not follow them, drove wide, and its nose hung over the water
-const QUAY_GW = 56, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
+const QUAY_GW = 61, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
@@ -54,6 +54,9 @@ const QUAY_GW = 56, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 //   three fairies over a fairy ring (one of the odds of the land, 33_odds.js; older worlds: a spot in the wood): a cell of 0.16 km² in four
 // G — the grid, p — the chance of a cell, odd — lives at a thing of this kind of the odds (Odds), n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
 // The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
+// worlds since SITE_GW: the decisions of the coarse levels (where a town, an airport, the line of a road or a footpath goes) read the land
+// through Terr.natC, without what the finer levels add to it (docs/WORLDGEN.md rule 1)
+const SITE_GW = 57;
 const RARE_GW = 55, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
 const RARE_LAIR = [
   { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
@@ -431,6 +434,12 @@ class Terr {
     }
     return h;
   }
+  // The land as the decisions of the coarse levels see it (where a town, an airport, the line of a road or a footpath goes; worlds since
+  // SITE_GW, docs/WORLDGEN.md rule 1): nat without what a finer level adds. The lava flows of an awake volcano are traced from its crater
+  // (Terr.lavaPlan: a flow is hundreds of samples of the land) and only shape its own flanks, which no town or road line takes; before
+  // SITE_GW the first sample of a town site near any volcano traced all its flows, a third of the time of the first look at a new area.
+  // Heights (a road's profile, the columns) still read nat: the bed of a flow is there.
+  natC(x, z) { if (this.gw < SITE_GW) return this.nat(x, z); const n = this._nf; this._nf = 1; const h = this.nat(x, z); this._nf = n; return h; }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
   // the rest of the world depends on the seed alone
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }

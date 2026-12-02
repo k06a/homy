@@ -1,55 +1,43 @@
-// Build 428 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
-// a car waved down that stands (81_net.js trFix). Each scene in its own world.
-import { game, TOWN } from './lib.mjs';
-import { lib } from '../escape.lib.mjs';
-const cam = `const W = G.Walk, p = W.p; W.night = false; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');`;
-// the camera at (x, z), h above the ground there, looking along yaw, pitched down; the land around is made first
-const at = (x, z, h, yaw, pitch) => `${cam} Object.assign(p, { x: ${x}, z: ${z}, y: G.Town.ground(${x}, ${z}, 90) + ${h}, vy: 0, yaw: ${yaw}, pitch: ${pitch} }); const PITCH = ${pitch}; for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = PITCH; }`;
-// a bus put on the line of the ferry world some way before the turning place, driven by the physics until it has passed the point of its
-// path nearest to the one `pt` names (rc: the turning place), then everything stops and the camera looks down on it
-const BUS = (pt, h) => `(()=>{ const w = G.Walk.w, rc = w.T.rdc, P = G.Town.net().bus, W = G.Walk, p = W.p; G.Law.harm = () => false;
-  ${cam} Object.assign(p, { x: rc.x, z: rc.z, y: G.Town.ground(rc.x, rc.z, 90) + 60 || 140, vy: 0 });
-  for (let i = 0; i < 120; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  G.Town.cars.splice(0); const c = G.Town.addRoute('car_bus', P, Math.max(10, P.loop - 160), [], { solo: true, seed: 11 }); const [tx, tz] = (${pt})(rc); let ti = 0, bd = 1e9, f = 0;
-  for (let i = 0; i < P.n; i++) { const d = Math.hypot(P.x[i] - tx, P.z[i] - tz); if (d < bd) { bd = d; ti = i; } }
-  for (; f < 30 * 90 && c.route && c.route.s < ti; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  G.Town.update = () => {}; c.v = 0;
-  Object.assign(p, { x: rc.x + rc.side * 20, z: rc.z - 30, y: G.Town.ground(rc.x, rc.z, 90) + ${h}, vy: 0, yaw: Math.PI, pitch: -1.45 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.45; }
-  return f + ' ' + Math.round(c.x - rc.x) + ',' + Math.round(c.z - rc.z) })()`.replace(/\n/g, ' ');
-// the taxi called to the player: frames until it stands at the kerb, then the camera behind and above the player
-const TAXI = `(()=>{ const W = G.Walk, w = W.w, p = W.p; G.Law.harm = () => false; ${cam} p.fly = false;
-  Object.assign(p, { x: 40, z: -2, y: G.Town.ground(40, -2, 90) + 1, vy: 0 }); G.Taxi.call(p.x + 600, p.z); let f = 0;
-  for (; f < 30 * 400 && G.Taxi.st !== 2; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  const c = G.Taxi.car; G.Town.update = () => {}; if (!c) return 'no taxi';
-  Object.assign(p, { x: c.x - Math.sin(c.yaw) * 40 + 10, z: c.z + 22, y: c.y + 22, vy: 0, yaw: Math.atan2(c.x - (c.x - Math.sin(c.yaw) * 40 + 10), c.z - (c.z + 22)), pitch: -.45 }); if (!p.fly) W.act('fly');
-  for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.45; }
-  return G.Taxi.st + ' ' + f })()`.replace(/\n/g, ' ');
-// a car of the street waved down: it pulls up and waits with all four indicators flashing
-const HAIL = `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = G.Town; G.Law.harm = () => false; let c = null, f = 0;
-  for (; f < 30 * 120 && !c; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); c = T.cars.find(c => c.mode === 'lane' && c.v > 3 && !c.empty && c.kind.slice(0, 3) === 'car' && Math.abs(c.x - p.x) < 50 && (c.x - p.x) * c.dir < -20) || null; }
-  if (!c) return 'nothing came'; T.tap(c.units[0]);
-  for (let i = 0; i < 30 * 5; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  T.update = () => {}; ${cam} Object.assign(p, { x: c.x - c.dir * 26, z: c.z + 20, y: c.y + 14, vy: 0, yaw: Math.atan2(c.dir * 26, -20), pitch: -.35 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.35; }
-  return Math.round(c.v * 10) / 10 + ' ' + c.kind })()`.replace(/\n/g, ' ');
-// the escape course on its floor high above the town: the run stopped at t seconds, the camera straight above (x, z) local cells
-const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
-const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} Object.assign(p, { x: ESC.ox + ${x}, z: ESC.oz + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: Math.PI / 2, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
-const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
+// v428: what calls the police now (Anton): a house wall broken by the player's car or a blast, a tree set on fire, a car destroyed in front of
+// a witness. A lamp post, a tree or a bus stop knocked down is public property: the builders repair it, nobody is punished. And patrol cars are
+// driven by the one physics of every vehicle (Pilot, Drive.phys): solid, pedals and wheel, pushing what they touch
+import { game, TOWN, LOAD } from './lib.mjs';
+import C from './139.mjs';
+const CAR = C.start.find(s => s.startsWith('window.car'));   // car(), go(), ram(), cam(), look() of the crash pictures
+const LIB = `window.TK = (s, cond) => { const W = G.Walk; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return G.Law.st; };
+window.shoot = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p, L = G.Law; L.hold = 1; W.joy = [0, 0]; W.keys = {};
+  if (!window.P0) window.P0 = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+  const x = tx + Math.sin(ang) * d, z = tz + Math.cos(ang) * d, y = ty + up; p.fly = true; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - y, d) }); return 1; };
+window.back = () => { const W = G.Walk, p = W.p; if (window.P0) { p.fly = false; Object.assign(p, P0, { vy: 0 }); window.P0 = null; } G.Law.hold = 0; return 1; };
+window.off = () => { const W = G.Walk, L = G.Law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } return 1; }; 1`.replace(/\n/g, ' ');
+const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
 export default {
-  scenes: [
-    { id: 'quay', start: S({ ...TOWN, site: ['island'], biome: 'meadow', ferry: 1 }, 3), shots: [
-      { name: 'quay-loop', note: 4, title: '⛴️ The turning place at the ferry fits a bus: it drives the loop it can keep to, the paving reaches where its nose swings, the quay edge stays clear', steps: [BUS('rc => [rc.x, rc.z - rc.L]', 150), 'wait:20000'] },
-      { name: 'quay-bend', note: 4, title: 'Out of the loop on a curve of the same radius, back into the lane towards town', steps: [BUS('rc => [rc.D[0] + rc.side * rc.L * .7, rc.D[1] + rc.L * .7]', 150), 'wait:20000'] },
-    ] },
-    { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
-    ] },
-    { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'hail-stop', note: 5, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
-    ] },
-    { id: 'alley', start: [...S({ ...TOWN, site: ['town'] }, 20261129), ESCL], shots: [
-      { name: 'alley-back', note: 2, title: '🔄 A bus nose first in a blind alley with no room to turn: it backs out the way it came, as a driver does', steps: [OVER('deadend_car_bus', 24, 10, -40, 150), 'wait:20000'] },
-      { name: 'alley-turn', note: 2, title: 'Then it turns round in the street across the mouth, forward and back, its body kept clear of the walls by the swing about the rear axle', steps: [OVER('deadend_car_bus', 38, 30, -90, 150), 'wait:20000'] },
-    ] },
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, CAR, '(()=>{ G.Quality.lock = 7; return 1 })()', day, 'wait:4000'],
+  shots: [
+    { name: 'pilot-push', title: 'A patrol car is driven by the same physics as the player\'s car: it brakes for a car in its way, then pushes it aside with its bumper', steps: [
+      // a parked car on the home street and a patrol car coming along it
+      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = L.ground(gx, gz);
+        const k = G.Drive.own('car', null, gx + 40, y, gz, Math.PI / 2, 0); G.Town.place(k, 0); window.PK = k; window.PK0 = [k.x, k.z];
+        const c = L.make('car_police', gx - 40, gz, Math.PI / 2); c.y = y; G.Town.place(c, 0); G.Town.cars.push(c); L.cars.push(c); window.PC = c;
+        c.lg = { k: 'leave', l: G.Navi.line([[gx - 40, gz], [gx + 160, gz]]), s: 0, V: 40 }; c.gen = 1; return 1 })()`,
+      'TK(12, () => Math.hypot(PK.x - PK0[0], PK.z - PK0[1]) > 3)',
+      '(()=>{ const c = PC, k = PK; return shoot((c.x + k.x) / 2, c.y + 2, (c.z + k.z) / 2, 38, Math.atan2(k.x - c.x, k.z - c.z) + 1.9, 18) })()', LOAD, 'wait:12000'] },
+    { name: 'pole-no-police', title: 'A lamp post knocked down by the car is public property: the repair crew will put it back, nobody calls the police', steps: [
+      'back()', 'off()', '(()=>{ const TC = G.Town.cars; for (const o of [window.PK, window.PC]) { const i = TC.indexOf(o); if (i >= 0) TC.splice(i, 1); } G.Law.reset(G.Walk.w); return car("car", 32.5, -18.5, Math.PI) })()', 'ram(40, 30)', 'TK(8)', 'look(40, 90, -20, Math.PI - .3, -.75)', 'wait:8000', '(()=>{ return G.Law.st + (G.Law.alarm ? 10 : 0) })()'] },
+    { name: 'crash-police', title: 'The car through the wall of the neighbours\' house: that is a crime, the neighbours phone and the police are on their way', steps: [
+      '(()=>{ const b = G.Walk.w.slot(-1).box; window.NX = Math.round((b.x0 + b.x1) / 2) + .5; G.Law.reset(G.Walk.w); return car("car", NX, 22.5, 0) })()', 'ram(45, 14)', '(()=>{ HC.v = 0; return 1 })()', 'TK(12, () => G.Law.st)',
+      '(()=>{ return look(NX + 12, G.Walk.w.meta.spawn.y + 5, 14, -.55, -.1) })()', 'wait:8000'] },
+    { name: 'car-blast-police', title: 'A parked car blown up in front of a passer-by: destroying a car is a crime, they phone the police', steps: [
+      // the same place as the law test: a stranger's car on the home street, the charge next to it, a passer-by watching the player set it
+      `(()=>{ const W = G.Walk, w = W.w, L = G.Law, p = W.p; back(); off(); L.reset(w); G.Evt.reset(); if (W.tp) W.act('tp'); p.fly = false;
+        const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z), TC = G.Town.cars;
+        for (const o of TC.filter(o => !o.own && Math.hypot(o.x - x, o.z - z) < 80)) TC.splice(TC.indexOf(o), 1);
+        const c = G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (TC.indexOf(c) < 0) TC.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0); window.BCC = c;
+        const wit = [{ x: x + 20, z, name: 'Witness' }]; window.F0 = L.folks; L.folks = (a, b, r) => wit.filter(q => Math.hypot(q.x - a, q.z - b) < r);
+        Object.assign(p, { x: x + 14, z, y: L.ground(x + 14, z) + 1, vy: 0, yaw: -Math.PI / 2, pitch: -.1 }); TK(.5);
+        const bx = Math.floor(x) + 3, bz = Math.floor(z); let by = Math.ceil(L.ground(bx, bz)) + 2; while (!w.get(bx, by - 1, bz) && by > 0) by--; by--;
+        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: bz, nx: 0, ny: 1, nz: 0, id: w.get(bx, by, bz) }); wit.length = 0; window.BC = [x, y, z]; return [bx, by, bz] })()`.replace(/\n/g, ' '),
+      'TK(30, () => G.Law.st)', '(()=>{ G.Law.folks = F0; return shoot(BC[0], BC[1] + 2, BC[2], 26, -.9, 30) })()', LOAD, 'wait:9000',
+      '(()=>{ return [G.Law.st, +(BCC.dmg || 0).toFixed(2), G.Law.cars.length] })()'] },
   ],
 };

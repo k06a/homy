@@ -53,12 +53,12 @@ const fail = m => { bad++; if (bad <= 20) console.log('✗ ' + m); };
   const B = G.Bg, ran = [], keep = B.parts.slice();
   B.want = () => true;
   B.parts = [() => { ran.push('walk'); throw new TypeError("null is not an object (evaluating 'e.vu[0]')"); }, () => ran.push('me'), () => { throw new Error('anim'); }, () => ran.push('net')];
-  const errs = []; W.ctx.console.error = e => errs.push(String(e && e.message || e));
   for (let i = 0; i < 5; i++) B.step();
   if (ran.filter(x => x === 'net').length !== 5) fail(`Net.tick ran ${ran.filter(x => x === 'net').length} of 5 beats after Walk.update threw`);
-  if (errs.length > 2) fail(`the same errors were written ${errs.length} times in 5 beats (once per kind and second expected)`);
+  const errs = [...G.Guard.errs.values()].filter(E => E.sys === 'Bg');   // (each error reaches Guard, 01_guard.js: two kinds, five times each)
+  if (errs.length !== 2 || errs.some(E => E.n !== 5)) fail(`Guard got ${errs.map(E => E.msg + ' ×' + E.n).join(', ')} (two kinds ×5 expected)`);
   B.parts = keep; delete B.want;
-  console.log(`2. Bg.step: net ran ${ran.filter(x => x === 'net').length}/5 beats, ${errs.length} log lines`);
+  console.log(`2. Bg.step: net ran ${ran.filter(x => x === 'net').length}/5 beats, Guard counted ${errs.map(E => E.n).join('+')}`);
 }
 
 // ---- 3. frame(): the loop outlives a throwing frame ----

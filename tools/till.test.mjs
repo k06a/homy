@@ -35,13 +35,14 @@ async function world(biome, seed, fn) {
       col(x, z, y0) { const a = []; for (let y = y0 - 3; y < y0 + 6; y++) a.push(L.get(x, y, z)); return a.join(','); },
       step(n) { for (let i = 0; i < n; i++) W.update(1 / 60); },
       flush() { G.Grass.fT = 1; G.Grass.gT = 1; W.update(1 / 60); },
-      // a vehicle of the player at (x, z) facing +z, the player at the wheel
+      // a vehicle of the player at (x, z) facing +z, the player at the wheel, driven by the pedals (Drive.tank: the stick of the parts is throttle
+      // and wheel, not a direction to drive to)
       drive(id, x, z, yaw = 0) {
         const c = G.Town.build(id, x, z, yaw, { solo: 1, seed: 11 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c);
         c.y = T_.ground(Math.floor(x), Math.floor(z)); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
-        Object.assign(W.p, { x: x + 3, y: c.y, z, vy: 0, yaw, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); return c;
+        Object.assign(W.p, { x: x + 3, y: c.y, z, vy: 0, yaw, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); G.Drive.tank = 1; return c;   // (tank: the stick is the pedals here, as the parts drive by its numbers)
       },
-      out() { if (W.ride) { G.Drive.exit(true); G.Drive.end(); } },
+      out() { if (W.ride) { G.Drive.exit(true); G.Drive.end(); } G.Drive.tank = 0; },
       // a flat run along +z from (x, z0): no step over a cell for len cells, w cells to each side
       flat(x, z0, len, w) { let q = null, g0 = null; for (let k = -10; k < len; k += 2) { const g = T_.ground(x, z0 + k); if (!g || q != null && Math.abs(g - q) > 1 || g0 != null && Math.abs(g - g0) > 3) return false; q = g; if (g0 == null) g0 = g; for (let d = -w; d <= w; d += 2) if (Math.abs(T_.ground(x + d, z0 + k) - g) > 1) return false; } return true; },
       tall(x, z) { const y0 = T_.ground(x, z); let n = 0; for (let y = y0; y < y0 + 6; y++) { const id = L.get(x, y, z); if (L.plant[id]) n++; else break; } return n; },
@@ -159,7 +160,7 @@ if (PARTS.includes('snow')) {
     out.gw = L.T.gw;
     // the plough along the right lane (heading +x the right side is +z: the model's −x)
     const zl = zc + 9, c = drive('truck_plow', x0 + .5, zl, Math.PI / 2); Ti.toggle(); step(80);
-    W.joy = [0, -.6]; step(220); W.joy = [0, 0]; step(80); flush(); flush();
+    W.joy = [0, -.6]; step(220); W.joy = [0, 0]; step(80); Ti.toggle(); step(90); flush(); flush();   // the blade up (TILL.lift s) before the clock jumps: a released stick coasts (build 408), and a blade still down would clear the snow come back
     out.drove = Math.round(c.x - x0);
     const C = [...Gr.cells.values()].filter(r => r.ap && r.tk === K.snow && !r.v), Bk = [...Gr.cells.values()].filter(r => r.ap && r.tk === K.snow && r.v);
     out.clear = C.length; out.banks = Bk.length;

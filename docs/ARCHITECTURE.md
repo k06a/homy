@@ -143,6 +143,27 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `tools/aim.test.mjs` (the mapping against the class physics in Node), `tools/aimplay.test.mjs` (the real game, 3D and from above).
   Tests that drive by pedal numbers set `Drive.tank`.
 
+### Bodies of riders
+
+- **Every leg bends at the knee and every rider's foot goes where the vehicle says, by one IK.** Anton (2026-12-02): "Велосипедисты должны
+  реалистично шевелить ногами и верхом на животных тоже". A person's leg is a thigh and a shin (`pplDraw`, `build/items/96_town.mjs`: the
+  thigh carries `kn`, its knee; the shin `hy`, its hip). A vehicle or a mount names the treads of its seats in its grip sets (`f` beside the
+  hands' `g`, `src/game/63_grip.js`): the pedal axles on the crank part (`crank`, with `tread` kept level), the stirrups, the pegs, the floor
+  board; `Legs.part` (`src/game/63_legs.js`) puts each foot there by analytic two-bone IK (abduction about the hip, then the law of
+  cosines, the knee forward). No special code per vehicle: the traffic, the player (third and first person), other players and townsfolk on
+  their bicycles all go through `Grip.hold`. Pedals turn with the wheels through `veh.gear` and freewheel while the rider slows down
+  (`Legs.roll`, the one place every wheeled unit rolls its wheels); an animal runs its legs on a stride clock (`veh.per`, `Drive.stride`) and
+  its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
+  points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
+  the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
+- **A joint costs no draw call.** The parts of a model are drawn in groups: a run of parts whose quads follow each other (none but the last
+  with glass), up to 8, is one call; the vertices of the k-th part carry bone k (8·k on the side byte) and the vertex shader moves them by
+  `uBone[k − 1]` (bone 0: `uModel`; `partGroups`, `drawGroup`, `src/game/62_items.js`). A hidden part of a group gets a zero matrix; a part
+  with a light of its own (seg, blink, frames) stays alone. Knees came with +7–16% draws in the perf scenarios (two parts per leg); with
+  groups a person, knees and all, is one call, a bicycle with its wheels and cranks another (241 models: 1030 parts in 421 calls). Any new
+  jointed part (an elbow, a tail, a wheel) costs no call. Test: `tools/legs.test.mjs` (every vertex of a group on its part's bone, a group
+  is one range, every person is one call).
+
 ### HUD
 
 - **Only what can be seen takes room.** Layout code (`Walk.layoutHud`) measures obstacles by what is visible, not by boxes: a mode that
@@ -152,15 +173,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### Input
 
-- **On foot the keys mean what a player of voxel games expects; one key has one meaning per context, decided in one table.** Anton,
-  2026-12-02: "Почему шифт не делает присед?" and "В машине присед не нужен". On foot Shift crouches (C too) and Ctrl or W tapped twice
-  runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive, Plane: down);
-  a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays). Every context reads the held keys
-  through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding is a row of that table and of its
-  test. A key the browser keeps for itself is not a held key of the game where it can bite: Ctrl + a game key is held back with
-  `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes while Ctrl is held. The help line in
-  ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then real key events in the page: a crouch
-  that stops at the edge of a platform, a run with Ctrl and with W twice, Shift in flight).
+- **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: "Почему шифт не
+  делает присед?", "В машине присед не нужен", then "Сделай Ctrl присесть а Shift бежать". On foot Ctrl crouches (C too) and Shift or W
+  tapped twice runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive,
+  Plane: down); a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays), then Shift does not run.
+  Every context reads the held keys through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding
+  or a swap is a row of that table and of its test. A key the browser keeps for itself is not a held key of the game where it can bite:
+  Ctrl + a game key is held back with `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes
+  while Ctrl is held. The help line in ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then
+  real key events in the page: a crouch that stops at the edge of a platform, a run with Shift and with W twice, Shift in flight).
 
 ### Playing together
 
@@ -173,6 +194,15 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
+  2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
+  shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
+  blocks of the home lot, edited chunks, furniture rows); never from a device's own settings (the start screen's `P`, memory, quality,
+  the number of cores). Work handed to a worker thread is work the worker has every input for: a worker's land knows the seed and the
+  options but not the lot blocks, so a column over any part of the home lot (`Land.lotCol`, the whole lot, which is deeper than a slot
+  of the street) is made on the page, and a worker asked for one refuses it (`bad: 'lot'`). Tests: `tools/lotw.test.mjs` (every block
+  of a deep lot with outbuildings, as the owner and as a guest built from the owner's save, with the workers on; the furniture of the
+  outbuildings stands under their roofs) and `tools/genw.test.mjs` (a worker's column equals the page's, block for block).
 - **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
   "let players get into one car too". Its physics, its seats
   and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
@@ -219,6 +249,23 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
 
+### Townsfolk
+
+- **Every home has its residents, and whatever moves in a town comes from their day plans.** Every storey people can live on holds flats
+  (`Folk.dwells`, `src/game/77_folk.js`: as many as fit at 60 m² a flat, at least one a storey; a tower over a podium and the flats over a
+  shop belong to the way in under them; over an office, a school or a hospital nobody lives), every flat is a household, offices and
+  workshops hire by their floors (`FLAT_DESK`), and the cars in the kerb bays are the residents' own (`Urban.kerbs`, `src/game/37_urban.js`):
+  they leave forwards with the traffic and come in from behind. Fix emptiness in these generators, never with random spawns: a stranger's
+  car or walker is only what the residents leave free (a share of the bays and stalls). Residents are never stored, so a change of the
+  census holds in every world at once. A body of a driver reaches as far as the body of the car (`Folk.far`, `FOLK_CAR_R`): no car is
+  ever seen driving with nobody at the wheel. Test: `tools/folk.test.mjs` (flats and households, tall buildings, offices, kerb drives,
+  cars on the move at the rush hour, driver radius); the days themselves: `tools/urban.test.mjs`; the numbers before and after:
+  `tools/folk.audit.mjs`.
+- **A body pushed out of blocks never crosses a gap or a wall.** When a block appears inside somebody, `Nav.out` (`src/game/71_nav.js`) moves
+  them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
+  climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
+  `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
+
 ## Performance
 
 - **Every system the frame runs is on a clock, found by its name, not by a list.** `Perf` (`src/game/98_perf.js`) puts a clock on every
@@ -262,9 +309,16 @@ Design and migration: `docs/WORLDGEN.md`.
 
 - **A level reads only levels above it, inside a declared padding.** A coarse decision (where a town stands, where a road goes) never
   samples a finer field than its own level (`Terr.nat` is the finest one). Breaking it made the first column of a fresh area depend on
-  400 to 570 settlement cells (1.1 to 2 s, build 423). Test today: none can catch it yet; `tools/lv.test.mjs` (padding audit and cone
-  budget) comes with phase 1 of the migration, and every new level must pass it.
-- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key, an object
+  400 to 570 settlement cells (1.1 to 2 s, build 423). A new generator layer is an `Lv.def` (`src/game/30_lv.js`) with its level and
+  its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
+  undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
+  bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
+  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
+  footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
+  (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
+  `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
+  `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
   (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
@@ -282,13 +336,29 @@ Design and migration: `docs/WORLDGEN.md`.
   join/ride/tick sequences keep `!pl.vn || pl.vu.length >= pl.vn`).
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
-  heals the shared state. An error is logged once a second per message (`errOnce`), not once per frame. Test: `tools/netride.test.mjs` parts 2 and 3.
+  heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
+  `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
+  and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
+  try, up to 60 s; a healthy try ends the rest. A new system is guarded by its method names alone; a per-frame entry whose result is used
+  must not be named `tick` / `update` / `frame`. Errors of handlers, timers, promises and workers reach the same place (`Guard.fail`).
+  Test: `tools/guard.test.mjs` (unit: breaker, report; page: a fault injected into the live `Lamps.tick`).
+- **Every error and freeze becomes a report Anton can paste.** The first error of a new kind opens the error card (`News` mode `err`):
+  what broke, that the game goes on, the report (build, world seed and code, place, device, each error with count and stack, freezes,
+  resting systems, the log), Copy, Share (with a picture of the moment, `Guard.grab`) and Restart (saves first); the ⚠️ button keeps it at
+  hand. A frame over `GUARD.freeze` ms (and 4× the usual frame) is a freeze named by its deepest slow system (`Walk.update › Town.update ›
+  Lamps.tick 1200 ms`); a watchdog worker notes a main thread that stops beating in IndexedDB, so a hang that never ended is named at the
+  next start. Test: `tools/guard.test.mjs` page parts 6 to 9.
+- **A note left for the next visit is read before anything of this visit can write the same key.** The watchdog of a new visit starts
+  only after `Guard.stale()` has read the last visit's note, and arms on its first beat (a drawn frame), so a slow start (a phone
+  building the world before its first frame) is neither a hang nor able to overwrite or take back the note of the visit that really
+  hung. Test: `tools/guard.test.mjs` page part 9 (the reopened page stands 5.5 s before its first frame).
 
 ## Liquids in the voxel world
 
@@ -299,8 +369,19 @@ Design and migration: `docs/WORLDGEN.md`.
   endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
   one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
   `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
-  recorded as chunk bitsets (`Wet`) for undo and sent to guests as changed words (`fw`). The end state depends only on the world and the
+  recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
   opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
-  (`Crash.rc`). Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
-  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, net, determinism, a million cells in < `FLOOD.T` + 2 s),
+  (`Crash.rc`); a cell opened beside a basin while it is still filling joins it when that pour ends (`P.late`), never an air bubble
+  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
+- **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
+  2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
+  only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
+  the net: the edits travel as before (`'b'`), each batch with the number of the command that made it (`Flood.nk`, `Net.bk`); every
+  device, owner and guests alike, lets the water run into the hole itself (`Flood.remote`) and keeps it in a record of that command
+  (`Flood.ext`); an undo or a redo is one `'fu'` message and each device takes back or brings back its own water (`Flood.fu`, sent by
+  `Hist.undo`/`redo` between the water and the blocks). A liquid that follows from an edit and the world is computed on every device,
+  never computed on one and sent as a result (the blocks a blast takes and its rubble still travel as edits of its owner). Tests: `tools/floodk.test.mjs` (12: a guest's crater by a
+  lake and the owner's by the sea, the same world on both devices, undo and redo), `tools/floodnet.test.mjs` (two browsers: a guest
+  blows a crater on the beach; the same water and cells on both, undo and redo on both).

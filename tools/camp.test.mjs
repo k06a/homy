@@ -27,7 +27,7 @@ await sleep(4000);
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...TOWN, pets: 0 }, SEED);
 await sleep(8000); await until('G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
 await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w', 'the world');
-await page.evaluate(() => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); for (; !w._idle && performance.now() - t < 60000;) w.update(s.x, s.y, s.z, 200, w.fx, w.fz); return 1; });
+await page.evaluate(async () => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); for (; !w._idle && performance.now() - t < 60000;) { w.update(s.x, s.y, s.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } return 1; });   // yields: the workers' columns come back between updates
 
 const PAGE = () => {
   const W = G.Walk, w = W.w, B = w.B, T = G.Town, D = G.Drive, H = G.Hitch, C = G.Camp, s = w.meta.spawn, X = Math.floor(s.x), Z = Math.floor(s.z), Y = Math.min(320, Math.floor(s.y) + 70);
@@ -46,6 +46,7 @@ const PAGE = () => {
   const hitch = () => { H.ofT = 0; H.ui(1); const o = H.offer(), btn = !!document.querySelector('#acts [data-act=hitch]'), lab = o && G.loc(H.label(o)); H.act(); return { offer: o && o.k, btn, lab }; };
   const tr = a => a.units.find(u => u.hk);
   const ang = (u, a) => Math.abs(((u.yaw - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  D.tank = 1;   // the joystick numbers below are pedals and a wheel (build 407 made the stick at the wheel a direction to steer to)
   window.T = {
     hitch() {
       sky(); clear(); const a = car(X + .5, Z + .5), i = trailer('caravan', a, .5), m0 = G.Vcls.get(a).m, n0 = w.insts.filter(q => q && q.id === 'caravan').length;
