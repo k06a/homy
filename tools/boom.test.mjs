@@ -5,7 +5,8 @@
 // 4. cars: a near blast sets a car on fire, a passer-by calls the fire brigade, it comes and repairs it; a close strong blast wrecks a car into
 //    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture;
 // 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Town.ground, Boom.sink,
-//    Fauna.foot) and they climb back out; a table over a crater comes down into it, a car too, and one undo step puts them back.
+//    Fauna.foot) and they climb back out; a table over a crater comes down into it, a parked car too (a small one on flat ground, its wheels
+//    within the mouth of the crater: Boom.pass), and one undo step puts them back.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -64,7 +65,7 @@ try {
   await ev('run(3.5)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Build.undoLast(); 1');
   // 4. cars and furniture
   await ev(`(() => { const W = G.Walk;
-    window.car = (x, z, yaw) => { const c = G.Town.build('car', x, z, yaw, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = gy(x, z); c.mode = 'park'; c.v = 0; G.Town.place(c, 0); return c; };
+    window.car = (x, z, yaw, kind = 'car', seed = 7) => { const c = G.Town.build(kind, x, z, yaw, { solo: 1, seed }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = gy(x, z); Object.assign(c, { edge: false, mode: 'park', dir: 1, v: 0, empty: true, still: 1 }); G.Town.place(c, 0); return c; };   // parked and nobody in it, as Town.still parks one
     Object.assign(W.p, { x: -16, y: gy(8, 22) + 16, z: 56, vy: 0 }); window.C1 = car(8.5, 22.5, Math.PI / 2); window.C2 = car(-40.5, 22.5, Math.PI / 2); return 1; })()`);
   {
     const h0 = await ev('G.Hist.at');
@@ -98,8 +99,15 @@ try {
       return [y, g, a, b, f, c.pit, why]; })()`);
     assert(r[1] === r[0] - 8 && r[2] === r[1], 'the bottom of the pit is found: ' + r); assert.equal(r[3], r[0], 'and the way out climbs back: ' + r);
     assert(r[4] === r[1] && r[5] > 1, 'an animal goes down too and may scramble up ledges: ' + r);
-    const t0 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t; window.CC = C1; window.CY = CC.y;
-      G.Boom.add((b[0] + b[3]) >> 1, t.y - 10, (b[2] + b[5]) >> 1, 4, .2, true); G.Boom.add(8, Math.round(CC.y) - 11, 22, 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
+    // the car of the crater: a small one (13 cells long: its wheels stand well within the mouth of a crater of power 6 eleven cells down,
+    // about 17 cells across) on flat open ground away from the other cars and the table, found by looking, not at a place of the lot
+    // (a car longer than the mouth, or one end on higher ground, rests on the rim: Boom.pass lets a parked car down onto the highest ground under its wheels)
+    const t0 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t;
+      const tx = (b[0] + b[3]) >> 1, tz = (b[2] + b[5]) >> 1, gh = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 1 && !w.solid(x, y - 1, z)) y--; return y; }, open = (x, z, y) => { for (let k = -10; k <= 10; k++) for (let i = -10; i <= 10; i++) { const X = x + i, Z = z + k, id = w.get(X, y - 1, Z); if (gh(X, Z) !== y || !id || w.transp[id] === 2) return false; for (let Y = y; Y < y + 14; Y++) if (w.solid(X, Y, Z)) return false; } return true; };
+      let at = null; for (let r = 0; r < 120 && !at; r += 3) for (let a = 0; a < 24 && !at; a++) { const x = Math.round(8 + r * Math.cos(a * Math.PI / 12)), z = Math.round(40 + r * Math.sin(a * Math.PI / 12)); if (z > -50 && z < 0 || Math.hypot(x - tx, z - tz) < 40 || [C1, C2].some(c => Math.hypot(c.x - x, c.z - z) < 30)) continue; if (open(x, z, gh(x, z))) at = [x, z, gh(x, z)]; }
+      if (!at) return 'no flat open ground for the car'; window.CC = car(at[0] + .5, at[1] + .5, Math.PI / 2, 'car_mini', 2); CC.y = at[2]; G.Town.place(CC, 0); window.CY = CC.y;
+      G.Boom.add(tx, t.y - 10, tz, 4, .2, true); G.Boom.add(at[0], Math.round(CC.y) - 11, at[1], 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
+    assert(typeof t0 === 'number', t0);
     const cy = []; for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); cy.push(await ev('Math.round(CC.y * 100) / 100')); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
     const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Town.ground(CC.x, CC.z, CC.y), G.Town.ground(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Town.ground(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Town.ground(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Drive.bed(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1))]; })()] })()`);
