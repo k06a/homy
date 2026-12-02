@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  361: {
+  362: {
     ru: ['🗣️ Жители заговорили: каждая реплика над головой звучит мультяшным «чиби»-голосом на выдуманном языке, похожем по звучанию на язык интерфейса. Японский идёт ровными слогами, китайский, вьетнамский и тайский поют тонами, русский и английский ударяют и проглатывают безударное, турецкий держит гармонию гласных, у каждого из 27 языков свой набор звуков, слогов и мелодии',
       '🧒 Голос следует телу: малыши пищат, женщины выше мужчин, старики мягче и с дрожью; настроение меняет высоту, темп и громкость: испуганный тараторит выше, усталый тянет ниже, злой громче',
       '❓ Мелодия читается из текста: на вопросе голос поднимается, в конце фразы опускается, на запятой пауза, на восклицании подскок',
@@ -15,6 +15,16 @@ export const NOTES = {
       '🎧 The voice comes from the speaker\'s place, through walls and with the room\'s echo; only the three nearest speak at once',
       '🔀 The same person saying the same line sounds the same on every device: the syllables come from the person and the line, not from chance. Everything is synthesized on the fly, no recorded sounds',
       '🎚️ A switch of its own, 🗣️, next to 🎵 and 🔊 in ☰ → Screen and sound: voices go off without touching the other sounds'],
+  },
+  361: {
+    ru: ['🎮 Игра сверху: стрелки ← → (и A D) теперь видимо поворачивают самого игрока. Раньше поворот был только «в голове»: тело стояло как стояло и разворачивалось лишь на ходу, поэтому казалось, что стрелки ничего не делают',
+      '🧍 Тело всегда смотрит туда, куда ты повернулся: ← → крутят его на месте, ↑ ведёт вперёд, ↓ — шаг назад лицом вперёд, а не разворот кругом',
+      '🔺 Сверху тело видно как макушку, поэтому вблизи перед ним теперь маленькая стрелка: сразу видно, куда смотришь и куда пойдёшь',
+      '🌐 Другие игроки видят этот поворот так же'],
+    en: ['🎮 Playing from above: the ← → arrows (and A D) now visibly turn the player. Before, the turn was only "in the head": the body stood as it was and turned only while moving, so the arrows seemed to do nothing',
+      '🧍 The body always faces where you turned: ← → spin it on the spot, ↑ walks forward, ↓ steps back facing ahead instead of turning round',
+      '🔺 From above a body is just the top of a head, so close in a small arrow now sits just ahead of it: you see at once where you face and where you will go',
+      '🌐 Other players see the turn the same way'],
   },
   360: {
     ru: ['🛴 Самокатчик больше не спрыгивает, когда ты встаёшь на его самокат: он отступает на заднюю часть деки, держится за тебя и едет вторым, наклоняясь вместе с самокатом в поворотах',
