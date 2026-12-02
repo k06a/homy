@@ -227,7 +227,7 @@ const Law = {
     const l0 = Navi.line(P), e = Navi.at(l0, Math.max(0, l0.L - 18)), l = Navi.line([...P.slice(0, e.i + 1), [e.x, e.z]]); let s = 0, a = Navi.at(l, s); const c = this.make('boat_police', a.x, a.z, a.yaw); if (!c) return false;
     while (s < Math.min(l.L, 80) && !Hull.free(c, a.x, a.z, a.yaw)) { s += 2; a = Navi.at(l, s); }   // it sets out where the whole hull floats (the way starts at the water's edge)
     Object.assign(c, { x: a.x, z: a.z, yaw: a.yaw }); c.y = this.float(a.x, a.z); c.gen = 1; c.lg = { k: 'come', l, s, V: clamp((l.L - s) / LAW.dash, LAW.bV, LAW.bV * 1.6) };
-    Town.cars.push(c); this.cars.push(c);
+    if (!Occ.add(c, 'fit')) return false; this.cars.push(c);
     if (!this.cars.some(q => q.boat && q !== c)) toast(tr('🚤 За вами вышел полицейский катер', '🚤 A police boat is coming after you'), 3200);
     return true;
   },
@@ -244,7 +244,7 @@ const Law = {
       if (c.gen !== g) return;
       if (c.lg !== L) { const P = l.pts; let b = 0, bd = 1e9; for (let i = 0; i < Math.min(P.length, 60); i++) { const d = Math.hypot(P[i][0] - c.x, P[i][1] - c.z); if (d < bd) { bd = d; b = i; } } l = Navi.line([[c.x, c.z], ...P.slice(b + 1)]); c.lg = L; }
       L.l = l; if (seen) L.s = Math.max(0, l.L - seen); if (dash) L.V = clamp(l.L / dash, V, LAW.top);
-      if (c.hid) { c.hid = 0; const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = this.ground(a.x, a.z); if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
+      if (c.hid) { c.hid = 0; const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = this.ground(a.x, a.z); Occ.add(c, 'must'); }
     });
   },
   // a car on its way along its line, driven like every car (Pilot: the pedals and the wheel of the one physics, its class's engine and
@@ -718,7 +718,7 @@ const Law = {
   ashore(b) {
     this.drop(b); const S = this.sta, c = S && this.make('car_police', S.x, S.z, 0);
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }   // no station near: home on parole
-    c.y = this.ground(S.x, S.z); Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c; this.st = 3; this.jail();
+    c.y = this.ground(S.x, S.z); Town.place(c, 0); Occ.add(c, 'must'); this.cars.push(c); this.car = c; this.st = 3; this.jail();
   },
   // into the back seat; the officers take the front seats
   board() {
@@ -789,7 +789,7 @@ const Law = {
     const c = this.make('car_police', at[0], at[1], at[2]);
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; this.ui(); return true; }
     c.y = this.ground(at[0], at[1]); if (r.s !== 4 && (at[0] !== p.x || at[1] !== p.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)) { c.x = p.x; c.z = p.z; c.y = this.ground(p.x, p.z); }
-    Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c;
+    Town.place(c, 0); Occ.add(c, 'must'); this.cars.push(c); this.car = c;
     if (r.s === 4) { this.st = 3; this.jail(r.t); return true; }
     Drive.enter({ u: c.units[0], n: 2, now: 1 });
     if (r.s === 5 || !S) { this.st = 5; this.road(c, 'home', ...this.gate(), LAW.ride); }
