@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  367: {
+  370: {
     ru: ['🚗 Фары светят по-настоящему: ночью луч от машины ложится на дорогу, заборы и стены ступенчатыми пятнами, как весь свет этого мира. Включаются сами в сумерках, ночью, в сильный дождь и под крышей (тоннель, паркинг), днём горят только как ходовые огни',
       '🛑 Стоп-сигналы загораются при торможении и когда машина стоит с работающим мотором, задний ход зажигает белые фонари и светит на дорогу позади, у стоящей машины, которая ждёт игрока, моргает аварийка',
       '↪️ Поворотники: водители игры включают их перед поворотом со своего пути, у игрока мигают, когда руль заметно вывернут. Мигают сами фары и фонари нужной стороны жёлтым',
@@ -17,6 +17,42 @@ export const NOTES = {
       '🏃 After sunset residents go out running with a head torch: a bright dot on the forehead and a narrow beam on the pavement ahead',
       '🌐 Playing together, another player\'s car shows its head lights, brake lights and turn signals as they are on their side',
       '📱 Cheap on a phone: all moving lights go to the shader as one short list, the 8 nearest on a phone, 16 on a computer'],
+  },
+  369: {
+    ru: ['🙌 Руки на руле: кто ведёт машину, автобус, трактор или пожарную, держит руль двумя руками, и руки поворачиваются вместе с ним. На мотоцикле, мопеде, самокате, квадроцикле и велосипеде руки на руле и поворачиваются с ним',
+      '🐎 На коне, единороге, верблюде и драконе всадник держит поводья: от рук к удилам или к недоуздку тянутся два ремня. У кучера телеги поводья идут к лошади впереди',
+      '✈️ Пилоты самолёта держат штурвалы, машинист поезда держит рукоятки на пульте, рулевой полицейского катера держит штурвал, гребец в лодке держит вёсла и гребёт ими',
+      '👀 Так видно всех: водителей на улице, себя от третьего лица, других игроков и свои руки от первого лица. Ребёнок за рулём подвигается вперёд на сиденье, чтобы дотянуться',
+      '🔧 Где держать руки, записано в самой модели (руль, руль мотоцикла, поводья), и одно правило руки работает для всех. Пожарный расчёт больше не сидит внутри скамьи, руль трактора и штурвалы самолёта ближе к водителю, у велосипеда руль городской, у мотоцикла и мопеда водитель сел на седле чуть вперёд'],
+    en: ['🙌 Hands on the wheel: whoever drives a car, a bus, a tractor or the fire engine holds the wheel with both hands, and the hands turn with it. On a motorcycle, a moped, a scooter, a quad and a bicycle the hands hold the bars and turn with them',
+      '🐎 On a horse, a unicorn, a camel and a dragon the rider holds the reins: two straps run from the hands to the bit or the halter. The driver of a hay cart has the reins of the horse in front',
+      '✈️ The pilots of the airliner hold their yokes, the train driver holds the handles of the desk, the helmsman of the police boat holds the wheel, a rower holds the oars and rows with them',
+      '👀 It shows everywhere: the drivers in the street, yourself in the third person view, the other players and your own hands in the first person view. A kid at the wheel slides forward on the seat to reach',
+      '🔧 Where the hands go is written in the model itself (the wheel, the bars, the reins), and one rule for the arm works for everybody. The fire engine crew no longer sits inside its bench, the tractor\'s wheel and the airliner\'s yokes are closer to the driver, the bicycle has city bars, the motorcycle and moped riders sit a little further forward on the saddle'],
+  },
+  368: {
+    ru: ['🌉 Мост на домашней улице больше не обрывается за пару шагов до асфальта: настил доходит ровно до места, где улица снова ровная. Раньше у моста через реку (в мирах до 352-й сборки) и у моста на остров между настилом и дорогой оставалась полоса берега с камышом, через которую машина не проезжала',
+      '🕳️ Ровная улица лежит точно на своей высоте: у въезда на мост к острову в асфальте были дыры на клетку вниз. Это работает в новых мирах',
+      '🚗 Никакое растение больше не стена для машины: камыш, рогоз, подсолнухи и любая трава ложатся под колёса на любой скорости, даже ползком, и потом отрастают по кубу в минуту'],
+    en: ['🌉 The bridge on the home street no longer stops a couple of steps short of the asphalt: the deck reaches exactly as far as the street dips. A river bridge (in worlds made before build 352) and an island bridge used to leave a strip of bank with reeds between the deck and the road that a car could not cross',
+      '🕳️ A level street lies exactly at its height: at the ramp of the island bridge the asphalt had holes a cell deep. This works in new worlds',
+      '🚗 No plant is a wall for a car any more: reeds, cattails, sunflowers and any grass lie down under the wheels at any speed, even at a crawl, and grow back a cube a minute'],
+  },
+  367: {
+    ru: ['🚗 У каждого вида машин теперь несколько обвесов (люкс, спорт, внедорожный, ретро, рабочий, эко, расписной) и детали внутри них комбинируются: 6 видов бамперов, 7 решёток, 7 видов фар и 6 фонарей, 8 дизайнов дисков, пороги и подножки, спойлеры и антикрылья, кенгурятники и лестницы, воздухозаборники и шноркели, багажники на крышу, зеркала, низкий профиль шин, запаска на двери',
+      '🎨 Цвета берутся из палитры обвеса: спокойные у люкса, яркие у спорта, песочные и хаки у внедорожника, пастель у ретро; плюс двухцветная окраска низа, «под дерево» и стреловидная полоса',
+      '🚙 Три ряда сидений: семиместный внедорожник, семиместный кроссовер и универсал, длинный минивэн, высокий микроавтобус на 4 ряда и лимузин. Пассажиры садятся на все места, в багажнике бывает собака',
+      '🛺 Трёхколёсные: тук-тук с тентом и лавкой на двоих, грузовой трицикл с бортовой платформой или фургончиком, трёхколёсная малолитражка с одним передним колесом и родстер с двумя колёсами спереди и мотоциклетным мотором',
+      '⚖️ В общей физике появилось опрокидывание, считанное из геометрии: ширина колеи у центра масс и его высота. Трёхколёсник с одним колесом спереди валится в резком повороте на скорости, широкая машина нет. Перевернулись, проехали юзом на боку и через 3 секунды снова на колёсах. Водители-боты берут повороты ниже этого предела',
+      '🛻 Монстр-траки: шины 1,7 м, ширина 3,7 м, кузов пикапа, внедорожника или маслкара поднят на раме с мостами, амортизаторами и пружинами. Пять тонн в общей физике: колёса, колея и высокий центр масс те же числа, что у всех машин. Встречаются очень редко, а в каталоге есть всегда',
+      '🏙️ Новые машины ездят по городу и стоят на парковках: тук-тук и грузовые трициклы чаще в старых и тёплых городах, большие семиместные в богатых районах'],
+    en: ['🚗 Every kind of car now has several kits (luxury, sport, off-road, retro, work, eco, painted) and the parts within them combine: 6 kinds of bumpers, 7 grilles, 7 head lamp and 6 tail lamp styles, 8 rim designs, sills and running boards, lips and wings, bull bars and ladders, scoops and snorkels, roof racks, mirrors, low-profile tyres, a spare on the tailgate',
+      '🎨 The colours come from the palette of the kit: calm for luxury, bright for sport, sand and khaki off-road, pastels for retro; plus a two-tone lower body, wood panels and a sweep stripe',
+      '🚙 Three rows of seats: a seven-seat SUV, a seven-seat crossover and estate, a long people carrier, a high-roof minibus with 4 rows and a limousine. Passengers take every seat, sometimes with a dog in the boot',
+      '🛺 Three wheelers: a tuk-tuk with a canvas top and a bench for two, a cargo trike with a drop-side bed or a box, a small car with one front wheel and a roadster with two wheels in front and a motorcycle engine',
+      '⚖️ The shared physics can now tip a vehicle over, worked out from its geometry: how far the wheel track is from the centre of mass and how high that is. A three wheeler with one front wheel rolls over in a hard bend at speed, a wide car does not. Over it goes, slides on its side and is back on its wheels in 3 seconds. Bot drivers take bends below that limit',
+      '🛻 Monster trucks: 1.7 m tyres, 3.7 m wide, a pickup, off-roader or muscle car body lifted on a frame with beam axles, shocks and coil springs. Five tonnes in the shared physics: the wheels, the track and the high centre of mass are the same numbers every car has. Met very rarely on the roads, always in the catalog',
+      '🏙️ The new cars drive about the towns and park there: tuk-tuks and cargo trikes more in old and warm towns, the big seven-seaters in rich districts'],
   },
   366: {
     ru: ['🛬 Аэропорты ночью светятся как настоящие: белые огни по краям полосы и по оси (к концу полосы красно-белые, потом красные), зелёный ряд на пороге и красный на её конце, огни подхода с бегущими к полосе вспышками, синие огни рулёжки, прожекторы перрона и мигающий маяк на вышке',

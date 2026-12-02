@@ -77,7 +77,9 @@
 // gw 37: a door behind a porch, an arcade or a veranda stays where the house faces the street: their piers are open (34_settle.js PRC_GW);
 //   before, A.doors took the porch for a wall and moved the door to the back of the house; and a village house turns its front to the street
 //   of its slot (place fr), not to the side with the most taken cells around it
-const GENV = { gh: 9, gl: 6, gw: 37 };
+// gw 38: the island bridge deck spans the whole width of the street (no strip of bank with reeds at its ends), a level street lies exactly
+//   at LG (it was a cell lower at the ramps over deep water: holes in the asphalt) (31_terrain.js BRG_GW)
+const GENV = { gh: 9, gl: 6, gw: 38 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

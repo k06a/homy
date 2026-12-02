@@ -207,7 +207,7 @@ const Pilot = {
   },
   // the speed a bend ahead allows (A: how hard the tyres may be pushed sideways, cells/s²), braking for it in time with the brakes of the class
   bend(c, W, s, A) {
-    const K = Vcls.get(c), y0 = W.at(s)[2], a = (A || 30) * (.8 + this.trait(c).aggr * .4); let v = 1e9;   // (a bold driver takes the bend harder)
+    const K = Vcls.get(c), T = Kin.tip(c), y0 = W.at(s)[2], a = Math.min(A || 30, T ? T.A * .7 : 1e9) * (.8 + this.trait(c).aggr * .4); let v = 1e9;   // (a bold driver takes the bend harder; nobody takes it near tipping over: Kin.tip)
     for (const j of [6, 14, 26, 44]) { const dy = Math.abs(_wrap(W.at(s + j)[2] - y0)); if (dy < .02) continue; v = Math.min(v, Math.sqrt(a * j / dy + K.brk * .6 * j)); }
     return v;
   },
