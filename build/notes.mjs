@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  387: {
+    ru: ['🎪 Бродячий цирк: шапито ездит по городам своего края, неделя в каждом. В среду приезжает, к полудню шатёр стоит, вечером премьера, дальше представления днём и вечером, в выходные три. В понедельник утром его снимают, во вторник цирк в дороге',
+      '🐘 За шатром стоят цирковые фургоны и загон со слоном, зебрами, ламой и верблюдом. На манеже шпрехшталмейстер, клоун-жонглёр и лошади по кругу, играет марш',
+      '👨‍👩‍👧 Жители сами выбирают представление и садятся вокруг манежа, велосипеды оставляют у входа. Тап по шатру скажет, во сколько сегодня представления',
+      '🌲 У каждого города своя площадка под цирк на самой широкой свободной земле, и дикий лес на ней не растёт. Это в новых мирах',
+      '🧪 Новый тест circus.test проверяет площадку, расписание недели и зрителей на местах во всех 46 культурах'],
+    en: ['🎪 A travelling circus: the big top tours the towns of its region, a week in each. It comes on Wednesday, the tent is up by noon, the premiere is that evening, then shows every afternoon and evening, three on the weekend. On Monday morning it comes down, on Tuesday the circus is on the road',
+      '🐘 Behind the tent stand the circus wagons and a pen with an elephant, zebras, a llama and a camel. In the ring: the ringmaster, a juggling clown and horses running round, with a march',
+      '👨‍👩‍👧 The residents pick a show themselves and sit round the ring, leaving their bikes by the way in. Tap the tent to see today\'s show times',
+      '🌲 Every town has its circus ground on its widest free land, and no wild forest grows on it. This is in new worlds',
+      '🧪 A new test, circus.test, checks the ground, the week and the audience in their seats for all 46 cultures'],
+  },
   386: {
     ru: ['🏠 Дома в деревнях и городах стали умнее внутри: планировку каждого дома теперь проверяет тот же критик архитектуры, что и твой дом, и из вариантов лестницы строится тот, что он оценил лучше',
       '🪜 Комната с лестницей теперь огибает её буквой «Г»: угол рядом с лестницей больше не пропадает, там встаёт кухня, ванная или кровать',
