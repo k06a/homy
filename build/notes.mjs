@@ -2,6 +2,9 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  340: {
+    ru: ['🚕 Такси больше не замирает навсегда, задев что-то углом кузова (фонарь, бордюр, стену): оно отъезжает прямо назад и едет дальше. Стоящая машина больше не сползает в сторону'],
+    en: ['🚕 A taxi no longer stands still for good after touching something with a corner of its body (a lamp, a kerb, a wall): it backs straight away and drives on. A standing car no longer slides sideways'] },
   339: {
     ru: ['🌉 Большие мосты (вантовые, висячие, арочные, фермы) теперь только над широкой рекой или глубоким ущельем, через дорогу и ручей идёт простая балка',
       '🚗 По каждому мосту, развязке и съезду проезжает тест-машина размером с автобус: пролёт над дорогой накрывает её на всю ширину даже на косом пересечении, без плиты за концом моста и без ступенек на въезде',
