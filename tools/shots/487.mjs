@@ -4,7 +4,7 @@
 import { game, LOAD } from './lib.mjs';
 import { P, HELP, PTS, pen, wake, dusk, dogCam, penned, penCam } from './463.mjs';
 // the fold, its drove way and its pasture from straight above, the way across the picture
-const wayCam = `(()=>{ if (!ST) return 'no pen'; const q = ST.q, T = G.Walk.w.T, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, mx = (cx + q.px) / 2, mz = (cz + q.pz) / 2, l = Math.hypot(q.px - cx, q.pz - cz), h = Math.max(70, l * .62);
+const wayCam = `(()=>{ if (!ST) return 'no pen'; const q = ST.q, T = G.Walk.w.T, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, mx = (cx + q.px) / 2, mz = (cz + q.pz) / 2, l = Math.hypot(q.px - cx, q.pz - cz), h = Math.max(90, (l + 80) * .58);
   eyeAt(mx + q.nz * 2, T.at(mx, mz) + h, mz - q.nx * 2, mx, q.y, mz); return 'way of ' + Math.round(l) + ' cells from ' + h.toFixed(0) + ' up'; })()`.replace(/\n/g, ' ');
 // the gate and the first of the way from low over the pasture side: the trodden earth between the trees
 const gateCam = `(()=>{ if (!ST) return 'no pen'; ${PTS} const o = G.Pen.at(P, 0, P.hd + 4, {}), k = .45, tx = o.x + (q.px - o.x) * k, tz = o.z + (q.pz - o.z) * k;
