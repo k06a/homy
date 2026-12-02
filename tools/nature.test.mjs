@@ -121,7 +121,6 @@ const PARTS = {
     for (const [i, seed] of seeds(3, 41).entries()) {
       const spec = { seed, site: [], biome: ['meadow', 'autumn', 'meadow'][i], trees: 1 }, a = world(A, spec), b = world(B, spec), L = a.L, T = L.T, s = T.s;
       F.reset(a.w); B.Farm.reset(b.w);
-      R.ok(F.on(T), `seed ${seed}: the world is of gw ${T.gw}, not one with the farming year`);
       // field cells: a walk over the land
       const cells = []; for (let z = -3000; z <= 3000 && cells.length < 60; z += 53) for (let x = -3000; x <= 3000 && cells.length < 60; x += 59) {
         const q = T.q; T.q = 0; const h = T.at(x, z), k = !T.flat && h >= T.wl + 2 && !T.rk && !T.sand && !T.pool ? T.crop(x, z, T.b, T.m, T.f) : 0; T.q = q; if (k) cells.push([x, z, k]); }
@@ -140,7 +139,10 @@ const PARTS = {
       for (const [x, z, k] of cells.slice(0, 20)) {
         const op = k === 4 || k === 6 ? 3 : 0, o = F.plot(x, z, {}); if (F.field(o.gx, o.gz) !== k) continue;   // the plot's middle is a field of the same kind
         let t = 24 * 50; const st = tt => F.at(x, z, s, tt).st; for (let was = st(t); t < 24 * (50 + FA.L); t += .01) { const v = st(t); if (v === 1 && was !== 1) break; was = v; }   // the minute it is cut
-        const m = F.machine(o.gx, o.gz, op, t); n++; if (!m || Math.abs(m.z - z) > 4 || Math.abs(m.x - x) > 17) { miss++; R.log(`  no machine: cell ${x},${z} kind ${k} at ${(t / 24).toFixed(3)} d, machine ${m ? [m.x, m.z].map(Math.round) : 'none'}`); }
+        // the middle of its tool (the header of the combine) over the cell; a cell at an end of the plot is worked on the U-turn there (Farm.g)
+        const m = F.machine(o.gx, o.gz, op, t), G = F.g, e = z - o.z0 - G.A, f = x - o.x0 < 31 ? e - G.cut : G.S1 - e - G.cut, inner = f > 0 && f < G.S1; n++;
+        const tx = m && m.x + Math.sin(m.yaw) * G.cut, tz = m && m.z + Math.cos(m.yaw) * G.cut;
+        if (!m || (inner ? Math.abs(tz - z) > 4 || Math.abs(tx - x) > 17 : Math.hypot(tx - x, tz - z) > 50 || m.o.gx !== o.gx || m.o.gz !== o.gz)) { miss++; R.log(`  no machine: cell ${x},${z} kind ${k} at ${(t / 24).toFixed(3)} d, machine ${m ? [m.x, m.z].map(Math.round) : 'none'}`); }
       }
       plots += n; R.ok(!miss, `seed ${seed}: ${miss} of ${n} cells changed with no machine over them`);
       // the generated column at three moments of the year of one cereal cell

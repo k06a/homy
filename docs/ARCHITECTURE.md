@@ -397,7 +397,7 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
 ### Generator version floor: old rules are deleted, old worlds are rebuilt
 
 Anton (2026-12-02), on collapsing ancient generator versions: "Давай… Я новые миры сделаю, не проблема". Version gates keep old worlds
-the same, but every gate is a second code path that is never run in a new world (by build 467: ~40 constants and ~335 lines of checks in
+the same, but every gate is a second code path that is never run in a new world (by build 468: ~40 constants and ~335 lines of checks in
 40 files, 2–3% of the game). So the gates are temporary:
 
 - `GFLOOR` (`src/game/75_seed.js`) is the oldest `gh` / `gl` / `gw` this build still makes. Now and then it is raised (all three
@@ -414,7 +414,7 @@ the same, but every gate is a second code path that is never run in a new world 
 - **A collapse proves itself.** The golden worlds below the floor leave `tools/gen/golden.mjs`; each spec not already there comes back once
   with the current numbers (what `Seed.lift` makes of it), and its hashes are written by the code **before** the collapse (a worktree of
   `main`, `UPDATE=new`). The same hashes after the collapse show the current rules were kept. The house hashes of `tools/villa.test.mjs` and
-  `tools/roomy.test.mjs` are made the same way (build 467: all 47 worlds of main and both house hashes equal before and after).
+  `tools/roomy.test.mjs` are made the same way (build 468: all 47 worlds of main and both house hashes equal before and after).
 - **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
   number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
   checks of the current one.

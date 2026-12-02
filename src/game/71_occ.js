@@ -36,22 +36,26 @@ const Occ = {
   solid(c, x, z, yaw, o) {
     const w = Walk.w, fine = o && o.fine, soft = o && o.soft, sk = o && o.slack != null ? o.slack : this.slack(c); if (!w) return null;
     for (const u of c.units) {
-      const [ux, uz, uy, us, uc, sl] = Drive.upose(c, u, x, z, yaw);
+      const [ux, uz, uy, us, uc, sl] = Drive.upose(c, u, x, z, yaw), [hl, hw, sh, T] = Drive.shape(c, u), rb = Drive.rollK(c, u);
+      // a tool (the header of a combine, a plough: veh.tl) floats over the soil on its own lift: Drive.tool looks at it, not the columns
+      if (T && Drive.tool(u, T, ux, uz, uy, us, uc, sl, rb, soft) < 0) return this.at = [Math.floor(ux), Math.floor(uy), Math.floor(uz)];
+      const t0 = T ? u.len / 2 - T[0] : 1e9, tg = T && T[4] || 1;
       if (fine && u.hc && u.it && u.it.model.cw) {
         const m = u.it.model, cw = m.cw, cd = m.cd, L = u.len, W = u.wid;
         for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
           const h = u.hc[k * cw + i]; if (!h) continue;
           for (let q = 0; q < 4; q++) {
-            const a = k + (q & 1 ? .75 : .25) - L / 2, b = i + (q & 2 ? .75 : .25) - W / 2, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = uy - sl * a;
+            const a = k + (q & 1 ? .75 : .25) - L / 2, b = i + (q & 2 ? .75 : .25) - W / 2; if (tg * a > t0) continue;
+            const X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = uy - sl * a + rb * b;
             for (let Y = Math.floor(by) + sk; Y < by + h - .05; Y++) if (w.solid(X, Y, Z) && !this.soft(w, X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
           }
         }
         continue;
       }
-      const hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);
+      const na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // (Drive.shape: the body without its tool)
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a);
+        const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
         for (let Y = by + sk; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
       }
     }

@@ -1005,6 +1005,18 @@
   "far tile level 5": "1ed0efcf",
   "roads": "55f43047"
  },
+ "{\"seed\":5,\"type\":\"cottage\",\"site\":[\"lake\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":70}": {
+  "house": "8cc6ccdd",
+  "furniture": "9f371af9",
+  "terrain": "7d36b3c2",
+  "land at home": "1564edd6",
+  "land in the wild": "8eb9fc87",
+  "far tile level 2": "b304ce68",
+  "far tile level 5": "d042c77c",
+  "town nordic": "4d8a92f0",
+  "land in the town": "6006729b",
+  "roads": "b6879e8a"
+ },
  "{\"seed\":4242,\"type\":\"japan\",\"site\":[\"sea\",\"cliff\"],\"biome\":\"sakura\",\"relief\":[\"volcano\",\"cave\"],\"gh\":9,\"gl\":8,\"gw\":62}": {
   "house": "39a914cd",
   "furniture": "b4d41d7a",
