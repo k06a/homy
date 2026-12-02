@@ -1480,6 +1480,8 @@
 "⛰️ The body is empty": "⛰️ ڈالا خالی ہے",
 "🚂 Watch out, a train! Keep off the track": "🚂 خبردار، ٹرین! پٹری سے دور رہیں",
 "🚉 Station: {0}": "🚉 اسٹیشن: {0}",
+"{0} station": "{0} ریلوے اسٹیشن",
+"has gone by train to {0}": "ٹرین سے {0} گئے ہیں",
 "The train stands at {0}, the doors are open: get in!": "ٹرین {0} پر کھڑی ہے، دروازے کھلے ہیں: سوار ہو جائیں!",
 "The train runs round the loop {0}. Next station: {1}": "ٹرین دائرے {0} پر چلتی ہے۔ اگلا اسٹیشن: {1}",
 "is looking at strange lights in the sky": "آسمان میں عجیب روشنیاں دیکھ {g:رہا|رہی} ہے",

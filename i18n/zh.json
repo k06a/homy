@@ -1480,6 +1480,8 @@
 "⛰️ The body is empty": "⛰️ 车斗已空",
 "🚂 Watch out, a train! Keep off the track": "🚂 小心火车！请勿站在轨道上",
 "🚉 Station: {0}": "🚉 车站：{0}",
+"{0} station": "{0}火车站",
+"has gone by train to {0}": "坐火车去了{0}",
 "The train stands at {0}, the doors are open: get in!": "列车停靠在{0}，车门已开：请上车！",
 "The train runs round the loop {0}. Next station: {1}": "列车沿环线{0}运行。下一站：{1}",
 "is looking at strange lights in the sky": "正望着天上奇怪的光",
