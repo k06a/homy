@@ -111,7 +111,8 @@
 // gl 8: the strands of a lot's trees hang from a leaf, as below
 // gw 51: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
 //   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
-const GENV = { gh: 9, gl: 8, gw: 51 };
+// gw 52: seaplane docks off the shore of island villages and port towns, with the seaplane routes between them (38_dock.js DOCK_GW)
+const GENV = { gh: 9, gl: 8, gw: 52 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
