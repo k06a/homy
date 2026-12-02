@@ -15,17 +15,15 @@ const LBench = {
     const R = RNG(4242), L = []; for (let i = 0; i < K; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 220, h = R() * TAU; L.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r, Math.sin(h), Math.cos(h)]); }
     Beam.on('lbench', () => { for (const l of L) { Beam.add(l[0], y + 1.2, l[1], l[2] * .99, -.06, l[3] * .99, 1.1, 1.05, .9, 60, .55, 0); Beam.shape(l[3] * 1.5, 0, -l[2] * 1.5, 1); } });
   },
-  // n frames back to back, each waiting for the GPU: wall ms a frame, and the GPU's own ms (median) where there is a timer
-  async time(n) {
-    const tq = this.tq, px = new Uint8Array(4), qs = [], t0 = now();
-    for (let i = 0; i < n; i++) {
-      const q = tq && gl.createQuery(); if (q) gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
-      Render.frame(now() / 1000, 1 / 60); if (q) { gl.endQuery(tq.TIME_ELAPSED_EXT); qs.push(q); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    }
-    const wall = (now() - t0) / n, g = [];
-    for (const q of qs) { let k = 0; while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) && k++ < 200) await this.sleep(5); if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) g.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); }
-    g.sort((a, b) => a - b); return { wall, gpu: g.length ? g[g.length >> 1] : null };
+  // one frame of a still world (dt 0: nothing moves, so both ways draw the same picture), waiting for the GPU: the GPU's own ms where the
+  // browser has a timer, else the wall time of the frame
+  async one() {
+    const tq = this.tq, px = this.px || (this.px = new Uint8Array(4)), q = tq && gl.createQuery(), t0 = now();
+    if (q) gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
+    Render.frame(1000, 0); if (q) gl.endQuery(tq.TIME_ELAPSED_EXT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const wall = now() - t0;
+    if (!q) return wall; let k = 0; while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) && k++ < 400) await this.sleep(1);
+    const g = gl.getParameter(tq.GPU_DISJOINT_EXT) ? wall : gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); return g;
   },
   async run(o) {
     o = o || {}; const N = o.n || 20, me = this; me.log = [];
@@ -42,22 +40,21 @@ const LBench = {
     eye(-110, sp.y + 9, -13.5, Math.PI / 2, -.12); for (let i = 0; i < 30 && !W.w._idle; i++) { me.pump(20); await me.sleep(1); }
     const mob = Mem.mob ? 8 : 16;
     me.say(`canvas ${Render.rt.w}×${Render.rt.h}, quality ${Quality.cur().toFixed(1)}, GPU timer ${me.tq ? 'yes' : 'no'}, WebGPU ${navigator.gpu ? 'yes' : 'no'}, the list holds ${mob}`);
-    me.say('view   +K   offered | list: ms (gpu) shown | tiles: ms (gpu) shown | Δ');
+    me.say(`view   +K   offered | list: ${me.tq ? 'GPU' : 'frame'} ms, shown | tiles: ms, shown | Δ (median of ${o.rep || 30} turns)`);
     const res = { ua: navigator.userAgent, w: Render.rt.w, h: Render.rt.h, timer: !!me.tq, rows: [] };
     const views = [['street', () => eye(-110, sp.y + 9, -13.5, Math.PI / 2, -.12)], ['above', () => eye(-60, sp.y + 70, -110, 0, -.62)]];
     for (const [vn, put] of views) {
       put(); const tr = me.pump(o.settle || 120); await me.sleep(1);
       me.say(`${vn}: the traffic itself offers ${tr.mean} lights (most ${tr.max})`);
+      Town.carT = 1e9; Town.routeT = 1e9; Town.rdN = 1e9;   // the traffic stays as it is while timing
       for (const K of o.ks || [0, 16, 64, 128, 240]) {
-        me.stress(K, p.x + Math.sin(p.yaw) * 120, p.z + Math.cos(p.yaw) * 120, sp.y);
-        const row = { view: vn, K };
-        for (const md of [0, 1, 0, 1, 0, 1]) {
-          Beam.tiled = !!md; me.pump(4); const r = await me.time(N), key = md ? 'tiles' : 'list', pr = row[key];
-          row[key] = pr ? { wall: Math.min(pr.wall, r.wall), gpu: r.gpu == null ? null : Math.min(pr.gpu, r.gpu) } : r; row[key + 'N'] = md ? Beam.gt && Beam.gt.k : Beam.n; row.offered = Beam.k;
-        }
+        me.stress(K, p.x + Math.sin(p.yaw) * 120, p.z + Math.cos(p.yaw) * 120, sp.y); for (let i = 0; i < 6; i++) Render.frame(1000, 0);
+        // the two ways by turns, one frame each, many times: the clock of the GPU drifts (heat, other work), the turns cancel that out
+        const T = [[], []]; let nl = 0, nt = 0;
+        for (let rep = 0; rep < (o.rep || 30); rep++) for (const md of rep % 2 ? [1, 0] : [0, 1]) { Beam.tiled = !!md; Render.frame(1000, 0); T[md].push(await me.one()); if (md) nt = Beam.gt ? Beam.gt.k : 0; else nl = Beam.n; }
+        const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; }, row = { view: vn, K, offered: Beam.k, list: med(T[0]), listN: nl, tiles: med(T[1]), tilesN: nt };
         res.rows.push(row);
-        const f = r => r.wall.toFixed(1) + (r.gpu != null ? ' (' + r.gpu.toFixed(2) + ')' : ''), m = r => r.gpu != null ? r.gpu : r.wall;
-        me.say(`${vn.padEnd(6)} ${String(K).padStart(4)} ${String(row.offered).padStart(6)} | ${f(row.list)} ${row.listN} | ${f(row.tiles)} ${row.tilesN} | ${((m(row.tiles) / m(row.list) - 1) * 100).toFixed(0)}%`);
+        me.say(`${vn.padEnd(6)} ${String(K).padStart(4)} ${String(row.offered).padStart(6)} | ${row.list.toFixed(2)} ms ${row.listN} | ${row.tiles.toFixed(2)} ms ${row.tilesN} | ${((row.tiles / row.list - 1) * 100).toFixed(0)}%`);
         await me.sleep(1);
       }
       me.stress(0); Beam.tiled = false;
