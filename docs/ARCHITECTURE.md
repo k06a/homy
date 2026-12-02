@@ -36,7 +36,8 @@ The layers of `src/game`, bottom up:
    of the seed and the world clock. Nothing generated is stored. Never `Math.random`, `Date` or the frame's `dt` in generation or in
    rules that must agree across devices.
 2. **Hierarchical generation.** Coarse levels first (regions, road net, settlements), finer levels refine them, so the same world can be
-   drawn far (big map, ray-traced horizon) and near. A new generator layer reads only coarser layers.
+   drawn far (big map, ray-traced horizon) and near. A new generator layer reads only coarser layers. The target design (levels, declared padding, keys,
+   shared records, migration) is in `docs/WORLDGEN.md`.
 3. **Compact rule sets, light compute.** A life is a combination of separate rule sets per aspect. Systems never read each other's
    internals; they meet at the shared hooks below.
 4. **Fix the generator, not the symptom.** A wrong house, road or car is fixed where it is made, never patched afterwards.
@@ -70,8 +71,9 @@ The layers of `src/game`, bottom up:
 - **Generator safety net:** `node tools/gen.test.mjs` (determinism, workers vs main thread, houses, towns, land, roads, statistics over
   many seeds, golden hashes per layer); `tools/gen/known.mjs` lists known problems with a ceiling.
 - **Ratchets for old debts.** A test that came in red holds its known faults in a ceiling file that may only go down
-  (`tools/gen/known.mjs`): a new kind of fault or more of an old one fails,
-  fewer asks for `UPDATE=1`, which lowers the ceilings and never raises one. Raising a ceiling is loosening the test.
+  (`tools/gen/known.mjs`; `tools/drive.known.json` for bridges and interchanges: one ceiling on runs with faults plus the kinds of
+  fault seen): a new kind of fault or more faults fails, fewer asks for `UPDATE=1`, which lowers the ceilings and never raises one.
+  Raising a ceiling is loosening the test.
 - **Every feature ships its screenshot script:** `tools/shots/<build>.mjs` (format in `tools/shots/lib.mjs`). The `release` workflow
   takes the pictures after the merge, attaches them to the GitHub release `v<build>` and comments on the PR. Screenshots never go into git.
 
@@ -141,6 +143,20 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `tools/aim.test.mjs` (the mapping against the class physics in Node), `tools/aimplay.test.mjs` (the real game, 3D and from above).
   Tests that drive by pedal numbers set `Drive.tank`.
 
+### Bodies of riders
+
+- **Every leg bends at the knee and every rider's foot goes where the vehicle says, by one IK.** Anton (2026-12-02): "Велосипедисты должны
+  реалистично шевелить ногами и верхом на животных тоже". A person's leg is a thigh and a shin (`pplDraw`, `build/items/96_town.mjs`: the
+  thigh carries `kn`, its knee; the shin `hy`, its hip). A vehicle or a mount names the treads of its seats in its grip sets (`f` beside the
+  hands' `g`, `src/game/63_grip.js`): the pedal axles on the crank part (`crank`, with `tread` kept level), the stirrups, the pegs, the floor
+  board; `Legs.part` (`src/game/63_legs.js`) puts each foot there by analytic two-bone IK (abduction about the hip, then the law of
+  cosines, the knee forward). No special code per vehicle: the traffic, the player (third and first person), other players and townsfolk on
+  their bicycles all go through `Grip.hold`. Pedals turn with the wheels through `veh.gear` and freewheel while the rider slows down
+  (`Legs.roll`, the one place every wheeled unit rolls its wheels); an animal runs its legs on a stride clock (`veh.per`, `Drive.stride`) and
+  its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
+  points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
+  the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
+
 ### HUD
 
 - **Only what can be seen takes room.** Layout code (`Walk.layoutHud`) measures obstacles by what is visible, not by boxes: a mode that
@@ -171,6 +187,16 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
+  "let players get into one car too". Its physics, its seats
+  and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device
+  books for them (`Net.crewIn`, `Net.paxTick`, `src/game/81_net.js`). When that player leaves it with other players aboard, or another
+  player takes its free wheel, all of it goes over (`Net.give` / `Net.hand` → message `vh` = `Town.row` + who sits where → `Net.vhIn`):
+  nobody is thrown out, nothing is left behind, and no two devices ever drive one vehicle. Vehicles that every device makes for itself
+  or that belong to another system (route buses, taxis, trains, ferries, planes, dragons, beasts) do not go over (`Net.handy`). Any place
+  a townsperson may take is a place for a player too (the rear seat of a bicycle, the second saddle of a horse, the stern of a boat), and a
+  free wheel can be taken from a passenger seat (`Drive.wheelFree` / `Drive.wheel`, alone too). Tests: `tools/share.test.mjs` (one page,
+  both sides played), `tools/pax.test.mjs` (two browsers).
 
 ### Where water may show
 
@@ -224,9 +250,50 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **A ratchet gates on absolute numbers, never on numbers relative to the build's own median**: a hitch is a frame over 50 ms
   (`slow/min`); spikes (three times the running median) only point at the system that jumped, because a faster build makes the same
   hitches count as more spikes. Test: `tools/perf.test.mjs` (faster frames with the same hitches pass).
+- **A fresh part of the world is measured, and its time gates** (Anton, 2026-12-02: "долго жду и ничего нет… это просчет мира… ускорить в
+  десятки раз"): `?perf=cold` jumps 12 km away and counts the seconds until the tile under the camera, the 3×3 around it and everything
+  has exact voxels, and the worker time it took; `ready s` gates in the ratchet. While the world fills in, a faster build shows more in the
+  same seconds, so draws, triangles and uploads never gate in such a scenario (`fill`). Test: `tools/perf.test.mjs`.
+- **Settlements are planned once for all threads.** A settlement cell (`Settle.cell`, a pure function of the seed and the cell) is the
+  costliest thing a fresh region needs: the page keeps one store of them per world (`StShare`, 32_land.js), sends them to each worker
+  with the land, forwards each fresh cell to the other workers and hands the cells around the player out in small jobs at the front of the
+  workers' queues. No thread plans a cell another one has; a record is plain data (no pointers, no town plan). Test:
+  `tools/gen.test.mjs workers` (a worker with shared cells makes the same columns colour for colour, and plans almost none itself).
+- **A faster generator proves the same world**: an index or an incremental table in a generator (the tunnel index of `Under.lay`, the
+  incremental summed-area table of `Settle.plan`) keeps the old code in a test that compares the output, plan for plan. Test:
+  `tools/gen.test.mjs townfast`.
+- **A worker's job is tested through the worker's own queue**, not only by calling `LodPool.serve`: a comment once swallowed the push
+  to the queue and the page waited for far tiles forever while every serve-level test passed. Test: `tools/gen.test.mjs workers`
+  (`W.post` / `W.pump` of tools/gen/load.mjs: every job answered, settlements first, columns by urgency, far tiles last).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md).
+
+## World generator
+
+Anton, 2026-12-02: a new hierarchical deterministic generator that parallelises easily and is fast and good on weak devices.
+Design and migration: `docs/WORLDGEN.md`.
+
+- **A level reads only levels above it, inside a declared padding.** A coarse decision (where a town stands, where a road goes) never
+  samples a finer field than its own level (`Terr.nat` is the finest one). Breaking it made the first column of a fresh area depend on
+  400 to 570 settlement cells (1.1 to 2 s, build 423). A new generator layer is an `Lv.def` (`src/game/30_lv.js`) with its level and
+  its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
+  undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
+  bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
+  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
+  footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
+  (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
+  `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
+  `lvRnd`), an object
+  belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
+  (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
+- **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
+  keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
+  checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
+- **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
+  the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
+  scenario), not only on a desktop.
 
 ## Robustness
 
@@ -236,13 +303,29 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   join/ride/tick sequences keep `!pl.vn || pl.vu.length >= pl.vn`).
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
-  heals the shared state. An error is logged once a second per message (`errOnce`), not once per frame. Test: `tools/netride.test.mjs` parts 2 and 3.
+  heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
+  `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
+  and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
+  try, up to 60 s; a healthy try ends the rest. A new system is guarded by its method names alone; a per-frame entry whose result is used
+  must not be named `tick` / `update` / `frame`. Errors of handlers, timers, promises and workers reach the same place (`Guard.fail`).
+  Test: `tools/guard.test.mjs` (unit: breaker, report; page: a fault injected into the live `Lamps.tick`).
+- **Every error and freeze becomes a report Anton can paste.** The first error of a new kind opens the error card (`News` mode `err`):
+  what broke, that the game goes on, the report (build, world seed and code, place, device, each error with count and stack, freezes,
+  resting systems, the log), Copy, Share (with a picture of the moment, `Guard.grab`) and Restart (saves first); the ⚠️ button keeps it at
+  hand. A frame over `GUARD.freeze` ms (and 4× the usual frame) is a freeze named by its deepest slow system (`Walk.update › Town.update ›
+  Lamps.tick 1200 ms`); a watchdog worker notes a main thread that stops beating in IndexedDB, so a hang that never ended is named at the
+  next start. Test: `tools/guard.test.mjs` page parts 6 to 9.
+- **A note left for the next visit is read before anything of this visit can write the same key.** The watchdog of a new visit starts
+  only after `Guard.stale()` has read the last visit's note, and arms on its first beat (a drawn frame), so a slow start (a phone
+  building the world before its first frame) is neither a hang nor able to overwrite or take back the note of the visit that really
+  hung. Test: `tools/guard.test.mjs` page part 9 (the reopened page stands 5.5 s before its first frame).
 
 ## Liquids in the voxel world
 
@@ -253,8 +336,19 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   endless when it runs into land not loaded, is not flat (a river) or is wider than twice the basin, else it is a lake and both end at
   one level; the volume poured follows Torricelli (3·A·√(2gΔh) cells/s, A = cells of the breach) with a floor of the whole basin in
   `FLOOD.T` s; layers are written per chunk (one bookkeeping and one remesh per chunk, a chunk all of one id becomes one number again),
-  recorded as chunk bitsets (`Wet`) for undo and sent to guests as changed words (`fw`). The end state depends only on the world and the
+  recorded as chunk bitsets (`Wet`) for undo. The end state depends only on the world and the
   opening (never on frame times); water never climbs above its source and never takes cells reserved for falling rubble
-  (`Crash.rc`). Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
-  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, net, determinism, a million cells in < `FLOOD.T` + 2 s),
+  (`Crash.rc`); a cell opened beside a basin while it is still filling joins it when that pour ends (`P.late`), never an air bubble
+  under the water. Any other liquid that settles (lava pools, drained ponds, tides) takes the same path: basin → source → volume → layers.
+  Tests: `tools/floodk.test.mjs` (offline: sea, lake, river, shaft, shades, undo, determinism, late openings, a million cells in < `FLOOD.T` + 2 s),
   `tools/flood.test.mjs` (the built game: a crater by the sea, undo/redo, a dry inland pit); speed: `tools/flood.bench.mjs <power>`.
+- **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
+  2026-12-02: "water runs slowly into a huge dynamite pit" (a guest's crater, build 414): a pit blown by a guest never flooded, because
+  only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
+  the net: the edits travel as before (`'b'`), each batch with the number of the command that made it (`Flood.nk`, `Net.bk`); every
+  device, owner and guests alike, lets the water run into the hole itself (`Flood.remote`) and keeps it in a record of that command
+  (`Flood.ext`); an undo or a redo is one `'fu'` message and each device takes back or brings back its own water (`Flood.fu`, sent by
+  `Hist.undo`/`redo` between the water and the blocks). A liquid that follows from an edit and the world is computed on every device,
+  never computed on one and sent as a result (the blocks a blast takes and its rubble still travel as edits of its owner). Tests: `tools/floodk.test.mjs` (12: a guest's crater by a
+  lake and the owner's by the sea, the same world on both devices, undo and redo), `tools/floodnet.test.mjs` (two browsers: a guest
+  blows a crater on the beach; the same water and cells on both, undo and redo on both).

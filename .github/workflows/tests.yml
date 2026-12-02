@@ -12,6 +12,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 1 * * *'   # every night a whole run of main of its own: nothing cancels it (05:17 in Dubai)
   workflow_dispatch:
     inputs:
       tests:
@@ -25,8 +27,10 @@ concurrency:
   # a new push to a PR cancels the run of its old head; a hand run cancels an older hand run of the same tests on the same branch;
   # on main the runs queue (one waits, a newer one replaces it) so main always gets a whole run. Runs of a PR that is merged or
   # closed are cancelled by cancel-stale.yml.
-  group: tests-${{ github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  # The nightly run and a hand run of everything on main (no "tests") have groups of their own and are never cancelled: a whole run of
+  # main even when merges come faster than a run takes.
+  group: tests-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tests == '') && format('whole-{0}', github.run_id) || github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !(github.ref == 'refs/heads/main' && inputs.tests == '') }}
 env:
   SHARDS: 12
 jobs:

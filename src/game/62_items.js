@@ -119,7 +119,7 @@ function topVoxel(inst, X, Z) {
 }
 function instColors(inst) {
   const off = inst.on && inst.it.model && !inst.it.model.use;   // a lamp switched off (78_use.js): its glowing parts turn dim and plain
-  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]), g = off && s[1] === MAT.glow, k = g ? .42 / 255 : 1 / 255; inst.cols[i * 3] = c[0] * k; inst.cols[i * 3 + 1] = c[1] * k; inst.cols[i * 3 + 2] = c[2] * k; inst.mats[i] = g ? MAT.plain : s[1]; });
+  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]), g = off && s[1] === MAT.glow, k = g ? .42 / 255 : 1 / 255; inst.cols[i * 3] = c[0] * k; inst.cols[i * 3 + 1] = c[1] * k; inst.cols[i * 3 + 2] = c[2] * k; inst.mats[i] = g ? MAT.plain : s[1] === MAT.glass ? MAT_CLEAR : s[1]; });
 }
 
 // --- animation of the moving parts ---
@@ -144,10 +144,10 @@ function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed;
+    case 'spin': ang = a.crank ? (inst.crank || 0) : a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed;   // wind: the sails of a mill, a pinwheel (22_wind.js)
       if (a.on) { const o = a.on; rotL(o.axis, (inst[o.k] || 0) * o.ang, o.p); M4.mul(_PM, inst.M, _L); rotL(a.axis, ang, a.p); M4.mul(_PM, _PM, _L); return lit; }   // on: carried by a part that is lifted (the reel on the header of a combine)
-      break;   // wind: the sails of a mill, a pinwheel (22_wind.js)
-    case 'vane': ang = Wind.vane(inst, a.fl || 0); break;   // turns its tail downwind: a weather vane, a flag   // walk: wheels roll with the distance driven; steer: a steering wheel; wa: handlebars, as far as the front wheel turns
+      break;
+    case 'vane': ang = Wind.vane(inst, a.fl || 0); break;   // turns its tail downwind: a weather vane, a flag   // walk: wheels roll with the distance driven: crank: the cranks with the pedals (63_legs.js); steer: a steering wheel; wa: handlebars, as far as the front wheel turns
     case 'wheel': {   // a steered wheel: rolls about its axle (x) and turns about its own upright (y) through p by the angle of the front wheels (73_kin.js)
       const b = inst.roll || 0, w = inst.wa || 0, cb = Math.cos(b), sb = Math.sin(b), ca = Math.cos(w), sa = Math.sin(w), L = _L, p = a.p; L.fill(0); L[15] = 1;
       L[0] = ca; L[2] = -sa; L[4] = sa * sb; L[5] = cb; L[6] = ca * sb; L[8] = sa * cb; L[9] = -sb; L[10] = ca * cb;   // Ry(w)·Rx(b), the same senses as rotL
@@ -155,7 +155,7 @@ function partState(a, inst) {
       M4.mul(_PM, inst.M, L); return 1;
     }
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
-    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) { ang = posed(a, inst, ang, t); if (inst.gw && inst.gf === Grip.fr && a.p[1] > inst.hip && Grip.arm(a, inst, ang)) return 1; } break;   // neighbours also sit, eat, wave…; a driver's arm reaches for the wheel, the bars, the reins (63_grip.js)
+    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) { if (a.p[1] <= inst.hip) return Legs.part(a, inst, ang, t); ang = posed(a, inst, ang, t); if (inst.gw && inst.gf === Grip.fr && a.p[1] > inst.hip && Grip.arm(a, inst, ang)) return 1; } break;   // neighbours also sit, eat, wave…; a driver's arm reaches for the wheel, the bars, the reins (63_grip.js)
     case 'act': { const k = inst.act || 0; ang = k * (a.lift + a.amp * Math.sin(TAU * t / a.period)) + (a.walk ? (1 - k) * (inst.gait || 0) * a.wa * Math.sin(TAU * t / a.wp + (a.ph || 0)) : 0); break; }   // a gesture (inst.act: 0 … 1) that a rule set plays: a raised waving arm (72_legend.js); with walk it swings like an arm otherwise
     case 'open': if (a.vis && !inst[a.vis]) return -1; ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : a.k ? inst[a.k] || 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js); k: a value of its own (the wheel-lift of a tow truck, 78_hitch.js; the tool of a work vehicle, 79_till.js), vis: shown only while that value is set
     case 'arm': { const P = inst.arm && inst.arm[a.k]; if (P === 0) return -1; if (P) M4.mul(_PM, inst.M, P); else _PM.set(inst.M); return 1; }   // the ladder or the boom of a vehicle, posed by 79_arm.js (folded when it gives nothing)

@@ -15,10 +15,11 @@ class World {
     this.blk = new Uint16Array(sx * sy * sz);
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
-    this.transp = new Uint8Array(65536); // 1 — glass, 2 — water (not solid)
+    this.transp = new Uint8Array(65536); // 1 — glass, 2 — water (not solid), 3 — a shaped block (10_shape.js: lets the light through)
     this.soft = new Uint8Array(65536);   // 2 — leaves and petals (sway in the wind)
     this.plant = new Uint8Array(65536);  // 1 — a low plant (PLANT_BLK)
     this.shroom = new Uint8Array(65536); // 1 — part of a small mushroom (SHROOM_BLK), 2 — a glowing plant
+    this.shp = new Uint16Array(65536); this.nshp = 0;   // the shape of a shaped block (10_shape.js), how many shaped ids the palette has
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
@@ -38,6 +39,7 @@ class World {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
       this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0; this.soft[id] = this.plant[id] ? 16 : mat === MAT.leaves ? 2 : 0; this.shroom[id] = SHROOM_BLK.has(k) ? 1 : mat === MAT.biolum ? 2 : 0;   // soft: 2 leaves, 16 a low plant (the wind byte of its vertices: 2..5 and 16..19, see quadsToVerts)
+      const sl = hex.indexOf('/'); if (sl > 0 && this.shp) { this.shp[id] = +hex.slice(sl + 1) || 0; if (this.shp[id]) { this.transp[id] = 3; this.nshp++; } }   // '#rrggbb/c': a shaped block (10_shape.js)
     }
     return id;
   }

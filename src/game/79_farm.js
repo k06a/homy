@@ -17,7 +17,7 @@
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM_GW = 41, FARM_HL_GW = 56;   // (since gw 56 the headlands of a plot are free of bales and stacks, and the plots of rocks and trees: 31_terrain.js onField)
+const FARM_GW = 41, FARM_HL_GW = 59;   // (since gw 56 the headlands of a plot are free of bales and stacks, and the plots of rocks and trees: 31_terrain.js onField)
 const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 16, pre: .03, post: .03, catch: .4 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
 const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
