@@ -209,7 +209,9 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   inline ones (loops that walk down a column of blocks, places that integrate gravity). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
   A way that was folded in is listed as `gone` and may not come back under its old name; the file of the shared way is the only one a
-  detector does not count.
+  detector does not count. Nor may a test or a screenshot recipe still call it: they reach the game through `G` and short names of its
+  modules (`const T = G.Town`), which no check of the game's own source sees, so the same test reads every file of `tools/` for a call
+  of a `gone` function under any such name.
 
 ### Light
 

@@ -31,7 +31,7 @@ try {
     window.scoot = (want, x, z, yaw) => {
       const W = G.Walk, p = W.p, T = G.Town; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
       let c = null; for (let s = 1; s < 200 && !c; s++) { const q = T.build('scoot', x, z, yaw, { solo: 1, seed: s * 7919 }); if (q && q.id === want) c = q; }
-      T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+      T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
       Object.assign(p, { x: x + 2, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; return c;
     };
     window.go = (n, thr, st) => { const W = G.Walk; G.Drive.tank = 1, W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); G.Drive.tank = 1, W.joy = [0, 0]; return HC.v; };

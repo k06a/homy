@@ -91,6 +91,21 @@ for (const [k, C] of Object.entries(SPLIT)) {
   for (const e of C.gone || []) { const [f, n] = e.split(':'); if (files.includes(f) && fn(f, n)) say(`${k}: ${f} has a function ${n} again: it was folded into the shared way (${C.shared[0].split(':')[0]}), go through that`); }
   count['split.' + k] = C.apart.length;
 }
+// A function that is gone is not called from the tools either. Tests and screenshot recipes reach the game through `G` and one-letter
+// names of its modules (`const T = G.Town` … `T.ground(x, z, y)`), which no check of the game's own source sees: build 486 took
+// Town.ground away and a test that still called it through such a name failed only in the whole run.
+{
+  const here = path.join(ROOT, 'tools'), root = ROOT, tools = [...fs.readdirSync(here).filter(f => f.endsWith('.mjs')).map(f => path.join(here, f)), ...fs.readdirSync(path.join(here, 'shots')).filter(f => f.endsWith('.mjs')).map(f => path.join(here, 'shots', f))];
+  const own = new Set(['split.test.mjs', 'ground.test.mjs']);   // this list, and the old finders kept as the reference the new one is compared with
+  for (const [k, C] of Object.entries(SPLIT)) for (const e of C.gone || []) {
+    const [f, n] = e.split(':'), M = f.slice(3, -3).replace(/^./, c => c.toUpperCase());
+    for (const t of tools) {
+      if (own.has(path.basename(t))) continue;
+      const s = fs.readFileSync(t, 'utf8'), names = new Set([M, ...[...s.matchAll(new RegExp(`(?<![\\w$.])(\\w+) ?= ?(?:window\\.)?G\\.${M}\\b`, 'g'))].map(m => m[1])]);
+      for (const a of names) if (new RegExp(`(?<![\\w$.])(?:G\\.)?${a}\\.${n}\\(`).test(s)) say(`${k}: ${path.relative(root, t)} calls ${M}.${n} (as ${a}.${n}), which went into the shared way (${C.shared[0].split(':')[0]})`);
+    }
+  }
+}
 const hits = {};
 for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
 

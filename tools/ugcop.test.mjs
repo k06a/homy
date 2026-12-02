@@ -34,7 +34,7 @@ try {
     window.load = () => { const p = W.p, t = performance.now(); w.fogR = Math.min(w.fogR || 200, 200); for (; !w._idle && performance.now() - t < 8000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); return w._idle; };
     window.mhTop = () => { const p = W.p; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); U0.reset(); p.fly = false; p.x = M.x; p.z = M.z; p.y = U.gy + .5; p.vy = 0; p.yaw = 0; p.pitch = -.3; return 1; };
     // a patrol car at (dx, dz) from the manhole, its two officers out on the street
-    window.crew = (dx, dz) => { const c = L.make('car_police', M.x + dx, M.z + dz, 0); c.y = L.ground(c.x, c.z); G.Town.cars.push(c); L.cars.push(c); L.out(c); return L.cops.length; };
+    window.crew = (dx, dz) => { const c = L.make('car_police', M.x + dx, M.z + dz, 0); c.y = G.Ground.road(c.x, c.z); G.Town.cars.push(c); L.cars.push(c); L.out(c); return L.cops.length; };
     window.downs = () => L.cops.filter(o => U0.under(o)).length;
     return { name: s.name, gw: w.opt && w.opt.gw, M: [M.x, M.z, M.how], gy: U.gy, F: U.F, n: [U.E.length, U.M.length, U.C.length, U.B.length, U.Q.length] };
   })()`);

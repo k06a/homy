@@ -3,7 +3,7 @@
 // does). The real exchange between two browsers is tools/pax.test.mjs.
 import { game, TOWN, LOAD } from './lib.mjs';
 const SETUP = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p; W.night = false; G.Fp && (G.Fp.on = false); N.role = 'host'; N.pid = 0; N.cast = () => {}; T.carT = 1e9; T.routeT = 1e9;
-  window.spot = skip => { for (let r = 10; r < 140; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null || skip && Math.hypot(x - skip[0], z - skip[2]) < 20) continue;
+  window.spot = skip => { for (let r = 10; r < 140; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, p.y + 2); if (y == null || skip && Math.hypot(x - skip[0], z - skip[2]) < 20) continue;
     const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = D.worldFree(c, x, z, a, 1.4) && [8, 16].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
   window.run = s => { for (let i = 0; i < 30 * s; i++) { W.update(1 / 30); N.tick(1 / 30); } return 1; };
   window.player = (id, n, z) => { N.addPlayer({ id, n, u: n, z, me: G.Me.random() }); return N.players.get(id); };

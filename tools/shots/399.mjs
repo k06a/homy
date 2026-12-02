@@ -17,7 +17,7 @@ window.sheet = (L, px) => { const old = document.getElementById('sheet'); if (ol
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#8fb8d8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center';
   for (const [it, sl] of L) { const i = new Image(); i.src = G.Thumb.render(it, sl, px); i.style.cssText = 'width:' + px + 'px;height:' + px + 'px'; d.appendChild(i); } document.body.appendChild(d); return L.length; }; 1`.replace(/\n/g, ' ');
 const TOWNLIB = `window.pull = () => { const T = G.Town, W = G.Walk, w = W.w, D = G.Drive, R = G.dbg.ROAD, p = W.p, z = R.ln[1], x0 = w.T.lx / 2 + 40, Y = w.meta.spawn.y + 2; clr(); T.cars.length = 0;
-  const g = T.ground(x0, z, Y), a = D.own('car', null, x0, g, z, Math.PI / 2, 0); a.y = g; T.place(a, 0); Object.assign(p, { x: x0, y: g, z: z + 5, vy: 0, yaw: Math.PI / 2, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
+  const g = G.Ground.at(x0, z, Y), a = D.own('car', null, x0, g, z, Math.PI / 2, 0); a.y = g; T.place(a, 0); Object.assign(p, { x: x0, y: g, z: z + 5, vy: 0, yaw: Math.PI / 2, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
   const it = G.Lib.byId.caravan, L = it.model.size[2] / 4, cx = x0 - a.len / 2 - .7 - (L / 2 - .4), q0 = G.dbg.makeInst(it, 0, g, 0, 3, null, 0, 0), d = q0.d;
   const i = G.dbg.makeInst(it, Math.round(cx - d[0] / 2), g, Math.round(z - d[2] / 2), 3, null, 0, 0); w.addInst(i); window.HC = a; for (let k = 0; k < 30; k++) W.update(1 / 60); return [Math.round(a.x), i.x, i.z]; };
 window.street = () => { const T = G.Town, W = G.Walk, R = G.dbg.ROAD, z = R.ln[1] - 3, x = W.w.T.lx / 2 - 30; clr(); T.cars.length = 0;
