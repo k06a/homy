@@ -2,6 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  338: {
+    ru: ['🚕 Такси больше не проезжает сквозь дома и постройки: кузов не встаёт туда, где стоят блоки. Нашлась и главная причина: боковой сдвиг машины на объезде незаметно толкал её вперёд мимо всех проверок',
+      '🚧 Стена или завал на дороге: такси останавливается, сдаёт чуть назад и объезжает по бездорожью, по открытой земле, никогда через дом, забор или дерево',
+      '🗺️ Если объехать нельзя, такси ищет другой путь в обход этого места: сначала не длиннее чем в полтора раза от оставшегося, потом дальше. Поездку на полпути оно больше не бросает',
+      '🛣️ Боковой объезд только по полосам дороги: не по обочине и не по разделительной'],
+    en: ['🚕 The taxi no longer drives through houses and buildings: its body never moves into blocks. The main cause is found too: the sideways shift of a car going round something quietly pushed it forward past every check',
+      '🚧 A wall or a pile on the road: the taxi stops, backs up a little and goes round it off the road, over open ground, never through a house, a fence or a tree',
+      '🗺️ When there is no way round, the taxi finds another way that keeps clear of the place: at first no longer than half as long again as what is left, then further. It no longer gives up a ride half way',
+      '🛣️ Sidesteps keep to the lanes: never onto the verge or the median'] },
   337: {
     ru: ['🏙️ Городские дома новых миров по росту человечка: этаж 3,6 м от пола до пола вместо 2,6–3,0 м, магазины внизу и квартиры над ними просторнее, окна выше и больше вместе с этажом',
       '🧪 Общая таблица масштаба теперь вся зелёная по зданиям: дома, двери, гаражи и этажи городских зданий в пределах настоящих размеров. Старые миры не меняются'],
