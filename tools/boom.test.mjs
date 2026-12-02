@@ -100,11 +100,11 @@ try {
     assert(r[4] === r[1] && r[5] > 1, 'an animal goes down too and may scramble up ledges: ' + r);
     const t0 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t; window.CC = C1; window.CY = CC.y;
       G.Boom.add((b[0] + b[3]) >> 1, t.y - 10, (b[2] + b[5]) >> 1, 4, .2, true); G.Boom.add(8, Math.round(CC.y) - 11, 22, 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
-    for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); }
+    const cy = []; for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); cy.push(await ev('Math.round(CC.y * 100) / 100')); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
-    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Town.ground(CC.x, CC.z, CC.y), G.Town.ground(CC.x, CC.z, CY)] })()`);
+    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Town.ground(CC.x, CC.z, CC.y), G.Town.ground(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Town.ground(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Town.ground(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Drive.bed(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1))]; })()] })()`);
     assert(t1[0] < t0 && t1[1], 'the table came down into the crater: ' + t0 + ' -> ' + t1);
-    assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + t1);
+    assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + JSON.stringify(t1) + ' y ' + cy);
     await ev('G.Build.undoLast(); G.Build.undoLast(); run(.2); 1');
     const t2 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t === TT, CC.y - CY] })()`);
     assert(t2[0] === t0 && t2[1] && Math.abs(t2[2]) < .01, 'one undo step each puts the table and the car back: ' + t2);
