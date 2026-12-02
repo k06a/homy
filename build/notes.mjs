@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  340: {
+    ru: ['🚕 Такси больше не замирает навсегда, задев что-то углом кузова (фонарь, бордюр, стену): оно отъезжает прямо назад и едет дальше. Стоящая машина больше не сползает в сторону'],
+    en: ['🚕 A taxi no longer stands still for good after touching something with a corner of its body (a lamp, a kerb, a wall): it backs straight away and drives on. A standing car no longer slides sideways'] },
+  339: {
+    ru: ['🌉 Большие мосты (вантовые, висячие, арочные, фермы) теперь только над широкой рекой или глубоким ущельем, через дорогу и ручей идёт простая балка',
+      '🚗 По каждому мосту, развязке и съезду проезжает тест-машина размером с автобус: пролёт над дорогой накрывает её на всю ширину даже на косом пересечении, без плиты за концом моста и без ступенек на въезде',
+      '🛣️ Съезды идут рядом со своей дорогой, а не полосой над полосой; на развязке укладываются все дороги сразу, без обрывов у третьей',
+      '🧱 Перила высотой 1 м, пешеходные мосты шириной 2,2 м; сложные развязки (клеверный лист, труба, стек) только на прямых дорогах',
+      '🌍 Ландшафт старых сохранений перестроится вокруг дома, чтобы мосты и развязки стали проезжими'],
+    en: ['🌉 Big bridges (cable-stayed, suspension, arches, trusses) only over a wide river or a deep gorge; a road or a brook gets a plain beam',
+      '🚗 A bus-sized test car drives every bridge, interchange and ramp: a deck over a road now covers its whole width even where they cross at a slant, with no slab past the end of a span and no step at the entry',
+      '🛣️ Ramps run beside their road instead of one lane over another; at an interchange every road is laid, none is cut off',
+      '🧱 Parapets 1 m high, footbridges 2.2 m wide; big interchanges (cloverleaf, trumpet, stack) only on straight roads',
+      '🌍 The land of old saves is rebuilt around the house so that their bridges and interchanges can be driven'] },
   338: {
     ru: ['🚕 Такси больше не проезжает сквозь дома и постройки: кузов не встаёт туда, где стоят блоки. Нашлась и главная причина: боковой сдвиг машины на объезде незаметно толкал её вперёд мимо всех проверок',
       '🚧 Стена или завал на дороге: такси останавливается, сдаёт чуть назад и объезжает по бездорожью, по открытой земле, никогда через дом, забор или дерево',

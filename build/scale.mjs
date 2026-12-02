@@ -56,11 +56,11 @@ export const SCALE = [
   // ---- roads between towns (RD_CLS) ----
   C('road.track', 'dirt track, whole width', 3.0, 4.5, '3-3.5 (one car)', 'roads between towns'),
   C('road.lane', 'lane of a 1+1, 2+2 or 3+3 road', 3.8, 4.4, '3.5-3.75 × 1.15', 'roads between towns'),
-  C('road.ramp', 'interchange ramp, whole width', 4.6, 6.5, '4-5.5 (one lane + shoulders) × 1.15', 'bridges and interchanges', 1),
+  C('road.ramp', 'interchange ramp, whole width', 4.6, 6.5, '4-5.5 (one lane + shoulders) × 1.15', 'bridges and interchanges'),
   // ---- bridges, interchanges, tunnels ----
   C('span.level', 'height between the two levels of an interchange', 4.8, 6.5, '4.5-5.0 clear + deck', 'bridges and interchanges'),
-  C('span.rail', 'parapet or railing height of a bridge', 1.0, 1.4, '1.0-1.1', 'bridges and interchanges', 1),
-  C('span.foot', 'footbridge or pedestrian deck width', 2.2, 4, '2-3 × 1.15', 'bridges and interchanges', 1),
+  C('span.rail', 'parapet or railing height of a bridge', 1.0, 1.4, '1.0-1.1', 'bridges and interchanges'),
+  C('span.foot', 'footbridge or pedestrian deck width', 2.2, 4, '2-3 × 1.15', 'bridges and interchanges'),
   C('tunnel.h', 'road tunnel clear height', 4.6, 6.5, '4.5-5', 'tunnels'),
   C('tunnel.walk', 'walkway beside the lanes in a tunnel (each side)', 0.8, 1.4, '0.75-1.0', 'tunnels'),
   C('underpass.h', 'pedestrian underpass clear height', 2.5, 3.2, '2.5-3', 'tunnels', 1),
