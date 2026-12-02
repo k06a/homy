@@ -182,3 +182,23 @@ Rules that came out of it:
 Left for later (measured, not done): the planning is still done once per worker, so with W workers a region is planned W times (on a
 6-worker Mac five of six plans are repeats); handing out the tiles and columns of one planning cell to one worker would remove that.
 The start screen's preview Land and the game's Land of the same seed plan the home region twice at the start of a game.
+
+### Critics and planners (the same day, Anton: "Сколько компьюта уходит на переделки из-за критиков?", "детерминистичные генераторы на васм?")
+
+Measured with timing wrappers on 4 worlds (a world start, 29 street lots each, a worker's drive as `tools/genbench.mjs`):
+
+| Where | Critic and rejected tries | Note |
+| --- | --- | --- |
+| The home house (`genPlan`, start screen) | 95–99 % of `genPlan`: ~80 graded tries for the one that wins; the critic alone 22 % of a world start | |
+| Neighbours' houses along the street (`Land.slot`, main thread and workers) | ~98 %: 171 tries and 45 grades a house, 10–15 ms a house; the critic 49 %, the tries 37 % | the slot loop asks `genPlan` again when the house is too big for its lot |
+| Town buildings' insides (`Dwell`, `Grade.dwell`) | 0.1 % of the drive | |
+| The world stream (far tiles and columns of a drive) | critics ~1 % in all | the cost is the planners and the height function |
+
+Planners on the drive (share of all / of that, inside `Terr.nat`): roads 11 % / 71 %, town sites 6 % / 88 %, airports 5 % / 88 %,
+railways 5 % / 86 %, bridge profiles 3 % / 54 %; town voxel plans 3 % / 0 %. A planner in WASM alone moves 12–29 % of its own time:
+1–3 % of the stream. `Terr.nat` is 32 % of the stream; at 1.2–1.5× in V8 that is 5–10 %, about 3 % in JSC.
+
+Merged (build 400): **a critic never grades a try that cannot win.** The critic's costs are ≥ 0, so a try whose penalty alone is no
+better than the best cost so far is skipped (`genPlan`, villas). The same plans (`gen.test critic`: 300 houses compared against a copy that
+grades every try; 1500 checked while measuring); grades 67 k → 12 k, house planning **1.84×** faster, the street's lots **31 %** faster.
+Left: the tries themselves (`tryPlan`, 59 % of a lot now) have no bound, their penalty can fall as a try is built.

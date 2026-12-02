@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  400: {
+    ru: ['🏠 Дома планируются почти вдвое быстрее: критик планировок больше не оценивает варианты, которые уже не могут победить (их штраф и так хуже лучшего). Побеждают те же планы, а улица соседей строится на 31% быстрее'],
+    en: ['🏠 House plans are made almost twice as fast: the plan critic no longer grades tries that can no longer win (their own penalty is already worse than the best). The same plans win, and the neighbours\' street builds 31% faster'],
+  },
   399: {
     ru: ['🚐 Прицепы для отдыха: большой караван с дверью, окнами и подножкой и маленький кемпер-капля с откидной кухней сзади. Стоят в каталоге (Улица, Велосипеды и повозки) как мебель, а на улицах иногда едут за машинами горожан',
       '🔗 Подъедьте задом к прицепу на своей машине и нажмите 🪝 (или T): он садится на шаровой фаркоп и едет следом в той же физике, что и все машины. Его масса прибавляется к машине, в повороте он уходит внутрь и выпрямляется. Ещё раз 🪝, и прицеп стоит там, где его оставили',

@@ -492,6 +492,9 @@ function genPlan(P, seed, kind, hint) {
       for (let i = 0; i < 40; i++) {
         const p = tryPlan(Q, seed + i * 7919, kind, type); if (!p) continue;
         p.wings = []; p.wl = p.wr = p.wb = 0; if (Q.wings && !p.cabin) addWings(p, seed, type, true);
+        // the critic costs ≥ 0 (42_plan.js GR_COST), so a try whose own penalty is already no better than the best cost cannot win: it is
+        // not graded. The same house wins as when every try is graded (tools/plan.test.mjs); the critic ran 40 times a house, ~half the time
+        if (p.pen >= bc) continue;
         const g = Grade.plan(p), c = p.pen + g.cost / 8; if (c < bc) { bc = c; b = p; b.grade = g.score; }
       }
       if (b) return b;

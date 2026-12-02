@@ -316,8 +316,9 @@ function villaPlan(P, seed, kind, type) {
   if (!tight) for (const k of VIL_PARTIS) if (!order.includes(k)) order.push(k);   // the last resort: any parti the rooms fit
   const gen = (am, nx) => {
     // gh 8: the tries of a parti are graded by the critic of 42_plan.js too, and a few more of them are made
+    // (the critic costs ≥ 0: a try whose penalty alone is no better than the best is not graded, the same villa wins)
     const g8 = (P.gh | 0) >= 8, cost = p => g8 ? p._c ??= p.pen + Grade.plan(p).cost / 8 : p.pen;
-    for (const parti of order) { let b = null; for (let i = 0, n = 0; i < (g8 ? 20 : 14) && n < (g8 ? 6 : 4); i++) { const p = villaTry(P, seed + i * 7919, type, am, nx, parti); if (p) { n++; if (!b || cost(p) < cost(b)) b = p; } } if (b) { delete b._c; return b; } }
+    for (const parti of order) { let b = null; for (let i = 0, n = 0; i < (g8 ? 20 : 14) && n < (g8 ? 6 : 4); i++) { const p = villaTry(P, seed + i * 7919, type, am, nx, parti); if (p) { n++; if (!b || p.pen < cost(b) && cost(p) < cost(b)) b = p; } } if (b) { delete b._c; return b; } }
     return null;
   };
   let best = null, am = [.84, 1, 1.2][P.size == null ? 1 : P.size], nx = P.extra || 0, err = 1e9;
