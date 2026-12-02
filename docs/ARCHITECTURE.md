@@ -118,6 +118,10 @@ combines with main and as which build.
 When the queue puts a PR out, its comment says why:
 - *conflicts with main in …*: merge main into the branch, settle those files (generator versions and golden hashes are the usual
   ones: two PRs that both bump `GENV.gw`), queue again;
+- *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
+  other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
+  Every combine runs `tools/undef.test.mjs`, `tools/genv.test.mjs` and `tools/dupkeys.test.mjs` (seconds), before any test run and
+  also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
   merge with `node tools/merge.mjs <pr> --direct --wait` once "tests ok" is green on the head.
