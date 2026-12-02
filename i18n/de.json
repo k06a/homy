@@ -330,7 +330,6 @@
 "Night": "Nacht",
 "Realistic light": "Realistisches Licht",
 "Little planet": "Kleiner Planet",
-"Ray-traced horizon": "Horizont per Strahlverfolgung",
 "🪽 Flying: 🔼 🔽": "🪽 Fliegen: 🔼 🔽",
 "🚶 Walking": "🚶 Zu Fuß",
 "🎥 Third person will turn on after leaving VR": "🎥 Die Außenansicht startet nach dem Verlassen von VR",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 Die Zelle: {0}",
 "🚓 On the way home": "🚓 Auf dem Weg nach Hause",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ Bewährung {0}: frei herumlaufen, kein Graben, Bauen, Sprengen, Malen oder Platzieren",
+"🦮 Leash": "🦮 Leine",
+"🐾 Let go": "🐾 Loslassen",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} ist an der Leine. Gassi!",
+"{0} will wait for you here": "{0} wartet hier auf dich",
+"😮 The leash slipped out of your hand": "😮 Die Leine ist dir aus der Hand gerutscht",
+"🐾 {0} is off the leash": "🐾 {0} ist nicht mehr angeleint",
+"{0} pulls at the leash: {1} over there!": "{0} zieht an der Leine: Da drüben ist {1}!",
+"{0} digs in: not one step further!": "{0} stemmt sich dagegen: keinen Schritt weiter!",
 "✔️ Done": "✔️ Fertig",
 "survival": "Überleben",
 "strength": "Stärke",
@@ -2654,5 +2661,6 @@
 "Knitting": "Strickzeug",
 "Walking stick": "Spazierstock",
 "Chess board": "Schachbrett",
-"Litter bag": "Müllsack"
+"Litter bag": "Müllsack",
+"Ray-traced horizon": "Horizont per Strahlverfolgung"
 }

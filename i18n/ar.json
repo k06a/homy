@@ -330,7 +330,6 @@
 "Night": "ليل",
 "Realistic light": "إضاءة واقعية",
 "Little planet": "كوكب صغير",
-"Ray-traced horizon": "أفق بتتبع الأشعة",
 "🪽 Flying: 🔼 🔽": "🪽 الطيران: 🔼 🔽",
 "🚶 Walking": "🚶 المشي",
 "🎥 Third person will turn on after leaving VR": "🎥 سيعمل منظور الشخص الثالث بعد الخروج من VR",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 الزنزانة: {0}",
 "🚓 On the way home": "🚓 في الطريق إلى البيت",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ إفراج مشروط {0}: تجوّل بحرية، بلا حفر ولا بناء ولا تفجير ولا طلاء ولا وضع",
+"🦮 Leash": "🦮 مقود",
+"🐾 Let go": "🐾 أفلِت",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} في المقود. هيا نتمشى!",
+"{0} will wait for you here": "{0} سينتظرك هنا",
+"😮 The leash slipped out of your hand": "😮 انزلق المقود من يدك",
+"🐾 {0} is off the leash": "🐾 {0} بلا مقود",
+"{0} pulls at the leash: {1} over there!": "{0} يشدّ المقود: هناك {1}!",
+"{0} digs in: not one step further!": "{0} يتشبّث بمكانه: ولا خطوة أخرى!",
 "✔️ Done": "✔️ تم",
 "survival": "البقاء",
 "strength": "القوة",
@@ -2654,5 +2661,6 @@
 "Knitting": "حياكة",
 "Walking stick": "عصا المشي",
 "Chess board": "رقعة شطرنج",
-"Litter bag": "كيس قمامة"
+"Litter bag": "كيس قمامة",
+"Ray-traced horizon": "أفق بتتبع الأشعة"
 }

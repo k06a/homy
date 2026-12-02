@@ -330,7 +330,6 @@
 "Night": "Ноч",
 "Realistic light": "Рэалістычнае святло",
 "Little planet": "Маленькая планета",
-"Ray-traced horizon": "Далягляд промнем",
 "🪽 Flying: 🔼 🔽": "🪽 Палёт: 🔼 🔽",
 "🚶 Walking": "🚶 Пешшу",
 "🎥 Third person will turn on after leaving VR": "🎥 Від ад трэцяй асобы ўключыцца пасля выхаду з VR",
@@ -1081,6 +1080,14 @@
 "🔒 The cell: {0}": "🔒 Камера: {0}",
 "🚓 On the way home": "🚓 Едзем дадому",
 "🕊️ Parole {0}: walk freely, no digging, building, blasting, painting or placing": "🕊️ УДВ {0}: можна гуляць, нельга капаць, будаваць, узрываць, фарбаваць і ставіць",
+"🦮 Leash": "🦮 На павадок",
+"🐾 Let go": "🐾 Адпусціць",
+"🦮 {0} is on the leash. Walkies!": "🦮 {0} на павадку. Гуляем!",
+"{0} will wait for you here": "{0} пачакае цябе тут",
+"😮 The leash slipped out of your hand": "😮 Павадок выслізнуў з рук",
+"🐾 {0} is off the leash": "🐾 {0} без павадка",
+"{0} pulls at the leash: {1} over there!": "{0} цягне павадок: там {1}!",
+"{0} digs in: not one step further!": "{0} упіраецца: далей ні кроку!",
 "✔️ Done": "✔️ Гатова",
 "survival": "выжыванне",
 "strength": "сіла",
@@ -2654,5 +2661,6 @@
 "Knitting": "Вязанне",
 "Walking stick": "Кій",
 "Chess board": "Шахматная дошка",
-"Litter bag": "Мяшок для смецця"
+"Litter bag": "Мяшок для смецця",
+"Ray-traced horizon": "Далягляд промнем"
 }
