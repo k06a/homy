@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  482: {
+    ru: ["🏘️ Города и деревни с посёлками-усадьбами снова строятся: после объединения двух обновлений генератор города обращался к удалённому имени и останавливался на первом же посёлке",
+      "🔎 Новый тест undef.test: в коде игры не осталось ни одного имени, которое нигде не объявлено, так что такие стыки параллельных изменений ловятся до выпуска",
+      "🧪 Тест дальних городов (farrec) теперь строит миры нынешней версии, а не старой"],
+    en: ["🏘️ Towns and villages with estates are built again: after two updates were merged, the town generator read a deleted name and stopped at the first estate",
+      "🔎 New undef.test: no name in the game's code is used without being declared, so such seams between parallel changes are caught before a release",
+      "🧪 The test of far towns (farrec) now builds worlds of the current version instead of an old one"],
+  },
   481: {
     ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",
       "🥒 Садовые товарищества (СНТ): участки от 6 соток на гравийных проездах, сетка между соседями, дом в 5 м от улицы, грядки, теплица, сарай, туалет в глубине участка, бочка для воды. У ворот сторожка, правление, водонапорная башня, пожарный пруд, контейнерная площадка и магазин",

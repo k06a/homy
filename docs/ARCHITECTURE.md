@@ -48,6 +48,12 @@ The layers of `src/game`, bottom up:
    layer may push aside is placed on sites drawn from its own seed alone, taken in order, and a site another layer covers is skipped, never
    searched again by the other layer's shape: so the big trees of a lot stand on Poisson-disk sites from the lot seed (`40_house.js`
    `LOTTREE_GL`, gl 9), and another house keeps most of them where they were (`tools/layers.test.mjs`: at least 70%, measured 190 of 240).
+7. **Every name is declared.** The game is one script, so a name deleted in one PR can still be read by code another PR wrote before:
+   each is green alone, the two together throw a `ReferenceError` only where the new code runs (the estates of gw 72 read the gate
+   `STR` that the version floor had deleted: every town with an estate failed to generate, and no golden world reached one). Test:
+   `tools/undef.test.mjs`, the rule of ESLint's `no-undef` over the scopes of the language, with the names the build adds taken from
+   `build/build.mjs` and `build/items`, and the browser's names listed in the test by hand. A PR that deletes a name runs it after
+   merging main; a test that builds worlds takes the current numbers (`tools/farrec.test.mjs` pinned gw 9 and so never met the estates).
 
 ## 3. Where a new system plugs in
 
