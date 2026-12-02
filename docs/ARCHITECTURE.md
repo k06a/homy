@@ -276,9 +276,16 @@ Design and migration: `docs/WORLDGEN.md`.
 
 - **A level reads only levels above it, inside a declared padding.** A coarse decision (where a town stands, where a road goes) never
   samples a finer field than its own level (`Terr.nat` is the finest one). Breaking it made the first column of a fresh area depend on
-  400 to 570 settlement cells (1.1 to 2 s, build 423). Test today: none can catch it yet; `tools/lv.test.mjs` (padding audit and cone
-  budget) comes with phase 1 of the migration, and every new level must pass it.
-- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key, an object
+  400 to 570 settlement cells (1.1 to 2 s, build 423). A new generator layer is an `Lv.def` (`src/game/30_lv.js`) with its level and
+  its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
+  undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
+  bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
+  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
+  footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
+  (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
+  `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
+  `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
   (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
