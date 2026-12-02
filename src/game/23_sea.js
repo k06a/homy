@@ -13,7 +13,7 @@
 // - Breaking: McCowan's criterion, a wave cannot be taller than 0.78 of the depth. Where it hits that limit it leans forward,
 //   its crest sharpens and it turns into white water; at the waterline nothing is left of it.
 // - Shelter: the swell needs room. The mean depth over a few hundred cells around (a coarse mip level of the depth field) scales it,
-//   so straits, harbours and the lee of rocks stay calm. Lakes and rivers are not the sea at all.
+//   so straits, harbours and the lee of rocks stay calm. Lakes and rivers are not the sea at all, and frozen sea (frozen() of 31_terrain.js) has no waves.
 //
 // The look stays voxel: the surface is a sheet of water columns, one per cell, each lifted by a whole number of cells above the
 // still water (which keeps its own flat surface below, so there are never holes at the shore). Rings of coarser columns go further
@@ -134,7 +134,7 @@ const Sea = {
       const j = F.cur * 2, i = ci + O[j], k = ck + O[j + 1], q = (k & (N - 1)) * N + (i & (N - 1));
       if (wx[q] === i && wz[q] === k) continue;
       if ((++n & 63) === 0 && now() - t0 > ms) break;
-      const h = T.at((i + .5) * X, (k + .5) * X), was = D[q * 4], v = T.sea && !T.pool ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0;
+      const h = T.at((i + .5) * X, (k + .5) * X), was = D[q * 4], v = T.sea && !T.pool && !frozen(T.b, T.pool) ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0;
       wx[q] = i; wz[q] = k; D[q * 4] = v; D[q * 4 + 1] = clamp(T.wl, 0, 255);
       // the fairway of a ferry is sheltered water: its deck lies level with the quays and must stay dry
       const x = (i + .5) * X, z = (k + .5) * X; D[q * 4 + 2] = Fe && x > Math.min(Fe.xm, Fe.xi) - 90 && x < Math.max(Fe.xm, Fe.xi) + 90 ? 255 * clamp(.22 + (Math.abs(z - Fe.z) - 30) / 70, .22, 1) : 255; F.n += (v ? 1 : 0) - (was ? 1 : 0);

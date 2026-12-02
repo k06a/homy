@@ -16,7 +16,7 @@ export default {
   shots: [
     { name: 'taxi-past-people', title: 'A taxi ride through the town with people by the street: the car stays on its way and the ride goes on (build 348 froze here with "null is not an object (evaluating b[0])")', steps: [
       '(()=>{ const [x, z] = TOWNAT(); CALL(x, z); RUN(() => G.Taxi.st === 2, 120); const r = BOARD(); RUN(() => false, 25); const c = G.Taxi.car; return AIM(c.yaw + .7, -.42, 1) + " " + r + " x " + c.x.toFixed(0) + " z " + c.z.toFixed(0) })()', LOAD, 'wait:20000'] },
-    { name: 'taxi-arrived', title: 'Here we are: the ride reached the mark, the doors open at the kerb', steps: [
+    { name: 'taxi-arrived', title: 'Still on the way after 150 s: the taxi with its passenger stands in the street traffic behind a car, the ride goes on', steps: [
       '(()=>{ RUN(() => G.Taxi.st === 4, 150); KEEP(); RUN(() => !G.Walk.ride, 8); const c = G.Taxi.car, p = G.Walk.p; return AIM(c ? Math.atan2(c.x - p.x, c.z - p.z) + .5 : p.yaw, -.5, .9) + " st " + G.Taxi.st })()', LOAD, 'wait:20000'] },
   ],
 };

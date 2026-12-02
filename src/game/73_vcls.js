@@ -38,6 +38,8 @@ const VCLS = {
   moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7, sa: .7 },
   escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66, sa: .75 },
   kick:    { top: 15, acc: 7, brk: 30, m: .085, p: .7, sa: .8 },
+  board:   { top: 20, acc: 6, brk: 16, m: .08, p: .7 },   // a skateboard and roller skates: the top is what pushing gets to, a slope takes them past it (78_glide.js)
+  skates:  { top: 22, acc: 8, brk: 22, m: .08, p: .7 },
   bike:    { top: 26, acc: 10, brk: 45, m: .095, p: .55 },
   quad:    { top: 44, acc: 24, brk: 60, m: .42, p: .6, sa: .55 },
   golf:    { top: 18, acc: 7, brk: 35, m: .5, p: .66, sa: .65 },
@@ -52,7 +54,7 @@ const VCLS = {
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
   car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
-const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon', plane: 'plane' };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon', plane: 'plane' };
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
   name(u) {

@@ -1,32 +1,40 @@
-// v378: the tow truck (TOW in build/items/71_cars.mjs) and the hitch (src/game/78_hitch.js): the cable goes on a car behind, the winch
-// pulls it to the wheel-lift, the lift raises it and the truck tows it in the one shared physics; out of a flooded pit along the bottom.
-import { game, TOWN } from './lib.mjs';
-// tow(back, pit): on the home street, the tow truck at the wheel heading +x and a car `back` cells behind it, in a flooded pit if pit;
-// hook(): the 🪝 button; go(n, thr, st): n frames with the joystick held; cam(yaw, pitch): the third person view; sheet(): models side by side.
-const LIB = `window.tow = (back, pit) => { const T = G.Town, W = G.Walk, w = W.w, D = G.Drive, H = G.Hitch, R = G.dbg.ROAD, p = W.p, z = R.ln[1], x0 = w.T.lx / 2 + 30, Y = w.meta.spawn.y + 2;
-  if (W.ride) { D.exit(true); D.end(); } for (const i of w.insts.slice()) if (i && i.id === 'car_tow') w.removeInst(i); H.reset(); T.cars.length = 0; T.carT = 1e9; T.routeT = 1e9; W.night = false; if (p.fly) W.act('fly');
-  const g = T.ground(x0, z, Y), bx = x0 - back; window.GY = g;
-  if (pit) { const water = w.bid(G.MAT.water, '#3a7ab8'); for (let x = bx - 16; x <= bx + 16; x++) for (let q = z - 7; q <= z + 7; q++) { const d = Math.min(3, Math.floor(Math.min(x - bx + 16, bx + 16 - x) / 2) + 1); for (let y = g - d; y < g; y++) w.set(x, y, q, y < g - 1 ? water : 0); } }
-  const b = T.build('car', bx, z, Math.PI / 2, { solo: 1, seed: 4242 }); T.cars.push(b); b.y = pit ? g - 3 : g; b.mode = 'park'; b.v = 0; b.empty = true; T.place(b, 0);
-  const a = D.own('car_tow', null, x0, g, z, Math.PI / 2, 0); a.y = g; T.place(a, 0); Object.assign(p, { x: x0, y: g, z: z + 5, vy: 0, yaw: Math.PI / 2, pitch: -.1 }); D.enter({ u: a, n: 0, now: 1 }); D.end();
-  window.HC = a; window.TB = b; for (let i = 0; i < 30; i++) W.update(1 / 60); return [Math.round(a.x), Math.round(b.x), b.y - g]; };
-{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }   /* the build tools are not part of the story */
-window.hook = () => { const H = G.Hitch; H.ofT = 0; H.ui(1); const o = H.offer(); H.act(); return o ? o.k : 'no offer'; };
-window.go = (n, thr, st, f) => { const W = G.Walk; W.joy = [st || 0, thr || 0]; for (let i = 0; i < n; i++) { W.update(1 / 60); if (f && f()) break; } W.joy = [0, 0]; return HC.units.length + ' units, v ' + HC.v.toFixed(1); };
-window.up = () => HC.units.some(u => u.hk);
+// build 378: lake ice gives way under heavy vehicles (79_ice.js). A snowy world by a lake (seed 20261129): a sedan on the ice with the
+// hint of how much it holds, a monster truck cracking it, the plate dropping, the truck sinking nose first, the driver thrown out to
+// swim, and the hole frozen over with young dark ice later.
+import { game, view } from './lib.mjs';
+// deep(): a spot of lake ice at least 7 cells over deep water, with ice all around; car(kind): the player at the wheel there.
+// go(n): n steps of the walk with nothing pressed (the page's own frames are stopped while FRZ is set, so a picture keeps its moment).
+const LIB = `window.deep = () => { const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
+  for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
+    let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;
+    if (d < 7) continue; let ok = true; for (let dz = -20; dz <= 20 && ok; dz += 2) for (let dx = -20; dx <= 20 && ok; dx += 2) ok = w.get(x + dx, y, z + dz) === G.Ice.B.ice && !w.get(x + dx, y + 1, z + dz);
+    if (ok && d > bd) { bd = d; best = [x + .5, y, z + .5, d]; } }
+  window.ICEAT = best; return JSON.stringify(best); };
+window.U = G.Walk._u || (G.Walk._u = G.Walk.update); G.Walk.update = function (dt) { if (!window.FRZ) return U.call(G.Walk, dt); };
+window.go = n => { const W = G.Walk; W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); return [HC.y.toFixed(1), HC.ice ? HC.ice.D.toFixed(2) : '-', !!W.ride].join(' '); };
+window.car = (kind, x, z, yaw) => { const W = G.Walk, p = W.p; window.FRZ = 0; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); }
+  if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); }
+  const c = G.Town.build(kind, x, z, yaw, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = ICEAT[1] + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return G.Vcls.get(c).cls; };
 window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
-window.sheet = (L, px) => { const old = document.getElementById('sheet'); if (old) old.remove(); if (!L) return 0; const d = document.createElement('div'); d.id = 'sheet';
-  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#8fb8d8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center';
-  for (const [it, sl] of L) { const i = new Image(); i.src = G.Thumb.render(it, sl, px); i.style.cssText = 'width:' + px + 'px;height:' + px + 'px'; d.appendChild(i); } document.body.appendChild(d); return L.length; }; 1`.replace(/\n/g, ' ');
-const MODEL = `(()=>{ const it = G.Lib.byId.car_tow; return sheet([[it, null]], 640); })()`;
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; }; 1`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
+const FRZ = `(()=>{ window.FRZ = 1; return 1 })()`;
+// the frozen sea: the nearest ice of the sea to the spawn, seen from above the shore
+const ICESEA = `G => { const w = G.Walk.w, s = w.meta.spawn; for (let r = 8; r < 400; r += 4) for (let a = 0; a < 64; a++) { const x = Math.round(s.x + Math.cos(a / 64 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 64 * 6.283) * r); let y = 120; for (; y > 1 && !w.get(x, y, z); y--); if (w.get(x, y, z) === G.Ice.B.ice && w.T.at(x + 30, z + 30) < w.T.wl) return [x - 14, z - 14, y + 26, .785, -.62]; } return [s.x, s.z, 90, 0, -.5]; }`;
+export default { scenes: [{ id: 'lake',
+  start: [...game({ site: ['lake'], biome: 'snow' }, 20261129, true), LIB, Q, 'deep()', 'wait:8000'],
   shots: [
-    { name: 'tow-model', note: 1, title: 'The tow truck: a pickup of the car generator with a long chassis, tool boxes, an amber beacon bar, the winch, the boom with its pulley and the wheel-lift under the tail', steps: [MODEL, 'wait:4000'] },
-    { name: 'tow-winch', note: 1, title: 'The cable on a car behind: the winch pulls it up to the wheel-lift', steps: ['sheet()', 'tow(36)', 'hook()', 'go(50)', 'cam(Math.PI * .1, -.4)', 'wait:12000'] },
-    { name: 'tow-lifted', note: 1, title: 'Up on the lift, nose up, and off it goes behind the truck', steps: ['go(400, 0, 0, up)', 'go(200, -1)', 'cam(Math.PI * .25, -.3)', 'wait:12000'] },
-    { name: 'tow-bend', note: 2, title: 'In a bend the car on the lift swings inside, its mass slowing the truck, then straightens out', steps: ['go(60, -1, .8)', 'cam(Math.PI * .1, -.45)', 'wait:12000'] },
-    { name: 'tow-pit', note: 3, title: 'A car on the bottom of a flooded pit: the winch drags it along the bottom and up the slope towards the truck', steps: ['tow(40, 1)', 'hook()', 'go(50)', 'cam(Math.PI * .1, -.45)', 'wait:12000'] },
-    { name: 'tow-pit-out', note: 3, title: 'Out on the level, up on the lift and away, still dripping', steps: ['go(1500, 0, 0, up)', 'go(1500, -.45, 0, up)', 'go(120, -.6)', 'cam(Math.PI * .25, -.35)', 'wait:12000'] },
+    { name: 'ice-hint', note: 1, title: 'A sedan drives out onto a frozen lake early in the winter: the ice is about 24 cm and holds about 5 t, the car (1.45 t) is safe', steps: ['car("car", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.42)', 'go(12)', FRZ, 'wait:12000'] },
+    { name: 'ice-cracks', note: 3, title: 'A five-tonne monster truck at the same spot: radial cracks run out from under it, then the ring crack, the ice rings and creaks', steps: ['car("car_monster", ICEAT[0], ICEAT[2], 0)', 'cam(2.5, -.48)', `(()=>{ for (let i = 0; i < 2000 && (!HC.ice || HC.ice.D < .9); i++) go(1); G.Ice.hold = 1; return go(0) })()`, FRZ, 'wait:12000'] },
+    { name: 'ice-break', note: 3, title: 'The plate inside the ring drops: a splash, shards of ice, floes of cracked ice around open water', steps: [`(()=>{ G.Ice.hold = 0; for (let i = 0; i < 2000 && HC.ice; i++) go(1); return go(5) })()`, FRZ, 'wait:12000'] },
+    { name: 'ice-sinking', note: 3, title: 'The truck goes down nose first (the engine is the heavy end) and bubbles come up', steps: ['go(45)', FRZ, 'wait:12000'] },
+    { name: 'ice-swim', note: 4, title: 'When the water reaches the seats the driver is thrown out to swim; nobody can get into a sunken vehicle (no "Drive" button)', steps: [`(()=>{ for (let i = 0; i < 2000 && G.Walk.ride; i++) go(1); const W = G.Walk; W.keys.Space = true; for (let i = 0; i < 90; i++) U.call(W, 1 / 60); W.keys.Space = false; return go(10) })()`, 'cam(2.2, -.55)', 'go(2)', FRZ, 'wait:12000'] },
+    { name: 'ice-refrozen', note: 5, title: 'Five game hours of frost later the hole is closed by young dark ice, thin and weak at first; the truck stays on the bottom', steps: [`(()=>{ window.FRZ = 0; const L = G.Life; for (let h = 0; h < 5; h += .25) { L.T += .25; G.Ice.t = 0; G.Ice.tick(1, G.Walk.p); } return G.Ice.holes.size })()`, `look(ICEAT[0] - 26, ICEAT[1] + 34, ICEAT[2] - 26, .785, -.85)`, 'go(2)', FRZ, 'wait:15000'] },
   ],
-};
+}, { id: 'sea',
+  start: [...game({ site: ['sea'], biome: 'snow' }, 42, true), Q, 'wait:8000'],
+  shots: [
+    { name: 'ice-sea', note: 6, title: 'A frozen sea in a snowy world: flat ice to the horizon, no waves and no foam on it (before, the sheet of sea waves was drawn over the ice)', steps: [...view(ICESEA, 0, 20000)] },
+  ],
+}] };

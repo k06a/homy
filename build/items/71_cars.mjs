@@ -460,6 +460,44 @@ export const CAR = {
   },
   // the kit of a look
   kit(q) { return KIT[KIT_ID[q[10] || 0]] || KIT.base; },
+  // the lights of a look, as numbers (src/game/79_lamps.js reads veh.lamp): what kind of lamps the head lights are follows from their shape
+  // and the kit, the rest from the look itself, so every car is a little different and always the same. K — the colour temperature of
+  // the beam (kelvin), y — how yellow it is (0 white … 1 the deep yellow of old French cars), I — how bright, cone — the half angle,
+  // r — the reach in cells, c — its colour (rgb, 1 = the sun on a white face, per lamp); tail: the red of the tail lights (rgb) and tk — how
+  // much they glow. The kinds: halogen (warm, the common lamp), xenon (bluish white, sharp and far), led (cold white, wide and bright),
+  // bulb (an old incandescent bulb: dim, orange, short)
+  LAMP_KIND: {
+    bulb:    { K: [2500, 2900], I: .7, cone: .56, r: 110 },
+    halogen: { K: [2950, 3600], I: 1, cone: .5, r: 175 },
+    xenon:   { K: [4100, 5000], I: 1.22, cone: .44, r: 215 },
+    led:     { K: [5100, 6600], I: 1.18, cone: .53, r: 200 },
+  },
+  lamp(q) {
+    let h = 2166136261; for (const v of q) h = Math.imul(h ^ ((v | 0) + 7), 16777619) >>> 0;
+    const u = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return (h >>> 8) / 16777216; };
+    const f = q[2] | 0, t = q[3] | 0, kit = KIT_ID[q[10] || 0] || 'base', pick = a => a[Math.floor(u() * a.length)];
+    // the kind: round lamps are old (halogen, the oldest a bulb), strips and projectors new (LED, xenon); the kit leans it
+    const old = f === 1 || f === 3, slim = f === 2 || f === 5;
+    let kind = slim ? pick(f === 5 ? ['xenon', 'led', 'led'] : ['led', 'led', 'xenon']) : old ? pick(['halogen', 'halogen', 'bulb']) : pick(['halogen', 'halogen', 'xenon']);
+    if (kit === 'lux' && kind === 'halogen') kind = pick(['xenon', 'led']);
+    if (kit === 'sport' && kind !== 'led') kind = pick(['led', 'xenon']);
+    if (kit === 'eco') kind = 'led';
+    if ((kit === 'deco' || kit === 'taxi3') && kind !== 'halogen') kind = pick(['bulb', 'halogen']);
+    if (kit === 'show') kind = 'led';
+    const L = this.LAMP_KIND[kind], K0 = L.K[0] + (L.K[1] - L.K[0]) * u(), K = Math.round(K0 + (kit === 'retro' ? -250 : kit === 'sport' ? 250 : 0));
+    // a yellow tint: now and then on old lamps (most on a retro kit), a touch of it on some halogens
+    const y = kind === 'bulb' || kind === 'halogen' ? (u() < (kit === 'retro' ? .4 : .12) ? .55 + .45 * u() : u() * .15) : 0;
+    const I = L.I * (.92 + .16 * u()) * (kit === 'show' ? 1.35 : kit === 'off' ? 1.1 : 1);
+    const cone = L.cone * (kit === 'off' || kit === 'util' ? 1.12 : kit === 'sport' ? .92 : 1) * (.95 + .1 * u()), r = Math.round(L.r * (kit === 'off' ? 1.15 : 1) * (.93 + .14 * u()));
+    // kelvin → rgb (a fit of the black body curve), the brightest channel 1; yellow takes away blue, then a little green
+    const k = K / 100, R = k <= 66 ? 1 : Math.min(1, 1.2929 * Math.pow(k - 60, -.1332)), G = Math.min(1, k <= 66 ? .3901 * Math.log(k) - .6318 : 1.1299 * Math.pow(k - 60, -.0755)),
+      B = k >= 66 ? 1 : k <= 19 ? 0 : Math.max(0, .5432 * Math.log(k - 10) - 1.1962), m = Math.max(R, G, B), s = 1.32 * I;
+    const w = v => v * .7 + .3;   // the eye takes in a part of the tint: a little towards white, as one sees it at night
+    const c = [w(R / m) * s, w(G / m) * (1 - y * .14) * s, w(B / m) * (1 - y * .82) * s].map(v => +v.toFixed(3));
+    // the tail lights: slim modern ones are LEDs (a cold crimson, bright), the others bulbs behind red glass (warmer, softer)
+    const led = t === 2 || t === 4 || kit === 'sport' || kit === 'eco', tail = led ? [1, .03, .07] : kit === 'retro' ? [1, .2, .05] : [1, .12, .05];
+    return { kind, K, y: +y.toFixed(2), I: +I.toFixed(2), cone: +cone.toFixed(3), r, c, tail, tk: led ? 1.15 : .95 };
+  },
   // the model of a look: its box, the seats (see TOWN_VEH in src/game/74_town.js) and the drawing
   // the cars grew in build 298 (Anton: "сделай попросторней на 20-30%"): every body is RX voxels wider (a saloon 34 → 42, 2.1 m: people
   // are 12 voxels = 0.6 m wide, so a car is about 3.5 people across as in life) and RL longer, the height stays (a seated person did not grow)
@@ -470,7 +508,8 @@ export const CAR = {
     const k = this.RL * (this.RC[c] || 1), z = v => v == null ? v : Math.round(v * k);
     return Object.assign({}, B0, { L: z(B0.L), bw: B0.bw + this.RX, zr: z(B0.zr), zf: z(B0.zf), za: z(B0.za), zb: z(B0.zb), bed: z(B0.bed), tfz: z(B0.tfz), trz: z(B0.trz) });
   },
-  make(q) {
+  make(q) { const m = this.make0(q); m.veh.lamp = this.lamp(q); return m; },
+  make0(q) {
     const cls = this.body[q[0]] ? q[0] : 'car', B0 = this.body[cls][q[1]] || this.body.car[0], K = this.kit(q);
     // the track of the two axles (between the middles of the tyres; 0: one wheel) and the weight: tk, cg in the seats' units (voxels),
     // cg[1] from the rear axle along the wheelbase: what Kin.tip (src/game/73_kin.js) works out the tipping of a turn from

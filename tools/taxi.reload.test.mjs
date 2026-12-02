@@ -4,6 +4,8 @@
 // the world is reset as a reload resets it; the car must come back where it was, with the player on the same back seat, and drive on to
 // the same place. Then the same with a taxi on its way (it comes back and comes on) and a save of an older build (no taxi: nothing breaks).
 // And no taxi to the police station (the jail) or from its cell.
+// On seed 20261139 the ride is on the bridge of the home street when it is saved: before build 359 the car came back under the deck (Law.ground
+// looked from the river bed), saw walls all round, backed up to the kerb and let the player out; now the row keeps its height (cy).
 // Earlier notes of the trip test follow:
 //   node tools/taxi.test.mjs              — one town world, N random marks around the house plus the edge cases
 //   SEED=777 N=6 node tools/taxi.test.mjs

@@ -106,7 +106,7 @@ const PAGE = () => {
     net() {
       sky(); clear(); const a = truck(X + .5, Z + .5, 0), b = car('car', X + .5, Y, Z - 42, 0, 4848), r0 = winch(a); run(30); Object.assign(r0, { bz: b.z - Z, mode: b.mode, ropes: H.ropes.length, cars: T.cars.map(c => c.id), by: b.y - Y, ay: a.y - Y, len: H.ropes[0] && H.ropes[0].len, C: H.cradle(a)[1] - Z, Hk: H.hook(b, 1)[1] - Z, stuck: H.ropes[0] && H.ropes[0].stuck });
       const rn = G.Net.rideNow(), pose = G.Net.pose(), row = G.Net.trRow(b, 1), u = lifted(a);
-      return { w: r0, dbg: u && [u.hk.dy, u.hk.y - Y, a.y - Y, u.hk.hb, u.hk.ta, u.y - Y, b.id, b.it.vn],  units: rn && rn.length, kind: rn && rn[1] && rn[1][0], tilt: rn && rn[1] && rn[1][5], poseUnits: pose[8], row: row[11], seed: row[0] === (b.seed >>> 0) };
+      return { w: r0, units: rn && rn.length, kind: rn && rn[1] && rn[1][0], tilt: rn && rn[1] && rn[1][6], poseUnits: pose[8], row: row[11], seed: row[0] === (b.seed >>> 0) };
     },
     save() { sky(); clear(); const a = truck(X + .5, Z + .5, 0), b = car('car', X + .5, Y, Z - 42, 0, 4949); winch(a); run(60); G.Save.now(); return { seed: b.seed >>> 0, x: +a.x.toFixed(1), z: +a.z.toFixed(1) }; },
     saved() { const a = W.ride && W.ride.car, u = a && a.units.find(q => q.hk); return { ride: a && a.id, lifted: !!u, seed: u && u.seed >>> 0, k: u && u.hk.k, x: a && +a.x.toFixed(1), z: a && +a.z.toFixed(1) }; },
