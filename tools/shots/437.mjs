@@ -1,4 +1,4 @@
-// v436: a stair down the cliff behind the lot (35_stair.js, GENV.gw 59): beside the lookout deck of a house on a cliff, and one in every
+// v437: a stair down the cliff behind the lot (35_stair.js, GENV.gw 59): beside the lookout deck of a house on a cliff, and one in every
 // street slot along the rim. Three worlds: a sakura cliff over a lake by a mountain (timber, red lacquer), a desert cliff over a valley
 // (masonry), a rocky island (timber down to a landing stage on the water).
 // sv(i, d, up, du): the camera d cells out from the i-th stair (the home's first), up cells over its middle, du along the face;
