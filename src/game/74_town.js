@@ -684,8 +684,12 @@ const Town = {
     c.wdT = .25; c.wdS = c.dist; c.wd = 1e9;
     const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260) return 1e9;   // (cyclists at the edge too: the physics would run them into it, 73_pilot.js)
     // (only where the blocks are made: a look ahead never makes land on this thread; past the land around the player nothing is known)
-    const y = Math.round(c.y), hw = c.wid / 2 - .5;
-    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
+    // (over the ground under the middle of the way as it goes, from that under the front, Pilot.foot: a flight of steps or a slope is no wall)
+    let y = null; const hw = c.wid / 2 - .5;
+    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k), X0 = Math.floor(x), Z0 = Math.floor(z);
+      if (w.cols.has(ckey(X0 >> 4, Z0 >> 4))) { const y1 = y == null ? Pilot.foot(c, x, z, 1) : y; y = y1; for (let Y = y1 + DRIVE_STEP; Y > y1 - 8; Y--) if (w.solid(X0, Y - 1, Z0) && !w.solid(X0, Y, Z0)) { y = Y; break; } }
+      if (y == null) continue;
+      for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
     return 1e9;
   },
   // an angry driver: back up for a run, then drive at the wall as hard as the vehicle can, through the same blow as the player's (Crash.hit,

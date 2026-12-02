@@ -20,10 +20,11 @@ Town.ahead1 = function (c, l, s, o = {}) {
   if (o.cars !== false) for (const q of Town.cars) if (q !== c && q !== o.skip && !q.hid && Math.abs(q.x - c.x) < R && Math.abs(q.z - c.z) < R) near.push(q);
   const p = Walk.p, me = p && !o.nome && !Walk.ride && Math.abs(p.x - c.x) < R && Math.abs(p.z - c.z) < R;
   const made = (x, z) => w.cols.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4));   // blocks there to look at (never made here for a look)
-  let lim = 1e9, gy = Math.round(c.y);   // gy: the ground under the way so far (a step of up to DRIVE_STEP blocks is climbed, as the player's wheels do; higher is a wall)
+  let lim = 1e9, gy = null;   // gy: the ground under the way so far (a step of up to DRIVE_STEP blocks is climbed, as the player's wheels do; higher is a wall), from that under the front (Pilot.foot)
   const hit = (e, vo, what, q) => { const g = Math.max(0, e - AHEAD.pad - (vo < .5 ? o.gap || 0 : 0)), u = Math.sqrt(2 * brk * g + vo * vo); if (u < lim) { lim = u; c.blk = what; c.bo = q || null; c.be = e; } };
   for (let e = 0; hl + e <= look; e += AHEAD.step) {
     const a = Navi.at(l, s + hl + e), nx = Math.cos(a.yaw), nz = -Math.sin(a.yaw), x = a.x + nx * off, z = a.z + nz * off;   // the front of the car then
+    if (gy == null) gy = Pilot.foot(c, x, z, 1);
     if (o.land && !made(x, z)) { hit(e, 0, 'land'); break; }
     for (const q of near) {
       const dx = x - q.x, dz = z - q.z, sy = Math.sin(q.yaw || 0), cy = Math.cos(q.yaw || 0), al = dx * sy + dz * cy, lt = dx * cy - dz * sy;

@@ -36,6 +36,15 @@ const HAIL = `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = G.Town; G.Law.harm 
 // the escape course on its floor high above the town: the run stopped at t seconds, the camera straight above the bus moved by (x, z)
 const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
 const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${x}, z: c.z + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: 0, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
+// the same course seen from the side: the camera level with the vehicle, d cells to its right, looking at it
+const SIDE = (name, t, d, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${d}, z: c.z, y: c.y + ${h}, vy: 0, yaw: -Math.PI / 2, pitch: -.12 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.12; } return r.out + ' ' + (c.z - ESC.oz).toFixed(0) + ' y ' + (c.y - ESC.y0).toFixed(1) })()`;
+// the taxi waiting at the kerb (TAXI first): the player walks up to it on the far side from the driver and gets in; held half way, the door
+// on the player's side open (Drive.door: the side they come from), seen from behind the player (third person)
+const DOOR = `(()=>{ const W = G.Walk, p = W.p, D = G.Drive, c = G.Taxi.car; if (!c) return 'no taxi'; const u = c.units[0], sd = -Math.sign(u.veh.seats[0][0]) || -1;
+  if (p.fly) W.act('fly'); const [x, z] = D.world(u, -4, sd * (u.wid / 2 + 3)); Object.assign(p, { x, z, y: G.Town.ground(x, z, c.y + 2), vy: 0, yaw: Math.atan2(c.x - x, c.z - z), pitch: -.2 });
+  const n = D.find(p); if (!n) return 'nothing to get into'; D.enter(n); for (let i = 0; i < 12; i++) W.update(1 / 30); const T = D.tr; if (!T) return 'no climb';
+  T.T *= 1e6; T.t *= 1e6; if (!W.tp) W.act('tp'); for (let i = 0; i < 30; i++) W.update(1 / 60);
+  return 'seat ' + n.n + ' door ' + T.d + ' side ' + sd })()`.replace(/\n/g, ' ');
 const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
 export default {
   scenes: [
@@ -45,11 +54,14 @@ export default {
     ] },
     { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
       { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
+      { name: 'taxi-door', note: 10, title: '🚪 Getting into the taxi from the side away from the driver: the back seat on that side, and the door that opens is the one the player climbs in through', steps: [TAXI, DOOR, 'wait:20000'] },
     ] },
     { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'hail-stop', note: 7, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
+      { name: 'hail-stop', note: 8, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
     ] },
     { id: 'alley', start: [...S({ ...TOWN, site: ['town'] }, 20261129), ESCL], shots: [
+      { name: 'stairs-bus', note: 9, title: '🪜 A bus on a road of one-block steps, 1 in 5: it drives up at the pace of the road, no driver takes the steps for a wall', steps: [SIDE('stairs_car_bus', 5.2, 70, 14), 'wait:20000'] },
+      { name: 'stairs-car', note: 9, title: 'A car coming down the same steps on the far side', steps: [SIDE('stairs', 10.5, 45, 8), 'wait:20000'] },
       { name: 'alley-back', note: 3, title: '🔄 A bus nose first in a blind alley with no room to turn: it backs out the way it came, as a driver does', steps: [OVER('deadend_car_bus', 24, 0, 25, 115), 'wait:20000'] },
       { name: 'alley-turn', note: 3, title: 'Then it turns round in the street across the mouth, forward and back, its body kept clear of the walls by the swing about the rear axle', steps: [OVER('deadend_car_bus', 38, 15, 5, 115), 'wait:20000'] },
     ] },

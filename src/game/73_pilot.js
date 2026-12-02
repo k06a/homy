@@ -399,12 +399,22 @@ const Pilot = {
   // (a wall, a fence, a row of cones: whatever a good driver would not drive into, a stick it could crush too) across the width of the car,
   // and vehicles, people and animals at the pose there (Drive.free). The ground may rise as the wheels climb it (Drive.phys): a step of one
   // cell with room for the body over it and ground going on behind it is the slope of the road, not a wall, and the look goes on from there
+  // the ground under the end of car c that leads (sg 1: its front, -1: its back) at (x, z): on a slope or a flight of steps the body is
+  // tilted (c.tilt, Susp), so that end stands higher or lower than its middle (c.y), a step for each 4 cells of a stair of 1 in 4. A look
+  // ahead that started from the middle's height took the steps before the bumper for a wall (Pilot.clear, Town.ahead, Town.wallAhead).
+  // The top of the column near there with air over it; none (a wall right at the bumper, or no blocks made there): the middle's
+  foot(c, x, z, sg) {
+    const w = Walk.w, y = Math.round(c.y - Math.tan(c.tilt || 0) * (c.len || 8) / 2 * sg), X = Math.floor(x), Z = Math.floor(z);
+    if (w) for (let Y = y + DRIVE_STEP; Y >= y - DRIVE_STEP - 2; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y;
+    return Math.round(c.y);
+  },
   clear(c, W, s, rev) {
     const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
     if (W.rough && w) return this.rough(c, W, s, sg, look, hl, hw);
-    let y0 = Math.round(c.y); const fw = rev ? s : W.L - s;   // (as far as the way goes: the car never stands beyond its end, whatever is there)
+    let y0 = null; const fw = rev ? s : W.L - s;   // (as far as the way goes: the car never stands beyond its end, whatever is there)
     if (w) for (let e = 0; e <= Math.min(look, fw); e += 1) {
       const q = W.at(s + sg * (hl + e)), nx = Math.cos(q[2]), nz = -Math.sin(q[2]), fx = Math.sin(q[2]) * sg, fz = Math.cos(q[2]) * sg; let up = 0;
+      if (y0 == null) y0 = this.foot(c, q[0], q[1], sg);   // (from the ground under the end that leads: on a slope or a flight of steps it is not that under the middle)
       for (let k = -hw; k <= hw + .01; k += 2 * hw / Math.ceil(2 * hw / .7)) {
         const px = q[0] + nx * k, pz = q[1] + nz * k, X = Math.floor(px), Z = Math.floor(pz);
         for (let Y = y0 + 1; Y <= y0 + 4; Y++) if (w.solid(X, Y, Z)) {
@@ -413,8 +423,10 @@ const Pilot = {
         }
       }
       y0 += up;
+      // and down a step (a flight of steps, a kerb, the end of a deck): the look goes on from the ground it drops to under the middle
+      if (!up) { const X = Math.floor(q[0]), Z = Math.floor(q[1]); if (!w.solid(X, y0 - 1, Z)) for (let Y = y0 - 1; Y > y0 - 8; Y--) if (w.solid(X, Y - 1, Z)) { y0 = Y; break; } }
     }
-    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
+    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0], q[1], q[2]);   // (the body moved on by the look: s is its middle. It was put back by half its length too, behind where it stands for a car longer than the look: a bus at the start of a way waited for the ground behind it)
   },
   // clear() for a way over open land (W.rough: a field, a meadow): across a wide machine the ground is not one height, so each lane of
   // the width follows its own ground, from under the middle of the vehicle (nothing stands there: it is there) to the end of the look. The

@@ -102,10 +102,12 @@ const Drive = {
     return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : id === 'skateboard' ? tr('🛹 Встать на скейт', '🛹 Get on the skateboard') : id === 'roller_skates' ? tr('🛼 Надеть ролики', '🛼 Put on the roller skates') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
-  door(u, seat) {
+  // (at: the spot the person comes from or steps out to, [x, y, z]: the door on that side of the car opens, the one they pass through, not
+  // the one beside the seat; a back seat of a car without back doors: the front door of that side; none given: the side of the seat)
+  door(u, seat, at) {
     const it = u.it; if (it.doors == null) { it.doors = 0; for (const q of it.model.parts) if (q.a && q.a.d != null) it.doors |= 1 << q.a.d; }
     if (!it.doors) return -1;
-    const [a, b] = this.seatAB(u, seat); let ma = -1e9; for (let j = 0; j < u.veh.seats.length; j++) ma = Math.max(ma, this.seatAB(u, j)[0]);
+    const [a, b0] = this.seatAB(u, seat), pb = at ? this.local(u, at[0], at[2])[1] : 0, b = Math.abs(pb) > .5 ? pb : b0; let ma = -1e9; for (let j = 0; j < u.veh.seats.length; j++) ma = Math.max(ma, this.seatAB(u, j)[0]);
     let d = (b > 0 ? 0 : 1) + (a < ma - 1 ? 2 : 0); if (!(it.doors >> d & 1)) d &= 1;
     return it.doors >> d & 1 ? d : -1;
   },
@@ -169,7 +171,7 @@ const Drive = {
     c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.aim.on = this.aim.rev = 0; this.wild = 0; this.fast = 0; Walk.refreshActs();
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     // the climb in: from where the player stands to the seat, turning to look ahead on the way (n.now: at once, after a reload)
-    this.tr = { k: 'in', u, seat, t: 0, T: c.kind === 'dragon' ? clamp(.6 + Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z) * .04, .6, 1.5) : u.veh.sway ? CAMEL_T : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0, kn: n.beast && n.beast.kn ? n.beast.kn * n.beast.kn * (3 - 2 * n.beast.kn) : 0 };
+    this.tr = { k: 'in', u, seat, t: 0, T: c.kind === 'dragon' ? clamp(.6 + Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z) * .04, .6, 1.5) : u.veh.sway ? CAMEL_T : this.door(u, seat, [p.x, p.y, p.z]) < 0 ? .6 : .95, d: this.door(u, seat, [p.x, p.y, p.z]), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0, kn: n.beast && n.beast.kn ? n.beast.kn * n.beast.kn * (3 - 2 * n.beast.kn) : 0 };
     this.sit = 0; Sfx.play('door', c); if (n.now) this.end();
     if (n.pl) toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем вместе с игроком {0}', ' Riding along with {0}', Net.label(n.pl, 1)), 2600);
     else if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
@@ -227,7 +229,7 @@ const Drive = {
     }
     // the climb out: the door opens and the player steps to that spot; the rest happens when they stand there (see leave)
     this.in = [0, 0];
-    if (done && !force) { this.tr = { k: 'out', u, seat, t: 0, T: u.veh.sway ? CAMEL_T : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: done, dy: 0, dp: 0, s: 0 }; Sfx.play('door', Walk.p); return; }
+    if (done && !force) { this.tr = { k: 'out', u, seat, t: 0, T: u.veh.sway ? CAMEL_T : this.door(u, seat, done) < 0 ? .6 : .95, d: this.door(u, seat, done), at: done, dy: 0, dp: 0, s: 0 }; Sfx.play('door', Walk.p); return; }
     this.leave(u, seat, done || null);
   },
   // the water came up to the seats: the player is out at once, above the roof, and swims up (the vehicle goes on sinking to the bottom)
@@ -299,6 +301,20 @@ const Drive = {
     }
     return false;
   },
+  // the height and the tilt of the body of c at another pose (x, z, yaw) as its wheels would hold it there: the ground under the middle of
+  // each axle (Susp.wheel, from the plane of the body now carried on). A look ahead with the body as it stands now (its height, its tilt)
+  // took the ground a bus is about to drive onto for a wall or a drop wherever the slope changes under it: at the foot and at the top of a
+  // flight of steps or of a ramp the nose of a long body ran into the ground or stood over air. [y, tilt]; as now where a wheel finds none
+  poise(c, x, z, yaw) {
+    if (typeof Susp === 'undefined' || !c.it || !c.it.model) return [c.y, c.tilt || 0];
+    const S = Susp.geo(c), af = S.A[0], ar = S.A[2], t = Math.tan(c.tilt || 0), fx = Math.sin(yaw), fz = Math.cos(yaw), al = (x - c.x) * Math.sin(c.yaw) + (z - c.z) * Math.cos(c.yaw);
+    if (af - ar < .5) return [c.y, c.tilt || 0];
+    const yf = Susp.wheel(x + fx * af, z + fz * af, fx, fz, c.y - t * (af + al) + 1, S.fp), yr = Susp.wheel(x + fx * ar, z + fz * ar, fx, fz, c.y - t * (ar + al) + 1, S.fp);
+    if (yf == null || yr == null) return [c.y, c.tilt || 0];
+    return [yr + (yf - yr) * -ar / (af - ar), Math.atan((yr - yf) / (af - ar))];
+  },
+  // f() with the body of c put at a pose as its wheels would hold it there (poise)
+  poised(c, x, z, yaw, f) { const y0 = c.y, t0 = c.tilt, q = this.poise(c, x, z, yaw); c.y = q[0]; c.tilt = q[1]; try { return f(); } finally { c.y = y0; c.tilt = t0; } },
   // ---- is there room for the vehicle at this pose ----
   // World: under a grid of points of every unit the ground is near the wheels and the space above it is empty. Other vehicles: rectangles.
   // Living things: nobody gets run over. Whatever already overlaps at the current pose does not count, so nothing ever gets stuck for good.
@@ -402,7 +418,7 @@ const Drive = {
   free(c, x, z, yaw) {
     this.who = null;
     const tol = 1.4 + Math.hypot(x - c.x, z - c.z) * .2;   // looking further ahead, the ground may rise or fall more
-    if (!c.ghost && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
+    if (!c.ghost && !this.poised(c, x, z, yaw, () => this.worldFree(c, x, z, yaw, tol)) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
     const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
     for (const u of c.units) {
       const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
