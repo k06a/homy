@@ -138,6 +138,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
+- **Whatever shines with a light of its own goes through one scale and one function** (`src/game/19_glow.js`). Its brightness is a
+  number in one unit (1 = the white of the picture, linear light), kept in one table (`GLOW.lum` by material, `GLOW.sun/moon/flare`),
+  and every program that draws a light turns it into colour with the same `emit()` of `GLOW_GLSL` (main, sky, lamp points). No shader
+  pushes a colour over white any other way, and a new glowing thing is a row of the table, not a branch of its own. The picture before
+  the post pass is a float target (`Glow.fmt`, the far layer too) so these values survive; the post pass alone decides what the screen
+  gets: the values themselves on an HDR screen (`Hdr`, `src/game/20_hdr.js`), a bloom plus a tone curve that leaves every value up to
+  white untouched on an ordinary one (`Glare`, `tone()` in `FS_POST`). Test: `tools/glow.test.mjs`.
 
 ### Controls
 
@@ -564,8 +571,23 @@ Design and migration: `docs/WORLDGEN.md`.
   person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and
   waits there (`Life.flee`), every animal (wild, tame, the player's own) sees it as the worst threat (`Etho.danger`, kind `blast`) and
   runs beyond it whatever its usual flight (no freezing, curling up or bluffing), and whoever the blast left inside rubble stands up on
-  the nearest free floor (`Boom.pass` → `Occ.stand`). Test: `tools/boomflee.test.mjs` (a charge among townsfolk and animals at noon:
-  all of them leave the zone or are well on the way out, nobody stands in a block or in the air).
+  the nearest free floor (`Boom.pass` → `Occ.stand`). An animal with nothing under its feet falls to whatever is below (never hangs
+  over a fresh crater) and scrambles out of the pit up ledges as high as the rim of a crater that deep (`Fauna.inPit`, `c.ldg`; a field
+  of a body means one thing: the ledge used to be written into `c.pit`, the pitch of the body in the picture, and every animal that
+  fell into a crater was drawn on its back for good). Test: `tools/boomflee.test.mjs` (the rule of people for 400 tempers and roles;
+  a charge among the pets and wild animals on the home lawn: all of them leave the zone, nobody stays in a block, hangs in the air or
+  is drawn on its back).
+- **No action freezes the game: work longer than a frame is a job spread over frames by a time budget.** Anton's v465 report
+  (2026-12-02) showed `Boom.update` holding a frame for 0.8 to 1.5 s, once per charge of power 14: the ball, the picture for gravity,
+  removing and throwing the blocks all ran in the frame the fuse ended. A blast is now a generator (`Boom.blastsG`) that `Boom.work`
+  runs for `BOOM.ms` (10 ms) a frame: the same steps in the same order, so the blocks removed are the same whatever the frame times;
+  what a player must see at once (the flash, the sound, the dust, everybody running) is not part of the job. While a job waits, the
+  history finishes it before an undo or a redo (`Boom.finish`), the gravity picture is not sent off (`Crash.update`), and nothing in
+  the job makes land the world has not made yet (a column made on the spot is 100 ms: the picture leaves such columns out, a block
+  thrown that far is not kept). The picture is sized by the highest chunk with anything in it, filled a row at a time through chunks
+  of one block, and the cells noted go straight into typed arrays. Test: `tools/boomframe.test.mjs` (power 14 and 10: no frame of
+  `Boom.update` over the budget, the crater carved within seconds, the same blocks removed as by the one-frame blast, undo in the
+  middle of carving finishes the blast and takes it back).
 
 ## Liquids in the voxel world
 

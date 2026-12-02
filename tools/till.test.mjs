@@ -54,10 +54,12 @@ async function world(biome, seed, fn) {
 if (PARTS.includes('field')) {
   const res = await world('meadow', 3, page => page.evaluate(() => {
     const { L, W, ground, col, step, flush, drive, out: leave, flat, tall } = T_, Gr = G.Grass, Ti = G.Till, K = G.TILL_K, TL = G.TILL, out = {};
-    if (G.Farm.mem.size) G.Farm.drop(); G.Farm.update = () => {};   // the farming year (79_farm.js) holds still: its fields would change with the jumps of the clock below
+    if (G.Farm.cars.size) G.Farm.drop(); G.Farm.update = () => {};   // the farming year (79_farm.js) holds still: its fields would change with the jumps of the clock below
     const s0 = L.meta.spawn; let S = null, bn = -1;
     for (let gz = -180; gz <= 180; gz += 8) for (let gx = -180; gx <= 180; gx += 8) {
       const x = Math.floor(s0.x + gx), z0 = Math.floor(s0.z + gz); if (z0 - 10 < 8 && z0 + 120 > -46) continue;   // not across the home street
+      const onF = (px, pz) => { const Z = Math.floor(pz / 112), X = Math.floor((px + (Z & 1) * 32) / 64); const k = G.Farm.field(X, Z); return !!k && k !== 4 && k !== 6; };   // (4, 6: meadows of hay)
+      if (onF(x, z0) || onF(x, z0 + 110)) continue;   // a meadow, not a field of crops (since GENV gw 70 a field is clear of rocks and trees: flat enough to be picked)
       let n = 0; for (let k = 0; k < 40; k += 3) for (let d = -8; d <= 8; d += 4) n += Math.min(3, tall(x + d, z0 + k)); if (n > bn && flat(x, z0, 110, 9)) { bn = n; S = [x, z0]; }
     }
     if (!S) return { err: 'no flat meadow' };

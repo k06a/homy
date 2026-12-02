@@ -147,6 +147,8 @@ export const WORLDS = [
   // build 465: GENV gw 69 (boats moored over open water for the whole hull, no rentals on frozen rivers: Terr.moor, MOOR_GW)
   { seed: 2771481607, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 69 },
   { seed: 2285500403, type: 'cottage', site: ['river', 'forest'], biome: 'snow', gh: 9, gl: 8, gw: 69 },
+  // build 466: GENV gw 70 (field plots clear of rocks, trees and their crowns, lairs and water, no steeper than 0.3, the machines' way inside each plot, whole bales: 79_farm.js FARM_HL_GW, 31_terrain.js onField)
+  { seed: 5, type: 'cottage', site: ['lake'], biome: 'meadow', gh: 9, gl: 8, gw: 70 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
