@@ -691,7 +691,8 @@ const rodYZ = (m, x, w, y0, z0, y1, z1, slot, shade) => { const n = Math.max(Mat
 const oneWheel = (m, z, cy, r, x0, w, tyre, rim, front) => m.part(front ? { t: 'wheel', p: [x0 + w / 2, cy, z], walk: 1 } : { t: 'spin', axis: 'x', p: [0, cy, z], walk: 1 }, () => {
   m.cyl(cy, x0, z, r, w, tyre, 4, 'x'); if (r > 2.6) { m.cyl(cy, x0, z, r * .58, w, rim, 4, 'x'); m.cyl(cy, x0, z, 1, w, rim, 2, 'x'); for (let l = 0; l < w; l++) { m.set(x0 + l, Math.floor(cy + r * .58 - 1), Math.floor(z), rim, 1); m.set(x0 + l, Math.floor(cy - r * .58), Math.floor(z) - 1, rim, 1); } } else m.set(x0, Math.floor(cy), Math.floor(z), rim, 5);
 });
-item('motorcycle', { name: 'Мотоцикл', cat: 'cars', emoji: '🏍️', size: [13, 27, 44], slots: [['Кузов', '#b8443c', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Седло', '#2a2a30', 'leather'], ['Детали', '#d9dde2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('motorcycle', { name: 'Мотоцикл', cat: 'cars', emoji: '🏍️', size: [13, 27, 44], grip: [{ f: [[2.5, 6, 18.5], [10.5, 6, 18.5]] }, { n: 1, f: [[1.5, 7, 9], [11.5, 7, 9]] }],   // f: the feet on the pegs (63_legs.js)
+  slots: [['Кузов', '#b8443c', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Седло', '#2a2a30', 'leather'], ['Детали', '#d9dde2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
   // the frame, the engine with its fins, the exhaust along the right side
   m.box(5, 7, 6, 1, 1, 10, 7); m.box(7, 7, 6, 1, 1, 10, 7); rodYZ(m, 5, 3, 8, 15, 15, 24, 7, 4); rodYZ(m, 5, 3, 13, 8, 9, 15, 7, 4);
   m.box(4, 5, 15, 5, 8, 9, 4, 3); for (const y of [7, 9, 11]) m.box(3, y, 17, 7, 1, 6, 4, 5); m.box(4, 13, 16, 5, 1, 7, 7, 3);
@@ -710,7 +711,8 @@ item('motorcycle', { name: 'Мотоцикл', cat: 'cars', emoji: '🏍️', si
     for (const x of [1, 11]) { m.box(x, 22, 29, 1, 2, 1, 4, 3); m.box(x - (x < 6 ? 1 : 0), 24, 29, 2, 2, 1, 4, 6); }
   });
 });
-item('quad', { name: 'Квадроцикл', cat: 'cars', emoji: '🛞', size: [28, 25, 46], slots: [['Кузов', '#e8604c', 'plain'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Седло', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('quad', { name: 'Квадроцикл', cat: 'cars', emoji: '🛞', size: [28, 25, 46], grip: [{ f: [[8.5, 7, 18.5], [19.5, 7, 18.5]] }, { n: 1, f: [[8.5, 7, 16], [19.5, 7, 16]] }],   // f: the feet on the foot boards
+  slots: [['Кузов', '#e8604c', 'plain'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Седло', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(8, 5, 4, 12, 5, 38, 6, 3); m.box(6, 4, 8, 16, 2, 30, 6, 2);                         // the frame and the belly plate
   for (const s of [0, 1]) { const x = s ? 19 : 1; m.box(x, 12, 29, 8, 1, 13, 0); m.box(x + (s ? 0 : 1), 13, 30, 7, 1, 11, 0, 5); m.box(x, 12, 2, 8, 1, 13, 0); m.box(x + (s ? 0 : 1), 13, 3, 7, 1, 11, 0, 5); }   // the mudguards
   m.box(8, 10, 28, 12, 5, 15, 0); m.box(9, 15, 28, 10, 2, 10, 0, 5); m.box(8, 10, 2, 12, 3, 8, 0, 3);   // the nose and the tail
@@ -726,7 +728,8 @@ item('quad', { name: 'Квадроцикл', cat: 'cars', emoji: '🛞', size: [
     m.box(13, 17, 27, 2, 5, 2, 6); m.box(5, 21, 27, 18, 1, 1, 6, 5); m.box(4, 21, 26, 3, 1, 2, 3); m.box(21, 21, 26, 3, 1, 2, 3); m.box(12, 22, 27, 4, 2, 2, 6, 2); m.box(13, 23, 27, 2, 1, 1, 4, 3);
   });
 });
-item('golf_cart', { name: 'Гольф-кар', cat: 'cars', emoji: '⛳', size: [30, 46, 58], slots: [['Кузов', '#f4f1ea', 'plain'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#e9ecef', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Рама', '#2a2a30', 'metal'], ['Сиденья', '#c9a273', 'leather'], ['Крыша', '#3e8948', 'fabric'], ['Сумка', '#3a5fa8', 'fabric'], ['Детали', '#d9dde2', 'metal']] }, m => {
+item('golf_cart', { name: 'Гольф-кар', cat: 'cars', emoji: '⛳', size: [30, 46, 58], grip: [{ f: [[19, 6, 30], [23, 6, 30]] }, { n: 1, f: [[7, 6, 30], [11, 6, 30]] }],   // f: the feet on the floor in front of the bench
+  slots: [['Кузов', '#f4f1ea', 'plain'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#e9ecef', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Рама', '#2a2a30', 'metal'], ['Сиденья', '#c9a273', 'leather'], ['Крыша', '#3e8948', 'fabric'], ['Сумка', '#3a5fa8', 'fabric'], ['Детали', '#d9dde2', 'metal']] }, m => {
   m.box(3, 4, 5, 24, 2, 48, 6, 3);                                                          // the floor
   m.box(3, 6, 42, 24, 8, 13, 0); m.box(4, 6, 55, 22, 6, 2, 0, 3); m.del(3, 12, 53, 24, 2, 2); m.box(3, 12, 52, 24, 1, 2, 0, 5);   // the nose
   m.box(3, 6, 4, 24, 7, 22, 0); m.box(3, 13, 4, 24, 1, 14, 0, 5);                           // the body under the seat and the bag deck
@@ -760,7 +763,8 @@ item('escooter', { name: 'Электросамокат', cat: 'carts', emoji: '�
   });
 });
 // a moped with a leg shield and a long saddle for two
-item('scooter', { name: 'Мотороллер', en: 'Scooter', cat: 'carts', emoji: '🛵', cul: 'it', size: [11, 26, 37], slots: [['Кузов', '#8fd3e8', 'metal'], ['Колёса', '#1b1b1f', 'plain'], ['Седло', '#4a3324', 'leather'], ['Детали', '#c9c9cf', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow']] }, m => {
+item('scooter', { name: 'Мотороллер', en: 'Scooter', cat: 'carts', emoji: '🛵', cul: 'it', size: [11, 26, 37], grip: [{ f: [[4, 7, 18], [7, 7, 18]] }, { n: 1, f: [[1.5, 8, 8], [9.5, 8, 8]] }],   // f: the feet on the floor board; behind, beside the tail
+  slots: [['Кузов', '#8fd3e8', 'metal'], ['Колёса', '#1b1b1f', 'plain'], ['Седло', '#4a3324', 'leather'], ['Детали', '#c9c9cf', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow']] }, m => {
   m.box(3, 4, 10, 5, 2, 14, 0, 3); m.box(4, 6, 12, 3, 1, 10, 3, 2);                                     // the foot board
   m.box(3, 5, 1, 5, 9, 12, 0); m.box(2, 7, 2, 7, 5, 9, 0, 5); m.box(3, 5, 0, 5, 3, 1, 0, 3); m.del(3, 5, 3, 5, 3, 6); m.box(4, 5, 3, 3, 3, 6, 3, 2);   // the tail over the engine and the rear wheel
   m.box(3, 14, 2, 5, 2, 13, 2); m.box(3, 16, 2, 5, 1, 4, 2, 3); m.box(4, 11, 0, 3, 2, 1, 5); m.box(2, 4, 4, 1, 2, 9, 3, 5);
