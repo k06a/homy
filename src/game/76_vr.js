@@ -299,7 +299,7 @@ const VR = {
     if (hit & 1) this.ctx();
     if (hit & 16) { Walk.runL = !Walk.runL; this.flash(Walk.runL ? '🏃' : '🚶'); }   // a click of the left stick: run until the stick is let go
     if (hit & 4) { B.undoLast(); this.flash('↩️'); }
-    if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
+    if (hit & 8) { if (!Net.admin()) this.flash('🔒'); else { Walk.setNight(!Walk.night); if (Net.role) Net.clockT = 0; this.flash(Walk.night ? '🌙' : '🌞'); } }   // the clock is the owner's (81_net.js admin)
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
     if (hit & (4 << 8)) Walk.jumpQ = true;
     if (hit & (16 << 8) && !Walk.ride) { Walk.act('duck'); this.flash(Walk.duck ? '⤵️' : '⤴️'); }
@@ -314,10 +314,10 @@ const VR = {
   ctxEmo() {
     if (typeof Drive === 'undefined') return '';
     if (Walk.ride) return '🚪';
-    const n = Drive.near; if (!n) return Leash.emo() || Sit.emo();   // no vehicle: a pet to take on the leash (or to let go), a seat within reach, or standing up from one
+    const n = Drive.near; if (!n) return Leash.emo() || Under.emo() || Sit.emo();   // no vehicle: a pet to take on the leash (or to let go), a seat within reach, or standing up from one
     return TOWN_EMO[n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id] || '🚗';
   },
-  ctx() { if (Game.state !== 'walk') return; const e = this.ctxEmo(); if (e && e === Leash.emo()) Leash.toggle(); else if (e) Walk.act('ride'); else Walk.jumpQ = true; },
+  ctx() { if (Game.state !== 'walk') return; const e = this.ctxEmo(); if (e && e === Leash.emo()) Leash.toggle(); else if (e && e === Under.emo()) Under.toggle(); else if (e) Walk.act('ride'); else Walk.jumpQ = true; },
   // a sign floating in front of the player for a moment (nothing of the page's own interface is visible inside a headset)
   flash(e, n) { this.fl = { e, n: n || 0, t: now() }; },
   // --- bare hands in a headset (Vision Pro, Quest without controllers): a pinch is a "select" that lasts while the fingers stay together ---

@@ -3,6 +3,7 @@
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const GEO_GW = 29;   // worlds since this GENV.gw have seas and rivers far from home (31_terrgeo.js), towns by them and road tunnels (35_tunnel.js)
+const MACRO_GW = 49;   // worlds since this GENV.gw have continents, oceans, climate belts, islands of many kinds, estuaries and tributaries (31_terrgeo.js)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.
@@ -29,9 +30,12 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
 // ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
 const HOME_GW = 32;
+// since GENV.gw 47 (TRK_GW) dirt tracks and footpaths are 1.5 times wider: the home street of the 'track' kind here, the roads in Roads.use
+const TRK_GW = 47;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
+const SNOWRD_GW = 50;   // gw 50: the roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js)
 const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
@@ -250,7 +254,7 @@ class Terr {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
     const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
     for (let i = 0; i < 5; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
-    const j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j, w = o[1] - j, v = o[2] + j, u = o[3] - j;
+    const M = this.gw >= MACRO_GW && this.macro, j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j + (M ? this.climB(x, z) * sstep(GEO_H0, GEO_H1, Math.hypot(x - this.lx / 2, z - this.lz / 2)) : 0), w = o[1] - j, v = o[2] + j, u = o[3] - j;   // MACRO_GW: the climate belt of the region (31_terrgeo.js)
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
     let bi;
     if (hd < 900) bi = this.hb;                        // around the house: the chosen nature
@@ -261,6 +265,11 @@ class Terr {
     else if (v > .65) bi = 5;
     else if (v < .35) bi = 4;
     else bi = 0;
+    if (M && hd >= 900) {   // an island of the open sea has its own nature (and a polar one its pack ice); the open ocean itself never freezes
+      const I = this.isleAt(x, z), d = I ? this.isleD(I, x, z) : 9;
+      if (d < (I && I.k === 5 ? 1.7 : 1.25)) { bi = I.b; this.b = bi; this.sw = 0; this.ds = 0; return bi; }
+      if (bi === 1 && this.geoE(x, z) < -.01) bi = 0;
+    }
     this.b = bi;
     this.sw = far * sstep(.615, .665, w) * sstep(.38, .42, t) * (1 - sstep(.59, .63, t));
     this.ds = Math.max(this.hb === 2 ? 1 - far : 0, far * sstep(.595, .64, t) * (1 - sstep(.45, .5, w)));
@@ -353,6 +362,7 @@ class Terr {
     }
     if (this.gw >= GEO_GW && this.geo) { h = this.geo(x, z, h, m); m = this.gm; }   // seas and rivers far from home (31_terrgeo.js)
     { const h1 = this.form(x, z, h, m, wl); if (h1 !== h || this.fm !== m) { h = h1; if (this.fm > m) { m = this.fm; f *= 1 - sstep(.3, .7, m); } if (this.fk) this.crk = 1; if (this.lf > 1) f = 0; } }   // landforms (31_terrforms.js)
+    if (this.gw >= MACRO_GW && this.geo && (this.igf >= 0 || this.ick)) { if (this.ilf && !this.lf) this.lf = this.ilf; if (this.ick) this.crk = 1; if (this.igf >= 0) f = this.igf * (1 - sstep(.3, .7, m)); }   // an island of the open sea (31_terrgeo.js)
     const hd = this.dry ? h : -1;
     this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
@@ -469,7 +479,7 @@ class Terr {
     let s = 0;
     const F = this.fer;
     if (z >= ROAD.side0 && z <= ROAD.side1 && (x >= this.rdx0 && x <= this.rdx1 || F && (x - F.i0) * F.e >= 0 && (x - F.xi) * F.e <= 0)) {
-      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5; s = d >= -6 && d <= 7 && (d >= 3 && d <= 5 || d >= -4 && d <= -2 || hash2(x, z, 5) < .3) ? 5 : 0; }   // two ruts with grass between
+      if (this.trk(x) && !this.brg(x)) { const d = z - ROAD.c + .5, k = this.gw >= TRK_GW; s = (k ? d >= -10 && d <= 11 && (d >= 4 && d <= 6 || d >= -5 && d <= -3) : d >= -6 && d <= 7 && (d >= 3 && d <= 5 || d >= -4 && d <= -2)) || (k ? d >= -10 && d <= 11 : d >= -6 && d <= 7) && hash2(x, z, 5) < .3 ? 5 : 0; }   // two ruts with grass between
       else if (this.hw) s = z === ROAD.z0 || z === ROAD.z1 || Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // a highway: shoulders instead of sidewalks, solid edge lines, no crossings
       else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
       else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
@@ -509,7 +519,7 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, ROAD.side0 - 4, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
-    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - 9.5, this.rdx1, ROAD.c + 9.5)));   // a track is narrow: the trees stand right at it
+    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - (this.gw >= TRK_GW ? 14 : 9.5), this.rdx1, ROAD.c + (this.gw >= TRK_GW ? 14 : 9.5))));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
     const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
     const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
