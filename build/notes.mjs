@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  485: {
+  487: {
     ru: ['📏 Всё в мире теперь в настоящую величину рядом с человеком 1,75 м. Каждый из 1180 предметов каталога сверен с реальным размером: 1130 в норме, 50 намеренно другие (миниатюры, сказочные). Исправлены 58: 🎸 гитара 1 м, виолончель 1,25 м, арфа 1,8 м, кото, ситар, барабаны и ещё 15 инструментов были в полтора-два раза меньше; 🐘 слон 3,2 м в холке, бегемот, бизон, верблюд, лебедь, орёл, тюлень; 🚌 двухэтажный автобус 4,4 м, джипни, 🚁 полицейский вертолёт 12 м, гондола, каноэ, лодки; 🛖 хижины (рондавель, фале, бахай-кубо, шатёр бедуинов) теперь размером с дом; флагшток 6 м, майское дерево 7 м, тумба для афиш. Модели не перерисованы: генератор моделей сам переносит рисунок на настоящую сетку вместе с сиденьями, хватами и движущимися частями',
       '⚽ На спортплощадках всё, что стоит, теперь настоящего размера (FIFA для мини-футбола, FIBA, ITF, FIVB): ворота 3 × 2 м на полях и на стадионе, штрафная в пропорции к полю, баскетбольное кольцо на 3 м со щитом 1,8 × 1 м, теннисная сетка 1 м, пляжный волейбол на площадке 16 × 8 м под сеткой 2,4 м. Сами поля и корты пока прежние: настоящее поле 28 × 18 м или теннисный корт 37 × 19 м не помещается ни в один квартал нынешних городов, это следующий шаг для генератора города',
       '🎬 Залы: в кино, театре и на стадионе ряды через 1 м и кресла по 0,6 м, скамьи в храме через 1 м, 🏊 бассейн 25 м с дорожками 2,5 м, 🎳 боулинг вмещает дорожки 18,3 м с разбегом. Новые площадки и залы появляются в новых мирах, старые миры не меняются; в старых домах предметы исправленного размера могут стоять чуть иначе',
@@ -14,6 +14,32 @@ export const NOTES = {
       '🎬 Halls: rows 1 m apart and seats 0.6 m wide in the cinema, the theatre and the stands, pews 1 m apart, 🏊 a 25 m pool with 2.5 m lanes, 🎳 the bowling alley holds 18.3 m lanes with the approach. The new grounds and halls come in new worlds and old worlds keep theirs; in old houses an item of corrected size may stand a little differently',
       '🚁 The doors, cabin and ropes of the police helicopter come from the size of its model, so the SWAT team slides down from the real doors of the bigger helicopter',
       '🧪 A new scale test checks 99 sizes of people, houses, vehicles, streets, grounds and halls, and every catalog item; a new item without a line of its real size fails. The table is docs/SCALE.md'],
+  },
+  486: {
+    ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
+      "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
+      "❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним",
+      "〰️ Разметка рисуется ровными пиксельными линиями: на повороте линия ровно в одну клетку, разделительная полоса везде одной ширины. Раньше линия была то в одну клетку, то в две, а края полосы рваные",
+      "🌉 Мосты в новых мирах больше не лестница: настил любого покрытия (асфальт, доски), который поднимается, выложен скошенными блоками, как дорога на земле. На мостах в 2500 клетках от дома ступенек больше половины кубика было 1553, теперь 12, и те там, где сама земля подходит к низкому настилу",
+      "🚜 Полоса травы между колеями грунтовки тоже рампа и зимой лежит под тем же снегом, что и колеи: ступенек вдоль грунтовок вдвое меньше"],
+    en: ["🛣️ No more steps on the bends of roads in new worlds: on a wide road that turns as it climbs, the height jumped by up to 1.3 cells across the lanes on the inner side of the bend. Now it runs on smoothly",
+      "🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them",
+      "❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it",
+      "〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged",
+      "🌉 Bridges in new worlds are no longer stairs: a deck of any surface (asphalt, planks) that rises is laid with sloped blocks, like the road on the land. On the bridges within 2500 cells of the home there were 1553 steps of more than half a cell, now 12, and those where the land itself comes up to a low deck",
+      "🚜 The grass between the ruts of a track is a ramp too, and in winter it lies under the same snow as the ruts: half as many steps along tracks"],
+  },
+  485: {
+    ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
+      "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
+      "🔎 Одно понятие, один путь: тест нашёл 67 мест, где одно и то же (посадка в транспорт, высота земли под ногой, «помещается ли тело», падение, сидение, маршрут, строка по сети, урон) сделано отдельно для разных персонажей. Их число теперь может только уменьшаться, посадка уже общая",
+      "🏷️ Код спрашивает, что за транспорт (летает, плавает, на нём едут верхом), а не как он называется: 74 архетипа вместо списков имён",
+      "🧪 Новые тесты: movers.test (реестр и храповик), split.test (вторые пути по понятиям), board.test (дверь своего места, место в такси с твоей стороны)"],
+    en: ["🚪 A taxi opens the door you get in by: you are given the free back seat on your side, and getting in and out goes through the opening of that seat's door rather than through the body. One rule for everybody: residents at their cars, police officers and builders also get in and out by the door of their seat, and it opens",
+      "🧩 Everything that moves is in one register now: each body has one physics and one agent, and the special jobs of taxis, police and repair crews are tasks on top of the shared agent, never a way round the rules. Whatever still takes a way round is listed with the thread that owns it, and a ratchet test keeps it from growing",
+      "🔎 One concept, one way: a test found 67 places where the same thing (getting into a vehicle, the ground under a foot, whether a body fits, falling, sitting, a route, a network row, damage) is done separately for different characters. Their number can only go down now; getting in is already shared",
+      "🏷️ The code asks what a vehicle is (flies, floats, ridden) instead of what it is called: 74 archetypes instead of lists of names",
+      "🧪 New tests: movers.test (the register and the ratchet), split.test (second ways by concept), board.test (the door of your seat, the taxi seat on your side)"],
   },
   484: {
     ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",

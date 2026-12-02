@@ -405,14 +405,14 @@ export const CAR = {
       { L: 92, bw: 34, hip: 7, zr: 36, sr: .05, zf: 76, sf: .45, ht: 0, hb: 2, za: 16, zb: 75, rows: 2, dr: 4, p: 0, cw: 1, x: [0, 0, 10], bed: 32, bedY: 11, kit: ['base', 'off', 'lux', 'util', 'sport'] },      // 1 double cab
       { L: 88, bw: 36, H0: 6, hip: 9, zr: 46, sr: .05, zf: 72, sf: .4, ht: 0, hb: 2, wr: 7.5, za: 16, zb: 71, rows: 1, dr: 2, p: 0, cw: 1, x: [9, 9, 10], bed: 42, bedY: 13, sill: 1, kit: ['off'] },   // 2 a tall one on big wheels
     ],
-    // three rows of seats: 7 or 8 people (Anton: "машины на 3 ряда сидений")
+    // three rows of seats: 7 or 8 people (Anton: cars with three rows of seats)
     car_xl: [
       { L: 94, bw: 36, H0: 6, hip: 10, zr: 3, sr: .1, zf: 68, sf: .5, hb: 2, wr: 7.5, za: 17, zb: 76, rows: 3, dr: 4, p: 0, cw: 2, x: [1, 1, 2, 4, 10], kit: ['base', 'lux', 'lux', 'off'] },           // 0 a big SUV (5.2 m)
       { L: 88, bw: 34, H0: 5, hip: 9, zr: 4, sr: .3, zf: 64, sf: .6, hb: 3, wr: 7, za: 16, zb: 70, rows: 3, dr: 4, p: 1, cw: 2, x: [0, 1, 1, 2, 4, 6], kit: ['base', 'base', 'lux', 'sport', 'off'] },   // 1 a three-row crossover
       { L: 90, bw: 34, hip: 7, zr: 3, sr: .15, zf: 66, sf: .65, hb: 3, za: 16, zb: 72, rows: 3, dr: 4, p: 1, cw: 1, x: [1, 1, 2, 4, 6], kit: ['base', 'lux', 'retro'] },                       // 2 a long estate with a third row
       { L: 142, bw: 34, hip: 7, zr: 18, sr: .5, zf: 120, sf: .7, ht: 1, hb: 3, za: 18, zb: 125, rows: 3, rp: 26, dr: 4, p: 1, cw: 2, x: [0], kit: ['lux'] },                                  // 3 a stretch limousine (7.8 m)
     ],
-    // three wheels (Anton: "даже машины с 3 колесами")
+    // three wheels (Anton: even cars on three wheels)
     car_tri: [
       { tri: 'tuk', W: 32, L: 56, top: 37, hip: 12, wr: 4.5, za: 9, zb: 47, seats: [[0, 36], [6.5, 19], [-6.5, 19]], cg: [14, .35], x: [0, 0, 4], kit: ['base', 'deco', 'deco', 'taxi3'] },   // 0 a tuk-tuk
       { tri: 'flat', W: 32, L: 62, top: 37, hip: 12, wr: 4.5, za: 12, zb: 54, seats: [[0, 48]], bed: 12, bz: 20, cg: [12, .5], x: [0], kit: ['base', 'util'] },                                   // 1 a cargo trike with a flat bed
@@ -499,7 +499,7 @@ export const CAR = {
     return { kind, K, y: +y.toFixed(2), I: +I.toFixed(2), cone: +cone.toFixed(3), r, c, tail, tk: led ? 1.15 : .95 };
   },
   // the model of a look: its box, the seats (see TOWN_VEH in src/game/74_town.js) and the drawing
-  // the cars grew in build 298 (Anton: "сделай попросторней на 20-30%"): every body is RX voxels wider (a saloon 34 → 42, 2.1 m: people
+  // the cars grew in build 298 (Anton: he asked for cars 20 to 30% roomier): every body is RX voxels wider (a saloon 34 → 42, 2.1 m: people
   // are 12 voxels = 0.6 m wide, so a car is about 3.5 people across as in life) and RL longer, the height stays (a seated person did not grow)
   RX: 8, RL: 1.1,
   // vans and pickups are longer still: real ones are 5.0 and 5.3-5.9 m, a saloon 4.7 m (RC: the length of a class against RL)

@@ -1,5 +1,4 @@
-// Towns that grow (src/game/34_weave.js, GENV.gw WEAVE_GW). Anton (2026-12-02): "города очень непродуманно и похоже друг на друга. Круг ровный с
-// прямыми линиями". The defect, as numbers (run with GW=<WEAVE_GW − 1> to see the old generator fail them):
+// Towns that grow (src/game/34_weave.js, GENV.gw WEAVE_GW). Anton (2026-12-02): towns look thoughtless and alike, a regular circle of straight lines. The defect, as numbers (run with GW=<WEAVE_GW − 1> to see the old generator fail them):
 //   1. every town was levelled as a disc: the levelled ground of a town must follow what was built (roundness, tools/weave.lib.mjs)
 //   2. one template per town, straight lines: the streets of the towns must differ in order φ (Boeing 2019), share of bent streets,
 //      T vs X junctions, and no two towns may come out alike

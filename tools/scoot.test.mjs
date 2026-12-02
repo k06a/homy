@@ -1,5 +1,5 @@
 // A second rider on a scooter (74_town.js stand places on a deck, 78_drive.js cede / leave, 81_net.js crewNow / crewOf): node tools/scoot.test.mjs
-// Anton: "the scooter rider must not jump off but stand behind the player as a second rider until the player leaves". For a kick scooter
+// Anton: the scooter rider must not jump off but stand behind the player as a second rider until the player leaves. For a kick scooter
 // and an electric one: the player takes the deck, its rider steps back to the rear of the deck (not off it), holds on with both hands,
 // rides along leaning with the scooter in a turn; another player's screen gets the same person on the same place (their looks travel
 // with the vehicle); when the player gets off, the rider takes the bar again and drives away. Env: SHOTS=dir for pictures, PAGE.

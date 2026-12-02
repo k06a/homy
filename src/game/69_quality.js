@@ -56,7 +56,7 @@ const Quality = {
   // left, so the quality climbs past where it was (qd) only while the frame's own work (ms: CPU, gpu: the GPU where the browser has a timer)
   // stays under 60% of the frame of the rate to hold: the ceiling is not the device's own and may go any moment, and then the same frame must
   // fit the real target. A rate well over it ends it (the power is back).
-  // Anton (2026-12-02): "почему 30фпс а не 60?" — 4.3 ms of work at a held 30, and the controller had spent the picture on it (Q5 → Q2).
+  // Anton (2026-12-02): why 30 fps and not 60 — 4.3 ms of work at a held 30, and the controller had spent the picture on it (Q5 → Q2).
   lim: 0, dn: null, deaf: 0, qd: 0, DEAF_GAIN: 1.05, ms: 0, gpu: -1,
   limQ() { return Math.max(this.qd, this.ms + Math.max(0, this.gpu) < .6 * 1000 / this.min ? 99 : 0); },
   // how long the world may build per frame: a third of the frame, so loading itself does not break the rate

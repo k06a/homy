@@ -1,5 +1,5 @@
 // Legs of riders: node tools/legs.test.mjs
-// Anton (2026-12-02): "Велосипедисты должны реалистично шевелить ногами и верхом на животных тоже". One rule for every leg of every person
+// Anton (2026-12-02): cyclists and riders on animals should move their legs realistically. One rule for every leg of every person
 // (src/game/63_legs.js): a leg is a thigh and a shin that bends at the knee; where a vehicle or a mount says where the feet go (grip f:
 // the pedals on the cranks, the stirrups, the pegs, the floor board) the foot goes there by analytic two-bone IK; the pedals turn with the
 // wheels through a gear and freewheel when the rider slows down; a rider on an animal sits to its gait. Checked here without a browser:
