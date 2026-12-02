@@ -5,7 +5,7 @@
 //   NODRAW (default 1: the draws are counted but not drawn; software WebGL would take seconds per frame and hide the CPU side),
 //   PROF=1 (a CPU profile of the main thread and the workers per scenario: the top functions go into the report), OUT (tmp/perf),
 //   A / B (names of the two builds in the table), JSON=1 (print the folded result as JSON at the end),
-//   PRE (JS run in the page before the scenarios: an experiment, a stub, a probe), POST (JS whose value is printed after them).
+//   CORES (the cores the page is told it has: LodPool makes cores/2 - 1 workers), PRE (JS run in the page before the scenarios: an experiment, a stub, a probe), POST (JS whose value is printed after them).
 // Writes OUT/runs.json (every report), OUT/summary.md (the table), OUT/result.json (folded + comparison). Exit 3 when head is slower.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
@@ -31,6 +31,7 @@ async function once(html, label) {
     page.on('pageerror', e => console.log(`[${label}] pageerror`, (e.stack || e.message).slice(0, 400)));
     page.on('console', m => { const t = m.text(); if (t.startsWith('[perf]')) console.log(`[${label}] ${t.slice(7)}`); });
     await page.evaluateOnNewDocument(() => localStorage.setItem('hsh.lang', '"en"'));
+    if (process.env.CORES) await page.evaluateOnNewDocument(c => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => c }), +process.env.CORES);   // more workers than this machine would get (LodPool.init)
     await page.goto('file://' + path.resolve(html));
     for (let i = 0; i < 240 && !await page.evaluate('!!(window.G && G.UIStart && G.UIStart.demo)').catch(() => false); i++) await sleep(500);
     if (!await page.evaluate('!!(G.Perf && G.Perf.run)')) { console.log(`[${label}] this build has no Perf (src/game/98_perf.js)`); return null; }

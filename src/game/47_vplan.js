@@ -6,7 +6,7 @@
 // rooms fill the strip beside it, and the sales floor is the full width in front of it (before, the fittings were laid as if it were not
 // there and then cut away: a café under flats lost its counter and its tables). The ways of the people (spot.via) are found on the plan
 // itself (Vplan.route) for every venue, so nobody walks through a shelf. Vplan.grade is the critic of tools/venue.test.mjs.
-const VPLAN_GW = 56;
+const VPLAN_GW = 57;
 // the trades: m — the main back room (stock, kitchen, bake, cold, disp, staff), d — the depth of the back strip in cells (20 cm),
 // k — a kitchen's share of the dining area (a full restaurant a third and more, a café a quarter, a bar less), q — m² of dining per seat
 const VP_TRADE = {

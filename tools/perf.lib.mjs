@@ -14,12 +14,19 @@ export const METRICS = {
   'slow/min': [r => r.slow == null ? null : r.slow / Math.max(.1, r.sec / 60), .3, 6, true],
   'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, false],
   'miss': [r => r.miss, .3, .04, true],
+  // cold: seconds until a fresh part of the world shows (the 3×3 tiles around with exact voxels) and until nothing is left to make
+  'ready s': [r => r.ready ? r.ready.view : null, .2, .5, true],
+  'all done s': [r => r.ready ? r.ready.all : null, .2, 1, false],
+  'worker ms': [r => r.work ? r.work.genMs + r.work.lodMs : null, .2, 200, false],
   'sync gens': [r => r.gens, .3, 3, true],
   'upload MB/s': [r => r.upMB, .25, .5, false],
   'draws': [r => r.draws, .03, 5, true],
   'tris': [r => r.tris, .05, 20000, false],
   'dark': [r => r.dark, .5, .3, false],
 };
+// in a scenario where the world fills in while it is measured (cold: a fresh region), a faster build has more to show in the same seconds:
+// what grows with the amount shown never gates there
+export const FILLED = new Set(['draws', 'tris', 'upload MB/s']);
 const med = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n & 1 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
 export { med };
 // runs: [[report of scenario, …] per run] → { scenario: { metric: { med, lo, hi, n }, sys: { label: med mean } } }
@@ -32,7 +39,7 @@ export function fold(runs) {
     for (const [k, [get]] of Object.entries(METRICS)) { const v = rs.map(get).filter(x => x != null && !isNaN(x)); m[k] = { med: med(v), lo: Math.min(...v), hi: Math.max(...v), n: v.length }; }
     const sys = {}; for (const r of rs) for (const [l, s] of Object.entries(r.sys || {})) (sys[l] = sys[l] || []).push(s.mean);
     for (const l in sys) sys[l] = med(sys[l]);
-    out[name] = { m, sys, note: rs[0].note || '', budget: Object.fromEntries(Object.entries(rs[0].sys || {}).filter(([, s]) => s.budget != null).map(([l, s]) => [l, s.budget])) };
+    out[name] = { m, sys, note: rs[0].note || '', fill: !!rs[0].fill, budget: Object.fromEntries(Object.entries(rs[0].sys || {}).filter(([, s]) => s.budget != null).map(([l, s]) => [l, s.budget])) };
   }
   return out;
 }
@@ -49,7 +56,7 @@ export function compare(A, B, o = {}) {
       const thr = Math.max(tol, k * Math.max(spread(a), spread(b))), d = b.med - a.med, ratio = a.med > 0 ? b.med / a.med : (b.med > 0 ? Infinity : 1);
       let verdict = '';
       if (Math.abs(d) >= floor && (a.med === 0 || Math.abs(ratio - 1) > thr)) verdict = d > 0 ? 'worse' : 'better';
-      rows.push({ scen: name, key, a: a.med, b: b.med, ratio, thr, gate, verdict });
+      rows.push({ scen: name, key, a: a.med, b: b.med, ratio, thr, gate: gate && !(B[name].fill && FILLED.has(key)), verdict });
     }
   }
   const worse = rows.filter(r => r.gate && r.verdict === 'worse');

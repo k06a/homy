@@ -31,7 +31,7 @@ let RD_WV = 0;
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js), worlds since GENV.gw GEO_GW
 const RD_SEA = 700;   // MACRO_GW: the longest stretch of open sea a road crosses on a bridge (140 m)
-const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
+const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork (since XP_GW): roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 const Roads = {
   on: true,
   ok(T) { this.use(T); return this.on && T.gw >= 5 && Settle.on; },
@@ -98,6 +98,7 @@ const Roads = {
       const s = Settle.at(T, x, z); if (s && s !== A && s !== B && Math.hypot(x - s.x, z - s.z) < s.R + 210) w += 12;
       if (x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3]) w += 14;
       if (k && Math.abs(x - k.x) < 80 && z < k.z0 && z > k.z1 - 60) w += 4;
+      if (N.av && N.av.has(Math.floor(x / RD_AV) * 100003 + Math.floor(z / RD_AV))) w += 6;
       c += w * L / (n + 1); if (i) c += Math.abs(o[0] - h0) * (tn ? 16 - 12 * o[2] : 16); h0 = o[0];
     }
     return c;
@@ -130,9 +131,82 @@ const Roads = {
   // the line of an edge (no heights yet): centre to centre, then cut where it enters the two settlements
   edge(T, N, e) {
     if (e.r) return e.r;
-    const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
-    const W = this.clip(this.clip(this.smooth(V), a, 0), b, 1);
-    const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; N.roads.set(e.key, r); return r;
+    const a = e.a, b = e.b, W0 = T.gw >= XP_GW ? this.line0(T, N, e) : null, fk = W0 ? [this.fork(T, N, e, a, W0), this.fork(T, N, e, b, W0)] : null, p = fk && fk[0] || a, q = fk && fk[1] || b;
+    // (out of a fork the lesser runs on beside the greater, as an exit leaves a motorway, then bends its own way)
+    const P = fk && fk[0] ? this.away(fk[0], e.cls, q) : p, Q = fk && fk[1] ? this.away(fk[1], e.cls, p) : q;
+    // (and its line keeps off the greater roads of its two ends: a lesser road does not run alongside a greater one, Galin et al. 2011)
+    const av = W0 ? this.greater(T, N, e) : null; N.av = av;
+    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.bend(T, N, P.x, P.z, Q.x, Q.z, a, b, 0, V, e.tn); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+    if (T.gw >= XP_GW) { if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1); }
+    let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
+    const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
+  },
+  // since XP_GW: two roads that leave a settlement the same way are one road there. Close parallel roads merge and part at a junction
+  // (as in Galin et al., Authoring hierarchical road networks, 2011): the lesser of the two leaves the greater at a fork where the greater
+  // stops heading its way, out beyond the approach to the settlement (a city's radius through its ring stays one road).
+  // The fork of edge e at its end in s: { r (the greater road), k (its point), x, z, st (the end of r at s) } or null
+  // (W0: the line e would have with no fork, smoothed: a greater road whose far end lies off e's way still takes e in if e's line runs on
+  // top of it out of s)
+  fork(T, N, e, s, W0) {
+    const o = s === e.a ? e.b : e.a, ux = o.x - s.x, uz = o.z - s.z, ul = Math.hypot(ux, uz) || 1; let G = null;
+    for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const f of this.own(T, N, gx, gz)) {
+      if (f === e || f.a !== s && f.b !== s || !(f.cls > e.cls || f.cls === e.cls && f.key < e.key)) continue;
+      const p = f.a === s ? f.b : f.a, vx = p.x - s.x, vz = p.z - s.z, cs = (ux * vx + uz * vz) / (ul * (Math.hypot(vx, vz) || 1));
+      if (cs < RD_FORK && !(cs > .2 && f.cls > e.cls && this.along(W0, this.edge(T, N, f), s, RD_CLS[e.cls].w + RD_CLS[f.cls].w + 8))) continue;
+      if (!G || f.cls > G.cls || f.cls === G.cls && f.key < G.key) G = f;
+    }
+    if (!G) return null;
+    const r = this.edge(T, N, G), st = G.a === s ? 0 : 1, n = r.n, at = i => st ? n - 1 - i : i, R0 = s.R + (s.kind === 2 ? RD_RING + RD_RAD + 60 : 140);
+    let k = -1;
+    for (let i = 1; i < n * .6; i++) {
+      const c = at(i), x = r.px[c], z = r.pz[c]; if (Math.hypot(x - s.x, z - s.z) < R0 || T.nat(x, z) < WL + 2) continue;   // (never on a bridge)
+      const tx = r.px[c] - r.px[at(i - 1)], tz = r.pz[c] - r.pz[at(i - 1)], dx = o.x - x, dz = o.z - z;
+      if (k >= 0 && (tx * dx + tz * dz) / ((Math.hypot(tx, tz) || 1) * (Math.hypot(dx, dz) || 1)) < RD_PART) break;
+      k = c;
+    }
+    return k < 0 ? null : { r, k, x: r.px[k], z: r.pz[k], st };
+  },
+  // the greater roads of the two ends of edge e (of a higher class: made before it), as the set of cells of RD_AV within a cell of them, or null
+  greater(T, N, e) {
+    const L = [];
+    for (const s of [e.a, e.b]) for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const f of this.own(T, N, gx, gz))
+      if (f !== e && (f.a === s || f.b === s) && f.cls > e.cls) { const r = this.edge(T, N, f); if (!L.includes(r)) L.push(r); }
+    // the cells of RD_AV near them, for the price of a line (Roads.cost)
+    if (!L.length) return null; const M = new Set();
+    for (const r of L) for (let j = 0; j < r.n; j += 2) { const gx = Math.floor(r.px[j] / RD_AV), gz = Math.floor(r.pz[j] / RD_AV); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) M.add((gx + dx) * 100003 + gz + dz); }
+    return M;
+  },
+  // the line of edge e with no fork, smoothed (corner points)
+  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
+  // does line W (corner points) run within w of road r somewhere between the edge of s and 800 cells beyond it
+  along(W, r, s, w) {
+    const n = W.length >> 1; let hit = 0;
+    for (let i = 0; i + 1 < n && hit < 2; i++) { const ax = W[i * 2], az = W[i * 2 + 1], bx = W[i * 2 + 2], bz = W[i * 2 + 3], L = Math.hypot(bx - ax, bz - az), m = Math.ceil(L / 24);
+      for (let k = 0; k < m && hit < 2; k++) { const x = ax + (bx - ax) * k / m, z = az + (bz - az) * k / m, d = Math.hypot(x - s.x, z - s.z); if (d < s.R + 20 || d > s.R + 800) continue;
+        let best = 1e9; for (let j = 0; j < r.n; j++) { const q = (r.px[j] - x) ** 2 + (r.pz[j] - z) ** 2; if (q < best) best = q; } if (Math.sqrt(best) < w) hit++; } }
+    return hit >= 2;
+  },
+  // the point a road of class cls that leaves at fork f towards o first runs to: along the greater road, beside it
+  away(f, cls, o) {
+    const r = f.r, g = f.st ? -1 : 1, k = Math.max(0, Math.min(r.n - 1, f.k + g * 5)), tx = r.px[k] - r.px[f.k], tz = r.pz[k] - r.pz[f.k], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l, sd = (o.x - r.px[k]) * nx + (o.z - r.pz[k]) * nz < 0 ? -1 : 1, w = RD_CLS[r.cls].w + RD_CLS[cls].w + 12;
+    return { x: r.px[k] + nx * sd * w, z: r.pz[k] + nz * sd * w };
+  },
+  // the end of a line that leaves road f.r at a fork (end 0: its start, 1: its end) reaches a little across the axis of f.r, so the two cross there
+  stub(W, f, end) {
+    const n = W.length >> 1, i = end ? n - 1 : 0, j = end ? n - 2 : 1, dx = W[i * 2] - W[j * 2], dz = W[i * 2 + 1] - W[j * 2 + 1], l = Math.hypot(dx, dz) || 1, x = f.x + dx / l * 6, z = f.z + dz / l * 6;
+    return end ? W.concat([x, z]) : [x, z].concat(W);
+  },
+  // a road into a city with a ring (worlds since GENV.gw XP_GW, 35_span.js) comes in along a radius for its last RD_RAD cells before the ring:
+  // a line bent towards cheaper ground could graze the ring and run along it, on top of it, before it crossed (no junction can be
+  // planned there); a radius crosses the ring square, with room on both sides of the crossing for the ramps of an interchange
+  radial(V, s, end) {
+    const n = V.length >> 1, at = i => end ? n - 1 - i : i, Rr = s.R + RD_RING + RD_RAD, d = i => Math.hypot(V[at(i) * 2] - s.x, V[at(i) * 2 + 1] - s.z);
+    let i = 0; while (i < n - 1 && d(i) < Rr) i++; if (i >= n - 1 || i === 0) return V;   // (i: the last corner outside the circle, counted from the city)
+    const p = at(i), q = at(i - 1), ax = V[p * 2], az = V[p * 2 + 1], bx = V[q * 2], bz = V[q * 2 + 1], da = d(i), db = d(i - 1), t = clamp((da - Rr) / (da - db || 1), 0, 1);
+    const cx = ax + (bx - ax) * t, cz = az + (bz - az) * t, ux = (s.x - cx) / Rr, uz = (s.z - cz) / Rr, k = RD_RAD + RD_RING + 40;   // the radius stays straight from the circle to inside the ring
+    const tail = [cx, cz, cx + ux * k, cz + uz * k, s.x, s.z];
+    if (!end) { const W = []; for (let q = tail.length - 2; q >= 0; q -= 2) W.push(tail[q], tail[q + 1]); return W.concat(V.slice(p * 2)); }
+    return V.slice(0, p * 2 + 2).concat(tail);
   },
   // cut the part of the line inside the settlement s (end 0: the start, 1: the end)
   clip(V, s, end) {
@@ -393,7 +467,7 @@ const Roads = {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), k = this.key(s.gx, s.gz); let L = N.inc.get(k); if (L) return L;
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
-    for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const e of this.own(T, N, gx, gz)) if (e.a === s || e.b === s) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
+    for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const e of this.own(T, N, gx, gz)) if (e.a === s || e.b === s) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
     for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; N.inc.set(k, L); return L;

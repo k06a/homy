@@ -1,21 +1,22 @@
-// v425: venue floor plans (gw 56, 47_vplan.js VPLAN_GW): shops and cafés get a back of house (a stockroom, a kitchen behind the counter or
-// the pass, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room) behind a partition with doorways, the counter by
-// the staff door, tables on a grid spaced by the m² a seat of the trade, every place of a person reached by a way round the fittings
-import { game, TOWN } from './lib.mjs';
-const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
-const town = h => `(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} W.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; ${SETH} setH(${h}); G.__s=s; return s.name})()`;
-// the venue of a kind nearest to the centre of the nearest settlements whose plan passes f(pl) (47_vplan.js), the biggest first
-const pick = (kind, f) => `(()=>{const w=G.Walk.w,f=${f || '()=>1'},T=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q) T.push(q);} T.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); for(const s of T){ const P=G.Settle.plan(w,s); const vs=P.shops.filter(sh=>sh.kind==='${kind}').map(sh=>({sh,inn:sh.inn||(sh.inn=G.Venue.inner(P,sh))})).filter(o=>o.inn.plan&&f(o.inn.plan)).sort((a,b)=>(b.sh.v.x1-b.sh.v.x0)*(b.sh.v.z1-b.sh.v.z0)-(a.sh.v.x1-a.sh.v.x0)*(a.sh.v.z1-a.sh.v.z0)); if(vs.length){ G.__s=s; G.__v=vs[0]; return s.name+' '+vs.length+' '+JSON.stringify(vs[0].inn.plan.rooms.map(r=>r.t)); } } return 0})()`;
-// the camera at the cell (u, w) of the venue's frame (u along the front, w inward), dy over the floor, looking at (u2, w2)
-const at = (uw, uw2, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,sh=G.__v.sh,v=sh.v,dir=sh.dir,hz=!(dir&1),len=hz?v.x1-v.x0+1:v.z1-v.z0+1,dep=hz?v.z1-v.z0+1:v.x1-v.x0+1,mid=len>>1,e=dep-2,b=len-2,s=G.__s; const pt=(u,w)=>dir===0?[v.x0+u,v.z0+w]:dir===1?[v.x1-w,v.z0+u]:dir===2?[v.x0+u,v.z1-w]:[v.x0+w,v.z0+u]; const q=pt(${uw}), t=pt(${uw2}); p.fly=true; p.x=q[0]+.5; p.z=q[1]+.5; p.y=s.y+v.y0+${dy}; p.vy=0; p.yaw=Math.atan2(t[0]-q[0],t[1]-q[1]); p.pitch=${pitch}; return 1})()`;
-const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
-const look = [at('mid,1', 'mid,e', 11, -.42), run(90), 'wait:25000'];
+// Build 425: clear windows of every vehicle (MAT_CLEAR, glass through the wall: tools/windows.test.mjs) and the train at the size of a mainline coach
+import { game, TOWN, LOAD } from './lib.mjs';
+// run the world for secs of game time with the camera held where it is (unless riding)
+const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); if(!W.ride){p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt;} } return 1 })()`;
+// the station with a hall nearest home
+const find = `(()=>{ const T=G.Walk.w.T, L=G.Rail.list(T,-9000,-9000,9000,9000,1); let b=null; for(const r of L) for(const q of r.st){ if(!q.hall) continue; const d=Math.hypot(r.px[q.i],r.pz[q.i]); if(!b||d<b.d) b={r,q,d}; } window._b=b; return b.q.name })()`;
+// the camera at (u along the line from the hall middle, a across it towards the hall, dy over the platform) looking at (lu, la, ly)
+const fly = (u, a, dy, lu, la, ly) => `(()=>{ const b=window._b, r=b.r, q=b.q, ss=q.i*16+q.hu, [x,z]=G.Train.pt(r, ss+${u}, q.side*${a}), [x2,z2]=G.Train.pt(r, ss+${lu}, q.side*${la}); const W=G.Walk,p=W.p; p.fly=true; p.x=x; p.z=z; p.y=q.y+${dy}; p.vy=0; p.yaw=Math.atan2(x2-x,z2-z); p.pitch=Math.atan2(${ly}-(${dy}), Math.hypot(x2-x,z2-z)); return 1 })()`;
+// the day of the town by the station: the first resident's train out of it, and the hour set 70 s before it leaves
+const setH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
+const trip = `(()=>{ ${setH} const F=G.Folk,P=F.P; if(!P) return 'no town'; const D=F.dayN(); let t=null; for(const ag of F.pop(P,F.s)) for(const v of F.day(P,ag,D).V) if(v.rl&&(!t||v.rl.S0<t.S0)) t=v.rl; if(!t) return 'no trips'; window._t=t; setH(G.Train.hr(D, t.S0-70)); return F.s.name+' S0 '+(t.S0|0)+' clock '+(G.Wx.clock()|0) })()`;
+// the player takes a free window seat of the coach nearest the hall middle
+const ride = `(()=>{ const c=G.Town.cars.find(c=>c.kind==='train'); if(!c||!G.Train.open(c)) return 'closed'; const b=window._b, q=b.q, r=b.r, [hx,hz]=G.Train.pt(r, q.i*16+q.hu, 0); let best=null; for(const u of c.units){ if(!u.coach) continue; const d=Math.hypot(u.x-hx,u.z-hz); if(!best||d<best.d) best={u,d}; } const u=best.u; let n=-1; for(let j=0;j<u.veh.seats.length;j++) if(!u.occ[j]&&Math.abs(u.veh.seats[j][0])>8){ n=j; break; } if(n<0) return 'full'; G.Drive.enter({u,n,now:1}); return n })()`;
 export default {
-  start: [...game(TOWN, 20261139), town(12), 'wait:3000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), find, fly(0, 140, 30, 0, 0, 0), run(2), trip, LOAD, run(44)],
   shots: [
-    { name: 'venue-cafe', title: 'A café: the counter runs along the side wall from the kitchen door, the tables on a grid spaced for 1.5 m² a seat, the kitchen and the toilets behind the partition', steps: [pick('cafe', 'p=>p.rooms.some(r=>r.t==="kitchen")'), ...look] },
-    { name: 'venue-grocery', title: 'A grocery: the till by the staff door, the stockroom and the staff toilet behind the partition', steps: [pick('grocery', 'p=>p.rooms.length>=2'), ...look] },
-    { name: 'venue-market', title: 'A supermarket: a stockroom and a toilet at the back, a 1.6 m aisle along the chillers', steps: [pick('market'), ...look] },
-    { name: 'venue-bakery', title: 'A bakery: the bake room with the oven behind the counter', steps: [pick('bakery', 'p=>p.rooms.some(r=>r.t==="bake")'), ...look] },
+    { name: 'windows', note: 1, title: 'The coach windows from the platform at eye height: clear glass, the passengers and the far side of the saloon show through', steps: [fly(-20, 18, 13, 10, 3, 12), 'wait:12000'] },
+    { name: 'scale', note: 2, title: 'The train beside the people on the platform: a coach of 4.3 m over the rail, 22 m long', steps: [fly(-70, 16, 13, 30, 8, 12), 'wait:15000'] },
+    { name: 'across', note: 2, title: 'The train at the station seen across the tracks: through one window and out of the other', steps: [fly(-30, -60, 18, 10, 42, 10), 'wait:20000'] },
+    { name: 'ride', note: 1, title: 'Riding in a coach: the land goes by behind clear glass', steps: [ride, run(1), `(()=>{ G.Walk.p.pitch=-0.08; return 1 })()`, run(40), 'wait:12000'] },
   ],
 };
