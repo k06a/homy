@@ -86,8 +86,8 @@ const Drive = {
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
       if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse' || i.id === 'unicorn' || i.id === 'camel') continue;
-      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6 || this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) continue;   // (a car left on the bottom of a lake is not driven again)
-      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
+      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
+      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3 && !this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) { bd = r; best = { inst: i, n: 0 }; }   // (a car left on the bottom of a lake is not driven again; the water is looked at for the one within reach only)
     }
     return best;
   },
@@ -349,7 +349,7 @@ const Drive = {
       if (i && i < na && i !== na >> 1 && j > -nb && j < nb) continue;
       const pa = a0 + (a1 - a0) * i / na, a = sg * pa, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), gy = uy - sl * a + rb * b, y0 = Math.floor(gy), d = pa - T[3], ym = Math.floor(gy + 1 + kx * d);
       // the top of the soil under it, as high as it may be lifted there (it may also hang over a ditch)
-      let h = y0 - 6;
+      let h = y0 - 6; if (!w.sg && !w.has(X, Z)) continue;   // (land that is not loaded holds nothing for a tool: Occ.solid)
       for (let Y = ym + 1; Y >= y0 - 6; Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) return -1; if (w.solid(X, Y, Z)) { h = Y + 1; break; } }
       if (h > ym + 1) return -1;
       const y1 = Math.max(h, y0); for (let Y = y1; Y < y1 + 5; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return -1;
@@ -518,7 +518,9 @@ const Drive = {
       const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr), look = c.v * c.v / (2 * Vcls.get(c).brk) + 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       if (sg && !c.ghost && !c.um && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0;   // (a manoeuvre keeps its own room: Pilot.manIn)
     }
-    const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', rate = this.phys(c, thr, st, dt);
+    // the vehicle the player drives is the player's own body: its physics may make the land it runs onto (Land.col); nobody else's does
+    const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', lw = Walk.w, own0 = lw.sg; let rate; if (you) lw.sg = 1;
+    try { rate = this.phys(c, thr, st, dt); } finally { lw.sg = own0; }
     // what the people inside think of it
     if (you) {
       const lat = Math.abs(rate * c.v), dv = Math.abs(c.v - v0) / Math.max(dt, .001);
@@ -811,7 +813,7 @@ const Drive = {
   // what a flyer may land on at (x, z): the ground, a roof, water (the generator answers where the world is not built yet)
   // the first solid thing under (x, y, z) within a fall, water passed through; null: nothing loaded there
   bed(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 72 && Y > 0; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
-  wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
+  wet(x, y, z) { const w = Walk.w, id = w.peek(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },   // (peek: land that is not loaded is never made to ask it, 32_land.js col)
   floor(x, z, y) {
     if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) { const id = w.get(X, Y - 1, Z); if (id && !w.solid(X, Y, Z)) return w.shp && w.shp[id] ? Y - 1 + Shape.h(w.shp[id], x - X, z - Z) : Y; } return y - 70; }   // the sloped top of a road ramp (10_shape.js)
     return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));

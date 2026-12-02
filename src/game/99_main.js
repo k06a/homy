@@ -17,7 +17,7 @@ const Game = {
     // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
-    land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
+    land.code = UIStart.code(); Save.create(land); Walk.enter(land); land.sg++; try { Fauna.starter(lot.meta, PP); } finally { land.sg--; }   // (the pets of a new home are put on its floor at once: the land of the home itself is made for it, 32_land.js col)
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);

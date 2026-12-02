@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, машина, искавшая лужу, сетка шагов жителя, взгляд игрока и трава перед колёсами могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра. Теперь колонки делает только сама земля (в рабочих потоках) и тело игрока, а остальные системы читают загруженное или ничего',
+      '✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь везде ноль',
+      '🔎 Счётчик с именами виновников: ?perf показывает READ GENS и кто читал, сценарии пишут это в отчёт, а проверка скорости каждого PR не пропускает новое чтение, которое строит землю',
+      '🧪 Новый тест readgen.test: старт, покой, езда и полёт не строят ни одной колонки чтением'],
+    en: ['⚡ The game no longer stalls for a frame when something looks past the edge of the loaded land. Before, a lamp looking for a roof above it, a car looking for a puddle, a resident\'s walking grid, the player\'s look ray and the grass ahead of the wheels could read a block of a column that was not loaded yet, and the column was made on the spot, on the main thread: 3 to 30 ms taken from the frame. Now only the land itself (in worker threads) and the player\'s body make columns, and every other system reads what is loaded or nothing',
+      '✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now none anywhere',
+      '🔎 A counter that names the culprits: ?perf shows READ GENS and who read, the scenarios put it in the report, and the speed check of every PR stops a new read that makes land',
+      '🧪 New test readgen.test: the start, idle, driving and flying make no column by a read'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',

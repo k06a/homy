@@ -22,6 +22,9 @@ export const METRICS = {
   'all done s': [r => r.ready ? r.ready.all : null, .2, 1, false],
   'worker ms': [r => r.work ? r.work.genMs + r.work.lodMs : null, .2, 200, false],
   'sync gens': [r => r.gens, .3, 3, true],
+  // columns made on the main thread because a system read a block of land that was not loaded (Land.rgen, Perf.read): there should be
+  // none at all, so one more is a regression whatever the noise (a build before 468 does not report them: no comparison then)
+  'read gens': [r => r.reads, 0, 1, true],
   'upload MB/s': [r => r.upMB, .25, .5, false],
   'draws': [r => r.draws, .03, 5, true],
   'tris': [r => r.tris, .05, 20000, false],
@@ -76,10 +79,10 @@ export function markdown(B, cmp, o = {}) {
     for (const r of cmp.rows) if (r.verdict || o.all) L.push(`| ${r.scen} | ${r.key} | ${fmt(r.a)} | ${fmt(r.b)} | ${r.ratio === Infinity ? 'new' : ((r.ratio - 1) * 100).toFixed(0) + '%'} ${r.verdict === 'worse' ? (r.gate ? '❌' : '⚠️') : r.verdict === 'better' ? '✅' : ''} | ±${(r.thr * 100).toFixed(0)}% |`);
     if (!cmp.rows.some(r => r.verdict)) L.push('| – | no change beyond the noise | | | | |');
   }
-  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---|');
+  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | read gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|');
   for (const [name, s] of Object.entries(B)) {
     const m = s.m, top = Object.entries(s.sys).filter(([l]) => !/^Render\.frame$|^Walk\.draw$/.test(l)).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `${l} ${fmt(v)}${s.budget[l] != null && v > s.budget[l] ? '⚠️' : ''}`).join(', ');
-    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${fmt(m.draws.med)} | ${top} |`);
+    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${m['read gens'] && m['read gens'].n ? fmt(m['read gens'].med) : '–'} | ${fmt(m.draws.med)} | ${top} |`);
   }
   return L.join('\n');
 }

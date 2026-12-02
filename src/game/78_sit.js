@@ -85,6 +85,7 @@ const Sit = {
     // drop (a roof, a wall top, a cliff, a pier) are offered as soon as they are within reach; any other top with a side to sit facing
     // (a stump, a rock, a hummock, a kerb, a step of a roof, a crate, a table) when the player looks at it or right next to it
     const F = Math.round(p.y), X0 = Math.floor(p.x), Z0 = Math.floor(p.z), cp = Math.cos(p.pitch), ex = sy * cp, ey = Math.sin(p.pitch), ez = cy * cp, eye = Walk.eyeY;
+    if (!w.hasBox(X0 - 6, Z0 - 6, X0 + 6, Z0 + 6)) return best;   // the land around is still loading: its shapes are read, never made for this (32_land.js col)
     const h = w.raycast(p.x, eye, p.z, ex, ey, ez, 12, 0), T = h && [p.x + ex * h.t, eye + ey * h.t, p.z + ez * h.t];
     for (let Y = F - 2; Y <= F + 4; Y++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
       const X = X0 + dx, Z = Z0 + dz, id = this.firm(w, X, Y, Z, 1); if (!id || w.solid(X, Y + 1, Z)) continue;

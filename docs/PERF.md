@@ -1,7 +1,7 @@
 # Performance pipeline
 
-Anton (2026-12-02): "Добавь в пайплайн регулярное профилирование и поиск узких мест и исправления истинных причин и архитектурные
-изменения для максимальной производительности - даже беспрецедентной".
+The owner's ask (2026-12-02): regular profiling in the pipeline, a search for the bottlenecks, fixes of their true causes, and changes of
+architecture for the highest performance, unprecedented if it can be.
 
 ## The pieces
 
@@ -24,6 +24,9 @@ Anton (2026-12-02): "Добавь в пайплайн регулярное пр�
 - Gating metrics: CPU mean and p95 per frame, frames over 50 ms per minute (spikes, three times the running median, only point at the system that jumped: faster frames make the same hitches count as more spikes), frames with the near land missing, columns made synchronously on
   the main thread, draws. A change counts only past both its tolerance and its absolute floor (`METRICS` in `tools/perf.lib.mjs`).
 - Budgets (`PERF_BUDGET`): mean ms per frame at 60 fps. `Land.gen` has 0: the main thread never makes a column (workers do).
+- A read never makes land: outside the land's own stream and the player's body, a system reads a loaded column or nothing (`has`,
+  `hasBox`, `peek`, `firm`; a ray ends at the loaded edge). `read gens` (columns made by a read, with the callers in `readBy`) gates at
+  zero; `tools/readgen.test.mjs` holds it there (docs/ARCHITECTURE.md, Performance).
 - Fix causes, not symptoms (Anton): a spike is explained by the systems that grew in that frame (`spikeList[].top`), a slow system by
   its CPU profile; architecture changes are welcome when the numbers show the structure is the limit.
 - Merge a perf change only when the A/B shows an objective win beyond the noise; bring the rest as numbers.

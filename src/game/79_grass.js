@@ -208,7 +208,7 @@ const Grass = {
     const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), dir = v < 0 ? -1 : 1, hl = (u.len || 8) / 2, hw = (u.wid || 6) / 2, by = Math.floor(u.y + .5);
     for (const a of [hl - .4, hl + .6, hl + 1.6 + Math.min(3, Math.abs(v) * .08)]) for (let b = -hw + .3; b <= hw - .3 + 1e-6; b += .9) {
       const X = Math.floor(u.x + fx * a * dir + fz * b), Z = Math.floor(u.z + fz * a * dir - fx * b);
-      for (let Y = by; Y < by + 4; Y++) { const id = L.get(X, Y, Z); if (id && L.shroom[id] === 1) this.knock(L, X, Y, Z, T, src, u, v); }
+      for (let Y = by; Y < by + 4; Y++) { const id = L.peek(X, Y, Z); if (id && L.shroom[id] === 1) this.knock(L, X, Y, Z, T, src, u, v); }
     }
   },
   // where the tyres of a unit touch the ground, in cells from its middle: [across (+ right), along (+ ahead)]; null — no wheels (a horse)
