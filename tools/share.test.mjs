@@ -1,5 +1,5 @@
 // Players in one vehicle (81_net.js handy / aboard / heir / give / hand / vhIn / crewIn / paxTick, 78_drive.js find / wheelFree / wheel / leave):
-// node tools/share.test.mjs. Anton: "let players get into one car too". The rule: a vehicle lives on the device of whoever sits at its wheel
+// node tools/share.test.mjs. Anton: let players get into one car too. The rule: a vehicle lives on the device of whoever sits at its wheel
 // (else of the player nearest to it); everybody else rides along in that device's poses. One page plays both sides: Net.role 'host' with
 // nobody connected, other players are hand-made poses and 'v' rows, and what this page would send is caught from Net.cast. The real exchange
 // between two browsers is tools/pax.test.mjs. Env: PAGE.

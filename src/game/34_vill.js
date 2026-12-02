@@ -30,7 +30,7 @@ const VIL_SK = 56;    // the skirt: cells over which the land blends back from t
 const VIL_TOL = 10;    // how far (blocks) the land may lie from the village level and still be levelled for a house or a field
 const VIL_FS = 16, VIL_G = 8;
 // VIL_NET_GW: worlds since it join the pieces of a village's streets into one net (Vill.grow)
-const VIL_IN_GW = 73;   // since VIL_IN_GW every road that ends at a village gets its way in (Vill.grow)
+const VIL_IN_GW = 78;   // since VIL_IN_GW every road that ends at a village gets its way in (Vill.grow)
 const VIL_NET_GW = 71;   // the grids of the land's fit and of the distance field
 const Vill = {
   force: null,   // tests: a plan type by name

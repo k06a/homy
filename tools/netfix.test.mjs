@@ -1,6 +1,6 @@
 // The builders' work costs the network nothing: node tools/netfix.test.mjs
-// Anton (2026-12-02): "the builders work deterministically, their work need not be synced between the players: I see the traffic grow
-// during repairs". An owner and a guest in separate browser profiles (a small MQTT broker of this test as the meeting point). A house of
+// Anton (2026-12-02): the builders work deterministically, so their work need not be synced between the players (he saw the traffic grow
+// during repairs). An owner and a guest in separate browser profiles (a small MQTT broker of this test as the meeting point). A house of
 // the world is blasted, first by the owner, then by the guest (the builders' decisions are then the guest's, passed on by the owner):
 //  - the repaired blocks are the same on both devices, cell by cell, and they are the generator's again;
 //  - while the crew works not one block edit ('b') travels, the list of work is worked out on each device (no copy of it asked for);
@@ -132,7 +132,7 @@ try {
     const [h0, g0] = await Promise.all([tally(host), tally(guest)]), n0 = a.n, id = a.id; let bb = null, phs = new Set(), seen = { owner: 0, guest: 0, park: [] };
     for (let i = 0; i < 500; i++) {
       await both(1); [a, b] = await Promise.all([agent(host), agent(guest)]); if (a.ph) phs.add(a.ph); if (a.bb) bb = a.bb;
-      for (const q of [a, b]) if (q.mode && q.mode !== 'fix') seen.taken = q.mode;   // (Anton, 2026-12-02: "the second player does not see the builders": the owner's traffic rows made the guest's truck a car of the lane)
+      for (const q of [a, b]) if (q.mode && q.mode !== 'fix') seen.taken = q.mode;   // (Anton, 2026-12-02: the second player does not see the builders: the owner's traffic rows made the guest's truck a car of the lane)
       if (a.ph === 2 && a.car && a.crew === 3) seen.owner++; if (b.ph === 2 && b.car && b.crew === 3) seen.guest++;   // the truck parked and the crew out, on each screen
       if (a.ph === 2 && b.ph === 2 && a.car && b.car) seen.park.push(Math.hypot(a.car[0] - b.car[0], a.car[1] - b.car[1]));
       if (i % 10 === 0) console.log(name, 'owner', JSON.stringify(a), 'guest', JSON.stringify(b));

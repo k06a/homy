@@ -3,19 +3,45 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  485: {
+  487: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
       "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
       "🌉 Мост не строится под водой, дороги на низкой равнине не уходят под плёнку воды, трещина разлома не заливается до краёв там, где её лишь коснулось море",
       "💧 Ручей водопада, дошедший до дороги, кончается прудом перед её насыпью: раньше дорога забирала его воду, а сухое русло шло дальше",
-      "🌱 Всё это в новых мирах (версия мира 73); миры, созданные раньше, остаются как были",
+      "🌱 Всё это в новых мирах (версия мира 78); миры, созданные раньше, остаются как были",
       "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира"],
     en: ["🛣️ Water no longer stands as a wall at a road: in cliff worlds a road under the cliff cut the edge of the plateau, the cut filled with the water of the top, and the wedge ended in a wall at the asphalt. A road under the water level is now drained and runs between banks, and its slope lets no lake out",
       "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, the basin has a dry rim, and the river leaves it as rapids",
       "🌉 No bridge is built under water, roads on low plains no longer lie under a film of water, the crack of a rift does not fill to the brim where a sea only touched it",
       "💧 The stream of a waterfall that reaches a road ends in a pond before its embankment: the road used to take its water while the dry bed ran on",
-      "🌱 All of this is in new worlds (world version 73); worlds made earlier stay as they were",
+      "🌱 All of this is in new worlds (world version 78); worlds made earlier stay as they were",
       "🧪 A new test, water.test: 4.5 million columns of eight worlds and 30 streams. No water made by a cut, no hanging walls of water, no road under water; both cases are reproduced on the previous world version"],
+  },
+  486: {
+    ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
+      "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
+      "❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним",
+      "〰️ Разметка рисуется ровными пиксельными линиями: на повороте линия ровно в одну клетку, разделительная полоса везде одной ширины. Раньше линия была то в одну клетку, то в две, а края полосы рваные",
+      "🌉 Мосты в новых мирах больше не лестница: настил любого покрытия (асфальт, доски), который поднимается, выложен скошенными блоками, как дорога на земле. На мостах в 2500 клетках от дома ступенек больше половины кубика было 1553, теперь 12, и те там, где сама земля подходит к низкому настилу",
+      "🚜 Полоса травы между колеями грунтовки тоже рампа и зимой лежит под тем же снегом, что и колеи: ступенек вдоль грунтовок вдвое меньше"],
+    en: ["🛣️ No more steps on the bends of roads in new worlds: on a wide road that turns as it climbs, the height jumped by up to 1.3 cells across the lanes on the inner side of the bend. Now it runs on smoothly",
+      "🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them",
+      "❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it",
+      "〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged",
+      "🌉 Bridges in new worlds are no longer stairs: a deck of any surface (asphalt, planks) that rises is laid with sloped blocks, like the road on the land. On the bridges within 2500 cells of the home there were 1553 steps of more than half a cell, now 12, and those where the land itself comes up to a low deck",
+      "🚜 The grass between the ruts of a track is a ramp too, and in winter it lies under the same snow as the ruts: half as many steps along tracks"],
+  },
+  485: {
+    ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
+      "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
+      "🔎 Одно понятие, один путь: тест нашёл 67 мест, где одно и то же (посадка в транспорт, высота земли под ногой, «помещается ли тело», падение, сидение, маршрут, строка по сети, урон) сделано отдельно для разных персонажей. Их число теперь может только уменьшаться, посадка уже общая",
+      "🏷️ Код спрашивает, что за транспорт (летает, плавает, на нём едут верхом), а не как он называется: 74 архетипа вместо списков имён",
+      "🧪 Новые тесты: movers.test (реестр и храповик), split.test (вторые пути по понятиям), board.test (дверь своего места, место в такси с твоей стороны)"],
+    en: ["🚪 A taxi opens the door you get in by: you are given the free back seat on your side, and getting in and out goes through the opening of that seat's door rather than through the body. One rule for everybody: residents at their cars, police officers and builders also get in and out by the door of their seat, and it opens",
+      "🧩 Everything that moves is in one register now: each body has one physics and one agent, and the special jobs of taxis, police and repair crews are tasks on top of the shared agent, never a way round the rules. Whatever still takes a way round is listed with the thread that owns it, and a ratchet test keeps it from growing",
+      "🔎 One concept, one way: a test found 67 places where the same thing (getting into a vehicle, the ground under a foot, whether a body fits, falling, sitting, a route, a network row, damage) is done separately for different characters. Their number can only go down now; getting in is already shared",
+      "🏷️ The code asks what a vehicle is (flies, floats, ridden) instead of what it is called: 74 archetypes instead of lists of names",
+      "🧪 New tests: movers.test (the register and the ratchet), split.test (second ways by concept), board.test (the door of your seat, the taxi seat on your side)"],
   },
   484: {
     ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",

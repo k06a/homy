@@ -117,15 +117,26 @@ function bundle(n, t) {
   if (r.status) throw Object.assign(new Error((r.stderr || r.stdout).trim().slice(-1500)), { build: true });
 }
 // pr: { number, head, ref, title }. → { sha, builds: [n…], merged: [files merged by meaning] } | { eject: why, files } | { skip }
-export async function combine(cur, pr, { build = true } = {}) {
+// The checks of a few seconds that read the whole source: what merges as text and not as meaning (a name one PR took away and
+// another still uses: build 481 froze in every town with an estate; a generator gate below the floor; a member named twice).
+// A PR is blamed only for a check that passes on the tip before it.
+const STATIC = ['tools/undef.test.mjs', 'tools/genv.test.mjs', 'tools/dupkeys.test.mjs'], redAt = new Map();
+function statics() {
+  const F = new Map(), env = { ...process.env }; for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'QUEUE_TOKEN']) delete env[k];
+  for (const f of STATIC) if (fs.existsSync(path.join(W, f))) { const r = sh('node', [f], { env, timeout: 120e3 }); if (r.status !== 0) F.set(f, ((r.stdout || '') + (r.stderr || '')).trim().slice(-1200)); }
+  return F;
+}
+export async function combine(cur, pr, { build = true, fix = null } = {}) {
   git('checkout', '-q', '--detach', '-f', cur); git('clean', '-fdq', '-e', 'node_modules', '-e', 'tmp');
   const base = git('merge-base', cur, pr.head);
   if (base === pr.head) return { skip: 'everything in it is on main already' };
+  if (!redAt.has(cur)) redAt.set(cur, new Set(statics().keys()));
   const touched = lines(git('diff', '--name-only', base, pr.head));
   if (touched.some(f => f.startsWith('.github/workflows/'))) return { eject: 'workflows', files: touched.filter(f => f.startsWith('.github/workflows/')) };
   const mr = sh('git', [...WHO, 'merge', '--no-ff', '--no-commit', pr.head]);
   if (mr.status > 1) throw new Error('git merge: ' + mr.stderr);
-  const merged = [], bad = [];
+  const merged = [], bad = [], ctx = { W, base, cur, head: pr.head, git, show };
+  if (fix && fix.pre) await fix.pre(ctx);   // a train driven by hand: what only a reader can merge (two PRs that took the same generator number)
   for (const f of lines(git('diff', '--name-only', '--diff-filter=U'))) {
     if (RELEASE(f)) continue;   // made anew below
     const B = show(base, f), M = show(cur, f), P = show(pr.head, f); let t = null;
@@ -138,6 +149,7 @@ export async function combine(cur, pr, { build = true } = {}) {
   }
   const abort = (why, files) => { sh('git', ['merge', '--abort']); git('checkout', '-q', '--detach', '-f', cur); return { eject: why, files }; };
   if (bad.length) return abort('conflict', bad);
+  if (fix && fix.post) await fix.post(ctx);
   // the release files: main's, plus what this PR brings, under the numbers it really gets
   const ver = JSON.parse(show(cur, 'version.json')), Mt = show(cur, 'build/notes.mjs'), Mn = await notesOf(Mt);
   const n0 = Math.max(ver.n, ...Object.keys(Mn).map(Number));
@@ -165,8 +177,11 @@ export async function combine(cur, pr, { build = true } = {}) {
   const left = lines(git('diff', '--name-only', '--diff-filter=U'));
   if (left.length) return abort('conflict', left);
   if (builds.length && build) { try { bundle(nm.n, Date.now()); } catch (e) { if (!e.build) throw e; return abort('build', [e.message]); } git('add', '--', 'index.html', 'version.json'); }
+  const SF = statics(), fresh = [...SF.keys()].filter(f => !redAt.get(cur).has(f));
+  if (fresh.length) return abort('static', fresh.map(f => f + '\n' + SF.get(f)));
   git(...WHO, 'commit', '-q', '--no-verify', '-m', `Merge pull request #${pr.number} from ${REPO.split('/')[0]}/${pr.ref}\n\n${pr.title}\n\nMerge queue${builds.length ? ': build ' + builds.join(', ') : ''}`);
-  return { sha: git('rev-parse', 'HEAD'), builds, merged };
+  const sha = git('rev-parse', 'HEAD'); redAt.set(sha, new Set(SF.keys()));
+  return { sha, builds, merged };
 }
 
 // ---------- GitHub ----------
@@ -244,10 +259,34 @@ function save(S) {
 }
 
 // ---------- the queue ----------
+// One loop at a time, whatever the workflow's own concurrency group does: two loops would build two trains on one main. The lock is a
+// branch: creating a ref that exists fails, so only one run gets it. A lock left by a run that died is taken over when no other run of
+// the queue is at work.
+// (Written on 2026-12-02 when nine runs of the queue stood "queued" for an hour and I took the group for stuck. It was not: the account
+// runs 20 jobs at once, and 18 release runs with screenshots, a whole test run and the threads' own runs held every one of them. A run
+// that waits for a runner cannot be cancelled either: "has not been queued yet". The lock stays: it costs one request.)
+const LOCK = 'queue-lock';
+function lock() {
+  const me = String(process.env.GITHUB_RUN_ID || ''); if (!me) return true;   // by hand: no lock
+  const sha = gh(`repos/${REPO}/git/ref/heads/main`).object.sha;
+  for (let i = 0; i < 2; i++) {
+    try { gh('-X', 'POST', `repos/${REPO}/git/refs`, '-f', `ref=refs/heads/${LOCK}`, '-f', `sha=${sha}`); return true; } catch (e) {}
+    const runs = (ghTry(`repos/${REPO}/actions/workflows/queue.yml/runs?per_page=40`) || { workflow_runs: [] }).workflow_runs;
+    if (runs.some(r => r.status === 'in_progress' && String(r.id) !== me)) return false;
+    ghTry('-X', 'DELETE', `repos/${REPO}/git/refs/heads/${LOCK}`);
+  }
+  return false;
+}
+const unlock = () => { if (process.env.GITHUB_RUN_ID) ghTry('-X', 'DELETE', `repos/${REPO}/git/refs/heads/${LOCK}`); };
 async function loop() {
+  if (!queued().length) return console.log('nobody waits');
+  if (!lock()) return console.log('another run of the queue is at work: it takes everybody who waits');
+  try { await work(); } finally { unlock(); }
+}
+async function work() {
   const T0 = Date.now(); let single = false, errs = 0;
   for (;;) {
-    if (Date.now() - T0 > 5 * 3600e3) { ghTry('-X', 'POST', `repos/${REPO}/actions/workflows/queue.yml/dispatches`, '-f', 'ref=main'); return console.log('five hours: the next run goes on'); }
+    if (Date.now() - T0 > 5 * 3600e3) { unlock(); ghTry('-X', 'POST', `repos/${REPO}/actions/workflows/queue.yml/dispatches`, '-f', 'ref=main'); return console.log('five hours: the next run goes on'); }
     let Q = queued(); if (!Q.length) return console.log('nobody waits');
     try { await round(Q); errs = 0; } catch (e) { console.log('  the round broke: ' + e.message); sh('git', ['merge', '--abort']); if (e.fatal || ++errs >= 3) throw e; await sleep(60e3); }
   }
@@ -264,6 +303,7 @@ async function loop() {
       if (r.eject === 'workflows') { eject(pr, `It changes workflow files (${r.files.join(', ')}), which the queue's token may not push. Merge it through the old gate: \`node tools/merge.mjs ${pr.number} --direct --wait\`.`); continue; }
       if (r.eject === 'conflict' && cur !== base) { console.log(`  #${pr.number}: conflicts with the PRs before it (${r.files.join(', ')}): waits for the next train`); continue; }
       if (r.eject === 'conflict') { eject(pr, `It conflicts with main in:\n${r.files.map(f => '- `' + f + '`').join('\n')}\n\nMerge main into the branch and settle these. The build number, the notes' number, \`index.html\` and \`version.json\` need no care: the queue makes them.`); continue; }
+      if (r.eject === 'static') { eject(pr, `With main merged in, a check of the whole source fails (it passes on main without this PR):\n\n${r.files.map(t => '```\n' + t + '\n```').join('\n\n')}\n\nUsually a name another PR took away or renamed. Merge main into the branch and run the check named above.`); continue; }
       if (r.eject === 'build') { eject(pr, `With main merged in, the bundle does not build:\n\n\`\`\`\n${r.files[0]}\n\`\`\``); continue; }
       train.push({ ...pr, sha: r.sha, builds: r.builds, merged: r.merged }); cur = r.sha;
       console.log(`  #${pr.number} → ${r.sha.slice(0, 8)}${r.builds.length ? ' build ' + r.builds.join(', ') : ''}${r.merged.length ? ' (merged by meaning: ' + r.merged.join(', ') + ')' : ''}`);

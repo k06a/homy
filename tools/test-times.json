@@ -11,6 +11,7 @@
  "corridor": 528,
  "crush": 71,
  "doors": 1322,
+ "deck": 20,
  "drive": 177,
  "fall": 1,
  "flood": 20,
@@ -89,5 +90,6 @@
  "way": 8,
  "wx": 0,
  "trample": 40,
- "water": 125
+ "water": 125,
+ "perfgate": 115
 }
