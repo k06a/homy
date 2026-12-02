@@ -14,8 +14,11 @@ export const METRICS = {
   // where the frames did not get faster ('jank': the scenario's cpu.mean is not better). Build 412 let the flight go from 12 to 30 spikes
   // a minute with the frames 61% faster, and nothing gated; this holds it from build 460 on (a ratchet: what one PR wins, none gives back
   // unless it pays for it with faster frames)
-  'slow/min': [r => r.slow == null ? null : r.slow / Math.max(.1, r.sec / 60), .3, 6, true],
-  'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, 'jank'],
+  // Both are counts of frames shown as a rate. A scenario of 8 s with one spike reads "7.5 a minute": the rate changes by hundreds of
+  // percent on a frame or two, which is the chance of a turn, not the build (a PR that changed nothing failed on idle 0.5 → 2 spikes).
+  // So a change counts only from EVENTS frames per turn on (the sixth number), whatever that is as a rate for the length of the scenario
+  'slow/min': [r => r.slow == null ? null : r.slow / Math.max(.1, r.sec / 60), .3, 6, true, 3],
+  'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, 'jank', 3],
   'miss': [r => r.miss, .3, .04, true],
   // cold: seconds until a fresh part of the world shows (the 3×3 tiles around with exact voxels) and until nothing is left to make
   'ready s': [r => r.ready ? r.ready.view : null, .2, .5, true],
@@ -42,7 +45,7 @@ export function fold(runs) {
     for (const [k, [get]] of Object.entries(METRICS)) { const v = rs.map(get).filter(x => x != null && !isNaN(x)); m[k] = { med: med(v), lo: Math.min(...v), hi: Math.max(...v), n: v.length }; }
     const sys = {}; for (const r of rs) for (const [l, s] of Object.entries(r.sys || {})) (sys[l] = sys[l] || []).push(s.mean);
     for (const l in sys) sys[l] = med(sys[l]);
-    out[name] = { m, sys, note: rs[0].note || '', fill: !!rs[0].fill, budget: Object.fromEntries(Object.entries(rs[0].sys || {}).filter(([, s]) => s.budget != null).map(([l, s]) => [l, s.budget])) };
+    out[name] = { m, sys, sec: med(rs.map(r => r.sec).filter(x => x > 0)), note: rs[0].note || '', fill: !!rs[0].fill, budget: Object.fromEntries(Object.entries(rs[0].sys || {}).filter(([, s]) => s.budget != null).map(([l, s]) => [l, s.budget])) };
   }
   return out;
 }
@@ -54,8 +57,10 @@ export function compare(A, B, o = {}) {
   const rows = [], k = o.noiseK != null ? o.noiseK : 1;
   for (const name of Object.keys(B)) {
     if (!A[name]) continue;
-    for (const [key, [, tol, floor, gate]] of Object.entries(METRICS)) {
+    const sec = Math.min(A[name].sec || Infinity, B[name].sec || Infinity);
+    for (const [key, [, tol, floor0, gate, events]] of Object.entries(METRICS)) {
       const a = A[name].m[key], b = B[name].m[key]; if (!a || !b || isNaN(a.med) || isNaN(b.med)) continue;
+      const floor = events && sec < Infinity ? Math.max(floor0, events / Math.max(.1, sec / 60)) : floor0;   // (a rate of counted frames: at least so many frames)
       const thr = Math.max(tol, k * Math.max(spread(a), spread(b))), d = b.med - a.med, ratio = a.med > 0 ? b.med / a.med : (b.med > 0 ? Infinity : 1);
       let verdict = '';
       if (Math.abs(d) >= floor && (a.med === 0 || Math.abs(ratio - 1) > thr)) verdict = d > 0 ? 'worse' : 'better';
