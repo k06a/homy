@@ -28,6 +28,8 @@ async function source() {
   SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
   return SRC;
 }
+// A worker gets MessageChannel (the job queue of 99_main.js); here a stub that never fires: the tests call the game, no queue runs, and a
+// real port would keep Node from exiting.
 // opt.quiet (default true): the game's own console output is dropped; opt.patch(src) → src: a changed copy of the game (A/B tests)
 export async function game(opt = {}) {
   const src = opt.patch ? opt.patch(await source()) : await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
