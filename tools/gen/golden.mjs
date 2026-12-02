@@ -136,10 +136,18 @@ export const WORLDS = [
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 61 },
   // build 446: GENV gw 63 (chairlifts on snowy slopes and their pistes: 35_ski.js SKI_GW; tools/ski.test.mjs, tools/lift.test.mjs)
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 63 },
-  // build 449: GENV gw 64 (roads without steps: the height across bends, Span.along; forks on the greater road's profile, Span.sib; ramps
+  // build 451: GENV gw 64 (seaplane docks off the shore of island villages and port towns: 38_dock.js DOCK_GW; tools/dock.test.mjs)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 64 },
+  // build 453: GENV gw 65 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
+  { seed: 4242, type: 'japan', site: ['lake', 'cliff'], biome: 'sakura', gh: 9, gl: 8, gw: 65 },
+  { seed: 20261204, type: 'any', site: ['cliff', 'island'], biome: 'meadow', gh: 9, gl: 8, gw: 65 },
+  // build 454: GENV gw 66 (towns grow: 34_weave.js WEAVE_GW, the manhole ladder stile 35_under.js UG_LADDER_GW; tools/weave.test.mjs)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 66 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 9, gl: 8, gw: 66 },
+  // build 457: GENV gw 67 (roads without steps: the height across bends, Span.along; forks on the greater road's profile, Span.sib; ramps
   // under snow, SHSNOW_GW; markings as pixel lines, Roads.px): Anton's desert scene again, and a snowy one for the snow on the ramps
-  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 64 },
-  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 64 },
+  { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 8, gw: 67 },
+  { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: 67 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

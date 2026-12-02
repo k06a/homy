@@ -7,6 +7,7 @@
 //   3. the slow list names the deepest slow call (Town.update › Folk.update), the report has build, errors, freezes, systems and the log;
 //   4. wrap(): the wrapped method is called through run with its arguments, wrapping twice does nothing;
 // page (headless Chrome, a real world; faults injected into live systems):
+//   4b. no timer of Guard reads the GPU's state (gl.getError is a sync point): the GL error flag is read when a report is made;
 //   5. every module's tick / update / frame is guarded (Guard.armed), a system that throws every frame leaves the frames going,
 //      opens the error card once, rests, and works again once the fault is gone;
 //   6. the card's report (copied to the clipboard) has the build, the world code, the place, the system, the message and the stack;

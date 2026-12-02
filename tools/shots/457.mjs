@@ -1,4 +1,4 @@
-// v449: no steps on roads in new worlds (gw 64): the height of a wide road runs on across its bends (Span.along), a track that leaves a
+// v457: no steps on roads in new worlds (gw 67): the height of a wide road runs on across its bends (Span.along), a track that leaves a
 // road at a fork follows the road's profile where it lies on it (Span.sib), the snow on a ramp is a shaped block (Land.gen SHSNOW_GW), and
 // the markings are lines of pixels (Roads.surf with Roads.px). Seed 20261139: the link road climbs to town along x = -643; seed 20261129:
 // a bend of a 3+3 road at (3009, 1642); seed 4242: a track leaves a 1+1 road at (5951, 1640) heading to (5975, 1700).
