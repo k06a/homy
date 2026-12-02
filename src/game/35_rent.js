@@ -1,15 +1,14 @@
-// ---------- the places of the kayak rentals: where they are and what is built there (worlds since GENV.gw RENT_GW) ----------
+// ---------- the places of the kayak rentals: where they are and what is built there ----------
 // A grid of RENT_G cells; in a cell at most one spot on a bank with open water in front of it along one of the four axes (Terr.rent).
 // RentGen.draw builds it with the land: a jetty on piles out into the water, a kiosk with a striped awning behind it. The kayaks moored
 // along the jetty are vehicles of the game (77_rent.js). Pure functions of the seed: tools load this file without the game.
-const RENT_GW = 40, RENT_G = 480;
+const RENT_G = 480;
 // where the k-th kayak (0..3) of a place is moored: [u along the jetty, v across it], b — where the water is deep enough. Two on each side
 // of the jetty, side by side (a kayak is 3.6 m long and 0.76 m wide), the hull wholly over deep water
 const rentSlot = (b, k) => [b + 11, (k & 1 ? 1 : -1) * (6.1 + (k >> 1) * 4.6)];
 Object.assign(Terr.prototype, {
   // the rental places whose jetty or kiosk reaches into [x0, x1] × [z0, z1]
   rents(x0, z0, x1, z1, out) {
-    if (this.gw < RENT_GW) return out;
     const G = RENT_G, R = 40, C = this.rtc || (this.rtc = new Map());
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + gz + 32768; let r = C.get(key);
@@ -65,7 +64,7 @@ Object.assign(Terr.prototype, {
       else if (this.near(cx) > .5) { const x = cx, az = this.river(x); out.push([x, az + sd * 26, 0, -sd]); }
     }
     if (this.wL) for (let i = 0; i < 4; i++) { const a = (H(4) + i / 4) * TAU, r = this.lkr * 158; out.push([this.lkx + Math.cos(a) * r, this.lkz + Math.sin(a) * r, -Math.cos(a), -Math.sin(a)]); }   // the lake by the home: its sandy shore, four tries around it
-    if (this.gw >= GEO_GW && this.geoPull) {   // a river of the geography: pulled onto its bank (the axis is where its field crosses the middle)
+    if (this.geoPull) {   // a river of the geography: pulled onto its bank (the axis is where its field crosses the middle)
       for (let i = 0; i < 3; i++) {   // three tries along the river: a jetty runs along a grid axis, so it needs a bank that does not lie too slanting
         const q = this.geoPull(cx + (H(5 + i) - .5) * G * .8, cz + (H(8 + i) - .5) * G * .8, 0, 40, G * .7); if (!q) continue;
         const a = this.geoPull(q[0], q[1], 0, 0, 80); if (!a || !(this.at(a[0], a[1]) < this.wl - 1)) continue;   // water on the axis

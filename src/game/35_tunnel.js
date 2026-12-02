@@ -1,4 +1,4 @@
-// ---------- road tunnels (worlds since GENV.gw GEO_GW) ----------
+// ---------- road tunnels ----------
 // A road of the network (35_roads.js) that meets a ridge narrower than its class allows goes under it instead of over it. Like the bridges
 // of 35_span.js this is a rule on the road's own profile, so it is a pure function of the line and is computed where it is asked for:
 //  · open: the land under the line is "opened" (eroded, then dilated) with a window of TN_WIN points: every ridge narrower than the window
@@ -72,7 +72,7 @@ const Tunnel = {
   },
   // the tunnels whose middle lies within R of (x, z): [{ r, t (the run), x, z, y }] (tests and pictures)
   find(T, x, z, R) {
-    const out = []; if (T.gw < GEO_GW) return out;
+    const out = [];
     for (const r of Roads.list(T, x - R, z - R, x + R, z + R, 1)) if (r.tns) for (const t of r.tns) { const m = (t.i0 + t.i1) >> 1; if (Math.abs(r.px[m] - x) < R && Math.abs(r.pz[m] - z) < R) out.push({ r, t, x: r.px[m], z: r.pz[m], y: r.hy[m] }); }
     return out;
   },

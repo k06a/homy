@@ -11,14 +11,14 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 export function load() {
-  const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
+  const ctx = vm.createContext({ console, Math, structuredClone, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '35_tunnel', '35_rent', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
-  const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_GW, RENT_G, rentSlot, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '35_tunnel', '35_rent', '36_arch', '36_cult', '38_air', '38_port', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const code = 'const StShare = { on: false, pre: null };\n' + files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');   // StShare: the street cells the page shares with workers (32_land.js), not in this test
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_G, rentSlot, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
   ctx.X.ctx = ctx; return ctx.X;
 }
-const X = load(), GW = Math.max(X.RENT_GW, +(process.env.GW || 0));
+const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
 const world = (seed, site) => new X.Terr(seed, 120, 124, { site, gw: GW });
 const R = +(process.env.R || 960);
 let fails = 0; const bad = (...a) => { fails++; console.log('❌', ...a); };

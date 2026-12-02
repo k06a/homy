@@ -127,7 +127,7 @@ const Flora = {
   },
   // rasterise a tree into a column: X0..X1 × Z0..Z1 (inclusive), put(x, y, z, id, soft)
   // bark — wood id or bark(x, y, z) → id; lf(x, y, z) → leaf id (or 0 to leave a hole); mac — size of the leaf "macro blocks" (1 or 2)
-  // tie (worlds since GENV.gw 13, lots since gl 3): nothing hangs in the air. A twig thinner than a cell can pass between the cell
+  // tie: nothing hangs in the air. A twig thinner than a cell can pass between the cell
   // centres and break apart, so the cells its axis runs through are filled too; a leaf cell stays only if the cells on its way to the
   // middle of the clump stay as well (the clump is star-shaped around its middle), so the ragged rim of a clump leaves no loose leaves.
   draw(t, X0, Z0, X1, Z1, put, bark, lf, mac, tie) {

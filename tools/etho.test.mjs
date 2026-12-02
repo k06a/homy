@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { GW } from './genv.mjs';   // the current generator version
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PART = process.env.ETHO;
 let fails = 0, checks = 0;
@@ -40,7 +41,7 @@ function mkWorld() {
     set(x, y, z, id) { const i = ix(x, y, z); if (i >= 0) blk[i] = id; },
     fill(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, id); },
     cols: { get: () => ({ ready: true }) },
-    T: { b: 0, h: G, s: 1, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: 40, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairs: () => [], built: () => false, coast: () => 0 },
+    T: { b: 0, h: G, s: 1, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: GW, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairs: () => [], built: () => false, coast: () => 0 },
   };
   for (let x = OX; x < OX + SX; x++) for (let z = OZ; z < OZ + SZ; z++) for (let y = 0; y < G; y++) w.set(x, y, z, ID.stone);
   return w;

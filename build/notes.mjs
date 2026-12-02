@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  449: {
+    ru: ['🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после',
+      '🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет',
+      '🌱 Сид из старой версии, введённый на стартовом экране, поднимается до нынешних правил, и об этом говорит подсказка',
+      '🔢 Счётчик версий генератора больше не упирается в 63: в сиде есть место для старших разрядов, старые сиды читаются как прежде',
+      '📐 Правило в ARCHITECTURE.md: развилки по версиям временные, пол GFLOOR время от времени поднимается. genv.test ловит остатки старых веток и инструменты, которые строят мир ниже пола'],
+    en: ['🧹 The world generator dropped its old versions: the rules of worlds older than version 60 (houses older than 9, lots older than 8) are gone from the code, about 40 version forks and 460 lines. New worlds are built exactly as yesterday: 40 golden worlds and every house hash the same before and after',
+      '🔨 A world saved by an old version asks once when opened: "Rebuild the surroundings". The house, the lot and everything built on it stay, the surroundings are made by the current rules. "Not now" changes nothing',
+      '🌱 A seed of an old version typed on the start screen is lifted to the current rules, and a hint says so',
+      '🔢 The generator version counter no longer stops at 63: the seed has room for the high digits, old seeds read as before',
+      '📐 A rule in ARCHITECTURE.md: version forks are temporary, the floor GFLOOR is raised now and then. genv.test catches leftovers of old branches and tools that build a world below the floor'],
+  },
   448: {
     ru: ['🌊 Прорванная дамба течёт как настоящая вода: поток идёт фронтом от пролома вниз по склону с физической скоростью (быстрее при большом напоре), а не появляется сразу целым слоем',
       '🧭 Вода ищет путь сама: всегда занимает самое низкое свободное место рядом с собой, сначала заливает ямы и ложбины по дороге, а пруд за дамбой опускается до дна пролома. Когда пруд перестаёт отдавать воду, ручей стекает следом, склон высыхает сверху вниз, а вода остаётся только в ямах',

@@ -1,4 +1,4 @@
-// ---------- kayaks for rent at the water (worlds since GENV.gw RENT_GW) ----------
+// ---------- kayaks for rent at the water ----------
 // Here and there by a river or a lake a jetty runs out into the water from a little kiosk with a striped awning, and kayaks lie moored
 // along it. Anyone may take one: the usual button puts the player in its seat (Drive.enter), the joystick paddles (the rowing of the boat,
 // Boat.step in 77_ferry.js, with the pull and the turn of a kayak: TOWN_VEH.kayak.row) and a river carries it along its bed (Boat.cur):
@@ -20,7 +20,7 @@ const Rent = {
   id(key, k) { return key * 8 + k; },
   // every half second: the kayaks of the places near the player are made, those far away go (where they are stays known)
   update(dt, p) {
-    const w = this.w; if (!w || !w.inf || !Town.ready() || w.T.gw < RENT_GW) return;
+    const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     for (const [id, c] of this.live) if (Town.cars.indexOf(c) < 0) this.live.delete(id);
     if ((this.t -= dt) > 0) return; this.t = .5;
     const T = w.T, near = (x, z) => Math.hypot(x - p.x, z - p.z) < RENT_NEAR;
@@ -53,7 +53,7 @@ const Rent = {
   },
   spot(key) { const T = this.w.T, gx = Math.floor(key / 65536) - 32768, gz = key % 65536 - 32768, x = (gx + .5) * RENT_G, z = (gz + .5) * RENT_G; return T.rents(x - 1, z - 1, x + 1, z + 1, []).find(r => r.key === key) || null; },
   // the places within reach, for the 🔍 list of the big map
-  near(x, z, R) { const w = this.w; return w && w.T.gw >= RENT_GW ? w.T.rents(x - R, z - R, x + R, z + R, []) : []; },
+  near(x, z, R) { const w = this.w; return w ? w.T.rents(x - R, z - R, x + R, z + R, []) : []; },
 };
 Ent.reg('rent', { v: 1, q: { x: 8, z: 8, yaw: 40 },
   save() {

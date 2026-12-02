@@ -1,4 +1,4 @@
-// ---------- multistorey car parks of planned towns (worlds since GAR_GW) ----------
+// ---------- multistorey car parks of planned towns ----------
 // A car park of three to six storeys stands in the centre and the business quarter of a city, and in some towns: decks with a ramp lane along one
 // side, entered from the street it faces. Everything is boxes of the plan (34_settle.js), so it is plain voxels to walk and drive on.
 //
@@ -11,7 +11,6 @@
 // at the front, takes the ramp, turns into the back aisle of the next deck, drives down the middle aisle to the front and takes the next ramp; the
 // last ramp ends on the roof, which is parked on too. A stair tower with a big P stands at the front corner.
 // Stalls are filled with standing cars as the garage comes into view (Town.garages): which and how many follows from the hour and the day.
-const GAR_GW = 11;   // the world generator version that brings them (GENV.gw)
 const GAR_H = 14;   // cells from deck to deck: a van is 11 tall with its roof box, the ramp of 1 cell above it leaves 13
 const GAR_ACC = ['#f2c14e', '#2f6fd8', '#e8604c', '#3aa0a0', '#63c74d', '#e8862a'];   // the stripe along the parapets
 const GAR_MS = 4;   // ms of filling car parks with cars per frame (see cars)
@@ -22,10 +21,10 @@ const Garage = {
   pend: null,   // [plan, settlement, hour, day, bucket] while a car park is still being filled (see cars)
   // the layout of a garage with one or two rows of n stalls
   // the measures of a layout: RL the last cell of the ramp lane (the core wall is at RL + 1), RW the depth of a row of stalls, AI the aisle
-  // between the rows, PIT the width of a stall, FA / BA the front and the back cross aisles. Worlds since SCL_GW (34_settle.js) are on the
+  // between the rows, PIT the width of a stall, FA / BA the front and the back cross aisles. On the
   // scale of the 2.1 m car and the 3.2 m bus (build/scale.mjs): stalls 2.8 m wide and 5.2 m deep, a 4.4 m aisle, a 3.2 m ramp lane
-  dims(two, n, gw) {
-    const q = (gw | 0) >= SCL_GW ? { RL: 16, RW: 26, AI: 22, PIT: 14, FA: 20, BA: 20 } : { RL: 12, RW: 22, AI: 12, PIT: 12, FA: 12, BA: 12 };
+  dims(two, n) {
+    const q = { RL: 16, RW: 26, AI: 22, PIT: 14, FA: 20, BA: 20 };
     const CO = q.RL + 1, D = q.FA + q.PIT * n + q.BA + 2;
     return Object.assign(q, two ? { two, n, CO, W: CO + 2 * q.RW + q.AI + 2, D, A: [CO + 1, CO + q.RW], I: [CO + q.RW + 1, CO + q.RW + q.AI], B: [CO + q.RW + q.AI + 1, CO + 2 * q.RW + q.AI] }
       : { two, n, CO, W: CO + q.AI + q.RW + 2, D, A: null, I: [CO + 1, CO + q.AI], B: [CO + q.AI + 1, CO + q.AI + q.RW] });
@@ -36,7 +35,7 @@ const Garage = {
     const R = RNG((s.seed ^ 0x6a7a9e) >>> 0), city = s.kind === 2, old = P.urb.old, m = o.m, S = o.S, LIM = LSY - 12 - s.y;
     const kmax = Math.floor((LIM - 20) / GAR_H); if (kmax < 2 || !city && (s.style === 'rustic' || s.style === 'tropic')) return;   // no garage in a farm village or a stilt town
     let left = city ? 3 : 1;
-    const shapes = [], gw = (P.L.opt || 0).gw | 0; for (const two of [1, 0]) for (let n = 6; n >= 4; n--) shapes.push(this.dims(two, n, gw));
+    const shapes = []; for (const two of [1, 0]) for (let n = 6; n >= 4; n--) shapes.push(this.dims(two, n));
     const tried = new Set();
     for (const zn of P.zones.concat(city ? P.zones : [])) {   // a city that found no room where it wanted one takes the first quarter that has it
       if (!left || tried.has(zn) && P.garages.length) break;

@@ -1,4 +1,4 @@
-// ---------- villages that grew (worlds made since GENV.gw 24, VGR_GW) ----------
+// ---------- villages that grew ----------
 // A village is not a disc filled with houses. It starts at a core (a crossing, a church, a ford, a well) and grows along the ways people
 // already walk: the road through, the river bank, the lanes to the fields, unevenly, a house here and a gap there, a farm far out on its own.
 // Real villages keep a handful of plans, and every culture keeps its own mix of them (VIL_TW):
@@ -16,7 +16,6 @@
 // streets as polylines, the slots of the houses, the strips of field behind them, the square or the green. From it a distance field D
 // (cells outside the levelled ground, negative inside) on an 8-cell grid: Settle.pad levels only where the plan stands (the land between the
 // arms keeps its relief and its forest, which comes up to the gardens), Settle.plan draws only inside it.
-const VGR_GW = 24;
 const VIL_TY = ['strasse', 'river', 'haufen', 'anger', 'cross', 'grid', 'scatter', 'fork'];
 // the mix of plans of a culture (36_cult.js ids), else of its family: weights in the order of VIL_TY
 const VIL_TW = {
@@ -33,10 +32,10 @@ const VIL_FS = 16, VIL_G = 8;   // the grids of the land's fit and of the distan
 const Vill = {
   force: null,   // tests: a plan type by name
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
-  wid(lv) { const p = Street.set(0, this.gw); return (p[lv] || p[1]).w; },   // (gw of the world being grown: make sets it)
+  wid(lv) { const p = Street.set(0); return (p[lv] || p[1]).w; },
   make(T, s) {
     if (s.vg) return s.vg;
-    const q0 = T.q, w0 = WL; T.q = 0; this.gw = T.gw;
+    const q0 = T.q, w0 = WL; T.q = 0;
     try { s.vg = this.grow(T, s); } finally { T.q = q0; WL = w0; }
     return s.vg;
   },

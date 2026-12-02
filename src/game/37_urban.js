@@ -1,4 +1,4 @@
-// ---------- town planning: districts, what stands where, where cars drive and park (towns and cities of worlds since GENV.gw 4) ----------
+// ---------- town planning: districts, what stands where, where cars drive and park (towns and cities) ----------
 // A town is planned the way a real one works, in three small generators on top of the street plan of 34_settle.js:
 //   1. districts (Urban.zone) — the middle is the centre, the rest is cut into quarters around it; every quarter gets a role:
 //        core — the centre: bank, post, offices, shops of things, cafés;        fun  — the leisure quarter of a city: cafés, bars, pizza, ice cream;
@@ -96,28 +96,23 @@ const Urban = {
   finish(P, s, o) {
     for (const L of [P.homes, P.shops, P.parking]) for (const q of L) if (q.zn == null) q.zn = this.at(P, q.x, q.z).i;
     for (const zn of P.zones) { zn.homes = 0; zn.shops = 0; } for (const h of P.homes) P.zones[h.zn].homes++; for (const sh of P.shops) P.zones[sh.zn].shops++;
-    const rd = []; for (const g of o.segs) if (g[4] >= 4) rd.push(P.str ? [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]] : [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4]]);
+    const rd = []; for (const g of o.segs) if (g[4] >= 4) rd.push([g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]]);
     P.rd = this.ave(P, rd);
   },
   // the avenue from the home street and the roundabout it ends in, as street pieces [x0, z0, x1, z1, half width] (world cells) added to rd.
-  // Streets with lanes (P.str, worlds since GENV.gw 17) give each piece its profile too: the avenue one lane each way (6.5 off the middle, as
+  // Streets with lanes give each piece its profile too: the avenue one lane each way (6.5 off the middle, as
   // Town drives it), the roundabout one-way anticlockwise on the map (the way Town.path goes round it)
   ave(P, rd) {
     const a = P.ave; if (!a) return rd;
     const cx = a.x, cz = P.oz + (P.S >> 1), n = Math.max(12, Math.round(TAU * a.rr / 16));
-    if (P.str) {
-      const av = Object.assign(Street.mk(0, 1, 0, 13, 0, 0, 0), { av: 1, id: -1 }), rg = Object.assign(Street.mk(1, 1, 1, 11, 0, 0, 0), { av: 1, id: -2 });
-      rd.push([cx, a.z0 - 2, cx, a.z1 + 8, 13, av]);
-      for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU; rd.push([cx + Math.cos(q) * a.rr, cz + Math.sin(q) * a.rr, cx + Math.cos(p) * a.rr, cz + Math.sin(p) * a.rr, 7, rg]); }
-      return rd;
-    }
-    rd.push([cx, a.z0 - 2, cx, a.z1 + 8, 13]);
-    for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU; rd.push([cx + Math.cos(p) * a.rr, cz + Math.sin(p) * a.rr, cx + Math.cos(q) * a.rr, cz + Math.sin(q) * a.rr, 7]); }
+    const av = Object.assign(Street.mk(0, 1, 0, 13, 0, 0, 0), { av: 1, id: -1 }), rg = Object.assign(Street.mk(1, 1, 1, 11, 0, 0, 0), { av: 1, id: -2 });
+    rd.push([cx, a.z0 - 2, cx, a.z1 + 8, 13, av]);
+    for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU; rd.push([cx + Math.cos(q) * a.rr, cz + Math.sin(q) * a.rr, cx + Math.cos(p) * a.rr, cz + Math.sin(p) * a.rr, 7, rg]); }
     return rd;
   },
 
   // ---- 2. the car net ----
-  // the street pieces G = [[x0, z0, x1, z1, half width, profile (worlds since GENV.gw 17, see Street)], …] cut where they meet (chk(ax, az, bx, bz): may an
+  // the street pieces G = [[x0, z0, x1, z1, half width, profile (see Street)], …] cut where they meet (chk(ax, az, bx, bz): may an
   // edge join the two points): { N: [{ x, z, e: [edge numbers], g: the part of the net }], E: [{ a, b, w, len, c (the price of a car: lanes are dear),
   // p: the profile (a one-way piece is driven from a to b), gi, t0, t1: the piece and the part of it }], main: the biggest part }. Also the streets of the navigator (73_navi.js)
   graph(G, chk) {
@@ -168,7 +163,7 @@ const Urban = {
     // not through what was built over a street later: the pieces are cut there, and a joint that would cross it is left out
     const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i]); };
     const { N, E, main } = this.graph(this.keep(P, P.rd, v => this.drv(v)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
-    if (P.str) Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere (worlds since GENV.gw 17)
+    Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere
     const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
@@ -233,7 +228,7 @@ const Urban = {
       const pop = () => { const top = heap[0], n = heap.pop(), k = hk.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; heap[i] = heap[q]; hk[i] = hk[q]; i = q; } heap[i] = n; hk[i] = k; } return top; };
       const seed = (n, c) => { if (st[n] !== stamp || d[n] > c) { st[n] = stamp; d[n] = c; from[n] = -1; push(n, c); } };
       let pts = null;   // the middle line of the way: [x, z, half width, profile] per point
-      // one-way pieces (worlds since GENV.gw 17) are only driven from a to b: the start leaves its piece forwards, the end is reached forwards
+      // one-way pieces are only driven from a to b: the start leaves its piece forwards, the end is reached forwards
       // a kerb bay (Urban.kerbs) is left forwards and come into from behind: only towards one end of its piece (go) and from the other (come)
       const owA = ea.p && ea.p.ow, owB = eb.p && eb.p.ow, go = loose ? 0 : ga.go, come = loose ? 0 : gb.come, fw = b.g.t >= a.g.t;
       if (a.g.e === b.g.e && (!owA || fw) && (!go || (go === 'b') === fw) && (!come || (come === 'a') === fw)) pts = [[a.g.x, a.g.z, ea.w, ea.p], [b.g.x, b.g.z, ea.w, ea.p]];
@@ -269,7 +264,7 @@ const Urban = {
       const p = C[i], d0 = dir[Math.max(0, i - 1)], d1 = dir[Math.min(n - 2, i)];
       if (i === 0 || i === n - 1 || Math.abs(d0[0] * d1[1] - d0[1] * d1[0]) < .05) { const d = i === 0 ? d1 : d0, o = i === 0 || i === n - 1 ? d[2] : (d0[2] + d1[2]) / 2; O.push([p[0] - d[1] * o, p[1] + d[0] * o]); continue; }
       const ax = p[0] - d0[1] * d0[2], az = p[1] + d0[0] * d0[2], bx = p[0] - d1[1] * d1[2], bz = p[1] + d1[0] * d1[2], den = d0[0] * d1[1] - d0[1] * d1[0], t = ((bx - ax) * d1[1] - (bz - az) * d1[0]) / den;
-      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(d0[2], d1[2])) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets of gw 21 meet further from the middle
+      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(d0[2], d1[2])) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets meet further from the middle
     }
     const out = [], sp = [], add = (x, z, v) => { const k = out.length; if (k && Math.hypot(x - out[k - 2], z - out[k - 1]) < .05) return; out.push(x, z); sp.push(v); };
     const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };

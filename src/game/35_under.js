@@ -1,4 +1,4 @@
-// ---------- the town underground (worlds since GENV.gw UG_GW) ----------
+// ---------- the town underground ----------
 // Every town and city has a second level under its streets, a pure function of its plan (34_settle.js) like everything else there:
 //  · the street net of the plan (Urban.graph of P.sg, cut where a building was put over a street) is the net of the tunnels: a brick
 //    collector with a water channel and two walkways under the broad streets, a concrete service tunnel with pipes and cables under
@@ -13,7 +13,6 @@
 // so the ground floor of a building and its stairs (Dwell.draw) are drawn over it. The far tiles and the maps never show it.
 // The police (79_law.js) follow the player under the ground only if an officer saw them go in; hidden there (or anywhere out of sight)
 // the hunt forgets one unit a minute (Law.forget).
-const UG_GW = 48;
 // F: the walkway under the street (cells down from the street level); SI / SI0: the inner half width of a service tunnel (narrow streets
 // get the smaller one, so that it stays under the carriageway); CI: of a collector, under streets of a half width of CW and more;
 // SH: the clear height of a service tunnel; CH + CA: the walls of a collector and the rise of its vault; CC: the half width of its channel;
@@ -213,7 +212,7 @@ const Under = {
     }
     return null;
   },
-  // the underground of the town at (x, z), or null (a village, the open land, a world made before UG_GW)
+  // the underground of the town at (x, z), or null (a village, the open land)
   at(T, x, z) {
     const s = T && Settle.at(T, x, z); if (!s || !s.plan || s.kind < 1) return null;
     const dx = x - s.x, dz = z - s.z; return dx * dx + dz * dz < s.R * s.R ? this.lay(s.plan) : null;

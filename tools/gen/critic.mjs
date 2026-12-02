@@ -14,7 +14,7 @@ export async function run(R, W) {
   const n1 = count(W), n0 = count(all), types = Object.keys(W.HTYPES), N = Math.max(6, Math.round(+(process.env.SEEDS || 12) * (process.env.FULL ? 4 : 1)));
   let cases = 0;
   for (let s = 1; s <= N; s++) for (const type of types) {
-    const P = { type, floors: 1 + s % 3, beds: 1 + s % 4, baths: 1 + s % 2, garage: s % 4 === 0 ? 1 : 0, area: s % 5 ? 60 + (s * 37) % 260 : 0, wings: s % 3 ? 1 : 0, gh: 8 + s % 3, style: 'any', roof: 'any' };
+    const P = { type, floors: 1 + s % 3, beds: 1 + s % 4, baths: 1 + s % 2, garage: s % 4 === 0 ? 1 : 0, area: s % 5 ? 60 + (s * 37) % 260 : 0, wings: s % 3 ? 1 : 0, gh: 9, style: 'any', roof: 'any' };
     const h = K => { const p = K.genPlan(Object.assign({}, P), s * 1013, s & 3), f = fnv(), j = JSON.stringify(p); for (let i = 0; i < j.length; i++) f(j.charCodeAt(i)); return f.hex(); };
     cases++; R.ok(h(W) === h(all), () => `type ${type}, seed ${s * 1013}, ${JSON.stringify(P)}: another plan wins when every try is graded`);
   }

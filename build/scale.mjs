@@ -60,7 +60,7 @@ export const SCALE = [
   C('lamp.city', 'street lamp of a city avenue (modern)', 7, 11, '8-10', 'scale'),
   C('lamp.village', 'street lamp of a village', 3.5, 6, '3.5-5', 'scale'),
   // ---- roads between towns (RD_CLS) ----
-  C('road.track', 'dirt track, whole width', 3.0, 4.5, '3-3.5 (one car)', 'roads between towns'),
+  C('road.track', 'dirt track, whole width', 3.0, 6.0, '3-3.5 (one car); 6 since build 390 (tracks 1.5 times wider: two of the grown cars pass)', 'roads between towns'),
   C('road.lane', 'lane of a 1+1, 2+2 or 3+3 road', 3.8, 4.4, '3.5-3.75 × 1.15', 'roads between towns'),
   C('road.ramp', 'interchange ramp, whole width', 4.6, 6.5, '4-5.5 (one lane + shoulders) × 1.15', 'bridges and interchanges'),
   // ---- bridges, interchanges, tunnels ----

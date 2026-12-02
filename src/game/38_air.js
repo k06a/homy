@@ -1,4 +1,4 @@
-// ---------- airports and the air routes between them (worlds since GENV.gw 7), a pure function of the seed ----------
+// ---------- airports and the air routes between them, a pure function of the seed ----------
 // THE HIERARCHY (each level reads only the levels above it; nothing is stored, everything is computed where it is asked for):
 //  1. Regions of AIR_G = 4 × 4 settlement cells. A region has at most one airport, next to its biggest city (or town when there is no
 //     city), on the side where the ground is dry, low and even and no other settlement is near. The airport lies wholly inside its region,
@@ -23,7 +23,7 @@ const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const AIR_H = .25;   // seconds between the samples of a flight
 const Air = {
   on: true,
-  ok(T) { return this.on && T.gw >= 8 && Roads.ok(T); },
+  ok(T) { return this.on && Roads.ok(T); },
   key(rx, rz) { return (rx + 32768) * 65536 + (rz + 32768); },
   // ---- level 1: the airport of a region (cached; always computed at full detail) ----
   site(T, rx, rz) {

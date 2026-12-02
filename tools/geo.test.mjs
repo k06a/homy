@@ -1,22 +1,17 @@
-// The geography of the worlds since GENV.gw MACRO_GW (31_terrgeo.js), without a browser:
-//  · the home scene is the land of the version before (nothing of the new level comes near it), the home stands inside a continent;
+// The geography of the worlds (31_terrgeo.js), without a browser:
+//  · the home stands inside a continent;
 //  · continents and oceans: a fair share of each over 160 km, the oceans deep enough for ships beyond the shelf;
 //  · islands of every kind across a few worlds, each with dry land, none higher than the world, the same at every scale;
 //  · towns placed by geography: river mouths, bays, confluences, islands, coasts; s.sea on every sea-shore town, s.isl on island towns;
 //  · roads between towns never cross more open sea than RD_SEA on a bridge.
 //   node tools/geo.test.mjs          (SEEDS=a,b,c to pick the worlds)
 import { game } from './gen/load.mjs';
-const W = await game(), GW = W.GENV.gw, MG = W.MACRO_GW, ST_G = W.ST_G, LSY = W.LSY;
+const W = await game(), GW = W.GENV.gw, ST_G = W.ST_G, LSY = W.LSY;
 const SEEDS = (process.env.SEEDS || '20261202,7,424242,99').split(',').map(Number);
 let bad = 0; const fail = m => { bad++; if (bad < 40) console.log('FAIL', m); };
 const kinds = {}, geo = {}, t0 = performance.now(), shares = [], deeps = [];
 for (const seed of SEEDS) {
-  const mk = gw => new W.Terr(seed, 120, 124, { site: ['town'], gw }), T = mk(GW), O = mk(MG - 1), hx = 60, hz = 62;
-  // the home scene
-  for (let z = hz - 800; z <= hz + 800; z += 37) for (let x = hx - 800; x <= hx + 800; x += 41) {
-    if (Math.hypot(x - hx, z - hz) > 800) continue; T.q = O.q = 0; const a = T.nat(x, z), b = O.nat(x, z);
-    if (a !== b || T.b !== O.b) { fail(`seed ${seed}: the home scene changed at ${x},${z}: ${a} vs ${b}, biome ${T.b} vs ${O.b}`); break; }
-  }
+  const mk = gw => new W.Terr(seed, 120, 124, { site: ['town'], gw }), T = mk(GW), hx = 60, hz = 62;
   if (!(T.macro(hx, hz) > .05)) fail(`seed ${seed}: the home is not well inside a continent (${T.macro(hx, hz)})`);
   // continents and oceans
   let sea = 0, n = 0, deep = 0; T.q = 0;

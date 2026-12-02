@@ -5,7 +5,7 @@
 //  2) the room: along the whole track the space the cars and their riders sweep (2 cells either side, 8 up) holds no block of
 //     anything else of the town (the Ferris wheel, the carousel, the stalls, the fence, the gate, a tree);
 //  3) the gate: people walk in under the span (nothing of the track lower than 11 cells over the path through the gate).
-process.env.GW = process.env.GW || '53';
+process.env.GW = process.env.GW || String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const X = load(), C = X.Coaster;
 X.Settle.tree = () => {};

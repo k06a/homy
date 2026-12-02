@@ -1,4 +1,4 @@
-// ---------- sea ports and the sea lanes between them (worlds since GENV.gw PORT_GW), a pure function of the seed ----------
+// ---------- sea ports and the sea lanes between them, a pure function of the seed ----------
 // THE HIERARCHY (each level reads only the levels above it; nothing is stored, everything is computed where it is asked for):
 //  1. A town or a city on the sea shore (Settle: s.sea, or s.geo 'coast') has a port: a pier of concrete on piles that goes straight out
 //     from the shore into the sea, from the point of the shore nearest the town, and a basin dredged around it (Terr.at: pad). A pier is
@@ -12,14 +12,14 @@
 //     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
-const PORT_GW = 52, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
+const PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
 const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river', 'paddle', 'hover', 'ferry'], ['container', 'tanker', 'bulk', 'lng', 'carrier', 'cruise', 'cruise', 'ferry', 'container']];
 const PORT_HOME = [['trawler', 'yacht', 'trawler', 'hover', 'yacht', 'tug'], ['trawler', 'tug', 'research', 'superyacht', 'tallship', 'barge', 'yacht', 'icebreaker'], ['tug', 'research', 'destroyer', 'icebreaker', 'superyacht', 'tallship', 'barge', 'trawler']];
 const Port = {
   on: true,
-  ok(T) { return this.on && T.gw >= PORT_GW && T.gw >= GEO_GW; },
+  ok(T) { return this.on; },
   key(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
   // how far (x, z) is from the nearest shore along the field, in cells (negative on land)
   sea(T, x, z) { const e = T.seaE(x, z), g = Math.hypot(T.seaE(x + 16, z) - e, T.seaE(x, z + 16) - e) / 16; return g < 1e-12 ? (e < 0 ? 1e9 : -1e9) : -e / g; },

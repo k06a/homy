@@ -6,6 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
+import { GW } from './genv.mjs';   // the current generator version
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 // the real landscape generator with its trees and undergrowth: a square of the world as voxels (no house, no giants, no small plants)
@@ -14,7 +15,7 @@ export function wood(o) {
     addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 0 }, Fire: { list: [] } });
   const code = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '36_arch', '36_cult', '47_venue', '49_dwell'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, Sp, Terr, BIOMES, getWL: () => WL };', ctx);
-  const X = ctx.X, L = fakeLand(), T = L.T = new X.Terr(o.seed, 120, 124, { site: o.site, biome: o.biome, gw: 3, town: 1 }), N = o.size, x0 = o.x, z0 = o.z;
+  const X = ctx.X, L = fakeLand(), T = L.T = new X.Terr(o.seed, 120, 124, { site: o.site, biome: o.biome, gw: GW, town: 1 }), N = o.size, x0 = o.x, z0 = o.z;
   const hs = new Int16Array(N * N), wl = new Int16Array(N * N), bs = new Uint8Array(N * N), cr = new Uint8Array(N * N); let lo = 1e9, hi = 0;
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const h = Math.floor(T.at(x0 + i, z0 + k)), q = k * N + i; hs[q] = h; wl[q] = X.getWL(); bs[q] = T.sand ? 9 : T.rk ? 10 : T.flat > 0 ? 11 : T.b === 0 && T.f > .45 ? 12 : T.b; cr[q] = T.flat > 0 || T.pool || T.sand || T.rk ? 0 : T.crop(x0 + i, z0 + k, T.b, T.m, T.f); if (h < lo) lo = h; if (h > hi) hi = h; }
   const y0 = lo - 2, SY = hi - y0 + 150, vox = new Uint16Array(N * N * SY), G = ['#62b046', '#f2f5f9', '#e0d0a0', '#3fa83c', '#9aa843', '#86c765', '#b3a94a', '#4f7a3c', '#8f6aa0', '#e0d0a0', '#8f8b85', '#7a9a6a', '#4b9238'].map(c => L.bid(4, c)), W = L.bid(9, '#3fa9d8'), CR = [0, '#cdb04c', '#86a84a', '#a89a3e', '#8f84a8', '#6e5238', '#74b34c'].map(c => c && L.bid(4, c));

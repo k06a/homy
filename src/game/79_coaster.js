@@ -1,4 +1,4 @@
-// ---------- a roller coaster at the funfair (worlds since GENV.gw COAST_GW) ----------
+// ---------- a roller coaster at the funfair ----------
 // The track runs round the inside of the fence of a funfair lot (79_bldg.js fair), a rounded rectangle 4 cells in: a station on the left
 // side, a chain lift up the first half of the back, the first drop, a camel hump up the right side, a span over the gate (people walk in
 // under it), magnetic brakes and back into the station. One small train of two cars goes round it.
@@ -8,7 +8,6 @@
 // down to a stop. A lap is the dwell at the station (the bars open: people get in and out) and the run.
 // The player sits in a free seat while the train waits (Drive.find), cannot get out on the way (Drive.exit), and the view pitches with
 // the track and rolls with the banking of the turns (u.tilt, u.bank: Drive.up), so the drop is felt in the first person and in VR.
-const COAST_GW = 53;
 const COAST = {
   g: 62,          // gravity, cells/s²
   lift: 5,        // the chain, cells/s
@@ -27,7 +26,6 @@ const COAST = {
 TOWN_VEH.coaster_car = { pax: 1, hip: 7, hw: 2.5, seats: [[0, 12], [0, 27]] }; TOWN_EMO.coaster_car = '🎢';
 
 const Coaster = {
-  on(L) { return ((L.opt || 0).gw | 0) >= COAST_GW; },
   // the last u the middle of a ride inside the track may reach (the rim of the Ferris wheel): the half of a car, a gondola and 2 cells to spare
   room(len) { return len - 1 - COAST.m - 9; },
   // ---- 1. the track of a lot len × dep (u along the front, o into the lot: negative), pure: the same in a worker and on the page ----

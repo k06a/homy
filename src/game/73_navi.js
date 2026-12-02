@@ -107,7 +107,7 @@ const Navi = {
     else { put([B.x, B.z]); cur.push(J.b); }
     flush(); return L;
   },
-  // gw 15: the way round the island of a roundabout on the right-hand side (as Town.rdPath drives it), not across it: the points of
+  // the way round the island of a roundabout on the right-hand side (as Town.rdPath drives it), not across it: the points of
   // the road's axis inside the ring become an arc from where the way comes in to where it leaves, a point every 5 cells
   isle(I, seg, l) {
     for (const s of I) {
@@ -181,7 +181,7 @@ const Navi = {
     }
     part('g');
     part('gf');   // the parts that hang together: g for a car, gf for a walker (with the square)
-    if (P.str) { const sz = new Map(); for (const q of N) sz.set(q.g, (sz.get(q.g) || 0) + 1); let main = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; main = k; } Street.fix(N, E, main); }   // a car can come back from every street (Street.fix)
+    { const sz = new Map(); for (const q of N) sz.set(q.g, (sz.get(q.g) || 0) + 1); let main = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; main = k; } Street.fix(N, E, main); }   // a car can come back from every street (Street.fix)
     const H = new Map(); E.forEach((e, i) => { const a = N[e.a], b = N[e.b]; for (let bz = Math.floor(Math.min(a.z, b.z) / 32); bz <= Math.floor(Math.max(a.z, b.z) / 32); bz++) for (let bx = Math.floor(Math.min(a.x, b.x) / 32); bx <= Math.floor(Math.max(a.x, b.x) / 32); bx++) { const k = bx * 65536 + bz; let l = H.get(k); if (!l) H.set(k, l = []); l.push(i); } });
     return P._tg = { N, E, H };
   },
@@ -213,7 +213,7 @@ const Navi = {
     for (const [g, o] of NA) { const q = NB.get(g); if (q && o.d + q.d < bd) { bd = o.d + q.d; sa = o; sb = q; } }
     // no part of the net has both ends near it (a house was put over a junction): the street mask decides, else the nearest part all the same
     if (!sa || bd > 24) { const q = this.streets(w, s, a, b, car); if (q) return q; if (!sa) return [a, [s.x, s.z], b]; }
-    // a car keeps to the kerb lane of a street with lanes (e.p, worlds since GENV.gw 17) and drives a one-way piece only from its a to its b
+    // a car keeps to the kerb lane of a street with lanes (e.p) and drives a one-way piece only from its a to its b
     const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
     const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
     const out = [a, [sa.x, sa.z, lane(ea)]];
