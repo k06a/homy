@@ -278,6 +278,14 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   new place that shows a count of bytes uses `fmtBytes` (00_util.js), the same units as the traffic of playing together. Test:
   `tools/savesize.test.mjs`.
 
+- **A number in ☰ is named for what it measures.** The device line used to say "game memory N MB" for the budget, which reads as
+  memory in use; Anton asked on 2026-12-02 for the memory of the page itself. The 🧠 Memory row of ⚙️ System (`Walk.ramLine`) says, in
+  this order and each under its own name: the whole page where the browser measures it (`Mem.page`,
+  `performance.measureUserAgentSpecificMemory`, cross-origin isolated pages only), the JS heap where it tells one (`Mem.heap`,
+  Chromium), and the game's own count of its budget (`Mem.mb()` of `Mem.budget`: no browser tells the memory of the graphics card). A
+  part the browser does not tell is left out, never shown as zero or guessed; a limit and a use are never one number. Test:
+  `tools/ram.test.mjs`.
+
 ### Input
 
 - **One key has one meaning per context, decided in one table; the on-foot keys are Anton's.** Anton, 2026-12-02: Shift should crouch, no crouching in a vehicle, then Ctrl crouches and Shift runs. On foot Ctrl crouches (C too) and Shift or W

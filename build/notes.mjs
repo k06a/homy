@@ -4,8 +4,10 @@
 // gives it the number it really gets and writes this file.
 export const NOTES = {
   486: {
-    ru: ["💾 У каждого сохранённого мира теперь виден размер: в списке миров рядом с датой и в меню ☰ → 🌍 «Мир» в строке «Копия мира». Это вес данных мира в хранилище браузера (сам мир и все, кто в нём живёт); файл экспорта 📤 меньше, он сжат. Миры из прошлых версий взвешиваются сами, когда открывается список"],
-    en: ["💾 Every saved world now shows its size: in the list of worlds next to the date, and in ☰ → 🌍 World on the “World copy” row. It is the weight of the world's data in the browser storage (the world itself and everybody who lives in it); a file exported with 📤 is smaller, it is gzipped. Worlds from earlier versions are weighed by themselves when the list opens"],
+    ru: ["💾 У каждого сохранённого мира теперь виден размер: в списке миров рядом с датой и в меню ☰ → 🌍 «Мир» в строке «Копия мира». Это вес данных мира в хранилище браузера (сам мир и все, кто в нём живёт); файл экспорта 📤 меньше, он сжат. Миры из прошлых версий взвешиваются сами, когда открывается список",
+      "🧠 В ☰ → ⚙️ «Система» новая строка «Память»: сколько памяти страница занимает прямо сейчас. Сначала то, что сообщает сам браузер (JS-куча в Chrome; Safari и Firefox её не раскрывают), затем то, что игра считает сама (модели, текстуры, мир) из своего бюджета. Раньше в строке устройства стоял только бюджет, и он читался как занятая память"],
+    en: ["💾 Every saved world now shows its size: in the list of worlds next to the date, and in ☰ → 🌍 World on the “World copy” row. It is the weight of the world's data in the browser storage (the world itself and everybody who lives in it); a file exported with 📤 is smaller, it is gzipped. Worlds from earlier versions are weighed by themselves when the list opens",
+      "🧠 ☰ → ⚙️ System has a new Memory row: how much memory the page takes right now. First what the browser itself tells (the JS heap in Chrome; Safari and Firefox do not reveal it), then what the game counts itself (models, textures, the world) of its budget. The device line used to show the budget alone, and it read as memory in use"],
   },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",

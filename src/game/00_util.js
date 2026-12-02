@@ -196,6 +196,16 @@ const Mem = {
   // textures of a fixed purpose (render targets, shadow maps): each reports its size under a name
   texs: {}, setTex(k, n) { this.tex += n - (this.texs[k] || 0); this.texs[k] = n; },
   mb() { return (this.gpu + this.cpu + this.tex + this.world) / 1048576; },
+  // What the browser itself tells of the page's memory, bytes (0 = it tells nothing). heap: the JS heap, Chromium only. page: the whole
+  // page with its workers (performance.measureUserAgentSpecificMemory), only on a cross-origin isolated page; a measurement takes the
+  // browser seconds, so measure() asks and the answer is there for the next look. No browser tells the memory of the graphics card:
+  // that part is the game's own count (mb) against its budget.
+  page: 0,
+  heap() { const m = self.performance && performance.memory; return m && m.usedJSHeapSize || 0; },
+  measure() {
+    if (this.meas || !self.crossOriginIsolated || !performance.measureUserAgentSpecificMemory) return;
+    this.meas = true; performance.measureUserAgentSpecificMemory().then(r => { this.page = r.bytes || 0; this.meas = false; }, () => { this.meas = false; });
+  },
   over() { return this.mb() / this.budget; },
   small() { return this.budget < 400; },
 };

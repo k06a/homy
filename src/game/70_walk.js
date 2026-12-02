@@ -626,7 +626,15 @@ const Walk = {
     try { const x = gl.getExtension('WEBGL_debug_renderer_info'); p.push(Walk.gpuName(String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)))); } catch (e) {}
     if (n.hardwareConcurrency) p.push(tr('{0} ядер', '{0} cores', n.hardwareConcurrency));
     if (n.deviceMemory) p.push(tr('{0} ГБ', '{0} GB', n.deviceMemory));
-    p.push(tr('память игры {0} МБ', 'game memory {0} MB', Math.round(Mem.budget)));
+    return p.join(' · ');
+  },
+  // ☰ → System, the 🧠 row: the memory the page takes now. First what the browser tells (the whole page where it measures one, the JS
+  // heap in Chromium; Safari and Firefox tell neither), then what the game counts itself (meshes, textures, the world) of its budget
+  ramLine() {
+    Mem.measure(); const p = [], mb = n => Math.round(n / 1048576), h = Mem.heap();
+    if (Mem.page) p.push(tr('страница {0} МБ', 'page {0} MB', mb(Mem.page)));
+    if (h) p.push(tr('JS {0} МБ', 'JS {0} MB', mb(h)));
+    p.push(tr('игра {0} из {1} МБ', 'game {0} of {1} MB', Math.round(Mem.mb()), Math.round(Mem.budget)));
     return p.join(' · ');
   },
   // the graphics chip in a few words: "ANGLE (vendor, chip (0x…) api, driver)" → the chip ("ANGLE (Apple, ANGLE Metal Renderer: Apple M1,
@@ -705,6 +713,8 @@ const Walk = {
       // crashes and errors: when the game last broke off, ⚠️ the errors of this visit (only when there are some), 🧾 the log to copy or share
       `<div class="mrow"><i>💥</i><span>${tr('Сбои', 'Crashes')}</span><b class="mcrash">${this.crashAt()}</b>${Guard.errs.size ? `<button class="btn sm" data-act="m-err" title="${tr('⚠️ Ошибка в игре', '⚠️ Something broke')}">⚠️ ${[...Guard.errs.values()].reduce((n, E) => n + E.n, 0)}</button>` : ''}<button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
+      // the memory of the page right now (ramLine); the device line below says what the device is
+      `<div class="mrow"><i>🧠</i><span>${tr('Память', 'Memory')}</span><b class="mram">${this.ramLine()}</b></div>` +
       `<div class="mrow"><small class="mdev">📱 ${esc(this.devLine())}</small></div>` : '') +
       `</div><div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },
