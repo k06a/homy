@@ -20,7 +20,7 @@ const CIRCUS = { reg: 3, room: 36, tent: 31, ring: 9, seat: [14, 25], show: 1.25
 
 const Circus = {
   units: [], o: null, s: null, tc: new Map(),
-  reset() { this.units = []; this.o = null; this.s = null; },
+  reset() { this.units = []; this.o = null; this.s = null; if (typeof Caravan !== 'undefined') Caravan.reset(); },
   // ---- 1. the circuit of the region of town s: { list: towns round the middle of the region, off: where the round starts } ----
   towns(T, s) {
     const n = CIRCUS.reg, rx = Math.floor(s.gx / n), rz = Math.floor(s.gz / n), key = rx + ',' + rz; let c = this.tc.get(key); if (c && c.T === T) return c;
@@ -90,9 +90,12 @@ const Circus = {
   // ---- 5. the moment ----
   tick(dt, p, P, D, h, y, unseen, out) {
     if (P.s !== this.s) { this.s = P.s; this.o = null; }
-    const cs = P.cs !== undefined ? P.cs : this.site(P); if (!cs || Math.hypot(cs.x - p.x, cs.z - p.z) > CIRCUS.R) { this.o = null; return; }
+    const cs = P.cs !== undefined ? P.cs : this.site(P); if (!cs) { this.o = null; return; }
+    const far = Math.hypot(cs.x - p.x, cs.z - p.z), cv = typeof Caravan !== 'undefined';
+    if (cv && far < CIRCUS.R + 400) Caravan.tick(dt, p, P, D, h, !this.o);   // the trucks and wagons come in and leave by the streets (79_caravan.js)
+    if (far > CIRCUS.R) { this.o = null; return; }
     const want = this.up(P, D, h), R = CIRCUS.tent + 6, hid = !Walk.cam || !Walk.cam.boxVisible || !Walk.cam.boxVisible(cs.x - R, y, cs.z - R, cs.x + R, y + 50, cs.z + R);
-    if (want !== !!this.o && hid) this.o = want ? this.make(P, cs, y) : null;
+    if (want !== !!this.o && hid) { if (want && cv) Caravan.clear(); this.o = want ? this.make(P, cs, y) : null; }   // the big top stands where the rigs stood
     const o = this.o; if (!o) return;
     for (const u of o.u) out.push(u);
     // the show: the ringmaster, a clown, horses round the ring, the march

@@ -3,6 +3,7 @@
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const GEO_GW = 29;   // worlds since this GENV.gw have seas and rivers far from home (31_terrgeo.js), towns by them and road tunnels (35_tunnel.js)
+const MACRO_GW = 49;   // worlds since this GENV.gw have continents, oceans, climate belts, islands of many kinds, estuaries and tributaries (31_terrgeo.js)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.
@@ -34,18 +35,19 @@ const TRK_GW = 47;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
+const SNOWRD_GW = 50;   // gw 50: the roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js)
 const BRG_GW = 38;   // gw 38: the island bridge deck spans the whole width of the street, a level street lies exactly at LG
 // since GENV.gw 42 (GRADE_GW) the link climbs evenly to a town that stands high or near: the flats at its two ends (6 steps of 8 cells at the street,
 // 14 at the town) shrink to 3 and the grade (1 cell per 8 before) grows to what the height asks, instead of a wall where the slope ran out
 const GRADE_GW = 42;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
-//   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~9 km² of a world, tools/rare.test.mjs)
+//   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
 //   a unicorn's glade (a ring of flowers) in a wood or a meadow: a cell of 0.64 km² in four
 //   three fairies over a fairy ring (one of the odds of the land, 33_odds.js; older worlds: a spot in the wood): a cell of 0.16 km² in four
 // G — the grid, p — the chance of a cell, odd — lives at a thing of this kind of the odds (Odds), n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
 // The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
-const RARE_GW = 49, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
+const RARE_GW = 51, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
 const RARE_LAIR = [
   { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
   { G: 4000, p: .25, sp: 'unicorn', kind: 'glade', n: 1, r: 9, st: 3, ok: T => T.m <= .3 && (T.b === 0 || T.b === 3 || T.b === 4 || T.b === 5) },   // meadows and woods: temperate, tropical, autumn, sakura
@@ -265,7 +267,7 @@ class Terr {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
     const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
     for (let i = 0; i < 5; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
-    const j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j, w = o[1] - j, v = o[2] + j, u = o[3] - j;
+    const M = this.gw >= MACRO_GW && this.macro, j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j + (M ? this.climB(x, z) * sstep(GEO_H0, GEO_H1, Math.hypot(x - this.lx / 2, z - this.lz / 2)) : 0), w = o[1] - j, v = o[2] + j, u = o[3] - j;   // MACRO_GW: the climate belt of the region (31_terrgeo.js)
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
     let bi;
     if (hd < 900) bi = this.hb;                        // around the house: the chosen nature
@@ -276,6 +278,11 @@ class Terr {
     else if (v > .65) bi = 5;
     else if (v < .35) bi = 4;
     else bi = 0;
+    if (M && hd >= 900) {   // an island of the open sea has its own nature (and a polar one its pack ice); the open ocean itself never freezes
+      const I = this.isleAt(x, z), d = I ? this.isleD(I, x, z) : 9;
+      if (d < (I && I.k === 5 ? 1.7 : 1.25)) { bi = I.b; this.b = bi; this.sw = 0; this.ds = 0; return bi; }
+      if (bi === 1 && this.geoE(x, z) < -.01) bi = 0;
+    }
     this.b = bi;
     this.sw = far * sstep(.615, .665, w) * sstep(.38, .42, t) * (1 - sstep(.59, .63, t));
     this.ds = Math.max(this.hb === 2 ? 1 - far : 0, far * sstep(.595, .64, t) * (1 - sstep(.45, .5, w)));
@@ -368,6 +375,7 @@ class Terr {
     }
     if (this.gw >= GEO_GW && this.geo) { h = this.geo(x, z, h, m); m = this.gm; }   // seas and rivers far from home (31_terrgeo.js)
     { const h1 = this.form(x, z, h, m, wl); if (h1 !== h || this.fm !== m) { h = h1; if (this.fm > m) { m = this.fm; f *= 1 - sstep(.3, .7, m); } if (this.fk) this.crk = 1; if (this.lf > 1) f = 0; } }   // landforms (31_terrforms.js)
+    if (this.gw >= MACRO_GW && this.geo && (this.igf >= 0 || this.ick)) { if (this.ilf && !this.lf) this.lf = this.ilf; if (this.ick) this.crk = 1; if (this.igf >= 0) f = this.igf * (1 - sstep(.3, .7, m)); }   // an island of the open sea (31_terrgeo.js)
     const hd = this.dry ? h : -1;
     this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;

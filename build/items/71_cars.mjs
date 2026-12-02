@@ -568,11 +568,11 @@ carItem('car_taxi', 'Такси', '🚕', '#f2c230', { 8: '#1b1b1f', 3: '#c9ccd2
 // and a boom that leans back over the tail with a pulley at its tip; the cable runs from the drum over the pulley. Under the tail: the
 // wheel-lift, an arm on a pivot under the frame with a crossbar and two cradles of forks for a pair of wheels; it is a part that swings up
 // by inst.lift (0 … 1) as the hitch raises a car (src/game/78_hitch.js), and the cable hanging from the pulley hides while it is in use
-// (inst.cab). TOW.veh: the seats and wheels of the look moved with the body, and tw — where things are, in cells from the middle of the
+// (inst.cab). TOW.veh: the seats and wheels of the look moved with the body, and wl (the wheel-lift; tw stays the tyre width of the car) — where things are, in cells from the middle of the
 // truck (+ ahead) and up from the ground: lz the cradle (the lifted axle of a towed car sits there), ly its height, bz / by the pulley.
 export const TOW = (() => {
   const q = ['car_pickup', 0, 3, 0, 3, 2, 0, 4, 0], mk = CAR.make(q), S = mk.S, [W, H0, Lb] = mk.size, E = 40, L = Lb + E, tipY = S.top + 8, H = Math.max(H0, tipY + 4), cz = 6;
-  const v = mk.veh, veh = Object.assign({}, v, { seats: v.seats.map(s => [s[0], s[1] + E]), cg: [v.cg[0], v.cg[1] + E], tw: { lz: (cz - L / 2) / 4, ly: 3 / 4, bz: (E - 2 - L / 2) / 4, by: (tipY - 2) / 4, cap: 4.5 } });
+  const v = mk.veh, veh = Object.assign({}, v, { seats: v.seats.map(s => [s[0], s[1] + E]), cg: [v.cg[0], v.cg[1] + E], wl: { lz: (cz - L / 2) / 4, ly: 3 / 4, bz: (E - 2 - L / 2) / 4, by: (tipY - 2) / 4, cap: 4.5 } });
   delete veh.bed; delete veh.bz;
   // two slots after the car's own and its lamps (16 in all): the boom and the amber beacons; the cable is dark like the bumpers (slot 7)
   const BM = mk.slots.length, BC = BM + 1, slots = mk.slots.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s).concat([['Стрела', '#d8443c', 'metal'], ['Маячок', '#ffb000', 'glow']]);

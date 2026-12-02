@@ -48,7 +48,7 @@ const Susp = {
   },
   // the ground under the four wheels of c (Gs: an array of 4, null where none)
   sample(c, S, Gs) {
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), t = Math.tan(c.tilt || 0), r = Math.tan(c.bank || 0); let any = 0;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), t = Math.tan(clamp(c.tilt || 0, -1.2, 1.2)), r = Math.tan(clamp(c.bank || 0, -1.2, 1.2)); let any = 0;
     for (let i = 0; i < 4; i++) {
       const a = S.A[i], b = S.B[i]; if (S.lean && (i & 1)) { Gs[i] = Gs[i - 1]; continue; }
       const x = c.x + fx * a + fz * b, z = c.z + fz * a - fx * b, h = c.y - t * a + r * b;
@@ -97,7 +97,7 @@ const Susp = {
     if (touch) { const m = P.max + Math.abs(Math.atan2(((G[2] ?? G[0] ?? 0) + (G[3] ?? G[1] ?? 0)) / 2 - ((G[0] ?? G[2] ?? 0) + (G[1] ?? G[3] ?? 0)) / 2, A[0] - A[2])); if (Math.abs(p) > m) { p = Math.sign(p) * m; pw *= .5; } const mr = P.max + Math.abs(gr); if (Math.abs(r) > mr) { r = Math.sign(r) * mr; rw *= .5; } }
     else { pw *= 1 - Math.min(1, dt * .4); rw *= 1 - Math.min(1, dt * .4); }
     c.air = touch ? 0 : (c.air || 0) + dt;
-    c.y = y; c.vy = Math.max(-90, vy); c.tilt = clamp(p, -1.2, 1.2); c.tw = pw; if (!nr) { c.bank = clamp(r, -.6, .6); c.bw = rw; }
+    c.y = y; c.vy = Math.max(-90, vy); c.tilt = clamp(p, -1.2, 1.2); c.tw = pw; if (!nr) { c.bank = clamp(r, -1.4, 1.4); c.bw = rw; }
     return hit;
   },
 };

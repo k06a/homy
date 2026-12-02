@@ -46,17 +46,23 @@ const Grass = {
   // c: the plant cells left standing (0 under a tyre, GRASS.under under the body)
   // c | GRASS.sh: a small mushroom knocked down (Grass.knock): y is its ground, its stems and caps go and grow back like plants
   mark(x, y, z, T, src, c = 0) {
-    const sh = c & GRASS.sh ? 1 : 0; c &= GRASS.sh - 1;
+    const sh = c & GRASS.sh ? 1 : 0, tk = c & TILL_KM, tv = c & TILL_V ? 1 : 0; c &= GRASS.sh - 1;
     x = Math.floor(x); z = Math.floor(z); y = Math.floor(y + .5); const k = this.key(x, z);
-    if (this.bare.has(k)) return;
+    if (!tk && this.bare.has(k)) return;
     let r = this.cells.get(k);
+    if (r && (tk || r.tk)) {   // the work of a tool (79_till.js): the newest tool takes the cell, a wheel leaves it as it is
+      if (!tk || r.tk === tk && r.v === tv && T - r.t < TILL.again) return;
+      this.unshow(r); this.drop(r); r = null;
+    }
     if (r && sh && !r.sh) { if (r.ap && r.ids.length) return; this.unshow(r); this.drop(r); r = null; }   // a wheel got to the foot of the mushroom first: its track gives way
     if (r) {   // flattened again: the lower of the two wins (a body over a fresh rut leaves the rut as it is)
       const was = r.c + this.age(r, T); if (c > was || c === was && T - r.t < GRASS.again) return;
       r.t = Math.max(r.t, T); r.c = c;
-    } else { r = { x, y, z, t: T, c, k, ap: 0, sh, ck: ckey(x >> 4, z >> 4) }; this.cells.set(k, r); let s = this.byCol.get(r.ck); if (!s) this.byCol.set(r.ck, s = new Set()); s.add(r); }
+    } else { r = { x, y, z, t: T, c, k, ap: 0, sh, tk, v: tv, ck: ckey(x >> 4, z >> 4) }; this.cells.set(k, r); let s = this.byCol.get(r.ck); if (!s) this.byCol.set(r.ck, s = new Set()); s.add(r); }
     if (src === 1) r.o = 1; if (src === 2) r.keep = 1; this.pend.push(r);
   },
+  cw(r) { return r.c | (r.sh ? GRASS.sh : 0) | (r.tk || 0) | (r.v ? TILL_V : 0); },
+  cr(c) { c |= 0; return (c & (GRASS.sh | TILL_KM | TILL_V)) | clamp(c & (GRASS.sh - 1), 0, c & TILL_KM ? GRASS.sh - 1 : GRASS.up); },
   drop(r) { this.cells.delete(r.k); const s = this.byCol.get(r.ck); if (s) { s.delete(r); if (!s.size) this.byCol.delete(r.ck); } },
   // the trodden colour of a ground block: darker and a little straw-yellow
   trod(L, g) {
@@ -73,6 +79,7 @@ const Grass = {
   show(r, T) {
     const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
     if (c.z) L.thaw(c);
+    if (r.tk) return Till.show(this, L, c, r, T);   // furrows, stubble, cleared snow and its banks (79_till.js)
     const o = (r.z & 15) << 4 | (r.x & 15), at = Y => { if (Y < 0 || Y >= LSY) return 0; const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; };
     if (!r.ap) {
       let gy = -1; for (let Y = r.y + 1; Y >= r.y - 4; Y--) { const id = at(Y); if (id && !L.soft[id] && L.transp[id] !== 2 && !(r.sh && L.shroom[id])) { gy = Y; break; } }
@@ -98,13 +105,14 @@ const Grass = {
   lift(L, c, cy) {
     if (L !== this.L) return; const s = this.byCol.get(c.key); if (!s) return; if (c.z) L.thaw(c);
     for (const r of [...s]) {
-      if (!r.ap || r.gy >> 4 !== cy && (r.gy + r.ids.length) >> 4 !== cy) continue;
+      if (!r.ap) continue; const y1 = r.tk ? r.gy + GRASS.up : r.gy + r.ids.length; if (r.gy >> 4 !== cy && y1 >> 4 !== cy && (r.gy - 1) >> 4 !== cy) continue;
       this.unshow(r, c); this.drop(r); this.bare.add(r.k);
     }
   },
   // a record's column back as the generator made it (its plants up, its ground in its own colour)
   unshow(r, c) {
     const L = this.L; if (!r.ap || !L) return; c = c || L.cols.get(r.ck); if (!c) return; if (c.z) L.thaw(c);
+    if (r.tk) return Till.unshow(L, c, r);
     const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), at = Y => { const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; }, put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; };
     for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i; if (Y < LSY && !at(Y)) put(Y, r.ids[i]); }
     if (at(r.gy) === tg) put(r.gy, r.g);
@@ -120,9 +128,9 @@ const Grass = {
     const T = this.T();
     this.roll(T);
     if ((this.fT += dt) >= GRASS.flush && this.pend.length) { this.fT = 0; const P = this.pend; this.pend = []; const net = Net.role && Net.live();
-      for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, r.c | (r.sh ? GRASS.sh : 0)); r.o = 0; } }
+      for (const r of P) if (this.cells.get(r.k) === r) { this.show(r, T); if (r.o && net && r.ap && this.cells.get(r.k) === r) this.out.push(r.x, r.y, r.z, this.cw(r)); r.o = 0; } }
     if ((this.gT += dt) >= 1) {   // regrowth: once a second every record whose next step is due
-      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (GRASS.up + 2) * GRASS.grow && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
+      this.gT = 0; for (const r of [...this.cells.values()]) { if (r.ap ? T >= r.due : T - r.t > (r.tk ? Till.life(r) : (GRASS.up + 2) * GRASS.grow) && !this.L.cols.has(r.ck)) { if (r.ap) this.show(r, T); else this.drop(r); } }
       if (this.bare.size > 60000) this.bare.clear();
     }
     if ((this.sT += dt) >= GRASS.send && this.out.length) { this.sT = 0; const c = this.out; this.out = []; Net.grass(T, c); }
@@ -248,11 +256,11 @@ const Grass = {
   // the cells of another player's vehicle (Net 'gt'): the world time they rolled over them, x, y, z, plant cells left …
   netIn(T, c) {
     if (!this.L || !Number.isFinite(T) || !Array.isArray(c) || c.length > 4000) return;
-    for (let i = 0; i + 3 < c.length; i += 4) if (Number.isFinite(c[i]) && Number.isFinite(c[i + 1]) && Number.isFinite(c[i + 2])) this.mark(c[i], c[i + 1], c[i + 2], T, 2, (c[i + 3] & GRASS.sh) | clamp(c[i + 3] & (GRASS.sh - 1), 0, GRASS.up));
+    for (let i = 0; i + 3 < c.length; i += 4) if (Number.isFinite(c[i]) && Number.isFinite(c[i + 1]) && Number.isFinite(c[i + 2])) this.mark(c[i], c[i + 1], c[i + 2], T, 2, this.cr(c[i + 3]));
   },
 };
 // the tracks survive a reload and travel with the world to a guest: a cell, the height of the wheel, when it was flattened and how low
 Ent.reg('grass', { v: 1, q: { t: 1000 },
-  save: () => { const out = []; for (const r of Grass.cells.values()) out.push({ x: r.x, y: r.y, z: r.z, t: r.t, c: r.c | (r.sh ? GRASS.sh : 0) }); return out; },
-  load(rows) { for (const r of rows) if (Number.isFinite(r.x) && Number.isFinite(r.z) && Number.isFinite(r.t)) Grass.mark(r.x, r.y | 0, r.z, r.t, 2, (r.c & GRASS.sh) | clamp(r.c & (GRASS.sh - 1), 0, GRASS.up)); },
+  save: () => { const out = []; for (const r of Grass.cells.values()) out.push({ x: r.x, y: r.y, z: r.z, t: r.t, c: Grass.cw(r) }); return out; },
+  load(rows) { for (const r of rows) if (Number.isFinite(r.x) && Number.isFinite(r.z) && Number.isFinite(r.t)) Grass.mark(r.x, r.y | 0, r.z, r.t, 2, Grass.cr(r.c)); },
 });

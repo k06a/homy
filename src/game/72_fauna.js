@@ -45,6 +45,8 @@ const Fauna = {
     const i = o.life.indexOf(k); if (i < 0) o.life.push(k); else { o.life.splice(i, 1); this.list = this.list.filter(c => { if (c.own || c.aq || c.lg || c.ext || lifeOf(c.it) !== k) return true; if (c.home) this.stow(c); return false; }); if (k === 'people') Town.ppl = []; }
     Save.touch();
   },
+  // the categories of the owner of a shared world (they come with its clock, 81_net.js): switched here as the owner switched them
+  sync(list) { if (!this.w || !Array.isArray(list)) return; for (const k of LIFE) if (this.on(k) !== list.includes(k)) this.toggle(k); },
   // ---- creation ----
   make(it, x, y, z, yaw, slots, own) {
     const a = it.meta.animal || FAUNA_STILL, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
