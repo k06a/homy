@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  394: {
+  395: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
       '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
@@ -17,6 +17,16 @@ export const NOTES = {
       '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
       '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
       '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  394: {
+    ru: ['🚚 Цирковой караван: в среду утром, когда цирк приезжает в город, с края города, обращённого к прошлому городу маршрута, въезжают грузовики с цирковыми фургонами на прицепе, едут по улицам, съезжают на площадку и встают в ряд. В полдень, пока никто не смотрит, на их месте вырастает шапито',
+      '👋 В понедельник утром, когда шатёр сняли, грузовики с фургонами снова стоят на площадке носом к улице и по одному уезжают к краю города, что смотрит на следующий город',
+      '🛞 Водят их такие же водители, на той же физике, что и все машины города: тормозят перед пешеходами и машинами, прицеп заносит на поворотах. Путь с улицы на площадку генератор прокладывает по свободной земле шириной в грузовик: мимо домов, дворов, столбов и стволов деревьев',
+      '🧪 Тест circus.test теперь проверяет и караван: пути с улицы на площадку и обратно, место для каждого грузовика и расписание'],
+    en: ['🚚 The circus caravan: on the Wednesday morning when the circus comes to town, trucks towing circus wagons come in at the end of the town that looks towards the last town of the tour, drive the streets, turn onto the ground and pull up side by side. At noon, while nobody looks, the big top stands in their place',
+      '👋 On the Monday morning, with the tent down, the trucks and wagons stand on the ground again facing the street and leave one by one for the end of the town that looks towards the next town',
+      '🛞 Their drivers are like everybody else in town, on the same physics: they brake for people and cars and the wagon swings in the bends. The way from the street onto the ground is laid by the generator over free ground as wide as a truck: past houses, yards, posts and tree trunks',
+      '🧪 circus.test now checks the caravan as well: the ways from the street to the ground and back, room for every truck, the timetable'],
   },
   393: {
     ru: ['🙃 Кувырки: перевернувшаяся машина катится как твёрдое тело. Она ложится на бок, на крышу и снова на колёса, с ребра на ребро, как велят сила тяжести, склон и набранная скорость',

@@ -75,6 +75,6 @@ I('circus_wagon', 'Цирковой фургон', 'Circus wagon', 'town', '🚃
   m.box(2, 8, 4, 36, 30, 76, 0, 4); m.box(2, 8, 4, 36, 3, 76, 1, 5); m.box(2, 34, 4, 36, 4, 76, 1, 5);   // the box, bands of gold
   for (let z = 4; z < 80; z++) { const h = Math.round(5 * Math.sin((z - 4) / 76 * Math.PI)); m.box(2, 38, z, 36, 2 + h, 1, 2, 3); }   // a rounded roof
   for (const z of [16, 40, 60]) { m.box(1, 20, z, 1, 10, 10, 4, 5); m.box(38, 20, z, 1, 10, 10, 4, 5); }   // windows
-  m.box(14, 8, 80, 12, 24, 1, 2, 4); m.box(16, 4, 80, 8, 4, 4, 2, 3);   // the door at the back and its step
-  m.box(18, 4, 0, 4, 4, 6, 3, 3);   // the hitch
+  m.box(14, 8, 3, 12, 24, 1, 2, 4); m.box(16, 4, 0, 8, 4, 3, 2, 3);   // the door at the back and its step
+  m.box(18, 4, 80, 4, 4, 4, 3, 3);   // the hitch in front (+z: the way a towed unit faces, 74_town.js)
 });
