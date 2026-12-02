@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  478: {
+    ru: ["💧 Воронка у широкой мелкой реки теперь заполняется водой до уровня реки целиком: раньше на большой карте оставалось больше миллиона сухих клеток. Причины были в самом движке воды: раскопанный край загруженной земли считался местом, куда вода утекает; маленький карман воды в пещере тоже считался стоком; вода, уже налитая этим же взрывом через другой пролом, запирала пустые клетки; дно озера, которое опустилось, пока текла другая струя, оставалось сухим",
+      "🧊 Кубики воды больше не висят в воздухе: вода, поставленная в воздух или оставшаяся без опоры, падает с ускорением 9,8 м/с², скатывается с уступов и растекается лужей. Объём сохраняется: 27 кубиков в воздухе станут лужей из 27 кубиков, а в яме лягут слоем на дно. Малый объём воды движется кубик за кубиком, большой водоём по-прежнему льётся потоком",
+      "🧱 Клетки, куда падали обломки, заполняются водой, когда обломки легли. Лужа на пути потока больше не стена: вода проходит сквозь неё",
+      "🧪 Тесты floodk 16-24 ловят каждую из причин"],
+    en: ["💧 A crater by a wide shallow river now fills all the way to the river's level: on a big map over a million cells stayed dry before. The causes were in the water engine itself: the dug edge of the loaded land counted as a place the water runs off to; a small pocket of water in a cave counted as a runoff too; water this same blast had already let in through another breach closed off empty cells; the bed of a lake that sank while another stream still ran stayed dry",
+      "🧊 Cubes of water no longer hang in the air: water put in the air or left without support falls at 9.8 m/s², runs off ledges and spreads into a puddle. The volume is kept: 27 cubes in the air become a puddle of 27 cubes, and in a pit they cover its floor. A small volume of water moves cube by cube, a big body still pours as a stream",
+      "🧱 The cells the rubble was falling into fill with water once the rubble has landed. A puddle on the way of a stream is no wall any more: the water runs through it",
+      "🧪 Tests floodk 16-24 catch each of these causes"],
+  },
   477: {
     ru: ["🛤️ Железные дороги без обрывов: станция встаёт там, где её платформа успевает по уклону к соседям (прогноз линии теми же изгибами, что строит генератор), East Plaza теперь ровная; город, до которого рельсы не дотягиваются ни при каком сдвиге (Montejo на 20 м выше соседей), остаётся без станции",
       "🌉 Переезды: дорога, пересекающая одну линию дважды рядом, пересекает её одинаково (дорога у -3535,-4706 переходит линию по мосту, а не спускается к «переезду» на 10 клеток выше рельсов); пересечение сдвигает путь только в пределах полосы платформ, деревень и соседних переездов (Long Ashby снова на своём уровне)",
