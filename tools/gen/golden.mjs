@@ -66,6 +66,9 @@ export const WORLDS = [
   { seed: 20261139, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 7, gl: 6, gw: 27 },
   // build 332: GENV gw 28 (every lane of a village street at least 14 cells: 34_settle.js VLN_GW)
   { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 7, gl: 6, gw: 28 },
+  // build 337: GENV gw 31 (town storeys 3.6 m floor to floor instead of 2.6-3.0 m, windows with them: 34_settle.js TALL_GW)
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 7, gl: 6, gw: 31 },
+  { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 7, gl: 6, gw: 31 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);

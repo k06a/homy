@@ -73,7 +73,7 @@ export const SCALE = [
   C('house.stair', 'stair pitch (degrees, not metres)', 25, 38, '30-37°', 'houses'),
   C('house.garage.door.w', 'home garage door width', 2.8, 3.4, '2.4-2.5 × 1.15', 'houses'),
   C('house.garage.door.h', 'home garage door height', 2.2, 2.6, '2.0-2.25', 'houses'),
-  C('town.storey', 'town building storey, floor to floor (lowest of the styles)', 3.0, 4.2, '3.0-3.5 (shops 4)', 'town buildings', 1),
+  C('town.storey', 'town building storey, floor to floor (lowest of the styles)', 3.0, 4.2, '3.0-3.5 (shops 4)', 'town buildings'),
   C('carpark.stall', 'multistorey car park stall width', 2.8, 3.2, '2.5 × 1.15', 'scale'),
   C('carpark.level', 'multistorey car park, deck to deck', 2.8, 3.4, '2.6-3.0', 'scale'),
   // ---- furniture and catalog items (real size) ----

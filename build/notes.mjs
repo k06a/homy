@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  337: {
+    ru: ['🏙️ Городские дома новых миров по росту человечка: этаж 3,6 м от пола до пола вместо 2,6–3,0 м, магазины внизу и квартиры над ними просторнее, окна выше и больше вместе с этажом',
+      '🧪 Общая таблица масштаба теперь вся зелёная по зданиям: дома, двери, гаражи и этажи городских зданий в пределах настоящих размеров. Старые миры не меняются'],
+    en: ['🏙️ Town buildings in new worlds are to the scale of the person: storeys of 3.6 m floor to floor instead of 2.6-3.0 m, roomier shops below and flats above, taller and bigger windows with the storey',
+      '🧪 The shared scale table is green for buildings now: houses, doors, garages and town storeys are within real sizes. Old worlds stay as they were'],
+  },
   336: {
     ru: ['✈️ Самолёт стал настоящего размера: 30 м в длину и 28 м по размаху крыльев (раньше 12,5 м), как региональный лайнер. В салоне 82 места, по два и два у прохода шириной с человека, багажные полки, свет под потолком, кухня у входа и кабина пилотов',
       '🚶 На посадке пассажир поднимается по трапу и идёт по проходу до своего ряда, а не появляется сразу в кресле',
