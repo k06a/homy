@@ -1,4 +1,5 @@
 // Railway lines from town to town (src/game/35_track_net.js, worlds since GENV.gw LN_GW): node tools/rline.test.mjs
+// @parts PART=det,geo,tt,sig,drive
 // The rule (2026-12-02): railways join towns and need not be loops; trains shuttle back and forth, busy lines have two tracks, and a
 // terminus has a loop where the loco runs round its train to couple at the other end. Over the regions of several worlds:
 //   1. the generator is deterministic and local: the same line whatever was asked before (a region asked alone or after its neighbours);

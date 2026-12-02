@@ -16,15 +16,15 @@ const open = `(()=>{ const b=window._b, r=b.r, L=(r.n-1)*16, e=b.e, U=r.yd[e]; l
 const when = (cond, dt) => `(()=>{ const b=window._b, r=b.r, L=(r.n-1)*16, tt=G.Rail.tt(r), S0=G.Wx.clock(), f=S=>(${cond}); let p=f(S0); for(let S=S0+1;S<S0+tt.P+2;S++){ const c=f(S); if(c&&!p){ tt.ph=((tt.ph+S-S0+${dt})%tt.P+tt.P)%tt.P; tt.occ=null; return S-S0; } p=c; } return 'never' })()`;
 // the camera before the signal, on the track its trains come along, looking at its lights
 const flySig = `(()=>{ const b=window._b, r=b.r, g=b.g.q, [x,z,y]=G.Train.pt(r, g.s-g.d*70, g.l*.35), [x2,z2,y2]=G.Train.pt(r, g.s, g.l); const W=G.Walk,p=W.p; W.night=false; p.fly=true; p.x=x; p.z=z; p.y=y+13; p.vy=0; p.yaw=Math.atan2(x2-x,z2-z); p.pitch=Math.atan2(y2+13-(y+13), Math.hypot(x2-x,z2-z)); return G.Rail.aspect(r,g,G.Wx.clock()) })()`;
-const START = [find, open, fly(450, 330, 170, 560, 0, 0), run(2), LOAD];
+const START = ['(()=>{ G.Fp.on = false; return 1 })()', find, open, fly(330, 30, 280, 620, 0, 0), run(2), LOAD];
 export default { scenes: [
   { id: 'yard', start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), ...START], shots: [
     { name: 'runround', note: 2, title: 'The run round at a terminus: the coaches wait at the platform while the loco passes them on the other track of the loop', steps: [phase(Q, .4), fly(200, -45, 26, 520, -6, 4), run(2), LOAD, 'wait:15000'] },
     { name: 'couple', note: 2, title: 'Back through the points onto the platform track: the loco couples at the far end and hauls the same train back', steps: [phase(BACK, .9), fly(760, 40, 14, 500, 0, 6), run(2), LOAD, 'wait:15000'] },
   ] },
   { id: 'line', start: [...game({ ...TOWN, site: ['town'] }, 123456, true), ...START], shots: [
-    { name: 'terminus', note: 1, title: 'A terminus from the town side: the platform and the hall, the loop of two tracks, the headshunt and the buffer stops', steps: [phase(Q, .4), fly(420, 300, 150, 560, 0, 0), run(3), LOAD, 'wait:20000'] },
-    { name: 'double', note: 3, title: 'A double line out of town: each way has its own track', steps: [when(`(()=>{ const s=b.e?L-(b.u0+300):b.u0+300; return G.Rail.occ(r,s-40,s+40,1,S)||G.Rail.occ(r,s-40,s+40,-1,S) })()`, 1), flyU(-60, 0, 34, 420, 0, 4), run(3), LOAD, 'wait:15000'] },
+    { name: 'double', note: 3, title: 'A double line out of town: each way has its own track, a train on the right-hand one', steps: [when(`(()=>{ const s=b.e?L-(b.u0+140):b.u0+140; return G.Rail.occ(r,s-40,s+40,1,S)||G.Rail.occ(r,s-40,s+40,-1,S) })()`, 1), flyU(-70, 0, 30, 420, 0, 6), run(3), LOAD, 'wait:15000'] },
     { name: 'signal', note: 4, title: 'A block signal beside the track: red while the train that has just passed is still in its block', steps: [when(`G.Rail.aspect(r,b.g.q,S)===0`, 4), flySig, run(2), LOAD, flySig, 'wait:12000'] },
+    { name: 'map', note: 1, title: 'The big map: the railway is a line from one town to another with stations at the towns on the way, not a loop', steps: [`(()=>{ const b=window._b, r=b.r, L=(r.n-1)*16, [x,z,y]=G.Train.pt(r, L/2, 0), p=G.Walk.p; p.fly=true; p.x=x; p.z=z; p.y=y+60; p.vy=0; G.BigMap.open(); const B=G.BigMap, n=r.n-1; B.zoom(Math.hypot(r.px[n]-r.px[0], r.pz[n]-r.pz[0])*1.3*B.k/Math.max(B.vw,B.vh), null, null, true); return B.zt })()`, 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] },
   ] },
 ].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
