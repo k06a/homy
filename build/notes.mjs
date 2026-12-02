@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  479: {
+    ru: ["🌉 Ни одна машина больше не въезжает в блоки: такси на ферменном мосту не залезает боком в зелёные балки. Одна общая проверка после каждого кадра для всего транспорта, которым управляет программа (поток машин, автобусы, такси, полиция, ремонтники, фермеры): если кузов в новой позе оказался в блоках, машина остаётся где была и видит перед собой стену",
+      "👻 Машины-«призраки» (такси, полиция, заблудившиеся машины потока) больше не проходят сквозь стены, а такси проверяет весь кузов, а не его середину",
+      "🧪 Новый тест truss.test: такси объезжает препятствие на ферменном мосту и не заезжает в балки, любая машина, сдвинутая в балки, возвращается назад"],
+    en: ["🌉 No vehicle drives into blocks any more: a taxi on a steel truss bridge no longer pushes its side into the green girders. One shared check after every frame for all traffic driven by a program (the stream of cars, buses, taxis, police, repair crews, farmers): a body that would be in blocks at its new pose stays where it was and sees a wall ahead",
+      "👻 \"Ghost\" cars (taxis, police, lost cars of the traffic) no longer pass through walls, and the taxi checks its whole body, not just its middle",
+      "🧪 New test truss.test: a taxi going round something on a truss bridge stays out of the girders, and any vehicle pushed into them is put back"],
+  },
   478: {
     ru: ["💧 Воронка у широкой мелкой реки теперь заполняется водой до уровня реки целиком: раньше на большой карте оставалось больше миллиона сухих клеток. Причины были в самом движке воды: раскопанный край загруженной земли считался местом, куда вода утекает; маленький карман воды в пещере тоже считался стоком; вода, уже налитая этим же взрывом через другой пролом, запирала пустые клетки; дно озера, которое опустилось, пока текла другая струя, оставалось сухим",
       "🧊 Кубики воды больше не висят в воздухе: вода, поставленная в воздух или оставшаяся без опоры, падает с ускорением 9,8 м/с², скатывается с уступов и растекается лужей. Объём сохраняется: 27 кубиков в воздухе станут лужей из 27 кубиков, а в яме лягут слоем на дно. Малый объём воды движется кубик за кубиком, большой водоём по-прежнему льётся потоком",

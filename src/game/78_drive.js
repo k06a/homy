@@ -390,7 +390,7 @@ const Drive = {
   free(c, x, z, yaw) {
     this.who = null;
     const tol = 1.4 + Math.hypot(x - c.x, z - c.z) * .2;   // looking further ahead, the ground may rise or fall more
-    if (!c.ghost && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
+    if ((!c.ghost || Occ.ready(c)) && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;   // (a ghost too where its land is loaded: no driver passes through blocks, Occ.keep)
     const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
     for (const u of c.units) {
       const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
@@ -444,7 +444,7 @@ const Drive = {
     // wall either, at any speed: the wheels roll off it, the springs let the nose drop and the vehicle falls (Susp). (The drivers of the
     // game look ahead and brake for an edge themselves: Drive.free)
     const tol = DRIVE_STEP + .6, air = c.air > .05, dn = 80; let stuck = null;
-    const ok = (x, z, yaw) => c.ghost || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
+    const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }

@@ -13,7 +13,7 @@
 // it changes ('way'), the stage ('ph') and an 'at' only when its real car parts from the rule (Lock.reckon); the others draw a car of the same
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
-const TAXI = { core: .7, rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
+const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
 const TAXI_OFF = [-4, 4, -7, 7, -10, 10, -14, 14, -20, 20];
 const Taxi = {
@@ -278,16 +278,12 @@ const Taxi = {
   },
   // is the body in the blocks at a pose: Drive.buried (the test of the player's car) over the inner part of its width, so that a railing, a
   // kerb post or a lamp at the very edge of a narrow street is brushed past while a wall, a house or a fence across the way stops it
+  // the body in the blocks at a pose (its own height and tilt): the same test as for every vehicle (Occ.solid, the coarse one of
+  // Drive.buried: the whole outline, a cell apart, up to 8 cells high; rubble does not count). Once it was only the middle 70 % of the
+  // width: the sides of the car went into the girders of a truss bridge while it moved over to go round something (Anton, build 466)
   core(c, x, z, yaw, y, tilt) {
-    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(tilt || 0);
-    for (const u of c.units) {
-      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 * TAXI.core), na = Math.max(1, Math.ceil(hl / .7)), nb = Math.max(1, Math.ceil(hw / .7)), top = clamp(Math.ceil(u.ht), 4, 8);
-      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {   // every cell of the core: points under .7 apart, so that a lamp post one cell thin never slips between them however the car is turned
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(y - slope * (u.off + a));
-        for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]]) return true;
-      }
-    }
-    return false;
+    const y0 = c.y, t0 = c.tilt; c.y = y; c.tilt = tilt || 0;
+    try { return !!Occ.solid(c, x, z, yaw, { soft: 1 }); } finally { c.y = y0; c.tilt = t0; }
   },
   // the player on foot (not riding, about level with the car) where the body would be at a pose, with a little room around them
   me(c, x, z, yaw) {
