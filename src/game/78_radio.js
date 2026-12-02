@@ -350,7 +350,7 @@ const Horn = {
   // the local player: H / 📯 / a gamepad button held at the wheel
   frame() {
     const W = Walk, u = W.ride, k = W.keys, at = u && W.seat === 0 && u.car.net == null && !Drive.tr && !(typeof Law !== 'undefined' && Law.held && Law.held());
-    const want = !!(at && (k.horn || k.KeyH || k.padHorn));
+    const want = !!(at && (k.horn || k.KeyH || k.padHorn || k.Space && W.hornJump() && !(u.car.units && Vcls.get(u.car).nos)));   // Space too where the jump button is the horn
     if (want && !this.on) {
       const c = u.car; this.on = this.hold(c, u) || { stop() {} }; Net.horn(1);
       if (typeof Mind !== 'undefined' && Mind.horn) Mind.horn(c.x, c.z, c.yaw); else Evt.emit({ k: 'noise', x: c.x, z: c.z });

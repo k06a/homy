@@ -442,6 +442,12 @@ class Terr {
   trk(x) { return this.rdk === 'track' && Math.abs(x - this.lx / 2) < 1500; }
   // does a cross street of the 'grid' kind run through lot i instead of a house
   gridX(i) { return this.rdk === 'grid' && i >= -12 && i <= 13 && ((i - 3) % 5 + 5) % 5 === 0; }
+  // does another road meet the home street at x, so that a street lamp would stand in its mouth: the link road to the nearest town (mkLink)
+  // or a road of the world (35_roads.js) crossing the sidewalk at (x, z)
+  joins(x, z) {
+    if (this.link === undefined) this.mkLink(); const k = this.link; if (k && Math.abs(x - k.x) <= k.w + 4) return true;
+    return this.gw >= 5 && typeof Roads !== 'undefined' && !!Roads.on && Roads.on(this, x + .5, z + .5, 4);
+  }
   // the street surface at a cell: 0 — none (the usual ground), 1 asphalt, 2 sidewalk, 3 curb, 4 marking, 5 bare earth of the track
   road(x, z) {
     if (z < this.rz0 || z > this.rz1) return 0;

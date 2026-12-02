@@ -2,13 +2,28 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  349: {
+  352: {
     ru: ['🛣️ Домашняя улица стала шире: две полосы примерно по 4 м вместо 2,7 м, машина (2,1 м) идёт по своей полосе с запасом. Проезжая часть 8,2 м вместо 5,4 м, дальний тротуар отодвинулся вместе с ней',
       '🚕 Такси, автобусы, велосипедисты и прохожие держатся новых полос и тротуаров; разметка, мосты, паром и светофор на перекрёстке с дорогой в город сдвинуты под новую ширину',
       '🆕 Это работает в новых мирах: уже созданные миры сохраняют свою улицу'],
     en: ['🛣️ The home street is wider: two lanes of about 4 m instead of 2.7 m, a car (2.1 m) keeps to its lane with room to spare. The carriageway is 8.2 m instead of 5.4 m, the far sidewalk moved out with it',
       '🚕 Taxis, buses, cyclists and walkers keep to the new lanes and sidewalks; the markings, bridges, the ferry and the traffic light at the junction with the road to town follow the new width',
       '🆕 This works in new worlds: worlds made before keep their street'],
+  },
+  351: {
+    ru: ['💡 Фонари больше не стоят посреди перекрёстков: на улице у дома столб ставился каждые 64 клетки и мог попасть прямо в устье дороги к соседнему городу. Теперь он пропускает любую примыкающую дорогу, а в городах фонари и деревья не встают на дороги, проходящие через город',
+      '🧪 Новый тест проверяет все фонари у дома и в городах вокруг: ни один не стоит на проезжей части'],
+    en: ['💡 Street lamps no longer stand in the middle of junctions: on the home street a post came every 64 cells and could land right in the mouth of the road to the next town. Now it skips any road that meets the street, and in towns lamps and trees keep off the roads that run through',
+      '🧪 A new test checks every lamp at home and in the towns around: none stands on a carriageway'],
+  },
+  350: {
+    ru: ['📯 За рулём кнопка прыжка стала бибикалкой: держишь её, и машина гудит своим голосом. Пробел и H делают то же самое',
+      '🐎 У коня и верблюда кнопка остаётся прыжком, у быстрой машины нитро 🔥, а у неё 📯 по-прежнему рядом с 📻'],
+    en: ['📯 At the wheel the jump button is now the horn: hold it and the car honks in its own voice. Space and H do the same',
+      '🐎 A horse and a camel keep the jump, a fast car keeps its 🔥 nitro there, and its 📯 stays next to 📻 as before'] },
+  349: {
+    ru: ['📸 Снимки манёвров водителя на конусах переснят: каждое упражнение начинается на чистой площадке (раньше снимки 2–4 стартовали в остатках предыдущего и стояли на месте)'],
+    en: ['📸 The pictures of the driver manoeuvring among cones are retaken: each exercise starts on a clean floor (shots 2–4 used to start among the leftovers of the one before and never moved)'],
   },
   348: {
     ru: ['🔭 Дальний горизонт теперь всегда рисуется лучом, переключатель «Горизонт лучом» убран. Замер на Mac M5 Max при одинаковой дальности: 20 км лучом — 8.9 мс и 155 тыс. треугольников против 29.6 мс и 713 тыс. сетками. Луч платит за пиксели экрана, а не за километры, поэтому выигрыш растёт с дальностью на любой видеокарте, а слабым устройствам по-прежнему помогает регулятор «Держать FPS». Если видеокарта не соберёт шейдер луча, игра сама рисует даль сетками, как раньше',
