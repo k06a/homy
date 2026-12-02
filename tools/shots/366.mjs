@@ -1,48 +1,43 @@
-// v366: cars of the generator dressed in kits (luxury, sport, off-road, retro, work, eco, painted, taxi) whose parts combine; cars with
-// three rows of seats, long people carriers and a limousine; three-wheelers (a tuk-tuk, cargo trikes, a small car with one front wheel,
-// a roadster with two); tipping over in a hard bend, worked out from the geometry in the shared physics (Kin.tip, Drive.tip).
-import { game, TOWN } from './lib.mjs';
-// park(kinds, x0, z, dx, yaw, seed): vehicles parked one after another where the street is level under the whole car (no kerb, no bus stop); view(tx, tz, dx, dy, dz): the camera dx, dy, dz away looks at (tx, tz); look(x, y, z, yaw, pitch): the player flies there.
-// car(kind, body, x, z, yaw): a car of that body with the player at the wheel; go(n, thr, st): n frames with the joystick held;
-// tip(n): the joystick full to the side with the throttle off until the car lifts its wheels; cam(yaw, pitch): the third person view.
-// sheet(list of [item, colours]): pictures of models side by side over the game; sheet() takes them away.
-const LIB = `window.park = (kinds, x0, z, dx, yaw, seed0) => { const T = G.Town, W = G.Walk, Y = W.w.meta.spawn.y + 2, gr = (x, z) => T.ground(x, z, Y), g0 = gr(x0, z); let x = x0; T.carT = 1e9; T.routeT = 1e9; W.night = false;
-  kinds.forEach((k, i) => { for (let t = 0; t < 60 && ![-11, -5, 0, 5, 11].every(d => [-6, 0, 6].every(e => gr(x + d, z + e) === g0)); t++) x += 2;
-    const c = T.build(k, x, z, yaw, { solo: 1, seed: seed0 + i * 7919 }); if (!c) return; T.cars.push(c); c.y = g0; c.mode = 'park'; c.v = 0; T.place(c, 0); window.GY = c.y; x += dx; });
-  return T.cars.length; };
-window.view = (tx, tz, ox, oy, oz) => look(tx + ox, GY + oy, tz + oz, Math.atan2(-ox, -oz), -Math.atan2(oy, Math.hypot(ox, oz)));
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.seedFor = (k, b) => { for (let s = 1; s < 20000; s++) if (G.CAR.look(k, (Math.imul(s, 2654435761) >>> 9) % 40)[1] === b) return s; return 1; };
-window.car = (kind, b, x, z, yaw) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed: seedFor(kind, b) }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
-  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
-window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1); };
-window.tip = (n, to) => { const W = G.Walk; W.joy = [1, 0]; for (let i = 0; i < n && (HC.tp || 0) < to; i++) W.update(1 / 60); return (HC.tp || 0).toFixed(2); };
-window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; };
-window.sheet = (L, px) => { const old = document.getElementById('sheet'); if (old) old.remove(); if (!L) return 0; const d = document.createElement('div'); d.id = 'sheet';
-  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#8fb8d8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center';
-  for (const [it, sl] of L) { const i = new Image(); i.src = G.Thumb.render(it, sl, px); i.style.cssText = 'width:' + px + 'px;height:' + px + 'px'; d.appendChild(i); } document.body.appendChild(d); return L.length; }; 1`.replace(/\n/g, ' ');
-// looks of every class side by side, each in the colours its kit picks (Cars.slots with no colour given)
-const LOOKS = (list) => `(()=>{ const C = G.Cars, keep = C.gc; C.gc = () => {}; const o = []; let i = 0;
-  for (const [k, ns] of ${JSON.stringify(list)}) for (const n of ns) { const it = C.it(k, n); o.push([it, C.slots(it, (Math.imul(++i, 2654435761) >>> 0))]); }
-  const r = sheet(o, o.length > 24 ? 160 : 190); C.gc = keep; return r; })()`.replace(/\n/g, ' ');
-const KITS = LOOKS([['car', [0, 3, 9, 14, 17, 22, 28, 33, 41, 47, 52, 60, 66, 71, 79, 85]], ['car_mini', [2, 7, 13, 20]], ['car_pickup', [1, 6, 11, 17]], ['car_van', [0, 5, 9]], ['car_xl', [2, 6]]]);
-const BIG = LOOKS([['car_xl', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], ['car_van', [3, 4, 8, 13, 18, 23]]]);
-const MON = LOOKS([['car_monster', [0, 1, 2, 3, 4, 5, 6, 7, 8]]]);
-const TRI = LOOKS([['car_tri', [0, 5, 10, 15, 20, 25, 1, 6, 11, 2, 7, 12, 3, 8, 13, 4, 9, 14]]]);
-const ROWS = `(()=>{ sheet(); const T = G.Town, R = G.dbg.ROAD, x = G.Walk.w.T.lx / 2 + 20; T.cars.length = 0;
-  park(['car', 'car_xl', 'car_mini', 'car_tri', 'car_van', 'car_pickup'], x, R.ln[1], 27, Math.PI / 2, 300); park(['car_xl', 'car', 'car_tri', 'car_van', 'car_mini', 'car'], x, R.ln[-1], 27, -Math.PI / 2, 900);
-  window.PX = T.cars.reduce((a, c) => a + c.x, 0) / T.cars.length; return T.cars.length })()`.replace(/\n/g, ' ');
+// v366: the airport at night (Flare, 57_flare.js; Air.lamps): runway edge and centreline lights, the threshold and end lights, the approach
+// lights with their running flashers, the PAPI, blue taxiway lights, the tower beacon; the planes' navigation lights, beacons, strobes and landing lights.
+import { game, TOWN, LOAD } from './lib.mjs';
+// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
+// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). fl(): the flights of AP. on(): the player on foot at (u, v).
+const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
+  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
+  window.AP = best;
+  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
+    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
+  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
+  window.fl = () => G.Plane.flights(G.Walk.w.T, AP);
+  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
+  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
+  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
+// a plane of the timetable waiting at a stand of AP, boarding for at least another 50 s
+const GATE = `(()=>{ tk(9000, () => fl().some(f => f.left > 50)); const f = fl().find(f => f.left > 50), R = f.R; window.UK = [-240, -80, 80, 240][R.A === AP ? R.k : (R.k + 2) % 4];
+  cam(UK + 120, 335, 40, UK, 250, 5); return f.to.name + ' ' + Math.round(f.left) + ' s'; })()`.replace(/\n/g, ' ');
+// the pilot's own plane by the hangar: into the captain's seat from beside its front door
+const COCKPIT = `(()=>{ AP = G.Air.at(G.Walk.w.T, G.Walk.p.x, G.Walk.p.z) || AP; on(-430, 150, G.Air.yaw(AP, -1, 0)); tk(30); on(-411, 208, 0); const f = G.Drive.find(G.Walk.p); if (!f) return 'no plane';
+  G.Drive.enter(f); tk(60); window.PC = G.Walk.ride.car; tp(false); G.Walk.p.pitch = -.08; tk(2); return 1; })()`.replace(/\n/g, ' ');
+// full power along the runway, the nose up once fast enough, then the climb-out
+const TAKEOFF = `(()=>{ const W = G.Walk, p = W.p, c = PC, [x, z] = G.Air.xz(AP, -380, 0); c.x = x; c.z = z; c.yaw = G.Air.yaw(AP, 1, 0); G.Drive.yaw0 = c.yaw; p.yaw = c.yaw; p.pitch = 0; G.Town.place(c, 0);
+  W.joy = [0, -1]; for (let i = 0; i < 900 && !c.air; i++) { W.update(1 / 30); if (c.v > 118) W.keys.hold_up = 1; } W.keys.hold_up = 0; tk(80); W.joy = [0, 0];
+  tp(true); p.yaw = c.yaw + 2.5; p.pitch = -.22; tk(1); return Math.round(c.y - AP.y) + ' cells up'; })()`.replace(/\n/g, ' ');
+// an approach from the lower side of the runway along a 1:16 glide path (🔽 held while above it), a flare and a touchdown
+const LANDING = `(()=>{ const W = G.Walk, p = W.p, c = PC, T = W.w.T, hi = s => { let m = -1e9; for (let u = 340; u <= 1000; u += 60) { const [x, z] = G.Air.xz(AP, s * u, 0); m = Math.max(m, T.nat(x, z)); } return m; }, s = hi(-1) <= hi(1) ? -1 : 1;
+  const [x, z] = G.Air.xz(AP, 1000 * s, 0); Object.assign(c, { x, z, y: AP.y + 50, yaw: G.Air.yaw(AP, -s, 0), air: 1, v: 140, vy: -8, pw: .3, bank: 0, toT: 0 }); G.Drive.yaw0 = c.yaw; p.yaw = c.yaw; p.pitch = -.1; G.Town.place(c, 0); W.joy = [0, 0];
+  for (let i = 0; i < 1500 && c.air; i++) { const u = -s * G.Air.uv(AP, c.x, c.z)[0]; W.keys.hold_down = u < -300 && c.y > AP.y + Math.max(0, (-250 - u) / 16) + 1 ? 1 : 0; W.update(1 / 30); }
+  W.keys.hold_down = 0; tk(12); p.yaw = c.yaw + 2.3; p.pitch = -.2; tk(1); return c.air ? 'still flying' : 'landed'; })()`.replace(/\n/g, ' ');
+// night everywhere: the cam/on helpers turn the day on, so the night comes after them
+const N = 'G.Walk.night = true; 1';
+// the camera on the approach to the upper end, on the 1:16 glide path to the aiming point (u ∓350), looking along the runway
+const APPROACH = d => `(()=>{ const s = 1; cam(s * (350 + ${d}), 0, ${d} / 16 + 1 - 8, s * 300, 0, -8); return 1 })()`;   // the eye is 8 cells over the feet
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+  start: [...game({ ...TOWN, site: ['town'] }, +(process.env.SEED || 20261129), true), LIB, 'wait:8000'],
   shots: [
-    { name: 'cars-park', title: 'A street parked full: saloons, hatchbacks, estates, coupes, off-roaders, seven-seaters, minivans, pickups and three-wheelers, each in a kit with its own bumpers, grille, lamps, rims and colours', steps: [ROWS, 'view(PX, G.dbg.ROAD.c, 20, 45, -50)', 'wait:14000'] },
-    { name: 'cars-park-low', title: 'The same street at eye height', steps: [ROWS, 'look(PX - 80, GY + 7, G.dbg.ROAD.c, Math.PI / 2, -.08)', 'wait:14000'] },
-    { name: 'cars-kits', title: 'Kits and their parts combined: chrome or sport bumpers, bull bars, snorkels, scoops, roof racks, wings, running boards, two-tone and wood paint, eight rim designs', steps: [KITS, 'wait:2500'] },
-    { name: 'cars-three-rows', title: 'Three rows of seats: seven-seat SUVs, crossovers and estates, a limousine, long people carriers and a high-roof minibus with four rows', steps: [BIG, 'wait:2500'] },
-    { name: 'cars-three-wheelers', title: 'Three-wheelers: tuk-tuks, cargo trikes with a bed or a box, a small car with one front wheel and a roadster with two wheels in front and a V-twin', steps: [TRI, 'wait:2500'] },
-    { name: 'monster-trucks', title: 'Monster trucks: 1.7 m tyres with a deep tread, beam axles, shocks and springs under a pickup, an off-roader or a muscle car body', steps: [MON, 'wait:2500'] },
-    { name: 'monster-street', title: 'A monster truck (3.7 m wide) on the street next to an ordinary car', steps: ['sheet()', '(()=>{ const T = G.Town, R = G.dbg.ROAD, x = G.Walk.w.T.lx / 2 + 30; T.cars.length = 0; park(["car_monster", "car"], x, R.ln[1], 32, Math.PI / 2, 4250); window.PX = T.cars[0].x; return T.cars.length })()', 'view(PX + 6, G.dbg.ROAD.ln[1], 12, 9, 28 * (Math.sign(G.dbg.ROAD.c - G.dbg.ROAD.ln[1]) || 1))', 'wait:14000'] },
-    { name: 'tuk-tip', title: 'A tuk-tuk taken through a hard bend at full speed lifts its inner wheels and rolls over: the limit comes from the track and the height of its centre of mass', steps: ['sheet()', 'car("car_tri", 0, G.Walk.w.T.lx / 2 + 40, G.dbg.ROAD.ln[1], Math.PI / 2)', 'go(200)', 'tip(70, .5)', 'cam(Math.PI / 2 + 2.4, -.25)', 'go(1, 0, 1)', 'wait:8000'] },
+    { name: 'runway-night-approach', title: 'On the approach at night: the approach lights with the flashers running to the runway, the green threshold, the white edge and centreline lights, the PAPI on the left (red and white by the angle of the glide path)', steps: [APPROACH(190), N, 'wait:2500', "until:(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); w.fogR=G.Quality.view(); for(;!w._idle&&performance.now()-t<8000;) w.update(p.x,p.y,p.z,200,w.fx,w.fz); return w._idle})()", N, 'wait:12000'] },
+    { name: 'runway-night-overview', title: 'The field at night from above: edge, centreline and threshold lights, the approach rows, the blue taxiway edges, the floodlit apron and the tower beacon', steps: ['cam(-700, -330, 380, 0, 100, 0)', N, LOAD, N, 'wait:14000'] },
+    { name: 'plane-night-stand', title: 'A plane at its stand at night: red and green at the wing tips, white at the tail', steps: [GATE, N, LOAD, N, 'wait:12000'] },
+    { name: 'plane-night-takeoff', title: 'The take-off at night: landing lights, the red beacons and the white strobes', steps: [COCKPIT, TAKEOFF.replace('tk(80)', 'tk(30)'), N, 'wait:12000'] },
   ],
 };

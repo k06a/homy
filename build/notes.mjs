@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  366: {
+  367: {
     ru: ['🚗 У каждого вида машин теперь несколько обвесов (люкс, спорт, внедорожный, ретро, рабочий, эко, расписной) и детали внутри них комбинируются: 6 видов бамперов, 7 решёток, 7 видов фар и 6 фонарей, 8 дизайнов дисков, пороги и подножки, спойлеры и антикрылья, кенгурятники и лестницы, воздухозаборники и шноркели, багажники на крышу, зеркала, низкий профиль шин, запаска на двери',
       '🎨 Цвета берутся из палитры обвеса: спокойные у люкса, яркие у спорта, песочные и хаки у внедорожника, пастель у ретро; плюс двухцветная окраска низа, «под дерево» и стреловидная полоса',
       '🚙 Три ряда сидений: семиместный внедорожник, семиместный кроссовер и универсал, длинный минивэн, высокий микроавтобус на 4 ряда и лимузин. Пассажиры садятся на все места, в багажнике бывает собака',
@@ -17,6 +17,16 @@ export const NOTES = {
       '⚖️ The shared physics can now tip a vehicle over, worked out from its geometry: how far the wheel track is from the centre of mass and how high that is. A three wheeler with one front wheel rolls over in a hard bend at speed, a wide car does not. Over it goes, slides on its side and is back on its wheels in 3 seconds. Bot drivers take bends below that limit',
       '🛻 Monster trucks: 1.7 m tyres, 3.7 m wide, a pickup, off-roader or muscle car body lifted on a frame with beam axles, shocks and coil springs. Five tonnes in the shared physics: the wheels, the track and the high centre of mass are the same numbers every car has. Met very rarely on the roads, always in the catalog',
       '🏙️ The new cars drive about the towns and park there: tuk-tuks and cargo trikes more in old and warm towns, the big seven-seaters in rich districts'],
+  },
+  366: {
+    ru: ['🛬 Аэропорты ночью светятся как настоящие: белые огни по краям полосы и по оси (к концу полосы красно-белые, потом красные), зелёный ряд на пороге и красный на её конце, огни подхода с бегущими к полосе вспышками, синие огни рулёжки, прожекторы перрона и мигающий маяк на вышке',
+      '🔴⚪ Глиссадные огни PAPI слева от полосы: на правильной глиссаде два красных и два белых, выше все белые, ниже все красные. Цвет зависит от того, откуда смотришь',
+      '✈️ У самолётов свои огни: красный на левом крыле, зелёный на правом, белый на хвосте, красные проблесковые маяки при работающих двигателях, белые стробы на полосе и в воздухе, посадочные фары на взлёте и заходе',
+      '✨ Общая система световых точек для всей игры: далёкий огонь виден одной яркой точкой за километр, вблизи у него мягкий ореол, днём огни бледнеют. Её же будут использовать фары машин'],
+    en: ['🛬 Airports light up at night like real ones: white edge and centreline lights (red and white towards the end, then red), a green row at the threshold and a red one at the far end, approach lights with flashers running to the runway, blue taxiway lights, apron floodlights and a flashing beacon on the tower',
+      '🔴⚪ PAPI lights left of the runway: on the glide path two red and two white, too high all white, too low all red. The colour depends on where you look from',
+      '✈️ Planes have their own lights: red on the left wing, green on the right, white at the tail, red beacons while the engines run, white strobes on the runway and in the air, landing lights on take-off and approach',
+      '✨ One system of light points for the whole game: a far lamp is one bright pixel a kilometre away, close up it has a soft halo, by day the lights fade. Car lights will use it too'],
   },
   365: {
     ru: ['🌭 На площадях и у парков встали тележки уличной еды, и еда у каждого города своя: брецели в фахверковых городках, блинчики в Париже, такояки в Японии, шаурма в медине, пирожки в славянских городах. У тележки продавец, над ней вывеска, а жители сами приходят перекусить и стоят в очереди у прилавка',
