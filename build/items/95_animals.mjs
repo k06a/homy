@@ -12,6 +12,13 @@ const A = (move, speed, wild, biome, aq) => ({ move, speed, wild, biome, aq }); 
 const leg = (m, p, ph, period, f, amp = .5) => m.part({ t: 'swing', axis: 'x', p, amp, period, walk: 1, ph }, f);
 // four legs with a w×d section: xs = [left, right], zs = [back, front], hip — hip height; f(x, z, front) draws one leg
 const legs4 = (m, xs, zs, w, d, hip, period, f, amp) => xs.forEach((x, i) => zs.forEach((z, k) => leg(m, [x + w / 2, hip, z + d / 2], i ^ k ? PI : 0, period, () => f(x, z, k), amp)));
+// a saddle with stirrups on a horse-shaped back (body x 1…10, the back at y 29), shown only while somebody rides (vis 'tack', Town.draw):
+// the irons hang at y 17 beside the flanks under the seat (z 17); the rider's feet stand on them (grip f, 63_legs.js)
+export const TACK_F = [[.5, 18, 17.5], [11.5, 18, 17.5]];
+export const tack = (m, sl, irons) => m.part({ t: 'open', vis: 'tack', ang: 0, axis: 'x', p: [0, 0, 0] }, () => {
+  m.box(2, 29, 13, 8, 1, 9, sl); m.box(4, 30, 20, 4, 1, 2, sl, 3); m.box(3, 30, 12, 6, 1, 1, sl, 3);   // the seat, the pommel, the cantle
+  for (const x of [0, 11]) { m.box(x, 18, 17, 1, 11, 1, sl, 2); m.box(x, 17, 16, 1, 1, 3, irons); m.box(x, 28, 14, 1, 1, 7, sl); }   // the leathers, the irons, the flaps
+});
 // tail / ears: a calm sway that does not depend on movement
 const sway = (m, axis, p, amp, period, f) => m.part({ t: 'swing', axis, p, amp, period }, f);
 // a pair of wings: the body occupies x ∈ [xl, xr); f(sx) draws one wing, sx(i) — x of the i-th voxel outwards from the shoulder
@@ -46,7 +53,7 @@ item('cow', { name: 'Корова', cat: 'farm', emoji: '🐄', size: [16, 30, 4
   legs4(m, [2, 11], [3, 28], 3, 3, 16, 1.3, (x, z) => { m.box(x, 2, z, 3, 14, 3, 0, 3); m.box(x, 0, z, 3, 2, 3, 3, 1); }, .3);
   sway(m, 'z', [8, 28, .5], .12, 2.6, () => { m.box(7, 16, 0, 2, 12, 1, 0, 3); m.box(7, 13, 0, 2, 3, 1, 1); });
 });
-item('horse', { name: 'Лошадь', cat: 'farm', emoji: '🐎', size: [12, 40, 48], grip: [{ g: [[4, 32, 24], [8, 32, 24]], r: [[4, 30.5, 46], [8, 30.5, 46]] }], animal: A('walk', 9, 0, ['meadow']), slots: [['Шерсть', '#8a5a36', 'fabric'], ['Грива и хвост', '#2a2018', 'fabric'], ['Отметины', '#f4efe2', 'fabric'], ['Копыта и глаза', '#1b1b1f', 'plain']] }, m => {
+item('horse', { name: 'Лошадь', cat: 'farm', emoji: '🐎', size: [12, 40, 48], grip: [{ g: [[4, 32, 24], [8, 32, 24]], r: [[4, 30.5, 46], [8, 30.5, 46]], f: TACK_F }, { n: 1, f: [[.5, 20, 8], [11.5, 20, 8]] }], animal: A('walk', 9, 0, ['meadow']), slots: [['Шерсть', '#8a5a36', 'fabric'], ['Грива и хвост', '#2a2018', 'fabric'], ['Отметины', '#f4efe2', 'fabric'], ['Копыта и глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(1, 16, 2, 10, 13, 32, 0); for (const x of [1, 10]) m.del(x, 28, 2, 1, 1, 32);
   m.box(3, 22, 31, 6, 9, 5, 0); m.box(3, 26, 33, 6, 8, 5, 0); m.box(3, 30, 35, 6, 7, 4, 0); m.box(3, 31, 38, 6, 7, 5, 0); m.box(4, 29, 42, 4, 6, 6, 0);   // neck (3 steps), head, muzzle
   m.box(5, 35, 42, 2, 3, 1, 2); m.box(5, 34, 43, 2, 1, 4, 2); m.set(4, 31, 47, 3); m.set(7, 31, 47, 3); m.set(3, 35, 41, 3); m.set(8, 35, 41, 3);
@@ -54,6 +61,7 @@ item('horse', { name: 'Лошадь', cat: 'farm', emoji: '🐎', size: [12, 40,
   for (const [y, z, h, d] of [[38, 38, 1, 3], [37, 35, 1, 3], [34, 34, 3, 1], [34, 33, 1, 1], [31, 32, 3, 1], [31, 31, 1, 1], [29, 30, 2, 1]]) m.box(5, y, z, 2, h, d, 1);   // mane along the neck
   legs4(m, [2, 7], [4, 28], 3, 3, 18, .8, (x, z, f) => { m.box(x, 2, z, 3, 16, 3, 0, 3); if (!f) m.box(x, 2, z, 3, 3, 3, 2); m.box(x, 0, z, 3, 2, 3, 3); });
   sway(m, 'z', [6, 27, 1], .15, 2.2, () => m.box(5, 8, 0, 2, 19, 2, 1));
+  tack(m, 1, 3);
 });
 item('sheep', { name: 'Овца', cat: 'farm', emoji: '🐑', size: [12, 18, 24], animal: A('walk', 4, 0, ['meadow', 'mountain']), slots: [['Шерсть', '#f4efe2', 'fabric'], ['Морда и ноги', '#3a302a', 'plain'], ['Глаза', '#f4efe2', 'plain']] }, m => {
   m.box(1, 7, 1, 10, 11, 19, 0); for (const x of [1, 10]) m.del(x, 17, 1, 1, 1, 19); m.del(1, 17, 1, 10, 1, 1); m.del(1, 17, 19, 10, 1, 1);
@@ -218,7 +226,8 @@ item('bee', { name: 'Пчела', cat: 'birds', emoji: '🐝', size: [6, 2, 4], 
 // A dromedary in caravan dress: a saddle with a pommel on the hump and a fringed cloth over the sides; it can be ridden (Drive.horse, TOWN_VEH.camel).
 // It paces: the two legs of one side step together (ph by side, not diagonal like legs4), which rolls the body from side to side, the walk
 // it is known for (the rider sways with it, see Drive.stride); the neck nods twice per stride.
-item('camel', { name: 'Верблюд', cat: 'wild', emoji: '🐪', size: [12, 43, 48], grip: [{ g: [[4.5, 41, 22], [7.5, 41, 22]] }], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain'], ['Попона', '#b8322a', 'fabric']] }, m => {
+// a camel has no stirrups: its rider's feet hang against the saddle cloth (grip f)
+item('camel', { name: 'Верблюд', cat: 'wild', emoji: '🐪', size: [12, 43, 48], grip: [{ g: [[4.5, 41, 22], [7.5, 41, 22]], f: [[-.5, 27, 17], [12.5, 27, 17]] }], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain'], ['Попона', '#b8322a', 'fabric']] }, m => {
   m.box(1, 20, 2, 10, 11, 30, 0); for (const x of [1, 10]) m.del(x, 30, 2, 1, 1, 30);
   m.box(2, 31, 9, 8, 3, 14, 0); m.box(3, 34, 11, 6, 2, 10, 0); m.box(4, 36, 13, 4, 1, 6, 0, 5);   // hump
   // the saddle: a leather pad on the hump with a pommel in front and a low cantle behind; the cloth hangs down both sides with a fringe

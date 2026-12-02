@@ -38,6 +38,7 @@ const Glide = {
   step(c, dt) {
     const G = GLIDE[c.id] || GLIDE.skateboard, K = Vcls.get(c), you = c.mode === 'you';
     let st = 0, thr = 0; if (you) { st = Drive.in[0]; thr = Drive.in[1]; } else c.mode = 'park';
+    if (!you && G.snow && !c.gr) { c.v = 0; c.air = false; c.push = 0; c.bank = 0; c.gait = 0; return; }   // skis and a board nobody stands on lie flat on their side: they never glide off by themselves
     const pop = you && Drive.jq > 0; Drive.jq = pop ? 0 : Math.max(0, (Drive.jq || 0) - dt);
     if (c.gr) this.grind(c, dt, G, pop);
     else if (c.air) this.fly(c, dt, G);

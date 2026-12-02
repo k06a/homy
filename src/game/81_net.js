@@ -110,7 +110,7 @@ const Net = {
   peers: new Map(),     // the live connections: on the owner's side by guest id, on a guest's side the single 'host'
   players: new Map(),   // the other players as this device sees them: pid → { id, n, me, e, to, c }
   knocks: new Map(), ok: new Set(), no: new Set(), nextPid: 1,
-  gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0, rl: null, viaRl: false, why: '', rlT: 0,
+  gone: new Set(), bq: [], bk: 0, sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0, rl: null, viaRl: false, why: '', rlT: 0,
   roster: new Map(),    // everybody who has ever been let into this world: uid → { u, n, me, t, ro, id (the pid while here) }; kept with the world by its owner
   logs: new Map(), logW: null,   // the owner's record of what every guest changed: uid → { list, at, cells } (see log)
   nonce: new Map(), ro: false, cr: 0, track: -1, sel: '', host: null,
@@ -469,8 +469,10 @@ const Net = {
     else if (o.t === 'b') {
       if (P.ro) return this.heal(P, bin);   // somebody who may only look: nothing changes, and their copy is put right
       const pl = this.players.get(P.pid), L = this.logFor(P.uid), e = this.logEnt(L, true); if (o.c) e.cr = 1;
-      this.blocksIn(o, bin, (x, y, z, old, id) => { const k = x + ',' + y + ',' + z, c = e.cells.get(k); if (c) c[4] = id; else { e.cells.set(k, [x, y, z, old, id]); L.cells++; } }, pl && pl.to);
-      this.logTrim(L); Save.touch(); this.cast({ t: 'b', f: P.pid, s: o.s, p: o.p }, bin); this.logUi();
+      const nk = this.nkIn(o.k); Flood.remote(P.pid, nk, () => this.blocksIn(o, bin, (x, y, z, old, id) => { const k = x + ',' + y + ',' + z, c = e.cells.get(k); if (c) c[4] = id; else { e.cells.set(k, [x, y, z, old, id]); L.cells++; } }, pl && pl.to));   // the water runs in here too (77_flood.js)
+      this.logTrim(L); Save.touch(); this.cast(nk ? { t: 'b', f: P.pid, s: o.s, p: o.p, k: nk } : { t: 'b', f: P.pid, s: o.s, p: o.p }, bin); this.logUi();
+    } else if (o.t === 'fu') {   // a guest undid or redid a command: the water of it here, and on the others' devices
+      if (P.ro) return; const k = this.nkIn(o.k); if (k <= 0) return; Flood.fu(P.pid, k, o.u ? 1 : 0); this.cast({ t: 'fu', f: P.pid, k, u: o.u ? 1 : 0 }, null, P);
     } else if (o.t === 'i') {
       const r = o.r, a = o.a; if (!Array.isArray(r) || r.length < 5) return; const i = this.find(r);
       if (P.ro && a !== 3) { if (!i) { if (a === 1) this.tx(P, { t: 'i', f: 0, a: 0, r }); } else this.tx(P, { t: 'i', f: 0, a: a ? 2 : 1, r: this.row(i) }); return; }
@@ -480,6 +482,7 @@ const Net = {
     else if (o.t === 'n' || o.t === 'ck' || o.t === 'wx') this.clockT = 0;   // the clock and the weather are the owner's alone: a guest that asks gets them back as they are
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
+    else if (o.t === 'vh') { if (o && typeof o === 'object') { o.f = P.pid; this.vhIn(o); this.cast(o, null, P); } }   // a vehicle changes hands (give)
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
     else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
@@ -499,7 +502,8 @@ const Net = {
   async guestMsg(P, o, bin) {
     if (o.t === 'w') return this.welcome(o, bin);
     if (!this.inWorld || !Walk.w) return;
-    if (o.t === 'b') { if (o.f === this.pid) { if (this.foreign >= o.s) this.blocksIn(o, bin); } else { this.blocksIn(o, bin); this.foreign = this.sent; } }
+    if (o.t === 'b') { if (o.f === this.pid) { if (this.foreign >= o.s) Flood.remote(o.f, 0, () => this.blocksIn(o, bin)); } else { Flood.remote(o.f | 0, this.nkIn(o.k), () => this.blocksIn(o, bin)); this.foreign = this.sent; } }   // the water runs in on this device too (77_flood.js)
+    else if (o.t === 'fu') { if (o.f !== this.pid) Flood.fu(o.f | 0, this.nkIn(o.k), o.u ? 1 : 0); }
     else if (o.t === 'i') this.instIn(o);
     else if (o.t === 'c') this.clockIn(o.c);
     else if (o.t === 'rs') { this.rosterIn(o.l); this.ui(); }
@@ -507,6 +511,7 @@ const Net = {
     else if (o.t === 'ro') this.setRo(!!o.v);
     else if (o.t === 'tp') { const q = o.p; if (Array.isArray(q) && q.length >= 4 && q.every(Number.isFinite)) { this.jump(q[0], q[1], q[2], q[3]); toast(tr('🧲 Хозяин мира перенёс вас к себе', '🧲 The owner of the world brought you over'), 3000); } }
     else if (o.t === 'v') { const pl = this.players.get(o.id); if (pl) this.rideIn(pl, o.u); }
+    else if (o.t === 'vh') this.vhIn(o);
     else if (o.t === 'hn') { if (o.id !== this.pid) Horn.net(o.id, !!o.o, o.k | 0); }
     else if (o.t === 'rd') { const pl = this.players.get(o.id); if (pl) pl.rd = this.rdIn(o.s); }
     else if (o.t === 'lk') { const pl = this.players.get(o.id); if (pl) this.lookSet(pl, o.me); }
@@ -581,12 +586,19 @@ const Net = {
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
-  blk(x, y, z, id) { this.bq.push(x, y, z, id); },
+  // a batch holds the edits of one command (bk: its number, Flood.nk): the other devices let the water run into its holes themselves
+  blk(x, y, z, id) { const k = Flood.nk(); if (k !== this.bk && this.bq.length) this.flush(); this.bk = k; this.bq.push(x, y, z, id); },
   flush() {
-    const q = this.bq; if (!q.length) return; this.bq = []; const [pal, buf] = this.cells(q), c = this.cr; this.cr = 0;
-    if (this.role === 'host') this.cast({ t: 'b', f: 0, s: 0, p: pal }, buf);
-    else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, c ? { t: 'b', s: ++this.sent, p: pal, c: 1 } : { t: 'b', s: ++this.sent, p: pal }, buf); }
+    const q = this.bq; if (!q.length) return; this.bq = []; const [pal, buf] = this.cells(q), c = this.cr, k = this.bk; this.cr = 0;
+    if (this.role === 'host') this.cast(k ? { t: 'b', f: 0, s: 0, p: pal, k } : { t: 'b', f: 0, s: 0, p: pal }, buf);
+    else { const P = this.peers.get('host'); if (P && P.open) { const o = { t: 'b', s: ++this.sent, p: pal }; if (c) o.c = 1; if (k) o.k = k; this.tx(P, o, buf); } }
   },
+  // this player undid (u = 1) or redid a command whose edits went out (Hist): the others take back or bring back the water they ran for it
+  fu(k, u) {
+    if (!this.role || !this.live() || !(k > 0)) return; this.flush(); const o = { t: 'fu', k, u: u ? 1 : 0 };
+    if (this.role === 'host') this.cast(Object.assign(o, { f: 0 })); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+  },
+  nkIn(k) { return Number.isSafeInteger(k) && k >= -1 ? k : 0; },
   // [x, y, z, id, ...] → the palette entries and the bytes of a 'b' message
   cells(q) {
     const w = Walk.w, n = q.length >> 2, buf = new ArrayBuffer(n * 14), pos = new Int32Array(buf, 0, n * 3), ix = new Uint16Array(buf, n * 12, n), pal = [], at = new Map();
@@ -694,7 +706,7 @@ const Net = {
   // what I ride, for the others to draw: the models and colours of its units and who sits where (sent when it changes):
   // per seat 0 free, 1 somebody of this world (or me), id + 2 another player riding along (crewIn); then the townsfolk aboard, so that
   // the others see them too (the rider of a scooter standing behind me, the passengers of a bus): [place (seat n, standing ~k), kind, shape, colours, legs, arms]
-  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0, this.crewNow(u), u.dn ? u.dn.map(q => q.slice(0, 10)) : 0, u.hk ? Math.round((u.tilt || 0) * 40) / 40 : 0]) : null; },   // (and its dents: 78_dent.js; the tilt of a unit on a hitch: 78_hitch.js)
+  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0, this.crewNow(u), u.dn ? u.dn.map(q => q.slice(0, 10)) : 0, u.hk ? Math.round((u.tilt || 0) * 40) / 40 : 0, this.handy(c) ? 1 : 0]) : null; },   // (and its dents: 78_dent.js; the tilt of a unit on a hitch: 78_hitch.js; 1: it may come over to whoever takes its wheel, see give)
   crewNow(u) { const out = []; for (const o of u.crew) if (o.lk && (o.seat != null || o.st != null) && out.length < 48) out.push([o.seat != null ? o.seat : ~o.st, o.lk[0], o.lk[1], o.lk[2], o.inst.legs | 0, o.inst.arms === 5 ? 0 : o.inst.arms | 0]); return out; },   // (a scare is not worth a message)
   // …and here: the people of the townsfolk list d[4] of a unit of another player's vehicle take their places in it as drawn here. The books of
   // the seats (occ, sto) stay on the driver's device (seatCode), so the people here are only pictures.
@@ -708,7 +720,7 @@ const Net = {
     }
     u.occ = []; u.sto = [];
   },
-  rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them
+  rideIn(pl, u) {   // only the seats or the people aboard changed: the same units, new people in them (new units: none drawn until the next frame makes them, vn 0)
     const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? [e[0], e[1], e[2], e[5] || 0] : e));   // (other dents: the units are made anew)
     // pl.vn (how many of pl.vu are posed, set in tick) belongs to pl.vu: dropping the units drops the count with them, or every reader
     // that trusts `pl.vn ? pl.vu[i]` (lamps, radio, bodies, drive) throws until the next tick, and a tick that never comes (Bg.step
@@ -729,9 +741,10 @@ const Net = {
   // driver, a[6] unit × 64 + seat). The driver's device keeps the seat for them (crewIn), and its list of seats (rideNow) says who sits where,
   // so two passengers never share one: whoever the driver seated first keeps it, the other moves over or gets out.
   seatCode(pl, ui, n) { const d = pl.vd && pl.vd[ui], s = d && Array.isArray(d[3]) ? d[3] : null; return s ? +s[n] || 0 : n ? 0 : 1; },
-  // is seat n of unit ui of that player's vehicle free for me: nobody in it on the driver's device, no other passenger heading for it; never the wheel
+  // is seat n of unit ui of that player's vehicle free for me: nobody in it on the driver's device, no other passenger heading for it; the wheel
+  // only when nobody holds it and the vehicle may come over to my device (d[7], handy)
   seatFree(pl, ui, n) {
-    if (!n) return false; const c = this.seatCode(pl, ui, n); if (c === this.pid + 2) return true; if (c) return false;
+    if (!n && (ui || !(pl.vd && pl.vd[0] && pl.vd[0][7] === 1))) return false; const c = this.seatCode(pl, ui, n); if (c === this.pid + 2) return true; if (c) return false;
     for (const q of this.players.values()) { const a = q.to; if (q !== pl && a && a[7] & 256 && a[5] === pl.id && a[6] === ui * 64 + n) return false; }
     return true;
   },
@@ -754,10 +767,16 @@ const Net = {
   paxTick() {
     const v = Walk.ride; if (!v || !v.car || v.car.net == null) return;
     const pl = this.players.get(v.car.net), ui = v.ui || 0, u = pl && pl.vn ? pl.vu[ui] : null; let n = Walk.seat;
-    if (!u || !u.veh.seats || !u.veh.seats[n]) { Drive.exit(true); toast(tr('🚪 Поездка закончилась, выходим', '🚪 The ride is over, getting out'), 2600); return; }
-    if (u !== v) { u.occ[n] = 'you'; Walk.ride = u; if (Drive.tr) Drive.tr.u = u; }   // the units were made anew (another look, a trailer): the same seat in them
+    if (!u || !u.veh.seats || !u.veh.seats[n]) {
+      // the vehicle is not drawn here for a moment while it goes over to another device (give, vhIn): the seat stays where it was
+      if (!this.paxGone) this.paxGone = now(); if (now() - this.paxGone < 2500) { if (!Drive.tr && v.veh.seats[n]) Drive.hold(v, Walk.p); return; }
+      this.paxGone = 0; Drive.exit(true); toast(tr('🚪 Поездка закончилась, выходим', '🚪 The ride is over, getting out'), 2600); return;
+    }
+    this.paxGone = 0;
+    if (u !== v) { v.occ[n] = null; u.occ[n] = 'you'; Walk.ride = u; if (Drive.tr) Drive.tr.u = u; }   // the units were made anew (another look, a trailer, another device): the same seat in them
     const code = this.seatCode(pl, ui, n);
-    if (code >= 2 && code !== this.pid + 2 || code === 1 && now() - (this.paxT || 0) > 3000) {   // the driver gave the seat to somebody else
+    // the driver gave the seat to somebody else; the wheel I reached for did not come over (somebody was faster, or it cannot)
+    if (code >= 2 && code !== this.pid + 2 || code === 1 && now() - (this.paxT || 0) > 3000 || !n && now() - (this.paxT || 0) > 6000) {
       let j = -1, jd = 1e9; const [a, b] = Drive.seatAB(u, n); for (let k = 1; k < u.veh.seats.length; k++) if (k !== n && this.seatFree(pl, ui, k)) { const q = Drive.seatAB(u, k), d = Math.hypot(q[0] - a, q[1] - b); if (d < jd) { jd = d; j = k; } }
       if (j < 0) { Drive.exit(true); Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2400); return; }
       u.occ[n] = null; u.occ[j] = 'you'; Walk.seat = n = j; this.paxT = now();
@@ -769,15 +788,61 @@ const Net = {
     const v = Walk.ride, c = v && v.car && v.car.net == null && v.car.units ? v.car : null, was = this.crewC;
     if (was && was !== c) for (const u of was.units) { if (u.np) for (const n in u.np) if (u.occ[n] === 'net') u.occ[n] = null; u.np = null; }
     this.crewC = c; if (!c) return; const gone = new Set(), U = c.units;
-    U.forEach((u, ui) => { if (u.np) for (const n in u.np) { const q = this.players.get(u.np[n]), a = q && q.to; if (!(a && a[7] & 256 && a[5] === this.pid && a[6] === ui * 64 + +n)) { gone.add(u.np[n]); delete u.np[n]; if (u.occ[n] === 'net') u.occ[n] = null; } } });
+    const t = now(); let wheel = null;
+    U.forEach((u, ui) => { if (u.np && !(u.npT > t)) for (const n in u.np) { const q = this.players.get(u.np[n]), a = q && q.to; if (!(a && a[7] & 256 && a[5] === this.pid && a[6] === ui * 64 + +n)) { gone.add(u.np[n]); delete u.np[n]; if (u.occ[n] === 'net') u.occ[n] = null; } } });   // (npT: the seats of a vehicle that just came over wait for their poses)
     for (const pl of this.players.values()) {
       const a = pl.to; if (!a || !(a[7] & 256) || a[5] !== this.pid) continue;
-      const ui = a[6] >> 6, n = a[6] & 63, u = U[ui]; if (!n || !u || !u.veh.seats || !u.veh.seats[n]) continue;
+      const ui = a[6] >> 6, n = a[6] & 63, u = U[ui]; if (!u || !u.veh.seats || !u.veh.seats[n]) continue;
+      if (!n) { if (!ui && !wheel && !u.occ[0] && this.handy(c)) wheel = pl; continue; }   // somebody takes the free wheel: the vehicle goes over to them (below)
       const np = u.np || (u.np = {}); if (np[n] === pl.id) { gone.delete(pl.id); continue; }
       if (np[n] != null || u.occ[n] === 'you' || u.occ[n] && !Drive.cede(u, n)) continue;   // taken: they see it in rideNow and move over
       u.occ[n] = 'net'; np[n] = pl.id; if (!gone.delete(pl.id)) toast(tr('🙋 {0} теперь едет с вами', '🙋 {0} is riding with you now', this.label(pl, 1)), 2600);
     }
     for (const id of gone) { const pl = this.players.get(id); if (pl) toast(tr('👋 {0} больше не едет с вами', '👋 {0} is no longer riding with you', this.label(pl, 1)), 2200); }
+    if (wheel) { this.hand(c, wheel.id, 0, 0, Walk.ride && Walk.ride.car === c ? Walk.ride : null); toast(tr('🙋 За рулём теперь {0}', '🙋 {0} is at the wheel now', this.label(wheel, 1)), 2600); }
+  },
+  // ---- one vehicle, many players: it lives on the device of whoever sits at its wheel ----
+  // Its physics, its seats and the townsfolk in it are kept on one device only; every other player sees it in that player's poses and rides
+  // along there (paxTick). When that player leaves it with other players still aboard, or another player takes its free wheel, all of it
+  // goes over (message vh: the row that revives it, Town.row, and who sits where) to the device of the one at the wheel, else of the one
+  // nearest to it; whoever stays aboard sits on in the same seat, now in the poses of the new device.
+  // handy: a vehicle that can go over: one unit on the road or the water of the street (not a beast, a dragon, a plane, a train, a ferry, a
+  // taxi or a route bus every device makes for itself)
+  handy(c) { return !!c && c.net == null && !!c.units && c.units.length === 1 && Town.cars.indexOf(c) >= 0 && !c.beast && !Drive.steed(c) && !c.veh.glide && !c.veh.row && !c.rdn && !c.air && (!!c.own || c.seed != null) && c.kind !== 'dragon' && c.kind !== 'plane' && c.kind !== 'ship' && c.kind !== 'train' && c.kind !== 'coaster' && c.kind !== 'ferry' && c.kind !== 'boat' && !c.veh.pax && (c.mode === 'you' || c.mode === 'park' || c.mode === 'back' || c.mode === 'lane'); },
+  // the players aboard my vehicle c (their seats as the driver's device keeps them), the wheel first, then front to back
+  aboard(c) { const out = []; if (!c || !c.units) return out; c.units.forEach((u, ui) => { if (u.np) for (const n in u.np) if (u.occ[n] === 'net') out.push([u.np[n], ui * 64 + +n]); }); return out.sort((a, b) => a[1] - b[1]); },
+  // who gets my vehicle when I leave it: the player nearest to its wheel (null: nobody, or it cannot go over)
+  heir(c) { if (!this.role || !this.handy(c)) return null; const A = this.aboard(c); return A.length ? A[0][0] : null; },
+  // I leave my vehicle (Drive.leave): true when it went over to a player still aboard
+  give(c) { const to = this.heir(c); if (to == null) return false; this.hand(c, to, -1, 0, null); return true; },
+  // my vehicle c goes over to player `to`, who sits in (or reaches for) place ui × 64 + n of it; me: my unit when I stay aboard
+  hand(c, to, ui, n, me) {
+    const s = this.aboard(c).filter(q => q[0] !== to); if (ui >= 0) s.push([to, ui * 64 + n]); else { const q = this.aboard(c).find(q => q[0] === to); if (q) s.push(q); }
+    if (me) s.push([this.pid, Math.max(0, c.units.indexOf(me)) * 64 + Walk.seat]);
+    const o = { t: 'vh', f: this.pid, to, r: Town.row(c), s }; o.r.you = 0;
+    if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+    const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); for (const sp of Town._net ? Town._net.a.spots : []) if (sp.car === c) sp.car = null;
+    for (const u of c.units) { u.np = null; for (let k = 0; k < (u.occ || []).length; k++) if (u.occ[k] === 'net') u.occ[k] = null; }
+    c.net = to; c.mode = 'net'; c.spd = 0; this.crewC = null; this.trR = null;
+    if (me) { this.paxT = now(); this.paxGone = now(); }   // I ride on in the same seat, now in the poses of the new device (paxTick)
+  },
+  // a vehicle changes hands: mine now (revived here, with everybody in their seats), or the one I ride in now lives on another device
+  vhIn(o) {
+    if (!o || typeof o.f !== 'number' || typeof o.to !== 'number' || o.f === this.pid || !o.r || typeof o.r !== 'object' || !Array.isArray(o.s) || o.s.length > 64) return;
+    const v = Walk.ride; if (!v || !v.car || v.car.net !== o.f) return;   // (not aboard: the others just see it in the poses of the new device)
+    if (o.to !== this.pid) { v.car.net = o.to; this.paxT = now(); this.paxGone = now(); return; }
+    const r = o.r, n = Walk.seat, ui = v.ui || 0; let c = null;
+    if (!Town.ready() || !Town.w || Town.pend || !['x', 'y', 'z', 'yaw', 'v', 'mode', 'seed'].every(k => Number.isFinite(r[k])) || typeof r.kind !== 'string' || !Town.it(r.kind)) return;
+    try { c = Town.revive({ seed: r.seed >>> 0, kind: r.kind, x: r.x, y: r.y, z: r.z, yaw: r.yaw, v: r.v, mode: r.mode | 0, you: 0, rs: 0, rt: r.rt, own: r.own ? 1 : 0, vo: r.vo | 0, sl: typeof r.sl === 'string' ? r.sl : '', dn: typeof r.dn === 'string' ? r.dn : '' }, Walk.p, true); } catch (e) { console.error('vh', e); }
+    const u = c && c.units[ui]; if (!u || !u.veh.seats || !u.veh.seats[n]) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } return; }   // (paxTick gets me out)
+    if (u.occ[n] && typeof u.occ[n] !== 'string') Drive.cede(u, n);   // somebody of this world born in my seat moves over (the driver gives up the wheel)
+    v.occ[n] = null; u.occ[n] = 'you'; Walk.ride = u; c.empty = false; if (Drive.tr) Drive.tr.u = u; this.paxGone = 0;
+    if (!n && u === c) { c.mode = 'you'; c.stuck = 0; c.rev = 0; }
+    const t = now(); for (const q of o.s) {
+      if (!Array.isArray(q) || q[0] === this.pid || !this.players.has(q[0])) continue; const w = c.units[q[1] >> 6], k = q[1] & 63; if (!w || !w.veh.seats || !w.veh.seats[k] || w.occ[k] === 'you' || w.occ[k] && !Drive.cede(w, k)) continue;
+      w.occ[k] = 'net'; (w.np || (w.np = {}))[k] = q[0]; w.npT = t + 4000;
+    }
+    this.crewC = c; Drive.label = ''; Drive.nearT = 0; Walk.refreshActs();
   },
   // called every frame of the game
   tick(dt) {
@@ -814,7 +879,8 @@ const Net = {
       }
       U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 127 : 0; if (TILL_TOOL[U[0].id]) { const s = U[0].tl || (U[0].tl = { on: 0, k: 0, ld: 0 }); s.on = a[7] >> 16 & 1; s.ld = a[7] >> 17 & 1; }   // its lamps as the driver's device has them (79_lamps.js)
       { const c = U[0]; Kin.wheels(c, dt); c.inst.wa = c.wa || 0; c.inst.steer = Kin.geo(c).st ? Kin.hands(c) : 0; }   // the front wheels, the bars and the wheel in the hands turn as the vehicle goes (73_kin.js)
-      if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
+      if (U[0].veh.per) Drive.paced(U[0], dt);   // an animal steps here on its own clock (a camel also sways, and kneels where the pose puts it low)
+      { const c = U[0]; if (c.veh.wr) { const d = c.rx == null ? 0 : (Math.sin(c.yaw) * (c.x - c.rx) + Math.cos(c.yaw) * (c.z - c.rz)); c.rx = c.x; c.rz = c.z; c.rd = (c.rd || 0) + d; Legs.roll(c, c.rd, dt > 0 ? d / dt : 0, dt); } }   // the wheels and the pedals turn with the way it is seen to go (63_legs.js)
     }
     this.paxTick(); this.crewIn();
     for (const pl of this.players.values()) {

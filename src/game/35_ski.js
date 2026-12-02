@@ -4,7 +4,7 @@
 // many and as tall as it takes for a chair (it hangs LIFT_HANG under the cable) to clear the ground by 3 cells everywhere. A strip along the
 // line is kept clear of trees (kp), as on a real lift. SkiGen.draw builds the stations, the towers and the cable with the land; the chairs
 // and the skis are things of the game (77_lift.js). Pure functions of the seed: tools load this file without the game.
-const SKI_GW = 54, SKI_G = 896;
+const SKI_GW = 58, SKI_G = 896;
 const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
   // the lifts whose line or stations reach into [x0, x1] × [z0, z1]
@@ -117,9 +117,11 @@ const SkiGen = {
         fill(Math.min(g, ys - 3), ys, B.snow); if (g > ys) fill(ys, g, 0);   // a lid of snow at least 3 deep: also over a cave mouth or a sinkhole the column's height does not show
       }
       if (av > 16) continue;   // (the widest thing below: the snow aprons of the top station)
-      if (av <= 7.5 && u > LIFT.out - 2 && u < D - LIFT.out + 2 && (u < LIFT.cut + 2 || u > D - LIFT.cut - 2)) {   // the chairs' way near the stations: ground that reaches into it is cut down
-        // (further on the towers are tall enough: Terr.lift raises them; a cut there would leave a trench along the line)
-        const lim = Math.floor(liftCable(r, u) - LIFT.hang) - 2; if (g - 1 > lim) { fill(lim + 1, g, 0); put(x, lim, z, B.snow); }
+      let gs = g;   // the surface under the chairs
+      if (av < LIFT.p0 && u >= 0 && u <= D) {   // the chairs' way between the two pistes: one groomed surface from piste to piste, never into the chairs
+        const ui = Math.round(u), a = r.P[0][ui], b = r.P[1][ui], lim = Math.floor(liftCable(r, u) - LIFT.hang) - 2;
+        gs = Math.min(Math.round(a + (b - a) * (v + LIFT.p0) / (2 * LIFT.p0)), lim);
+        fill(Math.min(g, gs - 3), gs, B.snow); if (g > gs) fill(gs, g, 0);
       }
       // the stations: the bottom one round u = 0, the top one round u = D (mirrored)
       for (const [top, uc, py] of [[0, 0, r.y0], [1, D, r.y1]]) {
@@ -140,7 +142,7 @@ const SkiGen = {
       // the towers: a steel column, a crossarm across both lines, a sheave under each line
       for (let i = 1; i < r.S.length - 1; i++) {
         const [ut, yt] = r.S[i], du = Math.abs(u - ut); if (du > .7) continue;
-        if (av < .7) fill(g, yt + 2, I.steel); if (av <= LIFT.r + 1.2) put(x, yt + 2, z, I.steel); if (Math.abs(av - LIFT.r) < .7) put(x, yt + 1, z, I.dark);
+        if (av < .7) fill(gs, yt + 2, I.steel); if (av <= LIFT.r + 1.2) put(x, yt + 2, z, I.steel); if (Math.abs(av - LIFT.r) < .7) put(x, yt + 1, z, I.dark);
       }
       // the cable: the line up (+v) and the line down (-v), straight between the supports
       if (u > wb && u < wt && Math.abs(av - R) < .62) put(x, Math.round(liftCable(r, u)), z, I.cable);

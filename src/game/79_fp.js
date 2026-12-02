@@ -97,6 +97,8 @@ const Fp = {
     this.frame(this.M, O, X, Y, Z, k, [cx, 0, zc]);
     inst.M.set(this.M); inst.gait = v ? 0 : me.gait || 0; inst.legs = v ? (qs > .5 && st == null ? 1 : 0) : me.inst.legs || 0;
     const t0 = Anim.t; Anim.t = t0 + me.ph;
+    // (before the legs: the feet go to the pedals, the stirrups, the pegs by the same hold, 63_legs.js)
+    inst.gs = 2.2; if (v && qs > 0 && !Law.cuff) Grip.hold(inst, v, W.seat, t0, qs); else inst.gw = inst.fw = null;   // (gs: the eyes stay where they are, a short body's arms reach further)
     gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); gl.uniform1f(u.uLit, 1);
     const arms = [];
     for (const pt of mdl.parts) {
@@ -110,7 +112,6 @@ const Fp = {
     const tv = Math.min(1, Math.tan(cam.fov / 2)), th = Math.min(1.25, Math.tan(cam.fov / 2) * cam.aspect), down = Math.max(sm((-f[1] - .35) / .55) * Math.max(0, Math.cos(ft)), qs * .85), G = this.G || (this.G = [0, 0, 0, 0]);
     gl.depthRange(0, .08);
     // at the wheel, on the bars or the reins the hands hold where the vehicle says (63_grip.js), by the arm rule every driver uses
-    inst.gs = 2.2; if (v && qs > 0 && !Law.cuff) Grip.hold(inst, v, W.seat, t0, qs); else inst.gw = null;   // (gs: the eyes stay where they are, a short body's arms reach further)
     for (const pt of arms) {
       if (Law.cuff) break;   // handcuffed: the hands are behind the back, out of sight (79_law.js)
       if (inst.gw) { if (partState(pt.a, inst) >= 0) { gl.uniformMatrix4fv(u.uModel, false, _PM); mdl.mesh.draw(pt.q0, pt.no); } continue; }

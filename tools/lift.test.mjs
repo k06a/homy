@@ -3,7 +3,7 @@
 //  1) at the bottom station the usual button seats the player on a chair coming round the bull wheel;
 //  2) on the way up one cannot get off; the chair climbs to the top in about the time its length takes at LIFT.v;
 //  3) at the top the chair sets the player down on the platform (its planks or packed snow under the feet);
-//  4) the skis and snowboards lie on the snow at the end of the top platform; the button puts the player on them;
+//  4) the skis and snowboards lie still on the snow at the end of the top platform; the button puts the player on them;
 //  5) pushed off the level apron with the poles, on the snow the skis and the board run down the slope by themselves and gain speed;
 //     a hard turn sheds speed;
 //  6) on dry planks the skis barely move.
@@ -31,7 +31,7 @@ const T = `(()=>{ try { return (()=>{ const W = G.Walk, w = W.w, D = G.Drive, L 
   const ride = (id) => { if (W.ride) { D.exit(true); run(5); } const c = skis.find(c => c.id === id && !c.occ[0]); if (!c) return null; p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + .5; run(2); const b = D.find(p); if (!b || b.u.kind !== 'ski') return 'found ' + (b ? b.u.id : 'nothing'); D.enter({ u: c, n: 0, now: 1 }); run(3); return W.ride === c ? c : 'not on'; };
   for (const id of ['ski_pair', 'snowboard']) {
     const q = R[id] = {}, c = ride(id); if (!c || typeof c === 'string') { q.err = c || 'none'; continue; }
-    const y0 = c.y, x0 = c.x, z0 = c.z; G.Drive.tank = 1; W.joy = [0, -1]; run(30 * 2); q.push = +c.v.toFixed(1); W.joy = [0, 0]; G.Drive.tank = 0; let vmax = 0; run(30 * 4, () => { vmax = Math.max(vmax, c.v); });   /* (in mid run: longer and the bottom of the valley is reached) */   /* a push off the level apron with the poles, then the slope alone */
+    const y0 = c.y, x0 = c.x, z0 = c.z, ul = (c.x - r.x) * r.dx + (c.z - r.z) * r.dz, vl = -(c.x - r.x) * r.dz + (c.z - r.z) * r.dx, un = w.get(Math.floor(c.x), Math.floor(c.y - .5), Math.floor(c.z)); q.at = { w: +(r.D - ul).toFixed(1), v: +vl.toFixed(1), dy: +(c.y - r.y1).toFixed(2), under: un === w.B.snow ? 'snow' : un === w.B.plank ? 'plank' : un, yaw: +c.yaw.toFixed(2), head: +Math.atan2(-r.dx, -r.dz).toFixed(2) }; G.Drive.tank = 1; W.joy = [0, -1]; run(30 * 2); q.push = +c.v.toFixed(1); W.joy = [0, 0]; G.Drive.tank = 0; let vmax = 0; run(30 * 4, () => { vmax = Math.max(vmax, c.v); });   /* (in mid run: longer and the bottom of the valley is reached) */   /* a push off the level apron with the poles, then the slope alone */
     q.run = { v: +c.v.toFixed(1), vmax: +vmax.toFixed(1), drop: +(y0 - c.y).toFixed(1), dist: +Math.hypot(c.x - x0, c.z - z0).toFixed(0), snow: c.y < y0 - 2 };
     const v1 = c.v; G.Drive.tank = 1; W.joy = [1, 0]; run(30 * 2); W.joy = [0, 0]; G.Drive.tank = 0; q.turn = [+v1.toFixed(1), +c.v.toFixed(1)];
   }
@@ -48,6 +48,7 @@ ok(Math.abs(R.rideS - R.expectS) < R.expectS * .25 + 3, `the ride took ${R.rideS
 ok(R.top && !R.top.riding && R.top.plank && Math.abs(R.top.dy - 1) < 1.5, 'not set down on the top platform ' + JSON.stringify(R.top));
 ok(/ski_pair/.test(R.rack || '') && /snowboard/.test(R.rack || ''), 'no skis or boards at the top: ' + R.rack);
 for (const id of ['ski_pair', 'snowboard']) { const q = R[id] || {}; ok(!q.err, id + ' ' + q.err); if (q.err) continue;
+  ok(Math.abs(q.at.dy - 1) < .6 && Math.abs(q.at.w - 8.5) < 1.5 && q.at.under === 'snow', `${id} was not lying on the snow of its rack: ${JSON.stringify(q.at)}`);
   ok(q.run.vmax > 6 && q.run.drop > 4, `${id} did not run down the slope: ${JSON.stringify(q.run)}`); ok(q.turn[1] < q.turn[0], `${id}: a hard turn did not shed speed ${q.turn}`); }
 ok(R.dry != null && R.dry < 1.5, 'the skis ran on dry planks: ' + R.dry);
 console.log(fails.length ? '✗ ' + fails.join('\n✗ ') : '✓ up on the chair, set down at the top, down the slope on skis and on a board');
