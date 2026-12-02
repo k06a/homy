@@ -16,6 +16,13 @@ export const NOTES = {
       '🏁 A cone course of 11 exercises and a race of drivers with evolving settings: the winner became the wheel of every car. Every exercise without a single cone hit',
       '🪵 The wheels no longer crush sticks and stumps a cell before the bumper, only what they really drive onto'],
   },
+  346: {
+    ru: ['🛣️ Две дороги из одного города, которые уходят в одну сторону и лежат рядом внахлёст, идут на одной высоте: больше нет полосы над полосой со стенкой между ними, расходятся они плавно, не круче 1 к 10',
+      '⛰️ Развязка над дорогой, идущей в тоннеле глубоко в горе, больше не роет к ней съезды сквозь скалу: верхняя дорога просто проходит над ней',
+      '🚗 Тест проезда: 511 → 501 место с огрехами; точек, где две дороги внахлёст лежат на разной высоте, на двух проверочных мирах стало 28 вместо 72'],
+    en: ['🛣️ Two roads of one town that leave it the same way and lie side by side, their asphalt overlapping, run at one height: no more lane over a lane with a wall between them, and they part smoothly, no steeper than 1 in 10',
+      '⛰️ An interchange over a road that runs in a tunnel deep in the mountain no longer digs ramps down to it through the rock: the upper road just passes over',
+      '🚗 The drive test: 511 → 501 places with faults; points where two overlapping roads lie at different heights: 28 instead of 72 on two test worlds'] },
   345: {
     ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
       '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',

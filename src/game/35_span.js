@@ -50,11 +50,38 @@ const Span = {
     for (let i = 0; i < n; i++) if (hy[i] > cap[i]) hy[i] = cap[i];
     for (let it = 0; it < 2; it++) { let a = hy[0], b = hy[0]; for (let i = 0; i < n; i++) { const c = hy[i], d = hy[Math.min(n - 1, i + 1)], e = hy[Math.min(n - 1, i + 2)]; hy[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
     for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
-    this.hold(r, H, s); this.ease(r, H, hard);
+    const sb = this.sib(T, N, r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
+    this.hold(r, H, s); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
+    this.ease(r, H, sb ? i => hard(i) || sb.c[i] : hard);
     for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
-    this.force(r, H); this.runs(T, r);
+    this.force(r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i]; this.runs(T, r);
     if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
     return r;
+  },
+  // two roads of one settlement that leave it the same way (a road and a track to places in one direction, a road that runs on along the
+  // ring of its city) lie side by side, their asphalts overlapping, for hundreds of cells: each with its own profile one ran over the other,
+  // a lane over a lane, a step or a wall between them. Where they overlap the lesser one takes the heights (and the bridges) of the greater
+  // (the ring, then the higher class, then the lower key: the greater never asks the lesser, so there is no loop); they part at 1 in 10.
+  // { c (1 alongside), y, b } per point, or null
+  sib(T, N, r, H) {
+    if (r.ring || r.rail || r.cls > 4) return null; const n = r.n, wr = RD_CLS[r.cls].w; let c = null, y = null, b = null;
+    const own = new Uint8Array(n); for (const h of H) for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) own[i] = 1;   // (its own junctions keep their heights)
+    for (const C of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) {
+      if (C === r || C.rail || C.cls > 4 || !(C.ring || C.cls > r.cls || C.cls === r.cls && C.key < r.key)) continue;
+      if (C.x0 > r.x1 || r.x0 > C.x1 || C.z0 > r.z1 || r.z0 > C.z1) continue;
+      if (!(r.a && (r.a === C.a || r.a === C.b) || r.b && (r.b === C.a || r.b === C.b))) continue;   // (of one settlement: a road crossing another at a shallow angle keeps its junction)
+      const wc = RD_CLS[C.ring ? 3 : C.cls].w, on = new Uint8Array(n), oy = new Float32Array(n), ob = new Uint8Array(n); let any = 0;
+      for (let i = 0; i < n; i++) {
+        if (own[i]) continue; const f = Xing.near(C, r.px[i], r.pz[i]), [x, z] = Xing.pt(C, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) >= wr + wc - 2) continue;
+        const [ax, az] = Xing.tan(C, f), [bx, bz] = Xing.tan(r, i); if (Math.abs(ax * bx + az * bz) < .9) continue;
+        if (!any) { this.prof(T, N, C); any = 1; }
+        const fi = Xing.fi(C, f), k = Math.min(C.n - 2, Math.floor(fi)), yc = Xing.hy(C, f);
+        on[i] = 1; oy[i] = yc; ob[i] = C.br[k] | C.br[k + 1];
+      }
+      if (!any) continue;
+      for (let i = 0; i < n; i++) if (on[i]) { let j = i; while (j + 1 < n && on[j + 1]) j++; if (j - i >= 2) for (let q = i; q <= j; q++) if (!c || !c[q]) { if (!c) { c = new Uint8Array(n); y = new Float32Array(n); b = new Uint8Array(n); } c[q] = 1; y[q] = oy[q]; b[q] = ob[q]; } i = j; }   // (a stretch of three points at least)
+    }
+    return c ? { c, y, b } : null;
   },
   // the ground a road crosses: the natural land, levelled where a town or village stands on its pad (a town on the shore is land, not water)
   gnd(T, x, z) { const h = T.nat(x, z); return Settle.pad(T, x, z, h) ? T.h : h; },
@@ -497,6 +524,8 @@ const Xing = {
     if (ringJ && ty === XG.UNDER) { yUp = pUp; yLo = Math.max(wmin, pUp - XG_CLR); }
     j.up = up; if (up) { j.yB = yUp; j.yA = yLo; } else { j.yA = yUp; j.yB = yLo; }
     if (ty === XG.FLY && yUp <= yg + 4 && !ringJ) ty = j.ty = XG.UNDER;
+    // the lower road runs deep in the mountain there (a bold road in its tunnel, 35_tunnel.js): no ramps can reach it, the upper road just passes over
+    if (ty >= XG.DIAM && (up ? A : B).bold && y0n - yLo > TN_DEEP) ty = j.ty = XG.FLY;
    // the upper road stays on the ground and the lower one dives under it
     if (ty === XG.DUMB) {   // the two roundabouts on the minor road, one on each side of the major (their height comes with the ramps)
       const ax = A.cls >= B.cls, Y = ax ? B : A, cy = ax ? iB : iA, tY = ax ? tb : ta, tX = ax ? ta : tb, wX = RD_CLS[ax ? cA : cB].w, wY = RD_CLS[Y.cls].w, rr = wY + 14, dm = wX / Math.max(.42, sn) + 44;
