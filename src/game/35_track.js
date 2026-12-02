@@ -65,17 +65,16 @@ const Rail = {
     const N = T._rn || Roads.init(T), rc = RL_HRC, TW = this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
     if (!TW) return this.why = 'towns', null;
     if (T.gw >= LN_GW) { const r = this.mkLine(T, rx, rz, TW); if (r) return r; }   // a line from town to town (35_track_net.js); where none fits (towns too near each other, no room for a yard) the loop
-    const B = TW.box, out = new Set(); let W;
+    const B = TW.box, out = new Set(); let W, side = 0, lone = 0;   // side: the first side a loop round one town may try (lone: the next one)
     const hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]]; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);
     if (Air.ok(T)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (cone && ((rx + dx) * AIR_G > B[2] || (rx + dx + 1) * AIR_G < B[0] || (rz + dz) * AIR_G > B[3] || (rz + dz + 1) * AIR_G < B[1])) continue; const A = Air.site(T, rx + dx, rz + dz); if (A) O.push([A.x0 + AIR_SK - 80, A.z0 + AIR_SK - 80, A.x1 - AIR_SK + 80, A.z1 - AIR_SK + 80]); }   // the airports (38_air.js)
     const inO = (x, z, m) => O.some(o => x > o[0] - m && x < o[2] + m && z > o[1] - m && z < o[3] + m);
     // (worlds since RL_PASS_GW) a town whose platform no place along its platform line brings within the grade of the next platform's level
     // is left out, the smaller of the two (Rail.reachW): the line could only join them with a cliff (Chiang Nan 76 and Montejo 177, seed 4242)
-    // (a lone town is first tried from its other sides, q0; a region whose every town is left out has no railway. The search ended only
-    // when Rail.reachW was content: with the last town left out it asked for the same town for ever, seed 5150 town+river region 0,1)
-    for (let q0 = 0, qi = 0; ;) {
-      let S = TW.S.filter(s => !out.has(s));
-      if (!S.length) return this.why = 'reach', null;
+    // Every plan costs the loop a town or a side of its last town, so the planning ends: a town alone turns its loop to the next side, and
+    // with every town left out there is no line (the old plan was asked again for ever: seed 5150 by the sea, tools/rail.mjs test)
+    for (;;) {
+      let S = TW.S.filter(s => !out.has(s)); if (!S.length) return this.why = 'grade', null;
       S.sort((a, b) => b.R - a.R || a.gx - b.gx || a.gz - b.gz); if (S.length > 6) S.length = 6;
       // the passing points: each town on the side facing the middle; a town that would put it into another town, into the home or
       // too near the middle (the loop would pass through it) drops out, the smallest first
@@ -92,8 +91,8 @@ const Rail = {
       }
       if (S.length === 1) {   // one town: the line passes it and turns back far round that side, the side the land allows
         const s0 = S[0], o = s0.R + (s0.kind === 2 ? RD_RING + rc : 0) + RL_OFF; let w = null;
-        for (let q = q0; q < 4 && !w; q++) { const a = (hash2(rx, rz, 518) + q / 4) * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), A = { s: s0, x: s0.x + nx * o, z: s0.z + nz * o, ux: -nx, uz: -nz, o }; if (!inO(A.x, A.z, RL_ST)) { w = [A, nx, nz]; qi = q; } }
-        if (!w) { if (!q0) return this.why = 'one', null; out.add(s0); q0 = 0; continue; }   // (no side left: as a town left out)
+        for (lone = side; lone < 4 && !w; lone++) { const q = lone, a = (hash2(rx, rz, 518) + q / 4) * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), A = { s: s0, x: s0.x + nx * o, z: s0.z + nz * o, ux: -nx, uz: -nz, o }; if (!inO(A.x, A.z, RL_ST)) w = [A, nx, nz]; }
+        if (!w) return this.why = 'one', null;
         const [A, nx, nz] = w, ex = -nz, ez = nx, K = 1100;
         W = [A, { x: A.x + ex * 700 + nx * K * .7, z: A.z + ez * 700 + nz * K * .7 }, { x: A.x + nx * K, z: A.z + nz * K }, { x: A.x - ex * 700 + nx * K * .7, z: A.z - ez * 700 + nz * K * .7 }];
       }
@@ -110,8 +109,7 @@ const Rail = {
       // (worlds since RL_PASS_GW) a station stands far enough along its platform line from the settlements and platforms its line comes to
       // next that the grade joins their levels (Rail.reachW: w.bi)
       const drop = T.gw >= RL_PASS_GW ? this.reachW(T, N, W) : null; if (!drop) break;
-      if (S.length === 1 && qi < 3) { q0 = qi + 1; continue; }
-      out.add(drop); q0 = 0;
+      if (S.length === 1 && lone < 4) side = lone; else { out.add(drop); side = 0; }
     }
     const P = [], st = [];
     for (let i = 0; i < W.length; i++) {

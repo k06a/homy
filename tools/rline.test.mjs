@@ -4,7 +4,9 @@
 // terminus has a loop where the loco runs round its train to couple at the other end. Over the regions of several worlds:
 //   0. the generator returns for every region (each is built under a time limit: tools/ways.test.mjs part ends has the reproduction);
 //   1. the generator is deterministic and local: the same line whatever was asked before (a region asked alone or after its neighbours);
-//   2. a terminus yard is straight (the loop and the platform), the platform faces its town; a line never runs through a town;
+//   2. a terminus yard is straight (the loop and the platform), the platform faces its town; a line never runs through a town; a road
+//      across a yard passes a storey over or under it with a vehicle's height of room (a yard is not put across a road that its town or
+//      a junction holds too near to dive: Rail.xcount; seed 7, a road out of the town came up through the tracks 2 cells under them);
 //   3. the timetable is continuous (no jump of the loco nor of the coaches, over the end of the period too) and closes on itself;
 //   4. the run round is real: the coaches stand still at the platform while the loco is uncoupled; wherever the loco passes beside them it
 //      is on the other track of the loop (lanes LN_D apart), it couples at the far end and the next run starts with the loco at that end;
@@ -24,7 +26,7 @@ const src = fs.readFileSync(path.join(ROOT, 'src/game/79_train.js'), 'utf8');
 const X = load(src.slice(src.indexOf('const TRAIN_BODY'), src.indexOf('const TRAIN_LIT')));
 const RL = X.Rail, T_ = X.Train, GW = +(process.env.GW || (await import('./genv.mjs')).GW), PART = process.env.PART || '';
 let bad = 0; const fail = m => { if (bad++ < 40) console.log('✗ ' + m); };
-const stat = { lines: 0, double: 0, loops: 0, none: 0, stations: 0, drives: 0, worst: 0, phases: 0 };
+const stat = { lines: 0, double: 0, loops: 0, none: 0, stations: 0, drives: 0, worst: 0, phases: 0, yx: 0 };
 const SEEDS = [99, 4242, 7, 20261129], RG = 2;
 const world = seed => new X.Terr(seed, 120, 124, { site: ['town'], gw: GW });
 const lines = [];
@@ -64,6 +66,13 @@ if (!PART || PART === 'geo') for (const o of lines) {
     }
   }
   for (let s = U + 40; s < L - r.yd[1] - 40; s += 8) { const p = T_.pt(r, s), tw = RL.townAt(T, p[0], p[1], o => o.R + 30); if (tw && !r.st.some(q => Math.abs(q.i * X.RD_STEP - s) < 700)) { fail(`${id(o)}: runs through a town at s ${s}`); break; } }
+  // a road across a yard passes a storey over or under it: with its own profile laid, a vehicle's height (15 cells) of room at least
+  const N = T._rn || X.Roads.init(T);
+  for (const c of X.Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) { if (c.rail || c.cls === 5) continue;
+    for (const j of X.Xing.pair(T, N, r, c)) { const ir = j.A === r ? j.iA : j.iB, ic = j.A === c ? j.iA : j.iB; if (RL.yard(r, ir * X.RD_STEP) < 0) continue;
+      X.Roads.prof(T, N, c); stat.yx++; let g = 1e9; for (let d = -3; d <= 3; d += .5) g = Math.min(g, Math.abs(X.Xing.hy(c, Math.max(0, Math.min(c.n - 1, ic + d))) - X.Xing.hy(r, ir)));
+      if (j.lc) fail(`${id(o)}: a level crossing in a terminus yard at ${Math.round(j.x)},${Math.round(j.z)}`);
+      else if (g < 15) fail(`${id(o)}: the road ${c.key} crosses a terminus yard at ${Math.round(j.x)},${Math.round(j.z)} with ${g.toFixed(1)} cells of room`); } }
 }
 
 // 3, 4, 5, 6: the timetable
@@ -150,5 +159,5 @@ if (!PART || PART === 'drive') {
     if (over) fail(`${id(o)} ${name}: over the speed ${over} times`);
   }
 }
-console.log(bad ? `${bad} FAILED` : `✓ ${stat.lines} lines (${stat.double} double, ${stat.stations} stations, ${stat.phases} phases) beside ${stat.loops} loops and ${stat.none} regions without rail; ${stat.sig} signals, ${stat.pass} passed and none at red; the driver keeps ${stat.drives} runs of a whole period within ${stat.worst.toFixed(3)} cells of the plan, run round included`);
+console.log(bad ? `${bad} FAILED` : `✓ ${stat.lines} lines (${stat.double} double, ${stat.stations} stations, ${stat.phases} phases) beside ${stat.loops} loops and ${stat.none} regions without rail; ${stat.yx} roads across yards with room; ${stat.sig} signals, ${stat.pass} passed and none at red; the driver keeps ${stat.drives} runs of a whole period within ${stat.worst.toFixed(3)} cells of the plan, run round included`);
 process.exit(bad ? 1 : 0);

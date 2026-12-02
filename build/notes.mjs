@@ -3,19 +3,31 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  486: {
+  487: {
     ru: ['🚆 Железные дороги в новых мирах соединяют города линиями, а не только кольцами: поезд идёт от конечной станции до конечной, останавливается в городах по пути и возвращается обратно. Линия обходит каждый город и деревню по кратчайшему пути, а не режет их насквозь',
       '🔁 На конечной станции всё по-настоящему: пассажиры выходят, локомотив отцепляется, уходит в тупик, по соседнему пути петли обгоняет свой состав, через стрелки заходит с другого конца, прицепляется и везёт тот же поезд назад. Если едешь в вагоне, игра подскажет, что происходит',
       '🛤️ Где много людей (большие города на концах или оживлённое сообщение), линия двухпутная: у каждого направления свой путь, по ней ходят сразу несколько поездов с интервалом, а на станциях по платформе с каждой стороны',
       '🚦 Вдоль линий и колец стоят светофоры автоблокировки: красный, пока впереди занят участок, жёлтый перед занятым, зелёный, когда свободно. Выходной светофор открывается только перед отправлением',
-      '🛠️ Мир больше не зависает при загрузке (сид 5150, город и река): в регионе, где единственный город нельзя соединить с соседней деревней по уклону, генератор колец искал станцию бесконечно. Теперь он пробует другие стороны города, и только если ни одна не подходит, регион остаётся без железной дороги',
       '🧪 Новый тест rline.test: 60 линий в четырёх мирах, обгон локомотива (вагоны стоят, локомотив идёт по другому пути), два поезда никогда не на одном пути, ни один поезд не проезжает красный, машинист держит график с точностью до 4 см'],
     en: ['🚆 Railways in new worlds join towns with lines, not only loops: a train runs from terminus to terminus, stops at the towns on the way and comes back. A line goes round every town and village on the shortest way instead of cutting through them',
       '🔁 At a terminus it is done for real: the passengers get out, the loco uncouples, runs into the headshunt, passes its train on the other track of the loop, comes through the points onto the far end, couples and hauls the same train back. Riding in a coach, the game tells you what is going on',
       '🛤️ Where there are many people (big cities at the ends or busy traffic) the line has two tracks: each way its own, several trains spaced out at once, and a platform on each side at the stations',
       '🚦 Block signals stand along lines and loops: red while the block ahead is taken, yellow before a taken one, green when clear. A starting signal clears only just before the departure',
-      '🛠️ The world no longer hangs while loading (seed 5150, town and river): in a region whose only town cannot be joined to the village beside it within the grade the loop generator looked for a station for ever. Now it tries the other sides of the town, and only if none fits the region is left without a railway',
       '🧪 A new test, rline.test: 60 lines in four worlds, the run round (the coaches stand, the loco passes on the other track), two trains never on one track, no train ever passes a red signal, the driver keeps the timetable within 4 cm'],
+  },
+  486: {
+    ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
+      "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
+      "❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним",
+      "〰️ Разметка рисуется ровными пиксельными линиями: на повороте линия ровно в одну клетку, разделительная полоса везде одной ширины. Раньше линия была то в одну клетку, то в две, а края полосы рваные",
+      "🌉 Мосты в новых мирах больше не лестница: настил любого покрытия (асфальт, доски), который поднимается, выложен скошенными блоками, как дорога на земле. На мостах в 2500 клетках от дома ступенек больше половины кубика было 1553, теперь 12, и те там, где сама земля подходит к низкому настилу",
+      "🚜 Полоса травы между колеями грунтовки тоже рампа и зимой лежит под тем же снегом, что и колеи: ступенек вдоль грунтовок вдвое меньше"],
+    en: ["🛣️ No more steps on the bends of roads in new worlds: on a wide road that turns as it climbs, the height jumped by up to 1.3 cells across the lanes on the inner side of the bend. Now it runs on smoothly",
+      "🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them",
+      "❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it",
+      "〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged",
+      "🌉 Bridges in new worlds are no longer stairs: a deck of any surface (asphalt, planks) that rises is laid with sloped blocks, like the road on the land. On the bridges within 2500 cells of the home there were 1553 steps of more than half a cell, now 12, and those where the land itself comes up to a low deck",
+      "🚜 The grass between the ruts of a track is a ramp too, and in winter it lies under the same snow as the ruts: half as many steps along tracks"],
   },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",

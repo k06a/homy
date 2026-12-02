@@ -22,7 +22,9 @@
 // parallel to the line's axis at a lateral offset ("lane", the l of Train.pt): the main tracks (0 on a single line, ±LN_D/2 on a double
 // one), the loop tracks P (platform, the inbound track) and Q of a yard, the turnouts between them. A route (Rail.lane) says which way a
 // train takes through the points of each yard; so a train, its loco and its coaches are each placed by s and a route alone.
-const LN_GW = 76;   // = GENV.gw of the first worlds with the network (75_seed.js)
+const LN_OUT = [0, 120, 240], LN_FAR = 390;   // how much farther out from its town a terminus yard may stand, and how far from the town's edge the middle of its platform at most (cells)
+const LN_XBAD = 1000;   // Rail.xcount: what a road that cannot pass a yard counts for
+const LN_GW = 78;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance
 const LN_UT2 = LN_UC - LN_LL / 2 - LN_Y, LN_UL0 = LN_UT2 + LN_Y, LN_UL1 = LN_UL0 + LN_LL, LN_UT1 = LN_UL1 + LN_Y, LN_UX1 = LN_UL1 + LN_X;   // along the yard from the end: far toe, the loop, near toe (single) / crossover end (double)
@@ -117,7 +119,17 @@ Object.assign(Rail, {
     // no level crossing in a yard), then the smallest slide
     let yA = null, yZ = null, h = 1, best = 1e18; const Uy = this.yU({ tk });
     const ok = q => { for (let k = 0, n = Math.ceil((Uy + 80) / 60); k <= n; k++) { const u = -LN_UC + (Uy + 80) * k / n, x = q.c[0] + q.ux * u, zz = q.c[1] + q.uz * u; if (inO(x, zz, 40)) return false; const o = this.townAt(T, x, zz, ring); if (o && o !== q.E) return false; } return true; };
-    const fit = q0 => { let b = null, bs = 1e18; for (let k = 0; k <= 12; k++) { const dl = (k + 1 >> 1) * (k & 1 ? 80 : -80), q = Object.assign({}, q0, { c: [q0.c[0] + q0.ux * dl, q0.c[1] + q0.uz * dl] }); if (!ok(q)) continue; const sc = this.xcount(T, N, q, Uy) * 1000 + Math.abs(dl); if (sc < bs) { bs = sc; b = q; } } return b ? [b, bs] : null; };
+    // (a yard may also stand farther out from its town, LN_OUT: there a road out of the town has room to dive under it. No place where
+    // every road across can pass: no yard on this flank)
+    const fit = q0 => {
+      let b = null, bs = LN_XBAD * 1000; const ox = q0.c[0] - q0.E.x, oz = q0.c[1] - q0.E.z, od = Math.hypot(ox, oz) || 1;
+      for (const out of LN_OUT) for (let k = 0; k <= 12; k++) {
+        const dl = (k + 1 >> 1) * (k & 1 ? 80 : -80), q = Object.assign({}, q0, { c: [q0.c[0] + q0.ux * dl + ox / od * out, q0.c[1] + q0.uz * dl + oz / od * out] });
+        if (Math.hypot(q.c[0] - q0.E.x, q.c[1] - q0.E.z) - q0.E.R > LN_FAR || !ok(q)) continue;   // (the platform stays within a walk of its town's edge)
+        const sc = this.xcount(T, N, q, Uy) * 1000 + Math.abs(dl) + 2 * out; if (sc < bs) { bs = sc; b = q; }
+      }
+      return b ? [b, bs] : null;
+    };
     for (const [hh, fa, fz] of tries) {
       // P side at end 0: lane +h (inbound runs -s); at end 1: lane -h. A single line picks its flanks (fa, fz)
       const sA = tk === 2 ? hh : fa, sZ = tk === 2 ? -hh : fz;
@@ -243,10 +255,24 @@ Object.assign(Rail, {
   // how many roads cross the yard q (from its buffers to its throat, U long)
   xcount(T, N, q, U) {
     const ax = q.c[0] - q.ux * (LN_UC + 40), az = q.c[1] - q.uz * (LN_UC + 40), bx = q.c[0] + q.ux * (U - LN_UC), bz = q.c[1] + q.uz * (U - LN_UC); let n = 0;
-    for (const o of Roads.cand(T, N, Math.min(ax, bx) - 40, Math.min(az, bz) - 40, Math.max(ax, bx) + 40, Math.max(az, bz) + 40, [])) {
+    const R = Roads.cand(T, N, Math.min(ax, bx) - 400, Math.min(az, bz) - 400, Math.max(ax, bx) + 400, Math.max(az, bz) + 400, []);
+    for (const o of R) {
       if (o.rail) continue;
       for (let i = 0; i + 1 < o.n; i++) { const cx = o.px[i], cz = o.pz[i], dx = o.px[i + 1] - cx, dz = o.pz[i + 1] - cz, ex = bx - ax, ez = bz - az, den = ex * dz - ez * dx; if (!den) continue;
-        const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * ez - (cz - az) * ex) / den; if (t >= -.02 && t <= 1.02 && u >= 0 && u <= 1) n += o.cls === 5 ? .3 : 1; }
+        const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * ez - (cz - az) * ex) / den; if (!(t >= -.02 && t <= 1.02 && u >= 0 && u <= 1)) continue;
+        if (o.cls === 5) { n += .3; continue; }
+        // the yard is level at its town's height and never moves, and nothing crosses it on the level: the road must pass a storey over or
+        // under it (XG_CLR), flat over the width of the yard. A road held close by (its town's pad, a ring) cannot get there within its
+        // grade: it dived as far as it could and came up through the tracks (seed 7: a road out of the town 2 cells under the yard).
+        // Nor can one that meets another road within that reach: the junction holds it at a level of its own (the planner of the road
+        // junctions asks about the railways, Xplan, so the railway cannot ask it here: any road that close counts)
+        const c = i + u, y = q.E.y, pin = Xing.pin(o, c), sl = RD_CLS[o.cls].sl * RD_STEP, kf = (LN_D + RL_W + RD_CLS[o.cls].w + 14) / RD_STEP + 1, M = Math.ceil(XG_CLR / sl + kf), h = pin != null ? { y: pin, d: 0, s: 1 } : Xing.npin(o, c);
+        let bad = !!h && Math.min(Math.abs(y - XG_CLR - h.y), Math.abs(y + XG_CLR - h.y)) > Math.max(0, h.d - kf) * h.s;
+        if (!bad) { const i0 = Math.max(0, Math.floor(c - M)), i1 = Math.min(o.n - 1, Math.ceil(c + M));
+          for (const C of R) { if (C === o || C.rail || C.cls === 5) continue; const m = RD_CLS[o.cls].w + RD_CLS[C.ring ? 3 : C.cls].w + 20;
+            for (let a = i0; a <= i1 && !bad; a++) { if (o.px[a] < C.x0 - m || o.px[a] > C.x1 + m || o.pz[a] < C.z0 - m || o.pz[a] > C.z1 + m) continue; for (let b = 0; b < C.n; b++) if (Math.abs(C.px[b] - o.px[a]) < m && Math.abs(C.pz[b] - o.pz[a]) < m) { bad = true; break; } }
+            if (bad) break; } }
+        n += bad ? LN_XBAD : 1; }
     }
     return n;
   },

@@ -2,8 +2,8 @@
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
-//   ends  — Rail.make returns for every region: a lone town that Rail.reachW leaves out is tried from its other sides, then the region has
-//           no railway (the search asked for the same town for ever: the world of seed 5150, town + river, never loaded)
+//   ends  — Rail.make returns for every region (the plan of a loop whose last town was left out was asked again for ever, tools/rail.mjs
+//           test): the regions of three worlds that never came back, each built under a time limit
 //   slack — Rail.slack: a junction moves a track only within the band its platforms, settlements and the other crossings close by leave
 //           it (the loop through Long Ashby)
 //   cliff — no cliff in a track next to a crossing (two crossings 43 points apart held the track 43 cells apart, seed 4242)
@@ -29,9 +29,9 @@ const loops = T => Rail.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1);
 const SEEDS = [20261129, 20261139, 7, 123456, 99, 4242];
 for (const c of ['RL_BAND_GW', 'RL_TWIN_GW', 'RL_PASS_GW', 'VIL_NET_GW', 'FP_X_GW', 'SP_TOL_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 
-// the generator ends: the regions that never came back (builds 477 to 485), each built under a time limit, and what they get now
+// the generator ends: the regions that never came back (builds 477 to 486), each built under a time limit, and what they get now
 if (part('ends')) {
-  for (const [seed, site, rx, rz] of [[5150, ['town', 'river'], 0, 1], [4242, ['town'], -2, 2]]) {
+  for (const [seed, site, rx, rz] of [[5150, ['town', 'river'], 0, 1], [260429754, ['forest'], -1, -1], [4242, ['town'], -2, 2]]) {
     const T = world(seed, site); let r, t = 0;
     globalThis._gen = () => Rail.loop(T, rx, rz); try { r = vm.runInThisContext('_gen()', { timeout: 60000 }); } catch (e) { t = 1; }
     if (t) fail(`seed ${seed} ${site.join('+')} region ${rx},${rz}: Rail.loop does not return`);

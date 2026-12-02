@@ -487,7 +487,7 @@ a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to
 
 ### Railways join towns; a train is moved the way real ones are
 
-The rule (2026-12-02, build 486): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second
+The rule (2026-12-02, build 487): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second
 track, and a terminus works like a real one: the loco runs round its train and couples at the other end. Nothing on the railway is a
 shortcut that a real railway would not take.
 
@@ -505,6 +505,11 @@ shortcut that a real railway would not take.
   reverse arcs of radius `LN_R` (`y = x²/2R`), so a Y turnout is `2√(D/2·R)` long and a crossover `2√(D·R)`. The loco does its run
   round on the plan (`Rail.lnTT`) in five moves: it uncouples, goes forward into the headshunt, runs back along Q past its train and out
   beyond the throat, comes forward onto P (on a double line, through the crossover) and couples. It then leads the same train back.
+- **A yard is not put across a road that cannot pass it.** A yard is level and never moves, and nothing crosses it on the level, so a
+  road across it must pass a storey over or under it. A road held close by (the pad of its town, a ring, a junction with another road)
+  cannot get there within its grade: it dived as far as it could and came up through the tracks. The yard slides along its axis, takes
+  the other flank or stands farther out from its town (`LN_OUT`) until every road across has the room (`Rail.xcount`); where no place
+  has, the region keeps its loop.
 - **Single line: one train working. Double line: right- or left-hand running, fixed blocks.** A line is double where a gravity model of
   its towns (population product over distance squared) passes `LN_G2`, or when both ends are cities. Several trains run on it, spaced
   by the timetable so that a terminus is clear before the next train arrives.
@@ -515,11 +520,11 @@ shortcut that a real railway would not take.
 - **Every unit is placed by its route through the points** (`Rail.lane`): the loco, and the coaches standing where it left them. The
   driver is the shared rail body (`RailPhys.follow`) in the frame of the way the plan goes, with no special case for shunting.
 
-Enforced by `tools/rline.test.mjs`. It checks 60 lines in four worlds for: determinism, straight yards facing their towns, no settlement
-crossed, a continuous plan, coaches that stand still while uncoupled, the loco never on its own coaches' track, two trains never on one
+Enforced by `tools/rline.test.mjs`. It checks 57 lines in four worlds for: determinism, straight yards facing their towns, no settlement
+crossed, a vehicle's height of room wherever a road crosses a yard, a continuous plan, coaches that stand still while uncoupled, the loco never on its own coaches' track, two trains never on one
 track, and every station served both ways. Every signal shows red and clears, and no train passes a red signal (lines and loops). The
-driver stays within 1 cell of the plan at even and uneven frame rates. `tools/rail.mjs test` (with `GW` ≥ 71) runs its loop checks on
-lines too.
+driver stays within 1 cell of the plan at even and uneven frame rates. `tools/rail.mjs test` runs its loop checks on lines too, and
+`tools/ways.test.mjs` holds lines to the rules of the one net (the band of a track, twin crossings, level platforms).
 
 ### Lives are pure functions of the seed and the clock
 
@@ -754,10 +759,7 @@ Design and migration: `docs/WORLDGEN.md`.
     or a platform at another level closer than |dy| / grade along it, or in a straight line, moves the station along its platform line
     to the nearest place that meets every hold on both sides (East Plaza ran 0.7 cells down towards a town 9 below). A town that no
     place brings within reach is left out of the loop, of two platforms the smaller (Montejo, 101 cells above its neighbours, was joined
-    to them by a cliff): 14 of 192 stations of the test worlds. A lone town left out is tried from its other sides first;
-    a region whose every town is left out has no railway, and the search ends there (it asked for the same lone town for ever and the
-    world of seed 5150, town and river, never loaded: `tools/ways.test.mjs` part `ends`; `tools/rline.test.mjs` builds every region
-    under a time limit).
+    to them by a cliff): 14 of 192 stations of the test worlds.
   - *What a road is does not depend on what was asked before*: the roundabout islands of a road (`Xing.isls`) are the same before and
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net
