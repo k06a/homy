@@ -27,8 +27,8 @@ item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '�
   g.box(1, 6, 1, 38, 30, 69, 0);   // the body
   g.box(3, 6, 70, 34, 27, 2, 7);
   g.box(1, 6, 72, 38, 32, 30, 0); g.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
-  g.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
-  for (const x of [1, 38]) { g.box(x, 22, 78, 1, 11, 18, 1); g.box(x, 22, 86, 1, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
+  g.box(4, 22, 99, 32, 11, 3, 1);   // windscreen, through the wall (3 thick) like the side windows (tools/windows.test.mjs)
+  for (const x of [1, 38]) { g.box(x === 1 ? 1 : 36, 22, 78, 3, 11, 18, 1); g.box(x === 1 ? 1 : 36, 22, 86, 3, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
   g.box(1, 16, 72, 38, 2, 30, 8, 5); g.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
   g.box(7, 9, 80, 26, 8, 8, 6); g.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
   g.box(2, 20, 0, 36, 13, 1, 8); g.box(2, 12, 0, 5, 6, 1, 5); g.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
@@ -69,8 +69,8 @@ item('car_crane', { name: 'Автокран', cat: 'cars', emoji: '🏗️', siz
   m.box(24, 24, 154, 8, 44, 6, 8); m.box(20, 66, 152, 16, 2, 9, 7);   // the rest the boom lies on, padded
   // the cab, hollow
   m.box(2, 10, 164, W - 4, 46, 48, 0); m.del(5, 13, 167, W - 10, 40, 41);
-  m.box(5, 32, 211, W - 10, 18, 1, 1);   // windscreen
-  for (const x of [2, W - 3]) { m.box(x, 32, 174, 1, 16, 32, 1); m.box(x, 32, 189, 1, 16, 1, 0); m.box(x, 24, 164, 1, 3, 48, 8); }   // side windows, a dark band
+  m.box(5, 32, 208, W - 10, 18, 4, 1);   // windscreen, through the wall (4 thick) like the side windows (tools/windows.test.mjs)
+  for (const x of [2, W - 3]) { m.box(x === 2 ? 2 : W - 5, 32, 174, 3, 16, 32, 1); m.box(x === 2 ? 2 : W - 5, 32, 189, 3, 16, 1, 0); m.box(x, 24, 164, 1, 3, 48, 8); }   // side windows, a dark band
   m.box(2, 55, 164, W - 4, 1, 48, 8, 3);   // the roof's edge
   m.box(9, 13, 176, 38, 10, 13, 6); m.box(9, 23, 172, 38, 14, 4, 6, 5);   // the bench and its back
   m.box(5, 13, 201, W - 10, 18, 7, 7, 3); m.box(30, 29, 201, 4, 2, 1, 4, 3); m.box(36, 29, 201, 4, 2, 1, 4, 3); m.box(38, 26, 191, 2, 3, 10, 7);   // the dashboard with dials, the column of the wheel

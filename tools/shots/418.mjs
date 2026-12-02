@@ -1,27 +1,24 @@
-// v418: a stair down the cliff behind the lot (35_stair.js, GENV.gw 56): beside the lookout deck of a house on a cliff, and one in every
-// street slot along the rim. Three worlds: a sakura cliff over a lake by a mountain (timber, red lacquer), a desert cliff over a valley
-// (masonry), a rocky island (timber down to a landing stage on the water).
-// sv(i, d, up, du): the camera d cells out from the i-th stair (the home's first), up cells over its middle, du along the face;
-// top1(i): over the top landing, looking down the stair
-import { game, TOWN, view } from './lib.mjs';
-const LIB = `window.stairs = () => G.Walk.w.T.stairs(-700, -700, 900, 900, []).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
-window.sv = (i, d, up, du = 0) => { const s = stairs()[i], cx = s.x + s.e * (17 + du), cz = s.z + 5, cy = (s.y0 + s.yb) / 2, x = cx + s.e * du * .3, z = cz + d, y = Math.max(cy + up, G.Walk.w.T.at(x, z) + 6); return [x, z, y, Math.atan2(cx - x, cz - z), Math.atan2(cy - y, d)]; };
-window.top1 = i => { const s = stairs()[i], x = s.x + s.e * 2, z = s.zt - 2, y = s.y0 + 14, tx = s.x + s.e * 18, tz = s.z + 8, ty = s.yb; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))]; };
-window.dayLight = () => { G.Wx.take(1); G.Walk.dayT = 600; G.Fp.on = false; G.Quality.lock = 7; return 1; }; 1`.replace(/\n/g, ' ');
-const P = (site, biome) => ({ ...TOWN, site, biome, town: site.includes('town') ? 2 : 0, outs: [] });
+// v418: Shift crouches on foot (and stops at an edge), Ctrl or W twice runs; the help card names the keys
+import { game, TOWN } from './lib.mjs';
+// stage(): a platform high in the air with a wall that has a 6-cell opening (a standing body takes 9). key(code, down): a real key event
+// through the game's listeners. walk(n): n frames with the keys as they are held. side(a, pt): the third-person camera turned around the player.
+const LIB = `window.stage = () => { const W = G.Walk, w = W.w, p = W.p, s = w.meta.spawn, X = Math.floor(s.x), Z = Math.floor(s.z), Y = Math.floor(s.y) + 60; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; W.duck = false; p.duck = 0;
+  const id = w.get(X, Math.floor(s.y) - 1, Z) || 1; window.SX = X;
+  for (let x = -6; x < 40; x++) for (let z = -8; z <= 8; z++) { w.set(X + x, Y - 1, Z + z, id); for (let y = 0; y < 14; y++) w.set(X + x, Y + y, Z + z, x >= 14 && x < 17 && (y >= 6 || Math.abs(z) > 2) ? id : 0); }
+  Object.assign(p, { x: X + 6.5, y: Y, z: Z + .5, vy: 0, yaw: Math.PI / 2, pitch: -.12, ground: true }); W.eyeY = p.y + 8; return 1; };
+window.key = (code, down) => { dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, shiftKey: /Shift/.test(code) && down, ctrlKey: /Control/.test(code) && down, bubbles: true })); return 1; };
+window.walk = n => { const W = G.Walk; for (let i = 0; i < n; i++) W.update(1 / 60); return 1; };
+window.side = (a, pt) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = Math.PI / 2 + a; p.pitch = pt == null ? -.2 : pt; return 1; }; 1`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
+const start = [...game(TOWN, 20261129), LIB, Q, 'wait:20000', 'stage()', 'wait:3000'];
 export default {
   scenes: [
-    { id: 'sakura', start: [...game(P(['cliff', 'lake', 'mount'], 'sakura'), 20261202), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-sakura', note: 1, title: 'A house on a sakura cliff over a lake: a stair now runs down the face beside the lookout deck, flights in turns with landings, red lacquered rails', steps: view('G => sv(0, 78, 10)', 0, 20000, true) },
-      { name: 'stair-sakura-top', note: 1, title: 'From the top landing at the edge of the garden: the first flight goes down along the face', steps: view('G => top1(0)', 0, 15000, true) },
-      { name: 'stair-sakura-foot', note: 1, title: 'From the shore at its foot: the way back up to the house', steps: view('G => sv(0, 34, -10)', 0, 15000, true) },
+    { id: 'desk', w: 1280, h: 800, dpr: 1, start, shots: [
+      { name: 'shift-crouch-under', title: 'Shift held: crouched, the body passes under the low opening of the wall', note: 1, steps: ['G.Walk.toggleMode("del"); 1', "key('ShiftLeft', true); key('KeyW', true); walk(95); key('KeyW', false); walk(20)", 'side(2.2, -.15)', 'wait:6000'] },
+      { name: 'shift-crouch-edge', title: 'Shift held at the edge of the platform: the step stops, no fall', note: 1, steps: ["key('ShiftLeft', true); G.Walk.p.yaw = Math.PI / 2; key('KeyW', true); walk(900); key('KeyW', false); walk(20)", 'side(2.4, -.35)', 'wait:6000'] },
     ] },
-    { id: 'desert', start: [...game(P(['cliff', 'town'], 'desert'), 20261203), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-desert', note: 2, title: 'A desert cliff over a valley: masonry stairs with parapets and piers, cut into the rock where the face stands out', steps: view('G => sv(0, 70, 8)', 0, 20000, true) },
-      { name: 'stair-desert-street', note: 2, title: 'Along a street on the cliff every slot has its own way down, so no lot is more than half a slot from one', steps: view('G => sv(1, 150, 40)', 0, 20000, true) },
-    ] },
-    { id: 'island', start: [...game(P(['cliff', 'island'], 'meadow'), 20261204), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-island', note: 3, title: 'A rocky island: the stair ends on a landing stage on the water, so a swimmer or a boat can come up to the house', steps: view('G => sv(0, 72, 6)', 0, 20000, true) },
+    { id: 'help', w: 1280, h: 800, dpr: 1, start, shots: [
+      { name: 'keys-help', title: 'The help card: Shift / C crouch, run with Ctrl or W twice', note: 2, steps: ['(()=>{ try { G.Mouse.desk = true } catch (e) {} G.Walk.act("menu"); G.Walk.act("m-help"); return 1 })()', 'wait:4000'] },
     ] },
   ],
 };
