@@ -15,6 +15,7 @@ export const NOTES = {
       '🐄 A driver honks at a cow or a sheep in the way, and the animals now hear the horn and move off. Someone who stays on one spot and does not go is driven round',
       '🛞 The springs rock a vehicle about its centre of weight: a tractor with a plough or a mower behind no longer rears up',
       '🧪 New test machines.test: the combine and the ploughing tractor drive a strip, the turn and the next strip by physics, keep up, never get stuck, the player gets in and out'],
+  },
   459: {
     ru: ['🧨 Исправлен вылет на iPhone от самого сильного динамита: взрыв мощности 14 разом занимал около 215 МБ при бюджете телефона 260 МБ, и Safari закрывал страницу. Теперь ➕ останавливается на мощности, которую выдержит память устройства (на телефоне 10, на компьютере все 14), и об этом говорит подсказка'],
     en: ['🧨 Fixed the iPhone being killed by the strongest dynamite: a power-14 blast took about 215 MB at once against a phone budget of 260 MB, and Safari closed the page. Now ➕ stops at the power the device memory can take (10 on a phone, all 14 on a computer), and a hint says so'],
