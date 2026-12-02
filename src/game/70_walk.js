@@ -655,6 +655,8 @@ const Walk = {
     //    (controls), this device's picture and sound, the game itself (system: version and updates, crashes and errors, language, the
     //    device); in each the switches come first, then the sliders, then the lines that only inform;
     // 3. to leave → one button at the very bottom, apart from everything else and always in sight.
+    // The tabs are their pictures alone (Anton 2026-12-02: "У групп настроек убери названия - оставь иконки - они понятны"); the name is
+    // the tooltip and what a screen reader says.
     // The whole menu fits any screen without scrolling: the settings are three tabs (one owner at a time), so its height is the tiles,
     // the tab strip, the rows of one tab and the way out; ❓ shows the help in the place of the rows. On a low wide screen (a phone on its
     // side) the tiles and the way out stand in a column on the left of the tabs (style.css). Only if even one tab is too tall its rows scroll.
@@ -668,7 +670,7 @@ const Walk = {
     // (the 📷 photo tile is gone, Anton 2026-12-02: the key H still hides the interface on a computer)
     const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
     m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
-      `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}"><i>${t[1]}</i><span>${t[2]}</span></button>`).join('')}</div><div class="mbody">` + help +
+      `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}" title="${t[2]}" aria-label="${t[2]}"><i>${t[1]}</i></button>`).join('')}</div><div class="mbody">` + help +
       (T === 'w' ?
         // the time of day: 🌙 / 🌞 jumps to the next nightfall or morning, the slider sets how fast the clock runs
         // in somebody else's world the clock, the creatures and the weather are the owner's: shown as they are, locked (lk), a tap says why (Net.owner)

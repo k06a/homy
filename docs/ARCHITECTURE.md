@@ -190,8 +190,10 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   🧍 character, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together (the people in it),
   🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the game itself: version
   and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line). A new control goes to
-  the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). Test: `tools/hud.test.mjs`
-  (`PART=menu1`, `menu2`: three tiles, five tabs, the System controls on System only, no control on two tabs, no photo mode).
+  the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). The tabs show their icons alone (Anton, 2026-12-02: "У групп
+  настроек убери названия - оставь иконки - они понятны"): the name is the tooltip and the `aria-label`, so a new tab needs an icon that
+  reads on its own. Test: `tools/hud.test.mjs`
+  (`PART=menu1`, `menu2`: three tiles, five tabs of icons only, the System controls on System only, no control on two tabs, no photo mode).
 
 ### Input
 
