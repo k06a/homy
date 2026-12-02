@@ -477,8 +477,7 @@ const Net = {
       if (a === 1 ? !i : i && a !== 3) { const L = this.logFor(P.uid); this.logEnt(L, false).ops.push({ a, r: a ? r.slice(0, 16) : this.row(i), was: a === 2 ? i.slots.map(x => x.slice()) : null }); this.logTrim(L); }
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
     } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
-    else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
-    else if (o.t === 'ck') { if (!P.ro) Walk.setTk(+o.v); this.clockT = 0; }   // a look-only guest gets the owner's pace back at once
+    else if (o.t === 'n' || o.t === 'ck' || o.t === 'wx') this.clockT = 0;   // the clock and the weather are the owner's alone: a guest that asks gets them back as they are
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
@@ -563,7 +562,7 @@ const Net = {
     if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
   // ---- the clock is the owner's ----
-  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk, u: Date.now() + Radio.skew }; },
+  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk, u: Date.now() + Radio.skew, wx: Wx.mode, cr: LIFE.filter(k => Fauna.on(k)) }; },   // wx: the weather chosen by the owner (25_wx.js), cr: the creatures that live in the world (☰ → World)
   // the owner's time of day in ms (radio stations, stamps of horns): a guest keeps how far its own clock is off, half the ping included
   skewIn(u, hard) { if (!(u > 0) || this.role !== 'guest') return; const P = this.peers.get('host'), d = u + (P && P.ms > 0 ? P.ms / 2 : 0) - Date.now(); Radio.skew = hard || Math.abs(d - Radio.skew) > 250 ? d : Radio.skew * .8 + d * .2; },
   rdIn(s) { s = Math.round(+s); return s >= 0 && s < RADIO_ST.length ? s : -1; },
@@ -573,9 +572,12 @@ const Net = {
     if (!c) return; this.skewIn(c.u, hard); Walk.setTk(c.k || 1); const k = Walk.tk;   // a fast clock drifts further between two messages
     Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02 * k) Life.T = c.T;
     if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4 * k) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4 * k) Aqua.t = c.aq;
+    if (c.wx != null) Wx.take(c.wx); if (c.cr) Fauna.sync(c.cr);
   },
-  night(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'n', v: v ? 1 : 0 }); },
-  tk(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'ck', v }); },
+  // What belongs to the whole world (the clock: its time and pace, the weather, the creatures that live in it) is changed by its owner (admin) only; a guest sees the
+  // owner's and the controls are locked (Anton, 2026-12-02: "the weather is the same for every player and only the admin changes it")
+  admin() { return this.role !== 'guest'; },
+  owner() { const t = now(); if (t - (this.ownT || 0) > 2500) { this.ownT = t; toast(tr('🔒 Это меняет только хозяин мира', '🔒 Only the owner of the world changes this'), 2500); } return true; },
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
