@@ -40,7 +40,7 @@ TOWN_VEH.car_tow = TOW.veh;   // the tow truck (78_hitch.js)
 TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
 TOWN_VEH.plane = { hip: PLANE.hip, floor: PLANE.floor, hw: PLANE.a / 4 + .5, seats: [[9, PLANE.pilots], [-9, PLANE.pilots]] };   // the captain on the left (the model's +x)
 for (const z of PLANE.rows) for (const k of [0, 3, 1, 2]) TOWN_VEH.plane.seats.push([PLANE.cols[k], z + 6]);
-const TOWN_EMO = { car_tow: '🪝', car_monster: '🛻', car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
+const TOWN_EMO = { circus: '🎪', car_tow: '🪝', car_monster: '🛻', car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
 const BUS_EVERY = 20, BUS_SEE = 220;
@@ -208,7 +208,7 @@ const Town = {
     const sit = (u, n, role, legs, arms) => this.sit(u, n, role, legs, arms, skin, R);
     const beast = (u, id, sx, sz, hy, col) => { const it = this.it(id); if (!it) return; const sl = defSlots(it); if (col) sl[0][0] = col; put(u, this.make(it, sl, x, LG, z, yaw), sx, sz, hy); };
     const grown = () => R.chance(.15) ? 'o' : 'a';
-    const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind === 'moto' ? 'motorcycle' : kind === 'golf' ? 'golf_cart' : kind === 'scoot' ? (R.chance(.5) ? 'escooter' : 'kick_scooter') : kind === 'moped' ? 'scooter' : kind;
+    const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind === 'moto' ? 'motorcycle' : kind === 'golf' ? 'golf_cart' : kind === 'scoot' ? (R.chance(.5) ? 'escooter' : 'kick_scooter') : kind === 'moped' ? 'scooter' : kind === 'circus' ? 'car_pickup' : kind;
     // (a car of the generator takes its colour from the palette of its kit, Cars.slots: the draw stays so the rest of the stream is the same)
     const c = unit(main, opt && opt.col || (kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' || main === 'golf_cart' ? null : (k => CARS_N[main] ? null : k)(R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car)))); if (!c) return null;
     c.units = [c]; c.kind = kind; c.dv = R();
@@ -238,7 +238,8 @@ const Town = {
       }
       case 'car_police': case 'boat_police': break;   // the officers are seated by Law.make (79_law.js)
       case 'car_works': break;    // the builders are seated by Fix (79_fix.js)
-      case 'car_taxi': sit(c, 0, grown(), 1, 4); break;   // only the driver: the back seats are for the player (79_taxi.js)
+      case 'car_taxi': sit(c, 0, grown(), 1, 4); break;
+      case 'circus': sit(c, 0, 'a', 1, 4); if (!hook(unit('circus_wagon', opt && opt.wcol), false, .5)) return null; break;   // a truck of the circus towing its wagon (79_caravan.js)   // only the driver: the back seats are for the player (79_taxi.js)
       case 'tractor': sit(c, 0, grown(), 1, 4); c.dv = R(); if (R.chance(.65)) hook(unit('cart_hay'), false, .5); break;
       case 'rider': sit(c, 0, R.chance(.25) ? 'k' : 'a', 0, 4); c.dv = R(); break;
       case 'wagon': { if (!hook(unit('horse', R.pick(TOWN_HORSE)), true, 3.5)) return null; sit(c, 0, grown(), 1, 4); if (R.chance(.4)) sit(c, 1, 'k', 1, 0); c.dv = R(); break; }

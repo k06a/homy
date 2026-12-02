@@ -52,9 +52,9 @@ try {
     // 2. a ride with a turn: the rider is drawn behind the player and leans with the scooter
     await page.evaluate(() => { go(90); go(30, -1, 1); G.Walk.joy = [1, -1]; return 1; });
     await sleep(2500);
-    const b = await page.evaluate(() => { const c = HC, o = c.crew[0], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = o.x - c.x, dz = o.z - c.z; G.Walk.joy = [0, 0]; return { v: c.v, along: dx * fx + dz * fz, side: Math.abs(dx * fz - dz * fx), dy: o.y - c.y, bank: c.bank || 0, ob: o.bank || 0 }; });
+    const b = await page.evaluate(() => { const c = HC, o = c.crew[0], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = o.x - c.x, dz = o.z - c.z; G.Walk.joy = [0, 0]; return { v: c.v, along: dx * fx + dz * fz, side: Math.abs(dx * fz - dz * fx + (o.sy || 0) * Math.sin(c.bank || 0)),   /* aside of the deck: it leans, and the feet on it with it (Drive.body) */ dy: o.y - c.y, bank: c.bank || 0, ob: o.bank || 0 }; });
     ok(Math.abs(b.v) > 3, `${id}: it rides (${b.v.toFixed(1)} cells/s)`);
-    ok(b.along < -.3 && b.along > -3 && b.side < .3, `${id}: the rider is drawn behind on the deck (${b.along.toFixed(2)} along, ${b.side.toFixed(2)} aside)`);
+    ok(b.along < -.3 && b.along > -3 && b.side < .3, `${id}: the rider is drawn behind on the deck (${b.along.toFixed(2)} along, ${b.side.toFixed(2)} aside of the leaning deck)`);
     ok(Math.abs(b.bank) > .02 && Math.abs(b.ob - b.bank) < 1e-6, `${id}: the rider leans with the scooter in the turn (bank ${b.bank.toFixed(3)}, rider ${b.ob.toFixed(3)})`);
     if (SHOTS) { await page.evaluate(() => { const W = G.Walk; if (!W.tp) W.act('tp'); W.p.yaw = HC.yaw + 2.4; W.p.pitch = -.25; return 1; }); await sleep(6000); await page.screenshot({ path: path.join(SHOTS, id + '-two-riders.png') }); await page.evaluate(() => { if (G.Walk.tp) G.Walk.act('tp'); return 1; }); }
     // 3. another player sees the same person in the same place: the looks travel with the vehicle (Net.rideNow → Net.units)
