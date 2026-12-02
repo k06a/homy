@@ -36,6 +36,7 @@ const VCLS = {
   dump:    { top: 40, acc: 8, brk: 42, m: 12, sa: .55 },     // a dump truck (79_till.js), empty; the snowplough is the same truck
   bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .7 },      // a 12 m bus turns sharper than a car (its wheelbase is 7 m)
   tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75, sa: .7 },
+  combine: { top: 16, acc: 4, brk: 30, m: 14, p: .8, sa: 1 },      // a combine harvester (79_farm.js): 14 t, its steered rear wheels turn as far as 57°, so it turns round inside a plot onto the next strip of 31 cells
   moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
   moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7, sa: .7 },
   escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66, sa: .75 },
@@ -54,19 +55,22 @@ const VCLS = {
   trailer: { top: 30, acc: 7, brk: 40, m: 1.5 },
   caravan: { top: 30, acc: 7, brk: 40, m: 1.3 },   // a caravan on the ball hitch (78_hitch.js); a teardrop camper weighs half a tonne
   camper:  { top: 30, acc: 7, brk: 40, m: .5 },
+  boat_tr: { top: 30, acc: 7, brk: 40, m: .9 },   // a boat trailer with its motorboat (79_slip.js), and without it
+  boat_tr0: { top: 30, acc: 7, brk: 40, m: .3 },
   dragon:  { top: 70, acc: 30, brk: 60, m: 3 },
   plane:   { top: 300, acc: 30, brk: 45, m: 40 },   // the airliner (77_plane.js has its own flight model)
 };
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
   car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
-const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', car_crane: 'crane', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', ski_pair: 'ski', snowboard: 'sboard', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane', plane_prop: 'plane', plane_sea: 'plane' };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', car_crane: 'crane', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', combine: 'combine', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', ski_pair: 'ski', snowboard: 'sboard', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', trailer_boat: 'boat_tr', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane', plane_prop: 'plane', plane_sea: 'plane' };
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
   name(u) {
     const id = u.id, it = u.it;
     if (VCLS_BODY[id]) return VCLS_BODY[id][it && it.vn != null ? CAR.look(id, it.vn)[1] : CAR.cat[id] ? CAR.cat[id][1] : 0] || 'sedan';
     const q = CAR.cat[id]; if (q) return VCLS_BODY[q[0]][q[1]] || 'sedan';
+    if (id === 'trailer_boat' && u.inst && u.inst.on) return 'boat_tr0';   // the boat is on the water (79_slip.js)
     return VCLS_ID[id] || 'sedan';
   },
   // the numbers of a whole vehicle: the one in front pulls, whatever it pulls adds its mass and takes from the pull (kept on the vehicle);

@@ -9,7 +9,7 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_crane', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_crane', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'combine', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
@@ -223,7 +223,7 @@ const Drive = {
     const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, c.tr.r.st[c.tr.k].side) : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
-      if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { done = [x, y, z]; break; }
+      if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z) && !Occ.onCar(x, y, z)) { done = [x, y, z]; break; }   // (no other vehicle there either: 71_occ.js)
     }
     // the climb out: the door opens and the player steps to that spot; the rest happens when they stand there (see leave)
     this.in = [0, 0];
@@ -242,8 +242,12 @@ const Drive = {
     if (c.arm) Arm.stow(c);   // the arm folds and lets go of what it holds (79_arm.js)
     const gave = !wet && Net.give(c);   // other players still aboard: the vehicle goes on living on the device of one of them (81_net.js)
     if (c.own && !wet && !gave && c.units.length < 2) this.park(c);   // (with something on its hitch it stays a vehicle: 78_hitch.js)
-    if (at) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }
-    else { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true; }   // off a dragon in the air: the player flies on
+    if (at && !Occ.onCar(at[0], at[1], at[2]) && !Walk.hitTest(at[0], at[1], at[2])) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }   // (a vehicle that came by while the door opened: the nearest free floor instead)
+    else {
+      const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5;
+      if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true;   // off a dragon in the air: the player flies on
+      else { const q = Occ.stand(x, u.y + 1, z, 12, p); if (q) { p.x = q[0]; p.y = q[1]; p.z = q[2]; } }   // onto the nearest free floor beside the door: never into a wall, another car or the vehicle itself (71_occ.js); none near (a boat in the middle of a lake): into the water beside it
+    }
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; c.bank = 0; Walk.syncButtons(); }
     if (c.fa) {   // somebody else's dragon: back to its own life right here; a settled one now lives around this place
       const f = c.fa, i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1);
@@ -255,19 +259,20 @@ const Drive = {
     // everybody takes their own seat again; the driver drives back to the lane and goes on
     if (u.out) { for (const o of u.out) { u.crew.push(o); o.wp = null; } u.out = null; }
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { this.move(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
-    if (c.mode === 'you') { c.mode = c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; }
+    if (c.mode === 'you') { c.mode = c.fk && c.units[0].occ[0] ? 'farm' : c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; if (c.fg) c.fg.re = 1; }   // a machine of the farming year: its driver takes it back to its field (79_farm.js)
     this.label = ''; this.nearT = 0;
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
     const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    if (i.on) u.inst.on = u.inst.use = i.on;   // its state goes along (a boat trailer whose boat is on the water: 79_slip.js)
     Walk.w.removeInst(i); Save.touch(); return u;
   },
   // (also the way such a vehicle comes back after a reload in the middle of a drive, see Town.revive)
   own(id, slots, x, y, z, yaw, vo) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
-    Town.cars.push(u); return u;
+    return Occ.add(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
   },
   // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
   mount(b) {
@@ -290,7 +295,7 @@ const Drive = {
     const w = Walk.w, it = c.it, n = ((Math.round(-c.yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, d = instDims(it, r, h);
     for (const dy of [0, 1, 2]) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = Math.round(c.x - d[0] / 2) + ox, y = Math.round(c.y) + dy, z = Math.round(c.z - d[2] / 2) + oz;
-      if (w.canPlace(it, x, y, z, r, 0, h)) { if (dry) return true; w.addInst(makeInst(it, x, y, z, r, c.inst.slots, c.own.vo, h)); Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch(); return true; }
+      if (w.canPlace(it, x, y, z, r, 0, h)) { if (dry) return true; const ni = makeInst(it, x, y, z, r, c.inst.slots, c.own.vo, h); if (c.inst.on) ni.on = ni.use = c.inst.on; w.addInst(ni); Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch(); return true; }
     }
     return false;
   },
@@ -302,10 +307,11 @@ const Drive = {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
       // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht));
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), [hl, hw, sh, T] = this.shape(c, u), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht)), rb = this.rollK(c, u);
+      if (T && this.tool(u, T, ux, uz, uy, us, uc, sl, rb, 0) < 0) return false;
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a, g = Town.ground(px, pz, gy);
+        const a = sh + hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Town.ground(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
         const e = g == null ? 0 : g - gy; if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
@@ -319,6 +325,47 @@ const Drive = {
   },
   // where unit u of vehicle c would be with c at (x, z, yaw): along the line of the vehicle; one on a hitch (78_hitch.js) moved with it as it
   // hangs now. [x, z, the height of its middle, sin and cos of its heading, the slope along it]
+  // how much higher the body is a cell to the right: the roll of a vehicle on its springs on a side slope (Susp, u.bank; a two-wheeler's
+  // lean is no roll of its outline). A wide machine across a hillside follows the hill under each side, as its wheels do
+  // the body of unit u as worldFree and buried look at it: [half its length, half its width, how far its middle is behind the middle of the
+  // unit, the tool]. A machine with a tool at its front or back (veh.tl: [the length of the tool, the width of the body beside it, how high
+  // its far edge may be lifted, the pin it is lifted about in cells from the middle, -1 for a tool at the back]: the header of a combine,
+  // the plough or the mower behind a tractor) has a body that ends where the tool begins: the tool is looked at by tool()
+  _sh: [0, 0, 0, null],
+  shape(c, u) {
+    const T = u === c && u.veh && u.veh.tl, o = this._sh;
+    if (T) { o[0] = (u.len - T[0]) / 2 - .3; o[1] = Math.max(.2, Math.min(u.wid, T[1]) / 2 - .3); o[2] = -T[0] / 2 * (T[4] || 1); o[3] = T; }
+    else { o[0] = u.len / 2 - .3; o[1] = Math.max(.2, u.wid / 2 - .3); o[2] = 0; o[3] = null; }
+    return o;
+  },
+  // the tool in front floats over the soil on its lift, as the header of a combine follows the field: a hump under it lifts it about its pin
+  // (as far as T[2] cells at its front edge, less nearer the pin); a hump higher than that, a wall, a fence, a trunk or water stops the
+  // machine as its body would. Points along its outline and across its middle; returns how far it is lifted (the rise per cell ahead of the
+  // pin) or -1 where it cannot be. soft: leaves, glass and cloth do not count (as in buried)
+  tool(u, T, ux, uz, uy, us, uc, sl, rb, soft) {
+    const w = Walk.w, a0 = u.len / 2 - T[0], a1 = u.len / 2 - .3, hw = u.wid / 2 - .3, na = Math.max(2, Math.ceil(a1 - a0)), nb = Math.max(1, Math.ceil(hw)), kx = T[2] / (a1 - T[3]), sg = T[4] || 1;
+    let k = 0;
+    for (let i = 0; i <= na; i++) for (let j = -nb; j <= nb; j++) {
+      if (i && i < na && i !== na >> 1 && j > -nb && j < nb) continue;
+      const pa = a0 + (a1 - a0) * i / na, a = sg * pa, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), gy = uy - sl * a + rb * b, y0 = Math.floor(gy), d = pa - T[3], ym = Math.floor(gy + 1 + kx * d);
+      // the top of the soil under it, as high as it may be lifted there (it may also hang over a ditch)
+      let h = y0 - 6;
+      for (let Y = ym + 1; Y >= y0 - 6; Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) return -1; if (w.solid(X, Y, Z)) { h = Y + 1; break; } }
+      if (h > ym + 1) return -1;
+      const y1 = Math.max(h, y0); for (let Y = y1; Y < y1 + 5; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return -1;
+      if (h - 1 > gy) k = Math.max(k, (h - 1 - gy) / d);
+    }
+    return Math.min(k, kx);
+  },
+  // the tool in front of a machine follows the field under it (inst.hd: the angle it is lifted by about its pin, the header of a combine and
+  // its reel, build/items/96_town.mjs); up: carried high (a machine going from field to field)
+  lift(c, dt, up) {
+    const T = c.veh && c.veh.tl; if (!T || T[4] || !c.inst || !Walk.w) return;   // (a tool at the back rides on its hitch: 79_till.js)
+    const [ux, uz, uy, us, uc, sl] = this.upose(c, c, c.x, c.z, c.yaw), kx = T[2] / (c.len / 2 - .3 - T[3]);
+    let k = up ? kx : this.tool(c, T, ux, uz, uy, us, uc, sl, this.rollK(c, c), 1); if (k < 0) k = kx;
+    const t = Math.atan(k), h = c.inst.hd || 0; c.inst.hd = dt ? h + (t - h) * Math.min(1, dt * (t > h ? 12 : 4)) : t;   // up fast over a hump, down gently
+  },
+  rollK(c, u) { return u === c && !(c.veh && c.veh.lean) ? Math.tan(clamp(c.bank || 0, -1.2, 1.2)) : 0; },
   upose(c, u, x, z, yaw) {
     if (u.hk) return [u.x + x - c.x, u.z + z - c.z, u.y, Math.sin(u.yaw), Math.cos(u.yaw), Math.tan(u.tilt || 0)];
     const s = Math.sin(yaw), cs = Math.cos(yaw), sl = Math.tan(c.tilt || 0); return [x + s * u.off, z + cs * u.off, c.y - sl * u.off, s, cs, sl];
@@ -353,20 +400,22 @@ const Drive = {
   // is the body of the vehicle at a pose in the blocks: anything solid more than a cell above the step its wheels may climb (a rounding of
   // the height and the tilt is not a reason), along its outline and down its middle
   // soft: leaves, glass and cloth do not count (a crown over the roof of a bus is no reason to lift it out)
-  buried(c, x, z, yaw, soft) {
-    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
-    for (const u of c.units) {
-      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // the same body as worldFree
-      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
-        if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a);
-        for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return true;
-      }
-    }
-    return false;
+  buried(c, x, z, yaw, soft) { return !!Occ.solid(c, x, z, yaw, { soft, slack: DRIVE_STEP + 1 }); },   // (one test for every body: 71_occ.js)
+  // a vehicle in the blocks on uneven ground (put down level on a hillside, a long one with its nose in the slope): first onto its four
+  // wheels as the ground under them lies, pitched and rolled with it; true if that pose is out of the blocks
+  settle(c) {
+    if (c.ghost || !c.it || !Walk.w) return false;
+    const S = Susp.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), h = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) { const a = S.A[i], b = S.B[i], g = this.bed(c.x + fx * a + fz * b, c.z + fz * a - fx * b, c.y + 4); if (g == null || g < c.y - 12) return false; h[i] = g; }
+    const t = S.A[0] - S.A[2] > .5 ? ((h[2] + h[3]) - (h[0] + h[1])) / 2 / (S.A[0] - S.A[2]) : 0, r = S.lean || S.B[1] - S.B[0] < .5 ? 0 : ((h[1] + h[3]) - (h[0] + h[2])) / 2 / ((S.B[1] - S.B[0] + S.B[3] - S.B[2]) / 2);
+    let y = 0; for (let i = 0; i < 4; i++) y += h[i] + t * S.A[i] - r * S.B[i]; y /= 4;
+    const o = [c.y, c.tilt, c.bank]; c.y = y; c.tilt = clamp(Math.atan(t), -.6, .6); if (!S.lean) c.bank = clamp(Math.atan(r), -.6, .6);
+    if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; c.tw = c.bw = 0; c.sg = null; c.air = 0; return true; }
+    c.y = o[0]; c.tilt = o[1]; c.bank = o[2]; return false;
   },
   // out of the blocks: straight up to the first height where the body is free (onto the hill it got into), at most to the top of the world
   unstick(c) {
+    if (this.settle(c)) return true;
     const y0 = c.y; c.tilt = 0; if (!c.veh.lean) c.bank = 0; c.tw = c.bw = 0; c.sg = null;
     for (let k = 1; y0 + k < LSY; k++) { c.y = Math.floor(y0) + k; if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; return true; } }
     c.y = y0; return false;
@@ -541,6 +590,7 @@ const Drive = {
       const y1 = c.y, t1 = c.tilt, b1 = c.bank; c.y = y0; c.tilt = t0; if (!S.lean) c.bank = b0;
       if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { c.vy = Math.min(0, c.vy); c.tw = 0; c.bw = 0; }
     }
+    if (c.veh.tl) this.lift(c, dt, c.mode === 'farm' && !c.fon);
   },
   // the pedals: the pull of the class fades towards its top speed (as if through the gears), the brakes of the class, a slow roll when let go
   // Nitro (K.nos, the fast classes): while 🔥 is held with the throttle down, more pull and a higher top, and flames from the exhaust; the charge

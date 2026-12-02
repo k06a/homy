@@ -27,7 +27,21 @@ const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256)
 // Without workers (an old browser, a failure inside one) the tiles are built on the main thread as before.
 const _mj = [0, 0, 0, 0];
 // columns of exact voxels made in the workers: how many each may have in hand, how near (cells) a column is made here when they are all busy
-const GENW = { on: true, per: 12, near: 40, tap: null, here: 0, no: 0 };   // per: columns in hand per worker (it makes the most urgent first, before far tiles)
+const GENW = { on: true, per: 12, near: 40, tap: null, here: 0, no: 0 };   // per: columns in hand per worker (it makes the most urgent job first, see LODW)
+// far tiles in the workers: hands of their own (per, apart from the columns), and how soon one is due (seconds after it reaches the worker).
+// A worker makes the job whose time is up first, columns (due Land.due seconds after they came) and far tiles alike. Up to build 441 a
+// far tile went out only to a worker with fewer than 6 jobs of any kind (columns take up to 12) and waited there behind every column:
+// on the move, where columns ahead keep coming, the far tiles of a fresh region never came (holes in the far rings, and the dithered
+// border of the next ring hanging over them as see-through curtains: Anton over a canyon, 2026-12-02). tools/gen/workers.mjs
+// A far tile that would fill a hole (no coarser tile covers its place) is due soon; one that only refines a place a coarser tile already
+// shows is due late: columns the player is about to reach go first (a drive at 60 m/s missed the exact land under the car in 58% of the
+// frames when every far tile was due soon), and the land fills in coarse first, then finer, as the levels are meant to.
+// lh: how many of a worker's hands late tiles may take. Six late tiles waiting in a worker behind the columns held every hand, and the
+// tiles over holes could not go out at all (a fresh canyon with one worker: the 0.4 and 0.8 m levels came after 40 s)
+// fast: the hands for far tiles while the player moves faster than LEAD.v0 (the exact land ahead goes first: on one worker at 60 m/s six
+// hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
+const LODW = { per: 6, fast: 3, lh: 2, due: .5, late: 3 };
+const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
 // Exact voxels on the move: they must be built before the player gets there. The wanted tiles are the 3×3 around the player, the 3×3
 // around every point of the way ahead for t seconds (at most max cells, from the speed v0 up), and the exact ring; every column is made
 // in the order of the time left until the player can be near it (Land.due): distance / (vref + the speed towards it), so ahead comes
@@ -48,7 +62,7 @@ const LodPool = {
       // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
       const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
-      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); Guard.fail('worker:far tiles', new Error((e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : ''))); this.fail(); }; this.ws.push(w); }
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.lb = 0; w.ll = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); Guard.fail('worker:far tiles', new Error((e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : ''))); this.fail(); }; this.ws.push(w); }
       this.ok = true;
     } catch (e) { Log.add('worker', 'far tiles: ' + Log.str(e)); this.fail(); }
   },
@@ -74,13 +88,18 @@ const LodPool = {
     b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
     return true;
   },
-  // hand a tile to the least busy worker; false when all of them have enough in hand (a few tiles each: a slow frame must not leave a worker idle)
-  send(L, t, id) {
-    let b = null; for (const w of this.ws) if (w.busy < 6 && (!b || w.busy < b.busy)) b = w;
-    if (!b) return false;
-    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2] }); L.lpend.set(id, j); b.busy++;
-    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]) });
-    return true;
+  // hand a tile to the worker with the fewest far tiles in hand; false when all of them have enough (a few each: a slow frame must not
+  // leave a worker idle). Its columns do not count: they have hands of their own (LODW)
+  // p: how soon it is due (Land.lodDue). Returns 1 when it went out, 0 when no worker has a free hand, 2 when the free hands are not for
+  // late tiles (LODW.lh)
+  send(L, t, id, p) {
+    if (p == null) p = L.lodDue(t[0], t[1], t[2]);
+    const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per; let b = null, any = false;
+    for (const w of this.ws) if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
+    if (!b) return any ? 2 : 0;
+    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
+    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p });
+    return 1;
   },
   // a job of the gravity kernel (77_fall.js) for the least busy worker; 0 when there is none
   fall(m, tr) {
@@ -107,9 +126,9 @@ const LodPool = {
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) })); this.fail(); return; }
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); J.L.genFeed(); } return; }
-    w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
-    if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
-    j.L.lpend.delete(j.id); FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
+    w.busy--; w.lb--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j); if (j.late) w.ll--;
+    if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone (the tile stays in lpend until lodPump takes it)
+    FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
   // inside a worker: the lands it was told about and the answers. RULE: one Land per world per thread. Far tiles, columns and lava of a
   // world all go through the same Land, so the plans its Terr keeps (roads, towns, railways, airports: the most of what a new region
@@ -251,8 +270,8 @@ const FarCache = {
     if (this.q.push({ L, t, id, j, key: this.key(t[0], t[1], t[2], L.rayK(t[0])) }) > 1) return;
     setTimeout(() => this.db().then(db => {
       const Q = this.q.splice(0), back = (r, d) => {
-        this.rd--; const L = r.L; if (L.lpend.get(r.id) !== r.j) return; L.lpend.delete(r.id);
-        if (d && d.x0 != null) { this.hit++; L.lready.push({ k: r.t[0], tx: r.t[1], tz: r.t[2], d }); } else { if (this.have) this.have.delete(r.key); L.ltodo.push(r.t); }
+        this.rd--; const L = r.L; if (L.lpend.get(r.id) !== r.j) return;
+        if (d && d.x0 != null) { this.hit++; L.lready.push({ k: r.t[0], tx: r.t[1], tz: r.t[2], d, j: r.j }); } else { L.lpend.delete(r.id); if (this.have) this.have.delete(r.key); L.ltodo.push(r.t); }
         L.lodFeed();
       };
       try { const o = db.transaction('t', 'readonly').objectStore('t'); for (const r of Q) { const g = o.get(r.key); g.onsuccess = () => back(r, g.result); g.onerror = () => back(r, null); } }
@@ -367,21 +386,21 @@ class Land {
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
     const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
-    if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
+    if (Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
   }
   // many cells (x, y, z, id, … — the ids are not read) to air at once, as set(x, y, z, 0) for each in that order: the bookkeeping
   // that is the same for a whole chunk or column (far tiles, meshing) is done once for it (a blast: tens of thousands of cells)
   clear(cells) {
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
-    const net = Net.role && !Net.mute && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
+    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
     for (let i = 0; i < cells.length; i += 4) {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.col(x >> 4, z >> 4)), cy = y >> 4;
@@ -457,7 +476,7 @@ class Land {
     return ok;
   }
   addInst(inst) {
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return -1;
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return -1;
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1); if (!j && this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); }, inst.h);
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
@@ -468,7 +487,7 @@ class Land {
   }
   removeInst(inst) {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
@@ -725,7 +744,7 @@ class Land {
 
   // ---- column generation ----
   gen(cx, cz) {
-    const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
+    const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot; Farm.geo(T);   // (the way of the machines over the fields of this world's version)
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false, fT: Farm.T };
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
@@ -843,6 +862,7 @@ class Land {
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp); Port.keep(this, X0, Z0, _kp);
+    if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
@@ -971,6 +991,7 @@ class Land {
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = T.gw >= 13 ? (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; } : null;
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) if (!l.rare || T.gw >= RARE_GW) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);   // (older worlds keep their land as it was)
+    for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);   // folds, paddocks, corrals and sties (79_pen.js, worlds since GENV.gw PEN_GW)
     if (T.gw >= ODDS_GW) for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);   // odds and ends of the land (33_odds.js)
     const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null, FM = Farm.on(T) ? Farm.pal(this).set : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
@@ -1047,7 +1068,7 @@ class Land {
     }
     wild = false;
     // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
-    const bq = T.berth(), bb = bq ? bq.box : wk && !T.cliff ? [wk.x - 15, wk.z1 - 22, wk.x - 7, wk.z1 + 6] : null;
+    const bq = T.moor(), bb = bq && bq.box;
     if (bb && X1 >= bb[0] && X0 <= bb[2] && Z1 >= bb[1] && Z0 <= bb[3])
       for (let z = Math.max(Z0, bb[1]); z <= Math.min(Z1, bb[3]); z++) for (let x = Math.max(X0, bb[0]); x <= Math.min(X1, bb[2]); x++) {
         const q = (z - Z0 + 1) * 18 + x - X0 + 1, wl = _wl[q]; if (_hs[q] < wl - 1) for (let y = wl - 1; y <= wl + 2; y++) put(x, y, z, y < wl ? this.wid(_se[q], wl - _hs[q]) : 0);
@@ -1242,8 +1263,12 @@ class Land {
   lodTrees(X0, Z0, size, step, hs, N, hstep, qb, what) {
     const n = size / step, hk = step / hstep, wmin = step * step >> 1, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
     let j0 = NY, j1 = -1;
+    // the roads are kept clear here too, as up close (_kp): a cube column on a road or a path takes no tree below the height of a bus
+    // (asked once per column, when a tree first reaches it; worlds since CLEAR_GW, whose generators already keep trunks off the roads)
+    const T = this.T, kp = T.gw >= CLEAR_GW && Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx >= size || lz < 0 || lz >= size || y < 0 || y >= LSY) return;
+      if (kp) { const o = (lz >> sh) * n + (lx >> sh); let v = kp[o]; if (v < 0) v = kp[o] = Roads.on(T, X0 + (lx >> sh << sh) + step / 2, Z0 + (lz >> sh << sh) + step / 2, step / 2, true) ? hs[((lz >> sh) * hk + 1) * N + (lx >> sh) * hk + 1] + KEEP : 0; if (y < v) return; }
       const j = y >> sh, c = (j * n + (lz >> sh)) * n + (lx >> sh); if (j < j0) j0 = j; if (j > j1) j1 = j;
       if (soft) { if (lc[c] < 65535) lc[c]++; li[c] = id; return; }
       const sx = lx & step - 1, sz = lz & step - 1, o = c * 4;
@@ -1293,6 +1318,16 @@ class Land {
   // The tiles only this thread can build: those the player has changed (modT) and those under lava. Everything else, the street row with
   // the neighbours' houses in their real shape (slotSky) included, comes out of a worker byte for byte the same (gen.test workers): up to
   // build 407 the near levels over the street were built here, up to 130 ms in one frame while driving (tools/perf.mjs drive, taxi).
+  // How soon far tile (k, tx, tz) is due in a worker (seconds, the scale of Land.due). A tile that only refines a place a coarser tile
+  // already shows is due late; one over a place nothing shows yet (a hole) soon, except a tile of the 0.4 m level (one exact tile in size)
+  // that exact voxels are wanted for: the columns are coming, so it is late too (on one worker at 60 m/s these stand-ins took a third of
+  // the worker from the columns, and the exact land under the car was missing in a quarter of the frames instead of 4%)
+  lodDue(k, tx, tz) { return !this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due; }
+  // far tile (k, tx, tz) would show a place nothing shows yet: no coarser tile is built over it, and the finer level (its four tiles, or
+  // the exact voxels of the place for the 0.4 m level) is not all there either (the inner edge of a ring lies on the finer ring: on a
+  // drive those tiles counted as holes and took the worker from the columns ahead)
+  lodHole(k, tx, tz) { const L = this.lods; if (!L) return true;
+    if (k ? L[k - 1].has(ckey(2 * tx, 2 * tz)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz)) && L[k - 1].has(ckey(2 * tx, 2 * tz + 1)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz + 1)) : this.cols && this.fineReady(tx, tz)) return false; const s = LODT * (2 << k), x = (tx + .5) * s, z = (tz + .5) * s; for (let j = k + 1; j < LODN; j++) { const S = LODT * (2 << j); if (L[j].has(ckey(Math.floor(x / S), Math.floor(z / S)))) return false; } return true; }
   lodLocal(k, tx, tz) { return !!this.modT && this.modT[k].has(ckey(tx, tz)) || Lava.far(this, LODT * (2 << k), tx, tz); }
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 && this.T.gw >= 3 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
@@ -1558,20 +1593,29 @@ class Land {
   // when the player moves. Returns how many tiles appeared this frame.
   // hand out the most wanted tiles while a worker has a free hand (called every frame and whenever a tile comes back,
   // so the workers never wait for the next frame)
+  // (the most wanted first; once the hands for late tiles are full, only the tiles due soon go on: the late ones wait in the list)
   lodFeed() {
-    const T = this.ltodo;
-    while (T.length) {
-      const t = T[T.length - 1], id = t[0] + ckey(t[1], t[2]) * 8;
-      if (this.lods[t[0]].has(ckey(t[1], t[2])) || this.lpend.has(id)) { T.pop(); continue; }
-      if (FarCache.kept(this, t)) { if (FarCache.rd >= 48) break; T.pop(); FarCache.ask(this, t, id); continue; }
-      if (!LodPool.send(this, t, id)) break;
-      T.pop();
+    const T = this.ltodo; let full = false;
+    for (let i = T.length - 1; i >= 0; i--) {
+      const t = T[i], id = t[0] + ckey(t[1], t[2]) * 8;
+      if (this.lods[t[0]].has(ckey(t[1], t[2])) || this.lpend.has(id)) { T.splice(i, 1); continue; }
+      if (FarCache.kept(this, t)) { if (FarCache.rd >= 48) break; T.splice(i, 1); FarCache.ask(this, t, id); continue; }
+      const p = this.lodDue(t[0], t[1], t[2]); if (full && p >= LODW.late) continue;
+      const r = LodPool.send(this, t, id, p);
+      if (r === 1) T.splice(i, 1); else if (r === 0) break; else full = true;
     }
   }
   lodPump(ms, t0) {
-    const R = this.lready, top = this.lodTop(), far = this.farR(), px = this.px, pz = this.pz; let n = 0;
-    while (R.length && n < 16 && (!n || now() - t0 < ms)) {
-      const r = R.shift(), k = r.k, m = this.lods[k], key = ckey(r.tx, r.tz), d = r.d, size = d.x1 - d.x0;
+    // Finished tiles are taken in the time the frame has left (at least one), and tiles over holes (Land.lodHole) also in half the frame's
+    // budget of their own: up to build 442 the columns had spent the budget and one tile a frame was taken, so a fresh canyon showed holes
+    // over hundreds of tiles ready. Refinements take only what is left.
+    const R = this.lready, top = this.lodTop(), far = this.farR(), px = this.px, pz = this.pz, t1 = now(); let n = 0, i = 0;
+    while (i < R.length && n < 16) {
+      const left = !n || now() - t0 < ms; if (!left && now() - t1 >= ms * .5) break;
+      if (!left && !this.lodHole(R[i].k, R[i].tx, R[i].tz)) { i++; continue; }
+      // a tile stays in lpend until it is taken here: up to build 442 it left lpend when it came back, and a plan made while it waited in
+      // lready asked for it again (a slow frame takes one a frame: a fresh canyon piled up 1900 copies, the workers built tiles twice)
+      const r = i ? R.splice(i, 1)[0] : R.shift(), k = r.k, m = this.lods[k], key = ckey(r.tx, r.tz), d = r.d, size = d.x1 - d.x0, id = k + key * 8; if (this.lpend.get(id) === r.j) this.lpend.delete(id);
       if (this.lodU ? m.has(key) || k !== top || this.mapOut(d.x0, d.z0, d.x1, d.z1, size) : m.has(key) || k > top || Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5) continue;   // not wanted any more
       if ((d.f || 0) !== this.rayK(k)) continue;   // the switch was turned meanwhile
       m.set(key, this.lodTile(d, k)); this.lodCnt++; n++;
@@ -1729,7 +1773,7 @@ class Land {
     const add = (a, b) => { const k = ckey(a, b); if (!seen.has(k)) { seen.add(k); W.push([a, b, W.length < 9]); } };
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) add(tx + a, tz + b);
     if (!this.noGen) { for (const k of this.lead) add(Math.floor(k / 65536) - 32768, k % 65536 - 32768); for (const x of this.xt) add(x[0], x[1]); }
-    this.want = W;
+    this.want = W; this.wantK = seen;
     if (!this.noGen) for (const [a, b, core] of W) for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) {
       const k = ckey(cx, cz), c = this.cols.get(k); if (c ? c.ready || c.todo : this.gneed.has(k) && this.gpend.has(k)) continue;
       const x = cx * 16 + 8, z = cz * 16 + 8; q.push([cx, cz, Math.hypot(x - px, z - pz), this.due(x, z, core)]);
@@ -1738,6 +1782,18 @@ class Land {
     if (!this.noGen && this.rway.size) { const v = LEAD.vref + Math.max(this.vs, this.road ? this.road.v || 0 : 0); for (const [k, d] of this.rway) { if (seen.has(k)) continue; const a = Math.floor(k / 65536) - 32768, b = k % 65536 - 32768;
       for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) { const ck = ckey(cx, cz); if (this.cols.has(ck) || this.gpend.has(ck)) continue; const x = cx * 16 + 8, z = cz * 16 + 8, e = Math.hypot(x - px, z - pz); q.push([cx, cz, e, Math.max(d, e) / v, 1]); } } }
     q.sort((a, b) => a[3] - b[3]); this.queue = q;   // noGen: the big map moves or shows cells smaller than a pixel, exact voxels at its middle would be thrown away
+  }
+  // The eye high over the land (flying, on a dragon, in a plane): when no ground is nearer than the 0.4 m level starts (lodR(0), where
+  // a cube of two cells covers the pixels allowed), no exact voxel could be seen sharper than that level shows it. Then the exact
+  // columns are neither made nor drawn and the light volume stays where it is (noX, noGen, set by Walk.draw), as on the big map far out:
+  // up to build 442 a flight 90 m up at 100 m/s made a column on the main thread in 47 frames of 12 s and relit empty air every frame
+  // (11 ms), for land seen from too far for any of it to show. Ground: the highest of the land and the water under the eye and at 8 points
+  // round it at that distance, plus AL_UP for what stands on it (trees, towers); back to exact voxels a little lower (no flicker).
+  aloft(ex, ey, ez) {
+    if (this.opt.hole || !this.inf) return this.hi = false;
+    const r = this.lodR(0), T = this.T, a = this.hiA || (this.hiA = [0, 0, -1e9, 0]);
+    if (Math.abs(ex - a[0]) > 8 || Math.abs(ez - a[1]) > 8 || Math.abs(r - a[3]) > 4) { let g = Math.max(T.pool || 0, WL); for (let i = 0; i < 9; i++) { const d = i ? r : 0, t = i * TAU / 8; g = Math.max(g, T.at(ex + Math.cos(t) * d, ez + Math.sin(t) * d)); } a[0] = ex; a[1] = ez; a[2] = g; a[3] = r; }
+    const h = ey - a[2] - AL_UP; return this.hi = h > r * (this.hi ? 1 : 1.15);
   }
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
