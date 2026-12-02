@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  357: {
+    ru: ['🎮 Игра сверху: стрелки ← → (и A D) теперь видимо поворачивают самого игрока. Раньше поворот был только «в голове»: тело стояло как стояло и разворачивалось лишь на ходу, поэтому казалось, что стрелки ничего не делают',
+      '🧍 Тело всегда смотрит туда, куда ты повернулся: ← → крутят его на месте, ↑ ведёт вперёд, ↓ — шаг назад лицом вперёд, а не разворот кругом',
+      '🌐 Другие игроки видят этот поворот так же'],
+    en: ['🎮 Playing from above: the ← → arrows (and A D) now visibly turn the player. Before, the turn was only "in the head": the body stood as it was and turned only while moving, so the arrows seemed to do nothing',
+      '🧍 The body always faces where you turned: ← → spin it on the spot, ↑ walks forward, ↓ steps back facing ahead instead of turning round',
+      '🌐 Other players see the turn the same way'],
+  },
   356: {
     ru: ['🌿 Трава больше не глючит, когда сквозь неё идёшь: стебли плавно отклоняются от пешехода и возвращаются, без рваных и растянутых граней. Кусты и листва деревьев больше не гнутся вместе с травой',
       '🍄 Машины сбивают грибы: маленькие разлетаются брызгами и отрастают по одной клетке в игровую минуту, большие грибы-деревья ломаются насовсем, как стены при аварии. У всех игроков одинаково',

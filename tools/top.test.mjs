@@ -1,7 +1,7 @@
 // Playing from above on the big map (🎮, src/game/73_minimap_big.js) in the built game: node tools/top.test.mjs [shots dir]
 // 1. P opens the map in play mode; the mode is this device's only: the save of the world holds nothing of it and the code that
 //    saves or shares the world never looks at it;
-// 2. the controls are those of the body (tank-like): W goes forward where the body faces, S back, A D turn it; the stick on foot runs where it is pushed on the screen;
+// 2. the controls are those of the body (tank-like): W goes forward where the body faces, S back, A D (← →) turn it, and the drawn body turns with them; the stick on foot runs where it is pushed on the screen;
 // 3. the camera follows the player with a lead along the way and rises with the speed, + − only correct that height;
 // 4. at the wheel the controls are those of the driver's seat: ↑ forward where the car faces, ↓ brake and back, ← → the wheel; a dragon
 //    or a plane keeps the rider's gaze along its own way, so the input alone steers it; a move while just looking at the map (👁) switches to 🎮;
@@ -31,7 +31,7 @@ try {
   const ev = js => page.evaluate(js);
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); localStorage.removeItem('hsh.bmplay'); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(8000);
-  await ev(`(() => { const W = G.Walk; window.run = (s, f) => { for (let i = 0; i < s * 30; i++) { if (f) f(); W.update(1 / 30); } return 1; }; window.pack = () => { const a = G.Save.pack(W.w); return JSON.stringify(a, (k, v) => ArrayBuffer.isView(v) ? Array.from(v).join() : v); }; return 1 })()`);
+  await ev(`(() => { const W = G.Walk; window.run = (s, f) => { for (let i = 0; i < s * 30; i++) { if (f) f(); W.update(1 / 30); W.meTick(1 / 30); } return 1; }; window.pack = () => { const a = G.Save.pack(W.w); return JSON.stringify(a, (k, v) => ArrayBuffer.isView(v) ? Array.from(v).join() : v); }; return 1 })()`);
   // 1. the mode belongs to this device
   const s0 = await ev('pack()');
   await ev(`G.Walk.act('bmplay'); 1`);
@@ -45,6 +45,15 @@ try {
   { const r = await walk({ KeyW: true }, 1, 2); assert(r.fwd > 10 && Math.abs(r.side) < r.fwd * .2 && Math.abs(r.turn) < .01, 'W goes forward where the body faces (here down-right on the screen): ' + JSON.stringify(r)); }
   { const r = await walk({ KeyS: true }, 1, 2); assert(r.fwd < -5 && Math.abs(r.turn) < .01, 'S goes back: ' + JSON.stringify(r)); }
   { const r = await walk({ KeyD: true }, .3, 2); assert(r.turn < -.6 && Math.hypot(r.fwd, r.side) < 2, 'D turns the body to its right where it stands: ' + JSON.stringify(r)); }
+  // the side arrows turn the body the player sees: it faces the player's own turn where it stands, and walking back it keeps facing ahead
+  { const r = await ev(`(() => { const W = G.Walk, p = W.p, d = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); p.yaw = 2; run(.3); const me = W.me, out = {};
+      W.keys = { ArrowDown: true }; run(.6); W.keys = {}; out.back = d(me.yaw - 2); run(.5); const y0 = me.yaw;
+      W.keys = { ArrowRight: true }; run(.4); W.keys = {}; run(.1); out.right = [p.yaw - 2, d(me.yaw - p.yaw), me.yaw - y0];
+      W.keys = { ArrowLeft: true }; run(.6); W.keys = {}; run(.1); out.left = [p.yaw - out.right[0] - 2, d(me.yaw - p.yaw)]; return out })()`);
+    console.log('body', JSON.stringify(r));
+    assert(r.right[0] < -.8 && r.right[1] < .05 && r.right[2] < -.8, '→ turns the body to its right where it stands (it faces the turn): ' + JSON.stringify(r));
+    assert(r.left[0] > 1.2 && r.left[1] < .05, '← turns it back to its left: ' + JSON.stringify(r));
+    assert(r.back < .05, '↓ walks backwards, the body keeps facing ahead: ' + JSON.stringify(r)); }
   { const r = await walk({ KeyA: true, KeyW: true }, .5, 2); assert(r.turn > 1 && r.fwd > 2, 'A with W: forward, turning left: ' + JSON.stringify(r)); }
   { const r = await ev(`(() => { const W = G.Walk, p = W.p; p.yaw = 2; const x = p.x, z = p.z; W.joy[0] = .7; W.joy[1] = .7; run(1); W.joy[0] = W.joy[1] = 0; return [p.x - x, p.z - z, p.yaw] })()`); assert(r[0] > 8 && r[1] > 8 && Math.abs(r[0] - r[1]) < Math.max(r[0], r[1]) * .25, 'the stick on foot: dragged down-right, it runs down-right on the screen: ' + r); assert(Math.abs(r[2] - Math.PI / 4) < .1, 'facing that way: ' + r[2]); }
   // the map just to look at (👁) does not walk: the first move switches it to play from above
