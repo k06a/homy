@@ -396,7 +396,7 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
 
 ### Generator version floor: old rules are deleted, old worlds are rebuilt
 
-Anton (2026-12-02), on collapsing ancient generator versions: "Давай… Я новые миры сделаю, не проблема". Version gates keep old worlds
+Anton agreed on 2026-12-02 to collapse ancient generator versions; he makes new worlds when needed. Version gates keep old worlds
 the same, but every gate is a second code path that is never run in a new world (by build 468: ~40 constants and ~335 lines of checks in
 40 files, 2–3% of the game). So the gates are temporary:
 
