@@ -1,55 +1,27 @@
-// Build 453 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
-// a car waved down that stands (81_net.js trFix). Each scene in its own world.
-import { game, TOWN } from './lib.mjs';
-import { lib } from '../escape.lib.mjs';
-const cam0 = `W.night = false; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');`, cam = `const W = G.Walk, p = W.p; ${cam0}`;   // (cam0: where W and p are already there)
-// the camera at (x, z), h above the ground there, looking along yaw, pitched down; the land around is made first
-const at = (x, z, h, yaw, pitch) => `${cam} Object.assign(p, { x: ${x}, z: ${z}, y: G.Town.ground(${x}, ${z}, 90) + ${h}, vy: 0, yaw: ${yaw}, pitch: ${pitch} }); const PITCH = ${pitch}; for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = PITCH; }`;
-// a bus put on the line of the ferry world some way before the turning place, driven by the physics until it has passed the point of its
-// path nearest to the one `pt` names (rc: the turning place), then everything stops and the camera looks down on it
-const BUS = (pt, h) => `(()=>{ const w = G.Walk.w, rc = w.T.rdc, P = G.Town.net().bus, W = G.Walk, p = W.p; G.Law.harm = () => false;
-  ${cam0} Object.assign(p, { x: rc.x, z: rc.z, y: G.Town.ground(rc.x, rc.z, 90) + 60 || 140, vy: 0 });
-  for (let i = 0; i < 120; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  G.Town.cars.splice(0); const s0 = Math.max(10, P.loop - 160), c = G.Town.addRoute('car_bus', P, s0, [], { solo: true, seed: 11 }), [tx, tz] = (${pt})(rc); let ti = s0, bd = 1e9, f = 0;
-  for (let i = s0; i < P.n; i++) { const d = Math.hypot(P.x[i] - tx, P.z[i] - tz); if (d < bd) { bd = d; ti = i; } }
-  for (; f < 30 * 90 && c.route && c.route.s < ti; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  G.Town.update = () => {}; c.v = 0;
-  Object.assign(p, { x: rc.x + rc.side * 20, z: rc.z - 30, y: G.Town.ground(rc.x, rc.z, 90) + ${h}, vy: 0, yaw: Math.PI, pitch: -1.45 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.45; }
-  return f + ' ' + Math.round(c.x - rc.x) + ',' + Math.round(c.z - rc.z) })()`.replace(/\n/g, ' ');
-// the taxi called to the player: frames until it stands at the kerb, then the camera behind and above the player
-const TAXI = `(()=>{ const W = G.Walk, w = W.w, p = W.p; G.Law.harm = () => false; ${cam0} p.fly = false;
-  Object.assign(p, { x: 40, z: -2, y: G.Town.ground(40, -2, 90) + 1, vy: 0 }); G.Taxi.call(p.x + 600, p.z); let f = 0;
-  for (; f < 30 * 400 && G.Taxi.st !== 2; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  const c = G.Taxi.car; G.Town.update = () => {}; if (!c) return 'no taxi';
-  Object.assign(p, { x: c.x - Math.sin(c.yaw) * 40 + 10, z: c.z + 22, y: c.y + 22, vy: 0, yaw: Math.atan2(c.x - (c.x - Math.sin(c.yaw) * 40 + 10), c.z - (c.z + 22)), pitch: -.45 }); if (!p.fly) W.act('fly');
-  for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.45; }
-  return G.Taxi.st + ' ' + f })()`.replace(/\n/g, ' ');
-// a car of the street waved down: it pulls up and waits with all four indicators flashing
-const HAIL = `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = G.Town; G.Law.harm = () => false; let c = null, f = 0;
-  for (; f < 30 * 120 && !c; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); c = T.cars.find(c => c.mode === 'lane' && c.v > 3 && !c.empty && c.kind.slice(0, 3) === 'car' && Math.abs(c.x - p.x) < 50 && (c.x - p.x) * c.dir < -20) || null; }
-  if (!c) return 'nothing came'; T.tap(c.units[0]);
-  for (let i = 0; i < 30 * 5; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  T.update = () => {}; ${cam0} Object.assign(p, { x: c.x - c.dir * 26, z: c.z + 20, y: c.y + 14, vy: 0, yaw: Math.atan2(c.dir * 26, -20), pitch: -.35 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.35; }
-  return Math.round(c.v * 10) / 10 + ' ' + c.kind })()`.replace(/\n/g, ' ');
-// the escape course on its floor high above the town: the run stopped at t seconds, the camera straight above the bus moved by (x, z)
-const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
-const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${x}, z: c.z + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: 0, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
-const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
+// v453: a stair down the cliff behind the lot (35_stair.js, GENV.gw 65): beside the lookout deck of a house on a cliff, and one in every
+// street slot along the rim. Three worlds: a sakura cliff over a lake by a mountain (timber, red lacquer), a desert cliff over a valley
+// (masonry), a rocky island (timber down to a landing stage on the water).
+// sv(i, d, up, du): the camera d cells out from the i-th stair (the home's first), up cells over its middle, du along the face;
+// top1(i): over the top landing, looking down the stair
+import { game, TOWN, view } from './lib.mjs';
+const LIB = `window.stairs = () => G.Walk.w.T.stairs(-700, -700, 900, 900, []).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
+window.sv = (i, d, up, du = 0) => { const s = stairs()[i], cx = s.x + s.e * (17 + du), cz = s.z + 5, cy = (s.y0 + s.yb) / 2, x = cx + s.e * du * .3, z = cz + d, y = Math.max(cy + up, G.Walk.w.T.at(x, z) + 6); return [x, z, y, Math.atan2(cx - x, cz - z), Math.atan2(cy - y, d)]; };
+window.top1 = i => { const s = stairs()[i], x = s.x + s.e * 2, z = s.zt - 2, y = s.y0 + 14, tx = s.x + s.e * 18, tz = s.z + 8, ty = s.yb; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))]; };
+window.dayLight = () => { G.Wx.take(1); G.Walk.dayT = 600; G.Fp.on = false; G.Quality.lock = 7; return 1; }; 1`.replace(/\n/g, ' ');
+const P = (site, biome) => ({ ...TOWN, site, biome, town: site.includes('town') ? 2 : 0, outs: [] });
 export default {
   scenes: [
-    { id: 'quay', start: S({ ...TOWN, site: ['island'], biome: 'meadow', ferry: 1 }, 3), shots: [
-      { name: 'quay-loop', note: 4, title: '⛴️ The turning place at the ferry fits a bus: it drives the loop it can keep to, the paving reaches where its nose swings, the quay edge stays clear', steps: [BUS('rc => [rc.x, rc.z - rc.L]', 150), 'wait:20000'] },
-      { name: 'quay-bend', note: 4, title: 'Out of the loop on a curve of the same radius, back into the lane towards town', steps: [BUS('rc => [rc.D[0] + rc.side * rc.L * .7, rc.D[1] + rc.L * .7]', 150), 'wait:20000'] },
+    { id: 'sakura', start: [...game(P(['cliff', 'lake', 'mount'], 'sakura'), 20261202), LIB, 'dayLight()', 'wait:4000'], shots: [
+      { name: 'stair-sakura', note: 1, title: 'A house on a sakura cliff over a lake: a stair now runs down the face beside the lookout deck, flights in turns with landings, red lacquered rails', steps: view('G => sv(0, 78, 10)', 0, 20000, true) },
+      { name: 'stair-sakura-top', note: 1, title: 'From the top landing at the edge of the garden: the first flight goes down along the face', steps: view('G => top1(0)', 0, 15000, true) },
+      { name: 'stair-sakura-foot', note: 1, title: 'From the shore at its foot: the way back up to the house', steps: view('G => sv(0, 34, -10)', 0, 15000, true) },
     ] },
-    { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
+    { id: 'desert', start: [...game(P(['cliff', 'town'], 'desert'), 20261203), LIB, 'dayLight()', 'wait:4000'], shots: [
+      { name: 'stair-desert', note: 2, title: 'A desert cliff over a valley: masonry stairs with parapets and piers, cut into the rock where the face stands out', steps: view('G => sv(0, 70, 8)', 0, 20000, true) },
+      { name: 'stair-desert-street', note: 2, title: 'Along a street on the cliff every slot has its own way down, so no lot is more than half a slot from one', steps: view('G => sv(1, 150, 40)', 0, 20000, true) },
     ] },
-    { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'hail-stop', note: 5, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
-    ] },
-    { id: 'alley', start: [...S({ ...TOWN, site: ['town'] }, 20261129), ESCL], shots: [
-      { name: 'alley-back', note: 2, title: '🔄 A bus nose first in a blind alley with no room to turn: it backs out the way it came, as a driver does', steps: [OVER('deadend_car_bus', 24, 0, 25, 115), 'wait:20000'] },
-      { name: 'alley-turn', note: 2, title: 'Then it turns round in the street across the mouth, forward and back, its body kept clear of the walls by the swing about the rear axle', steps: [OVER('deadend_car_bus', 38, 15, 5, 115), 'wait:20000'] },
+    { id: 'island', start: [...game(P(['cliff', 'island'], 'meadow'), 20261204), LIB, 'dayLight()', 'wait:4000'], shots: [
+      { name: 'stair-island', note: 3, title: 'A rocky island: the stair ends on a landing stage on the water, so a swimmer or a boat can come up to the house', steps: view('G => sv(0, 72, 6)', 0, 20000, true) },
     ] },
   ],
 };

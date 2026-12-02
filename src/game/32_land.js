@@ -961,6 +961,7 @@ class Land {
         }
       }
     }
+    if (T.gw >= STAIR_GW && T.cliff) { const g2 = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1], kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const s of T.stairs(X0, Z0, X1, Z1, [])) StairGen.draw(this, s, X0, Z0, X1, Z1, put, g2, kp); }   // the way down the cliff (35_stair.js)
     if (T.gw >= RENT_GW) { const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; }; const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // kayaks for rent: the jetty and the kiosk (35_rent.js)
       if (T.gw >= SKI_GW) for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
     made = false; wild = true;

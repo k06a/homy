@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  453: {
+  454: {
     ru: ['🚕 Такси теперь обычная машина: та же физика и тот же водитель, что у всех. Оно объезжает, тормозит перед людьми и машинами, может помяться в аварии и ездит по маршруту целиком, без прыжков. Отличие одно: за руль такси сесть нельзя, только на заднее или переднее пассажирское место',
       '🌊 Ни один водитель больше не въезжает в воду и не съезжает с обрыва: автобус, такси, машины жителей смотрят на свой тормозной путь, и если там вода или край, тормозят. Простоял так полторы секунды: выбирается манёвром вперёд-назад к дороге дальше',
       '🔄 Водители точнее манёврируют: при развороте учитывают, как кузов заносит вбок вокруг задней оси, и больше не царапают стены и соседние машины. Из глухого переулка, где не развернуться, выезжают сначала задом, как живой водитель, и только потом разворачиваются; автобус больше не думает над этим полминуты. Такси, застрявшее поперёк в кустах, выбирается тем же манёвром',
@@ -15,6 +15,16 @@ export const NOTES = {
       '⛴️ The turning place at a ferry fits a bus (in new worlds): the bus drives a loop of 9 m radius instead of 5.5 and leaves it on a curve of the same radius, with paving wherever its nose swings. Before, the bus could not keep to the loop, ran 3 m off its path and its nose hung over the water. A new test, quay.test, checks every vehicle of the line at the quay',
       '✋ Playing together: a car a friend waved down now stops at the world owner\'s too, even when the friend\'s device lags. An old speed from the network no longer gets it rolling again. A new test, hail.test',
       '🛠 Fixed: a dented van could break a frame (the dent wiped a whole door), and a taxi on the physics got an empty height through a field it shared with the body roll'],
+  },
+  453: {
+    ru: ['🪜 Лестница со скалы: у дома на утёсе рядом со смотровой площадкой теперь есть лестница вниз по скале к берегу, воде или долине. Марши идут вдоль скалы зигзагом с площадками на поворотах, не больше 12 ступеней в марше, над каждой ступенью хватает места для головы. Где скала выступает, ступени вырублены в камне, над пустотой стоят на столбах',
+      '🧱 Вид лестницы по местности: дерево на столбах, красные лакированные перила под сакурой, бамбук в тропиках, каменная кладка с парапетами и опорами в пустыне и саванне. Вдоль улицы на скале своя лестница в каждом участке, так что до спуска не больше полуучастка',
+      '🏝️ На скалистом острове лестница кончается мостками на воде: подплыть и подняться к дому можно и вплавь, и на лодке. Новые миры (поколение мира 65); старые миры не меняются',
+      '🧪 Новый тест descent.test: миры на всех видах скал проходятся пешком по вокселям (шаг вверх не больше 2 блоков, вплавь по воде), и до каждой точки края скалы рядом с участками можно дойти снизу. На старых мирах тест находит 267 точек без спуска'],
+    en: ['🪜 A stair down the cliff: a house on a cliff now has a stair beside its lookout deck down the rock face to the shore, the water or the valley. Flights run along the face in turns with landings, at most 12 steps a flight, with headroom over every step. Where the rock stands out the steps are cut into it, over the drop they stand on posts',
+      '🧱 The stair follows the land: timber on posts, red lacquered rails under sakura, bamboo in the tropics, masonry with parapets and piers in the desert and the savanna. Along a street on a cliff every slot has its own stair, so no lot is more than half a slot from a way down',
+      '🏝️ On a rocky island the stair ends on a landing stage on the water: come up to the house by swimming or by boat. New worlds (world generation 65); old worlds stay as they are',
+      '🧪 A new test, descent.test: worlds on every kind of cliff are walked on their voxels (a step up of at most 2 blocks, swimming in water), and every point of the rim near the lots can be reached from below. On old worlds it finds 267 points with no way down'],
   },
   452: {
     ru: ["🏍️ Машины и мотоциклы с трасс больше не исчезают в конце дороги: доехав до города, водитель сворачивает на его улицы, паркуется на свободном месте для приезжих, и люди идут к ближайшей двери. Если вы ехали с ним, после выхода он остаётся на месте",
