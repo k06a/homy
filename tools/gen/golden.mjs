@@ -113,6 +113,9 @@ export const WORLDS = [
   { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
   // build 404: GENV gw 50 (the roads of a snowy land under a cell of fresh snow, near and in the far tiles: 31_terrain.js SNOWRD_GW)
   { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 9, gl: 7, gw: 50 },
+  // GENV gl 8, gw 51 (strands hang right under a leaf: 33_species.js HANG_GW)
+  { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 8, gw: 51 },
+  { seed: 144965597, type: 'any', site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 51 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

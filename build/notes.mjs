@@ -2,13 +2,29 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  410: {
+  411: {
     ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
       '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
       '🧊 Фризы видны: кадр дольше 0.7 с записывается вместе с самой глубокой медленной системой (например, Walk.update › Town.update › Lamps.tick 1200 мс), а сторож в отдельном потоке замечает зависший главный поток. Если игра зависла намертво и её перезапустили, следующий запуск скажет, что она зависла и где'],
     en: ['⚠️ An error card: when something in the game breaks, a card shows what broke and the full report (build, world seed and code, where you were, the device, every error with its stack and count, freezes, the log). 📋 Copy report, 📤 Share (with a picture of the moment), 🔄 Restart (the world is saved). The ⚠️ button at the top keeps it at hand',
       '🛡️ No system can take the game down any more: every tick/update/frame of all ~76 systems runs isolated. An error is caught and reported, the rest of the frame goes on. A system that fails on every frame rests for 2 s, then twice as long, and comes back by itself once the error is gone',
       '🧊 Freezes are seen: a frame over 0.7 s is written down with the deepest slow system (e.g. Walk.update › Town.update › Lamps.tick 1200 ms), and a watchdog thread notices a hung main thread. If the game hung for good and was restarted, the next start says it froze, and where'],
+  },
+  410: {
+    ru: ['🛏️ В спальнях снова разные кровати и покрывала: с 370-й сборки комментарий в коде «проглотил» выбор, и в каждой спальне стояла двуспальная кровать без цветного покрывала',
+      '❄️ Снег снова лежит на кронах деревьев в снежных землях (с 364-й сборки он пропал во всех мирах)',
+      '🌳 Деревья одного мира больше не прорастают в другом: второй мир за сессию и превью стартового экрана получали скелеты чужих деревьев',
+      '🌿 Лианы и плакучие ветви висят от листа своей кроны, а не из воздуха (новые миры)',
+      '🚕 Такси после перезагрузки стоит на мосту, а не в полости под ним, доезжает до конца пути и не наезжает на игрока',
+      '🪑 Мебель больше не строится за километр во время перелёта и не держит память',
+      '🧪 Починены красные тесты: настоящие ошибки в коде (выше) и тесты, отставшие от игры; в docs/ARCHITECTURE.md описано, куда встраивать новые системы и как их проверять'],
+    en: ['🛏️ Bedrooms have their own beds and bedspreads again: since build 370 a comment in the code swallowed the choice, and every bedroom had a double bed without a coloured spread',
+      '❄️ Snow lies on the tree crowns of the snowy land again (since build 364 it was gone in every world)',
+      '🌳 Trees of one world no longer grow in another: a second world in a session and the start-screen previews got the skeletons of other worlds\' trees',
+      '🌿 Lianas and weeping twigs hang from a leaf of their crown, not from the air (new worlds)',
+      '🚕 After a reload the taxi stands on a bridge deck, not in the hollow under it, reaches the end of its way and never drives over the player',
+      '🪑 Furniture is no longer built a kilometre away during a flight and no longer holds memory',
+      '🧪 Red tests fixed: real bugs in the code (above) and tests that had fallen behind the game; docs/ARCHITECTURE.md says where a new system plugs in and how it is tested'],
   },
   409: {
     ru: ['🧊 Исправлен фриз в общем мире (сборка 392): когда другой игрок пересаживался в другую машину, игра ловила ошибку в фарах каждый кадр и останавливалась. Теперь машина игрока и её счётчик сбрасываются вместе',
