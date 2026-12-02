@@ -30,5 +30,15 @@ for (const w of WORLDS) {
   if (!lim) console.log(`   (no ceiling for ${key} yet: ${UPD ? 'set' : 'run with UPDATE=1 to set it'})`);
   else if (Object.keys(got).some(k => cap(got[k]) < lim[k])) console.log(`   smaller than the ceiling: UPDATE=1 lowers it`);
 }
+// The coarse decisions (where a town, an airport, the line of a road goes) read the land without what the finer levels add to it
+// (Terr.natC): no lava flow of a volcano is traced for them (docs/WORLDGEN.md rule 1). Its flows are traced only when the land around
+// the volcano itself or the heights of a road over its flank are made. Before SITE_GW the first sample near any awake volcano traced them all.
+{
+  const W = await game(), T = new W.Terr(777, 120, 140, { site: ['town'], gw: W.GENV.gw, relief: ['volcano', 'canyon'] }), N = W.Roads.init(T);
+  let lava = 0, cells = 0, edges = 0; const lp = T.lavaPlan; T.lavaPlan = function (f) { lava++; return lp.call(this, f); };
+  for (let gz = 20; gz < 32; gz++) for (let gx = 4; gx < 16; gx++) { if (W.Settle.cell(T, gx, gz).s) cells++; for (const e of W.Roads.own(T, N, gx, gz)) { W.Roads.edge(T, N, e); edges++; } }
+  if (lava) fail(`777/volcano+canyon: the town sites and road lines of 144 cells traced ${lava} lava plans (the coarse decisions must read Terr.natC)`);
+  console.log(`coarse decisions: ${cells} towns, ${edges} road lines, ${lava} lava plans traced`);
+}
 if (UPD) { const out = Object.assign({}, known, next); fs.writeFileSync(FILE, JSON.stringify(out, null, 1) + '\n'); console.log('wrote', path.relative(ROOT, FILE)); }
 console.log(bad ? `${bad} failure(s)` : 'OK', Math.round((performance.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);

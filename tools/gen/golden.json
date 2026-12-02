@@ -820,5 +820,17 @@
   "far tile level 2": "4fa6c246",
   "far tile level 5": "68ffa4ef",
   "roads": "eed7eb77"
+ },
+ "{\"seed\":777,\"type\":\"any\",\"site\":[\"town\",\"mount\"],\"biome\":\"meadow\",\"relief\":[\"volcano\",\"canyon\"],\"gh\":9,\"gl\":8,\"gw\":56}": {
+  "house": "9ac5b658",
+  "furniture": "7cb96885",
+  "terrain": "9d4aea97",
+  "land at home": "603915e0",
+  "land in the wild": "64c080d4",
+  "far tile level 2": "3900e1bc",
+  "far tile level 5": "fa36bcad",
+  "town asian": "17bed91c",
+  "land in the town": "86ba09f4",
+  "roads": "af488c1e"
  }
 }

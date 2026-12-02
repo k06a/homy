@@ -56,7 +56,7 @@ const Air = {
       // (about 180 samples: a few at the foot of a hill or in a pond are levelled or filled by the pad)
       let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0, mt = 0;
       for (let v = AIR_V0; v <= AIR_V1 && ok; v += 47) for (let u = -AIR_UL; u <= AIR_UL; u += 68) {
-        const h = T.nat(x + u * dx + v * nx, z + u * dz + v * nz); if (T.m > .25 && (T.m > .4 || ++mt > 4)) { ok = false; break; }
+        const h = T.natC(x + u * dx + v * nx, z + u * dz + v * nz); if (T.m > .25 && (T.m > .4 || ++mt > 4)) { ok = false; break; }
         if (h < WL + 1) { wet++; continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
       }
       if (!ok || !n || wet > 20 || hi - lo > 48) continue;

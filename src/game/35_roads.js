@@ -82,7 +82,7 @@ const Roads = {
     return true;
   },
   // ---- the coarse relief the lines are laid on: the land sampled every RD_LAT cells, shared by all the roads around ----
-  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.nat(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; if (N.lat.size > 20000) N.lat.clear(); N.lat.set(k, v); } return v; },
+  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.natC(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; if (N.lat.size > 20000) N.lat.clear(); N.lat.set(k, v); } return v; },
   lat(T, N, x, z, o) {
     const fx = x / RD_LAT, fz = z / RD_LAT, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz;
     const a = this.latN(T, N, ix, iz), b = this.latN(T, N, ix + 1, iz), c = this.latN(T, N, ix, iz + 1), d = this.latN(T, N, ix + 1, iz + 1);
@@ -324,12 +324,12 @@ const Roads = {
       if (v[1] < -2) { if (q < wd) { wd = q; wx = x; wz = z; } } else if (v[0] > th && v[2] < .6) { th = v[0]; tx = x; tz = z; }
     }
     if (tx || tz) {   // the very top: the highest point around the lattice node
-      let bh = -1e9, bx = tx, bz = tz; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = tx + dx * 48, z = tz + dz * 48, h = T.nat(x, z); if (h > bh && h > WL + 2) { bh = h; bx = x; bz = z; } }
+      let bh = -1e9, bx = tx, bz = tz; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = tx + dx * 48, z = tz + dz * 48, h = T.natC(x, z); if (h > bh && h > WL + 2) { bh = h; bx = x; bz = z; } }
       if (!Settle.at(T, bx, bz)) add('v' + k, bx, bz, null, 1);
     }
     if (wd < 1e9) {   // the shore: walk from the water towards the settlement to the first dry ground
       const d = Math.hypot(a.x - wx, a.z - wz); let x = wx, z = wz;
-      for (let t = 0; t < d - a.R; t += 16) { x = wx + (a.x - wx) * t / d; z = wz + (a.z - wz) * t / d; if (T.nat(x, z) > WL + 1) break; }
+      for (let t = 0; t < d - a.R; t += 16) { x = wx + (a.x - wx) * t / d; z = wz + (a.z - wz) * t / d; if (T.natC(x, z) > WL + 1) break; }
       if (Math.hypot(x - a.x, z - a.z) > a.R + 40 && !Settle.at(T, x, z)) add('w' + k, x, z, null, 2);
     }
     return L;
@@ -349,7 +349,7 @@ const Roads = {
     const X0 = Math.floor((Math.min(ax, bx) - m) / G), Z0 = Math.floor((Math.min(az, bz) - m) / G), W = Math.ceil((Math.max(ax, bx) + m) / G) - X0 + 1, H = Math.ceil((Math.max(az, bz) + m) / G) - Z0 + 1, n = W * H;
     const ap = Air.ok(T); let A = null; const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
     const by = T.gw >= 16, oth = (x, z) => { const o = Settle.at(T, x, z); return !!o && o !== a && o !== f.b && Math.hypot(x - o.x, z - o.z) < o.R + 30; };   // gw 16: round the settlements it does not go to
-    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.nat(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) || by && oth(x, z) ? -2e4 : h; } return v; };
+    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.natC(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) || by && oth(x, z) ? -2e4 : h; } return v; };
     const gr = q => .82 + .36 * hash2(X0 + q % W, Z0 + (q / W | 0), 77);   // the grain: some ground is easier to walk
     const s = Math.round(az / G - Z0) * W + Math.round(ax / G - X0), e = Math.round(bz / G - Z0) * W + Math.round(bx / G - X0), ex = e % W, ez = e / W | 0;
     const D = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1, 2, 1, 2, -1, -2, 1, -2, -1, 1, 2, 1, -2, -1, 2, -1, -2];

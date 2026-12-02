@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  429: {
+    ru: ['🌋 Новые места мира открываются примерно на треть быстрее: где встанет город, аэропорт или пройдёт дорога, генератор теперь решает по земле без лавовых потоков вулканов. Раньше первая же проба места для посёлка рядом с вулканом прокладывала все его потоки лавы, даже в мирах без выбранного рельефа. Вызовов рельефа на первый взгляд вдвое меньше (135–185 → 83–100 тыс.), сам взгляд ~1,15 → ~0,83 с',
+      '🏘️ Города и дороги стоят там же: из 1489 посёлков пяти миров не сдвинулся ни один, из 2445 дорог изменилась одна. Новое правило только для новых миров (версия генератора 56)',
+      '🧪 cone.test проверяет, что места городов и линии дорог не трогают лаву, и опустил потолки конуса'],
+    en: ['🌋 New parts of the world open about a third faster: where a town, an airport or a road goes is now decided on the land without the lava flows of the volcanoes. Before, the very first sample of a village site near a volcano traced all its lava flows, even in worlds with no relief chosen. Half as many relief calls for the first look (135–185 → 83–100 thousand), the look itself ~1.15 → ~0.83 s',
+      '🏘️ Towns and roads stand where they stood: of 1489 settlements in five worlds none moved, of 2445 roads one changed. The rule is for new worlds only (generator version 56)',
+      '🧪 cone.test checks that town sites and road lines leave the lava alone, and the cone ceilings are lower'],
+  },
   428: {
     ru: ['🧱 Фундамент нового генератора мира: уровни (макро 20 км → регион 5 км → район 1,3 км → квартал 320 м → участок 64 м), у каждого куски фиксированного размера, объявленный отступ чтения и случайность из хэша ключа. Любой воркер считает любой кусок в любом порядке и получает те же байты. План и источники: docs/WORLDGEN.md',
       '📏 Линейка «конуса» первой колонки: сколько рельефа, посёлков и дорог игра считает, прежде чем показать первый кусок свежего района (сейчас 135–185 тыс. вызовов рельефа и около 400 ячеек посёлков). Дальше эти числа может только уменьшать каждый этап нового генератора',

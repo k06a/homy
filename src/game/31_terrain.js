@@ -47,6 +47,9 @@ const GRADE_GW = 42;
 //   three fairies over a fairy ring (one of the odds of the land, 33_odds.js; older worlds: a spot in the wood): a cell of 0.16 km² in four
 // G — the grid, p — the chance of a cell, odd — lives at a thing of this kind of the odds (Odds), n — residents, r — how far the den reaches from its middle, st — how uneven the spot may be (cells), ok — the land at the spot (Terr fields of at())
 // The homes and their residents are there in every world; the den itself (the cave, the glade) is drawn in worlds since RARE_GW.
+// worlds since SITE_GW: the decisions of the coarse levels (where a town, an airport, the line of a road or a footpath goes) read the land
+// through Terr.natC, without what the finer levels add to it (docs/WORLDGEN.md rule 1)
+const SITE_GW = 56;
 const RARE_GW = 55, RARE_GX = 30000;   // keys of the rare homes: gx shifted by RARE_GX + 900 per kind, beyond every cell of the 64-cell grid
 const RARE_LAIR = [
   { G: 5000, p: .34, sp: 'dragon', kind: 'hoard', n: 1, r: 24, st: 9, ok: T => T.m > .3 && T.b !== 2 && T.b !== 6 },
@@ -424,6 +427,12 @@ class Terr {
     }
     return h;
   }
+  // The land as the decisions of the coarse levels see it (where a town, an airport, the line of a road or a footpath goes; worlds since
+  // SITE_GW, docs/WORLDGEN.md rule 1): nat without what a finer level adds. The lava flows of an awake volcano are traced from its crater
+  // (Terr.lavaPlan: a flow is hundreds of samples of the land) and only shape its own flanks, which no town or road line takes; before
+  // SITE_GW the first sample of a town site near any volcano traced all its flows, a third of the time of the first look at a new area.
+  // Heights (a road's profile, the columns) still read nat: the bed of a flow is there.
+  natC(x, z) { if (this.gw < SITE_GW) return this.nat(x, z); const n = this._nf; this._nf = 1; const h = this.nat(x, z); this._nf = n; return h; }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
   // the rest of the world depends on the seed alone
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }
