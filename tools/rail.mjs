@@ -58,5 +58,16 @@ if (cmd === 'test') {
     }
   }
   console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
+  // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
+  // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
+  if (X.RL_REACH_GW) {
+    let n = 0, lost = 0, far = 0; const make = RL.make;
+    RL.make = function (T, rx, rz) { const r = make.call(this, T, rx, rz); if (!r && this.why === 'reach') { lost++; fail(`seed ${T.s} region ${rx},${rz}: loop dropped by RL_REACH`); } if (r) { n++; const B = this.towns(T, rx, rz).box, o = X.RL_REACH - Math.min(r.x0 - B[0], r.z0 - B[1], B[2] - r.x1, B[3] - r.z1); far = Math.max(far, o); } return r; };
+    for (const seed of [20261129, 20261139, 7, 123456, 99, 4242, 20261202, 777]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
+      const T = new X.Terr(seed, 120, 124, { site, gw: X.RL_REACH_GW }); for (let rz = -2; rz <= 2; rz++) for (let rx = -2; rx <= 2; rx++) RL.loop(T, rx, rz);
+    }
+    RL.make = make;
+    console.log(`gw ${X.RL_REACH_GW}: ${n} loops, ${lost} dropped by the reach bound, farthest overhang ${Math.round(far)} of ${X.RL_REACH} cells beyond the towns`);
+  }
   console.log(bad ? `${bad} FAILED` : 'ok'); process.exit(bad ? 1 : 0);
 }

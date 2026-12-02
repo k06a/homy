@@ -156,6 +156,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
   points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
   the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
+- **A joint costs no draw call.** The parts of a model are drawn in groups: a run of parts whose quads follow each other (none but the last
+  with glass), up to 8, is one call; the vertices of the k-th part carry bone k (8·k on the side byte) and the vertex shader moves them by
+  `uBone[k − 1]` (bone 0: `uModel`; `partGroups`, `drawGroup`, `src/game/62_items.js`). A hidden part of a group gets a zero matrix; a part
+  with a light of its own (seg, blink, frames) stays alone. Knees came with +7–16% draws in the perf scenarios (two parts per leg); with
+  groups a person, knees and all, is one call, a bicycle with its wheels and cranks another (241 models: 1030 parts in 421 calls). Any new
+  jointed part (an elbow, a tail, a wheel) costs no call. Test: `tools/legs.test.mjs` (every vertex of a group on its part's bone, a group
+  is one range, every person is one call).
 
 ### HUD
 
@@ -240,7 +247,7 @@ masonry with piers in dry lands, red lacquer under sakura, bamboo in the tropics
 ground below or on a landing stage on the water. Never a check afterwards that removes or flags what is unreachable (a critic), never a
 teleport or a special button. Anton, 2026-12-02: "Со скалы за участком надо делать лестницу вниз".
 
-**How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 60, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
+**How.** `Terr.stairs` (`src/game/35_stair.js`, worlds since `GENV.gw` 64, `STAIR_GW`) plans a half-turn stair beside the home's lookout deck
 on a cliff (also on a rocky island) and one in every street slot along the cliff rim, so no lot is more than half a slot (≈ 18 m) from
 a way down. A plan is a pure function of the seed and the heights (`Terr.at`): the rim under each cell of it, flights of at most 12
 risers (one cell up, two along) between landings, at least 12 cells between two floors over each other (9 cells of headroom), the foot where
@@ -255,7 +262,7 @@ retaining wall of a town on a hill) gets its way down from the same planner (`Te
 **Test.** `node tools/descent.test.mjs`: worlds on every kind of cliff (over the sea, a lake, a river gorge, a valley, a rocky island,
 with and without neighbours, in a forest) are walked on their voxels (a step up of at most 2 cells, any step down, swimming at the water
 surface, 9 cells of headroom) from everything below the rim; every point of the rim within a slot and a half of the home must be reached
-within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=59` shows the worlds before the rule (no way down).
+within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=63` shows the worlds before the rule (no way down).
 
 ### Frame rate
 
@@ -267,6 +274,57 @@ within 520 cells of walking. The stairs are the same in a fresh copy of the game
   quality climbs past its old level only while the frame's own work fits 60% of the frame of the rate to hold. Test: `tools/fps.test.mjs`.
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
+- **No frame does a whole simulation's work.** A background simulation that is made on demand (a game of the townsfolk, `Sport.sim` in
+  `src/game/79_sport.js`) is made a few steps a frame under a budget (`SPORT_BUD` records, about 3 ms), as far as the clock needs it; what
+  is not made yet answers "not yet" and the body keeps its last place (`Folk.state` → `undefined`, as for a route not found yet). Made
+  whole, the games of a town coming into view cost 50 ms each and showed as spikes in the perf ratchet (PR #414). Test:
+  `tools/sport.test.mjs` (a frame makes at most its budget of game records).
+
+### One law for the player and the townsfolk
+
+Whatever the townsfolk do with a thing, the player can do too, through the same code and the same physics. There is no separate "fake"
+version for the characters of the world.
+
+- Vehicles: AI drivers only produce throttle, brake and steering inputs, as the player does (`78_drive.js`).
+- Balls (`78_ball.js`): a kick by a resident in a game, the player's jump next to a ball and a car running into it all go through
+  `Ball.kick` / `Ball.push`, and a resident aims with `Ball.aim`, which flies the ball with the drag of its kind.
+- Games (`79_sport.js`): a background game is one simulation per mode (`SPORT_MD`), run ahead from the session's start and recorded.
+  When the player comes to its ball, the same rules go on in real time with a real ball of `78_ball.js`, and the player is one of the players.
+
+Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
+townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
+
+### Lives are pure functions of the seed and the clock
+
+What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a
+reload, with nothing stored. A memo (a timetable, a recorded game) is a cache that can be dropped and recomputed to the same result.
+
+Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world) and the other
+`tools/*.test.mjs` of the town systems.
+
+### New world content comes behind its world version
+
+A generator that adds rows to a table (for example the `BLDG` rows with `gw`) or new ground to a town checks `L.opt.gw` before it throws
+any dice, so worlds made before that version keep their towns exactly as they were.
+
+Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds and no yards).
+
+### Townsfolk
+
+- **Every home has its residents, and whatever moves in a town comes from their day plans.** Every storey people can live on holds flats
+  (`Folk.dwells`, `src/game/77_folk.js`: as many as fit at 60 m² a flat, at least one a storey; a tower over a podium and the flats over a
+  shop belong to the way in under them; over an office, a school or a hospital nobody lives), every flat is a household, offices and
+  workshops hire by their floors (`FLAT_DESK`), and the cars in the kerb bays are the residents' own (`Urban.kerbs`, `src/game/37_urban.js`):
+  they leave forwards with the traffic and come in from behind. Fix emptiness in these generators, never with random spawns: a stranger's
+  car or walker is only what the residents leave free (a share of the bays and stalls). Residents are never stored, so a change of the
+  census holds in every world at once. A body of a driver reaches as far as the body of the car (`Folk.far`, `FOLK_CAR_R`): no car is
+  ever seen driving with nobody at the wheel. Test: `tools/folk.test.mjs` (flats and households, tall buildings, offices, kerb drives,
+  cars on the move at the rush hour, driver radius); the days themselves: `tools/urban.test.mjs`; the numbers before and after:
+  `tools/folk.audit.mjs`.
+- **A body pushed out of blocks never crosses a gap or a wall.** When a block appears inside somebody, `Nav.out` (`src/game/71_nav.js`) moves
+  them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
+  climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
+  `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
 
 ## Performance
 
@@ -319,6 +377,17 @@ Design and migration: `docs/WORLDGEN.md`.
   footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
   (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
   `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **A thing that reaches beyond its own chunk declares how far, and is not built when it would go farther.** A reach measured once and
+  then trusted drifts with the next rule; a reach that is part of the rule holds by construction, so a reader may skip every chunk whose
+  reach misses its question. Since gw 61 a railway loop stays within its region's towns ±R ± `RL_REACH` (`Rail.towns`,
+  `src/game/35_track.js`), `Rail.cand` skips the regions whose box misses the query and a loop asks for the airports only of the regions
+  its box meets (`RL_REACH_GW`). Tests: `tools/rail.mjs test` (no loop of 8 worlds × 3 sites ×
+  25 regions is lost to the bound; the farthest overhang is printed against it), `tools/cone.test.mjs` (the ratchet).
+- **A step inside a generator costs what it changes, not the size of the whole.** After each placed lot the town plan summed its
+  2D table again over up to 1700² cells and copied the whole raster; finding a door flooded the town with an array per cell. Measure
+  before guessing (`node --cpu-prof`, self time under `Settle.plan`), then keep incremental structures (running counts per row, typed
+  queues, the cells near a line), and prove the bytes did not move. Tests: `tools/gen.test.mjs golden` and `town` (the same hashes),
+  `tools/cone.test.mjs` (the ring times of Anton's scenes, printed).
 - **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
   `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
