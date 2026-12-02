@@ -306,6 +306,7 @@ const Town = {
     if (rc && c.dir === rc.side) vt = Math.min(vt, 8 + Math.sqrt(60 * Math.max(0, -(c.x - rc.x) * rc.side - 10)));   // slowly into the turning circle
     // the driver keeps to the middle of the lane with the wheel and to vt with the pedals (73_pilot.js); far away the car slides along the lane
     const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir];
+    if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, Pilot.ray(lz, c.dir), c.x * c.dir));
     if (Pilot.drive(c, Pilot.ray(lz, c.dir), c.x * c.dir, vt, dt, PILOT_TR) == null) {
       Pilot.speed(c, vt, dt, PILOT_TR); c.x += c.dir * c.v * dt; c.dist += c.v * dt;
       if (dt) { c.z += (lz - c.z) * Math.min(1, dt * 2); c.yaw = _turn(c.yaw, c.dir * Math.PI / 2, dt * 2); } this.place(c, dt);
@@ -820,6 +821,7 @@ const Town = {
     }
     // the driver works the pedals and the wheel, the physics moves the car (73_pilot.js); far from the player, and in a car park where it
     // squeezes out between the neighbours, the car goes along its path at the speed the same pedals give
+    if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, Pilot.arr(P), R.s));   // people and animals: let them go, behind them only (73_pilot.js)
     const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, Pilot.arr(P), R.s, vt, dt, PILOT_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
