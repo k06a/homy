@@ -461,6 +461,14 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
   else the other side, else on the road behind). Test: `tools/rdstream.test.mjs` (a device that has driven the world for 40 s and one
   that comes in then have the same cars at their places; nothing made in sight; untouched cars not sent; a missing car brought back on
   its lane and in the town; a car another player rides not made; a driver who gives the wheel up always stands somewhere).
+- **How many cars a road carries is measured against real roads, by the hour.** A remark that the world had more road than cars showed
+  that the flow had been a guess. The headway of a lane comes from a flow in vehicles per hour per lane (`Town.rdPeak` by road class:
+  12 on a dirt track, 380 on a road of one lane each way, 900 and 600 on the right and left lanes of a 2+2 road, 1000 and 750 on 3+3),
+  and the share of that flow present at an hour from the weekday curve of real counts (`RD_HOURS`, `Town.rdShare`: peaks at 8 and 17,
+  a twentieth at 3). A car of the stream is there when its hash is below the share, so the hour thins the same stream instead of
+  drawing another one. A number of a living system (flows, densities, speeds, sizes) is set from a real measure with its unit and is
+  checked by counting in the running world. Test: `tools/rdstream.test.mjs` (cars passing a point of the road in a minute at 8:00 and
+  at 3:00 against the flow asked for).
 
 ## Performance
 

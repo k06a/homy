@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🛣️ Машины на трассах теперь одни и те же у хозяина мира и у гостя: каждая машина полосы выезжает по мировым часам, а её вид, люди в ней и темп водителя следуют из сида мира. По сети из этого не идёт ничего',
+      '🏍️ Машина, в которой едет игрок или которую он толкнул, идёт по сети, пока он с ней; потом каждое устройство ведёт её дальше само. Мотоцикл, на котором едет гость, хозяин видит один раз, вместе с гостем, без второй пустой копии. Машина, заехавшая в город, у всех едет к одной и той же стоянке',
+      '🚗 Машин на дорогах столько, сколько на настоящих в этот час: утренний пик в 8, вечерний в 17, ночью почти пусто. По дороге в одну полосу в каждую сторону в час пик идёт до 380 машин в час, по правой полосе дороги 2+2 до 900',
+      '🙋 Водитель, уступивший вам руль, всегда ждёт рядом. Если у машины с обеих сторон нет земли (край моста), он стоит на дороге позади неё, а не пропадает'],
+    en: ['🛣️ The cars on the roads between towns are now the same for the owner of a world and for a guest: every car of a lane sets off by the world clock, and its look, the people in it and its driver’s pace follow from the seed of the world. None of that travels over the network',
+      '🏍️ A car a player rides or has pushed travels over the network while they are with it; after that every device drives it on by itself. The owner sees the motorcycle a guest rides once, with the guest on it, and no second empty copy. A car that has come into a town drives to the same stall for everybody',
+      '🚗 The roads carry as many cars as real ones do at that hour: a morning peak at 8, an evening one at 17, next to nobody at night. A road of one lane each way carries up to 380 cars an hour at the peak, the right lane of a 2+2 road up to 900',
+      '🙋 A driver who lets you take the wheel always waits nearby. With no ground on either side of the vehicle (the edge of a bridge) they stand on the road behind it instead of being gone'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
