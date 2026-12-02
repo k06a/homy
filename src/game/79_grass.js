@@ -200,11 +200,13 @@ const Grass = {
     // across: the steered front wheels say where the tyres run (two of them: a car, one in the middle: a two-wheeler); with none, a pair
     // near the sides when the unit is wide enough for two
     const lats = fr.length >= 2 ? [...new Set(fr.map(p => (p[0] - W / 2) / 4))] : fr.length === 1 ? [(fr[0][0] - W / 2) / 4] : W > 16 ? [(3 - W / 2) / 4, (W - 3 - W / 2) / 4] : [0];
-    // [across, along, plant cells left]: each tyre runs two cells wide (it bends the grass beside it aside); the body between two tyres
-    // goes over the plants at the front axle, a cell apart
+    // [across, along, plant cells left]: a tyre flattens as many cells as it is wide (veh.tw, voxels) and one more (it bends the grass
+    // beside it aside): two for a car, four for the tyres of a monster truck. The body between two tyres goes over the plants at the
+    // front axle, a cell apart, and leaves standing what fits under it (veh.clr, the ground clearance in voxels)
+    const v = u.veh || {}, n = Math.ceil((v.tw || 4) / 4) + 1, keep = v.clr != null ? Math.min(GRASS.sh - 1, Math.floor(v.clr / 4)) : GRASS.under;
     const out = [], zs = [...new Set([...fr.map(p => p[2]), ...ax])], zf = Math.max(...zs);
-    for (const z of zs) for (const lat of lats) for (const e of [-.5, .5]) out.push([lat + e, (z - D / 2) / 4, 0]);
-    if (lats.length === 2) { const a = Math.min(...lats) + 1.5, b = Math.max(...lats) - 1.5; for (let l = a; l <= b + 1e-6; l += 1) out.push([l, (zf - D / 2) / 4, GRASS.under]); }
+    for (const z of zs) for (const lat of lats) for (let i = 0; i < n; i++) out.push([lat + i - (n - 1) / 2, (z - D / 2) / 4, 0]);
+    if (lats.length === 2 && keep < GRASS.up) { const a = Math.min(...lats) + n / 2 + .5, b = Math.max(...lats) - n / 2 - .5; for (let l = a; l <= b + 1e-6; l += 1) out.push([l, (zf - D / 2) / 4, keep]); }
     return (m.gw = out);
   },
   // ---- the walkers nearest to the camera, for the shader: x, y (the feet), z, radius ----
