@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  436: {
+    ru: ['🛣️ Дороги вокруг посёлка теперь считаются только по тем ячейкам, что лежат между ним и соседями, а не по всем ячейкам вокруг соседей. Первому взгляду на новое место нужно на 20–25% меньше посёлков (567 → 429 в каньоне); мир тот же байт в байт',
+      '📏 Две сцены Антона стали эталоном скорости: пустыня у дома и стены каньона в 510 м. Линейка конуса меряет на них кольцо дальних плиток',
+      '🧪 Тест развязок xing держит потолки и для мира 57'],
+    en: ['🛣️ The roads around a settlement are now worked out from the cells between it and its neighbours only, not from every cell around the neighbours. The first look at a new area needs 20–25% fewer settlements (567 → 429 by the canyon); the world is the same byte for byte',
+      '📏 Two of Anton\'s scenes are now the speed benchmark: the desert by home and the canyon walls 510 m out. The cone ruler measures the ring of far tiles there',
+      '🧪 The junction test xing keeps its ceilings for worlds of version 57 too'],
+  },
   435: {
     ru: ['🛣️ Дороги на подъёмах больше не лестница: верхний кубик дороги теперь скошенный клин или полукуб, его углы идут за высотой дороги с шагом 5 см. Подъём выглядит как ровный склон из маленьких граней, но всё так же из вокселей',
       '🚗 Колёса катятся по склону, а не прыгают со ступеньки на ступеньку: на тестовом подъёме рывки по вертикали стали в 4 раза меньше, машина ровно наклоняется вместе с дорогой',
