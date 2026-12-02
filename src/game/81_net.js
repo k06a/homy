@@ -500,6 +500,7 @@ const Net = {
     if (o.t === 'w') return this.welcome(o, bin);
     if (!this.inWorld || !Walk.w) return;
     if (o.t === 'b') { if (o.f === this.pid) { if (this.foreign >= o.s) this.blocksIn(o, bin); } else { this.blocksIn(o, bin); this.foreign = this.sent; } }
+    else if (o.t === 'fw') Flood.take(o, bin);   // the owner's water, as chunk bitsets (77_flood.js)
     else if (o.t === 'i') this.instIn(o);
     else if (o.t === 'c') this.clockIn(o.c);
     else if (o.t === 'rs') { this.rosterIn(o.l); this.ui(); }

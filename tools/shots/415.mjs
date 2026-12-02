@@ -1,51 +1,38 @@
-// v415: the turboprop (AIRC.prop in build/items/96_town_air.mjs), the airline network with its departures board and tickets with a
-// transfer (src/game/77_plane.js, 38_air.js), and the long-haul airliners on the airways high over the clouds with their contrails
-// (src/game/77_airway.js).
-import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
-// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). on(u, v, yaw): the player on foot at (u, v).
-// gate(): a turboprop of AP's timetable at its stand, boarding for a while yet. flying(): one of them in the air, seen from beside.
-// sky(ty, side, back, up, dp, hmin): the world clock of the airways held still; the camera `side` cells off the airway of the nearest
-// plane of type ty (in air of humidity hmin or more), `back` cells behind it, `up` cells over the ground, looking at it (dp: tilted up).
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
-  window.AP = best;
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
-  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
-  window.props = () => G.Town.cars.filter(c => c.kind === 'plane' && c.it.id === 'plane_prop' && c.q);
-  window.propR = () => { if (window.PR) return PR; const T = G.Walk.w.T; for (let r = 0; r <= 4; r++) for (let rx = -r; rx <= r; rx++) for (let rz = -r; rz <= r; rz++) { if (Math.max(Math.abs(rx), Math.abs(rz)) !== r) continue;
-    const A = G.Air.site(T, rx, rz); if (A) for (let k = 0; k < 4; k++) { const R = G.Air.route(T, A, k); if (R && R.ty === 'prop') { window.AP = A; return (window.PR = R); } } } return null; };
-  window.gate = () => { const R = propR(); if (!R) return 'no turboprop route'; cam(0, 200, 120, 0, 0, 0); const n = tk(30 * 1500, () => props().some(c => c.R === R && c.q.gate === AP && c.q.left > 50)); const c = props().find(c => c.R === R && c.q.gate === AP && c.q.left > 50); if (!c) return 'no turboprop at the gate';
-    const U = G.Plane.stand(R, AP); cam(U + 95, 190, 38, U, 272, 6); tk(2); return AP.name + ' ' + n; };
-  window.flying = () => { const R = propR(), ok = c => c.R === R && !c.q.gate && c.y - AP.y > 60 && c.v > 150; tk(30 * 1500, () => props().some(ok)); const c = props().find(ok); if (!c) return 'none in the air';
-    const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); const f = () => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); Object.assign(p, { x: c.x + k * 120 + s * 40, z: c.z - s * 120 + k * 40, y: c.y + 12, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -.1; };
-    f(); tk(1); f(); return Math.round(c.y - AP.y); };
-  window.sky = (ty, side, back, up, dp, hmin) => { const A = G.Airway, W = G.Walk, p = W.p, T = W.w.T; W.night = false; G.Plane.hide(); if (W.tp) W.act('tp'); W.setZoom(0, true); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    A.held = null; const t = G.Wx.clock(); A.held = t; const x0 = p.x, z0 = p.z;
-    for (let k = 0; k < 900; k++) { const a = k * 2.4, r = 400 * Math.sqrt(k), e = { x: x0 + r * Math.cos(a), z: z0 + r * Math.sin(a) };
-      for (const c of A.find(T, e, t)) {
-        if (c.L.ty !== ty || G.Wx.humid(c.x, c.z) < (hmin || 0)) continue;
-        const L = c.L, x = c.x - L.dz * side - L.dx * back, z = c.z + L.dx * side - L.dz * back; T.q = 0; const y = Math.max(T.at(x, z), 40) + up;
-        A.pk[0] = x; A.pk[1] = z; if (A.hid([x, y + 1.6, z], c.x, c.y, c.z)) continue;
-        Object.assign(p, { x, z, y, vy: 0 }); p.yaw = Math.atan2(c.x - x, c.z - z); p.pitch = Math.atan2(c.y - y, Math.hypot(c.x - x, c.z - z)) + (dp || 0); tk(3);
-        return [L.ty, Math.round(Math.hypot(c.x - x, c.y - y, c.z - z)), +G.Wx.humid(c.x, c.z).toFixed(2)]; } }
-    return 'none'; };
-  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
-const SETH = h => `(()=>{ const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < ${h} && d < 1e5) d++; W.dayT = d; L.T += ${h} - h0; L.h = ${h}; return 1 })()`;
-// the departures board at the check-in desks, once the network around has been looked up
-const BOARD = `(()=>{ on(30, 380, G.Air.yaw(AP, 0, -1)); tk(30 * 40); G.Plane.board(); tp(true); G.Walk.p.pitch = -.15; tk(30 * 4); return document.querySelectorAll('#fly .yr').length; })()`;
+// v415: fairs and holidays on the world calendar (79_fair.js): four holidays a year for everybody and a town day of its own; on a fair
+// day market stalls stand round the square with goods of the season, garlands (bunting, lanterns of the region) hang between them and
+// the residents come by their own plans (FOLK_DO rows 'fair', 'fw'); on the town day and the summer and winter feasts fireworks at night.
+import { LOAD } from './lib.mjs';
+import base from './365.mjs';
+// of the towns around, the nearest with room for a fair; then the next holiday of it (with fireworks if fw)
+const NEAR = `window.NEARS=()=>{ const w=G.Walk.w,L=[]; for(let gz=-5;gz<=5;gz++)for(let gx=-5;gx<=5;gx++){const s=G.Settle.cell(w.T,gx,gz).s; if(s&&s.kind>=1) L.push(s);} return L.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); };
+ window.TAKE=b=>{ const w=G.Walk.w; window.S0=b; window.PL=()=>{ const P=G.Settle.plan(w,b); if(!P.folk) G.Folk.pop(P,b); return P; }; window.FS=G.Fest.site(PL()); const p=G.Walk.p; p.x=b.x; p.z=b.z; p.y=b.y+60; };`.replace(/\n/g, ' ');
+// of the towns around, the nearest with room for a fair (each town is populated only when it is its turn: a plan with its residents is heavy)
+const PICK = `(()=>{ ${NEAR} for(const s of NEARS()){ const P=G.Settle.plan(G.Walk.w,s); if(!P.folk) G.Folk.pop(P,s); const fs=G.Fest.site(P); if(fs&&fs.fair.length>=3){ TAKE(s); return s.name+' stalls '+FS.fair.length; } } return 'none' })()`;
+const HOLI = (fw, h) => `(()=>{ for(let k=0;k<60;k++){ const D=G.Folk.dayN(), q=G.Fair.day(S0,D); if(q&&(!${fw}||q.fw)){ setH(${h}); return q.e+' D'+D; } DAY(1); } return 'no holiday' })()`;
+// let the world run with the camera up (the stalls come only where nobody looks), then frame the square
+const RUN = n => `(()=>{ const p=G.Walk.p,c=G.Walk.cam,bv=c.boxVisible; c.boxVisible=()=>false; STEP(${n},()=>{UP(); p.vy=0;}); c.boxVisible=bv; return 'stalls '+(G.Fair.o?G.Fair.o.u.length:0)+' deco '+(G.Fair.dc?G.Fair.dc.length:0) })()`;
+const SQUARE = (d, h, da) => `(()=>{ const f=FS; const A=CLR(f.cx,S0.y,f.cz,${d},${h},${da}); STEP(150,()=>LOOK(f.cx,S0.y,f.cz,A[1],A[2],A[0])); let n=0; for(const c of G.Folk.act.values()) if(c.aid==='fair'&&!c.away) n++; return 'at the fair '+n })()`;
+const STALL = (d, h) => `(()=>{ const k=FS.fair[0]; const A=CLR(k.x,S0.y,k.z,${d},${h},k.yaw+.6); STEP(90,()=>LOOK(k.x,S0.y,k.z,A[1],A[2],A[0])); return 'stall' })()`;
+const SKY = (d, h, up) => `(()=>{ const f=FS,p=G.Walk.p,a=Math.atan2(S0.x-f.cx,S0.z-f.cz)+.4; STEP(150,()=>{ p.fly=true; p.x=f.cx+Math.sin(a)*${d}; p.z=f.cz+Math.cos(a)*${d}; p.y=S0.y+${h}; p.vy=0; p.yaw=a+Math.PI; p.pitch=${up}; }); let n=0; for(const c of G.Folk.act.values()) if(c.aid==='fw'&&!c.away) n++; return 'watching '+n+' shells '+G.Fair.pend.length })()`;
+// the post (79_post.js): the nearest town with post boxes and a way for the post van
+const PICKP = `(()=>{ for(const s of NEARS()){ const P=G.Settle.plan(G.Walk.w,s); if(!P.folk) G.Folk.pop(P,s); const fs=G.Fest.site(P); if(fs&&fs.pb&&fs.pb.length>=2&&G.Post.plan(P)){ TAKE(s); return s.name+' boxes '+FS.pb.length; } } return 'none' })()`;
+// a working day; the first visit of the day whose place is a post box (who: 'letter' — a resident, 'mail' — the postman)
+const VISIT = who => `(()=>{ const P=PL(); for(let k=0;k<14;k++){ const D=G.Folk.dayN(); if(((D%7)+7)%7<5){ let b=null; for(const ag of P.folk){ const isM=ag.job&&ag.job.k==='mail'; if((${JSON.stringify(who)}==='mail')!==isM) continue; for(const v of G.Folk.day(P,ag,D).V) if(v.p&&v.p.pbox&&(isM||v.id==='letter')&&v.s>9&&v.s<18&&(!b||v.s<b.s)) b=v; } if(b){ window.VB=b.p.pbox; setH(b.s+.012); return 'at '+b.s.toFixed(2)+' D'+D; } } DAY(1); } return 'none' })()`;
+const BOX = (d, h, da) => `(()=>{ const b=VB; const A=CLR(b.x,S0.y,b.z,${d},${h},b.yaw+${da}); STEP(30,()=>LOOK(b.x,S0.y,b.z,A[1],A[2],A[0])); let n=0; for(const c of G.Folk.act.values()) if(!c.away&&Math.hypot(c.x-b.x,c.z-b.z)<4) n++; return 'by the box '+n })()`;
+const VAN = `(()=>{ const P=PL(), p=G.Walk.p; p.fly=true; p.x=S0.x; p.z=S0.z; p.y=S0.y+60;   /* the van comes where nobody is near */ for(let k=0;k<7;k++){ const D=G.Folk.dayN(), v=G.Post.van(P,D); if(v&&((D%7)+7)%7<5){ setH(v.ta+.06); return 'van at '+v.ta.toFixed(2)+' D'+D; } DAY(1); } return 'no van' })()`;
+const VANLOOK = (d, h) => `(()=>{ const c=G.Post.car; if(!c) return 'no van'; const A=CLR(c.x,S0.y,c.z,${d},${h},c.yaw+2.2); STEP(30,()=>LOOK(c.x,S0.y,c.z,A[1],A[2],A[0])); return 'van v '+c.v.toFixed(1)+' to the office '+Math.round(Math.hypot(c.x-G.Post.office(PL()).x,c.z-G.Post.office(PL()).z)) })()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, SETH(12), 'wait:8000'],
-  shots: [
-    { name: 'prop-gate', note: 1, title: 'The turboprop at its stand: the high wing, the two engines with their propellers, the T-tail, the stairs at the front door', steps: ['gate()', LOAD, 'wait:12000'] },
-    { name: 'prop-flight', note: 1, title: 'A turboprop of the timetable climbing out, its propellers a blur', steps: ['flying()', 'G.Airway.held = null; 1', 'wait:10000'] },
-    { name: 'tickets-board', note: 3, title: 'The departures board at the check-in desks: direct flights and flights with a transfer, boarding, gate and arrival', steps: [BOARD, 'wait:10000'] },
-    { name: 'airway-contrail', note: 4, title: 'A long-haul airliner high over the clouds on its airway, its contrail across the sky', steps: [`sky('jet', 600, 1100, 380, .1, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
-    { name: 'airway-sunset', note: 5, title: 'At sunset the contrails turn pink', steps: [SETH(20.8), `sky('jet', 900, 1500, 300, .02, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-night', note: 5, title: 'At night: the red and green lights at the wing tips, the beacon and the strobes', steps: [SETH(23.5), `(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 300, 100, 300, 0, 0); G.Walk.night = true; G.Walk.setZoom(-.5, true); tk(3); return r })()`, 'wait:12000'] },
+  scenes: [
+    { id: 'fair', start: base.start, shots: [
+      { name: 'fair', title: 'A fair day: market stalls round the square with goods of the season, bunting between them, the townsfolk come to the fair', steps: [PICK, 'wait:6000', LOAD, LOAD, HOLI(0, 12.5), RUN(60), 'wait:4000', SQUARE(60, 34, .7), LOAD, 'wait:5000'] },
+      { name: 'fair-stall', title: 'A stall up close: the vendor behind the counter, the customers in front of it', steps: [STALL(22, 12), 'wait:4000'] },
+      { name: 'fireworks', title: 'The town day ends with fireworks over the square: rings, balls and willows of sparks, the crowd looks up and cheers', steps: [HOLI(1, 22.08), RUN(40), 'wait:3000', SKY(95, 10, .62), 'wait:2500'] },
+    ] },
+    // (a fresh browser: a session that has populated a few towns runs short of memory)
+    { id: 'post', start: [...base.start, `(()=>{ ${NEAR} return 1 })()`], shots: [
+      { name: 'post-box', title: 'A post box in the colour of the town\'s post: a resident posts a letter', steps: [PICKP, 'wait:6000', LOAD, LOAD, VISIT('letter'), RUN(30), 'wait:3000', BOX(20, 11, 1.1), 'wait:3000'] },
+      { name: 'postman', title: 'After the round of doors the postman empties the post boxes and takes the letters to the post office', steps: [VISIT('mail'), RUN(30), 'wait:3000', BOX(16, 9, .9), 'wait:3000'] },
+      { name: 'post-van', title: 'Every working morning the post van brings the parcels to the kerb by the post office', steps: [VAN, RUN(200), 'wait:3000', VANLOOK(30, 14), LOAD, 'wait:4000'] },
+    ] },
   ],
 };

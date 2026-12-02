@@ -34,6 +34,8 @@ const BLDG_TOP = [
   ['works', '🛠️', 'have'], ['factory', '🏭', 'own'], ['warehouse', '📦', 'own'], ['site', '🏗️', 'own'], ['watertower', '🗼', 'own'], ['substation', '⚡', 'own'], ['farm', '🐄', 'own'],
 ];
 
+// worlds whose railway stations have a hall by the line (RL_HGW of 35_track.js; kept here so the town plan does not need the railway code)
+const BLDG_HALL_GW = 54;
 // palettes of the new trades (merged into VEN_PAL)
 const BLDG_PAL = {
   shoes: ['#2a2a30', '#8a5a36', '#f4f1ea', '#b8372c', '#3a5fa8', '#c9a26e'], jewel: ['#d8b040', '#e8eef2', '#c8d0d8', '#d8443c', '#3a7fa8', '#3e8948'],
@@ -168,8 +170,9 @@ const Bldg = {
     }
     const H = Object.assign({ A: o.A, P, s, I: P.I, R, kind, L: P.L, snow: s.b === 1, dry: s.b === 2 || s.b === 6 }, o.A.H);
     H.C = this.pal(P.L, H.I);
+    const hall = ((P.L.opt || 0).gw | 0) >= BLDG_HALL_GW;   // a world with station halls by the railway (35_track.js): no station of its own in town
     for (const k in BLDG) {
-      const B = BLDG[k]; let n = (B.n[kind] || 0) * BLDG_K[kind]; n = (n | 0) + (R() < n % 1 ? 1 : 0);
+      const B = BLDG[k]; let n = (B.n[kind] || 0) * BLDG_K[kind]; if (hall && k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
       const zs = Z && B.z ? Z.filter(q => B.z.includes(q.role)) : null;
       for (let i = 0; i < 240 && n > 0; i++) {
         let px, pz;
