@@ -279,12 +279,12 @@ Object.assign(Terr.prototype, {
       let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z; const nw = this.gw >= KARST_GW, sk = Math.max(3, Math.floor(n * .4));
       for (let i = 0; i < n; i++) {
         const R = k => hash2(seed + i * 7, k, s + 510), big = !wet && depth === 0 && i === (n >> 1), rr = big ? 13 + R(0) * 8 : r;
-        if (i > 1) { const hs = this.at(x, z); if (wet && nw && hs < y) { c.arch = 1; break; }   // a sea cave that came out on the other side of the headland: a natural arch
+        if (i > 1) { const hs = this.at(x, z);
           if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
         const lo = WL0 + (wet ? rr * .55 - 3 : rr * .55 - (big ? 3 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
         c.n.push(x, yy, z, rr); y = yy;
-        // a skylight: the roof of a lava tube fell in, daylight comes down a shaft
-        if (nw && c.hot && !depth && i === sk) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
+        // a skylight: the roof of a lava tube fell in, daylight comes down a shaft (the first place past the middle with a roof of rock over it)
+        if (nw && c.hot && !depth && i >= sk && !c.sky && this.at(x, z) > yy + rr + 3) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
         if (x - rr < c.x0) c.x0 = x - rr; if (x + rr > c.x1) c.x1 = x + rr; if (z - rr < c.z0) c.z0 = z - rr; if (z + rr > c.z1) c.z1 = z + rr;
         if (!wet && depth === 0 && i === Math.floor(n * .6) && R(1) < .6) dig(c, x, y, z, yaw + (R(2) < .5 ? 1.1 : -1.1), Math.floor(n * .5), r0 * .9, seed + 977, false, 1);
         yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.35);

@@ -89,6 +89,8 @@ export const WORLDS = [
   // again, and a snowy one for the snow on the ramps
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 77 },
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 9, gw: 77 },
+  // GENV gw 78 (the underground, KARST_GW: deep cave systems, sea arches, skylights of lava tubes): a mountain home with caves and a volcano
+  { seed: 4, type: 'any', site: ['mount', 'town'], biome: 'meadow', relief: ['cave', 'volcano'], gh: 9, gl: 9, gw: 78 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

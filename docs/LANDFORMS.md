@@ -69,7 +69,7 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Beaches, coves, 14 kinds of islands, atolls, fjords | ✅ gw 49 | field isoline, sparse grid |
 | Sea cave (grotto) | ✅ v173 | carved volume |
-| Sea arch (a cave through a headland) | ✅ gw 78 | carved volume |
+| Sea arch (a cave through a headland) | ⬜ 5 (needs narrow headlands: measured, no sea cave of 60 worlds has the sea within 48 m behind it) | height rule + carved volume |
 | Sea stacks, cliffs with a wave-cut platform | ⬜ 5 | height rule |
 | Spits, lagoons, tombolos, tidal flats | ⬜ 5 | height rule along the coast |
 

@@ -59,8 +59,8 @@
 //   and the deck of a bridge is a ramp of shaped blocks whatever its surface (35_span.js Span.ramp, SPD_GW), as is the grass between the
 //   ruts of a track, which lies under the road's snow in winter (32_land.js)
 // gw 78: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
-//   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); a sea cave that comes
-//   out on the other side of its headland is a natural arch; the roof of a lava tube has a skylight. The heights of the land are the same
+//   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); sea caves are
+//   longer; the roof of a lava tube has a skylight. The heights of the land are the same
 const GENV = { gh: 9, gl: 9, gw: 78 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

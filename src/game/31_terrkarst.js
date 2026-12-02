@@ -129,7 +129,7 @@ Object.assign(Terr.prototype, {
     // a pool only where no way leaves the node downwards (a passage going down would cut the basin open and the water would hang)
     const low = new Set(); for (let e = 0; e < links.length; e += 2) { const a = links[e], b = links[e + 1]; if (lev[a] > lev[b]) low.add(a); else if (lev[b] > lev[a]) low.add(b); }
     // the chambers: a high hall where a way begins, some with a lake
-    for (const v of halls) { const o = v, r = Math.min(13 + hash2(v, 1, s + 770) * 8, (dy - 7) / 1.55), lake   /* its roof stays under the floor of the horizon above */ = !low.has(v) && hash2(v, 2, s + 771) < .75 ? .72 : 0, y = ny(o) + (r - R0) * .55;
+    for (const v of halls) { const o = v, r = Math.min(21, (dy - 7) / 1.55) * (.72 + .28 * hash2(v, 1, s + 770)), lake = !low.has(v) && hash2(v, 2, s + 771) < .75 ? .72 : 0, y = ny(o) + (r - R0) * .55;
       if (y + r + 6 > hs[o]) continue;
       add(px[o], y, pz[o], r, lake); add(px[o] + (hash2(v, 3, s + 772) - .5) * r, y - (r * .25) * .55, pz[o] + (hash2(v, 4, s + 773) - .5) * r, r * .75, lake ? .6 : 0);
       c.halls.push({ x: px[o], y: Math.round(y - r * .55), z: pz[o], r, lake: lake > 0 }); }

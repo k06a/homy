@@ -644,5 +644,17 @@
   "town asian": "cb5d3334",
   "land in the town": "1c1f19ff",
   "roads": "1eac5cc8"
+ },
+ "{\"seed\":4,\"type\":\"any\",\"site\":[\"mount\",\"town\"],\"biome\":\"meadow\",\"relief\":[\"cave\",\"volcano\"],\"gh\":9,\"gl\":9,\"gw\":78}": {
+  "house": "3ced3134",
+  "furniture": "005e6980",
+  "terrain": "86fba177",
+  "land at home": "210c8e33",
+  "land in the wild": "c1c8e9f1",
+  "far tile level 2": "7ff04c73",
+  "far tile level 5": "5b15c805",
+  "town adobe": "70a67ff8",
+  "land in the town": "429ec49b",
+  "roads": "80af073f"
  }
 }

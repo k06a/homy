@@ -6,7 +6,7 @@
 //     floor under the pit and to every chamber; the pit is open to the sky; a chamber with a lake holds water;
 //  4. no water of a system hangs: every water cell has water or rock under it and on its four sides;
 //  5. the land above is the same with and without the systems (they are carved, the heights never change);
-//  6. a sea cave that comes out behind its headland is marked as an arch, a lava tube has a skylight that reaches the surface.
+//  6. a lava tube has a skylight that reaches the surface.
 //   SEEDS=n   — how many worlds for the voxel checks (default 2)
 //   VIEW=dir  — pictures: the plan of each walked system and a section through its pit (PPM)
 import assert from 'node:assert';
@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import { game, land, dense, many } from './gen/lib.mjs';
 const W = await game(), W2 = await game(), STEP = 2, H = 9, G = 832;
 const spec = seed => ({ seed, site: ['town'], biome: 'meadow', town: 1, outs: [] });
-let systems = 0, spheres = 0, lakes = 0, walked = 0, arches = 0, skies = 0, levels = 0; const fails = [];
+let systems = 0, spheres = 0, lakes = 0, walked = 0, skies = 0, levels = 0; const fails = [];
 const fail = m => { if (fails.length < 30) fails.push(m); };
 const all = (T, n) => { const o = []; for (let gz = -n; gz < n; gz++) for (let gx = -n; gx < n; gx++) { const c = T.karst(gx, gz); if (c) o.push([gx, gz, c]); } return o; };
 const pick = [];
@@ -116,16 +116,19 @@ for (const [seed, gx, gz] of process.env.ONLY ? [process.env.ONLY.split(',').map
     fs.writeFileSync(`${process.env.VIEW}/karst-${seed}-section.ppm`, Buffer.concat([Buffer.from(`P6 ${NX} ${HY} 255\n`), buf]));
   }
 }
-// ---- 6. arches and skylights among the caves of the old kind ----
+const open = new Set(); let opened = 0;
+// ---- 6. skylights among the caves of the old kind ----
 for (let seed = 1; seed <= (process.env.ONLY ? 0 : 6); seed++) {
-  const T = land(W, { seed, site: ['sea'], biome: 'tropic', town: 0, outs: [], relief: ['volcano', 'cave'] }).L.T;
+  const L = land(W, { seed, site: ['sea'], biome: 'tropic', town: 0, outs: [], relief: ['volcano', 'cave'] }).L, T = L.T;
   for (const c of T.caves(-1700, -1700, 1700, 1700, [])) {
-    if (c.arch) { arches++; if (!c.wet) fail(`seed ${seed}: an arch that is not a sea cave`); }
-    if (c.sky) { skies++; const hs = T.at(c.sky[0], c.sky[1]); let top = 0; for (let i = 0; i < c.n.length; i += 4) if (Math.hypot(c.n[i] - c.sky[0], c.n[i + 2] - c.sky[1]) < 3) top = Math.max(top, c.n[i + 1] + c.n[i + 3]); if (top < hs) fail(`seed ${seed}: the skylight at ${c.sky} stops ${Math.round(hs - top)} cells under the ground`); }
+    if (c.sky) { skies++; const hs = T.at(c.sky[0], c.sky[1]); let top = 0; for (let i = 0; i < c.n.length; i += 4) if (Math.hypot(c.n[i] - c.sky[0], c.n[i + 2] - c.sky[1]) < 3) top = Math.max(top, c.n[i + 1] + c.n[i + 3]); if (top < hs) fail(`seed ${seed}: the skylight at ${c.sky} stops ${Math.round(hs - top)} cells under the ground`);
+      // in voxels: under the hole the air runs from the sky down into the tube (one column is made per world: a column costs a third of a second)
+      if (!open.has(seed)) { open.add(seed); const x = Math.round(c.sky[0]), z = Math.round(c.sky[1]), D = dense(L, Math.floor(x / 16), Math.floor(z / 16), 1), g = Math.round(hs); let d = 0; while (d < 60 && !D.a[((g + 2 - d) * 16 + (z & 15)) * 16 + (x & 15)]) d++; if (d < 12) fail(`seed ${seed}: the skylight at ${c.sky} is closed ${d - 2} cells under the ground`); else opened++; } }
   }
 }
-console.log(`karst: ${systems} systems in 6 worlds, ${spheres} spheres, ${(levels / systems).toFixed(1)} horizons each; walked ${walked} (${lakes} lakes); ${arches} sea arches, ${skies} skylights`);
+console.log(`karst: ${systems} systems in 6 worlds, ${spheres} spheres, ${(levels / systems).toFixed(1)} horizons each; walked ${walked} (${lakes} lakes); ${skies} skylights`);
 if (fails.length) { console.log('✗ karst:\n  ' + fails.join('\n  ')); process.exit(1); }
 assert.ok(walked >= 1 && lakes >= 1, 'no system with a lake was walked');
 assert.ok(skies >= 1, 'no lava tube with a skylight in six volcano worlds');
+assert.ok(opened >= 1 || process.env.ONLY, 'no skylight was checked in voxels');
 console.log('✓ karst');
