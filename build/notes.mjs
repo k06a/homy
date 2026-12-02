@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  392: {
+  393: {
     ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
       '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
       '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
@@ -17,6 +17,14 @@ export const NOTES = {
       '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
       '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
       '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  392: {
+    ru: ['⚡ Машины, люди и предметы каталога собираются быстрее: их модели теперь строит ядро на Rust (WebAssembly) вместо JS. Новая машина, впервые выезжающая на улицу, стоила главному потоку ~14 мс, теперь ~9 мс (−35%): меньше подёргиваний, когда город наполняется. Сам мешер моделей в 2,6 раза быстрее в Chrome и в 1,6 раза в движке Safari',
+      '🧪 Картинка та же до вершины: новый тест model.test сравнивает грани всех 1121 предметов каталога, 300 видов машин и 96 жителей с прежним JS-мешером, а JS остаётся запасным путём',
+      '📏 Замерили и то, что переносить не стали: физика машин по вокселям стоит 0,2–1 мс на кадр (один запрос ~20 нс), и в WebAssembly она выигрыша не даёт; упаковка граней ближних чанков на Rust дала бы лишь 7–10%'],
+    en: ['⚡ Cars, people and catalog items are put together faster: their models are now built by the Rust core (WebAssembly) instead of JS. A new car driving into the street for the first time cost the main thread ~14 ms, now ~9 ms (−35%): fewer hitches while a town fills up. The model mesher itself is 2.6× faster in Chrome and 1.6× in Safari\'s engine',
+      '🧪 The picture is the same down to the vertex: a new test, model.test, compares the faces of all 1121 catalog items, 300 car looks and 96 townsfolk with the JS mesher of before, and JS stays as the fallback',
+      '📏 Measured too, and left as it is: the voxel physics of the cars costs 0.2–1 ms a frame (~20 ns a query) and gains nothing in WebAssembly; packing near-chunk faces in Rust would give only 7–10%'],
   },
   391: {
     ru: ['🕳️ Под городами появилась подземная часть: люки на проезжей части, коллекторы под главными улицами, служебные тоннели под остальными. Сеть идёт по графу улиц, всё строится из сида, как и сам город',
