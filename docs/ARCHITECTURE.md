@@ -596,6 +596,23 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   drawing another one. A number of a living system (flows, densities, speeds, sizes) is set from a real measure with its unit and is
   checked by counting in the running world. Test: `tools/rdstream.test.mjs` (cars passing a point of the road in a minute at 8:00 and
   at 3:00 against the flow asked for).
+- **What lives on the land is seen as far as the land is seen.** The roads were drawn for a kilometre and more, and their cars only
+  within some 65 m (a living car, with physics and a crew, is kept within 90 m): the world showed more road than cars, however many
+  the stream carried. A system whose things are simulated only near the player gives them a far look that is worked out from the seed
+  and the clock alone, with no physics, no memory and nothing over the net (`RdFar`, `src/game/74_town_far.js`: every frame the place
+  of each car of a lane from `Town.rdAt`, a few boxes each, all in one draw). Three things make it the same world and not a backdrop:
+  the far look is the same thing (the boxes are laid out from the description the real car is built from, `CAR.make` of the same look,
+  in the same paint, `Town.paintOf`); the change between the two is at one place with no double and no gap (the living car is made
+  where its far look is, and the far look is not drawn while the living car of that number exists, even one held up far behind its
+  place; a car that leaves the circle frees its number, `Town.rdGone`, and its far look drives on); and detail drops only where the
+  eye has lost it (cells per pixel at the car's distance: wheels, then the cabin, then one box; after dark the lamps stay, never
+  smaller than a pixel). Whether a car of the stream runs is decided by the hour it set off at (`Town.rdOn`), not by the hour it is
+  looked at, so nothing appears or vanishes on the road as the hours go by. What is dear and not needed at once goes to a worker
+  (the heights of a far road, `LodPool.roadH`); until it answers there is nothing there rather than something wrong. Test:
+  `tools/rdfar.test.mjs` (each far car at its place in the stream and on its road; a living car made where its far look was the frame
+  before, the same kind and seed, and no frame with both; the length, width and paint of the vehicle built from the same seed; a
+  device that has just come works out the same cars; the count against the flow of the hour; no heights, no cars; lamps after dark;
+  a tenth of a millisecond a frame).
 
 ## Performance
 

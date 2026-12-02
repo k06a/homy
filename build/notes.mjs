@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  486: {
+    ru: ['🛣️ Машины теперь видны на дорогах до самого горизонта, а не только в 65 метрах от вас. Раньше дорога уходила вдаль пустой: живые машины есть только рядом с игроком. Теперь каждая машина потока рисуется и вдали, на своём месте по мировым часам: тех же размеров и того же цвета, а подъехав ближе, она без скачка становится настоящей',
+      '🌙 Ночью дальние дороги светятся фарами: белые огни навстречу, красные вслед. Огни видны дальше самих машин, как в жизни',
+      '🏍️ Мотоциклисты и ездоки на квадроциклах больше не пропадают со своих машин в 30 метрах: кто едет на виду, виден столько же, сколько его транспорт',
+      '⚡ Дальние машины почти ничего не стоят: около 0,1 мс на кадр, без физики, без памяти и без сети. Высоты дальних дорог считает фоновый поток'],
+    en: ['🛣️ Cars are now seen on the roads all the way to the horizon, not only within 65 metres of you. A road used to run into the distance empty: living cars exist only near the player. Now every car of the stream is drawn far away too, at its place by the world clock: the same size and the same colour, and as it comes near it turns into the real one with no jump',
+      '🌙 At night the far roads glow with lamps: white ones coming, red ones going. The lamps are seen further than the cars themselves, as in life',
+      '🏍️ Motorcyclists and quad riders no longer vanish from their machines 30 metres away: who rides in the open is seen as far as the vehicle is',
+      '⚡ The far cars cost next to nothing: about 0.1 ms a frame, with no physics, no memory and nothing over the network. A background thread works out the heights of the far roads'],
+  },
   485: {
     ru: ["🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается",
       "🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти",
