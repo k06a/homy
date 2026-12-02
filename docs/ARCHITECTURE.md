@@ -248,6 +248,40 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
   quality climbs past its old level only while the frame's own work fits 60% of the frame of the rate to hold. Test: `tools/fps.test.mjs`.
 - **A frame shows its CPU and GPU time apart** (`GpuT` in `src/game/99_main.js`, where the browser has `EXT_disjoint_timer_query_webgl2`):
   a low rate with both small is the browser or the display, not the game.
+- **No frame does a whole simulation's work.** A background simulation that is made on demand (a game of the townsfolk, `Sport.sim` in
+  `src/game/79_sport.js`) is made a few steps a frame under a budget (`SPORT_BUD` records, about 3 ms), as far as the clock needs it; what
+  is not made yet answers "not yet" and the body keeps its last place (`Folk.state` → `undefined`, as for a route not found yet). Made
+  whole, the games of a town coming into view cost 50 ms each and showed as spikes in the perf ratchet (PR #414). Test:
+  `tools/sport.test.mjs` (a frame makes at most its budget of game records).
+
+### One law for the player and the townsfolk
+
+Whatever the townsfolk do with a thing, the player can do too, through the same code and the same physics. There is no separate "fake"
+version for the characters of the world.
+
+- Vehicles: AI drivers only produce throttle, brake and steering inputs, as the player does (`78_drive.js`).
+- Balls (`78_ball.js`): a kick by a resident in a game, the player's jump next to a ball and a car running into it all go through
+  `Ball.kick` / `Ball.push`, and a resident aims with `Ball.aim`, which flies the ball with the drag of its kind.
+- Games (`79_sport.js`): a background game is one simulation per mode (`SPORT_MD`), run ahead from the session's start and recorded.
+  When the player comes to its ball, the same rules go on in real time with a real ball of `78_ball.js`, and the player is one of the players.
+
+Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
+townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
+
+### Lives are pure functions of the seed and the clock
+
+What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a
+reload, with nothing stored. A memo (a timetable, a recorded game) is a cache that can be dropped and recomputed to the same result.
+
+Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world) and the other
+`tools/*.test.mjs` of the town systems.
+
+### New world content comes behind its world version
+
+A generator that adds rows to a table (for example the `BLDG` rows with `gw`) or new ground to a town checks `L.opt.gw` before it throws
+any dice, so worlds made before that version keep their towns exactly as they were.
+
+Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds and no yards).
 
 ### Townsfolk
 
@@ -317,6 +351,17 @@ Design and migration: `docs/WORLDGEN.md`.
   footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
   (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
   `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **A thing that reaches beyond its own chunk declares how far, and is not built when it would go farther.** A reach measured once and
+  then trusted drifts with the next rule; a reach that is part of the rule holds by construction, so a reader may skip every chunk whose
+  reach misses its question. Since gw 61 a railway loop stays within its region's towns ±R ± `RL_REACH` (`Rail.towns`,
+  `src/game/35_track.js`), `Rail.cand` skips the regions whose box misses the query and a loop asks for the airports only of the regions
+  its box meets (`RL_REACH_GW`). Tests: `tools/rail.mjs test` (no loop of 8 worlds × 3 sites ×
+  25 regions is lost to the bound; the farthest overhang is printed against it), `tools/cone.test.mjs` (the ratchet).
+- **A step inside a generator costs what it changes, not the size of the whole.** After each placed lot the town plan summed its
+  2D table again over up to 1700² cells and copied the whole raster; finding a door flooded the town with an array per cell. Measure
+  before guessing (`node --cpu-prof`, self time under `Settle.plan`), then keep incremental structures (running counts per row, typed
+  queues, the cells near a line), and prove the bytes did not move. Tests: `tools/gen.test.mjs golden` and `town` (the same hashes),
+  `tools/cone.test.mjs` (the ring times of Anton's scenes, printed).
 - **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
   `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`

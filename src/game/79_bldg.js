@@ -172,7 +172,8 @@ const Bldg = {
     H.C = this.pal(P.L, H.I);
     const hall = ((P.L.opt || 0).gw | 0) >= BLDG_HALL_GW;   // a world with station halls by the railway (35_track.js): no station of its own in town
     for (const k in BLDG) {
-      const B = BLDG[k]; let n = (B.n[kind] || 0) * BLDG_K[kind]; if (hall && k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
+      const B = BLDG[k]; if (B.gw && (((P.L.opt || 0).gw) | 0) < B.gw) continue;   // a row of a later world version: older worlds keep their towns
+      let n = (B.n[kind] || 0) * BLDG_K[kind]; if (hall && k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
       const zs = Z && B.z ? Z.filter(q => B.z.includes(q.role)) : null;
       for (let i = 0; i < 240 && n > 0; i++) {
         let px, pz;
@@ -559,8 +560,16 @@ Bldg.MK = {
   stadium(H, F, C, R) {
     const L = F.len, D = F.dep, t = 4, n = 5, s0 = 2, home = R.pick([C.red, C.blue, C.green, C.yellow, C.orange]), away = C.white;
     const u0 = s0 + n * t + 2, u1 = L - 1 - u0, o0 = -(s0 + n * t + 2), o1 = -(D - 1 - (s0 + n * t + 2));
-    F.paint(u0, o0, u1, o1, SM.PARK); this.lines(F, C, u0 + 2, o0 - 2, u1 - 2, o1 + 2); F.bx(F.mid, o0 - 2, -1, F.mid, o1 + 2, -1, C.line);
-    for (const u of [u0 + 2, u1 - 2]) { const mo = (o0 + o1) >> 1, s = u < F.mid ? 1 : -1; F.bx(u, mo + 5, 0, u, mo + 5, 5, C.white); F.bx(u, mo - 5, 0, u, mo - 5, 5, C.white); F.bx(u, mo + 5, 6, u, mo - 5, 6, C.white); F.bx(u + s * 9, mo + 11, -1, u + s * 9, mo - 11, -1, C.line); }
+    // since SPORT_GW a running track of six cells goes round the pitch (79_sport.js): the pitch is that much smaller
+    const T = typeof Sport !== 'undefined' && Sport.on(H.L) ? 6 : 0, v0 = u0 + T, v1 = u1 - T, w0 = o0 - T, w1 = o1 + T;
+    F.paint(u0, o0, u1, o1, SM.PARK); this.lines(F, C, v0 + 2, w0 - 2, v1 - 2, w1 + 2); F.bx(F.mid, w0 - 2, -1, F.mid, w1 + 2, -1, C.line);
+    for (const u of [v0 + 2, v1 - 2]) { const mo = (w0 + w1) >> 1, s = u < F.mid ? 1 : -1; F.bx(u, mo + 5, 0, u, mo + 5, 5, C.white); F.bx(u, mo - 5, 0, u, mo - 5, 5, C.white); F.bx(u, mo + 5, 6, u, mo - 5, 6, C.white); F.bx(u + s * 9, mo + 11, -1, u + s * 9, mo - 11, -1, C.line); }
+    if (T) {   // the track: red clay round the grass, two white lines between three lanes
+      F.bx(u0, o0, -1, u1, w0 + 1, -1, C.clay); F.bx(u0, w1 - 1, -1, u1, o1, -1, C.clay); F.bx(u0, o0, -1, v0 - 1, o1, -1, C.clay); F.bx(v1 + 1, o0, -1, u1, o1, -1, C.clay);
+      for (const k of [2, 4]) { F.bx(u0 + k, o0 - k, -1, u1 - k, o0 - k, -1, C.white); F.bx(u0 + k, o1 + k, -1, u1 - k, o1 + k, -1, C.white); F.bx(u0 + k, o0 - k, -1, u0 + k, o1 + k, -1, C.white); F.bx(u1 - k, o0 - k, -1, u1 - k, o1 + k, -1, C.white); }
+      Sport.reg(H.P, 'stadium', F, v0 + 2, w0 - 2, v1 - 2, w1 + 2, { gw: 5, gh: 6 });
+      const g = Sport.reg(H.P, 'track', F, u0, o0, u1, o1); g.lp = [g.hl - 3, g.hw - 3];
+    }
     for (let i = 0; i < n; i++) {   // the tiers: each one step higher and further out
       const a = s0 + (n - 1 - i) * t, y = 2 + i * 3, id = i & 1 ? home : away;
       F.bx(a, -a, 0, L - 1 - a, -(a + t - 1), y, id, i === 0); F.bx(a, -(D - 1 - a), 0, L - 1 - a, -(D - a - t), y, id, i === 0);
