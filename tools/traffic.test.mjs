@@ -37,7 +37,7 @@ for (const seed of SEEDS) {
       const seen = new Set(), n = { car: 0, bus: 0, other: 0 }, dt = 1 / 20;
       for (let i = 0; i < MIN * 60 / dt; i++) {
         T.update(dt, p);
-        for (const c of T.cars) if (!seen.has(c) && c.v > 1 && Math.hypot(c.x - p.x, c.z - p.z) < R) { seen.add(c); const k = c.kind; n[k === 'car_bus' ? 'bus' : /^car(_mini|_van|_pickup)?$/.test(k) ? 'car' : 'other']++; }
+        for (const c of T.cars) if (!seen.has(c) && c.v > 1 && Math.hypot(c.x - p.x, c.z - p.z) < R) { seen.add(c); const k = c.kind; n[k === 'car_bus' ? 'bus' : /^car(_mini|_van|_pickup|_xl|_tri)?$/.test(k) ? 'car' : 'other']++; }
       }
       out.push({ name, night, line: !!N && !solo, ...n });
     }

@@ -403,10 +403,11 @@ const Settle = {
     };
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0];
     const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satS) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satS) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satS) : cnt(x0 - b, z0, x0 - a, z1, satS);
-    // try to put a w×d lot (w along the street) near (px, pz): setback sb from the street, gap g to the neighbours
-    const place = (px, pz, w, d, sb, g) => {
+    // try to put a w×d lot (w along the street) near (px, pz): setback sb from the street, gap g to the neighbours; fr: the way to the street the
+    // lot belongs to (a village slot knows it, gw 37): the front turns only that way, not to whatever lies around in most cells
+    const place = (px, pz, w, d, sb, g, fr) => {
       let dir = -1, bv = 0;
-      for (let k = 0; k < 4; k++) { const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
+      for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
       if (dir < 0) return null;
       const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
       if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }   // a deep forecourt: step back from the street first
@@ -485,11 +486,12 @@ const Settle = {
     if (st.lm) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
     for (const k in CIVIC) if (CIVIC[k].mid && CIVIC[k].n[kind]) cv: for (let ri = 0; ri < rings.length && ri * 8 < Math.abs(plaza[2]) + 170; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const C = CIVIC[k], r = place(a[i], a[i + 1], C.w[0], C.d[0], C.sb, 3); if (r) { mark(r, 3); A.civic(r, k, 0); break cv; } } }
     if (NEW) {   // the grammar of the style picks a building type for the zone, the type asks for its lot (36_arch.js)
-      const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz, o) => {   // o (villages of gw 24): { z: the zone, sb: a deep front yard }
+      const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz, o) => {   // o (villages of gw 24): { z: the zone, sb: a deep front yard, fr: the way to its street }
         if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || m[pz * S + px]) return null;
         const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = o ? o.z : zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
         if (o && o.sb != null) q.sb = o.sb;
-        const r = place(px, pz, q.w, q.d, q.sb, q.g) || place(px, pz, Math.max(20, Math.round(q.w * .62)), Math.max(24, Math.round(q.d * .8)), q.sb, q.g);
+        const fr = o && o.fr && ((L.opt || 0).gw | 0) >= PRC_GW ? o.fr : null;
+        const r = place(px, pz, q.w, q.d, q.sb, q.g, fr) || place(px, pz, Math.max(20, Math.round(q.w * .62)), Math.max(24, Math.round(q.d * .8)), q.sb, q.g, fr);
         if (r && zn) {   // the quarter decides what the building is for (Urban.shopP, Urban.pick)
           const h0 = P.homes.length, s0 = P.shops.length; P.zone = zn; P.znear = Math.hypot(px - zn.lx, pz - zn.lz) < 75;
           mark(r, q.g); A.lotB(r, q, z); P.zone = null;
@@ -699,7 +701,8 @@ const Settle = {
       // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
       doors() {
         const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = [];
-        bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
+        const opn = ((P.L.opt || 0).gw | 0) >= PRC_GW;   // gw 37: a porch, an arcade or a veranda is a row of piers: people walk through it to the door
+        bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(opn && v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         // where a person gets to from the streets: around the ground floors of the buildings, the water, and fences, hedges and walls
         const wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
         const pass = q => !occ[q] && !wall[q] && m[q] !== SM.WATER;
@@ -1048,6 +1051,10 @@ const VLN_GW = 28;   // gw 28: every lane of a village street at least 14 cells 
 // 13 to 15 (2.6 to 3.0 m), so that a shop on the ground floor is 3.4 m clear and a flat 3.4 m too; sills, windows, shop windows (gs) and
 // awnings grow with the storey
 const TALL_GW = 31;
+// PRC_GW: the piers of a porch, an arcade or a veranda stand open: A.doors walked round them before, found the door behind a porch shut and
+// moved it to the back of the house (every village house with a porch had its door away from the street). And a village house turns its front
+// to the street of its slot (place fr): before, it faced the side with the most taken cells around it, which could be the square or a lane behind
+const PRC_GW = 37;
 const townFh = (fh, gw) => gw >= TALL_GW ? Math.max(18, fh + 4) : fh;
 const tallSt = (st, gw) => { const fh = townFh(st.fh, gw); if (fh === st.fh) return st; const k = fh / st.fh, w = st.win; return Object.assign({}, st, { fh, gs: 10, win: [w[0], w[1], Math.round(w[2] * k), Math.round(w[3] * k)] }); };   // gs — the shop windows of a ground floor, 2.0 m high before
 const LAMP_TOP = { modern: 1, iron: 4, wood: 2, rustic: 2 };   // the top of a lamp over the height h of its post

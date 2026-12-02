@@ -236,7 +236,8 @@ const Cult = {
       if (d < d1) { d2 = d1; a2 = a1; d1 = d; a1 = [rx, rz]; } else if (d < d2) { d2 = d; a2 = [rx, rz]; }
     }
     // near a border a town may belong to the neighbour; now and then a town is a minority of its region (a second culture)
-    const border = Math.sqrt(d2) - Math.sqrt(d1) < .9 && h(90) < .35, reg = border ? a2 : a1, list = this.rank(T, reg[0], reg[1], b, kind);
+    const border = Math.sqrt(d2) - Math.sqrt(d1) < .9 && h(90) < .35, reg = border ? a2 : a1; if (!reg) return null;   // (a cell that is not a number: no region)
+    const list = this.rank(T, reg[0], reg[1], b, kind);
     if (!list.length) return null;
     return list[list.length > 1 && h(91) < .14 ? 1 : 0];
   },

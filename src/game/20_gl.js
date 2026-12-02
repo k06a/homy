@@ -132,6 +132,7 @@ uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the ey
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
+uniform vec4 uVL[16], uVD[16], uVC[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); how many
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -350,6 +351,17 @@ void main(){
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
+    }
+    // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): whole bands like the rest, brighter near and on the faces turned to them;
+    // a beam fades out over the outer third of its cone. One standing under the open sky lights only what is under it too (lg.a): no glow through walls
+    for (int i = 0; i < 16; i++) {
+      if (i >= uVN) break;
+      vec4 L = uVL[i]; vec3 d = L.xyz - sp; float l2 = dot(d, d);
+      if (l2 >= L.w*L.w) continue;
+      float l = sqrt(l2); vec3 dn = d/max(l, .01); vec4 D = uVD[i];
+      float a = D.w < -1.5 ? 1. : clamp((dot(-dn, D.xyz) - D.w)/max(1. - D.w, .001)*3., 0., 1.), k = 1. - l/L.w;
+      k = floor(k*sqrt(k)*a*6. + .5)/6.; if (k <= 0.) continue;
+      c += alb*uVC[i].rgb*k*(.4 + .6*max(dot(wn, dn), 0.))*vAO*mix(1., lg.a, uVC[i].w);
     }
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
@@ -824,6 +836,7 @@ const Render = {
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (u.uJL) { const j = typeof Jet !== 'undefined' && Jet.light; gl.uniform4fv(u.uJL, j || BM0); gl.uniform4fv(u.uJLC, j ? Jet.LC : BM0); }   // the light of a flamethrower (79_jet.js)
+    Beam.bind(u);   // moving lights (57_beam.js)
     if (u.uBm) { const b = this.bm; gl.uniform4fv(u.uBm, b || BM0); gl.uniform4fv(u.uBmC, b ? this.bmC : BM0); }   // the beam of a flying saucer (79_ufo.js)
     if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);

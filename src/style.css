@@ -725,7 +725,7 @@ body.clean #netj{display:none!important}
 .otabs+.oh .btn{opacity:1;white-space:nowrap}
 .otabs+.oh{opacity:1}.otabs+.oh span{color:var(--mut)}
 #menu .mrow b[data-rv=bias]{min-width:26px}
-#menu .mrow .langsel{flex:0 1 150px;min-width:0}
+#menu .mrow .langsel{flex:0 1 92px;min-width:0}
 /* the backpack, a chest and a treasure map (79_art.js) */
 #bagp{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + var(--sat));width:min(560px,94vw);max-height:min(70vh,620px);overflow:auto;padding:8px 10px;z-index:30}
 #bagp .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px}#bagp .hd b{flex:1;font-size:15px}#bagp .hd2{margin-top:10px;border-top:2px solid var(--line);padding-top:8px}

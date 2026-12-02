@@ -102,6 +102,7 @@ const MIND_TOY = {
   phone: { id: 'prop_phone', at: 'h', f: 1.2, u: 4.6, arms: 4 }, litter: { id: 'prop_litter', at: 'h', f: .3, u: 1.1, arms: 7 }, chess: { id: 'prop_chess', at: 'bench', arms: 4 },
   knit: { id: 'prop_knit', at: 'lap', arms: 1 }, paper: { id: 'prop_paper', at: 'h', f: 1.5, u: 4.1, arms: 4 }, yoga: { arms: 5 }, taichi: { arms: 3 },
   watch: {}, drill: { arms: 3 },
+  snack: { id: 'prop_snack', at: 'h', f: 1.3, u: 4.3, arms: 4 }, van: { id: 'prop_icecone', at: 'h', f: 1.2, u: 4.6, arms: 4 }, fair: { id: 'prop_floss', at: 'h', f: 1.2, u: 3.6, arms: 4 }, show: {},
 };
 const Mind = {
   st: new Map(), bubs: [], props: [], strings: [], said: new Map(), n: 0, slot: -1, rushT: 0, blk: new Map(), hooked: false, box: null,
@@ -174,6 +175,8 @@ const Mind = {
     this.said.set(m.k, t); const q = this.now(c);
     const b = this.bubs.find(b => b.c === c) || (this.bubs.length >= MIND.bubs ? this.bubs.shift() : null) || {}; if (this.bubs.indexOf(b) < 0) this.bubs.push(b);
     b.c = c; b.raw = txt; b.s = MIND_MOOD[q.mood][0] + ' ' + sexed(c.sex, txt); b.t = 4.2;
+    // and it is heard: a chibi babble in the sound of the language on the screen, from the person's place (17_babble.js)
+    if (typeof Babble !== 'undefined') Babble.say(c, sexed(c.sex, txt), { k: m.k, sex: c.sex, age: m.age, role: m.role, mood: q.mood }, txt);
   },
   // ---- what the players cause: events stamped with the world clock, sent to the other devices ----
   // k: 'h' a horn, 'r' a vehicle rushing at people, 'b' somebody stands in a walker's way; x, z, yaw — where and which way; v — the speed
