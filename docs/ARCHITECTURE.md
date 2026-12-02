@@ -831,7 +831,8 @@ Design and migration: `docs/WORLDGEN.md`.
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known
-  before it starts (`Boom.box`, `BOOM.land`: the reach of the gravity picture and of the farthest throw): it is asked from the workers
+  before it starts (`Boom.box`, `BOOM.land`: the reach of the gravity picture; the columns thrown blocks come down in farther out
+  are found when the blocks are aimed, `Boom.flingG`): it is asked from the workers
   nearest first while the fuse burns (`Boom.pre` › `Land.have`), kept from unloading and from the cold eviction until the job ends
   (`Land.held`, `Land.release`), and a column still missing when the job needs it is made by the job itself, a column a step under
   the same budget (`Boom.needG`). Tests: `tools/boomhang.test.mjs` (the same blast twice gives the same command, cell for cell, with
