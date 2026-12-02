@@ -32,7 +32,7 @@ const CAT_SHOWN = CAT_TREE.filter(t => t[1]);
 const CAT_KINDS = [['x', '⭐'], ['home', '🏠'], ['out', '🌳'], ['ride', '🚗'], ['pets', '🐾'], ['tool', '🧰']];
 const CAT_KIND = { garden: 'out', plants: 'out', struct: 'out', tale: 'out', street: 'ride', animal: 'pets' };   // the rest is for the home
 // the room the player stands in → the section the catalog opens on
-const CAT_ROOM = { living: 'living', hall: 'living', corr: 'living', stairs: 'living', kitchen: 'kitchen', dining: 'kitchen', bed: 'bed', wardrobe: 'bed', bath: 'bath', wc: 'bath', laundry: 'bath', office: 'office', play: 'kids', gym: 'hobby', storage: 'struct', '': 'garden' };
+const CAT_ROOM = { living: 'living', majlis: 'living', maid: 'bed', hall: 'living', corr: 'living', stairs: 'living', kitchen: 'kitchen', dining: 'kitchen', bed: 'bed', wardrobe: 'bed', bath: 'bath', wc: 'bath', laundry: 'bath', office: 'office', play: 'kids', gym: 'hobby', storage: 'struct', '': 'garden' };
 const Catalog = {
   root: null, nav: store.get('catnav', ''), kind: '', kn: {}, room: null, sub: '', q: '', qn: null, qlab: null, subs: {}, det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
   isOpen() { return this.root && !this.root.classList.contains('hidden'); },

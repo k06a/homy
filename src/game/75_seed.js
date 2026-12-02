@@ -72,7 +72,9 @@
 // gh 8 · gw 34: house plans graded by the critic of 42_plan.js (entry, landing, reach, privacy, room size by furniture, shape, daylight, wet rooms):
 //   the day rooms are one run that opens into each other, a toilet by them, a bathroom on every sleeping storey, no wing room one reaches
 //   through a bedroom, no pencil-case rooms; villa roof terraces have rails on every open edge; the neighbours build the same way (PLAN_GW)
-const GENV = { gh: 8, gl: 6, gw: 34 };
+// gh 9 · gw 36: the Dubai villa (40_house.js gulf, 41_villa.js GU): a majlis with the guests' door, the maid's room behind the kitchen, a garage,
+//   a parapet round the flat roofs, a mashrabiya on the street face, a solid wall round the lot; an older generator never picks the type (htOf)
+const GENV = { gh: 9, gl: 6, gw: 36 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
@@ -84,7 +86,7 @@ const Seed = {
     ['life', 's', 9, ['pet', 'wild', 'people', 'alien', 'magic']],
     // the house
     // a house type or a tradition (the seed picks a house of it): both live in one list
-    ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian', 'patio', 'pavilion']],
+    ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian', 'patio', 'pavilion', 'gulf']],
     ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved']],
     ['roof', 'e', 5, ['any', 'flat', 'gable', 'hip', 'mansard', 'gambrel', 'saddle']],
     ['floors', 'n', 3, 1, 3],

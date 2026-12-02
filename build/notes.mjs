@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  356: {
+    ru: ['🌇 Новый тип дома: дубайская вилла. Плоская крыша за парапетом, стеклянные стены во двор и к бассейну, на уличном фасаде резная решётка машрабия, участок обнесён глухой стеной',
+      '🫖 У входа маджлис: большая гостиная для гостей со своей дверью с улицы. Вдоль стен низкие диваны, посередине ковёр, столик с кофейником даллах, фанус и уд. В семейную часть из него ведёт дверь, а не открытая стена',
+      '🧹 За кухней комната помощницы с душем и прачечная. Гараж есть всегда',
+      '🏡 Если вилла построена вокруг двора, гостиная, столовая и кухня занимают своё крыло, а спальни другое, так что к спальням не ходят через гостиную. В двухэтажной вилле внизу гостевая спальня с ванной',
+      '🏜️ В пустыне и на юге такие виллы выбирает сам сид, и соседи строят их тоже. Критик планов проверяет и новые комнаты: размер маджлиса и комнаты помощницы, и то, что семья не ходит через маджлис',
+      '🆕 Работает в новых мирах, старые остаются как были'],
+    en: ['🌇 A new house type: the Dubai villa. A flat roof behind a parapet, glass walls to the court and the pool, a carved mashrabiya screen on the street face, a solid wall round the lot',
+      '🫖 By the entrance, a majlis: a big reception room for guests with its own door from the street. Low seats line its walls round a carpet, with a table holding a dallah coffee pot, a fanous lantern and an oud. A door, not an open wall, leads from it to the family part',
+      "🧹 Behind the kitchen, the maid's room with a shower, and the laundry. There is always a garage",
+      '🏡 When the villa is built round a court, the living room, dining room and kitchen take one wing and the bedrooms the other, so nobody crosses the living room to get to bed. A two-storey villa has a guest bedroom with a bathroom downstairs',
+      "🏜️ In the desert and the south the seed picks these villas by itself, and the neighbours build them too. The plan critic checks the new rooms as well: the size of the majlis and of the maid's room, and that the family does not walk through the majlis",
+      '🆕 This works in new worlds, old ones stay as they were'],
+  },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
       '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',
