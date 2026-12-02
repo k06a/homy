@@ -500,7 +500,7 @@ const Folk = {
     if (tp.car) {   // a driven leg: on foot to the car, the drive, on foot from the stall
       const t = h - ed;
       if (t < tp.t1) { o.r = tp.r1; o.dist = t * sp; this.along(tp.r1, o.dist, o, ag.ox, ag.oz); o.move = t > 0 ? 1 : 0; o.go = 1; return o; }
-      if (t < tp.t1 + tp.t2) { o.drv = 1; o.r = null; Urban.at2(tp.r2, (t - tp.t1) * HOUR_S, o); o.move = 0; o.go = 1; o.carry = 0; return o; }
+      if (t < tp.t1 + tp.t2) { o.drv = 1; o.r = null; o.bt = (t - tp.t1) * HOUR_S; o.bd = tp.r2.dur; Urban.at2(tp.r2, o.bt, o); o.move = 0; o.go = 1; o.carry = 0; return o; }
       if (t < tp.dur) { o.r = tp.r3; o.dist = (t - tp.t1 - tp.t2) * sp; this.along(tp.r3, o.dist, o, ag.ox, ag.oz); o.move = 1; o.go = 1; return o; }
       o.r = tp.r3;
     } else if (dist < r.len) { this.along(r, dist, o, ag.ox, ag.oz); o.move = dist > 0 ? 1 : 0; o.go = 1; return o; }

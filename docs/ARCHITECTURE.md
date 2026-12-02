@@ -126,6 +126,47 @@ release and the screenshots.
 
 General rules that come out of Anton's remarks and measurements. Each names the system it governs and the test that enforces it.
 
+### Everything that moves
+
+- **One body, one physics, one agent; a special job is a task, never a way round the rules.** Every vehicle, animal and person in the world
+  goes through the same pipeline: a plan (a route, a timetable, the calendar of the fields, a call), then the one agent of its body working
+  the controls with the inputs the player has (`Pilot` for wheels: throttle, brake, steering), then the one physics of its body
+  (`Drive.phys` for wheels). Taxis, police, repair crews, tow trucks and the machines of the fields obey everything every car obeys: no
+  driving through walls (`c.ghost`), no pose set from the clock near the player, no kinematics of their own. What makes them special is
+  only the task their agent carries: where to go, when, with a siren on or a fare in the back (Anton, 2026-12-02: «Ремонтники, такси и
+  полиция должны подчиняться общим правилам для авто и людей. Просто у них должна быть агентность на выполнение особых задач без нарушения
+  общности»).
+- **Far from the player a plan may be followed exactly** (`PILOT_R`, 200 cells): nobody sees it and the world is not loaded to drive on, so
+  it is where its plan says; near the player it is a real vehicle that keeps to the plan through the physics. So every device agrees on it.
+- **Traits, not names.** Code asks what a vehicle *is* (`Veh.has(c, 'dry')`, `'fly'`, `'solo'`, `'steed'`, `'towed'`, `'roam'`,
+  `'apart'`, `'unlit'`, `Veh.body(c)`), never which one it is (`c.kind === 'plane'`). The archetypes live in `VEH` (`src/game/73_veh.js`):
+  a new vehicle is one `put` line there, and every rule that asks for a trait covers it.
+- **The register.** `MOVERS` (`src/game/73_veh.js`) lists every kind of mover with its body, its physics today, its agent, its task and,
+  where it still takes a way round, the thread that owns the fix. `node tools/movers.test.mjs --list` prints it.
+- **Where a task sends a vehicle is within what its physics takes.** Roads climb no steeper than a car can (`CLIMB_GW`); a plot is a field
+  only where the machines that work it can drive (`Terr.tillable`). The fix for a vehicle that cannot
+  do its job is in the generator of the place, never a bypass in the vehicle.
+- Tests: `tools/movers.test.mjs` (no browser) fails when a vehicle has no archetype, when a trait answers differently from the name lists
+  it replaced, when a file puts a mover into the world and no row names it, when a row with a task has an agent of its own, and when the
+  ratchet in `tools/rules/ratchet.json` goes up (`movers.debt`: movers off their body's physics or agent; `movers.namechecks`: checks by
+  vehicle name in the code). Both numbers may only go down: lower them in the same PR.
+
+### One concept, one way
+
+- **The same thing is done one way, whoever does it.** Getting into a vehicle, the height a foot or a wheel stands on, whether a body fits
+  somewhere, falling, sitting, a route, a network row, damage: each has one code path that the player, a resident, a taxi passenger, the
+  police and a repair crew all go through. An actor adds agency (what it wants and when), never its own copy of the thing itself. Anton
+  (2026-12-02): "Открывай у такси ту дверь через которую игрок залазит. Почему не так? Много еще таких неконсистентностей в игре???"
+- **Getting in and out goes through the door of the seat taken, for everybody.** `Drive.board(u, seat, 'in' | 'out', at, q)` and
+  `Drive.through(B, dt, o)`: from where they stand (`Drive.beside`) to the opening of the seat's door (`Drive.doorP`), that door opens
+  (`Drive.door`), then into the seat; out the same steps backwards. The player, residents at their cars (in the still seconds at both ends
+  of a drive), police officers and builders all use it; what differs is only who decides when. A taxi gives the free back seat nearest
+  the player, so the door that opens is the one on their side. `tools/board.test.mjs` checks the geometry, the door and the taxi seat on
+  a car turned four ways, and that no file takes a person out of a vehicle without it.
+- **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
+  inline ones (loops that scan a column down for the ground, places that integrate gravity). Their numbers live in
+  `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
+
 ### Light
 
 - **No light in view is dropped for a lack of room; the cost per pixel follows the lights that reach it.** Moving lights (head lights,

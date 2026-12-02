@@ -816,7 +816,7 @@ const Net = {
   // nearest to it; whoever stays aboard sits on in the same seat, now in the poses of the new device.
   // handy: a vehicle that can go over: one unit on the road or the water of the street (not a beast, a dragon, a plane, a train, a ferry, a
   // taxi or a route bus every device makes for itself)
-  handy(c) { return !!c && c.net == null && !!c.units && c.units.length === 1 && Town.cars.indexOf(c) >= 0 && !c.beast && !Drive.steed(c) && !c.veh.glide && !c.veh.row && !c.rdn && !c.air && (!!c.own || c.seed != null) && c.kind !== 'dragon' && c.kind !== 'plane' && c.kind !== 'ship' && c.kind !== 'train' && c.kind !== 'coaster' && c.kind !== 'ferry' && c.kind !== 'boat' && !c.veh.pax && (c.mode === 'you' || c.mode === 'park' || c.mode === 'back' || c.mode === 'lane'); },
+  handy(c) { return !!c && c.net == null && !!c.units && c.units.length === 1 && Town.cars.indexOf(c) >= 0 && !c.beast && !Drive.steed(c) && !c.veh.glide && !c.veh.row && !c.rdn && !c.air && (!!c.own || c.seed != null) && !Veh.has(c, 'apart') && !c.veh.pax && (c.mode === 'you' || c.mode === 'park' || c.mode === 'back' || c.mode === 'lane'); },
   // the players aboard my vehicle c (their seats as the driver's device keeps them), the wheel first, then front to back
   aboard(c) { const out = []; if (!c || !c.units) return out; c.units.forEach((u, ui) => { if (u.np) for (const n in u.np) if (u.occ[n] === 'net') out.push([u.np[n], ui * 64 + +n]); }); return out.sort((a, b) => a[1] - b[1]); },
   // who gets my vehicle when I leave it: the player nearest to its wheel (null: nobody, or it cannot go over)

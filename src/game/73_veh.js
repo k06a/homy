@@ -1,0 +1,103 @@
+// ---------- what a vehicle is: archetypes instead of lists of names in every system, and the register of everything that moves ----------
+// Anton (2026-12-02): "Не делай неконсистентностей - просил же генерализовать все". A system asks what a thing IS (it floats, it flies, one
+// person rides it, it keeps living far from the player), never which name it has: a new vehicle gets its traits here once and every
+// system treats it right. Two tables:
+//  - VEH: every vehicle by item id and by kind of the street (Town.build kinds), its body and its traits (Veh.has / Veh.body);
+//  - MOVERS: every way something moves in the world, the physics and the agent it moves by today, and the target for its body. The rule
+//    (docs/ARCHITECTURE.md, "Everything that moves"): one entity pipeline. A plan (the clock, a timetable, a route) says where a thing
+//    wants to be; an agent (Pilot for wheels, the helmsman for hulls, the pilot for wings) turns it into the same inputs the player gives;
+//    the one physics of the body moves it. A pose set from the clock each frame is a prop, a kinematics of its own is a second physics:
+//    both are debt. tools/movers.test.mjs counts the debt and the name checks left in the code (tools/rules/ratchet.json), and the counts
+//    may only go down.
+// Bodies: wheels (Drive.phys), board (Glide), legs (a mount: Drive.stride; walkers: Walk/Nav), hull (Boat.step), wing (Plane.fly, Drive.fly
+// for a dragon), rail (the train along its track), saucer.
+// Traits:
+//   dry   — never drowns, nobody in it drowns (a hull, a wing, a rail car; a mount wades only under a rider, Drive.steed)
+//   solo  — one rider, no doors: one gets on from anywhere next to it
+//   steed — an animal one rides (not in front of a wagon: see Drive.steed)
+//   towed — has no engine of its own: it is pulled (a trailer, a hay cart)
+//   roam  — has its own life far from the player: never dropped by distance (a timetable, a pet that comes back)
+//   apart — its own system shares it between players, not the rows of the street traffic
+//   fly   — leaves the ground: getting off it in the air one goes on flying
+//   unlit — no lamps yet (debt of rule F3 "dark means light")
+const VEH_BIT = { dry: 1, solo: 2, steed: 4, towed: 8, roam: 16, apart: 32, fly: 64, unlit: 128 };
+const VEH = {};
+(() => {
+  const put = (body, tr, ...ids) => { let m = 0; for (const t of tr ? tr.split(' ') : []) { if (!VEH_BIT[t]) throw new Error('VEH: no trait ' + t); m |= VEH_BIT[t]; } for (const id of ids) VEH[id] = { body, m }; };
+  put('wheels', '', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'car_fire', 'car_tow', 'car_crane', 'car_police', 'car_icecream', 'car_taxi',
+    'tractor', 'tractor_plow', 'tractor_mower', 'truck_dump', 'truck_plow', 'combine', 'quad', 'golf_cart', 'motorcycle', 'scooter',
+    'moto', 'golf', 'moped', 'tow', 'dump', 'circus');   // (the second row: kinds of the street, Town.build)
+  put('wheels', 'solo', 'bicycle', 'kick_scooter', 'escooter', 'bike', 'scoot');
+  put('wheels', 'towed', 'trailer_horse', 'trailer_boat', 'caravan', 'camper', 'cart_hay', 'wagon');
+  put('board', 'solo', 'skateboard', 'roller_skates');
+  put('board', '', 'ski_pair', 'snowboard');
+  put('board', 'apart', 'ski');   // skis and snowboards on the rack of a lift (77_lift.js): not in the rows of the street
+  put('legs', 'steed solo', 'horse', 'unicorn', 'camel', 'rider');   // (dry only under a rider: Drive.steed)
+  put('wing', 'dry roam apart fly unlit', 'plane', 'plane_prop', 'plane_sea');
+  put('wing', 'dry solo roam apart fly', 'dragon');
+  put('hull', 'dry apart', 'boat');
+  put('hull', 'dry apart', 'ferry');
+  put('hull', 'dry', 'boat_police');
+  put('hull', 'dry roam apart', 'ship');
+  put('hull', 'dry solo', 'rowboat', 'kayak');
+  put('rail', 'dry roam apart', 'train', 'coaster', 'lift');   // (a chair lift runs on its cable as a train on its rails)
+  put('wing', 'dry fly', 'heli_police');
+  put('saucer', 'fly roam apart', 'ufo');
+  if (typeof CAR !== 'undefined') for (const id in CAR.cat) if (!VEH[id]) VEH[id] = { body: 'wheels', m: 0 };   // every car of the generator (71_cars.mjs) is a car
+})();
+const Veh = {
+  // the traits of a name, a unit (its item id, its kind, the kind of the vehicle it is part of) or a vehicle of the street
+  m(x) {
+    if (x == null) return 0; if (typeof x === 'string') { const e = VEH[x]; return e ? e.m : 0; }
+    const e = (id) => (id && VEH[id] ? VEH[id].m : 0);
+    return e(x.id) | e(x.kind) | (x.it ? e(x.it.id) : 0) | (x.car && x.car !== x ? e(x.car.kind) : 0);
+  },
+  has(x, t) { const b = VEH_BIT[t]; if (!b) throw new Error('Veh.has: no trait ' + t); return (this.m(x) & b) !== 0; },
+  body(x) { if (x == null) return null; if (typeof x === 'string') return VEH[x] ? VEH[x].body : null; for (const k of [x.id, x.kind, x.it && x.it.id, x.car && x.car.kind]) if (k && VEH[k]) return VEH[k].body; return null; },
+};
+// The one physics each body moves by (what the player drives with), and what every mover of that body must use
+const MOVE_PHYS = { wheels: 'drive', board: 'glide', legs: 'walk', hull: 'boat', wing: 'flight', rail: 'rail', saucer: 'hover', fins: 'swim' };
+// the one agent of each body: what works the controls of anybody of it with the inputs the player has (Anton: repair crews, taxis and
+// police obey the rules of every car and person; their own jobs are their agent's goals, not a way round the rules)
+const MOVE_AGENT = { wheels: ['pilot'], board: ['pilot'], legs: ['life', 'etho'], hull: ['helm'], wing: ['pilot'], rail: ['pilot'], saucer: ['pilot'], fins: ['etho'] };
+// Everything that moves. src: the files that make or move it (the test checks that every file that puts something into Town.cars or
+// Fauna.list, or places a member of the night life, is named here); mode: its branch of Town.update; phys: what moves it today —
+// drive / glide / walk / boat / flight / rail / swim (the one physics of its body), clock (a pose taken from the clock every frame: a prop),
+// own (a kinematics of its own), ghost (the shared physics, but through walls); agent: who works its controls (pilot, player, helm, none);
+// owner: the thread that brings it onto the pipeline.
+const MOVERS = [
+  { id: 'player', what: 'whatever the player drives, rides or flies', body: '*', phys: 'drive', agent: 'player', src: ['78_drive.js', '78_glide.js', '78_hitch.js'], mode: 'you' },
+  { id: 'traffic', what: 'cars, bikes, riders and wagons of the street', body: 'wheels', phys: 'drive', agent: 'pilot', src: ['74_town.js', '71_occ.js'], mode: 'lane', note: 'every car enters the street through Occ.add (only where it fits)' },
+  { id: 'routes', what: 'buses, trips to shops and car parks, the circus caravan, the ice-cream van', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'a line, an errand, a pitch', src: ['74_town.js', '79_caravan.js', '79_icevan.js'], mode: 'route', note: 'in a car park it squeezes out between the neighbours kinematically (Town.stepRoute inLot)' },
+  { id: 'calls', what: 'the fire engine and the other calls', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'to the call with the siren on', src: ['74_town.js'], mode: 'call' },
+  { id: 'parked', what: 'parked and abandoned vehicles, wrecks', body: 'wheels', phys: 'drive', agent: 'none', src: ['74_town.js', '78_drive.js', '79_boom.js', '77_lift.js'], mode: 'park', idle: 1, note: 'standing still: nothing to drive' },
+  { id: 'taxi', what: 'the taxi called from the map', body: 'wheels', phys: 'ghost', agent: 'pilot', task: 'a fare from a mark on the map', src: ['79_taxi.js'], mode: 'taxi', owner: 'Teach AI drivers multi-point turns', note: 'c.ghost: it passes through blocks and is never pushed' },
+  { id: 'police', what: 'police cars', body: 'wheels', phys: 'own', agent: 'pilot', task: 'patrol, chase, arrest', src: ['79_law.js'], mode: 'cop', owner: 'Add police chases for vandalism', note: 'LAW acc/brk/grip/push kinematics (PR #365 moves it onto Pilot)' },
+  { id: 'police_boat', what: 'police boats', body: 'hull', phys: 'own', agent: 'helm', task: 'chase on the water', src: ['79_law.js'], mode: 'cop', owner: 'Add police chases for vandalism' },
+  { id: 'swat', what: 'the SWAT helicopter', body: 'wing', phys: 'own', agent: 'none', task: 'hover over a hideout', src: ['79_law.js'], owner: 'Add police chases for vandalism' },
+  { id: 'works', what: 'the repair crews\' works truck', body: 'wheels', phys: 'own', agent: 'none', task: 'to the broken place and back', src: ['79_fix.js'], mode: 'fix', owner: 'Stop syncing deterministic repairs over network', note: 'Fix.update sets x, z, y and tilt along its line' },
+  { id: 'tow', what: 'a car dragged on the winch cable', body: 'wheels', phys: 'own', agent: 'none', task: 'towed', src: ['78_hitch.js'], mode: 'tow', owner: 'Add tow truck that tows any car', note: 'Hitch.tick drags it' },
+  { id: 'folk_cars', what: 'the residents\' own cars driving to work and back', body: 'wheels', phys: 'clock', agent: 'none', src: ['77_folk_cars.js'], owner: 'Give every house residents with daily lives', note: 'Folk.carsTick puts it where the clock says' },
+  { id: 'folk_bikes', what: 'residents riding their bicycles', body: 'wheels', phys: 'clock', agent: 'none', src: ['77_folk.js'], owner: 'Give every house residents with daily lives', note: 'a bicycle drawn under a walker on its clock path' },
+  { id: 'farm', what: 'combines, ploughing, sowing and mowing tractors in the fields', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'the field work of the calendar', src: ['79_farm.js'], mode: 'farm', note: 'Farm.make puts them on the street, Farm.drive calls Pilot.go; far ones placed by Farm.put (PR #488)' },
+  { id: 'rentals', what: 'kayaks moored at the rental jetties, boats slid off a trailer at a slipway', body: 'hull', phys: 'boat', agent: 'none', src: ['77_rent.js', '79_slip.js'], idle: 1, note: 'moored until somebody takes one (Boat.step)' },
+  { id: 'ferry', what: 'the island ferry', body: 'hull', phys: 'boat', agent: 'helm', task: 'the crossings of its timetable', src: ['77_ferry.js', '77_hull.js'], mode: 'ferry', note: 'Hull.phys; Helm.follow near the player, Helm.keep exactly on the plan far away' },
+  { id: 'ships', what: 'ships of the sea lines', body: 'hull', phys: 'boat', agent: 'helm', task: 'the sea line', src: ['77_ship.js'], mode: 'sea', note: 'Hull.phys with Helm, as the ferry' },
+  { id: 'planes', what: 'airliners of the timetable', body: 'wing', phys: 'clock', agent: 'none', src: ['77_plane.js'], mode: 'air', owner: 'Fly planes between cities', note: 'Air.pose from the clock; one\'s own plane flies by Plane.fly' },
+  { id: 'hooked', what: 'a vehicle hanging on the hook of a truck crane', body: '*', phys: 'hitch', agent: 'none', src: ['79_arm.js'], mode: 'hook', note: 'cargo: the rope and the boom of the crane move it (79_arm.js), the crane itself is a vehicle on the pipeline' },
+  { id: 'lift', what: 'chair lifts of the ski slopes', body: 'rail', phys: 'own', agent: 'none', task: 'up the slope and round', src: ['77_lift.js'], mode: 'lift', owner: 'Put ships, ferries, coasters and UFOs on shared physics', note: 'Lift.step moves the chairs along the cable; the skis of its rack are parked vehicles' },
+  { id: 'coaster', what: 'roller coaster trains of the funfairs', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the lap: tyres, chain and brakes', src: ['79_coaster.js', '09_rphys.js'], mode: 'coast', note: 'Coaster.step: gravity along its own track; the lap bar and the station are the task, the physics should be the one of the rails' },
+  { id: 'trains', what: 'trains on the railway loops', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the timetable', src: ['79_train.js'], mode: 'rail', note: 'Train.drive keeps the timetable with throttle and brake only (RailPhys.follow, 09_rphys.js)' },
+  { id: 'ufo', what: 'flying saucers at night', body: 'saucer', phys: 'hover', agent: 'pilot', task: 'the night visit', src: ['79_ufo.js', '78_hover.js'], note: 'Hover.phys / Hover.seek' },
+  { id: 'dragons', what: 'wild and pet dragons in flight', body: 'wing', phys: 'own', agent: 'none', src: ['72_fauna.js'], owner: 'Add animal pens, wild herds and fish schools', note: 'Fauna flight; ridden, a dragon flies by Drive.fly' },
+  { id: 'animals', what: 'animals walking, running, climbing', body: 'legs', phys: 'own', agent: 'etho', src: ['72_fauna.js', '72_nest.js', '72_night.js', '79_bloom.js', '79_leash.js'], owner: 'Add animal pens, wild herds and fish schools', note: 'and the bees of the hives (79_bloom.js)' },
+  { id: 'legends', what: 'the creatures of the legends', body: 'legs', phys: 'clock', agent: 'none', src: ['72_legend.js'], owner: 'Add animal pens, wild herds and fish schools' },
+  { id: 'water_life', what: 'fish, whales, the water life', body: 'fins', phys: 'clock', agent: 'none', src: ['72_aqua.js'], owner: 'Add animal pens, wild herds and fish schools' },
+  { id: 'people', what: 'residents and townsfolk on foot', body: 'legs', phys: 'own', agent: 'life', src: ['76_life.js', '77_folk.js', '79_fest.js', '79_plaza_life.js'], owner: 'Give every house residents with daily lives', note: 'Nav paths, not the walking of the player (Walk)' },
+];
+// the debt of a mover: it does not move by the one physics of its body, or it moves and the one agent of its body is not at the controls
+// (task: the special job of a mover, carried by its agent as goals and destinations; a task is never a reason for a debt)
+const Movers = {
+  debt(m) { return m.body !== '*' && (m.phys !== MOVE_PHYS[m.body] || !(m.agent === 'player' || MOVE_AGENT[m.body].includes(m.agent) || m.agent === 'none' && m.idle)); },
+  list() { return MOVERS.filter(m => this.debt(m)); },
+};
