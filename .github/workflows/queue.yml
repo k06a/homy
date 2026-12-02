@@ -16,7 +16,7 @@ permissions:
   issues: write
   actions: write              # starts the tests of a train, Pages and the release screenshots
 concurrency:
-  group: merge-queue
+  group: merge-queue-2      # (-2: the first group stuck after a force-cancel, 2026-12-02; tools/queue.mjs holds its own lock too)
   cancel-in-progress: false
 jobs:
   queue:
