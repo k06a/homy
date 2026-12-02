@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  446: {
+    ru: ["🏙️ Города вдали строятся почти вдвое быстрее: план города после каждого поставленного дома пересчитывал таблицу сумм по всему городу (до 1700² клеток), а поиск дверей заливал весь город, создавая массив на каждую клетку. Теперь пересчитываются только изменённые строки, заливка идёт по очереди без мусора, косые улицы рисуются только у своей линии",
+      "📏 Кольцо дальних плиток 200 м в пустыне Антона: 2,5 → 1,5 с, из них планы городов 2,05 → 1,18 с. Миры те же байт в байт: golden, town и urban не изменились"],
+    en: ["🏙️ Far towns are planned almost twice as fast: after every house it placed, a town plan summed a table over the whole town again (up to 1700² cells), and finding the doors flooded the whole town building an array for every cell. Now only the changed rows are summed, the flood runs over a queue with no garbage, and slanted streets are drawn only near their line",
+      "📏 The 200 m ring of far tiles in Anton's desert: 2.5 → 1.5 s, of which town plans 2.05 → 1.18 s. The worlds are the same byte for byte: golden, town and urban did not change"],
+  },
   445: {
     ru: ['⚽ 50 новых занятий у жителей: футбол во дворовой коробке, в поле (ворота из рюкзаков), на футбольном поле и матч на стадионе; бадминтон в поле и во дворе, теннис, пинг-понг, пляжный волейбол, стритбол, хоккей с мячом, гандбол, регби, алтимат и фрисби, бейсбол, крикет, лапта, петанк, городки, крокет, кегли, корнхол, пенальти, броски в кольцо, слалом с мячом, спринт, эстафета, бег в мешках, салки, вышибалы, перетягивание каната, длинная скакалка, классики, турник, брусья, качели, горка и балансир. Каждый идёт по своему плану: возраст, работа, характер решают, кто придёт',
       '🎮 Каждая игра настоящая: игроки бегают, пасуют, бьют по воротам и подают по правилам своей игры, мяч летит по той же физике, что и у игрока. Фоновая игра просчитывается от сида, поэтому на всех устройствах и после перезагрузки она та же',

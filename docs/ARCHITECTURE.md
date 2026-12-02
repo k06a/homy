@@ -357,6 +357,11 @@ Design and migration: `docs/WORLDGEN.md`.
   `src/game/35_track.js`), `Rail.cand` skips the regions whose box misses the query and a loop asks for the airports only of the regions
   its box meets (`RL_REACH_GW`). Tests: `tools/rail.mjs test` (no loop of 8 worlds × 3 sites ×
   25 regions is lost to the bound; the farthest overhang is printed against it), `tools/cone.test.mjs` (the ratchet).
+- **A step inside a generator costs what it changes, not the size of the whole.** After each placed lot the town plan summed its
+  2D table again over up to 1700² cells and copied the whole raster; finding a door flooded the town with an array per cell. Measure
+  before guessing (`node --cpu-prof`, self time under `Settle.plan`), then keep incremental structures (running counts per row, typed
+  queues, the cells near a line), and prove the bytes did not move. Tests: `tools/gen.test.mjs golden` and `town` (the same hashes),
+  `tools/cone.test.mjs` (the ring times of Anton's scenes, printed).
 - **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
   `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
