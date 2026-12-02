@@ -1,7 +1,7 @@
 # World generator v2: layered, lazy, parallel
 
-Anton, 2026-12-02: "Придумай новый иерархический детерминистичный генератор хороший", "Этот генератор можно будет параллелить изи",
-"Архитектура очень важна - нам надо чтобы все было быстро и качественно даже на слабых девайсах".
+Anton asked (2026-12-02) for a new hierarchical deterministic generator that parallelises easily, with the architecture as the main
+concern: fast and good even on weak devices.
 
 **TL;DR.** The world is cut into **levels** (macro 20.5 km → region 5.12 km → district 1.28 km → block 320 m → lot 64 m → column).
 A level is computed in **chunks** of a fixed size. A chunk reads **only levels above it**, inside a window of **declared padding**, and
