@@ -24,7 +24,7 @@ const TOWN_VEH = {
   // the work vehicles of 79_till.js (build/items/96_work.mjs): the tractor moved back for its implement, the trucks with a bench for two
   tractor_plow: { wr: 13, hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, camel: { hip: 37, seats: [[0, 16]], sway: 1 }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
+  trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, camel: { hip: 37, seats: [[0, 16]], sway: 1 }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
 };
 for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 TOWN_VEH.car_tow = TOW.veh;   // the tow truck (78_hitch.js)
@@ -43,7 +43,7 @@ TOWN_VEH.car_tow = TOW.veh;   // the tow truck (78_hitch.js)
 TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
 TOWN_VEH.plane = { hip: PLANE.hip, floor: PLANE.floor, hw: PLANE.a / 4 + .5, seats: [[9, PLANE.pilots], [-9, PLANE.pilots]] };   // the captain on the left (the model's +x)
 for (const z of PLANE.rows) for (const k of [0, 3, 1, 2]) TOWN_VEH.plane.seats.push([PLANE.cols[k], z + 6]);
-const TOWN_EMO = { tractor_plow: '🚜', tractor_mower: '🚜', truck_dump: '🚛', truck_plow: '🚜', circus: '🎪', car_tow: '🪝', car_monster: '🛻', car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
+const TOWN_EMO = { tractor_plow: '🚜', tractor_mower: '🚜', truck_dump: '🚛', truck_plow: '🚜', circus: '🎪', car_tow: '🪝', caravan: '🚐', camper: '🛏️', car_monster: '🛻', car_xl: '🚙', car_tri: '🛺', car_tuktuk: '🛺', car_cargo3: '🛺', car_limo: '🚘', car_trike: '🏎️', ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
 const BUS_EVERY = 20, BUS_SEE = 220;
@@ -262,6 +262,10 @@ const Town = {
         if (c.veh.bed && R.chance(.7)) { const col = R.pick(TOWN_COL.car), bz = c.veh.bz || 20, by = c.veh.bed; beast(c, 'bag', -4, bz + 4, by, col); beast(c, 'bag', 4, bz - 4, by, col); }   // goods on the bed of a cargo trike
         if (S > 3 && R.chance(.22)) { let n = S - 1; while (n > 1 && c.occ[n]) n--; const st = n > 1 ? c.veh.seats[n] : null; if (st) beast(c, 'pet_dog', st[0], st[1], c.veh.hip - 2, R.pick(LIFE_FUR)[0]); }   // the dog rides on a back seat, nose at the window
       }
+    }
+    // now and then a car on holiday: a caravan or a teardrop camper on its ball hitch (78_hitch.js), its band in a colour of the street
+    if (!solo && c.units.length === 1 && /^car(_xl|_van|_pickup|_mini)?$/.test(kind)) {
+      const q = R(); if (q < .05) { const t = unit(q < .032 && kind !== 'car_mini' ? 'caravan' : 'camper', null); if (t) { t.units = [t]; t.kind = t.id; t.seed = (seed ^ 0x51ed) >>> 0; t.empty = true; t.inst.slots[1][0] = R.pick(TOWN_COL.car); instColors(t.inst); Hitch.join(c, t, 'ball', false, 1); } }
     }
     // how far the chain reaches beyond the main unit, ahead and behind
     c.head = 0; c.tail = 0; for (const u of c.units) { u.car = c; c.head = Math.max(c.head, u.off + u.len / 2 - c.len / 2); c.tail = Math.max(c.tail, -u.off + u.len / 2 - c.len / 2); }

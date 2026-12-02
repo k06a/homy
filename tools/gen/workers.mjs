@@ -13,7 +13,7 @@ export async function run(R, W) {
   for (const spec of list) {
     const w = land(W, spec), L = w.L, m = L.meta, sp = m.spawn, id = JSON.stringify(spec);
     // the message of LodPool.use, through a structured clone as postMessage does
-    const msg = structuredClone({ t: 'land', id: 1, seed: L.seed, opt: L.opt, sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } });
+    const msg = structuredClone({ t: 'land', id: 1, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } });
     const K = await game(); K.LodPool.serve(msg);
     for (const [k, tx, tz] of tiles) {
       if (L.lodLocal(k, tx, tz)) { R.fail(`${id}: tile ${[k, tx, tz]} is built on the main thread only, pick another one for the test`); continue; }
@@ -21,6 +21,15 @@ export async function run(R, W) {
       if (!R.ok(r && r.d, `${id}: the worker gave no tile for ${[k, tx, tz]}`)) continue; n++;
       const b = r.d; for (const f of ['nq', 'ns', 'no', 'nt', 'x0', 'z0', 'x1', 'z1', 'y0', 'y1']) R.ok(a[f] === b[f], () => `${id}: far tile ${[k, tx, tz]} (level ${k}): ${f} is ${a[f]} on the main thread and ${b[f]} in a worker`);
       for (const f of ['buf', 'sbuf', 'gbuf']) { const x = a[f] && new Uint8Array(a[f].buffer || a[f]), y = b[f] && new Uint8Array(b[f].buffer || b[f]); let same = !x === !y && (!x || x.length === y.length); if (same && x) for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) { same = false; break; } R.ok(same, () => `${id}: far tile ${[k, tx, tz]} (level ${k}): ${f} differs between the main thread and a worker (${x && x.length} / ${y && y.length} bytes)`); }
+    }
+    // columns from the same worker land that has just built the far tiles (one Land per world per thread, 32_land.js): colour for colour the
+    // columns of the main thread, the worker's ids mapped through the palette it sends along
+    const wpal = [null, ...msg.pal], key = (P, id) => { const p = P[id]; return id ? (p ? p[0] * 16777216 ^ parseInt(String(p[1]).slice(1, 7), 16) : -1e9 - id) : 0; };
+    for (const [cx, cz] of [[9, 13], [-14, 6], [30, -20], [3, 40]]) {   // away from the lot and the street row (those are made on the main thread)
+      const r = K.LodPool.serve(structuredClone({ t: 'gen', id: 1, j: 2, cx, cz, T: 0 })); if (r.add) r.add.forEach((p, i) => wpal[r.at + i] = p);
+      if (r.bad) continue; const c = L.col(cx, cz); let diff = 0;
+      for (let cy = 0; cy < c.ch.length; cy++) { const a = c.ch[cy], b = r.ch[cy]; for (let i = 0; i < 4096; i++) if (key(L.pal, typeof a === 'number' ? a : a[i]) !== key(wpal, typeof b === 'number' ? b : b[i])) diff++; }
+      n++; R.ok(!diff, () => `${id}: column ${cx},${cz} from the worker that built far tiles differs from the main thread in ${diff} cells`);
     }
     // the Rust mesher against the JS one
     const C = W.Core; if (!R.ok(C.x, 'the Rust core did not load (wasm/homy_core.wasm)')) continue;

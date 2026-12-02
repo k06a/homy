@@ -765,16 +765,16 @@
   "land in the town": "80d5a5c3",
   "roads": "5a14709c"
  },
- "{\"seed\":60606,\"type\":\"any\",\"site\":[\"town\",\"cliff\"],\"biome\":\"snow\",\"gh\":9,\"gl\":7,\"gw\":49}": {
+ "{\"seed\":60606,\"type\":\"any\",\"site\":[\"town\",\"cliff\"],\"biome\":\"snow\",\"gh\":9,\"gl\":7,\"gw\":50}": {
   "house": "86aec0f5",
   "furniture": "60878adb",
-  "terrain": "753d4797",
+  "terrain": "bff4e07c",
   "land at home": "b8aab97b",
   "land in the wild": "dff945ff",
   "far tile level 2": "6301721e",
-  "far tile level 5": "d8981dc6",
-  "town rustic": "dd50ebc1",
+  "far tile level 5": "0503fe4c",
+  "town rustic": "10d4ada7",
   "land in the town": "c803ee5c",
-  "roads": "b267b721"
+  "roads": "0bb7185a"
  }
 }
