@@ -4,7 +4,7 @@
 // the avenue in town) the land around is loaded and the traffic alone (Town.update) runs for SEC seconds of game time, and then the same
 // with the physics switched off (Pilot.R = 0) for the cost. Measured over the cars near the watcher:
 //   phy — the share of car frames driven through the physics; dev — how far a car got from its way (max, cells); lap — frames where two
-//   vehicles overlap; bur — frames where a car is in the blocks; v — the mean speed of the cars in the physics (the traffic flows);
+//   vehicles overlap; bur — frames where a car is in the blocks; v — the mean speed of the cars in the physics that are not standing at a stop (the traffic flows);
 //   ms — Town.update per frame with the physics and without.
 // Fails on overlaps or cars in the blocks, a car more than 7 cells (more than a lane) off its way, no car in the physics at all, or standing traffic.
 import './chrome.mjs';
@@ -33,12 +33,12 @@ for (const seed of SEEDS) {
     const r = await page.evaluate((x, z, SEC) => {
       const W = G.Walk, T = G.Town, D = G.Drive, Pi = G.Pilot, w = W.w, p = W.p;
       const run = (R, n) => {
-        Pi.R = R; const dt = 1 / 30, S = { f: 0, near: 0, phy: 0, dev: 0, lap: 0, bur: 0, vs: 0, ms: 0, who: '' };
+        Pi.R = R; const dt = 1 / 30, S = { f: 0, near: 0, phy: 0, mv: 0, dev: 0, lap: 0, bur: 0, vs: 0, ms: 0, who: '' };
         for (let i = 0; i < n; i++) {
           const a = performance.now(); T.update(dt, p); S.ms += performance.now() - a; S.f++;
           const near = T.cars.filter(c => Math.hypot(c.x - p.x, c.z - p.z) < 180 && c.mode !== 'park');
           for (const c of near) {
-            S.near++; if (!c.phy) continue; S.phy++; S.vs += Math.abs(c.v);
+            S.near++; if (!c.phy) continue; S.phy++; if (!(c.route && c.route.at)) { S.mv++; S.vs += Math.abs(c.v); }   // (a car standing at its stop, a shop or a car park, is not the traffic)
             let d = 0;
             if (c.mode === 'route' && c.route) { const q = Pi.arr(c.route.path).at(c.route.s); d = Math.hypot(q[0] - c.x, q[1] - c.z); }
             else if (c.mode === 'lane') d = Math.abs(c.z - ({ 1: -13.5, '-1': -27.5 })[c.dir]) * (c.edge ? 0 : 1);
@@ -53,10 +53,10 @@ for (const seed of SEEDS) {
       return { on, off: off.ms, cars: T.cars.length };
     }, x, z, SEC).catch(e => ({ err: e.message }));
     if (r.err) { console.log(seed, name, 'ERROR', r.err); bad = 1; continue; }
-    const S = r.on, share = S.near ? S.phy / S.near : 0, v = S.phy ? S.vs / S.phy : 0; phyAll += S.phy;
+    const S = r.on, share = S.near ? S.phy / S.near : 0, v = S.mv ? S.vs / S.mv : 0; phyAll += S.phy;
     console.log(`${seed} ${name.padEnd(8)} cars ${String(r.cars).padStart(3)}  phy ${(share * 100).toFixed(0).padStart(3)}%  dev ${S.dev.toFixed(2)} (${S.who})  lap ${S.lap}  bur ${S.bur}  v ${v.toFixed(1)}  ms ${S.ms.toFixed(2)} / ${r.off.toFixed(2)}`);
     if (S.lap || S.bur || S.dev > 7) bad = 1;   // (a corner tighter than the smallest turn of the car: it swings out as a real one, a lane at most)
-    if (S.phy > 300 && v < 2) { console.log('  FAIL: the traffic stands'); bad = 1; }
+    if (S.mv > 300 && v < 2) { console.log('  FAIL: the traffic stands'); bad = 1; }
   }
   await ctx.close();
 }

@@ -286,7 +286,7 @@ const Town = {
     const obst = (r, b, w) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; } };
     for (const k of this.cars) {
       if (k === c) continue;
-      if (k.mode === 'lane') { if (k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5 + Math.max(0, c.v - k.v) * .5 + c.v * .3, null); }   // (more room at speed, and more still when closing in)
+      if (k.mode === 'lane') { if (k.dir === c.dir && (!k.edge === !c.edge || Math.abs(k.z - c.z) < (k.wid + c.wid) / 2 + .3)) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5 + Math.max(0, c.v - k.v) * .5 + c.v * .3, null); }   // (more room at speed, and more still when closing in; a cyclist at the edge counts too when a wide vehicle leaves no room to pass)
       // a vehicle that left its lane (the player drives it, or its driver is on the way back) and stands across this one
       else for (const u of k.units) if (Math.abs(u.y - c.y) < 8 && Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
     }
@@ -615,7 +615,7 @@ const Town = {
   wallAhead(c, dt, pt) {
     if ((c.wdT = (c.wdT || 0) - dt) > 0) return c.wd - (c.dist - c.wdS);
     c.wdT = .25; c.wdS = c.dist; c.wd = 1e9;
-    const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260 || c.edge) return 1e9;
+    const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260) return 1e9;   // (cyclists at the edge too: the physics would run them into it, 73_pilot.js)
     const y = Math.round(c.y), hw = c.wid / 2 - .5;
     for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
     return 1e9;
