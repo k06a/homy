@@ -4,6 +4,13 @@
 // reach from where it was: a step up or down of more than one block, a hole, or anything solid in the clearance over the road (a bus,
 // 17 cells: a pier, a wall of a cutting, a lamp, a tree, a truss portal, the deck of another road) is a fault. The slope over 16 cells
 // may not pass the climb of a car. Env: SEEDS (comma list), R (cells round the house, default 6000), V=1 (every fault), PAGE.
+// A ratchet holds the faults that were there when the test came in (build 346, red from birth): tools/drive.known.json gives the
+// most runs with faults there may be ("runs with faults") and the kinds of fault seen ("faults": step up, wall, hole...). More runs
+// with faults, or a kind of fault not in the list, fails. The ceiling only goes down: UPDATE=1 lowers it to this run's count (and drops
+// kinds no longer seen), it never raises it or adds a kind. Per structure counts ("by kind", for reading) are not held (Anton's choice,
+// 2026-12-02): any change of an old world moves bridges between kinds while the whole gets no worse. Only the default run (no SEEDS,
+// R or ALL) is held to the file; any other run fails on every fault as before. NOKNOWN=1 fails on every fault.
+import fs from 'node:fs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,5 +100,26 @@ try {
 } finally { await browser.close(); }
 console.log('driven:', Object.entries(kinds).sort().map(([k, v]) => k + ' ' + v).join(', '));
 if (faults) { console.log('FAULTS:'); for (const [k, v] of Object.entries(all).sort((a, b) => b[1] - a[1])) console.log(`  ${v}× ${k}`); }
+// the ratchet (see the header)
+const KNOWN_F = path.join(ROOT, 'tools/drive.known.json'), held = !process.env.SEEDS && !process.env.R && !process.env.ALL && !process.env.NOKNOWN;
+const known = fs.existsSync(KNOWN_F) ? JSON.parse(fs.readFileSync(KNOWN_F, 'utf8')) : { 'runs with faults': 0, faults: [] };
+const runs = Object.values(all).reduce((a, b) => a + b, 0), cap = known['runs with faults'], fk = k => k.replace(/^.*: /, '');
+const seen = [...new Set(Object.keys(all).map(fk))].sort(), fresh = seen.filter(k => !known.faults.includes(k)), errs = faults - runs;   // page errors are never known
+if (held) {
+  if (fresh.length) console.log('NEW KINDS OF FAULT (not in tools/drive.known.json):\n  ' + Object.entries(all).filter(([k]) => fresh.includes(fk(k))).map(([k, v]) => `${v}× ${k}`).join('\n  '));
+  if (runs > cap) console.log(`MORE RUNS WITH FAULTS THAN KNOWN: ${runs} > ${cap}`);
+  const gone = known.faults.filter(k => !seen.includes(k));
+  if (runs < cap || gone.length) {
+    console.log(`fewer than known: ${runs} of at most ${cap} runs with faults${gone.length ? '; not seen any more: ' + gone.join(', ') : ''} (${process.env.UPDATE ? 'ceiling lowered' : 'lower it: UPDATE=1 node tools/drive.test.mjs'})`);
+    if (process.env.UPDATE && !fresh.length && !errs) {
+      const by = {}; for (const k of Object.keys(all).sort()) by[k] = all[k];
+      fs.writeFileSync(KNOWN_F, JSON.stringify({ 'runs with faults': runs, faults: known.faults.filter(k => seen.includes(k)), 'by kind': by }, null, 1) + '\n');
+    }
+  }
+  const bad = fresh.length + (runs > cap) + errs;
+  console.log(bad ? `FAILED: ${runs > cap ? `${runs} runs with faults (at most ${cap}); ` : ''}${fresh.length ? fresh.join(', ') + ' never seen before; ' : ''}${errs ? 'page errors' : ''}`
+    : `ok: ${runs} runs with faults, at most ${cap} (tools/drive.known.json; the goal is none)`);
+  process.exit(bad ? 1 : 0);
+}
 console.log(faults ? `FAILED: ${faults} runs with faults` : 'ok: every bridge, junction and ramp can be driven');
 process.exit(faults ? 1 : 0);

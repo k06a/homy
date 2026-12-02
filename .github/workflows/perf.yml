@@ -34,7 +34,7 @@ jobs:
       # the merge commit of the PR: its first parent is main as it is now
       - run: git show HEAD^1:index.html > /tmp/base.html && cp index.html /tmp/head.html
       - id: perf
-        run: node tools/perf.mjs /tmp/base.html /tmp/head.html; echo "code=$?" >> "$GITHUB_OUTPUT"
+        run: c=0; node tools/perf.mjs /tmp/base.html /tmp/head.html || c=$?; echo "code=$c" >> "$GITHUB_OUTPUT"   # bash -e would stop at exit 3 before the comment
         env:
           CHROME: /usr/bin/google-chrome
           SCEN: idle,night,drive,flight,tunnel

@@ -63,6 +63,9 @@ const BUSH = {
   6: [[1, 2.5, 4, 1.2, '#8a6a3a', '#a8a04a', 0, 0], [0, 2, 3, .8, '#7f9a3c', '#a8a04a', '#feae34', .06]],
   7: [[0, 2.5, 4, .9, '#4a7a3a', '#6a8f44', 0, 0], [2, 3, 5, .3, '#4f7a3c', '#3f6e34', 0, 0]],
 };
+// HANG_GW: a strand (a liana, a weeping twig, beard lichen) hangs right under a leaf of its clump: it was put under the smooth outline of
+// the clump, and where the ragged rim had no leaf there it hung in the air (tools/gen land: a liana of a kapok, seed 144965597)
+const HANG_GW = 51;
 const Sp = {
   // ---- the undergrowth: bushes, ferns, tussocks, stumps, fallen trunks, young trees (Terr.under gives p) ----
   uids(L, b) {
@@ -117,10 +120,10 @@ const Sp = {
   ids(L, t) {
     const S = SP[t.sp], au = t.b === 4 && S.al, key = t.sp + (au ? 'a' : t.b === 1 ? 's' : ''), M = L._sp || (L._sp = new Map()); let I = M.get(key);
     if (!I) {
-      const t = (m, c) => treeId(L, L.bid(m, c));   // (marked as a tree's: 79_fix.js)
-      I = { bark: t(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => t(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? t(MAT.wood, S.b2) : 0, mk: S.mk ? t(MAT.wood, S.mk) : 0,
-        fr: S.fr ? t(MAT.petal, S.fr[0]) : 0, st: S.st ? t(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? t(MAT.leaves, S.vine) : 0,
-        moss: t(MAT.grass, '#4a7a34'), lich: t(MAT.leaves, '#9aa88a'), snow: t(MAT.leaves, '#eef3f7') };
+      const tb = (m, c) => treeId(L, L.bid(m, c));   // (marked as a tree's: 79_fix.js; not t, which is the tree)
+      I = { bark: tb(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => tb(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? tb(MAT.wood, S.b2) : 0, mk: S.mk ? tb(MAT.wood, S.mk) : 0,
+        fr: S.fr ? tb(MAT.petal, S.fr[0]) : 0, st: S.st ? tb(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? tb(MAT.leaves, S.vine) : 0,
+        moss: tb(MAT.grass, '#4a7a34'), lich: tb(MAT.leaves, '#9aa88a'), snow: tb(MAT.leaves, '#eef3f7') };
       if (t.b === 1 && S.f === 'b' && !S.dead) I.lf[1] = I.snow;   // snow dusts the crowns in the snowy land
       M.set(key, I);
     }
@@ -131,7 +134,7 @@ const Sp = {
   reach(sp, H) { const S = SP[sp], g = S.g; return S.f === 'b' ? Math.max(H * g[2] * 1.5 + 8, H * (S.rt ? S.rt[1] : .22) + 4) : S.f === 'c' ? H * g[1] + 3 : H * (g[0] + .22) + 5; },
   // the skeleton of a branching tree (memoised)
   skel(T, t) {
-    return Flora.get('s' + t.seed + t.sp + t.H, () => {
+    return Flora.get('s' + Flora.wid(T) + ':' + t.seed + t.sp + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z + (t.lot ? 'l' : ''), () => {
       const S = SP[t.sp], g = S.g, H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((H - 30) / 80, 0, 1);
       const rx = Math.max(3, H * g[2]), ry = Math.max(2.5, H * g[3]), cy = y + H * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
       for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
@@ -142,6 +145,8 @@ const Sp = {
   },
   // trees that hang together (Flora.draw tie): the land since GENV.gw 13, a lot since gl 3 (buildHouse sets w.tie)
   tie(L) { return L.opt ? (L.opt.gw | 0) >= 13 : !!L.tie; },
+  // strands that hang from a leaf (HANG_GW): the land since GENV.gw 51, a lot since gl 8 (buildHouse sets w.hang)
+  hang(L) { return L.opt ? (L.opt.gw | 0) >= HANG_GW : !!L.hang; },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= 4;   // far tiles in cubes of 4 cells and more: one leaf colour per tree, so that their faces merge into long runs
@@ -159,7 +164,8 @@ const Sp = {
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
     };
     const gap = S.dead ? 2 : S.gap || 0, fr = S.fr, lf = far ? (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0] : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
-    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, H >= 36 ? 2 : 1, this.tie(L));
+    const mac = H >= 36 ? 2 : 1, tie = this.tie(L), hang = this.hang(L);
+    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, tie);
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
     const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : null); if (!st || (far && L._lt >= 8)) return;
     const F = sk.leaf, sid = S.st ? I.st : I.lich, m = H >= 48 ? 3 : 2;
@@ -169,7 +175,11 @@ const Sp = {
         if (hash2(i, j, sd) > st[0]) continue;
         const a = hash2(i, j + 7, sd) * TAU, q = .35 + .6 * hash2(i, j + 13, sd), x = Math.floor(F[i] + Math.cos(a) * r * q), z = Math.floor(F[i + 2] + Math.sin(a) * r * q);
         if (x < X0 || x > X1 || z < Z0 || z > Z1) continue;
-        const yb = Math.floor(F[i + 1] - r * .75 * Math.sqrt(1 - q * q)), len = Math.min(yb - y0 - 3, Math.round(H * (st[1] + (st[2] - st[1]) * hash2(i, j + 19, sd))));
+        let yb = Math.floor(F[i + 1] - r * .75 * Math.sqrt(1 - q * q)), len = Math.min(yb - y0 - 3, Math.round(H * (st[1] + (st[2] - st[1]) * hash2(i, j + 19, sd))));
+        if (hang && len > 0) {   // HANG_GW: the strand starts right under the lowest leaf of its clump in its column (the rim is ragged), none where the column has no leaf
+          const lo = Flora.bottom(sk, i, x, z, lf, mac, tie); if (lo == null) continue;
+          const bot = yb - len + 1; yb = lo - 1; len = Math.min(Math.max(yb - bot + 1, 1), yb - y0 - 3);
+        }
         for (let k = 0; k < len; k++) put(x, yb - k, z, sid, true);
         if (S.st && st[4] && len > 4) for (let k = len; k < len + 6; k++) put(x, yb - k, z, sid, true);   // an aerial root goes down into the ground
       }

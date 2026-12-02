@@ -111,14 +111,14 @@ const BigMap = Object.assign(Object.create(Minimap), {
   open() {
     const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make(); Log.add('ui', 'bigmap open · ' + Log.snap());
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
-    this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); if (this.flyTo(1)) this.el.style.opacity = 0;
+    this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); Walk.layoutHud(); if (this.flyTo(1)) this.el.style.opacity = 0;
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
     this.lp = null; this.sp = 0; this.ld[0] = this.ld[1] = 0; this.vel[0] = this.vel[1] = 0; this.mode();
     if (this.play) return this.hint();
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить метку: 🧭 путь к ней или 🚕 такси', '📍 Tap the map to set a mark: 🧭 the way there or 🚕 a taxi'), 2600);
   },
   // cut: at once, with no flight (another world, the walk is left)
-  close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
+  close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
   // ---- the flight out of the body to the map and back ----
   // Anton: "вылет из тела для показа карты и обратно ... с плавным ускорением и замедлением по кривой как у Apple". The view of the walk
   // turns to look down, glides over the middle of the map and rises until its picture is the map's own: k = 0 is the eyes, 1 the map.
@@ -172,12 +172,13 @@ const BigMap = Object.assign(Object.create(Minimap), {
   mode() {
     const on = this.on && this.play;
     this.el.classList.toggle('play', on); this.el.classList.toggle('desk', !!Mouse.desk); Walk.hud.classList.toggle('bmplay', this.on && on);
+    Walk.layoutHud();   // the rows the map hides (visibility) no longer push the buttons of play mode up: the column goes back to its corner
   },
   // a word on the mode switched to: the full hint of play the first times on this device, then only its name
   hint(auto) {
     if (!this.play) return toast(auto ? tr('🗺️ Карта: смотри, ищи 🔍, ставь метки · 🎮 вернёт к игре', '🗺️ Map: look around, search 🔍, set marks · 🎮 takes you back to playing') : tr('🗺️ Карта', '🗺️ Map'), auto ? 2400 : 1200);
     const n = store.get('bmh', 0); if (n >= 3) return toast(tr('🎮 Игра сверху', '🎮 Playing from above'), 1200); store.set('bmh', n + 1);
-    toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️') : tr('🎮 Игра сверху: палец у кольца внизу — джойстик. Пешком куда тащишь, туда и бежишь, за рулём вверх — газ, вниз — назад, в стороны — руль. Потянешь карту — откроется 🗺️', '🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️'), 3600);
+    toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️') : tr('🎮 Игра сверху: палец у кольца внизу — джойстик. Куда тащишь, туда и бежишь или едешь. Потянешь карту — откроется 🗺️', '🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️'), 3600);
   },
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
@@ -188,7 +189,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   },
   // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: "up is
   // forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
-  // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick at the wheel too. The stick on foot is of the screen (below).
+  // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick is of the screen, on foot (below) and at the wheel (Drive.input, 73_aim.js: the vehicle goes where it is pulled).
   // The map never turns and stays north up. A dragon or a plane flies the same way: the rider's gaze stays along its own way (they
   // follow the gaze, see Drive.fly, Plane.fly), so the input alone steers and pulls it.
   steer(mx, mz, dt) {

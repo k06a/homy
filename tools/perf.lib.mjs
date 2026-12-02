@@ -9,7 +9,10 @@ export const METRICS = {
   'cpu.mean': [r => r.cpu.mean, .10, .3, true],
   'cpu.p95': [r => r.cpu.p95, .15, 1, true],
   'cpu.max': [r => r.cpu.max, .5, 15, false],
-  'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, true],
+  // frames over 50 ms (three frames at 60 Hz): the hitch a player sees. Spikes (over three times the running median) are for finding the
+  // system that jumped, not for gating: when every frame gets faster the same hitches stand out more and count as more spikes.
+  'slow/min': [r => r.slow == null ? null : r.slow / Math.max(.1, r.sec / 60), .3, 6, true],
+  'spikes/min': [r => r.spikes / Math.max(.1, r.sec / 60), .5, 3, false],
   'miss': [r => r.miss, .3, .04, true],
   'sync gens': [r => r.gens, .3, 3, true],
   'upload MB/s': [r => r.upMB, .25, .5, false],
@@ -62,10 +65,10 @@ export function markdown(B, cmp, o = {}) {
     for (const r of cmp.rows) if (r.verdict || o.all) L.push(`| ${r.scen} | ${r.key} | ${fmt(r.a)} | ${fmt(r.b)} | ${r.ratio === Infinity ? 'new' : ((r.ratio - 1) * 100).toFixed(0) + '%'} ${r.verdict === 'worse' ? (r.gate ? '❌' : '⚠️') : r.verdict === 'better' ? '✅' : ''} | ±${(r.thr * 100).toFixed(0)}% |`);
     if (!cmp.rows.some(r => r.verdict)) L.push('| – | no change beyond the noise | | | | |');
   }
-  L.push('', '| scenario | CPU mean | p95 | max | spikes/min | miss | sync gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---|');
+  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---|');
   for (const [name, s] of Object.entries(B)) {
     const m = s.m, top = Object.entries(s.sys).filter(([l]) => !/^Render\.frame$|^Walk\.draw$/.test(l)).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `${l} ${fmt(v)}${s.budget[l] != null && v > s.budget[l] ? '⚠️' : ''}`).join(', ');
-    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${fmt(m.draws.med)} | ${top} |`);
+    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${fmt(m.draws.med)} | ${top} |`);
   }
   return L.join('\n');
 }
