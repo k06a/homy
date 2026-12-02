@@ -200,12 +200,24 @@ item('bee', { name: 'Пчела', cat: 'birds', emoji: '🐝', size: [6, 2, 4], 
 });
 
 // ---------- desert, snow, sea ----------
-item('camel', { name: 'Верблюд', cat: 'wild', emoji: '🐪', size: [12, 43, 48], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain']] }, m => {
+// A dromedary in caravan dress: a saddle with a pommel on the hump and a fringed cloth over the sides; it can be ridden (Drive.horse, TOWN_VEH.camel).
+// It paces: the two legs of one side step together (ph by side, not diagonal like legs4), which rolls the body from side to side, the walk
+// it is known for (the rider sways with it, see Drive.stride); the neck nods twice per stride.
+item('camel', { name: 'Верблюд', cat: 'wild', emoji: '🐪', size: [12, 43, 48], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain'], ['Попона', '#b8322a', 'fabric']] }, m => {
   m.box(1, 20, 2, 10, 11, 30, 0); for (const x of [1, 10]) m.del(x, 30, 2, 1, 1, 30);
   m.box(2, 31, 9, 8, 3, 14, 0); m.box(3, 34, 11, 6, 2, 10, 0); m.box(4, 36, 13, 4, 1, 6, 0, 5);   // hump
-  m.box(3, 24, 32, 6, 7, 4, 0); m.box(4, 28, 35, 4, 12, 4, 0);   // neck
-  m.box(3, 37, 37, 6, 5, 7, 0); m.box(4, 36, 44, 4, 4, 3, 0, 5); m.set(4, 38, 46, 1); m.set(7, 38, 46, 1); m.set(3, 40, 42, 1); m.set(8, 40, 42, 1); m.set(3, 42, 38, 0, 3); m.set(8, 42, 38, 0, 3);
-  legs4(m, [2, 7], [3, 27], 3, 3, 22, 1.2, (x, z) => { m.box(x, 1, z, 3, 21, 3, 0, 3); m.box(x, 10, z, 3, 2, 3, 0, 2); m.box(x, 0, z, 3, 1, 3, 1); }, .3);
+  // the saddle: a leather pad on the hump with a pommel in front and a low cantle behind; the cloth hangs down both sides with a fringe
+  m.box(3, 37, 13, 6, 1, 7, 1, 3); m.box(5, 37, 20, 2, 3, 1, 1, 2); m.set(5, 40, 20, 2, 6); m.set(6, 40, 20, 2, 6); m.box(4, 37, 12, 4, 2, 1, 1, 3);
+  for (const x of [0, 11]) { m.box(x, 25, 10, 1, 6, 13, 2); m.box(x, 30, 10, 1, 1, 13, 2, 6); for (let z = 10; z < 23; z += 2) m.set(x, 24, z, 2, 3); }
+  m.box(1, 31, 7, 10, 1, 2, 2); m.box(1, 31, 23, 10, 1, 2, 2);   // its ends over the back, before and behind the hump
+  leg(m, [6, 27, 33], 0, .6, () => {   // the neck and the head nod at every step (a walk part: only while it goes)
+    m.box(3, 24, 32, 6, 7, 4, 0); m.box(4, 28, 35, 4, 12, 4, 0);   // neck
+    m.box(3, 37, 37, 6, 5, 7, 0); m.box(4, 36, 44, 4, 4, 3, 0, 5); m.set(4, 38, 46, 1); m.set(7, 38, 46, 1); m.set(3, 40, 42, 1); m.set(8, 40, 42, 1); m.set(3, 42, 38, 0, 3); m.set(8, 42, 38, 0, 3);
+    m.box(3, 36, 40, 1, 1, 4, 2); m.box(8, 36, 40, 1, 1, 4, 2);   // the halter
+  }, .07);
+  // the legs: walking ones that also fold under the body when it kneels for a rider or to rest (inst.act 0…1, Drive.kneel): the front ones fold back, the hind ones forward
+  for (const [i, x] of [[0, 2], [1, 7]]) for (const z of [3, 27]) m.part({ t: 'act', axis: 'x', p: [x + 1.5, 22, z + 1.5], lift: z > 9 ? 1.45 : -1.45, amp: 0, period: 1, walk: 1, wa: .3, wp: 1.2, ph: i ? PI : 0 },
+    () => { m.box(x, 1, z, 3, 21, 3, 0, 3); m.box(x, 10, z, 3, 2, 3, 0, 2); m.box(x, 0, z, 3, 1, 3, 1); });
   sway(m, 'z', [6, 29, 1.5], .12, 2.4, () => { m.box(5, 19, 1, 2, 10, 1, 0, 3); m.box(5, 17, 1, 2, 2, 1, 0, 1); });
 });
 item('penguin', { name: 'Пингвин', cat: 'birds', emoji: '🐧', size: [7, 12, 6], animal: A('walk', 3, 1, ['snow']), slots: [['Спина', '#2a2c34', 'plain'], ['Брюшко', '#f4f4f0', 'plain'], ['Клюв и лапы', '#e8943a', 'plain'], ['Глаза', '#f4f4f0', 'plain']] }, m => {

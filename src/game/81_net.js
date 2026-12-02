@@ -488,6 +488,7 @@ const Net = {
     else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
+    else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
@@ -515,6 +516,7 @@ const Net = {
     else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
     else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
     else if (o.t === 'lw') { if ((o.f | 0) !== this.pid) Law.netIn(o.f | 0, o.r); }
+    else if (o.t === 'gt') Grass.netIn(+o.T, o.c);
     else if (o.t === 'dy') this.boomIn(o);
     else if (o.t === 'md') Mind.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
@@ -721,7 +723,7 @@ const Net = {
     const st = u.veh.seats[n], hip = c.inst.hip, up = u.veh.st; c.inst.legs = up != null ? 0 : 1; c.inst.flat = false;
     c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0;
     if (u.id === 'plane') return Plane.seatOf(u, c);
-    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw; c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : 0;
+    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw; c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
   },
   // the passenger's side, every frame: the seat is still there and still mine; the view rides with the unit as it is drawn now
   paxTick() {
@@ -786,6 +788,7 @@ const Net = {
         if (V) sp = Math.max(sp, Math.hypot(V[j], V[j + 2]));
       }
       U[0].spd = e > 0 ? sp : 0;
+      if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
     }
     this.paxTick(); this.crewIn();
     for (const pl of this.players.values()) {
@@ -1127,6 +1130,8 @@ const Net = {
   // ---- the police of a player are seen by everybody (79_law.js: Law.netRows / netIn) ----
   // four times a second while that player has any; one empty row list when they are gone, so the copies go at once
   lwT: 0, lwOn: false,
+  // ---- the tyre tracks of the player's own vehicle: the world time and the cells (79_grass.js) ----
+  grass(T, c) { const o = { t: 'gt', T: +T.toFixed(4), c }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   lwOut(t) {
     if (t - this.lwT < 250 || !this.players.size) return; this.lwT = t;
     const r = Law.netRows(); if (!r.length && !this.lwOn) return; this.lwOn = r.length > 0;

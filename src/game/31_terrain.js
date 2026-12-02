@@ -699,7 +699,11 @@ class Terr {
     let e;
     if (shore) e = b === 1 ? null : sea ? pick([['rocknest', 'seagull', 2, 3], ['crabs', 'crab', 3, 3], ['sandnest', 'turtle', 1, 2]]) : pick([['reednest', 'duck', 3, 4], ['reednest', 'swan', 2, 2], ['reeds', 'frog', 2, 3], ['sandnest', 'turtle', 1, 1]]);
     else if (m > .3) e = pick([['eyrie', 'eagle', 1, 3], ['cave', 'wolf', 2, 2], ['cave', 'bear', 1, 2], ['bed', 'goat', 2, 2], ['bed', 'sheep', 3, 1]]);
-    else if (b === 2 || b === 6) return null;
+    else if (b === 2 || b === 6) {   // the dry lands: no homes before GENV.gw 30; since then camels live there, by an oasis in the desert and on a bed of dry grass in the savanna
+      if (this.gw < 30 || r > (b === 2 ? .55 : .3)) return null;
+      if (b === 2) { let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const q = this.at(x + Math.cos(i * .785) * 8, z + Math.sin(i * .785) * 8); lo = Math.min(lo, q); hi = Math.max(hi, q); } this.at(x, z); if (hi - lo > 5) return null; }   // an oasis wants a hollow, not the crest of a dune
+      e = b === 2 ? ['oasis', 'camel', 3, 1] : ['bed', 'camel', 2, 1];
+    }
     else if (b === 1) e = pick([['cave', 'wolf', 2, 2], ['rookery', 'penguin', 5, 3]]);
     else if (f > .45 || b === 3 || b === 4 || b === 7 || b === 8) e = pick([['den', 'fox', 2, 3], ['cave', 'bear', 1, 2], ['cave', 'wolf', 2, 1.5], ['hollow', 'squirrel', 2, 3], ['leafpile', 'hedgehog', 1, 2], ['burrow', 'rabbit', 2, 2], ['snag', 'sparrow', 3, 2], ['hive', 'bee', 3, 2], ['bed', 'deer', 2, 2]]);
     else e = pick([['burrow', 'rabbit', 3, 4], ['hive', 'bee', 3, 2], ['leafpile', 'hedgehog', 1, 1.5], ['shed', 'cow', 2, 1.5], ['shed', 'sheep', 3, 1.5], ['shed', 'horse', 2, 1.5], ['shed', 'goat', 2, 1], ['shed', 'pig', 2, 1], ['coop', 'chicken', 3, 2], ['den', 'fox', 1, 1.5], ['snag', 'sparrow', 3, 2], ['bed', 'deer', 2, 1.5]]);

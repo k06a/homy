@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  334: {
+  338: {
     ru: ['🌉 Большие мосты (вантовые, висячие, арочные, фермы) теперь только над широкой рекой или глубоким ущельем, через дорогу и ручей идёт простая балка',
       '🚗 По каждому мосту, развязке и съезду проезжает тест-машина размером с автобус: пролёт над дорогой накрывает её на всю ширину даже на косом пересечении, без плиты за концом моста и без ступенек на въезде',
       '🛣️ Съезды идут рядом со своей дорогой, а не полосой над полосой; на развязке укладываются все дороги сразу, без обрывов у третьей',
@@ -13,6 +13,50 @@ export const NOTES = {
       '🛣️ Ramps run beside their road instead of one lane over another; at an interchange every road is laid, none is cut off',
       '🧱 Parapets 1 m high, footbridges 2.2 m wide; big interchanges (cloverleaf, trumpet, stack) only on straight roads',
       '🌍 The land of old saves is rebuilt around the house so that their bridges and interchanges can be driven'] },
+  338: {
+    ru: ['🚕 Такси больше не проезжает сквозь дома и постройки: кузов не встаёт туда, где стоят блоки. Нашлась и главная причина: боковой сдвиг машины на объезде незаметно толкал её вперёд мимо всех проверок',
+      '🚧 Стена или завал на дороге: такси останавливается, сдаёт чуть назад и объезжает по бездорожью, по открытой земле, никогда через дом, забор или дерево',
+      '🗺️ Если объехать нельзя, такси ищет другой путь в обход этого места: сначала не длиннее чем в полтора раза от оставшегося, потом дальше. Поездку на полпути оно больше не бросает',
+      '🛣️ Боковой объезд только по полосам дороги: не по обочине и не по разделительной'],
+    en: ['🚕 The taxi no longer drives through houses and buildings: its body never moves into blocks. The main cause is found too: the sideways shift of a car going round something quietly pushed it forward past every check',
+      '🚧 A wall or a pile on the road: the taxi stops, backs up a little and goes round it off the road, over open ground, never through a house, a fence or a tree',
+      '🗺️ When there is no way round, the taxi finds another way that keeps clear of the place: at first no longer than half as long again as what is left, then further. It no longer gives up a ride half way',
+      '🛣️ Sidesteps keep to the lanes: never onto the verge or the median'] },
+  337: {
+    ru: ['🏙️ Городские дома новых миров по росту человечка: этаж 3,6 м от пола до пола вместо 2,6–3,0 м, магазины внизу и квартиры над ними просторнее, окна выше и больше вместе с этажом',
+      '🧪 Общая таблица масштаба теперь вся зелёная по зданиям: дома, двери, гаражи и этажи городских зданий в пределах настоящих размеров. Старые миры не меняются'],
+    en: ['🏙️ Town buildings in new worlds are to the scale of the person: storeys of 3.6 m floor to floor instead of 2.6-3.0 m, roomier shops below and flats above, taller and bigger windows with the storey',
+      '🧪 The shared scale table is green for buildings now: houses, doors, garages and town storeys are within real sizes. Old worlds stay as they were'],
+  },
+  336: {
+    ru: ['✈️ Самолёт стал настоящего размера: 30 м в длину и 28 м по размаху крыльев (раньше 12,5 м), как региональный лайнер. В салоне 82 места, по два и два у прохода шириной с человека, багажные полки, свет под потолком, кухня у входа и кабина пилотов',
+      '🚶 На посадке пассажир поднимается по трапу и идёт по проходу до своего ряда, а не появляется сразу в кресле',
+      '🛫 Аэропорты перестроены под новый самолёт: полоса 168 м, рулёжка, четыре стоянки через 32 м, терминал, вышка и ангар. Это коснулось всех миров с аэропортами: окрестности в старых сохранениях перестраиваются, свой участок не меняется',
+      '🧩 Движок научился большим моделям: всё, что больше 12,5 м, собирается из кусков, но движется, сталкивается и возит людей как одна машина'],
+    en: ['✈️ The airliner is now its real size: 30 m long and 28 m across the wings (it was 12.5 m), like a regional jet. The cabin seats 82, two and two by an aisle as wide as a person, with overhead bins, ceiling lights, a galley by the door and the cockpit',
+      '🚶 Boarding, the passenger climbs the stairs and walks down the aisle to the row instead of appearing in the seat',
+      '🛫 The airports are re-laid for the new plane: a 168 m runway, a taxiway, four stands 32 m apart, the terminal, the tower and the hangar. This applies to every world with airports: the surroundings in old saves are rebuilt, your own lot stays as it is',
+      '🧩 The engine handles big models now: anything over 12.5 m is built from chunks but moves, collides and carries people as one vehicle'],
+  },
+  335: {
+    ru: ['🌾 Высокая трава больше не стена: сквозь неё проходят, и стебли расходятся от ног и встают обратно за спиной. Так же у жителей, полиции, животных и других игроков',
+      '🚗 Любая машина (своя, такси, полиция, автобусы, жители) оставляет в высокой траве две колеи шин до земли и примятую полосу под днищем',
+      '🌱 Следы зарастают по клетке в минуту по часам мира, поэтому у всех игроков одинаково. Колеи сохраняются в мире и передаются по сети',
+      '🌻 Трава, цветы, камыш и посевы больше не препятствие: машина не «разбивает» их и не ездит поверх, а люди не ходят по верхушкам'],
+    en: ['🌾 Tall grass is no longer a wall: you walk through it, the stems part around your legs and stand up again behind you. The same for residents, police, animals and other players',
+      '🚗 Any car (your own, taxis, police, buses, residents) leaves two tyre ruts down to the ground in tall grass and a pressed band under its body',
+      '🌱 Tracks grow back a cell a minute by the world clock, so every player sees the same. The ruts are saved with the world and sent over the net',
+      '🌻 Grass, flowers, reeds and crops are no longer obstacles: a car does not "crash" them or ride on top, and people do not walk on the tips'],
+  },
+  334: {
+    ru: ['🐪 На верблюде можно ездить: подойди к любому верблюду и нажми «🐪 В седло». Он опускается на колени, ты садишься в седло между горбом и попоной, и он встаёт сначала на задние ноги',
+      '🐪 Верблюд идёт иноходью: обе ноги одной стороны шагают вместе, поэтому он качается с боку на бок, а ты вместе с ним, и от первого лица, и со стороны. Быстрее бегущего человека, медленнее лошади, разгоняется не спеша, по песку и дюнам идёт без дороги',
+      '🏝️ Стада верблюдов теперь живут в засушливых краях, всегда в одних и тех же местах для одного зерна мира: у оазисов с водой, травой и пальмами в пустыне и на подстилках из сухой травы в саванне. Отдыхают, опустившись на колени',
+      '👥 В игре вместе другие видят тебя в седле, верблюд у них тоже качается и встаёт на колени. И в 🎮 игре сверху на большой карте ездить можно так же'],
+    en: ['🐪 You can ride a camel: walk up to any camel and press “🐪 Mount”. It kneels, you climb into the saddle on its hump over a fringed cloth, and it rises hind legs first',
+      '🐪 A camel paces: both legs of one side step together, so it rolls from side to side and you roll with it, in first person and from outside. Faster than a running man, slower than a horse, slow to get going, and it crosses sand and dunes where there is no road',
+      '🏝️ Herds of camels now live in the dry lands, always in the same places for a world seed: by oases with water, grass and palms in the desert and on beds of dry grass in the savanna. They rest kneeling',
+      '👥 Playing together, the others see you in the saddle, and their camel sways and kneels too. Riding works the same in 🎮 play from above on the big map'] },
   333: {
     ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
       '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',

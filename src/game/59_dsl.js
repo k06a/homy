@@ -39,9 +39,19 @@ const TAGS = { small: tr('малый', 'small'), big: tr('большой', 'larg
 for (const c of CULTS) TAGS[c[0]] = c[2];
 const CAT_TOP = {}, ITEM_CATS = [];   // shelf → its section; the shelves in the order of the catalog
 for (const t of CAT_TREE) for (const s of t[3]) { CAT_TOP[s[0]] = t[0]; ITEM_CATS.push(s[0]); }
+// A big model (an airliner of 30 m × 28 m: more than 250³ voxels by volume, up to 1000 a side) is a composite: its voxels live in tiles of
+// DSL_T³ made when first touched (Tiles), and baking cuts it into chunks of at most DSL_CH voxels a side, each with a rim of one voxel of
+// its neighbours so the faces and the shading meet without a seam (bakeItem); decodeItem meshes the chunks and joins the still ones into
+// one part again, so the game draws it with the one matrix of its instance like any model. A model of up to 250³ is one dense box as ever.
+const DSL_BIG = 250 ** 3, DSL_T = 16, DSL_CH = 32;
+class Tiles {
+  constructor(w, h, d) { this.w = w; this.h = h; this.d = d; this.nx = Math.ceil(w / DSL_T); this.nz = Math.ceil(d / DSL_T); this.t = new Array(this.nx * this.nz * Math.ceil(h / DSL_T)).fill(null); }
+  get(x, y, z) { const b = this.t[((y >> 4) * this.nz + (z >> 4)) * this.nx + (x >> 4)]; return b ? b[((y & 15) << 8) | ((z & 15) << 4) | (x & 15)] : 0; }
+  set(x, y, z, v) { const k = ((y >> 4) * this.nz + (z >> 4)) * this.nx + (x >> 4); let b = this.t[k]; if (!b) { if (!v) return; b = this.t[k] = new Uint8Array(4096); } b[((y & 15) << 8) | ((z & 15) << 4) | (x & 15)] = v; }
+}
 class Model {
   constructor(id, meta) {
-    this.id = id; this.meta = meta; this.W = meta.size[0]; this.H = meta.size[1]; this.D = meta.size[2];
+    this.id = id; this.meta = meta; this.W = meta.size[0]; this.H = meta.size[1]; this.D = meta.size[2]; this.big = this.W * this.H * this.D > DSL_BIG;
     this.parts = [{ g: null, anim: null }]; this.cur = this.parts[0];
   }
   _val(slot, shade) {
@@ -52,7 +62,7 @@ class Model {
   _put(x, y, z, val) {
     const w = this.W, h = this.H, d = this.D;
     if (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d || x !== (x | 0) || y !== (y | 0) || z !== (z | 0)) throw new Error(`${this.id}: voxel (${x},${y},${z}) outside the size ${w}x${h}x${d}`);
-    const p = this.cur; (p.g || (p.g = new Uint8Array(w * h * d)))[(y * d + z) * w + x] = val;
+    const p = this.cur; if (this.big) (p.g || (p.g = new Tiles(w, h, d))).set(x, y, z, val); else (p.g || (p.g = new Uint8Array(w * h * d)))[(y * d + z) * w + x] = val;
   }
   set(x, y, z, slot, shade) { this._put(x, y, z, this._val(slot, shade)); return this; }
   box(x, y, z, w, h, d, slot, shade) { const v = this._val(slot, shade); for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) this._put(x + i, y + j, z + k, v); return this; }
@@ -80,10 +90,10 @@ class Model {
   // moves the finished voxels of the main part inside a box into a new moving part (a car door cut out of the body); keep(x, y, z, slot) filters them
   cut(anim, x0, x1, y0, y1, z0, z1, keep) {
     const root = this.parts[0].g; if (!root) return this;
-    const w = this.W, h = this.H, d = this.D; let g = null;
+    const w = this.W, h = this.H, d = this.D, big = this.big; let g = null;
     for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) for (let z = Math.max(0, z0); z <= Math.min(d - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) {
-      const i = (y * d + z) * w + x, v = root[i]; if (!v || keep && !keep(x, y, z, (v - 1) >> 3)) continue;
-      (g || (g = new Uint8Array(w * h * d)))[i] = v; root[i] = 0;
+      const i = (y * d + z) * w + x, v = big ? root.get(x, y, z) : root[i]; if (!v || keep && !keep(x, y, z, (v - 1) >> 3)) continue;
+      if (big) { (g || (g = new Tiles(w, h, d))).set(x, y, z, v); root.set(x, y, z, 0); } else { (g || (g = new Uint8Array(w * h * d)))[i] = v; root[i] = 0; }
     }
     if (g) this.parts.push({ g, anim }); return this;
   }
@@ -93,6 +103,7 @@ class Model {
 function bakeItem(def) {
   const id = def.id, meta = def.meta, m = new Model(id, meta); def.fn(m);
   const W = m.W, H = m.H, D = m.D, parts = [], chunks = [];
+  if (m.big) { for (const p of m.parts) bakeBig(m, p, parts, chunks); return { meta: itemMeta(def, parts), chunks }; }
   for (const p of m.parts) {
     let x0 = W, y0 = H, z0 = D, x1 = -1, y1 = -1, z1 = -1;
     if (p.g) for (let y = 0, i = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++, i++) if (p.g[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
@@ -102,6 +113,31 @@ function bakeItem(def) {
     parts.push({ o: [x0, y0, z0], d: [w, h, d], a: p.anim }); chunks.push(buf);
   }
   return { meta: itemMeta(def, parts), chunks };
+}
+// one part of a big model as chunks: { o — the corner of the chunk with its rim, d — its size, a — the animation, m — the box inside it
+// that is its own [x0, y0, z0, x1, y1, z1) }; empty chunks are left out
+function bakeBig(m, p, parts, chunks) {
+  const W = m.W, H = m.H, D = m.D, g = p.g; let x0 = W, y0 = H, z0 = D, x1 = -1, y1 = -1, z1 = -1;
+  if (g) g.t.forEach((b, k) => { if (!b) return; const X = (k % g.nx) << 4, Z = (Math.floor(k / g.nx) % g.nz) << 4, Y = Math.floor(k / (g.nx * g.nz)) << 4;   // the box of the tiles in use
+    x0 = Math.min(x0, X); y0 = Math.min(y0, Y); z0 = Math.min(z0, Z); x1 = Math.max(x1, Math.min(W, X + 16) - 1); y1 = Math.max(y1, Math.min(H, Y + 16) - 1); z1 = Math.max(z1, Math.min(D, Z + 16) - 1); });
+  if (x1 < 0) { if (p.anim) throw new Error(`${m.id}: empty moving part`); parts.push({ o: [0, 0, 0], d: [0, 0, 0], a: null }); return; }
+  const C = DSL_CH, al = v => Math.floor(v / C) * C, { nx, nz, t } = g;   // the chunks lie on a grid of C (a multiple of the tiles)
+  for (let cy = al(y0); cy <= y1; cy += C) for (let cz = al(z0); cz <= z1; cz += C) for (let cx = al(x0); cx <= x1; cx += C) {
+    const ex = Math.min(x1 + 1, cx + C), ey = Math.min(y1 + 1, cy + C), ez = Math.min(z1 + 1, cz + C);
+    const ax = Math.max(0, cx - 1), ay = Math.max(0, cy - 1), az = Math.max(0, cz - 1), bx = Math.min(W, ex + 1), by = Math.min(H, ey + 1), bz = Math.min(D, ez + 1);
+    // anything of its own: a tile of the chunk with a voxel set
+    let any = false;
+    for (let ty = cy >> 4; ty <= (ey - 1) >> 4 && !any; ty++) for (let tz = cz >> 4; tz <= (ez - 1) >> 4 && !any; tz++) for (let tx = cx >> 4; tx <= (ex - 1) >> 4; tx++) { const b = t[(ty * nz + tz) * nx + tx]; if (b && b.some(v => v)) { any = true; break; } }
+    if (!any) continue;
+    // the voxels with the rim, copied a row of a tile at a time
+    const w = bx - ax, h = by - ay, d = bz - az, buf = new Uint8Array(w * h * d);
+    for (let ty = ay >> 4; ty <= (by - 1) >> 4; ty++) for (let tz = az >> 4; tz <= (bz - 1) >> 4; tz++) for (let tx = ax >> 4; tx <= (bx - 1) >> 4; tx++) {
+      const b = t[(ty * nz + tz) * nx + tx]; if (!b) continue;
+      const qx0 = Math.max(ax, tx << 4), qx1 = Math.min(bx, (tx + 1) << 4), qy0 = Math.max(ay, ty << 4), qy1 = Math.min(by, (ty + 1) << 4), qz0 = Math.max(az, tz << 4), qz1 = Math.min(bz, (tz + 1) << 4);
+      for (let y = qy0; y < qy1; y++) for (let z = qz0; z < qz1; z++) { const s = ((y & 15) << 8) | ((z & 15) << 4); buf.set(b.subarray(s + (qx0 & 15), s + (qx0 & 15) + qx1 - qx0), ((y - ay) * d + z - az) * w + qx0 - ax); }
+    }
+    parts.push({ o: [ax, ay, az], d: [w, h, d], a: p.anim, m: [cx - ax, cy - ay, cz - az, ex - ax, ey - ay, ez - az] }); chunks.push(buf);
+  }
 }
 // everything the game keeps about an item, taken from its description alone (no voxels are drawn for it); `parts` is added
 // when the model is drawn. Through JSON, so the game gets its own plain copy of the description
