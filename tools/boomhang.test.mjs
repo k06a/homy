@@ -58,12 +58,16 @@ try {
     await ev('G.Crash.settle(); 1');
     return ev(`(() => { const w = G.Walk.w, a = H0, b = HANG(${x}, ${y}, ${z}, ${2 * R}, a), ex = [], M = {}; let n = 0;
       for (let i = 0; i < b.S.length; i++) if (b.S[i] === 1 && a.S[i] === 2) { n++; const X = i % b.nx + b.x0, Z = Math.floor(i / b.nx) % b.nz + b.z0, Y = Math.floor(i / (b.nx * b.nz)) + b.y0, id = b.ids[i], m = id ? w.pal[id][0] : 'thing'; M[m] = (M[m] || 0) + 1; if (ex.length < 6) ex.push([X, Y, Z, m]); }
-      const c = G.Hist.list.slice(0, G.Hist.at).reverse().find(c => c.e === '🧨'), R = c.rec; window.BC = c; let h = R.length; for (let i = 0; i < R.length; i++) h = (Math.imul(h, 31) + (R.x(i) * 73856093 ^ R.y(i) * 19349663 ^ R.z(i) * 83492791 ^ R.was(i) << 8 ^ R.to(i))) | 0;
+      const c = G.Hist.list.slice(0, G.Hist.at).reverse().find(c => c.e === '🧨'), R = c.rec; window.BC = c; window.RA0 = window.RA1; window.RA1 = []; for (let i = 0; i < R.length; i++) RA1.push(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); window.RW0 = window.RW1; window.RW1 = new Set(); for (let i = 0; i < R.length; i++) RW1.add(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); let h = R.length; for (let i = 0; i < R.length; i++) h = (Math.imul(h, 31) + (R.x(i) * 73856093 ^ R.y(i) * 19349663 ^ R.z(i) * 83492791 ^ R.was(i) << 8 ^ R.to(i))) | 0;
       return [n, M, ex, c.e, R.length, h]; })()`);
   };
   const WZ = await ev('wall(78, 23)');
   for (const [x, z, n] of (process.env.ONLY ? [[8, 8, 10]] : [[8, 8, 10], [8, 8, 6], [78, WZ - 1, 10], [8, 8, 14]])) {
     const y = await ev(`gy(${x}, ${z})`), R = await ev(`G.BOOM.R(${n})`), before = await ev(`sum(${x}, ${y}, ${z}, ${2 * R})`), t0 = Date.now();
+    // (the same world: the street lives on between the two blasts, the inhabitants run from the first one and stand elsewhere at the
+    // second, other cars are parked at the kerb; a piece never lands inside a body, 71_occ.js, and the bits of a wrecked car are thrown
+    // with the rest. So for the blast that is repeated there are no cars at the moment it goes off and nobody stands in the way)
+    const twice = n === 10 && x === 8; if (twice) await ev('window.OB = G.Occ.body; G.Occ.body = () => null; window.BG = G.Boom.blastsG; window.TC = []; G.Boom.blastsG = function* (D) { TC.push(...G.Town.cars.splice(0)); yield* BG.call(this, D); }; 1');
     const [k, M, ex, , len, h] = await blast(x, y, z, n, R);
     console.log(`power ${n} (reach ${R}) at ${x},${y},${z}: ${len} changes in the command, ${k} blocks left hanging ${JSON.stringify(M)} ${JSON.stringify(ex)} (${Date.now() - t0} ms)`);
         if (!process.env.ONLY) assert.equal(k, 0, `power ${n}: nothing hangs within twice the reach`);
@@ -71,9 +75,12 @@ try {
     await ev('while (G.Hist.at > G.Hist.list.indexOf(BC)) G.Build.undoLast(); 1');   // (a driver may have rammed the rim of the crater since: that goes first)
     assert.equal(await ev(`sum(${x}, ${y}, ${z}, ${2 * R})`), before, `power ${n}: one undo gives the world back`);
     pass(`power ${n}: one undo gives back the world within twice the reach`);
-    if (n === 10 && x === 8) {   // again on the same world (the first blast of the test: nothing else has broken anything yet): the same command
+    if (twice) {   // again on the same world (the first blast of the test: nothing else has broken anything yet): the same command
       await ev('run(1)'); const [, , , , len2, h2] = await blast(x, y, z, n, R);
+      if (h2 !== h) console.log('first difference', JSON.stringify(await ev(`(() => { let i = 0; while (i < RA0.length && RA0[i] === RA1[i]) i++; return { at: i, of: [RA0.length, RA1.length], firstLanding: RA0.findIndex(r => / 0>/.test(r)), a: RA0.slice(i - 1, i + 4), b: RA1.slice(i - 1, i + 4) }; })()`)));
+      if (h2 !== h) console.log('differs:', await ev(`(() => { const o = []; for (const k of RW0) if (!RW1.has(k)) o.push('-' + k); for (const k of RW1) if (!RW0.has(k)) o.push('+' + k); return [RW0.size, RW1.size, o.length].concat(o.sort().filter((k, i) => i % Math.ceil(o.length / 60) === 0)).map(k => typeof k === "number" ? k : k + ' ' + JSON.stringify(G.Walk.w.pal[+k.split(/[ >]/)[1]] || 0) + JSON.stringify(G.Walk.w.pal[+k.split('>')[1]] || 0)); })()`));
       assert.deepEqual([len2, h2], [len, h], 'the same blast, the same command'); pass(`power ${n}: the same blast twice gives the same ${len} changes`);
+      await ev('G.Occ.body = OB; G.Boom.blastsG = BG; G.Town.cars.push(...TC); 1');
       await ev('while (G.Hist.at > G.Hist.list.indexOf(BC)) G.Build.undoLast(); 1');
     }
     await ev('run(1)');

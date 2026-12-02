@@ -176,12 +176,11 @@ const Crash = {
     const w = Walk.w, r = cells.nyA ? cells : this.reg(cells, reach), { x0, y0, z0, nx, nz } = r;
     // the highest chunk with anything in it bounds the picture (the region reaches FALL.up over the blow, mostly air: a power-14 blast
     // allocated 66 MB where 25 do)
-    let hc = -1; for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) { if (!w.cols.has(ckey(cx, cz))) continue; const col = w.col(cx, cz); for (let cy = Math.min(LNCY - 1, r.y1 >> 4); cy > hc; cy--) if (col.ch[cy] !== 0 || col.occ && col.occ[cy]) { hc = cy; break; } }
+    let hc = -1; for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) { const col = w.col(cx, cz); for (let cy = Math.min(LNCY - 1, r.y1 >> 4); cy > hc; cy--) if (col.ch[cy] !== 0 || col.occ && col.occ[cy]) { hc = cy; break; } }
     const y1 = r.y1, yc = Math.max(y0 + 2, Math.min(y1, (hc << 4) + 15)), nyA = yc - y0 + 2;
     const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
     yield;
     for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++, yield) {
-      if (!w.cols.has(ckey(cx, cz))) continue;   // a column the world has not made (far out at the edge of the region): left out, as air before and after the blow alike
       const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
       for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= yc >> 4; cy++) {
         const ch = col.ch[cy], oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, yc);
@@ -220,7 +219,7 @@ const Crash = {
   },
   // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
   flush(now) {
-    const b = this.bat; if (!b) return; this.bat = null; const C = b.hc || [], hit = new Int32Array(b.hit.length + C.reduce((s, h) => s + h.length, 0)), g = b.g; hit.set(b.hit); { let o = b.hit.length; for (const h of C) { hit.set(h, o); o += h.length; } } b.g = b.hit = b.hc = null;
+    const b = this.bat; if (!b) return; this.bat = null; if (!b.cmd) return;   /* a blow that failed before it was noted asks nothing */ const C = b.hc || [], hit = new Int32Array(b.hit.length + C.reduce((s, h) => s + h.length, 0)), g = b.g; hit.set(b.hit); { let o = b.hit.length; for (const h of C) { hit.set(h, o); o += h.length; } } b.g = b.hit = b.hc = null;
     if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },

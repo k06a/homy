@@ -55,8 +55,8 @@ try {
   }
   assert.deepEqual(errs, [], 'no errors');
   // 2. an error inside a blast is caught: the game goes on
-  await ev(`(() => { window.N0 = G.Crash.note; G.Crash.note = () => { throw new Error('test') }; return put(8, gy(8, 8), 8, 2) })()`);
-  await ev('run(11)'); await ev(`(() => { G.Crash.note = N0; return 1 })()`);
+  await ev(`(() => { window.N0 = G.Crash.noteG; G.Crash.noteG = function* () { throw new Error('test') }; return put(8, gy(8, 8), 8, 2) })()`);
+  await ev('run(11)'); await ev(`(() => { G.Crash.noteG = N0; return 1 })()`);
   assert.equal(await ev('G.Boom.list.length'), 0); assert.equal(await ev('run(1)'), 1, 'the loop runs on');
   assert(errs.length === 1 && /test/.test(errs[0]), 'the error is only logged: ' + errs); errs.length = 0;
   // 3. a saved charge with its fuse almost out

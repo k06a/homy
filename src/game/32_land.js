@@ -335,7 +335,7 @@ class Land {
     this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     this.relot(lot);
   }
@@ -1679,6 +1679,17 @@ class Land {
   // over any part of the lot is made here. The lot is as deep as its garden (up to ~600 cells), not one slot of the street: a back garden
   // past SLOT made by a worker had no outbuildings, and their furniture stood in the open (Anton, 2026-12-02; tools/lotw.test.mjs)
   lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; }
+  // A column for work on the land out of the player's sight (a blast far out, its rubble): 1 when it is there. Else it is asked from a
+  // worker (2: on its way; 0: the workers have enough in hand, ask again) and its tile is held (not unloaded, see update) until
+  // release. Where no worker may make it (the lot, lava over it) it is made here when `here` is set (3; one costs up to 100 ms of a
+  // frame), else -1. here 2: made here in any case (the work has to end now). Never skip a column that is not there: what the work
+  // gives would depend on what this device happened to have loaded (docs/ARCHITECTURE.md, "no action freezes the game").
+  have(cx, cz, p, here) {
+    const k = ckey(cx, cz); if (this.cols.has(k)) return 1; this.held.add(ckey(cx >> 2, cz >> 2));
+    if (here !== 2) { if (this.gpend.has(k)) return 2; if (this.genOk(cx, cz, k)) return LodPool.gen(this, cx, cz, p || 0) ? 2 : 0; }
+    if (!here) return -1; this.col(cx, cz); return 3;
+  }
+  release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } }
   genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz) && !(z0 < SLOT && z0 + 15 >= 0 && this.T.built(Math.floor(x0 / SLOT))) && !this.hot(cx, cz) && !this.gbad.has(k); }
   // the page draws layers over the generated land that change with time and that a worker knows nothing of: the lava of an eruption (Lava.pic)
   // and a forest fire (Fire). A column under one (or next to it: the mesher reads the border) is made here; one a worker was making when the
@@ -1698,7 +1709,7 @@ class Land {
     if (!col) {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
       if (GENW.tap) return GENW.tap(k, ch, m);   // tests: the column as it would join
-      const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
+      const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.held.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
       col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick, fT: J.T };   // fT: the clock its fields were drawn for (79_farm.js)
       const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
       this.cols.set(k, col); this.genMs += m.ms; this.genN++; if (Grass.byCol.size) Grass.got(this, col);   // tyre tracks in it (79_grass.js)
@@ -1809,7 +1820,7 @@ class Land {
       this.ft = [tx, tz];
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
       const kt = this.keepT;   // the big map has moved the focus away: the columns around the player stay (they carry the player, the people and the cars)
-      const kept = (a, b) => Math.abs(a - tx) <= 2 && Math.abs(b - tz) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b)) || this.rway.has(ckey(a, b)) || !!kt && Math.abs(a - kt[0]) <= 2 && Math.abs(b - kt[1]) <= 2;
+      const kept = (a, b) => Math.abs(a - tx) <= 2 && Math.abs(b - tz) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b)) || this.held.has(ckey(a, b)) || this.rway.has(ckey(a, b)) || !!kt && Math.abs(a - kt[0]) <= 2 && Math.abs(b - kt[1]) <= 2;
       for (const [k, c] of this.cols) {
         const a = c.cx >> 2, b = c.cz >> 2; if (kept(a, b)) continue;
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }

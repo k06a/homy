@@ -59,8 +59,8 @@ try {
     return { max, done: done / 30 - 10, h0, h1, h2, rh };
   };
   for (const n of (process.env.ONLY ? [] : [14, 10])) {
-    const a = await one(n, 10); if (process.env.PROF) console.log('slowest frame', JSON.stringify(await ev('window.PMAX')), 'slowest step', JSON.stringify(await ev('G.Boom.slow')), 'flushes', JSON.stringify(await ev('FL'))); const b = await one(n, 1e9);
-    console.log(`power ${n}: in slices the slowest frame of Boom.update ${a.max.toFixed(0)} ms, carved ${a.done.toFixed(1)} s after the fuse; in one frame ${b.max.toFixed(0)} ms`);
+    await ev('G.Boom.slow && (G.Boom.slow = [0, ""]); 1'); const a = await one(n, 10), slow = await ev('G.Boom.slow ? G.Boom.slow[0].toFixed(0) + " ms in " + G.Boom.slow[1] : ""'); if (process.env.PROF) console.log('slowest frame', JSON.stringify(await ev('window.PMAX')), 'slowest step', JSON.stringify(await ev('G.Boom.slow')), 'flushes', JSON.stringify(await ev('FL'))); const b = await one(n, 1e9);
+    console.log(`power ${n}: in slices the slowest frame of Boom.update ${a.max.toFixed(0)} ms (the longest step of the job: ${slow}), carved ${a.done.toFixed(1)} s after the fuse; in one frame ${b.max.toFixed(0)} ms`);
     assert.ok(a.max <= BUDGET, `power ${n}: a frame of Boom.update took ${a.max.toFixed(0)} ms (budget ${BUDGET})`);
     pass(`power ${n}: no frame of the blast over ${BUDGET} ms (${a.max.toFixed(0)} ms; in one frame it was ${b.max.toFixed(0)} ms)`);
     assert.ok(a.done > 0 && a.done < 8, `power ${n}: the crater is carved within 8 s (${a.done})`);
