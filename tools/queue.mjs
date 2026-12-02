@@ -19,7 +19,7 @@
 //   2. the tests: the whole suite (tests.yml) on the tip of the train, failed jobs run once more (a test that passes the second time is
 //      written down as flaky). A train that changes only docs needs none;
 //   3. green: main is moved to the tip (every PR of the train shows as merged), Pages and the release screenshots are started;
-//      red: only a test that is not already red on main counts (checked on main itself when main moved since it was last measured).
+//      red: only a test that is not red on main counts (the failing ones are run on main itself before anybody is blamed).
 //      With several PRs in the train, the failing tests are run on each step of the train and the first PR that turns them red leaves
 //      the queue with their names; the rest go round again.
 // What is red on main is kept in state.json on the branch queue-data (`red`): a landing can only shrink it (red := what failed in the
@@ -276,8 +276,9 @@ async function loop() {
     const T = words ? { url: '', F: S.red.slice(), flaky: [], words } : await measure('queue/train', cur);
     for (const t of T.flaky) S.flaky[t] = (S.flaky[t] || 0) + 1;
     let fresh = T.F.filter(t => !S.red.includes(t));
-    // not measured on this main (somebody pushed to main past the queue, or the very first train): are they red on main itself?
-    if (fresh.length && S.main !== base && !fresh.some(t => t.startsWith('job:'))) {
+    // before anybody is blamed: are they red on main itself, right now? (the very first train, a push to main past the queue, a test
+    // that fails every other time and happened to pass in the train that landed last)
+    if (fresh.length && !fresh.some(t => t.startsWith('job:'))) {
       const M = await measure('main', null, fresh.join(' '));
       if (M.F.length) { console.log('  red on main itself: ' + M.F.join(' ')); S.red = [...new Set([...S.red, ...M.F.filter(t => !t.startsWith('job:'))])].sort(); S.log.push({ t: new Date().toISOString(), main: base, 'red on main': M.F, run: M.url }); save(S); }
       fresh = fresh.filter(t => !S.red.includes(t));
