@@ -810,5 +810,15 @@
   "far tile level 2": "83e32d82",
   "far tile level 5": "b1f5e6e3",
   "roads": "94c6b97e"
+ },
+ "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":53}": {
+  "house": "d809ea86",
+  "furniture": "65f937b5",
+  "terrain": "b3c1aafa",
+  "land at home": "cf7e73f3",
+  "land in the wild": "5e226715",
+  "far tile level 2": "06a351fe",
+  "far tile level 5": "810a8a73",
+  "roads": "eed7eb77"
  }
 }
