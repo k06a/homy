@@ -25,7 +25,7 @@ const Drive = {
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
   steed(u) { return (u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel') && u.car.units.length === 1; },   // a horse, a unicorn or a camel under a rider, not in front of a wagon
-  solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat'; },
+  solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'camel' || u.id === 'dragon' || u.id === 'rowboat' || u.id === 'kayak'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -93,7 +93,7 @@ const Drive = {
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
     if (n.pl) return `<button class="btn go" data-act="ride">${e + tr(' Сесть пассажиром', ' Ride as a passenger')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -149,6 +149,7 @@ const Drive = {
     if (n.pl) toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем вместе с игроком {0}', ' Riding along with {0}', Net.label(n.pl, 1)), 2600);
     else if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
     else if (c.kind === 'plane' && seat === 0 && c.mode !== 'air') { c.mode = 'you'; c.empty = false; toast(tr('✈️ Джойстик вперёд — полная тяга, назад — сбросить тягу и тормозить, в стороны — руль. На скорости 🔼 поднимает нос, а в небе самолёт летит туда, куда ты смотришь', '✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look'), 6000); }
+    else if (seat === 0 && u === c && u.id === 'kayak') { c.mode = 'you'; toast(tr('🛶 Джойстик вперёд — грести, в стороны — поворачивать. Река сама несёт каяк по течению: против течения грести тяжелее', '🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder'), 4200); }
     else if (seat === 0 && u === c && c.kind === 'camel') { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐪 Верблюд опустился на колени, чтобы ты сел. Джойстик правит, ⤴️ прыжок через низкую стенку. Разгоняется не спеша и идёт иноходью, покачиваясь', '🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway'), 4200); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
@@ -363,20 +364,23 @@ const Drive = {
     c.v *= 1 - Math.min(1, dt * 6);
   },
   // everything the vehicle touches moves out of its way, sideways from its path and a little along with it. Traffic that was pushed off
-  // its lane or route drives back by itself (pilot); people and animals jump aside and say what they think of it.
+  // its lane or route drives back by itself (pilot); people and animals jump aside and say what they think of it. Between two vehicles the
+  // masses of their classes (Vcls) share the push: a 5 t monster truck moves a car aside almost twice as far and hardly slows down, a
+  // car against a bus barely moves it and stops itself instead
   shove(c, dt, v0, ai) {
-    const sp = Math.abs(c.v), s = Math.sin(c.yaw), cs = Math.cos(c.yaw), lat = Math.max(6, sp * .8) * dt, fwd = c.v * dt * .7, done = new Set();
+    const sp = Math.abs(c.v), s = Math.sin(c.yaw), cs = Math.cos(c.yaw), lat0 = Math.max(6, sp * .8) * dt, fwd0 = c.v * dt * .7, done = new Set(), mc = Vcls.get(c).m;
     for (const u of c.units) {
       for (const k of Town.cars) if (k !== c && !done.has(k) && k.mode !== 'call' && k.kind !== 'dragon') for (const o of k.units) {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
+        const mk = Vcls.get(k).m, sh = Math.min(1.8, Math.max(.1, 2 * mc / (mc + mk))), lat = lat0 * sh, fwd = fwd0 * sh;   // equal masses: as before
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost && k.mode !== 'taxi' || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (a taxi is never pushed into a wall: 79_taxi.js)
         if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && !ai && this.cool <= 0) { this.cool = 2.5; Horn.toot(k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
-        k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
+        k.v *= 1 - Math.min(1, dt * 4); c.v *= 1 - Math.min(1, dt * 2 * mk / (mc + mk)); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
         if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - u.x) > u.len || Math.abs(q.z - u.z) > u.len || !this.inside(u, u.x, u.z, u.yaw, q.x, q.z, 1.2)) continue;
-        const side = (q.x - u.x) * cs - (q.z - u.z) * s >= 0 ? 1 : -1; q.x += cs * side * lat * 1.4 + s * fwd; q.z += -s * side * lat * 1.4 + cs * fwd;
+        const side = (q.x - u.x) * cs - (q.z - u.z) * s >= 0 ? 1 : -1; q.x += cs * side * lat0 * 1.4 + s * fwd0; q.z += -s * side * lat0 * 1.4 + cs * fwd0;
         if (Math.abs(v0) > 6 && !ai) this.startle(q);
       }
     }

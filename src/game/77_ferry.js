@@ -11,7 +11,7 @@
 const FERRY_H = [6, 21], FERRY_CYC = 1, FERRY_LEN = 48, FERRY_SHIFT = 12.1, FERRY_HELM = [29, 94, 20];
 const Ferry = {
   w: null, c: null, men: null, path: null, walk: [], st: '', zone: 0,
-  reset(w) { this.w = w; this.c = null; this.men = null; this.path = null; this.walk = []; this.st = ''; this.zone = 0; Boat.reset(w); },
+  reset(w) { this.w = w; this.c = null; this.men = null; this.path = null; this.walk = []; this.st = ''; this.zone = 0; Boat.reset(w); Rent.reset(w); },
   plan() { return this.w && this.w.inf && this.w.T.fer || null; },
   hour() { return Life.h == null ? 9 : Life.h; },
   // where the ferry is at hour h. k: 0 — at the mainland quay … 1 — at the island quay; st: 'off' | 'main' | 'to' | 'isle' | 'back'
@@ -53,7 +53,7 @@ const Ferry = {
   },
   onDuty() { const h = this.hour(); return this.men && this.men.find(o => h >= o.shift[0] && h < o.shift[1]) || null; },
   update(dt, p) {
-    this.walk.length = 0; Boat.update(dt, p); const F = this.plan(); if (!F || !Town.ready()) return;
+    this.walk.length = 0; Boat.update(dt, p); Rent.update(dt, p); const F = this.plan(); if (!F || !Town.ready()) return;
     const h = this.hour(), q = this.at(h), x = this.xAt(F, q.k);
     if (this.c && Town.cars.indexOf(this.c) < 0) this.c = null;
     if (!this.c) { if (Math.hypot(p.x - x, p.z - F.z) > 520) return; this.c = this.make(F); if (!this.c) return; this.st = q.st; }
@@ -108,6 +108,7 @@ const Ferry = {
 // The boat stays on the water: it stops at the shore, at piles and at other vessels. It remains where it is left; that place (and whether
 // the player sits in it) is kept between sessions by the 'boat' kind of Ent.
 TOWN_VEH.rowboat = { hip: 7, hw: 3.6, seats: [[0, 21], [0, 41]] }; TOWN_EMO.rowboat = '🚣';
+const BOAT_ROW = [11, 1.3, .95, 4], BOAT_STILL = [0, 0];   // the oars: pull, drag, turn (rad/s), backing
 const Boat = {
   w: null, c: null, pos: null, pend: 0,
   reset(w) { this.w = w; this.c = null; this.pos = null; this.pend = 0; },
@@ -117,10 +118,11 @@ const Boat = {
     const w = this.w; if (!Fauna.loaded(x, z)) return 0; const h = w.T.at(x, z), wl = w.T.wl, X = Math.floor(x), Z = Math.floor(z);
     return h < wl - 1 && !w.solid(X, wl - 1, Z) && !w.solid(X, wl, Z) && !w.solid(X, wl + 1, Z) ? wl : 0;   // reeds and water lilies do not stop a boat
   },
+  cur(x, z) { return this.w.T.current(x, z, this._cur || (this._cur = [0, 0])); },   // the current of a river here (31_terrgeo.js)
   // may the hull lie at (x, z) heading yaw: water under the bow, the stern, the middle and both sides, and no other vessel in the way
   free(c, x, z, yaw) {
-    const s = Math.sin(yaw), k = Math.cos(yaw), wl = this.wet(x, z); if (!wl) return 0;
-    for (const [a, b] of [[c.len * .46, 0], [-c.len * .46, 0], [c.len * .2, 2.6], [c.len * .2, -2.6], [-c.len * .3, 2.6], [-c.len * .3, -2.6]]) {
+    const s = Math.sin(yaw), k = Math.cos(yaw), wl = this.wet(x, z), hw = c.veh && c.veh.hw ? c.veh.hw * .8 : 2.6; if (!wl) return 0;
+    for (const [a, b] of [[c.len * .46, 0], [-c.len * .46, 0], [c.len * .2, hw], [c.len * .2, -hw], [-c.len * .3, hw], [-c.len * .3, -hw]]) {
       const px = x + s * a + k * b, pz = z + k * a - s * b; if (this.wet(px, pz) !== wl) return 0;
       for (const v of Town.cars) if (v !== c) for (const u of v.units) if (Town.hitU(u, px, wl - .45, pz)) return 0;
     }
@@ -138,14 +140,20 @@ const Boat = {
     if (this.pend) { this.pend = 0; Drive.enter({ u, n: 0 }); }   // the player was at the oars in the last session
   },
   // one step (from Drive.step): rowing while the player sits at the oars, otherwise the boat drifts to a stop
+  // c.v is the speed through the water; a river adds its current (cur) to the way over the ground while somebody sits in the boat
+  // (a boat nobody sits in is moored or pulled up where it was left). R: the pull of the oars or the paddle, the drag of the water,
+  // how fast it turns, how fast it backs (veh.row; the rowing boat: BOAT_ROW)
   step(c, dt, p) {
-    const you = c.mode === 'you', st = you ? Drive.in[0] : 0, thr = you ? Drive.in[1] : 0; if (!you) c.mode = 'park';
-    c.v = clamp(c.v + (thr * 11 - c.v * 1.3) * dt, -4, c.vmax); if (!thr && Math.abs(c.v) < .15) c.v = 0;
-    const ny = c.yaw - st * .95 * (c.v < -.3 ? -1 : 1) * dt, d = c.v * dt, nx = c.x + Math.sin(ny) * d, nz = c.z + Math.cos(ny) * d;
-    let wl = (d || ny !== c.yaw) ? this.free(c, nx, nz, ny) : this.wet(c.x, c.z);
+    const you = c.mode === 'you', st = you ? Drive.in[0] : 0, thr = you ? Drive.in[1] : 0, R = c.veh.row || BOAT_ROW; if (!you) c.mode = 'park';
+    c.v = clamp(c.v + (thr * R[0] - c.v * R[1]) * dt, -R[3], c.vmax); if (!thr && Math.abs(c.v) < .15) c.v = 0;
+    const F = you || c.crew.length ? this.cur(c.x, c.z) : BOAT_STILL, fx = F[0] * dt, fz = F[1] * dt;
+    const ny = c.yaw - st * R[2] * (c.v < -.3 ? -1 : 1) * dt, d = c.v * dt, nx = c.x + Math.sin(ny) * d + fx, nz = c.z + Math.cos(ny) * d + fz;
+    let wl = (d || fx || fz || ny !== c.yaw) ? this.free(c, nx, nz, ny) : this.wet(c.x, c.z);
     if (wl) { c.x = nx; c.z = nz; c.yaw = ny; }
-    else if (d && (wl = this.free(c, c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d, c.yaw))) { c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; }
+    else if ((d || fx || fz) && (wl = this.free(c, c.x + Math.sin(c.yaw) * d + fx, c.z + Math.cos(c.yaw) * d + fz, c.yaw))) { c.x += Math.sin(c.yaw) * d + fx; c.z += Math.cos(c.yaw) * d + fz; }
+    else if (d && (wl = this.free(c, c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d, c.yaw))) { c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; }   // the current pushes it onto the bank: it stays there, the paddle still moves it
     else { c.v *= -.2; wl = this.wet(c.x, c.z); }
+    c.drift = Math.hypot(F[0], F[1]);
     if (wl) {   // the floor planks lie just above the water; on a swell the hull rises with it and pitches along the slope under bow and stern
       const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = c.len * .4, hb = Sea.h(c.x + s * L, c.z + k * L), hs = Sea.h(c.x - s * L, c.z - k * L), e = dt ? Math.min(1, dt * 8) : 1;
       let top = Sea.lift(c.x, c.z); for (const [a, b] of [[L, 0], [-L, 0], [L * .5, 2], [L * .5, -2], [-L * .5, 2], [-L * .5, -2]]) top = Math.max(top, Sea.lift(c.x + s * a + k * b, c.z + k * a - s * b));   // no column of water stands higher than the floor planks

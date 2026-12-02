@@ -88,8 +88,11 @@ export const WORLDS = [
   // build 370: GENV gw 39 (house insides to the person: stair strings and railings, the way in through the door, bedrooms the size of their bed: 49_dwell.js DW2_GW)
   { seed: 20261139, type: 'cottage', site: ['forest'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
   { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 6, gw: 39 },
+  // build 374: GENV gw 40 (kayak rentals by rivers and lakes: 35_rent.js RENT_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
+  { seed: 3, type: 'cottage', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
 ];
-function layers(W, spec) {
+export function layers(W, spec) {
   const out = {}, h = house(W, spec);
   out.house = worldHash(h.lot).hex(); out.furniture = instHash(h.lot).hex();
   const w = land(W, spec, h), L = w.L, T = L.T;
