@@ -94,7 +94,7 @@
 //   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
 //   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
 //   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
-const GENV = { gh: 9, gl: 7, gw: 44 };
+const GENV = { gh: 9, gl: 7, gw: 45 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

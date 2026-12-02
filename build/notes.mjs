@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  387: {
+    ru: ['🌍 У мира появился уровень выше: континенты и океаны. Океаны шириной от 5 до 40 км, глубже у открытой воды и мелкие на шельфе; берега изрезаны заливами, бухтами, мысами и шхерами, кое-где внутри материка лежат внутренние моря',
+      '🏝️ В открытом море острова 14 видов, у каждого своя форма и природа: 🌋 вулканический с кратером и чёрными пляжами, 🪸 атолл с лагуной и проходами в рифе, 🏝️ архипелаг из островков, 🏔️ остров фьордов с узкими глубокими заливами в отвесных стенах, 🌴 тропический, 🧊 полярный в паковом льду, 🏜️ остров-пустыня с дюнами, 🪨 скалистый на обрывах, 🏖️ песчаный островок с пальмами, 🌿 мангровый с протоками, 🌲 лесной, 🌸 сакуровый, 🍄 грибной и ⛰️ столовая гора из красного камня',
+      '🌡️ Климатические пояса: целые края теплее или холоднее, поэтому у материка бывает снежный север или пустынный юг, а вид острова зависит от климата его моря',
+      '🏞️ Реки расширяются в эстуарии у моря и получают притоки, которые начинаются родником и впадают в реку',
+      '🏘️ Города встают туда, где их поставили бы люди: в устьях рек, в глубине заливов, у слияния рек и на островах. Порты отмечены для кораблей, а дороги не перекидывают мосты через открытое море: на острова попадают по воде и по воздуху',
+      '🗺️ Большая карта отдаляется до 210 км: видно материки, океаны и россыпи островов, а море показывает глубину, светлый шельф и тёмный океан',
+      '🏠 Твой дом и всё вокруг него в пределах полукилометра остаются прежними; изменения только в новых мирах'],
+    en: ['🌍 The world got a level above: continents and oceans. Oceans 5 to 40 km wide, deep out in the open water and shallow on the shelf; coasts cut into bays, coves, headlands and skerries, and here and there an inland sea',
+      '🏝️ The open sea has islands of 14 kinds, each with its own shape and nature: 🌋 a volcanic one with a crater and black beaches, 🪸 an atoll with its lagoon and passes in the reef, 🏝️ an archipelago of islets, 🏔️ a fjord island with narrow deep inlets between sheer walls, 🌴 tropical, 🧊 polar in pack ice, 🏜️ a desert island with dunes, 🪨 a rocky one on cliffs, 🏖️ a sandy cay with palms, 🌿 a mangrove island with channels, 🌲 a forest island, 🌸 a sakura island, 🍄 a mushroom island and ⛰️ a table mountain of red rock',
+      '🌡️ Climate belts: whole regions are warmer or colder, so a continent can have a snowy north or a desert south, and the kind of an island follows the climate of its sea',
+      '🏞️ Rivers widen into estuaries at the sea and get tributaries that rise at a spring and run into them',
+      '🏘️ Towns stand where people would put them: at river mouths, at the heads of bays, where rivers meet and on islands. Ports are marked for ships, and roads never bridge the open sea: islands are reached by water and by air',
+      '🗺️ The big map zooms out to 210 km: continents, oceans and scattered islands, and the sea shows its depth, the light shelf and the dark ocean',
+      '🏠 Your house and everything within half a kilometre of it stay as they were; the changes are in new worlds only'],
+  },
   386: {
     ru: ['🏠 Дома в деревнях и городах стали умнее внутри: планировку каждого дома теперь проверяет тот же критик архитектуры, что и твой дом, и из вариантов лестницы строится тот, что он оценил лучше',
       '🪜 Комната с лестницей теперь огибает её буквой «Г»: угол рядом с лестницей больше не пропадает, там встаёт кухня, ванная или кровать',

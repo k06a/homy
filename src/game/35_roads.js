@@ -27,6 +27,7 @@ const RDW_GW = 27, RD_W0 = RD_CLS.map(c => c && { w: c.w, md: c.md, sk: c.sk }),
 let RD_WV = 0;
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js), worlds since GENV.gw GEO_GW
+const RD_SEA = 700;   // MACRO_GW: the longest stretch of open sea a road crosses on a bridge (140 m)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
   on: true,
@@ -56,11 +57,18 @@ const Roads = {
         if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d) { free = false; break; }
       }
       if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
+      if (free && T.gw >= MACRO_GW && this.sea(T, a.x, a.z, b.x, b.z) > RD_SEA) free = false;   // MACRO_GW: a strait is bridged, the open sea is not (ships and planes go there)
       if (free) { const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key = 'e' + k + ':' + this.key(gx + dx, gz + dz);
         // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (worlds since GENV.gw GEO_GW; more of the big roads)
         L.push({ a, b, d, cls, key, r: null, tn: T.gw >= GEO_GW && hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }); }
     }
     return L;
+  },
+  // the longest stretch of open sea (cells) on the straight piece a → b
+  sea(T, ax, az, bx, bz) {
+    const q0 = T.q; T.q = 0; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 64); let run = 0, best = 0;
+    for (let i = 0; i <= n; i++) { if (T.seaE(ax + (bx - ax) * i / n, az + (bz - az) * i / n) < -.004) { run += L / n; if (run > best) best = run; } else run = 0; }
+    T.q = q0; return best;
   },
   // does the straight piece a → b pass the rectangle r = [x0, z0, x1, z1]
   hits(ax, az, bx, bz, r) {
