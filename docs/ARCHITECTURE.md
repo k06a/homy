@@ -430,7 +430,7 @@ the heights above it (roads and towns are the same with and without it); a perso
 of its pit (steps of at most `STEP`, 9 cells of headroom); and its water never hangs: a pool lies in a basin below the floor around it and
 only where no passage leaves downwards.
 
-**How.** `Terr.karst` (`src/game/31_terrkarst.js`, worlds since `GENV.gw` 73, `KARST_GW`), after Paris et al. 2021 ("Synthesizing
+**How.** `Terr.karst` (`src/game/31_terrkarst.js`, worlds since `GENV.gw` 78, `KARST_GW`), after Paris et al. 2021 ("Synthesizing
 Geologically Coherent Cave Networks"): nodes of a jittered grid on inception horizons, links whose cost is the length times the tightness of
 the rock and less along the fractures of the massif, one Dijkstra from the spring on the hillside, the network = the cheapest ways of the
 pit and the chambers to that spring. The result is the same list of spheres every cave is (`Terr.caves`), so `Land.gen` carves all caves

@@ -52,10 +52,16 @@
 //   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
 //   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
 //   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
-// gw 73: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
+// gw 77: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
+//   between the bisectors of its ends, so the height along the road runs on without a jump where the nearest point of the line would jump; and two roads of a settlement
+//   that leave it side by side share one profile while under SPB_M cells of verge part their asphalts (no step where a track leaves a road);
+//   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
+//   and the deck of a bridge is a ramp of shaped blocks whatever its surface (35_span.js Span.ramp, SPD_GW), as is the grass between the
+//   ruts of a track, which lies under the road's snow in winter (32_land.js)
+// gw 78: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
 //   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); a sea cave that comes
 //   out on the other side of its headland is a natural arch; the roof of a lava tube has a skylight. The heights of the land are the same
-const GENV = { gh: 9, gl: 9, gw: 73 };
+const GENV = { gh: 9, gl: 9, gw: 78 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

@@ -7,7 +7,7 @@
 name: perf
 on:
   pull_request:
-    paths: ['src/**', 'wasm/**', 'index.html']
+    paths: ['src/**', 'wasm/**', 'build/**', 'i18n/**', 'index.html']
   schedule:
     - cron: '23 1 * * *'
   workflow_dispatch:
@@ -31,8 +31,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # the merge commit of the PR: its first parent is main as it is now
-      - run: git show HEAD^1:index.html > /tmp/base.html && cp index.html /tmp/head.html
+      # The merge commit of the PR: its first parent is main as it is now. Both builds are made here from their sources: a PR need not
+      # carry a bundle (the merge queue makes it), and a committed index.html that is main's own compared main with itself
+      # (tools/perfgate.test.mjs: a slow build must fail this job)
+      - run: |
+          n=$(node -p "require('./version.json').n")
+          git worktree add -q /tmp/base HEAD^1 && ln -s "$PWD/node_modules" /tmp/base/node_modules
+          (cd /tmp/base && BUILD_N=$n node build/build.mjs) && cp /tmp/base/index.html /tmp/base.html
+          BUILD_N=$n node build/build.mjs && cp index.html /tmp/head.html
+          cmp -s /tmp/base.html /tmp/head.html && echo "::notice::the two builds are the same file: this PR does not change the game" || true
       - id: perf
         run: c=0; node tools/perf.mjs /tmp/base.html /tmp/head.html || c=$?; echo "code=$c" >> "$GITHUB_OUTPUT"   # bash -e would stop at exit 3 before the comment
         env:

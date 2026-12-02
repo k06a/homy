@@ -27,9 +27,9 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Cave with a mouth in a slope, stalagmites, crystals | ✅ v173 | carved volume |
 | Sinkhole (shaft, terraced bowl with a lake) | ✅ v173 | height rule, sparse grid |
-| Cave system: pit, galleries on horizons, shafts, chambers | ✅ gw 73 | carved volume, Paris et al. 2021 |
-| Underground lake, underground stream | ✅ gw 73 | basins of the carved volume |
-| Spring where a cave stream comes out | 🟡 gw 73 (the mouth; the brook is batch 2) | traced liquid |
+| Cave system: pit, galleries on horizons, shafts, chambers | ✅ gw 78 | carved volume, Paris et al. 2021 |
+| Underground lake, underground stream | ✅ gw 78 | basins of the carved volume |
+| Spring where a cave stream comes out | 🟡 gw 78 (the mouth; the brook is batch 2) | traced liquid |
 | Tower karst, limestone pavement, cenote open to the sea | ⬜ 5 | height rule |
 
 ### Running water
@@ -69,7 +69,7 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Beaches, coves, 14 kinds of islands, atolls, fjords | ✅ gw 49 | field isoline, sparse grid |
 | Sea cave (grotto) | ✅ v173 | carved volume |
-| Sea arch (a cave through a headland) | ✅ gw 73 | carved volume |
+| Sea arch (a cave through a headland) | ✅ gw 78 | carved volume |
 | Sea stacks, cliffs with a wave-cut platform | ⬜ 5 | height rule |
 | Spits, lagoons, tombolos, tidal flats | ⬜ 5 | height rule along the coast |
 
@@ -78,7 +78,7 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Volcano, crater lake, lava flows, eruptions, black stone at water | ✅ v173 | height rule, traced liquid |
 | Lava tube | ✅ v173 | carved volume |
-| Skylight of a lava tube | ✅ gw 73 | carved volume |
+| Skylight of a lava tube | ✅ gw 78 | carved volume |
 | Hot spring | ✅ build 383 | sparse grid |
 | Geysers, fumaroles, mud pots, calderas, cinder cones | ⬜ 5 | sparse grid + the world clock |
 

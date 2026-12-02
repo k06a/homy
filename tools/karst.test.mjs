@@ -20,7 +20,7 @@ const all = (T, n) => { const o = []; for (let gz = -n; gz < n; gz++) for (let g
 const pick = [];
 for (let seed = 1; seed <= (process.env.ONLY ? 0 : 6); seed++) {
   const A = land(W, spec(seed)).L, B = land(W2, spec(seed)).L, TA = A.T, TB = B.T;
-  assert.ok(TA.gw >= 73, 'the test worlds are made with the current generator');
+  assert.ok(TA.gw >= W.GENV.gw, 'the test worlds are made with the current generator');
   // 5. the heights first, on a land that never heard of a system
   const P = []; for (let i = 0; i < 80; i++) P.push([Math.round((W.hash2(i, 1, seed) - .5) * 6000), Math.round((W.hash2(i, 2, seed) - .5) * 6000)]);
   const h0 = P.map(([x, z]) => TA.at(x, z));
