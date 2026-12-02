@@ -555,8 +555,11 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
   over(w, p) {
     const way = w.way, M = Navi.marks(w), sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3), M.length, w.mark, this.sel, this.vw, this.vh, Navi.rt ? Navi.rt.len | 0 : 0, this.play].join(); if (sig === this.lsig) return; this.lsig = sig; this.marks();
     const e = this.el, put = (q, x, z, rot) => { const a = this.at(x, z); $(q, e).style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)` + (rot != null ? ` rotate(${rot.toFixed(3)}rad)` : ''); return a; };
-    $('.bmp', e).classList.toggle('hidden', this.top() && this.z < 1.6);   // playing close in: the body itself is seen, the arrow only from high up
-    const a = put('.bmp', p.x, p.z, Math.PI - p.yaw), hb = w.meta.box, sp = w.meta.spawn, hx = hb ? (hb.x0 + hb.x1) / 2 : sp.x, hz = hb ? (hb.z0 + hb.z1) / 2 : sp.z; put('.bmh', hx, hz);
+    // playing close in the body itself is seen, but from straight above a body is a round head: where it faces cannot be read, and with the
+    // controls of the body (← → turn it) that is what the player needs. So close in the arrow shrinks to a small mark just ahead of the body
+    const near = this.top() && this.z < 1.6, bp = $('.bmp', e); bp.classList.toggle('near', near);
+    const a = put('.bmp', p.x, p.z, Math.PI - p.yaw); if (near) { const b = this.at(p.x + 1, p.z), ahead = Math.max(18, 3 * Math.hypot(b[0] - a[0], b[1] - a[1])); bp.style.transform += ` translateY(${(-ahead).toFixed(1)}px) scale(.55)`; }
+    const hb = w.meta.box, sp = w.meta.spawn, hx = hb ? (hb.x0 + hb.x1) / 2 : sp.x, hz = hb ? (hb.z0 + hb.z1) / 2 : sp.z; put('.bmh', hx, hz);
     const ym = !!way && w.mark < 0, y = $('.bmy', e), l = $('.bml', e); y.classList.toggle('hidden', !ym); l.classList.toggle('hidden', !way || !!Navi.rt); $('[data-bm=del]', e).classList.toggle('hidden', !way);
     const home = (hb ? dRect(p.x, p.z, hb.x0, hb.z0, hb.x1, hb.z1) : Math.hypot(hx - p.x, hz - p.z)) / 5;
     let txt = '🏠 ' + (home < .5 ? tr('дома', 'home') : this.dist(home));

@@ -2,7 +2,7 @@
 // A grid of RENT_G cells; in a cell at most one spot on a bank with open water in front of it along one of the four axes (Terr.rent).
 // RentGen.draw builds it with the land: a jetty on piles out into the water, a kiosk with a striped awning behind it. The kayaks moored
 // along the jetty are vehicles of the game (77_rent.js). Pure functions of the seed: tools load this file without the game.
-const RENT_GW = 35, RENT_G = 480;
+const RENT_GW = 39, RENT_G = 480;
 // where the k-th kayak (0..3) of a place is moored: [u along the jetty, v across it], b — where the water is deep enough. Two on each side
 // of the jetty, side by side (a kayak is 3.6 m long and 0.76 m wide), the hull wholly over deep water
 const rentSlot = (b, k) => [b + 11, (k & 1 ? 1 : -1) * (6.1 + (k >> 1) * 4.6)];

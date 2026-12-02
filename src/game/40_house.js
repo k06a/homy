@@ -53,6 +53,9 @@ const ROOM = {
   storage: { n: tr('Кладовая', 'Storage'), e: '📦', fl: [MAT.concrete, '#b9b4aa'] },
   laundry: { n: tr('Постирочная', 'Laundry'), e: '🧺', fl: [MAT.tile, '#e6e6e0'] },
   wardrobe: { n: tr('Гардероб', 'Walk-in closet'), e: '👗', fl: [MAT.wood, '#c9a273'] },
+  // the rooms of a Gulf villa (41_villa.js, GENV.gh 9): the reception room for guests by the entrance, the room of a live-in helper by the kitchen
+  majlis: { n: tr('Маджлис', 'Majlis'), e: '🫖', fl: [MAT.tile, '#d8c8a8'] },
+  maid: { n: tr('Комната помощницы', "Maid's room"), e: '🧹', fl: [MAT.tile, '#e2d8c4'] },
 };
 // wall styles: the facade material and the colours the seed picks from; rm — the roof material when it is not tiles (thatch)
 const STYLES = {
@@ -64,6 +67,7 @@ const STYLES = {
   log: { n: tr('Бревно', 'Logs'), mat: MAT.wood, walls: ['#b0854f', '#a57a48', '#8f7558', '#9a8468', '#b8905a', '#96693c'], trim: '#f1e8d4', roofs: ['#4f4640', '#5a4a3a', '#6a5a48', '#4a403c'], srub: 1 },   // srub — a log frame: courses of round logs, ends sticking out at the corners
   dark: { n: tr('Тёмное дерево', 'Dark wood'), mat: MAT.siding, walls: ['#2a2a2e', '#3a3632', '#33383d', '#4a3a2e'], trim: '#1e1e22', roofs: ['#232326', '#2e3238', '#3a3632'] },
   stone: { n: tr('Камень', 'Stone'), mat: MAT.stone, walls: ['#9a968f', '#8a8c90', '#a39b8c', '#807c78', '#b0a898'], trim: '#5e5850', roofs: ['#4a4f5c', '#5b3a34', '#39424d', '#6b2f2f'] },
+  sand: { mat: MAT.plain, walls: ['#eadcc2', '#e4d2b2', '#f1e8d6', '#dcc8a4', '#efe6d4', '#e8d8bc'], trim: '#f7f3ea', roofs: ['#c9b48e', '#b8a47e'] },   // the sand and ivory render of the Gulf (a style of a house type only)
   clay: { n: tr('Глина', 'Clay'), mat: MAT.plain, walls: ['#d9b98a', '#cfa878', '#e0c59a', '#c79a6a', '#d6a67a'], trim: '#3fa8a0', roofs: ['#b98a5a', '#a87a50'] },
   // styles that only come with a house type
   paper: { mat: MAT.plain, walls: ['#f3eee0', '#efe8d6', '#e9e2cf'], trim: '#3a2a20', roofs: ['#3a4048', '#2f3a40', '#4a4a52', '#40484a'] },
@@ -124,6 +128,10 @@ const HTYPES = {
   // villas: the plan is composed of bars around outdoor rooms (41_villa.js); vil — the partis the seed picks from, the glazing, the loggia
   patio: HT('south', '⛲', tr('Вилла с патио', 'Patio villa'), 'medit', ['stucco'], ['hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0], vil: { pt: { court: 4, atrium: 4, ell: 2, aitch: 1 }, gl: 'arch', log: 'arch', cant: 0 } }),
   pavilion: HT('asia', '🏝️', tr('Тропическая вилла', 'Tropical villa'), 'tropic', ['bamboo'], ['hip'], { ov: 4, sl: .8, cap: 13, wg: 'none', fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5], vil: { pt: { court: 4, ell: 3, aitch: 2, bar: 2 }, gl: 'open', log: 'post', cant: .3 } }),
+  // since GENV.gh 9 (gh — the first generator that knows the type: the seed never picks it for an older house). The villa of Dubai and the Gulf:
+  // a flat roof behind a parapet, glass to the court and the pool, a screen of mashrabiya before the street face, a majlis for the guests by the
+  // entrance with a door of its own, the maid's room with a shower behind the kitchen, a garage, a solid wall round the lot (41_villa.js gulf)
+  gulf: HT('south', '🌇', tr('Дубайская вилла', 'Dubai villa'), 'arab', ['sand'], ['flat'], { gh: 9, w2: .7, win: 'wide', par: 'gulf', mull: 1, ov: 1, big: SOUTH_T[0], small: ['palm', 'palm', 'palm', 'oak'], fence: [MAT.plain, '#e4d2b2'], th: [1, 4, 0], vil: { pt: { court: 3, atrium: 3, ell: 2, bar: 1.5, aitch: 1 }, cant: .35, pil: .15, bold: 1, gulf: 1 } }),
 };
 const HTYPE_IDS = Object.keys(HTYPES);
 // groups of the menu: the seed picks inside a group when the option names a group rather than a type
@@ -138,13 +146,16 @@ const HG_BIO = { west: [4, 1, 0, 0, 4, 1, 1, 2, 2], north: [2, 6, 0, 0, 3, 1, 0,
 function pickGroup(bio, h) { const gs = Object.keys(HGROUPS), wt = gs.map(g => HG_BIO[g][bio | 0] + .5), tot = wt.reduce((a, b) => a + b, 0); let p = h * tot, i = 0; while (i < gs.length - 1 && p >= wt[i]) p -= wt[i++]; return [gs[i], p / wt[i]]; }
 // gh — the house generator version (GENV.gh): since 3 the villas of 41_villa.js are no longer one type in twenty-two. When the seed picks the type
 // (want = 'any') a good part of the houses are villas: mostly the modern one with its bold moves, a patio villa in the south, a tropical one in the tropics
-const VIL_FAM = [['villa', () => 4], ['patio', b => HG_BIO.south[b] * .5], ['pavilion', b => HG_BIO.asia[b] * .4]];
+const VIL_FAM_ = [['villa', () => 4], ['patio', b => HG_BIO.south[b] * .5], ['pavilion', b => HG_BIO.asia[b] * .4], ['gulf', b => Math.max(0, HG_BIO.south[b] - 2) * 1.2]];   // the Dubai villa: the desert and the savanna only
+// a type that came with a later generator (gh) is not there for an older one: the older houses pick among the very same types as before
+const htOf = (gh, ids) => ids.filter(k => !(HTYPES[k].gh > (gh | 0)));
 function pickType(want, bio, h, gh) {
+  const VIL_FAM = VIL_FAM_.filter(v => !(HTYPES[v[0]].gh > (gh | 0)));
   const pv = (gh | 0) < 3 ? 0 : want === 'any' || want == null ? .45 : want === 'new' ? .55 : 0;
   if (h < pv) { const wt = VIL_FAM.map(([, f]) => f(bio | 0)), tot = wt.reduce((a, b) => a + b, 0); let p = h / pv * tot, i = 0; while (i < wt.length - 1 && p >= wt[i]) p -= wt[i++]; return VIL_FAM[i][0]; }
   if (pv) h = (h - pv) / (1 - pv);
   let g = want; if (!HGROUPS[g]) [g, h] = pickGroup(bio, h);
-  const ids = HGROUPS[g].ids; return ids[Math.min(ids.length - 1, Math.floor(h * ids.length))];
+  const ids = htOf(gh, HGROUPS[g].ids); return ids[Math.min(ids.length - 1, Math.floor(h * ids.length))];
 }
 // lot ground per biome (the same colours as the landscape around)
 const LOT_GROUND = [[MAT.grass, '#62b046'], [MAT.plain, '#f2f5f9'], [MAT.sand, '#e0d0a0'], [MAT.grass, '#3fa83c'], [MAT.grass, '#9aa843'], [MAT.grass, '#86c765'], [MAT.grass, '#b3a94a'], [MAT.grass, '#4f7a3c'], [MAT.grass, '#8f6aa0']];
@@ -1247,7 +1258,9 @@ function buildHouse(plan, P) {
   R = sub(9);
   if (P.fence === 1) {
     const fc = K.fence ? B(K.fence[0], K.fence[1]) : B(MAT.wood, R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
-    const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
+    // a Gulf villa (gh 9) stands behind a solid wall of about 1.8 m with a coping: the gate, the garage and the back gate stay open
+    const wall = K.par === 'gulf' && (P.gh | 0) >= 9, cap = wall ? B(MAT.plain, '#f4eee2') : 0;
+    const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; if (wall) { w.fill(x, GY, z, x, GY + 8, z, fc); w.put(x, GY + 9, z, cap); return; } w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
     for (let x = 0; x < SX; x++) { post(x, 0); post(x, SZ - 1); } for (let z = 1; z < SZ - 1; z++) { post(0, z); post(SX - 1, z); }
   } else if (P.fence === 2) {
     const hd = B(MAT.leaves, '#3d8a3c');
@@ -1258,7 +1271,7 @@ function buildHouse(plan, P) {
   // doors in the openings (the "door" item from the library, opens when approached)
   const doors = [], hm = planM(plan), glassOf = d => (d.w || 5) === hm.dw ? hm.glass : 'door_glass';
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === hm.dw && d.h === hm.dh) doors.push([hm.door, ox + d.x, GY + f * fh + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
-  for (const d of plan.xd || []) doors.push([glassOf(d), ox + d.x, GY + d.f * fh + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
+  for (const d of plan.xd || []) doors.push([d.s ? hm.door : glassOf(d), ox + d.x, GY + d.f * fh + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
   doors.push([hm.door, ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push([glassOf(plan.gdoor), ox + plan.gdoor.x, GY + 1, oz + D, 2]);
   for (const d of xdoors) doors.push(d);
   if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
