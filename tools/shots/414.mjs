@@ -1,51 +1,42 @@
-// v414: the turboprop (AIRC.prop in build/items/96_town_air.mjs), the airline network with its departures board and tickets with a
-// transfer (src/game/77_plane.js, 38_air.js), and the long-haul airliners on the airways high over the clouds with their contrails
-// (src/game/77_airway.js).
-import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
-// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). on(u, v, yaw): the player on foot at (u, v).
-// gate(): a turboprop of AP's timetable at its stand, boarding for a while yet. flying(): one of them in the air, seen from beside.
-// sky(ty, side, back, up, dp, hmin): the world clock of the airways held still; the camera `side` cells off the airway of the nearest
-// plane of type ty (in air of humidity hmin or more), `back` cells behind it, `up` cells over the ground, looking at it (dp: tilted up).
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
-  window.AP = best;
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
-  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
-  window.props = () => G.Town.cars.filter(c => c.kind === 'plane' && c.it.id === 'plane_prop' && c.q);
-  window.propR = () => { if (window.PR) return PR; const T = G.Walk.w.T; for (let r = 0; r <= 4; r++) for (let rx = -r; rx <= r; rx++) for (let rz = -r; rz <= r; rz++) { if (Math.max(Math.abs(rx), Math.abs(rz)) !== r) continue;
-    const A = G.Air.site(T, rx, rz); if (A) for (let k = 0; k < 4; k++) { const R = G.Air.route(T, A, k); if (R && R.ty === 'prop') { window.AP = A; return (window.PR = R); } } } return null; };
-  window.gate = () => { const R = propR(); if (!R) return 'no turboprop route'; cam(0, 200, 120, 0, 0, 0); const n = tk(30 * 1500, () => props().some(c => c.R === R && c.q.gate === AP && c.q.left > 50)); const c = props().find(c => c.R === R && c.q.gate === AP && c.q.left > 50); if (!c) return 'no turboprop at the gate';
-    const U = G.Plane.stand(R, AP); cam(U + 95, 190, 38, U, 272, 6); tk(2); return AP.name + ' ' + n; };
-  window.flying = () => { const R = propR(), ok = c => c.R === R && !c.q.gate && c.y - AP.y > 60 && c.v > 150; tk(30 * 1500, () => props().some(ok)); const c = props().find(ok); if (!c) return 'none in the air';
-    const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); const f = () => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); Object.assign(p, { x: c.x + k * 120 + s * 40, z: c.z - s * 120 + k * 40, y: c.y + 12, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -.1; };
-    f(); tk(1); f(); return Math.round(c.y - AP.y); };
-  window.sky = (ty, side, back, up, dp, hmin) => { const A = G.Airway, W = G.Walk, p = W.p, T = W.w.T; W.night = false; G.Plane.hide(); if (W.tp) W.act('tp'); W.setZoom(0, true); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    A.held = null; const t = G.Wx.clock(); A.held = t; const x0 = p.x, z0 = p.z;
-    for (let k = 0; k < 900; k++) { const a = k * 2.4, r = 400 * Math.sqrt(k), e = { x: x0 + r * Math.cos(a), z: z0 + r * Math.sin(a) };
-      for (const c of A.find(T, e, t)) {
-        if (c.L.ty !== ty || G.Wx.humid(c.x, c.z) < (hmin || 0)) continue;
-        const L = c.L, x = c.x - L.dz * side - L.dx * back, z = c.z + L.dx * side - L.dz * back; T.q = 0; const y = Math.max(T.at(x, z), 40) + up;
-        A.pk[0] = x; A.pk[1] = z; if (A.hid([x, y + 1.6, z], c.x, c.y, c.z)) continue;
-        Object.assign(p, { x, z, y, vy: 0 }); p.yaw = Math.atan2(c.x - x, c.z - z); p.pitch = Math.atan2(c.y - y, Math.hypot(c.x - x, c.z - z)) + (dp || 0); tk(3);
-        return [L.ty, Math.round(Math.hypot(c.x - x, c.y - y, c.z - z)), +G.Wx.humid(c.x, c.z).toFixed(2)]; } }
-    return 'none'; };
-  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
-const SETH = h => `(()=>{ const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < ${h} && d < 1e5) d++; W.dayT = d; L.T += ${h} - h0; L.h = ${h}; return 1 })()`;
-// the departures board at the check-in desks, once the network around has been looked up
-const BOARD = `(()=>{ on(30, 380, G.Air.yaw(AP, 0, -1)); tk(30 * 40); G.Plane.board(); tp(true); G.Walk.p.pitch = -.15; tk(30 * 4); return document.querySelectorAll('#fly .yr').length; })()`;
+// v396: roller coasters at the funfair (79_coaster.js): the track round the inside of the fence with the train on its first drop, the
+// view from the front seat at the top of the chain lift, in the first drop (the view pitches down with the track) and in a banked turn
+// (the view rolls with the car)
+import { game, LOAD } from './lib.mjs';
+// HOLD stops the game between the steps (the page's own frames skip Walk.update): the picture shows the moment the steps chose,
+// not one some seconds later while the world loads
+const LIB = `window.HOLD = 0; (() => { const W = G.Walk, f = W.update; W.update = function (dt) { return HOLD ? undefined : f.call(this, dt); }; })();
+window.RUN = (n) => { const W = G.Walk, w = W.w, h = HOLD; HOLD = 0; for (let i = 0; i < n; i++) { W.update(1 / 30); if (i % 10 === 0) w.update(W.p.x, W.p.y, W.p.z, 60); } HOLD = h; return 1; };
+window.CGO = () => { const W = G.Walk, w = W.w, T = w.T, p = W.p, C = G.Coaster; let best = null;
+  for (const s of G.Settle.over(T, p.x - 4000, p.z - 4000, p.x + 4000, p.z + 4000, [])) { const P = G.Settle.plan(w, s); for (const r of P.coast || []) { const d = Math.hypot(r.a[0] - p.x, r.a[1] - p.z); if (!best || d < best.d) best = { d, r, s }; } }
+  if (!best) return 'no coaster'; const q = C.prep(best.r, best.s.y), t = q.t, i = q.i0, j = (i + 2) % q.n, dx = q.X[j] - q.X[i], dz = q.Z[j] - q.Z[i], d = Math.hypot(dx, dz) || 1;
+  let nx = -dz / d, nz = dx / d; const cx = best.r.a[0] + best.r.U[0] * best.r.len / 2 - best.r.O[0] * best.r.dep / 2, cz = best.r.a[1] + best.r.U[1] * best.r.len / 2 - best.r.O[1] * best.r.dep / 2; if ((cx - q.X[i]) * nx + (cz - q.Z[i]) * nz < 0) { nx = -nx; nz = -nz; }
+  window.Q = { r: best.r, s: best.s, q, nx, nz, cx, cz }; p.fly = false; p.x = q.X[i] + nx * 3.5; p.z = q.Z[i] + nz * 3.5; p.y = best.s.y + 1; p.yaw = Math.atan2(-nx, -nz); p.pitch = -.1; W.night = false; W.dayT = 500; RUN(20);
+  return 'at ' + best.s.style + ' ' + Math.round(best.d) + ' cells, lap ' + q.run.toFixed(1) + ' s'; };
+window.TRAIN = () => G.Town.cars.find(c => c.kind === 'coaster' && c.ck === Q.r.key);
+window.AT = () => G.Coaster.at(Q.q, G.Wx.clock());
+window.UNTIL = (f, n) => { for (let i = 0; i < (n || 3000); i++) { if (f()) return 1; RUN(1); } return 0; };
+window.BOARD = () => { const W = G.Walk, D = G.Drive, p = W.p; if (W.ride && W.ride.car.kind === 'coaster') return 'still in';
+  for (let lap = 0; lap < 6; lap++) { if (!UNTIL(() => TRAIN() && G.Coaster.open(TRAIN()) && AT().wait > 8)) return 'no open train'; const u = TRAIN().units[0], S = u.veh.seats;
+    let n = 0; for (let j = 1; j < S.length; j++) if (D.seatAB(u, j)[0] > D.seatAB(u, n)[0]) n = j;
+    if (u.occ[n]) { UNTIL(() => !G.Coaster.open(TRAIN())); continue; }
+    p.fly = false; p.x = u.x + Q.nx * 3; p.z = u.z + Q.nz * 3; p.y = u.y; D.enter({ u, n, now: 1 }); RUN(3); return W.ride ? 'in the front seat ' + n + ' of ' + W.ride.car.kind : 'not in'; }
+  return 'the front seat was always taken'; };
+window.RIDETO = (s0, s1) => { const t = Q.q.t; const ok = UNTIL(() => { const a = AT(); return !a.open && a.s >= s0 && a.s <= s1 && a.v > 0; }); RUN(1); return ok ? 'at s ' + AT().s.toFixed(1) + ' v ' + (AT().v * .72).toFixed(0) + ' km/h' : 'never'; };
+window.FPV = (a, b) => { const W = G.Walk, p = W.p; W.tp = false; p.yaw = W.ride.yaw + (a || 0); p.pitch = b || 0; RUN(1); return 1; };
+window.VIEW = () => { const W = G.Walk, p = W.p, q = Q.q, t = q.t, b0 = t.L * 0; const c = TRAIN(); if (W.ride) { G.Drive.exit(true); RUN(2); }
+  const r = Q.r, x = r.a[0] - r.O[0] * (r.dep + 30) + r.U[0] * (r.len + 25), z = r.a[1] - r.O[1] * (r.dep + 30) + r.U[1] * (r.len + 25); p.fly = true; p.x = x; p.z = z; p.y = Q.s.y + 45; p.yaw = Math.atan2(Q.cx - x, Q.cz - z); p.pitch = -.42; W.tp = false; RUN(1); return 1; }; 1`.replace(/\n/g, ' ');
+// the parts of the lap (s along the track): the top of the lift, the first drop, the corner after the drop
+const SEG = `window.SG = (() => { const t = Q.q.t, SL = t.st[1] + 8, C = Math.PI * 12 / 2, b0 = SL + C, SB = (t.L - 2 * SL - 4 * C) / 2; return { crest: [t.lift[1] - 2, t.lift[1] + 1], drop: [b0 + SB * .62, b0 + SB * .68], turn: [b0 + SB + C * .35, b0 + SB + C * .6], b0, SB, C, SL }; })(); JSON.stringify(SG)`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, SETH(12), 'wait:8000'],
+  start: [...game({ site: ['town'], biome: 'meadow' }, 20261129), LIB, '(()=>{ G.Fp.on = false; return 1 })()', 'CGO()', LOAD, SEG],
   shots: [
-    { name: 'prop-gate', note: 1, title: 'The turboprop at its stand: the high wing, the two engines with their propellers, the T-tail, the stairs at the front door', steps: ['gate()', LOAD, 'wait:12000'] },
-    { name: 'prop-flight', note: 1, title: 'A turboprop of the timetable climbing out, its propellers a blur', steps: ['flying()', 'G.Airway.held = null; 1', 'wait:10000'] },
-    { name: 'tickets-board', note: 3, title: 'The departures board at the check-in desks: direct flights and flights with a transfer, boarding, gate and arrival', steps: [BOARD, 'wait:10000'] },
-    { name: 'airway-contrail', note: 4, title: 'A long-haul airliner high over the clouds on its airway, its contrail across the sky', steps: [`sky('jet', 600, 1100, 380, .1, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
-    { name: 'airway-sunset', note: 5, title: 'At sunset the contrails turn pink', steps: [SETH(20.8), `sky('jet', 900, 1500, 300, .02, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-night', note: 5, title: 'At night: the red and green lights at the wing tips, the beacon and the strobes', steps: [SETH(23.5), `(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 300, 100, 300, 0, 0); G.Walk.night = true; G.Walk.setZoom(-.5, true); tk(3); return r })()`, 'wait:12000'] },
+    { name: 'coaster-fair', title: 'A roller coaster round the inside of the fence of a funfair: the station, the chain lift, the first drop, the camel hump, the span over the gate; the Ferris wheel stands inside the track', steps: [
+      'RIDETO(SG.drop[0], SG.drop[1])', 'VIEW()', 'HOLD = 1', LOAD, 'wait:20000'] },
+    { name: 'coaster-crest', title: 'From the front seat at the top of the chain lift: the train slows over the crest before the drop', steps: [
+      'HOLD = 0', 'BOARD()', 'RIDETO(SG.crest[0], SG.crest[1])', 'FPV(0, -.15)', 'HOLD = 1', LOAD, 'wait:20000'] },
+    { name: 'coaster-drop', title: 'In the first drop: the view pitches down with the track', steps: [
+      'HOLD = 0', 'BOARD()', 'RIDETO(SG.drop[0], SG.drop[1])', 'FPV(0, 0)', 'HOLD = 1', LOAD, 'wait:20000'] },
+    { name: 'coaster-turn', title: 'In the banked turn after the drop: the view rolls with the car', steps: [
+      'HOLD = 0', 'BOARD()', 'RIDETO(SG.turn[0], SG.turn[1])', 'FPV(0, 0)', 'HOLD = 1', LOAD, 'wait:20000'] },
   ],
 };
