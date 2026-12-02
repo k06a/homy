@@ -41,6 +41,9 @@ The layers of `src/game`, bottom up:
 3. **Compact rule sets, light compute.** A life is a combination of separate rule sets per aspect. Systems never read each other's
    internals; they meet at the shared hooks below.
 4. **Fix the generator, not the symptom.** A wrong house, road or car is fixed where it is made, never patched afterwards.
+5. **One name, one member.** No object literal of the game names a member twice: JavaScript keeps the last without a word, and a new
+   helper that shares a name with an old one replaces it far from where it was written (`Fix.make`, `Fix.pack`; it also hid a VR head
+   pitch number under the hands' palm table `VR.lp`). Test: `tools/dupkeys.test.mjs` (every object literal in `src/game`).
 
 ## 3. Where a new system plugs in
 
@@ -99,6 +102,11 @@ It waits for "tests ok" on the PR's head and merges that head. A race for the bu
 need a second 13-minute run: when an earlier head of the PR passed every test and the PR's own changes, apart from the release files
 (`index.html`, `version.json`, `build/notes.mjs`, `tools/shots/`), are the same now, the workflow counts that run and only re-checks the
 bundle (about 2 minutes). Open the PR as soon as the work is ready for tests, so the run starts early.
+
+Runners are shared and scarce, so no run tests code that nobody waits for: a new push to a PR cancels the run of its old head
+(concurrency); a run whose head is no longer its PR's head, or whose PR was closed, cancels itself in its first step (`stale`: GitHub
+makes no run at all for the head of a PR in conflict with main, so nothing else would end the old one); `cancel-stale.yml` cancels the
+runs of a PR that is merged or closed.
 
 The hard lock is a ruleset on `main` (Settings → Rules → Rulesets) that requires the status check "tests ok"; without it the gate is
 `tools/merge.mjs` and this rule.
@@ -194,6 +202,27 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **Only causes travel; whatever follows from them by rule is worked out on every device.** Anton, 2026-12-02: "the builders work
+  deterministically, their work need not be synced between the players: I see the traffic grow during repairs". A player's edit, a
+  crash, a decision that needs a search on one device (a way along the roads) are causes: they travel once, stamped with the world tick
+  (`Lock`, `src/game/71_lock.js`). The consequences (every block the builders put back or carry off, `src/game/79_fix.js`) are stepped on
+  each device from the same inputs and never sent: writes made under `Net.det` do not enter the edit stream (`Land.set`, `src/game/32_land.js`).
+  The same holds for every inhabitant (Anton, 2026-12-02: each lives by its own deterministic rule; while a player acts on it, it follows
+  that player's input, and only that input travels; after they part it goes on by its rule and nothing is sent): the device of the player
+  who acts on an agent makes its decisions and stamps them (`Lock.ev`), the others replay them, a late one steps only that agent back.
+  What a rule needs to know must be known everywhere: the debris a crash put down travels as one bit of the crash's own edits (top bit of
+  a cell's palette index in a `'b'` message, `Fix.deb`). Something too big for an event (the builders' list of work: tens of thousands of
+  cells) is never sent whole: the event carries its hash, and each device works it out and checks it; only a device that cannot (it came in
+  during the work) asks for a copy once (`Lock.want`, `'Lj'`/`'LJ'`). Every kind of message is counted (`Net.tl`, bytes and messages in and out).
+  The body of a Lock agent (the builders' works truck) is drawn by every device from the agent and is never also sent another way: a
+  traffic row of the owner turned the guest's truck into a car of the lane and the crew vanished with it (`Net.trSkip`). A way along the
+  roads travels as its corners only (`Lock.way(pts, e)`).
+  A block id is each device's own (the palette grows in the order a device meets colours, `Land.bid`): whatever is compared or sent
+  between devices names a block by its palette entry (material and colour), never by its id. The builders' list hashed by ids differed
+  now and then on the guest (`Fix.hashL` by `Fix.bk`; a copy carries a palette of names, `Fix.toBytes`/`fromBytes`).
+  Test: `tools/netfix.test.mjs` (two devices, a house blasted by the owner and then by the guest: the mended blocks are the same cell by
+  cell and the generator's again, both draw the parked truck and its crew at one place, not one `'b'` byte and no copy asked for while the crew works, the builders' agent under the byte budget
+  of `tools/netfix.budget.json`, a ratchet that may only go down; the bytes a second of every kind of message are printed).
 - **Every device builds the same world from the same inputs; a device only decides who makes a piece, never what it is.** Anton,
   2026-12-02: "Мебель в саду без домиков?" (a guest saw the furniture of the outbuildings standing in the open garden). Everything that
   shapes the shared world comes from the world itself: the seed, its options (`Land.opt`, the seed string) and the owner's save (the
@@ -213,6 +242,19 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   a townsperson may take is a place for a player too (the rear seat of a bicycle, the second saddle of a horse, the stern of a boat), and a
   free wheel can be taken from a passenger seat (`Drive.wheelFree` / `Drive.wheel`, alone too). Tests: `tools/share.test.mjs` (one page,
   both sides played), `tools/pax.test.mjs` (two browsers).
+
+### What the world mends by itself
+
+- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: "the builders should mend only the shared
+  infrastructure, roads, poles, stops and houses, not fill pits on a beach". A cell is theirs when its generated block is not nature's
+  (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds such a thing up: under a road, a
+  street or a lot (`Fix.paved`), or below a built block of the generated column (`Fix.roof`). Nature's ground anywhere else (a pit
+  on a beach, a crater in a meadow) stays as the player left it, and nature's blocks lying there are not carried off; a site whose
+  list comes out empty sends no truck. The player's own lot is never theirs. One predicate says it: `Fix.mends(x, y, z, id)` (and
+  `Fix.clears` for fallen blocks); the work list, the tests and any system that asks what of the shared world was damaged use it,
+  never their own copy (the police judge offences by their own narrower rules: a house wall, a tree set on fire, a car blown up). Test: `tools/fixnat.test.mjs` (the rule on single cells, a
+  pit blown in the wild with a town around it: empty list, no truck, the pit stays; a blast on the road: the road and its bed come
+  back, the wild ground beside it does not).
 
 ### Where water may show
 
@@ -293,6 +335,31 @@ version for the characters of the world.
 
 Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
 townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
+
+### A timetable is a plan for an agent, never a script for a body
+
+Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own
+task. The same holds for whatever keeps a timetable on the water and in the air: the timetable says where the mover should be at time
+t (a pure function of the seed and the clock), and an agent steers the mover's one physics to it.
+
+- **Every hull moves by `Hull.phys`** (`src/game/77_hull.js`: surge with linear and quadratic drag, sway, first-order Nomoto yaw, after
+  Fossen's 3-DOF surface vessel model), the rowing boat, the kayak, the island ferry and every ship of the sea lines alike. The player
+  gives its controls with the joystick (`Boat.step`); **the helm** (`Helm.follow`) gives them for a ferry or a ship: the plan's velocity
+  and acceleration fed forward through the inverted hull model, the error in the body frame fed back, the sideways error turned into a
+  heading by line-of-sight guidance (Breivik and Fossen). A hull is blocked only by a vessel of at least a quarter of its mass and
+  shoves a lighter one aside (`Hull.shove`).
+- **Every saucer moves by `Hover.phys`** (`src/game/78_hover.js`: a point mass with a limited thrust against linear rotor drag; the disc
+  tilts towards its thrust, as a multirotor's attitude follows its acceleration), flown by its pilot (`Hover.seek`).
+- **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
+  so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
+- **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
+  deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
+  and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
+  by letting the hull pass through.
+
+Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
+a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
+`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length).
 
 ### Lives are pure functions of the seed and the clock
 
@@ -467,6 +534,12 @@ Design and migration: `docs/WORLDGEN.md`.
   2 to 9 s on a software GPU, two players never got a direct link in time and the world clock and the horn ran late (lockfix and pax
   red). Such a read happens only where its answer is needed: a sticky flag (the GL error) is read when a report is made, a picture after
   a frame (`Guard.grab`), a failure path once. Test: `tools/guard.test.mjs` page part 4b (no `glCheck` read in 6.5 s of play).
+- **What one action of the player costs in memory is bounded by the device, not by the size of the action.** A blast's work grows
+  with the cube of its reach: on an iPhone (Mem.budget 260 MB) one charge of power 14 took about 215 MB at once and the page was killed
+  (Anton, build 448). Every action whose cost grows without bound (a blast, a flood, a fill, a big paste) has a measured estimate of its
+  memory (`BOOM.mb(n)`), and the device offers it only up to `BOOM.mem` of `Mem.budget` (`Boom.top()`: ➕ stops there with a toast;
+  a power saved on a computer is held down by `Boom.cur()`). Computers keep every power. Test: `tools/boommem.test.mjs` (as a phone: ➕
+  stops at the top it can afford, that blast fits its share, the estimate is honest within 25%, the next power would not fit).
 
 ## Liquids in the voxel world
 

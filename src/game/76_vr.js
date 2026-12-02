@@ -69,7 +69,7 @@ const VR = {
   mode: '',          // what is on now: 'xr' | 'stereo' | 'gyro' | ''
   two: false,        // two eyes are drawn (xr, stereo)
   H: [1, 0, 0, 0, 1, 0, 0, 0, 1], have: false, cal: false,   // head basis in tracking space (right, up, back: y up, looking down −z, like WebXR)
-  yaw0: 0, pit0: 0, ly: 0, lp: 0,                            // tracking space → world turn; what the head set last frame
+  yaw0: 0, pit0: 0, ly: 0, lpit: 0,                            // tracking space → world turn; what the head set last frame
   eyes: [new EyeCam(), new EyeCam()], G: new Array(9), P: new Float32Array(16), pc: [0, 0],
   session: null, space: null, xf: null, views: null, far: 1200,
   held: false, pt: 0, tapT: 0, padJoy: false, padV: false, btn0: 0, snap: 0, padT: 0,
@@ -239,9 +239,9 @@ const VR = {
     if (!this.cal) {   // the first pose: keep looking where the player looked (a tablet also keeps its comfortable tilt)
       this.cal = true; this.yaw0 = p.yaw - hy; this.pit0 = this.mode === 'gyro' ? p.pitch - hp : 0;
     } else {           // a finger or a stick has turned the player since the last frame: the offset takes it
-      this.yaw0 += p.yaw - this.ly; if (this.mode === 'gyro') this.pit0 = clamp(this.pit0 + p.pitch - this.lp, -1.5, 1.5);
+      this.yaw0 += p.yaw - this.ly; if (this.mode === 'gyro') this.pit0 = clamp(this.pit0 + p.pitch - this.lpit, -1.5, 1.5);
     }
-    p.yaw = this.ly = hy + this.yaw0; p.pitch = this.lp = clamp(hp + this.pit0, -1.5, 1.5);
+    p.yaw = this.ly = hy + this.yaw0; p.pitch = this.lpit = clamp(hp + this.pit0, -1.5, 1.5);
   },
   // --- flying in a headset: the head steers (the scheme of k06a/shader-xyz's FlightController) ---
   // While the player hangs still, where the head looks is the centre. In flight the head works like a stick: turned away from the centre by
@@ -347,7 +347,7 @@ const VR = {
     gtap.onEnded = p => {
       const B = Build; if (Game.state !== 'walk') return;
       if (p.hand === 'right') { const o = ['look', 'add', 'del', 'paint'], n = o[(o.indexOf(B.mode) + 1) % 4]; Walk.setMode(n); this.flash({ look: '👆', add: '🧱', del: '⛏️', paint: '🎨' }[n]); }
-      else if (B.mode === 'boom') { Boom.setPow(Boom.pow % BOOM.top + 1); this.flash('🧨', Boom.pow); }
+      else if (B.mode === 'boom') { Boom.setPow(Boom.cur() % Boom.top() + 1); this.flash('🧨', Boom.cur()); }
       else { B.setDig(B.dig % 8 + 1); this.flash('⛏️', B.dig); }
     };
     // How far the hand was dragged, sideways and forward, in units of a full deflection (7 cm). A drag is a move of the hand both in the room

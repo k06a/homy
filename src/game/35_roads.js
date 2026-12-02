@@ -34,7 +34,6 @@ const RD_SEA = 700;   // MACRO_GW: the longest stretch of open sea a road crosse
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork (since XP_GW): roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 const Roads = {
-  on: true,
   ok(T) { this.use(T); return this.on && T.gw >= 5 && Settle.on; },
   // the widths of the classes for the world of T (old worlds keep theirs)
   use(T) { const v = !T ? 0 : T.gw >= TRK_GW ? 2 : T.gw >= RDW_GW ? 1 : 0; if (v === RD_WV) return; RD_WV = v; const W = [RD_W0, RD_W1, RD_W2][v]; RD_CLS.forEach((c, i) => c && W[i] && Object.assign(c, W[i])); },

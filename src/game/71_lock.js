@@ -67,14 +67,14 @@ const Lock = {
   K: Object.create(null),   // kinds
   A: new Map(),             // agents by id
   H: new Map(),             // the owner of the world: hashes by tick (to compare the guests' with)
-  seq: 0, re: 0, live: false, J: null, sent: 0, got: 0, fixes: 0, trace: null, cap: Infinity,
+  seq: 0, re: 0, live: false, J: null, asked: new Set(), sent: 0, got: 0, fixes: 0, trace: null, cap: Infinity,
   reg(k, K) { this.K[k] = K; },
   // ---- the clock ----
   // the world clock in ticks: the game time of the owner of the world (the frames' dt, so a paused game stops it and a test may run it
   // faster than real time); a guest runs the owner's clock as its answers say: the quickest answer of the last eight, at the owner's
   // pace measured between answers in the guest's own game seconds
   at() { const B = this.B; return B && this.synced && this.me() !== 0 && this.net() ? B.k + (this.gs - B.t) * this.rate : this.gt; },   // (a guest counts on its own game seconds: a page that runs slow or stops for a while does not run away)
-  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.gs = 0; this.B = null; this.rate = LOCK.HZ; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; },
+  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.gs = 0; this.B = null; this.rate = LOCK.HZ; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; this.asked.clear(); },
   stop() { for (const a of this.A.values()) this.unview(a); this.A.clear(); this.live = false; },
   me() { return typeof Net !== 'undefined' && Net.role === 'guest' ? Net.pid : 0; },
   net() { return typeof Net !== 'undefined' && !!Net.role && (Net.role === 'guest' ? Net.inWorld : Net.peers.size > 0); },
@@ -204,8 +204,26 @@ const Lock = {
   // ---- the wire (81_net.js passes the messages that start with L here) ----
   tx(o) { if (!this.net()) return; if (Net.role === 'host') Net.cast(o); else { const P = Net.peers.get('host'); if (P && P.open) Net.tx(P, o); } },
   send(E) { if (this.net()) { this.sent += E.length; this.tx({ t: 'Le', e: E }); } },
-  // a message; pid — who sent it (the owner of the world passes events on to everybody else)
-  rx(P, o, pid) {
+  // ---- what an agent needs that is too big for its events (the builders' list of work): every device works it out from what it already
+  // has and checks it by the hash the event carries; a device that cannot (it came in later) asks for a copy once. The owner of the world
+  // answers when it has one, else passes the question to the agent's owner and the answer back. Kind hooks: blob(a, h) → bytes or null,
+  // blobIn(a, h, bytes) ----
+  want(id, h) {
+    const a = this.A.get(id), k = id + '|' + h; if (!a || this.asked.has(k) || !this.net()) return; this.asked.add(k);
+    if (this.me() !== 0) this.tx({ t: 'Lj', a: id, h }); else { const P = this.peer(a.o); if (P) Net.tx(P, { t: 'Lj', a: id, h, f: 0 }); }
+  },
+  peer(pid) { for (const P of Net.peers.values()) if (P.pid === pid && P.ready) return P; return null; },
+  blob(P, o, pid) {
+    const a = this.A.get(String(o.a)), K = a && this.K[a.k], h = o.h >>> 0, b = K && K.blob ? K.blob(a, h) : null;
+    if (Net.role === 'host') { if (b) Net.tx(P, { t: 'LJ', a: a.id, h }, b); else { const Q = a && this.peer(a.o); if (Q && Q !== P) Net.tx(Q, { t: 'Lj', a: a.id, h, f: pid }); } }
+    else if (b) Net.tx(P, { t: 'LJ', a: a.id, h, f: o.f | 0 }, b);   // asked through the owner of the world: the answer goes back the same way
+  },
+  blobIn(P, o, bin) {
+    if (Net.role === 'host' && o.f) { const Q = this.peer(o.f | 0); if (Q) Net.tx(Q, { t: 'LJ', a: o.a, h: o.h }, bin); return; }
+    const a = this.A.get(String(o.a)), K = a && this.K[a.k]; if (K && K.blobIn && bin && bin.length) K.blobIn(a, o.h >>> 0, bin);
+  },
+  // a message; pid — who sent it (the owner of the world passes events on to everybody else); bin — its bytes
+  rx(P, o, pid, bin) {
     if (!this.live) return;
     if (o.t === 'Le' && Array.isArray(o.e)) {
       const E = o.e.filter(e => e && typeof e === 'object').slice(0, 64);
@@ -216,6 +234,8 @@ const Lock = {
     else if (o.t === 'Lh' && Net.role === 'host') this.hashIn(P, o);
     else if (o.t === 'Lw' && Net.role === 'host') { const a = this.A.get(String(o.a)); if (a) Net.tx(P, { t: 'Ls', k: this.n, a: [this.pack1(a, this.n)], x: [] }); }
     else if (o.t === 'Ls' && Net.role === 'guest') this.load(o.k | 0, o.a, o.x);
+    else if (o.t === 'Lj') this.blob(P, o, pid);
+    else if (o.t === 'LJ') this.blobIn(P, o, bin);
   },
   // the clock: a guest asks, the owner answers at once (81_net.js frame, ahead of the queue of messages)
   netTick() {
@@ -241,7 +261,18 @@ const Lock = {
   // ---- a vehicle along a way: the rule every service car shares ----
   // A way: [x0, z0, x1, z1, …] in cells, on a 1/8 grid (whole binary fractions: the same numbers everywhere). Its lengths are worked out
   // once (Lock.line, cached by the array). Rider state fields: r (way), s (along it), v, V (cruise), ac, br (cells/s²), h (1: stop).
-  way(pts) { const out = []; for (const p of pts) out.push(Math.round(p[0] * 8) / 8, Math.round(p[1] * 8) / 8); return out; },
+  // e: points closer than e cells to the line through their neighbours are left out (a way found along the roads has a point every cell:
+  // 40 KB of an event for the builders' truck, a few dozen corners carry the same shape)
+  way(pts, e) { const out = []; for (const p of e ? this.thin(pts, e) : pts) out.push(Math.round(p[0] * 8) / 8, Math.round(p[1] * 8) / 8); return out; },
+  thin(P, e) {
+    const n = P.length; if (n < 3) return P; const keep = new Uint8Array(n), st = [0, n - 1]; keep[0] = keep[n - 1] = 1;
+    while (st.length) {
+      const b = st.pop(), a = st.pop(), ax = P[a][0], az = P[a][1], dx = P[b][0] - ax, dz = P[b][1] - az, L = Math.sqrt(dx * dx + dz * dz); let k = -1, dm = e;
+      for (let i = a + 1; i < b; i++) { const px = P[i][0] - ax, pz = P[i][1] - az, d = L > 0 ? Math.abs(px * dz - pz * dx) / L : Math.sqrt(px * px + pz * pz); if (d > dm) { dm = d; k = i; } }
+      if (k > 0) { keep[k] = 1; st.push(a, k, k, b); }
+    }
+    return P.filter((p, i) => keep[i]);
+  },
   _L: new WeakMap(),
   line(r) {
     if (!r || r.length < 2) return null; let l = this._L.get(r); if (l) return l;

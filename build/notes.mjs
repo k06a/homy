@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  457: {
+  460: {
     ru: ['🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно',
       '🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика',
       '❄️ Зимой дороги тоже остаются рампами: снег лежит на рампе наклонным снежным блоком, а снегоочиститель открывает рампу под ним',
@@ -11,6 +11,30 @@ export const NOTES = {
       '🔀 Where a track leaves a road at a shallow fork, it stays on the level of the road as long as it lies on it. There was a step of up to 3.8 cells between them',
       '❄️ Roads stay ramps in winter too: the snow lies on a ramp as a sloped block of snow, and the snowplough shows the ramp under it',
       '〰️ The markings are drawn as even lines of pixels: one cell wide on a bend, and the median the same width all along. A line was one cell in some rows and two in others, and the edges of the median were ragged'] },
+  459: {
+    ru: ['🧨 Исправлен вылет на iPhone от самого сильного динамита: взрыв мощности 14 разом занимал около 215 МБ при бюджете телефона 260 МБ, и Safari закрывал страницу. Теперь ➕ останавливается на мощности, которую выдержит память устройства (на телефоне 10, на компьютере все 14), и об этом говорит подсказка'],
+    en: ['🧨 Fixed the iPhone being killed by the strongest dynamite: a power-14 blast took about 215 MB at once against a phone budget of 260 MB, and Safari closed the page. Now ➕ stops at the power the device memory can take (10 on a phone, all 14 on a computer), and a hint says so'],
+  },
+  458: {
+    ru: ['🚧 Второй игрок снова видит ремонтников: хозяин мира рассылал их грузовик как обычную машину трафика, и у гостя грузовик превращался в машину полосы и исчезал с дороги вместе с бригадой. Теперь грузовик и бригаду каждое устройство рисует само, на одной и той же стоянке',
+      '👷 Работа строителей больше не гоняется по сети. Раньше хозяин стройки отправлял другим игрокам каждый поставленный и убранный блок и весь список работ целиком (на доме после взрыва около 70 КБ блоков, ~700 Б/с всю починку, и ещё 40 КБ маршрута грузовика). Теперь по сети идёт только сама авария, а чинят строители на каждом устройстве сами, по одним и тем же правилам и мировым часам: блоки встают одинаково у всех, клетка в клетку, и ни один из них не передаётся. Обломки аварии помечены одним битом в её же правке, а список работ сверяется по хэшу; кто зашёл в мир посреди ремонта, один раз получает копию списка',
+      '📊 Игра считает трафик по каждому виду сообщений, а новый тест tools/netfix.test.mjs с двумя игроками проверяет, что во время ремонта не уходит ни байта блоков, дома совпадают у обоих, и печатает байты в секунду по каждому виду',
+      '🏖️ Строители чинят только общее и построенное: дороги, столбы, остановки, дома и землю, на которой они стоят. Яма на пляже или воронка в поле остаётся как есть, и грузовик к ней не едет'],
+    en: ['🚧 The second player sees the builders again: the owner of the world sent their truck around as an ordinary car of the traffic, and on the guest’s screen it became a car of the lane and left the road with the crew in it. Now every device draws the truck and the crew itself, at one and the same spot',
+      '👷 The builders’ work no longer travels over the network. The owner of a repair used to send the other players every block put back or carried off and the whole list of work (about 70 KB of blocks for a blasted house, ~700 B/s for the whole repair, plus 40 KB for the truck’s route). Now only the crash itself travels, and the builders work on every device by themselves, by the same rules and the world clock: the blocks go in the same for everybody, cell for cell, and not one of them is sent. The crash’s debris is marked with one bit in its own edits, and the list of work is checked by its hash; a player who comes in during a repair gets one copy of the list',
+      '📊 The game counts the traffic by every kind of message, and a new test, tools/netfix.test.mjs, with two players checks that not one byte of blocks goes out during a repair, that the house comes out the same on both, and prints the bytes a second of every kind',
+      '🏖️ The builders mend only what was built and is shared: roads, poles, stops, houses and the ground they stand on. A pit on a beach or a crater in a field stays as it is, and no truck comes for it'],
+  },
+  457: {
+    ru: ['🚢 Суда, паромы и лодки теперь на одной физике корпуса: тяга, сопротивление воды, снос вбок и разворот с инерцией (модель судна Фоссена). Морские лайнеры и островной паром ведёт рулевой: он держит расписание как план и даёт те же газ и руль, что и игрок на вёслах. Вблизи судно идёт по физике, вдали стоит точно на своём плане, поэтому при подлёте ничего не прыгает',
+      '⚓ Корабли больше не садятся на мель у причалов: у каждого порта есть поворотный бассейн (круг 0,6 длины судна с запасом, как в нормах PIANC), судно отходит от причала боком, разворачивается в бассейне и подходит к причалу кормой, носом на выход. Линии между портами проверяются на сушу по всей длине и на поворотах',
+      '🛸 НЛО летает на настоящей тяге: тарелка разгоняется и тормозит с ограниченной тягой против сопротивления воздуха и наклоняется в сторону тяги, как квадрокоптер. Пилот ведёт её к цели, вдали тарелка идёт точно по плану',
+      '🧪 Новые тесты: hull (вёсла как раньше, суда от 30 до 300 м и паром держат план в пределах нескольких клеток, лёгкие лодки отталкиваются, тяжёлые суда останавливают) и voyage (все рейсы четырёх миров идут только по воде)'],
+    en: ['🚢 Ships, ferries and boats now share one hull physics: thrust, water drag, sideways drift and a turn with inertia (Fossen\'s vessel model). The helm steers the sea liners and the island ferry: it keeps the timetable as a plan and gives the same throttle and rudder the player gives at the oars. Near you the vessel moves by the physics, far away it sits exactly on its plan, so nothing jumps as you come close',
+      '⚓ Ships no longer run aground at the quays: every port has a turning basin (a circle of 0.6 of the ship\'s length plus a margin, as in the PIANC guidelines); a ship leaves its berth sideways, turns in the basin and comes onto the berth stern first, bow out. Lanes between ports are checked for land along their whole length and in their turns',
+      '🛸 The UFO flies on real thrust: the saucer speeds up and brakes with a limited thrust against air drag and tilts towards its thrust like a quadcopter. Its pilot flies it to the target; far away the saucer goes exactly by its plan',
+      '🧪 New tests: hull (the oars give what they gave, ships of 30 to 300 m and the ferry hold their plans within a few cells, light boats are shoved aside, heavy ships stop a hull) and voyage (every voyage of four worlds goes over water only)'],
+  },
   456: {
     ru: ['🌊 Море снова заливает воронку у берега целиком: в сборке 448 край загруженной земли и вал у берега принимались за место, куда вода утекает, и воронка оставалась наполовину сухой, а море стояло стеной. Теперь море никуда не утекает и заполняет всё, что соединено с ним ниже его уровня',
       '🤝 В игре вдвоём вода в воронке гостя снова одна и та же у всех: клетки, куда летят обломки, больше не останавливают воду'],
