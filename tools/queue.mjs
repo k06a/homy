@@ -259,9 +259,12 @@ function save(S) {
 }
 
 // ---------- the queue ----------
-// One loop at a time, whatever the workflow's own concurrency group does (2026-12-02: after a run was force-cancelled the group held
-// nine runs "queued" for an hour and none started). The lock is a branch: creating a ref that exists fails, so only one run gets it.
-// A lock left by a run that died is taken over when no other run of the queue is at work.
+// One loop at a time, whatever the workflow's own concurrency group does: two loops would build two trains on one main. The lock is a
+// branch: creating a ref that exists fails, so only one run gets it. A lock left by a run that died is taken over when no other run of
+// the queue is at work.
+// (Written on 2026-12-02 when nine runs of the queue stood "queued" for an hour and I took the group for stuck. It was not: the account
+// runs 20 jobs at once, and 18 release runs with screenshots, a whole test run and the threads' own runs held every one of them. A run
+// that waits for a runner cannot be cancelled either: "has not been queued yet". The lock stays: it costs one request.)
 const LOCK = 'queue-lock';
 function lock() {
   const me = String(process.env.GITHUB_RUN_ID || ''); if (!me) return true;   // by hand: no lock
