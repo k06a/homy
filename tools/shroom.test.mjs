@@ -31,7 +31,7 @@ const res = await page.evaluate(() => {
   // a small mushroom with level open land before it for the whole car and some more, and after it (cells of the mushroom itself do not count)
   const s0 = L.meta.spawn; let T = null, big = null;
   const c = G.Town.build('car', s0.x, s0.z, 0, { solo: 1, seed: 7 }), hl = Math.ceil(c.units[0].len / 2), hw = Math.ceil(c.units[0].wid / 2);
-  for (let gz = -160; gz <= 160 && !T; gz += 2) for (let gx = -160; gx <= 160 && !T; gx += 2) {
+  for (let gz = -300; gz <= 300 && !T; gz += 3) for (let gx = -300; gx <= 300 && !T; gx += 3) {
     const x = Math.floor(s0.x + gx), z = Math.floor(s0.z + gz), g = ground(x, z); if (g < 0) continue;
     for (let y = g + 1; y <= g + 3; y++) { const id = L.get(x, y, z); if (L.shroom[id] !== 1) continue;
       const m = Gr.comp(L, x, y, z); if (!m) { if (!big) big = [x, y, z]; continue; }

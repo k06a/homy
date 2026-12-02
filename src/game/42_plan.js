@@ -22,6 +22,8 @@
 const GR_WIDE = 1.15;
 // the world version (GENV.gw) since which the neighbours build their houses by the rules of gh 8 (32_land.js slot)
 const PLAN_GW = 34;
+// the world version since which the neighbours build by GENV.gh 9 (the Dubai villa among the types: 40_house.js gulf, 41_villa.js)
+const GULF_GW = 36;
 // what a room is for, as the cells (20 cm) its furniture and a person around it need: s — the shorter side, a — the floor area (m²) of the
 // clear room inside its walls; live — a room one lives in (needs daylight, no pencil case); priv — a private room (nobody passes through);
 // att — a room that may belong to one other room (an ensuite bathroom, a closet behind a bedroom)
@@ -31,6 +33,10 @@ const ROOM_NEED = {
   bed: { s: C_(1.8 + 2 * CL(.6)), a: 11.5, live: 1, priv: 1 },
   // a single bed 0.9 × 2.0 m along a wall, a way beside it, a desk or a wardrobe opposite
   bed1: { s: C_(.9 + CL(.6) + .6 + CL(.1)), a: 8, live: 1, priv: 1 },
+  // the maid's room of a Gulf villa: a single bed, a way, a wardrobe
+  maid: { s: C_(.9 + CL(.6) + .6 + CL(.1)), a: 7, live: 1, priv: 1 },
+  // a majlis: low seats (0.8 m) along the walls facing each other across a carpet of 1.6 m: 3.2 m across, 16 m²
+  majlis: { s: C_(2 * .8 + 1.6), a: 16, live: 1 },
   // a sofa (0.9 deep), a coffee table between two ways and a TV wall 2.5 m from the eyes: 3.6 m across, 16 m²
   living: { s: C_(3.4), a: 16, live: 1 },
   // a run of counters (0.6 m) and a working aisle (1.2 m × WIDE); with a table when there is no dining room
@@ -53,11 +59,12 @@ const ROOM_NEED = {
   corr: { s: C_(CL(1.1)), a: 0 },
 };
 // what each finding costs: e — an error, w — a warning (a factor of how bad it is is multiplied in where it has one)
-const GR_COST = { entry: 14, landing: 10, view: 3, doorway: 4, reach: 20, outdoor: 4, passbed: 14, passwet: 10, viabed: 6, ensuite: 5, vialiv: 2, size: 10, small: 3, shape: 3, pencil: 8, dark: 14, dim: 3, wetfloor: 5, guestwc: 3, stack: 3, kitchen: 4, deadend: 2, broken: 20 };
+const GR_COST = { entry: 14, landing: 10, view: 3, doorway: 4, reach: 20, outdoor: 4, passbed: 14, passwet: 10, passmaj: 10, viabed: 6, ensuite: 5, vialiv: 2, size: 10, small: 3, shape: 3, pencil: 8, dark: 14, dim: 3, wetfloor: 5, guestwc: 3, stack: 3, kitchen: 4, deadend: 2, broken: 20 };
 const GR_TEXT = {
   entry: 'the front door opens into a private room', landing: 'no room to stop inside the front door', view: 'a wall right in front of the front door',
   doorway: 'a door opens onto a wall', reach: 'a room cannot be reached', outdoor: 'a room is reached only from outside',
   passbed: 'one walks through a bedroom to get to another room', passwet: 'one walks through a bathroom to get to another room',
+  passmaj: 'the family walks through the majlis of the guests',
   viabed: 'the only bathroom of the storey is behind a bedroom', ensuite: 'a bedroom has no bathroom on its storey',
   vialiv: 'the bedrooms are reached through the living room', size: 'a room is too small for what it is for', small: 'a room is a little small',
   shape: 'a room is long and narrow', pencil: 'a pencil-case room', dark: 'a room one lives in has no window', dim: 'a room has too little glass',
@@ -136,10 +143,11 @@ const Grade = {
     if (entry != null && entry >= 0) for (const n of all) {
       const t = T(n); if (n === entry || !inside.has(n)) continue;
       const pub = t === 'living' || t === 'dining' || t === 'kitchen';
-      if (t !== 'bed' && t !== 'bath' && t !== 'wc' && !pub) continue;
+      if (t !== 'bed' && t !== 'maid' && t !== 'majlis' && t !== 'bath' && t !== 'wc' && !pub) continue;
       const rest = walk(entry, n, false), lost = [...inside].filter(m => m !== n && !rest.has(m));
       if (!lost.length) continue;
-      if (t === 'bed') { const own = lost.filter(m => !(ROOM_NEED[T(m)] || {}).att); if (own.length) add('passbed', 1, n >> 8, n & 255, t, own.map(T).join(',')); }
+      if (t === 'majlis') { if (lost.some(m => T(m) !== 'corr' && !(ROOM_NEED[T(m)] || {}).att)) add('passmaj', 1, n >> 8, n & 255, t, lost.map(T).join(',')); }
+      else if (t === 'bed' || t === 'maid') { const own = lost.filter(m => !(ROOM_NEED[T(m)] || {}).att); if (own.length) add('passbed', 1, n >> 8, n & 255, t, own.map(T).join(',')); }
       else if (t === 'bath' || t === 'wc') add('passwet', 1, n >> 8, n & 255, t, lost.map(T).join(','));
       else if (lost.some(m => T(m) === 'bed')) add('vialiv', 0, n >> 8, n & 255, t);
     }

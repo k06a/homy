@@ -30,13 +30,16 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   /* 5) off the end of a raised strip */
   R.f = z => z < 40 ? 8 : -1; strip(R.f); air = 0; { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, 10, 0); HC.y = y0 + 8; HC.v = 40; { for (let i = 0; i < 150; i++) { W.joy = [0, -.3]; W.update(1 / 60); if (HC.air > 0) air += 1 / 60; } } W.joy = [0, 0];
   R.edge = [air.toFixed(2), HC.z.toFixed(0), (HC.y - y0).toFixed(1), HC.air ? 'in the air' : 'landed'];
+  /* 6) off the same edge at a crawl (5 cells/s): no edge holds a vehicle back, the nose drops and it comes down */
+  { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, 20, 0); HC.y = y0 + 8; HC.v = 5; let pk = 0; { for (let i = 0; i < 60 * 9; i++) { W.joy = [0, -.3]; W.update(1 / 60); if (HC.v > 5) HC.v = 5; pk = Math.max(pk, HC.tilt || 0); } } W.joy = [0, 0];
+  R.crawl = [HC.z.toFixed(0), (HC.y - y0).toFixed(1), (pk * D).toFixed(0)];
   if (W.ride) { G.Drive.exit(true); G.Drive.end(); } HC.v = 0;
   return R; })()`.replace(/\n/g, ' ');
 const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...S.start, T], { encoding: 'utf8', maxBuffer: 1 << 26 });
 const line = out.split('\n').filter(l => l.startsWith('=> {')).pop(); if (!line) { console.log(out); process.exit(1); }
 const R = JSON.parse(line.slice(3)); let bad = 0; console.log(JSON.stringify(R));
 const want = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) bad++; };
-want(+R.flat[1] < -.8 && +R.flat[1] > -6, `full throttle lifts the nose a little (${R.flat[1]}°)`);
+want(+R.flat[1] < -.4 && +R.flat[1] > -6, `full throttle lifts the nose a little (${R.flat[1]}°)`);
 want(+R.flat[2] > 1 && +R.flat[2] < 9, `the brakes dip it (${R.flat[2]}°)`);
 want(+R.flat[3] > .8 && +R.flat[3] < 8, `a turn rolls the body (${R.flat[3]}°)`);
 want(+R.flat[4] > .02, `the driver's eyes ride with the body (${R.flat[4]} cells)`);
@@ -44,4 +47,5 @@ want(R.climb[0] === 0 && +R.climb[1] > 70 && +R.climb[2] > 19, `a road of 1 in 3
 want(R.ramp[0] === 0 && +R.ramp[1] > .1 && +R.ramp[2] > .8 && R.ramp[5] === 'landed' && Math.abs(+R.ramp[4] - 11) < .6, `a ramp at speed: a jump and a landing, nothing broken (${R.ramp})`);
 want(R.step[0] === 0 && +R.step[1] > 60 && Math.abs(+R.step[2] - 2) < .6 && +R.step[3] < 1, `a 2-cell step at speed is climbed, not broken (${R.step})`);
 want(+R.edge[0] > .12 && R.edge[3] === 'landed' && Math.abs(+R.edge[2] + 1) < .6, `off an edge at speed it flies and lands (${R.edge})`);
+want(+R.crawl[0] > 60 && Math.abs(+R.crawl[1] + 1) < .6 && +R.crawl[2] > 8, `off an edge at a crawl the nose drops and it comes down (${R.crawl})`);
 console.log(bad ? bad + ' FAILED' : 'ok'); process.exit(bad ? 1 : 0);

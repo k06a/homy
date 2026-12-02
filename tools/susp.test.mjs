@@ -38,7 +38,7 @@ let bad = 0; const ok = (cond, what, r) => { if (!cond) bad++; console.log((cond
 { H = () => 0; const c = car(); const a = run(c, 1.2, t => 22 * t); ok(a.pmin < -1 && a.pmin > -4.5, 'speeding up lifts the nose by a few degrees', a);
   const b = run(c, .8, t => Math.max(0, 26.4 - 45 * t)); ok(b.pmax > 1.5 && b.pmax < 7, 'braking dips the nose', b); }
 // a turn at 30 cells/s with 1.2 rad/s: 36 cells/s² sideways
-{ H = () => 0; const c = car(); const r = run(c, 2, () => 30, () => 1.2); ok(r.roll > 1.5 && r.roll < 7 && c.bank < 0 === false, 'a turn rolls the body out of it', { ...r, bank: deg(c.bank) }); }
+{ H = () => 0; const c = car(); const r = run(c, 2, () => 30, () => 1.2); ok(r.roll > 6 && r.roll < 14 && c.bank < 0 === false, 'a turn rolls the body out of it', { ...r, bank: deg(c.bank) }); }
 // a road of 1-cell terraces, 1 in 9, uphill at 60 cells/s
 { H = (x, z) => Math.floor(z / 9); const c = car(); const r = run(c, 3, () => 60, () => 0, 1); ok(r.air < .05 && r.pmax - r.pmin < 3 && Math.abs(r.vy - 60 / 9) < 3, 'a 1 in 9 road of terraces is a slope', r); }
 // a 1-cell kerb at 40 cells/s
@@ -52,5 +52,9 @@ let bad = 0; const ok = (cond, what, r) => { if (!cond) bad++; console.log((cond
 { H = (x, z) => z < 30 ? 10 : 0; const c = car({ y: 10 }); const r = run(c, 2, () => 60); ok(r.air > .08 && Math.abs(c.y) < .3 && !c.air && Math.abs(c.tilt) < .05, 'off a ledge it falls and lands', r); }
 // a 2-cell step at 30 cells/s: an ordinary wheel kicks, a monster wheel (17 voxels) rolls over it
 { H = (x, z) => z >= 20 ? 2 : 0; const a = run(car(), 1.5, () => 30), b = run(car({ wr: 17 }), 1.5, () => 30); ok(a.air < .25 && a.pmin > -20 && b.air === 0 && b.pmin > a.pmin, 'a 2-cell step at speed: a kick for a car, a bigger wheel rolls over it', { car: a, monster: b }); }
+// across a steep slope (1 in 1.4, 35°, the right side up): the body lies along the ground (not held to the spring limit, not in the hill)
+{ H = (x, z) => Math.floor(x * .7); const c = car({ y: 1 }); run(c, 2, () => 0); const want = Math.atan2(Math.floor(c.x + 5) * .7 - Math.floor(c.x - 5) * .7, 10); ok(Math.abs(c.bank - want) < .12 && Math.abs(c.gr - want) < .12, 'across a steep slope the body lies along the ground', { bank: deg(c.bank), ground: deg(c.gr), want: deg(want) }); }
+// off a 6-cell ledge at a crawl (4 cells/s): the front wheels roll off, the nose drops and it falls (no edge holds a vehicle back)
+{ H = (x, z) => z < 20 ? 6 : 0; const c = car({ y: 6 }); const r = run(c, 9, () => 4); ok(c.y < .5 && Math.abs(c.tilt) < .1 && r.pmax > 10, 'off a ledge at a crawl the nose drops and it comes down', r); }
 console.log(bad ? `FAILED: ${bad}` : 'ok: the suspension');
 process.exit(bad ? 1 : 0);
