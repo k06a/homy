@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  500: {
+    ru: ["⚡ Дальние машины на дорогах стали в несколько раз дешевле. В сборке 490 их цена была измерена в маленьком окне и занижена: на большом экране выходило 0,3–0,4 мс на кадр стоя, 0,9 мс в полёте и изредка кадр в 60–100 мс. Теперь 0,1 мс стоя и 0,4 мс в быстром полёте, самый длинный кадр около 10 мс. Чем дальше машина, тем реже пересчитывается её место (на горизонте в восемь раз реже, чем вблизи), и глаз этого не видит; развязки дальних дорог считает фоновый поток, а не кадр",
+      "🧭 Место машины в потоке больше не зависит от того, о какой машине полосы спросили первой: у хозяина мира и у гостя дальние машины стоят в одних и тех же точках. Раньше места могли расходиться почти на клетку"],
+    en: ["⚡ The far cars on the roads are several times cheaper. In build 490 their cost was measured in a small window and understated: on a big screen it was 0.3 to 0.4 ms a frame standing, 0.9 ms in flight, and a frame of 60 to 100 ms now and then. Now 0.1 ms standing and 0.4 ms in fast flight, the longest frame about 10 ms. The further a car is, the less often its place is worked out (eight times less often at the horizon than nearby), and the eye cannot tell; a background thread plans the junctions of the far roads, not the frame",
+      "🧭 Where a car of the stream is no longer depends on which car of its lane was asked about first: the owner of a world and a guest see the far cars at the very same points. The places could differ by almost a cell"],
+  },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
       "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",

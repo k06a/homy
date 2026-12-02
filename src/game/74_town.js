@@ -797,15 +797,28 @@ const Town = {
   // the limit of the road × its driver, a fifth more on a long open stretch, the pace of the bend: stepRoute), kept every 8 points
   rdAt(P, J, tau) {
     if (tau < 0) return -1;
-    const k = .92 + J.dv * .16, key = Math.round(J.top / 3) * 16 + Math.round(J.dv * 4), M = P.tt || (P.tt = new Map()); let T = M.get(key);
+    const T = this.rdTab(P, J); let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= tau) lo = m; else hi = m; }
+    return hi >= T.length - 1 ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[hi] - T[lo]) || 1);
+  },
+  // the table of a lane for a driver and a top pace: the time to every eighth point of it (made once, kept on the lane). Cars of nearly
+  // one pace share a table, so it is made from the rounded pace and driver, the key itself, never from the car that asked first: with that
+  // car's own driver in it, where a car was depended on who had been asked about before it (up to 4 % of the way it had driven, tens of
+  // cells far down a lane, and another place on another device)
+  rdTab(P, J) {
+    const dq = Math.round(J.dv * 4), k = .92 + dq / 4 * .16, key = Math.round(J.top / 3) * 16 + dq, M = P.tt || (P.tt = new Map()); let T = M.get(key);
     if (!T) {
       const n = P.n, vl = P.vl || TOWN_VL, top = Math.round(J.top / 3) * 3, w = Math.round(60 + Math.min(vl * 1.2, 60) * 2.5);
       if (!P.op) { P.op = new Uint8Array(n); let bad = 1e9; for (let i = n - 1; i >= 0; i--) { if (P.vm[i] < 55) bad = i; P.op[i] = P.rd && bad - i > w ? 1 : 0; } }
       T = new Float32Array((n >> 3) + 2); let a = 0; for (let i = 0; i < n; i++) { if (!(i & 7)) T[i >> 3] = a; a += 1 / Math.max(.5, Math.min(top, k * vl * (P.op[i] ? 1.2 : 1), P.vm[i])); }
       T[(n >> 3) + 1] = 1e9; if (!(n & 7)) T[n >> 3] = a; M.set(key, T);
     }
-    let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= tau) lo = m; else hi = m; }
-    return hi >= T.length - 1 ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[hi] - T[lo]) || 1);
+    return T;
+  },
+  // the same place for one who asks about the same car again and again as it drives on (the far look of the stream, RdFar): the search
+  // goes on from where it stood last time (o.lo) instead of starting over; T the car's table (rdTab), tau ≥ 0
+  rdGo(P, T, tau, o) {
+    let lo = o.lo | 0; if (T[lo] > tau) lo = 0; const m = T.length - 2; while (lo < m && T[lo + 1] <= tau) lo++; o.lo = lo;
+    return lo >= m ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[lo + 1] - T[lo]) || 1);
   },
   rdMake(P, Q, j, s) {
     const J = this.rdCar(Q, j), c = this.addRoute(J.kind, P, clamp(s, 0, P.n - 2), [], { solo: true, seed: J.seed }); if (!c) return null;

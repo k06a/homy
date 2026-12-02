@@ -8,7 +8,7 @@ const road = `(()=>{const W=G.Walk,p=W.p,T=G.Town,w=W.w,L=[]; for(const r of G.R
 const at = (h, up, back, pitch, force) => `(()=>{const W=G.Walk,T=G.Town,p=W.p,P=RP,s=Math.max(0,RS-${back}),k=Math.min(P.n-1,s+260); W.dayT=${h}>=7&&${h}<21?(${h}-7)/14*1080:1080+((${h}-21+24)%24)/10*360; G.Wx.hold=0; G.Wx.setMode(1); T.force=${force ? `'${force}'` : 'null'};
   if(T.force){ T.cars=T.cars.filter(c=>c.rj==null); const rr=G.Sim.r(900); for(const r of G.Roads.list(W.w.T,p.x-rr,p.z-rr,p.x+rr,p.z+rr,1)) for(const L of r.tp||[]) if(L){L.made=null; L.on=-9; if(L.fw){L.fw.es=[]; L.fw.at=-1e9;}} }
   p.fly=true; p.x=P.x[s]-(P.z[k]-P.z[s])*.12; p.z=P.z[s]+(P.x[k]-P.x[s])*.12; p.y=T.hAt(P.x[s],P.z[s],P)+${up}; p.vy=0; p.yaw=Math.atan2(P.x[k]-p.x,P.z[k]-p.z); p.pitch=${pitch};
-  const x=p.x,y=p.y,z=p.z; for(let f=0;f<30*8;f++){ W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; } const F=G.RdFar; return JSON.stringify({far:F.n,boxes:F.set.n,live:T.cars.filter(c=>c.rj!=null).length})})()`;
+  const x=p.x,y=p.y,z=p.z; for(let f=0;f<30*8;f++){ W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; } const F=G.RdFar; return JSON.stringify({far:F.n,boxes:F.boxes(),live:T.cars.filter(c=>c.rj!=null).length})})()`;
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129), road, 'wait:12000', at(8, 220, 500, -.5), 'wait:30000'],   // (the heights of the far roads come from a worker meanwhile)
   shots: [
