@@ -862,6 +862,7 @@ class Land {
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp); Port.keep(this, X0, Z0, _kp);
+    if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
@@ -1054,7 +1055,7 @@ class Land {
     }
     wild = false;
     // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
-    const bq = T.berth(), bb = bq ? bq.box : wk && !T.cliff ? [wk.x - 15, wk.z1 - 22, wk.x - 7, wk.z1 + 6] : null;
+    const bq = T.moor(), bb = bq && bq.box;
     if (bb && X1 >= bb[0] && X0 <= bb[2] && Z1 >= bb[1] && Z0 <= bb[3])
       for (let z = Math.max(Z0, bb[1]); z <= Math.min(Z1, bb[3]); z++) for (let x = Math.max(X0, bb[0]); x <= Math.min(X1, bb[2]); x++) {
         const q = (z - Z0 + 1) * 18 + x - X0 + 1, wl = _wl[q]; if (_hs[q] < wl - 1) for (let y = wl - 1; y <= wl + 2; y++) put(x, y, z, y < wl ? this.wid(_se[q], wl - _hs[q]) : 0);
@@ -1249,8 +1250,12 @@ class Land {
   lodTrees(X0, Z0, size, step, hs, N, hstep, qb, what) {
     const n = size / step, hk = step / hstep, wmin = step * step >> 1, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
     let j0 = NY, j1 = -1;
+    // the roads are kept clear here too, as up close (_kp): a cube column on a road or a path takes no tree below the height of a bus
+    // (asked once per column, when a tree first reaches it; worlds since CLEAR_GW, whose generators already keep trunks off the roads)
+    const T = this.T, kp = T.gw >= CLEAR_GW && Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx >= size || lz < 0 || lz >= size || y < 0 || y >= LSY) return;
+      if (kp) { const o = (lz >> sh) * n + (lx >> sh); let v = kp[o]; if (v < 0) v = kp[o] = Roads.on(T, X0 + (lx >> sh << sh) + step / 2, Z0 + (lz >> sh << sh) + step / 2, step / 2, true) ? hs[((lz >> sh) * hk + 1) * N + (lx >> sh) * hk + 1] + KEEP : 0; if (y < v) return; }
       const j = y >> sh, c = (j * n + (lz >> sh)) * n + (lx >> sh); if (j < j0) j0 = j; if (j > j1) j1 = j;
       if (soft) { if (lc[c] < 65535) lc[c]++; li[c] = id; return; }
       const sx = lx & step - 1, sz = lz & step - 1, o = c * 4;

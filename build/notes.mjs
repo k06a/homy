@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  465: {
+  466: {
     ru: ['🧹 Генератор мира сбросил старые версии: правила миров старше версии 60 (домов старше 9, участков старше 8) удалены из кода, около 40 развилок по версиям и 460 строк. Новые миры строятся ровно так же, как вчера: 40 эталонных миров и все дома дают те же хэши до и после',
       '🔨 Мир, сохранённый старой версией, при открытии один раз спрашивает: «Перестроить окрестности». Дом, участок и всё построенное на нём остаются, окрестности строятся по нынешним правилам. «Не сейчас» ничего не меняет',
       '🌱 Сид из старой версии, введённый на стартовом экране, поднимается до нынешних правил, и об этом говорит подсказка',
@@ -15,6 +15,20 @@ export const NOTES = {
       '🔢 The generator version counter no longer stops at 63: the seed has room for the high digits, old seeds read as before',
       '📐 A rule in ARCHITECTURE.md: version forks are temporary, the floor GFLOOR is raised now and then. genv.test catches leftovers of old branches and tools that build a world below the floor',
       '🌳 The big trees of a lot keep their places: the places come from the lot seed, so another house on the same lot leaves them where they are (before, more than half of them moved when the house changed). New worlds (lot version 9)'],
+  },
+  465: {
+    ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
+      '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
+      '🛶 Прокат каяков не ставится на замёрзшую реку: раньше в холодных краях каяки лежали во льду',
+      '🚗 Машины потока, припаркованные, такси, полиция, ремонтники и твоя машина после перезагрузки появляются только на свободном месте: если место занято, машина встаёт на ближайшее свободное или не появляется сейчас. Выходя из машины, ты встаёшь на свободный пол у двери',
+      '🌲 Деревья, кусты и упавшие стволы больше не растут на дорогах и тропинках в новых мирах. Раньше вблизи ствол на дороге срезался, а издалека дерево стояло посреди асфальта: теперь генератор просто не сажает их туда, и дорога чистая на любом расстоянии',
+      '💥 Обломки после аварии или взрыва больше не падают внутрь машины или человека: если обломок падает на них, он рассыпается в пыль. Автобус, врезавшийся в стену, теперь ломает её сильнее легковушки, как и положено при ½mv², и не забирается на собственные обломки. А нос машины, нырнувший при торможении, больше не проламывает дорогу под колёсами', '🧪 Новые тесты: стоянки лодок во многих мирах проверяются по настоящим моделям и блокам, а живые миры гоняются без экрана и падают на любом пересечении тел. Это в новых мирах'],
+    en: ['🪨 Nothing appears inside anything any more: a boat does not show up on a rock or in the ice, a car does not appear in a wall or in another car, nobody steps out of a car into a fence. One rule of the physics for every body: cars, boats, people, animals and you',
+      '🚣 The home’s boat, where there is no boathouse, is now moored beside the boardwalk where open water lies under its whole hull, and the generator keeps that place clear: no boulders, no reeds, no ice. No such water (a frozen river): no boat',
+      '🛶 Kayak rentals are no longer put on frozen rivers: in the cold lands the kayaks used to lie in the ice',
+      '🚗 Passing traffic, parked cars, taxis, police, works trucks and your own car after a reload appear only on free space: where the place is taken the car stands at the nearest free one or does not appear now. Getting out of a car you step onto free floor beside the door',
+      '🌲 Trees, bushes and fallen trunks no longer grow on roads and footpaths in new worlds. Up close a trunk on a road used to be cut away, but from afar the tree stood in the middle of the asphalt: now the generator does not plant them there, and the road is clear at any distance',
+      '💥 The rubble of a crash or a blast no longer lands inside a vehicle or a person: on them it crumbles to dust. A bus that rams a wall now breaks more of it than a car, as ½mv² says, instead of climbing onto its own rubble, and a nose diving under the braking no longer digs away the road under the wheels', '🧪 New tests: the moorings of many worlds are checked with the real models against the real blocks, and living worlds run without a screen and fail on any overlap of bodies. This is in new worlds'],
   },
   464: {
     ru: ['🚤 Прицеп с катером на шаровом сцепном: сдайте его задним ходом к воде, и кнопка 🚤 спускает катер. Катер плавает и идёт под подвесным мотором, а подведённый носом к корме пустого прицепа кнопкой ⚓ поднимается лебёдкой обратно. Без катера прицеп легче, катер на воде сохраняется и ждёт там, где его оставили. Изредка большие машины горожан тоже везут катер',

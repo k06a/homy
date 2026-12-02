@@ -120,7 +120,7 @@ const Cars = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
-  reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset(); Slip.reset();
+  reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset(); Slip.reset(); Occ.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Till.reset(); Volc.reset(w); Ferry.reset(w); Train.reset(w); Coaster.reset(w); Lift.reset(w); Plane.reset(w); Ships.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Arm.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Sport.reset(); Ball.reset(); Art.reset(w); Pen.reset(w); Herd.reset(w);
   },
@@ -168,7 +168,7 @@ const Town = {
     const c = this.build(kind, x, z, yaw, { R, seed }); if (!c) return;
     c.edge = edge; c.mode = 'lane'; c.dir = dir;
     if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park'; }
-    this.place(c, 1); this.cars.push(c); return c;
+    this.place(c, 1); return Occ.add(c, sv ? 'fit' : 'skip');   // never into a rock, a wall or another car (71_occ.js): a car of the stream waits for its next turn, one of the last session takes the nearest free place
   },
   // a vehicle as a row: what brings it back after a reload (revive) or on the device of another player who takes it over (Net.give)
   row(c) {
@@ -466,7 +466,7 @@ const Town = {
   still(seed, x, z, y, yaw, kerb) {   // kerb: parked at a kerb, nose with the traffic
     if (this.cars.some(k => k.seed === seed)) return null;
     const R = RNG(seed), c = this.build(carPick(R), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
-    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); this.cars.push(c); return c;
+    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); return Occ.add(c, 'skip');   // a place that is taken (a block, another car, somebody standing there) stays empty
   },
   // a stall a visitor from the road is driving to (roadIn): nobody else is put there meanwhile
   held(q) { return !!(q && q.vc && this.cars.includes(q.vc)); },
@@ -627,7 +627,7 @@ const Town = {
     const c = this.build(kind, x, z, 0, opt); if (!c) return null;
     c.edge = false; c.mode = 'route'; c.dir = 1; c.route = { path: P, s, stops, i: 0, wait: 0, at: 0 }; c.v = Math.min(this.lim(c, P.vl || TOWN_VL), P.vm[s | 0]) * .9;
     const y = this.hAt(x, z, P); for (const u of c.units) u.y = y;
-    this.placeRoute(c, 0); this.cars.push(c); return c;
+    this.placeRoute(c, 0); return Occ.add(c, opt.seed ? 'fit' : 'skip');
   },
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {
@@ -1149,6 +1149,7 @@ const Town = {
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdFill)
     const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.r(320) && e.y < LG + 260;   // e: where the cars are made, the player or the middle of the big map (Sim.E)
     if (this.pend) { const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1)))); }   // (links of the hitch: 78_hitch.js)
+    Occ.tick();   // vehicles let in before their land had loaded: checked now that it has (71_occ.js)
     this.cross.length = 0;
     // neighbours live their own lives (see Life); here is the list of those who can be seen
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world

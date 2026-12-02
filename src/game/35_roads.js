@@ -316,10 +316,11 @@ const Roads = {
   },
   // is (x, z) on the carriageway of a road of the world (not a footpath), with pad cells to spare? A town paints its sidewalks before the
   // corridors of the roads through it are kept (Settle.plan, keep), so a sidewalk cell can lie under a road: street lamps and trees ask here
-  on(T, x, z, pad = 0) {
+  // foot: footpaths count too (a tree does not grow on one either, Terr.clear)
+  on(T, x, z, pad = 0, foot) {
     if (!this.ok(T)) return false; const q0 = T.q; T.q = 0; const bk = this.near(T, x, z); T.q = q0; if (!bk) return false;
     for (let q = 0; q < bk.length; q += 2) {
-      const r = bk[q], i = bk[q + 1]; if (r.cls === 5) continue;
+      const r = bk[q], i = bk[q + 1]; if (r.cls === 5 && !foot) continue;
       const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
       if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : RD_CLS[r.cls].w) + pad) return true;
     }

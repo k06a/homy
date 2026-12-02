@@ -34,9 +34,12 @@
 //   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
 //   wild herds roam (72_herd.js)
 // gw 68: a rental by the water has a concrete slipway beside its jetty, for a boat on its trailer (35_rent.js SLIP_GW, 79_slip.js)
+// gw 69: nothing is inside anything (71_occ.js): the home's rowing boat without a boathouse is moored beside the boardwalk where open water
+//   lies under its whole hull and the land keeps that water clear (31_terrain.js Terr.moor, MOOR_GW); no kayak rental on a frozen river
+//   and no tree, giant, bush or fallen trunk of the wild on a road or a footpath, near or far (31_terrain.js Terr.clear, CLEAR_GW)
 // gl 9: the big trees of a lot stand on sites drawn from the lot seed alone (a Poisson-disk set, taken in order where the house leaves
 //   room: 40_house.js LOTTREE_GL), so another house leaves them where they were; before, the roomiest spot was searched again for each house
-const GENV = { gh: 9, gl: 9, gw: 68 };
+const GENV = { gh: 9, gl: 9, gw: 69 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

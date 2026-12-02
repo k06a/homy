@@ -58,6 +58,10 @@ const Hull = {
         for (const u of v.units) if (Town.hitU(u, px, wl - .45, pz)) return 0;
       }
     }
+    // where the blocks are loaded, every column of the hull too: open water under it and no rock, pile or bank in it (the one test of
+    // every body, 71_occ.js: nothing is inside anything)
+    // (the boats the player paddles, which come up to the bank and the boardwalk; a ferry or a ship docks at its quay by its own plan)
+    if (c.veh && c.veh.row && Fauna.loaded(x, z) && (!Occ.afloat(c, x, z, yaw) || Occ.solid(c, x, z, yaw))) return 0;
     return wl;
   },
   // a lighter vessel the hull ran into goes with it and out to the side (as a car shoves a lighter one): moved by the hull's own step
