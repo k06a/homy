@@ -14,7 +14,8 @@
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
-const KIN_R = 26;   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
+const KIN_R = 26;
+const KIN_G = 49;   // gravity, cells/s² (9.8 m/s², 5 cells to the metre)   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
 const Kin = {
   // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle, st — the front wheels steer
   geo(u) {
@@ -27,6 +28,24 @@ const Kin = {
     return (m.kin = { wb: (zf - zr) / 4, af: (zf - h) / 4, ar: (zr - h) / 4, st });
   },
   rmin(c) { const g = this.geo(c); return g.wb / Math.tan(Vcls.get(c).sa); },
+  // ---- how hard a turn tips a vehicle over ----
+  // In a turn the weight pushes outwards at the height of its centre (h) and the wheels hold it at the line through the outer contact
+  // points: the vehicle stays on its wheels while a·h < g·d, d — how far inside that line the weight is. With four wheels the line is the
+  // outer side (d ≈ half the track, about 1.6 × h: a car slides long before it tips). With one wheel in front (a tuk-tuk, a three-wheel
+  // saloon, a cargo trike) the line runs from that wheel to the outer rear one, and at the weight it is much nearer the middle: they tip at
+  // about half a g, as they do in life. Two wheels in front and one behind (the roadster) keep the wide side under the weight: steady.
+  // Everything follows from the model: the tracks of the two axles and where the weight is (veh.tk, veh.cg from CAR.make; a box of the
+  // model if not given). Returns { d, h, w, k2, A }: cells; w — where the line is beside the middle at the weight (the pivot of the roll);
+  // k2 — the radius of gyration² about the weight; A — the sideways acceleration (cells/s²) that lifts the inner wheels. null: it does not tip
+  // this way (two wheels lean, a horse or a camel is no box on wheels).
+  tip(u) {
+    const m = u.it.model; if (m.tip !== undefined) return m.tip;
+    const v = u.veh || {}; if (!v.wr || v.lean || v.sway || v.off) return (m.tip = null);
+    const g = this.geo(u), s = m.size, tk = v.tk || [s[0] - 8, s[0] - 8], cg = v.cg || [s[1] * .36, s[2] / 2];
+    const zc = (cg[1] - s[2] / 2) / 4, t = g.af > g.ar ? clamp((zc - g.ar) / (g.af - g.ar), 0, 1) : .5, tf = tk[0] / 8, tr = tk[1] / 8;   // half tracks, cells
+    const w = tr + (tf - tr) * t, d = w * Math.cos(Math.atan2(Math.abs(tr - tf), g.wb || 1)), h = cg[0] / 4;
+    return (m.tip = { d, h, w, k2: (s[0] * s[0] + s[1] * s[1]) / 192, A: KIN_G * d / h });
+  },
   // one step of the steering of a driven vehicle: the wheels follow the hands (all the way at a crawl, less and less above 12 cells/s, as a
   // driver turns the wheel less at speed); returns the yaw rate, c.kb — how far the middle moves off the heading (β)
   drive(c, st, dt) {
