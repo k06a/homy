@@ -1,29 +1,33 @@
-// v382: ten odds and ends of the land (33_odds.js, GENV.gw 43), each in a world where it stands near the house:
-// fairy ring, anthill, cairn, stone circle, old well, ruined cottage, old campfire, hot spring, shipwreck, torii gate.
-import { game, view } from './lib.mjs';
-const SET = '(()=>{ G.Quality.lock = 3; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 600; G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(1); return 1 })()';
-// the camera dist cells from the thing of that kind nearest to (X, Z) (and ok(o), JS text), hgt cells over the ground there, at angle ang from the thing's own turn
-const look = (kind, X, Z, dist, hgt, ang = .6, ok = 'null') => view(`G=>{ const T = G.Walk.w.T, o = G.Odds.near(T, '${kind}', ${X}, ${Z}, 400, ${ok}) || G.Odds.near(T, '${kind}', 0, 0, 2400, ${ok});
-  const a = ${ang} + o.d * Math.PI / 2, x = o.x + Math.sin(a) * ${dist}, z = o.z + Math.cos(a) * ${dist}, y = Math.max(o.y, T.at(x, z)) + ${hgt};
-  return [x, z, y, Math.atan2(o.x - x, o.z - z), -Math.atan2(y - o.y - 3, ${dist})] }`, 0, 20000, true);
-const P = (site, biome) => ({ type: 'any', site, biome, town: 1 });
-export default {
-  scenes: [
-    { id: 'snow', start: [...game(P(['mount', 'lake'], 'snow'), 11077), SET], shots: [
-      { name: 'cairn', note: 1, title: '🪨 A cairn: flat stones piled up on a mountain pass', steps: look('cairn', 211, -224, 13, 5) },
-      { name: 'hot-spring', note: 1, title: '♨️ A hot spring in the snow: turquoise water in a rim of mineral crust', steps: look('spring', -302, -337, 26, 12) },
-      { name: 'ruined-cottage', note: 1, title: '🏚️ A ruined cottage: broken stone walls, the gable end and the chimney stack still standing, moss on top', steps: look('ruin', 503, -294, 34, 14) },
-      { name: 'stone-circle', note: 1, title: '🗿 A stone circle with lintels and a fallen stone, an altar stone in the middle', steps: look('henge', -187, -578, 44, 16) },
-      { name: 'old-well', note: 1, title: '🪣 An old well with a windlass, a bucket and a little roof', steps: look('well', 754, -526, 20, 8) },
-      { name: 'fairy-ring', note: 1, title: '🍄 A fairy ring: mushrooms in a circle of darker grass', steps: look('fairy', -349, -770, 16, 8, .6, 'o => o.b !== 8') },
-      { name: 'anthill', note: 1, title: '🐜 An anthill in the forest', steps: look('ants', -523, 272, 11, 10) },
-      { name: 'old-campfire', note: 1, title: '🔥 An old campfire: embers in a ring of stones, logs to sit on', steps: look('camp', -933, -119, 12, 9) },
-    ] },
-    { id: 'sakura', start: [...game(P(['sea'], 'sakura'), 22066), SET], shots: [
-      { name: 'torii', note: 1, title: '⛩️ A torii gate in the sakura land, a stone path and two stone lanterns', steps: look('torii', 39, -200, 26, 6, 0) },
-    ] },
-    { id: 'beach', start: [...game(P(['sea'], 'tropic'), 7777), SET], shots: [
-      { name: 'shipwreck', note: 1, title: '⚓ A shipwreck half sunk in the sand of a sea beach, its mast lying beside it', steps: look('wreck', -682, 217, 30, 14, 1.2) },
-    ] },
-  ],
-};
+// v382: hay meadows (79_farm.js hay()): the meadow in flower before the mowing, the cut grass drying in windrows, the hay rolled into
+// round bales (some wrapped in film) or built into haystacks on a pole, and straw bales on a harvested wheat field; every bale whole
+import { game, LOAD } from './lib.mjs';
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, site: ['lake'], biome: 'meadow', trees: 2, flowers: 1, pets: 0, garden: 1, fence: 1, furnish: 1, town: 0 };
+// the helpers every scene uses: the eye at (x, y, z) looking at (tx, ty, tz); the clock at hour h of world day D
+const HELP = `(()=>{ const W = G.Walk; window.eyeAt = (x, y, z, tx, ty, tz) => { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; W.eyeY = y; p.yaw = Math.atan2(tx - x, tz - z); p.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z)); return 1; };
+  window.hourAt = (D, h) => { const L = G.Life; L.T = D * 24 + h; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; return 1; };
+  window.run = (n, f) => { for (let i = 0; i < n; i++) { W.update(1 / 30); if (f) f(); } return 1; };
+  G.Quality.lock = 5; G.Wx.hold = 0; G.Wx.setMode(1); return 1; })()`.replace(/\n/g, ' ');
+// keep the eye where it was put while the world runs
+const hold = n => `(()=>{ const p = G.Walk.p, x = p.x, y = p.y, z = p.z, yw = p.yaw, pt = p.pitch; return run(${n}, () => { p.x = x; p.y = y; p.z = z; p.vy = 0; p.yaw = yw; p.pitch = pt; }); })()`;
+// a field plot near the house for which ok(k, gx, gz) holds, at the first hour between 10 and 15 o'clock when the day of its cycle
+// is within [u0, u1); the eye over its corner, looking along it
+const plotAt = (ok, u0, u1, tag) => `(()=>{ const F = G.Farm, FA = G.FARM, s = G.Walk.w.meta.spawn, S = G.Walk.w.T.s, ok = ${ok}; let b = null;
+  for (let r = 0; r < 9 && !b; r++) for (let gz = -r; gz <= r && !b; gz++) for (let gx = -r; gx <= r && !b; gx++) { if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
+    const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (!k || !ok(k, X, Z)) continue;
+    const d0 = F.start(X, Z, S, k); for (let n = 8; n < 40 && !b; n++) for (let u = ${u0}; u < ${u1} && !b; u += .01) { const T = 24 * (d0 + n * FA.L + u), h = T % 24; if (h >= 10 && h <= 15) b = [X, Z, k, T]; } }
+  if (!b) return 'no plot'; const [X, Z, k, T] = b, o = F.plot(X * 64 + 33 - (Z & 1) * 32, Z * 112 + 57, {}), y = F.w.T.at(o.x0 + 30, o.z0 + 54);
+  hourAt(Math.floor(T / 24), T % 24); G.Wx.setMode(1); window.PL = [o.x0, o.z0, y]; eyeAt(o.x0 - 14, y + 24, o.z0 - 12, o.x0 + 24, y + 2, o.z0 + 40); return '${tag}: plot ' + X + ',' + Z + ' kind ' + k + ' day ' + (T / 24).toFixed(2); })()`.replace(/\n/g, ' ');
+// closer, from the side of the plot
+const plotNear = `(()=>{ const [x0, z0, y] = PL; eyeAt(x0 - 6, y + 9, z0 + 20, x0 + 16, y + 2, z0 + 34); return 1; })()`;
+const MEADOW = '(k, X, Z) => k === 6 && !G.Farm.stacks(X, Z, S)', STACKS = '(k, X, Z) => k === 6 && G.Farm.stacks(X, Z, S)', WHEAT = 'k => k === 1 || k === 5';
+const W = +(process.env.SW || 1280), H = +(process.env.SH || 800), start = [...game(P, 5), HELP, LOAD, 'wait:6000'];
+const scene = (id, shots) => ({ id, w: W, h: H, dpr: 1, start, shots });
+export default { scenes: [
+  scene('hay', [
+    { name: 'meadow-bloom', title: 'A hay meadow in flower before the mowing: tall grass with buttercups, clover, cornflowers and daisies', steps: [plotAt(MEADOW, -.6, -.2, 'meadow'), LOAD, 'wait:4000', plotNear, hold(20), 'wait:6000'] },
+    { name: 'hay-windrows', title: 'Mown: the cut grass dries in windrows across the meadow', steps: [plotAt(MEADOW, .1, .3, 'windrows'), LOAD, 'wait:4000', hold(20), 'wait:6000'] },
+    { name: 'hay-bales', title: 'Then the hay is rolled into big round bales, on some meadows wrapped in white film; each bale whole, never cut by a road or a tree', steps: [plotAt(MEADOW, .6, 1.5, 'bales'), LOAD, 'wait:4000', hold(20), 'wait:6000', plotNear, hold(10), 'wait:4000'] },
+    { name: 'hay-stacks', title: 'Or it is built into tall haystacks on a pole, which stand until the grass is two thirds grown again', steps: [plotAt(STACKS, .6, 3, 'stacks'), LOAD, 'wait:4000', hold(20), 'wait:6000', plotNear, hold(10), 'wait:4000'] },
+    { name: 'straw-bales', title: 'On a harvested wheat field the straw is rolled into bales once the whole field is cut, and taken away before the plough', steps: [plotAt(WHEAT, .3, 1.2, 'straw'), LOAD, 'wait:4000', hold(20), 'wait:6000'] },
+  ]),
+] };
