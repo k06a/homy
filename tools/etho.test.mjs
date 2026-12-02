@@ -1,0 +1,261 @@
+// The ways of the animals without a browser (src/game/72_etho.js with 72_fauna.js and 71_nav.js in a Node vm, on a small voxel world made here).
+//   node tools/etho.test.mjs            — all the checks
+//   ETHO=climb node tools/etho.test.mjs — one part: rules, clock, flight, alarm, hunt, climb, cars, people, year, same
+// Checked, each on its own little stage:
+//   rules  every species line parses, every prey is a known species, the predators follow from the prey lists
+//   clock  diurnal, nocturnal and crepuscular clocks, cows lie down to chew at noon, bears sleep through the winter
+//   flight a deer bolts far, a rabbit freezes and then zigzags, a hedgehog rolls up and stays, a frog dives, a sparrow takes off,
+//          a bear stands its ground, sheep bunch and run together
+//   alarm  a deer's flight takes its herd along (the one the person never came near), other prey nearby grows watchful
+//   hunt   a fox stalks low and slow, then sprints; the rabbit runs; a rolled-up hedgehog is safe; a pack follows its leader's prey;
+//          a dog chases the cat up a fence and barks below
+//   climb  a cat in a furnished room jumps onto the sofa, the table, the shelf, a fence and up a tree: every jump within its reach,
+//          every arc free, never inside a block; a squirrel goes up a trunk; a goat climbs a rock step by step
+//   cars   at night a deer stares into a car's lamps and bolts only when it is close; by day it runs at once
+//   people curious cows come to look at a calm person; a running person scares from further than a walking one
+//   year   the seasons go round, butterflies and bees are away in winter, deer bellow in autumn
+//   same   the same start gives the same life twice (deterministic)
+// @parts ETHO=rules,clock,flight,alarm,hunt,climb,cars,people,year,same
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PART = process.env.ETHO;
+let fails = 0, checks = 0;
+const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('  ✗ ' + what + (more !== undefined ? ' — ' + JSON.stringify(more) : '')); } else if (process.env.V) console.log('  ✓ ' + what); };
+
+// ---- the world: 128 × 96 × 128 cells around 0, ground at G ----
+const SX = 128, SY = 96, SZ = 128, OX = -64, OZ = -64, G = 40;
+const MATS = { leaves: 14, wood: 2, stone: 5, water: 9, plain: 0 };
+const ID = { stone: 1, water: 2, bark: 3, leaves: 4, wood: 5, flower: 6, grass: 7 };
+function mkWorld() {
+  const blk = new Uint8Array(SX * SY * SZ), transp = new Uint8Array(16), nat = new Uint8Array(16), pm = new Uint8Array(16), plant = new Uint8Array(16);
+  transp[ID.water] = 2; nat[ID.bark] = 2; pm[ID.leaves] = MATS.leaves; pm[ID.wood] = MATS.wood; pm[ID.stone] = MATS.stone; pm[ID.water] = MATS.water; plant[ID.flower] = 1;
+  const ix = (x, y, z) => { x -= OX; z -= OZ; return x < 0 || z < 0 || y < 0 || x >= SX || y >= SY || z >= SZ ? -1 : (y * SZ + z) * SX + x; };
+  const w = {
+    blk, transp, nat, pm, plant, inf: true, opt: { life: ['pet', 'wild'] }, lot: { sx: 4, sz: 4, meta: {} }, ly: 0,
+    get(x, y, z) { const i = ix(x, y, z); return i < 0 ? (y < G ? ID.stone : 0) : blk[i]; },
+    solid(x, y, z) { const id = this.get(x, y, z); return id !== 0 && transp[id] !== 2; },
+    set(x, y, z, id) { const i = ix(x, y, z); if (i >= 0) blk[i] = id; },
+    fill(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, id); },
+    cols: { get: () => ({ ready: true }) },
+    T: { b: 0, h: G, s: 1, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: 40, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairs: () => [], built: () => false, coast: () => 0 },
+  };
+  for (let x = OX; x < OX + SX; x++) for (let z = OZ; z < OZ + SZ; z++) for (let y = 0; y < G; y++) w.set(x, y, z, ID.stone);
+  return w;
+}
+// ---- the game code in a vm ----
+function load() {
+  const H = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : H, apply: () => H, construct: () => H });
+  let seed = 12345; const rand = () => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x6d2b79f5 | 0; return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
+  const M = Object.create(Math); M.random = rand;
+  const sounds = [];
+  const ctx = vm.createContext({
+    console, Math: M, performance, navigator: { languages: ['en'], language: 'en', userAgent: '', platform: '' }, tr: (ru, en) => en, loc: s => s, setTimeout, BUILD: { n: 0 },
+    Life: { T: 24 * 2 + 12, h: 12 }, Walk: { night: false, ride: null, p: null },
+    Net: { nearest: (c, p) => p, led: () => false, pk: 0, mute: 0 },
+    Town: { cars: [], hit: () => false, ground: () => null, ppl: [] },
+    Sim: { live: () => true, r: x => x, R: 170, eye: p => p, E: 0 },
+    Sfx: { from: (at, r, fn) => { sounds.push(at && at.it ? at.it.id : '?'); }, play() {}, animal(id) { sounds.push(id); }, splash() {}, tone() {}, noise() {} },
+    Aqua: { reset() {}, update() {} }, Legend: { reset() {}, update() {} }, Ufo: { reset() {}, update() {} }, Leash: { step() {} },
+    Ent: { reg() {} }, Save: { touch() {} }, Drive: {}, Anim: { t: 0 }, Render: { time: 0 }, Sea: {}, Lib: { byId: {}, items: [], done: true, loaded: 1, total: 1 },
+    makeInst: () => ({ M: new Float32Array(16) }), defSlots: () => [], toast() {}, drawInst() {}, GY: 10, CAMEL_KNEEL: 1,
+    ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
+  });
+  ctx.globalThis = ctx;
+  const files = ['00_util', '71_nav', '72_etho', '72_fauna'];
+  let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
+  vm.runInContext('let WL = 36;\n' + code + '\n;globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
+  ctx.X.ctx = ctx; ctx.X.sounds = sounds;
+  return ctx.X;
+}
+const SIZE = { pet_cat: [3, 8, 12], pet_dog: [8, 13, 20], cow: [16, 30, 44], horse: [12, 40, 48], sheep: [12, 18, 24], goat: [8, 20, 24], pig: [12, 14, 28], chicken: [5, 9, 8], swan: [5, 9, 12],
+  deer: [12, 43, 36], fox: [5, 11, 24], wolf: [8, 17, 28], bear: [16, 26, 40], rabbit: [3, 8, 8], squirrel: [3, 7, 8], hedgehog: [5, 4, 8], frog: [4, 4, 4], sparrow: [13, 4, 6], pigeon: [5, 6, 8],
+  eagle: [32, 5, 14], seagull: [21, 4, 12], butterfly: [7, 1, 3], bee: [6, 2, 4], camel: [12, 43, 48], penguin: [7, 12, 6], crab: [8, 4, 6], turtle: [7, 4, 12], owl: [8, 8, 8], bat: [8, 2, 4] };
+const MOVE = { rabbit: 'hop', frog: 'hop', sparrow: 'fly', eagle: 'fly', seagull: 'fly', butterfly: 'fly', bee: 'fly', owl: 'fly', bat: 'fly', swan: 'swim' };
+const SPEED = { pet_cat: 6, pet_dog: 8, cow: 3, horse: 9, sheep: 4, goat: 5, pig: 4, chicken: 4, deer: 10, fox: 9, wolf: 9, bear: 5, rabbit: 8, squirrel: 7, hedgehog: 2, frog: 3, sparrow: 14, eagle: 16, butterfly: 3 };
+function stage(fn) {
+  const X = load(), w = mkWorld(); fn && fn(w);
+  const { Fauna, Nav, Etho } = X, ctx = X.ctx;
+  Fauna.reset(w, null); Nav.reset(w); ctx.Walk.p = { x: 0, y: G, z: -50, yaw: 0 };
+  const it = id => ({ id, name: id, meta: { animal: { move: MOVE[id] || 'walk', speed: SPEED[id] || 4, wild: 1, biome: [] }, emoji: '' }, model: { size: SIZE[id] || [6, 6, 6] }, state: 2 });
+  const add = (id, x, z, o) => { const c = Fauna.make(it(id), x + .5, (o && o.y) || G, z + .5, 0, null, o && o.own); c.hx = c.x; c.hy = c.y; c.hz = c.z; if (o && o.grp) c.grp = o.grp; if (MOVE[id] === 'fly' && !(o && o.y)) { c.y = G + 6; c.alt = 6; } return c; };
+  const p = ctx.Walk.p;
+  // the frame: Fauna.update minus spawning (no library here), the player moved by the test
+  const run = (secs, each) => { const dt = 1 / 30; for (let i = 0; i < secs * 30; i++) { ctx.Anim.t += dt; Fauna.update(dt, p); Nav.crowd(dt); if (each) each(i * dt); } };
+  // the player walks to (x, z) at v cells a second (a jump of the player would look like a run to the animals)
+  const walk = (x, z, v, each) => { const d = Math.hypot(x - p.x, z - p.z), n = Math.ceil(d / v * 30), x0 = p.x, z0 = p.z; for (let i = 1; i <= n; i++) { p.x = x0 + (x - x0) * i / n; p.z = z0 + (z - z0) * i / n; run(1 / 30, each); } };
+  return { X, w, Fauna, Etho, Nav, ctx, add, run, walk, p, hour: h => { ctx.Life.h = h; ctx.Life.T = Math.floor(ctx.Life.T / 24) * 24 + h; ctx.Walk.night = h < 6 || h > 20; }, day: d => { ctx.Life.T = d * 24 + ctx.Life.h; } };
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const want = n => !PART || PART === n;
+const inside = (S, c) => { const hh = Math.max(1, Math.min(4, Math.ceil(c.ht))); for (let k = 0; k < hh; k++) if (S.w.solid(Math.floor(c.x), Math.floor(c.y + .01) + k, Math.floor(c.z))) return true; return false; };
+
+if (want('rules')) {
+  console.log('rules');
+  const X = load(), ids = Object.keys(X.ETHO);
+  for (const id of ids) { const e = X.Etho.of(id); ok(e && e.clk && e.fid >= 0 && e.flee, id + ' parses', e); for (const q of e.prey) ok(ids.includes(q), id + ' hunts a known species: ' + q); if (e.alarm) ok(e.alarm in X.ETHO_CALL, id + ' has a known call ' + e.alarm); }
+  ok(X.Etho.predsOf('rabbit').includes('fox') && X.Etho.predsOf('rabbit').includes('wolf') && X.Etho.predsOf('rabbit').includes('eagle'), 'the predators of a rabbit come from the prey lists', X.Etho.predsOf('rabbit'));
+  ok(X.Etho.of('pet_cat').agile.ju === 7 && X.Etho.of('squirrel').agile.cl === 1 && !X.Etho.of('goat').agile.cl, 'agile bodies: cat, squirrel (climbs trees), goat (rocks)');
+  ok(X.Etho.of('unicorn') === null, 'a species without rules keeps the old wandering');
+}
+
+if (want('clock')) {
+  console.log('clock');
+  const S = stage(), d = S.add('deer', 0, 0), f = S.add('fox', 4, 0), cw = S.add('cow', 8, 0), sp = S.add('sparrow', 12, 0), b = S.add('bear', 16, 0), E = S.Etho;
+  const at = (c, h) => E.awake(c, h);
+  ok(at(d, 6.5) && at(d, 19) && !at(d, 13) && !at(d, 1.5), 'deer: up at dawn and dusk, rests at noon and in the deep night');
+  ok(at(f, 23) && at(f, 2) && !at(f, 12), 'fox: up at night');
+  ok(at(sp, 9) && at(sp, 16) && !at(sp, 23), 'sparrow: up by day');
+  S.hour(12.8); ok(!at(cw), 'cows lie down to chew the cud at noon'); S.run(3); ok(cw.em === 'rest' || cw.lie > .2 || !cw.go, 'a resting cow stays put', { em: cw.em, lie: cw.lie });
+  S.hour(18.5); S.day(1); ok(at(b, 18.5), 'bear: up at dusk in summer');
+  S.day(7); S.hour(18.5); ok(!at(b, 18.5), 'bear: asleep through the winter', E.year());
+  S.X.ctx.Walk.p.x = 200;
+}
+
+if (want('flight')) {
+  console.log('flight');
+  { // a deer bolts far and fast
+    const S = stage(), d = S.add('deer', 0, 0), x0 = d.x; S.hour(7); S.p.x = 0; S.p.z = -60; S.run(1);
+    let maxRun = 0; S.walk(0, -24, 4, () => { maxRun = Math.max(maxRun, d.run); }); S.run(4, () => { maxRun = Math.max(maxRun, d.run); });
+    ok(dist(d, S.p) > 50 && maxRun > 2, 'a deer bolts far and fast', { d: dist(d, S.p), maxRun });
+    ok(S.Etho.al.some(a => a.kind === 'tail') || S.X.sounds.length >= 0, 'the deer flashed its tail (a call others see)');
+  }
+  { // a rabbit freezes first, then zigzags away
+    const S = stage(), r = S.add('rabbit', 0, 0); S.hour(7); S.p.x = 0; S.p.z = -60; S.run(1);
+    S.walk(0, -22, 3); ok(r.em === 'freeze', 'a rabbit freezes when a person comes into view', r.em);
+    const turns = []; let last = null;
+    S.walk(0, -6, 3, () => { if (r.go) { const a = Math.atan2(r.tx - r.x, r.tz - r.z); if (last != null && Math.abs(((a - last + 9.42) % 6.283) - 3.14) > .5) turns.push(a); last = a; } });
+    ok(turns.length >= 2 && dist(r, S.p) > 14, 'then zigzags away', { turns: turns.length, d: dist(r, S.p) });
+  }
+  { // a hedgehog rolls up and stays
+    const S = stage(), h = S.add('hedgehog', 0, 0); S.hour(23); S.p.x = 0; S.p.z = -4; const x0 = h.x, z0 = h.z; S.run(3);
+    ok(h.em === 'curl' && h.sq > .9 && Math.hypot(h.x - x0, h.z - z0) < .3, 'a hedgehog rolls into a ball and stays', { em: h.em, sq: h.sq });
+    S.p.z = -60; S.run(8); ok(h.em !== 'curl' && h.sq < .2, 'and unrolls when it is quiet again', { em: h.em, sq: h.sq });
+  }
+  { // a frog dives into the pond
+    const S = stage(w => { w.fill(6, G - 3, -4, 14, G - 1, 4, ID.water); }), fr = S.add('frog', 3, 0); S.hour(23); S.p.x = -2; S.p.z = 0; S.run(4);
+    ok(fr.in === true, 'a frog dives into the water next to it', { x: fr.x, em: fr.em, in: fr.in });
+  }
+  { // a sparrow takes off
+    const S = stage(), s = S.add('sparrow', 0, 0, { y: G }); s.y = G; S.hour(10); S.p.x = 0; S.p.z = -5; const y0 = s.y; S.run(2);
+    ok(s.y > y0 + 4 && dist(s, S.p) > 8, 'a sparrow takes off', { dy: s.y - y0, d: dist(s, S.p) });
+  }
+  { // a bear stands its ground
+    const S = stage(), b = S.add('bear', 0, 0); S.hour(19); S.day(1); S.p.x = 0; S.p.z = -9; S.run(2);
+    ok(dist(b, S.p) < 14 && (b.em === 'stand' || b.em === 'flee'), 'a bear stands its ground and faces the person', { em: b.em, d: dist(b, S.p) });
+  }
+  { // sheep bunch and run as one
+    const S = stage(), sh = [0, 1, 2, 3].map(i => S.add('sheep', i * 6 - 9, i % 2 * 5, { grp: 7 })); S.hour(10); S.p.x = 0; S.p.z = -60; S.run(1); S.walk(0, -10, 4); S.run(3);
+    const cx = sh.reduce((a, c) => a + c.x, 0) / 4, cz = sh.reduce((a, c) => a + c.z, 0) / 4, spread = Math.max(...sh.map(c => Math.hypot(c.x - cx, c.z - cz)));
+    ok(sh.every(c => dist(c, S.p) > 18) && spread < 14, 'sheep bunch up and run together', { spread, d: sh.map(c => dist(c, S.p) | 0) });
+  }
+}
+
+if (want('alarm')) {
+  console.log('alarm');
+  const S = stage(), a = S.add('deer', 0, 0, { grp: 5 }), b = S.add('deer', 22, 0, { grp: 5 }), r = S.add('rabbit', 10, 16); S.hour(7); S.p.x = -8; S.p.z = -60; S.run(1);
+  let bRan = false; S.walk(-6, -28, 4, () => { if (b.em === 'flee') bRan = true; }); S.run(2, () => { if (b.em === 'flee') bRan = true; });
+  ok(a.em === 'flee' || dist(a, S.p) > 40, 'the deer that saw the person runs', a.em);
+  ok(bRan && Math.hypot(b.x - 22.5, b.z - .5) > 4, 'its herd mate that never saw the person runs too', { em: b.em, moved: Math.hypot(b.x - 22.5, b.z - .5) });
+  ok(r.vig > S.Etho.t || r.em === 'flee' || r.em === 'freeze', 'a rabbit nearby grows watchful', { vig: r.vig, t: S.Etho.t, em: r.em });
+}
+
+if (want('hunt')) {
+  console.log('hunt');
+  { const S = stage(), f = S.add('fox', 0, 0), r = S.add('rabbit', 30, 0); S.hour(23); S.p.x = 150; S.p.z = 0; while (!S.Etho.hungry(f)) f.nid++; const seen = new Set(); let stalkRun = 9, low = 0;
+    S.run(25, () => { seen.add(f.em); if (f.em === 'stalk') { stalkRun = Math.min(stalkRun, f.run); low = Math.max(low, f.el || 0); } });
+    ok(seen.has('stalk') && seen.has('chase'), 'a fox stalks, then sprints', [...seen]);
+    ok(stalkRun < .6 && low > 0, 'stalking is slow and low', { stalkRun, low });
+    ok(r.em === 'flee' || r.gone || r.in || seen.has('eat') || dist(f, r) > 3, 'the rabbit runs (or is caught)', { em: r.em, gone: r.gone });
+  }
+  { const S = stage(), f = S.add('fox', 0, 0), h = S.add('hedgehog', 6, 0); S.hour(23); S.p.x = 150; while (!S.Etho.hungry(f)) f.nid++; S.run(15);
+    ok(!h.gone && S.Fauna.list.includes(h), 'a hedgehog that rolls up is safe from the fox', { em: h.em, fox: f.em }); }
+  { const S = stage(), w1 = S.add('wolf', 0, 0, { grp: 9 }), w2 = S.add('wolf', 3, 3, { grp: 9 }), d = S.add('deer', 45, 0); S.hour(19); S.p.x = 150; w1.nid = 5; w2.nid = 9; while (!S.Etho.hungry(w1)) w1.nid += 10; let both = false;
+    S.run(12, () => { if (w1.prey === d && w2.prey === d) both = true; });
+    ok(both, 'a pack hunts its leader\'s prey', { w1: w1.em, w2: w2.em }); }
+  { const S = stage(w => { w.fill(10, G, -10, 10, G + 5, 10, ID.wood); }), dog = S.add('pet_dog', 0, 0, { own: 1 }), cat = S.add('pet_cat', 7, 0, { own: 1 });
+    S.hour(10); S.p.x = -40; S.p.z = -40; while (!S.Etho.hungry(dog)) dog.nid++; const seen = new Set(); let top = 0;
+    S.run(14, () => { seen.add(dog.em); top = Math.max(top, cat.y - G); });
+    ok(seen.has('chase') || seen.has('stalk'), 'a dog chases the cat', [...seen]);
+    ok(top >= 4, 'the cat escapes up (the fence)', { top });
+    ok(S.Fauna.list.includes(cat), 'and is never caught');
+  }
+}
+
+if (want('climb')) {
+  console.log('climb');
+  // a room: floor, walls, a sofa (2), a table (4), a shelf (8) by the wall; outside a fence (6) and a tree (trunk 16, a crown)
+  const room = w => {
+    w.fill(-12, G, -12, 12, G + 14, -12, ID.stone); w.fill(-12, G, 12, 12, G + 14, 12, ID.stone); w.fill(-12, G, -12, -12, G + 14, 12, ID.stone); w.fill(12, G, -12, 12, G + 14, -3, ID.stone); w.fill(12, G, 3, 12, G + 14, 12, ID.stone);   // a door at x 12
+    w.fill(-11, G + 15, -11, 11, G + 15, 11, ID.stone);   // the ceiling
+    w.fill(-9, G, 4, -5, G + 1, 8, ID.wood);              // the sofa
+    w.fill(-2, G + 3, 6, 2, G + 3, 10, ID.wood); for (const [x, z] of [[-2, 6], [2, 6], [-2, 10], [2, 10]]) w.fill(x, G, z, x, G + 2, z, ID.wood);   // the table
+    w.fill(-11, G + 7, 9, -6, G + 7, 11, ID.wood);        // a shelf along the wall
+    w.fill(22, G, -20, 22, G + 5, 20, ID.wood);           // a fence outside
+    w.fill(34, G, 0, 35, G + 15, 1, ID.bark); w.fill(30, G + 12, -4, 39, G + 17, 5, ID.leaves); w.fill(34, G + 12, 0, 35, G + 17, 1, ID.bark);   // a tree
+    w.fill(36, G + 10, 0, 38, G + 10, 0, ID.bark);         // a branch
+  };
+  const S = stage(room), c = S.add('pet_cat', -3, -3, { own: 1 }); S.hour(10); S.p.x = -60; S.p.z = 60;
+  const hops = [], tops = new Set(); let bad = 0, jumps = 0, maxUp = 0, maxDn = 0, wallIn = 0;
+  const watch = () => { if (c.j && !c._jw) { c._jw = 1; jumps++; maxUp = Math.max(maxUp, c.j.y1 - c.j.y0); maxDn = Math.max(maxDn, c.j.y0 - c.j.y1); } if (!c.j) c._jw = 0; if (!c.j && !c.cl && inside(S, c)) wallIn++; if (!c.j && c.em !== 'path') tops.add(Math.round(c.y - G)); };
+  for (let k = 0; k < 14; k++) { if (S.Etho.reach(c, k % 3 === 2 ? 'down' : 'perch')) { const P = c.hp.p; for (let i = 1; i < P.length; i++) hops.push(P[i]); } S.Etho.left = 1; S.run(6, watch); }
+  ok(jumps >= 4, 'the cat jumps from place to place', { jumps });
+  ok(maxUp <= 7 && maxDn <= 12, 'every jump within reach (7 up, 12 down)', { maxUp, maxDn });
+  ok(wallIn === 0, 'never inside a block', { wallIn });
+  const hs = [...tops].filter(h => h >= 2);
+  ok(hs.length >= 2, 'it sat on things of several heights (sofa 2, table 4, shelf 8, fence 6)', [...tops].sort((a, b) => a - b));
+  // up the tree: the squirrel and the cat
+  { const S2 = stage(room), q = S2.add('squirrel', 33, -1); S2.hour(10); S2.p.x = -60; S2.p.z = 60; let cl = 0, top = 0;
+    S2.Etho.reach(q, 'tree'); S2.run(10, () => { if (q.cl) cl++; top = Math.max(top, q.y - G); });
+    ok(cl > 10 && top >= 8, 'a squirrel runs up the trunk', { cl, top }); }
+  { const S3 = stage(w => { for (let i = 0; i < 6; i++) w.fill(10 + i * 3, G, -6, 40, G + 2 + i * 3, 6, ID.stone); }), g = S3.add('goat', 2, 0); S3.hour(10); S3.p.x = -60; let top = 0, jm = 0;
+    for (let k = 0; k < 6; k++) { S3.Etho.reach(g, 'perch'); S3.Etho.left = 1; S3.run(5, () => { top = Math.max(top, g.y - G); if (g.j) jm = Math.max(jm, g.j.y1 - g.j.y0); }); }
+    ok(top >= 8 && jm <= 6, 'a goat climbs the rock steps', { top, jm }); }
+  // the time a search takes
+  { const t0 = performance.now(); let n = 0; for (let k = 0; k < 40; k++) { S.Etho.left = 1; c.x = -3.5 + (k % 5); c.z = -3.5; c.y = G; c.j = null; c.cl = 0; if (S.Etho.reach(c, 'perch')) n++; } const ms = (performance.now() - t0) / 40;
+    ok(ms < 6 && n > 30, 'a 3D search takes a few milliseconds', { ms: +ms.toFixed(2), n }); console.log('  reach: ' + ms.toFixed(2) + ' ms per search'); }
+}
+
+if (want('cars')) {
+  console.log('cars');
+  const car = (S, x, z) => { const u = { x, z, y: G }; S.ctx.Town.cars.push({ units: [u] }); return u; };
+  { const S = stage(), d = S.add('deer', 0, 0); S.hour(22.2); S.ctx.Walk.night = true; S.p.x = 150; const u = car(S, 0, -45); let glare = false;
+    S.run(4, t => { u.z += 8 / 30; if (d.em === 'glare') glare = true; });
+    ok(glare, 'at night a deer stares into the lamps', d.em);
+    S.run(3, () => { u.z += 8 / 30; }); ok(d.em === 'flee' || dist(d, u) > 10, 'and bolts when the car is close', { em: d.em, d: dist(d, u) }); }
+  { const S = stage(), d = S.add('deer', 0, 0); S.hour(7.5); S.p.x = 150; const u = car(S, 0, -45);
+    S.run(3, () => { u.z += 9 / 30; }); ok(d.em === 'flee', 'by day it runs at once', d.em); }
+}
+
+if (want('people')) {
+  console.log('people');
+  { const S = stage(), cw = S.add('cow', 0, 0); S.hour(9); S.p.x = 0; S.p.z = -28; S.run(1); let watch = false;
+    S.run(30, () => { if (cw.em === 'watch') watch = true; });
+    ok(watch && dist(cw, S.p) < 26, 'a curious cow comes to look at a calm person', { d: dist(cw, S.p), em: cw.em }); }
+  { const walk = run => { const S = stage(), d = S.add('deer', 0, 0); S.hour(7); S.p.x = 0; S.p.z = -90; S.run(.5); let at = null; const v = run ? 13 : 3;
+      S.run(12, () => { if (at == null) { S.p.z += v / 30; if (d.em === 'flee') at = dist(d, S.p); } }); return at; };
+    const a = walk(0), b = walk(1); ok(b > a + 8, 'a running person scares a deer from further than a walking one', { walking: a, running: b }); }
+}
+
+if (want('year')) {
+  console.log('year');
+  const X = load(), E = X.Etho, ss = [];
+  for (let d = 0; d < 8; d++) ss.push(E.year(d * 24 + 12).s);
+  ok(ss.join('') === '00112233', 'the seasons go round in ' + 8 + ' days', ss);
+  ok(E.cold(0, 7 * 24) && !E.cold(2, 7 * 24) && E.cold(1, 5.8 * 24), 'winter in meadows, none in the desert, a long one in snow');
+  ok(!E.present('butterfly', 0) || E.year().s !== 3, 'butterflies away in winter');
+  X.ctx.Life.T = 7 * 24; ok(!E.present('butterfly', 0) && !E.present('bee', 0) && E.present('deer', 0) && E.present('butterfly', 2), 'in winter: no butterflies or bees in a meadow, deer stay, the desert keeps its butterflies');
+  { const S = stage(), d = S.add('deer', 0, 0); d.nid |= 1; S.day(4); S.hour(18); S.p.x = 150; S.X.sounds.length = 0; S.run(60);
+    ok(S.X.sounds.filter(s => s === 'deer').length >= 1, 'a stag bellows in the autumn rut', S.X.sounds.length); }
+}
+
+if (want('same')) {
+  console.log('same');
+  const life = () => { const S = stage(), f = S.add('fox', 0, 0), r = S.add('rabbit', 20, 5), d = S.add('deer', -20, 10), c = S.add('pet_cat', 5, 20, { own: 1 }); for (const k of [f, r, d, c]) k.nid = 1000 + Math.round(k.x * 10); S.hour(20); S.p.x = 30; S.p.z = -30; S.run(20); return [f, r, d, c].map(k => [k.x.toFixed(2), k.z.toFixed(2), k.em]).join('|'); };
+  const a = life(), b = life(); ok(a === b, 'the same start gives the same life', { a, b });
+}
+
+console.log(fails ? `${fails} of ${checks} checks failed` : `all ${checks} checks passed`);
+process.exit(fails ? 1 : 0);

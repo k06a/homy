@@ -31,7 +31,7 @@ const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
   // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
   reset(w, saved) {
-    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w); Legend.reset(w); Ufo.reset(w);
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Etho.reset(); Aqua.reset(w); Legend.reset(w); Ufo.reset(w);
     this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
   },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
@@ -52,6 +52,7 @@ const Fauna = {
     if (c.mv === 'fly') c.alt = it.id === 'eagle' || it.id === 'dragon' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
     if (a.surf && !own && this.w.T.site === 'sea') { c.surfer = 1; c.sf = -1; if (Math.random() < .8) { const sl = defSlots(it), pk = l => l[Math.floor(Math.random() * l.length)]; sl[1][0] = pk(SURF_HAIR); sl[2][0] = pk(SURF_SUIT); sl[3][0] = pk(SURF_BOARD); sl[4][0] = pk(SURF_SUIT.concat(SURF_BOARD)); c.inst = makeInst(it, 0, 0, 0, 0, sl); } }
     c.nid = 1 + Math.floor(Math.random() * 1073741823);   // its number: the same animal on every device when playing together (81_net.js) and in the next session
+    c.eth = a.aq ? null : Etho.of(it.id);   // how it lives: the rules of its species (72_etho.js); water life has its own (72_aqua.js)
     this.list.push(c); return c;
   },
   // an "own" animal from the catalog or a pet: lives near the spot where it was settled
@@ -104,16 +105,19 @@ const Fauna = {
   // after a reload: the animal keeps heading where it was heading, a flyer keeps its height
   aim(c, go, tx, ty, tz, alt) { if (alt != null && c.mv === 'fly') c.alt = alt; if (go && tx != null) { c.tx = tx; c.ty = ty; c.tz = tz; c.go = true; c.wait = 0; } },
   // ---- behaviour ----
+  // time to sleep (its species' clock and the winter, see Etho.awake; the old rule for those without rules: the night)
+  asleep(c) { return c.eth ? !Etho.awake(c) : Walk.night && !FAUNA_NIGHT[c.it.id]; },
   pickTarget(c, p) {
     const R = c.mv === 'fly' ? (c.alt > 12 ? 110 : 14) : c.own ? 26 : 34;
     let ax = c.hx, az = c.hz;
     const dp = Math.hypot(p.x - c.x, p.z - c.z), l = c.home;
     if (l || c.den) {   // home time: for the night (except the nocturnal ones) and now and then during the day
-      if (Walk.night && !FAUNA_NIGHT[c.it.id]) { if (Math.hypot(c.x - c.hx, c.z - c.hz) > 1.5 || (l && (FAUNA_HIDE[l.kind] || c.mv === 'fly') && !c.perch)) return this.goHome(c, 1); c.wait = 8; return; }
+      if (this.asleep(c)) { if (Math.hypot(c.x - c.hx, c.z - c.hz) > 1.5 || (l && (FAUNA_HIDE[l.kind] || c.mv === 'fly') && !c.perch)) return this.goHome(c, 1); c.wait = 8; return; }
       if (l && Math.random() < .14) return this.goHome(c, 1);
     }
     c.perch = false; c.goHome = false;
     if (c.own && c.mv !== 'fly' && c.mv !== 'swim' && dp < 60 && dp > 6 && Math.abs(p.y - c.y) < 6 && Math.random() < (c.it.id === 'pet_dog' ? .7 : .3)) { ax = p.x; az = p.z; c.tx = ax + (Math.random() - .5) * 8; c.tz = az + (Math.random() - .5) * 8; }
+    else if (c.eth && Etho.pick(c, p)) return;   // where its species goes: to graze, to a perch, after the leader (72_etho.js)
     else { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * R; c.tx = ax + Math.cos(a) * r; c.tz = az + Math.sin(a) * r; }
     if (c.mv === 'fly') { const T = this.w.T; c.ty = Math.max(T.at(c.tx, c.tz), WL) + c.alt * (.6 + Math.random() * .8); if (c.own) c.ty = Math.min(c.ty, c.hy + 30); }
     else if (c.deep) c.ty = c.y + (Math.random() - .5) * 4;
@@ -126,7 +130,7 @@ const Fauna = {
   },
   // came home: hide inside (burrow, den, cave, hive...), sit on the nest or lie down next to it
   arrive(c) {
-    const l = c.home, night = Walk.night && !FAUNA_NIGHT[c.it.id]; c.goHome = false;
+    const l = c.home, night = this.asleep(c); c.goHome = false;
     if (l && FAUNA_HIDE[l.kind]) { c.in = true; c.wait = c.run > 1 ? 5 + Math.random() * 6 : 4 + Math.random() * 10; }
     else if (c.mv === 'fly') { c.perch = true; c.x = c.hx; c.z = c.hz; c.y = c.hy; c.hop = 0; c.wait = night ? 15 : 5 + Math.random() * 12; }
     else c.wait = night ? 12 : 4 + Math.random() * 8;
@@ -139,6 +143,7 @@ const Fauna = {
     for (const l of this.w.T.lairs(p.x - R, p.z - R, p.x + R, p.z + R, [])) {
       if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
       const it = Lib.byId[l.sp]; if (!it || it.state !== 2 || !it.meta.animal || !this.on(lifeOf(it))) continue;
+      if (!Etho.present(l.sp, Etho.bioAt(l.x, l.z))) continue;   // migrants are away for the winter
       let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: this.stash.get(l.key) || [] }; this.stash.delete(l.key); this.homes.set(l.key, h); }   // stash: where the residents were in the last session
       const mv = it.meta.animal.move, e = this.door(l), nest = l.top > l.y;
       for (let i = 0; i < l.n; i++) {
@@ -148,7 +153,7 @@ const Fauna = {
         else if (mv === 'swim') { if (!this.loaded(l.wx, l.wz) || !this.water(l.wx, WL - 1, l.wz)) continue; c = this.make(it, l.wx + (rnd() - .5) * 5, WL - .12, l.wz + (rnd() - .5) * 5, rnd() * TAU, null, false); }
         else if (mv === 'fly') { c = this.make(it, l.x + .5 + (rnd() - .5) * 6, (nest ? l.top : l.y) + 4 + rnd() * 4, l.z + .5 + (rnd() - .5) * 6, rnd() * TAU, null, false); }
         else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = this.loaded(x, z) ? this.drop(x, l.y + 9, z) : null; if (y == null || this.water(x, y + 1, z)) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
-        c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null;
+        c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }
         else { c.hx = e.x; c.hy = e.y; c.hz = e.z; }
@@ -163,14 +168,16 @@ const Fauna = {
     p = Net.nearest(c, p);   // playing together: whoever of the players is the nearest
     const dpx = c.x - p.x, dpz = c.z - p.z, dp = Math.hypot(dpx, dpz), l = c.home;
     if (c.in) {   // inside the burrow: comes out when it is quiet (and it is not time to sleep)
-      c.wait -= dt; if (c.wait <= 0 && dp > 15 && !(Walk.night && !FAUNA_NIGHT[c.it.id]) && !Net.led(c)) { c.in = false; c.wait = .4 + Math.random(); c.go = false; }
+      c.wait -= dt; if (c.wait <= 0 && dp > 15 && !this.asleep(c) && !Net.led(c)) { c.in = false; c.wait = .4 + Math.random(); c.go = false; c.em = null; }
       return;
     }
     if (c.surfer) return this.surf(c, dt);
     // a camel rests kneeling (by its oasis, at night) and gets up before it goes anywhere (the legs fold, see build/items/95_animals.mjs)
     if (c.it.id === 'camel') { const rest = !c.go && (c.wait > 5 || Walk.night && c.wait > 1); c.kn = clamp((c.kn || 0) + (rest ? .7 : -1.2) * dt, 0, 1); if (c.go && c.kn > 0) { c.gait = 0; return; } }
-    // shy ones run away from the player
-    if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') {
+    // its species' ways (72_etho.js): flight, the hunt, the herd, a jump or a climb; true — it moved the animal itself this frame
+    if (c.eth && Etho.step(c, dt, p)) return;
+    // shy ones run away from the player (those without rules of their own)
+    if (!c.eth && !c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') {
       // into the burrow if it is near and the player is not standing on it, otherwise simply away
       if (l && FAUNA_HIDE[l.kind] && c.mv !== 'fly' && Math.hypot(c.x - c.hx, c.z - c.hz) < 45 && Math.hypot(p.x - c.hx, p.z - c.hz) > 9) this.goHome(c, 1.8);
       else { const k = 34 / Math.max(1, dp); c.tx = c.x + dpx * k; c.tz = c.z + dpz * k; if (c.mv === 'fly') c.ty = c.y + 14; c.go = true; c.run = 1.8; c.stuck = 0; c.goHome = false; c.perch = false; }
@@ -181,7 +188,7 @@ const Fauna = {
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), v = c.sp * c.run;
       if (c.mv === 'fly') {
         const dy = c.ty - c.y, d3 = Math.hypot(d, dy);
-        if (d3 < 2) { c.go = false; c.wait = c.alt > 12 ? 0 : Math.random() * 1.2; if (c.goHome) this.arrive(c); }
+        if (d3 < 2) { c.go = false; c.wait = c.alt > 12 ? 0 : Math.random() * 1.2; if (c.goHome) this.arrive(c); else if (c.eth) Etho.stop(c); }
         else {
           c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * (c.alt > 12 ? 2.2 : 6));
           const k = Math.min(d3, v * dt), hk = d / d3, nx = c.x + Math.sin(c.yaw) * k * hk, nz = c.z + Math.cos(c.yaw) * k * hk, ny = c.y + dy / d3 * k;
@@ -189,7 +196,7 @@ const Fauna = {
           else if (this.w.solid(Math.floor(nx), Math.floor(ny), Math.floor(nz)) || this.water(nx, ny, nz)) { c.ty = c.y + 10; c.y += dt * 8; if (++c.stuck > 40) { c.go = false; c.wait = .1; } }
           else { c.x = nx; c.y = ny; c.z = nz; moving = true; }
         }
-      } else if (d < .7 || c.jam > .6 && d < c.cr + 2.6) { c.go = false; c.nv = null; c.wait = c.run > 1 ? .3 : 1.5 + Math.random() * 5; if (c.goHome) this.arrive(c); }
+      } else if (d < .7 || c.jam > .6 && d < c.cr + 2.6) { c.go = false; c.nv = null; c.wait = c.run > 1 ? .3 : 1.5 + Math.random() * 5; if (c.goHome) this.arrive(c); else if (c.eth) Etho.stop(c); }
       else {
         if (c.mv === 'swim') c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * 7);
         const k = Math.min(d, v * dt), nx = c.x + Math.sin(c.yaw) * k, nz = c.z + Math.cos(c.yaw) * k;
@@ -285,7 +292,8 @@ const Fauna = {
     let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : 5)) return;   // no crowds of one species
     // visitors and fairy-tale creatures stay a rare sight: a few of each category around the player at most
     const kd = lifeOf(it); if ((kd === 'alien' || kd === 'magic') && this.list.reduce((k, c) => k + (!c.own && lifeOf(c.it) === kd ? 1 : 0), 0) >= 4) return;
-    const mv = it.meta.animal.move, n = 1 + Math.floor(Math.random() * (FAUNA_GROUP[it.id] || 1));
+    if (!Etho.present(it.id, this.w.T.b)) return;   // insects and migrants are away in winter
+    const mv = it.meta.animal.move, n = 1 + Math.floor(Math.random() * (FAUNA_GROUP[it.id] || 1)); let g0 = null;
     for (let i = 0; i < n && this.n < FAUNA_MAX; i++) {
       const sx = x + (i ? (Math.random() - .5) * 12 : 0), sz = z + (i ? (Math.random() - .5) * 12 : 0); if (!this.loaded(sx, sz)) continue;
       const g = Math.floor(this.w.T.at(sx, sz)); let y;
@@ -293,6 +301,7 @@ const Fauna = {
       else if (mv === 'swim') { if (!this.water(sx, WL - 1, sz)) continue; y = it.id === 'fish' ? WL - 2.5 : WL - .12; }
       else { y = this.drop(sx, g + 8, sz); if (y == null || this.water(sx, y + 1, sz)) continue; }
       const c = this.make(it, sx, y, sz, Math.random() * TAU, null, false); if (mv === 'fly' && c.alt < 12) c.y = Math.max(g, WL) + c.alt;
+      if (!g0) g0 = c; c.grp = -g0.nid; c.lead = g0;   // those who came together are a group, the first one leads
       this.n++;
     }
   },
@@ -312,6 +321,7 @@ const Fauna = {
       if (!this.pending.length) this.pending = null;
     }
     let n = 0; const wild = this.wild();
+    Etho.frame(dt, p);
     Aqua.update(dt, p, ready && w.inf && this.on('wild'));
     Legend.update(dt, p, ready && w.inf && this.on('magic'));
     if (!wild && this.homes.size) this.homes.clear();
@@ -319,6 +329,7 @@ const Fauna = {
     this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = Sim.E ? .4 : 1; this.settle(e); }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const c = this.list[i]; if (c.aq || c.lg || c.ufo) continue;   // water life: placed by Aqua; legends: by Legend; carried by a flying saucer: by Ufo (79_ufo.js)
+      if (c.gone && !c.own) { if (c.home) this.stow(c); this.list.splice(i, 1); continue; }   // caught by a predator, or away for the winter
       const d = Math.hypot(c.x - e.x, c.z - e.z);
       if (c.home) { if (d > Sim.r(Sim.R + 150) || !this.loaded(c.x, c.z)) { this.stow(c); this.list.splice(i, 1); continue; } }
       else if (!c.own) { if (d > Sim.r(185) || !this.loaded(c.x, c.z)) { this.list.splice(i, 1); continue; } n++; }
@@ -348,6 +359,12 @@ const Fauna = {
         M[12] = c.x - (M[0] * hx + M[4] * hy + M[8] * hz); M[13] = c.y + hy * .25 - (M[5] * hy + M[9] * hz); M[14] = c.z - (M[2] * hx + M[6] * hy + M[10] * hz);
       }
       if (c.kn) { const k = c.kn * c.kn * (3 - 2 * c.kn); M[13] -= k * CAMEL_KNEEL; I.act = k; }   // a resting camel (step)
+      if (c.sq > .01) {   // rolled up (a hedgehog): lower and shorter, about the middle of its footprint
+        const ky = 1 - .4 * c.sq, kz = 1 - .3 * c.sq, cx = M[0] * hx + M[8] * hz, cz = M[2] * hx + M[10] * hz;
+        M[4] *= ky; M[5] *= ky; M[6] *= ky; M[8] *= kz; M[9] *= kz; M[10] *= kz;
+        M[12] += cx - (M[0] * hx + M[8] * hz); M[14] += cz - (M[2] * hx + M[10] * hz);
+      }
+      if (c.lie > .01) M[13] -= c.lie * c.ht * .2;   // lying down: lower to the ground (Etho rest, chewing the cud, basking)
       I.gait = c.gait; Anim.t = c.aq || c.lg ? c.at : t0 + c.ph; drawInst(I, pass);
     }
     Anim.t = t0;
