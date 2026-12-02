@@ -159,7 +159,7 @@ if (PARTS.includes('snow')) {
     out.gw = L.T.gw;
     // the plough along the right lane (heading +x the right side is +z: the model's −x)
     const zl = zc + 9, c = drive('truck_plow', x0 + .5, zl, Math.PI / 2); Ti.toggle(); step(80);
-    W.joy = [0, -.6]; step(220); W.joy = [0, 0]; step(80); flush(); flush();
+    W.joy = [0, -.6]; step(220); W.joy = [0, 0]; step(80); Ti.toggle(); step(90); flush(); flush();   // the blade up (TILL.lift s) before the clock jumps: a released stick coasts (build 408), and a blade still down would clear the snow come back
     out.drove = Math.round(c.x - x0);
     const C = [...Gr.cells.values()].filter(r => r.ap && r.tk === K.snow && !r.v), Bk = [...Gr.cells.values()].filter(r => r.ap && r.tk === K.snow && r.v);
     out.clear = C.length; out.banks = Bk.length;

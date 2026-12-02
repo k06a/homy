@@ -1,0 +1,27 @@
+{
+ "20261129/canyon": {
+  "nat": 103027,
+  "cells": 472,
+  "roads": 168
+ },
+ "777/volcano+canyon": {
+  "nat": 126670,
+  "cells": 530,
+  "roads": 156
+ },
+ "4242/plain": {
+  "nat": 96124,
+  "cells": 508,
+  "roads": 168
+ },
+ "ring/20261202/desert": {
+  "nat": 155228,
+  "cells": 692,
+  "plans": 5
+ },
+ "ring/20261129/canyon": {
+  "nat": 133440,
+  "cells": 651,
+  "plans": 7
+ }
+}
