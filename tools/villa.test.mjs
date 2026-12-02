@@ -21,7 +21,8 @@ const TYPES = Object.keys(HTYPES).filter(k => HTYPES[k].vil), AREAS = [0, 80, 12
 const stat = {}, dump = [], want = process.argv[2];
 let n = 0, fall = 0, bad = 0; const say = t => { bad++; if (bad < 30) console.log('✗ ' + t); };
 const gold = crypto.createHash('sha256');
-for (const gh of [0, 1, 2, 5, 6, 7]) for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
+for (const gh of [0, 1, 2, 5, 6, 7, 9]) for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
+  if (HTYPES[type].gh > gh) continue;   // a type that came with a later generator (the Dubai villa, gh 9) is never built by an older one (40_house.js htOf)
   if (gh === 1 && !HTYPES[type].vil.bold) continue;   // gh 2 (roomier houses) runs every villa type
   if (gh >= 5 && i % 3) continue;   // (gh 7: wider doors, HM_R7)   // gh 5 (rooms half as big again, 40_house.js HM_XL), gh 6 (true to the scale of the person, HM_REAL): a third of the seeds
   const seed = 1000 + i * 7 + floors * 131, beds = 1 + i % 5, baths = 1 + i % 3, area = AREAS[i % AREAS.length];

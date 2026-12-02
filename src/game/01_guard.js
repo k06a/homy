@@ -166,18 +166,20 @@ setInterval(()=>{const n=Date.now();if(t&&!hid&&!st&&n-t>${GUARD.stall}){st=1;db
     this.grabQ = false;
     try { canvas.toBlob(b => { if (b) this.png = b; }, 'image/jpeg', .85); } catch (e) {}
   },
-  // a WebGL error flag left by a frame (an invalid call, out of memory): read every 2 s, kept in the report, no card
+  // a WebGL error flag left by a frame (an invalid call, out of memory): kept in the report, no card. Read only when a report is made:
+  // the flag stays set until it is read, and gl.getError() waits for the GPU to finish everything queued (a sync point), so it is never
+  // polled on a timer (build 434 did it every 2 s: 2 to 9 s stalls of the main thread on a software GPU, see tools/guard.page.mjs 4b)
   glCheck() { try { const e = gl.getError(); if (e) { const r = this.rec('gl'); r.err++; const k = 'gl|0x' + e.toString(16), E = this.errs.get(k); if (E) E.n++; else this.errs.set(k, { sys: 'gl', msg: 'WebGL error 0x' + e.toString(16), stack: '', n: 1, t1: Date.now(), t2: Date.now(), where: this.where(), logT: 0 }); } } catch (x) {} },
   init() {
     if (IN_WORKER) return;
     // errors outside any guarded system (handlers, timers) and rejected promises; muted errors of other origins carry nothing to report
     addEventListener('error', e => { if (e.message === 'Script error.' && !e.error) return; this.fail('page', e.error || new Error((e.message || 'error') + (e.lineno ? ' @' + e.lineno + ':' + e.colno : ''))); });
     addEventListener('unhandledrejection', e => this.fail('promise', e.reason instanceof Error ? e.reason : new Error(Log.str(e.reason))));
-    setInterval(() => this.glCheck(), 2000);
     this.stale();   // then the watchdog
   },
   // ---- the report: what Anton pastes back ----
   report() {
+    this.glCheck();
     const L = [], d = t => { const x = new Date(t); return x.toLocaleDateString() + ' ' + x.toTimeString().slice(0, 8); }, q = f => { try { return f(); } catch (e) { return '?'; } };
     const up = Math.round((Date.now() - Log.t0) / 1000);
     L.push(`=== Homy error report · v${BUILD.n} · ${d(Date.now())} · up ${Math.floor(up / 60)}m${up % 60}s ===`);

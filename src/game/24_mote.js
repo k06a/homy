@@ -3,17 +3,20 @@
 // the systems that place them (72_night.js, 72_bloom.js, 72_nest.js) put boxes here every frame, and they are drawn in one
 // call with the shader of the world (lit like everything else; the glow material shines by itself at night). A box is a position
 // in cells, a size in cells (1/16 of a cell is the finest step) and a colour; nothing is kept from one frame to the next.
-const MOTE = { max: 1600 };
-const Mote = {
-  n: 0, mesh: null, buf: null, i16: null, u8: null, up: -1, fr: 0, ox: 0, oy: 0, oz: 0, M: new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]),
+// Motes(k, max) makes such a set of boxes with a step of 1/k cell (reaching 32000/k cells from its origin), at most max boxes: the motes
+// themselves (1/16), the contrails high up (1/4, 77_airway.js), the far look of an airliner (a set of its own, drawn with a matrix).
+// part: a set kept from frame to frame and cut back now and then (cut): it takes its whole size on the graphics card once, and only
+// the boxes from the cut on are uploaded again.
+const Motes = (k, max, part) => ({
+  k, max, part, dl: 0, n: 0, mesh: null, buf: null, i16: null, u8: null, up: -1, fr: 0, ox: 0, oy: 0, oz: 0, M: new Float32Array([1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1]),
   // a new frame: the boxes of the last one are forgotten; (x, y, z) — near the eye, the origin of this frame's numbers
-  begin(x, y, z) { this.n = 0; this.fr++; this.ox = Math.floor(x); this.oy = Math.floor(y); this.oz = Math.floor(z); },
+  begin(x, y, z) { this.n = this.dl = 0; this.fr++; this.ox = Math.floor(x); this.oy = Math.floor(y); this.oz = Math.floor(z); },
   // a box from (x, y, z) of w × h × d cells; r, g, b 0…255; m — the material (MAT), 15 glows
   box(x, y, z, w, h, d, r, g, b, m) {
-    if (this.n >= MOTE.max) return; if (!this.buf) this.alloc();
-    const F = Crash.faces(), i16 = this.i16, u8 = this.u8, X = Math.round((x - this.ox) * 16), Y = Math.round((y - this.oy) * 16), Z = Math.round((z - this.oz) * 16);
+    if (this.n >= this.max) return; if (!this.buf) this.alloc();
+    const F = Crash.faces(), i16 = this.i16, u8 = this.u8, k = this.k, X = Math.round((x - this.ox) * k), Y = Math.round((y - this.oy) * k), Z = Math.round((z - this.oz) * k);
     if (Math.abs(X) > 32000 || Math.abs(Y) > 32000 || Math.abs(Z) > 32000) return;
-    const W = Math.max(1, Math.round(w * 16)), H = Math.max(1, Math.round(h * 16)), D = Math.max(1, Math.round(d * 16)); let v = this.n * 24;
+    const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), D = Math.max(1, Math.round(d * k)); let v = this.n * 24;
     for (let f = 0; f < 24; f++, v++) {
       const s = v * 8, q = v * 16, e = f * 3;
       i16[s] = X + F[e] * W; i16[s + 1] = Y + F[e + 1] * H; i16[s + 2] = Z + F[e + 2] * D; i16[s + 3] = 0;
@@ -21,15 +24,23 @@ const Mote = {
     }
     this.n++;
   },
+  // the boxes from i on are forgotten; the earlier ones stay (part), with the origin they were put with
+  cut(i) { this.n = Math.min(this.n, i); this.dl = Math.min(this.dl, this.n); this.fr++; },
   // a cube of side s centred on (x, y, z)
   dot(x, y, z, s, r, g, b, m) { this.box(x - s / 2, y - s / 2, z - s / 2, s, s, s, r, g, b, m); },
-  alloc() { this.buf = new ArrayBuffer(MOTE.max * 24 * 16); this.i16 = new Int16Array(this.buf); this.u8 = new Uint8Array(this.buf); },
+  alloc() { this.buf = new ArrayBuffer(this.max * 24 * 16); this.i16 = new Int16Array(this.buf); this.u8 = new Uint8Array(this.buf); },
   // with the other moving things of a view (the camera of the walk, a screen's camera, the eyes of a headset); uploaded once a frame
-  draw(cam) {
+  // (M: a matrix of its own, from the numbers of the boxes to the world; a set filled once and drawn at many places)
+  draw(cam, M) {
     if (!this.n || cam.sh) return;
     if (!this.mesh) this.mesh = new Mesh();
-    if (this.up !== this.fr) { this.up = this.fr; this.mesh.upload(new Uint8Array(this.buf, 0, this.n * 24 * 16), this.n * 6); }
-    const M = this.M; M[12] = this.ox; M[13] = this.oy; M[14] = this.oz;
+    if (this.up !== this.fr) {
+      this.up = this.fr; const B = this.mesh, b = 24 * 16;
+      if (!this.part) B.upload(new Uint8Array(this.buf, 0, this.n * b), this.n * 6);
+      else { if (!B.nq) B.upload(new Uint8Array(this.buf), this.max * 6); else if (this.n > this.dl) B.sub(this.dl * b, new Uint8Array(this.buf, this.dl * b, (this.n - this.dl) * b)); this.dl = this.n; }
+    }
+    if (!M) { M = this.M; M[12] = this.ox; M[13] = this.oy; M[14] = this.oz; }
     gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); this.mesh.draw(0, this.n * 6);
   },
-};
+});
+const Mote = Motes(16, 1600);
