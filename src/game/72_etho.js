@@ -333,10 +333,10 @@ const Etho = {
     if (q.y - c.y > 2.5 && !e.agile && !fly && d < 6) { c.em = 'bay'; c.fT = 4; c.go = false; c.prey = null; this.face(c, q.x, q.z); return; }   // it is up a tree or on a fence: the dog barks below
     if (d < c.rad + q.rad + 1 && Math.abs(q.y - c.y) < 2) {
       const win = !c.tc && !q.own && !q.lw && q.em !== 'curl' && _eh(c.nid ^ q.nid, Math.floor(this.t)) < H[2];
-      if (win) this.catch(c, q); else this.rest(c, .4);
+      if (win) this.catch(c, q); else this.rest(c, e.hunt === 2 ? 2 : .4);
       return;
     }
-    if (c.hT > H[1]) this.rest(c, c.tc ? 0 : .6);   // the sprint is over, it rests
+    if (c.hT > H[1]) this.rest(c, c.tc ? 0 : e.hunt === 2 ? 2 : .6);   // the sprint is over, it rests (a dog that chased is done with it for a while)
   },
   rest(c, hours) { c.em = null; c.prey = null; c.tc = 0; c.run = 1; c.go = false; c.wait = 3 + this.rnd(c) * 4; c.el = 0; if (hours) c.full = Life.T + hours; },
   // a catch: the prey is gone (into its burrow for good, or simply gone), the hunter eats and is not hungry for a long while
@@ -363,6 +363,7 @@ const Etho = {
     }
     c.slp = 0;
     // an agile one off the floor comes down, or finds the next high place: a cat spends its day up on things
+    if (c.cl) { if (!this.reach(c, 'down')) { c.em = 'perch'; c.wait = .3; } return true; }   // on a trunk: the way down first
     if (e.agile) {
       const hi = this.height(c);
       if (hi > 1 && r < .55) return this.reach(c, 'down') || false;
@@ -380,7 +381,7 @@ const Etho = {
     let reach = { graze: 6, browse: 12, forage: 7, root: 5, peck: 3, nectar: 9, scav: 14, bask: 8, hunt: 26, chase: 20 }[f] || 10;
     if (c.mv === 'fly' && e.soar) {   // circling on a thermal around a centre that drifts slowly
       if (c.sx == null || r < .08) { c.sx = c.x; c.sz = c.z; }
-      c.sa = (c.sa || 0) + .7; const Rr = 18 + _eh(c.nid, 41) * 16; c.tx = c.sx + Math.sin(c.sa) * Rr; c.tz = c.sz + Math.cos(c.sa) * Rr; c.ty = c.y + (_eh(c.nid, Math.floor(c.sa)) - .45) * 3;
+      c.sa = (c.sa || 0) + .7; const Rr = 18 + _eh(c.nid, 41) * 16; c.tx = c.sx + Math.sin(c.sa) * Rr; c.tz = c.sz + Math.cos(c.sa) * Rr; c.ty = Math.max(Fauna.w.T.at(c.tx, c.tz), WL) + c.alt * (.8 + .4 * _eh(c.nid, Math.floor(c.sa)));
       c.go = true; c.run = 1; c.stuck = 0; return true;
     }
     if (f === 'browse') { const b = this.leafy(c); if (b) { c.tx = b[0]; c.tz = b[1]; c.go = true; c.run = 1; c.stuck = 0; c.ef = 'browse'; return true; } reach = 8; }
@@ -439,6 +440,7 @@ const Etho = {
   // true — Etho moved the animal itself this frame (Fauna's own walking is skipped)
   step(c, dt, p) {
     const e = c.eth; if (!e) return false;
+    if (c.pin) return true;   // held in its pose (pictures, tests)
     let held = false;
     if (Net.led(c)) return false;   // another device decides for this one
     if (c.j) held = this.air(c, dt);
@@ -450,7 +452,9 @@ const Etho = {
       case 'curl': c.go = false; c.sq = Math.min(1, (c.sq || 0) + dt * 4); c.gait = 0; held = true; break;
       case 'rest': c.go = false; held = true; break;
       case 'eat': c.go = false; c.en = -.45; if ((c.fT -= dt) <= 0) { c.em = null; c.en = 0; c.wait = 2; } held = true; break;
-      case 'perch': c.go = false; c.en = .25; if ((c.wait -= dt) <= 0) { c.em = null; this.pick(c, p); } held = true; break;
+      case 'perch':
+        if (!c.cl && !Fauna.w.solid(Math.floor(c.x), Math.floor(c.y + .01) - 1, Math.floor(c.z))) { c.em = null; break; }   // the support is gone (built away): it falls
+        c.go = false; c.en = c.cl ? c.cl : .25; if ((c.wait -= dt) <= 0) { c.em = null; this.pick(c, p); } held = true; break;
       case 'flee': if (c.dive && Math.hypot(c.tx - c.x, c.tz - c.z) < (c.go ? 1.6 : 3.2)) { c.dive = 0; c.in = true; c.wait = 12 + this.rnd(c) * 15; c.em = null; c.go = false; Sfx.splash(.35, c); if (typeof Splash !== 'undefined') Splash.at(c.tx, c.y + .5, c.tz, .3); return true; } break;
     }
     if (c.em !== 'curl' && c.sq) c.sq = Math.max(0, c.sq - dt * 3);
@@ -559,7 +563,7 @@ const Etho = {
     if (q[3] === 2) {   // a jump: a ballistic arc, longer for a higher or farther one
       const top = Math.max(c.y, q[1]) + 1.2 + Math.abs(q[1] - c.y) * .15;
       c.j = { x0: c.x, y0: c.y, z0: c.z, x1: q[0], y1: q[1], z1: q[2], top, t: 0, T: .26 + Math.sqrt(Math.max(.5, top - Math.min(c.y, q[1]))) * .12 + d * .03 };
-      c.yaw = d > .05 ? Math.atan2(dx, dz) : c.yaw; h.i++; c.gait = 0; Sfx.play('swish', c); return true;
+      c.yaw = d > .05 ? Math.atan2(dx, dz) : c.yaw; h.i++; c.gait = 0; c.cl = 0; return true;
     }
     if (q[3] === 3 || c.cl) {   // along the trunk: up or down, the body upright, facing the bark
       const dy = q[1] - c.y, s = 4 * dt * (c.run > 1 ? 1.5 : 1);
@@ -587,7 +591,7 @@ const Etho = {
     return true;
   },
   end3(c) {
-    const g = c.hp ? c.hp.goal : null; c.hp = null; c.cl = 0; c.go = false; c.em = null; c.run = 1;
+    const g = c.hp ? c.hp.goal : null, P = c.hp && c.hp.p, last = P && P[P.length - 1]; c.hp = null; c.cl = last && last[3] === 3 ? 1.25 : 0; c.go = false; c.em = null; c.run = 1;
     if (g === 'perch' || g === 'tree' || g === 'flee') { c.em = 'perch'; c.wait = c.slp ? 60 + this.rnd(c) * 120 : g === 'flee' ? 8 + this.rnd(c) * 8 : 6 + this.rnd(c) * (c.it.id === 'pet_cat' ? 40 : 15); }
     else c.wait = 1 + this.rnd(c) * 3;
     return true;

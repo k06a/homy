@@ -52,7 +52,7 @@ const Fauna = {
     if (c.mv === 'fly') c.alt = it.id === 'eagle' || it.id === 'dragon' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
     if (a.surf && !own && this.w.T.site === 'sea') { c.surfer = 1; c.sf = -1; if (Math.random() < .8) { const sl = defSlots(it), pk = l => l[Math.floor(Math.random() * l.length)]; sl[1][0] = pk(SURF_HAIR); sl[2][0] = pk(SURF_SUIT); sl[3][0] = pk(SURF_BOARD); sl[4][0] = pk(SURF_SUIT.concat(SURF_BOARD)); c.inst = makeInst(it, 0, 0, 0, 0, sl); } }
     c.nid = 1 + Math.floor(Math.random() * 1073741823);   // its number: the same animal on every device when playing together (81_net.js) and in the next session
-    c.eth = a.aq ? null : Etho.of(it.id);   // how it lives: the rules of its species (72_etho.js); water life has its own (72_aqua.js)
+    c.eth = a && !a.aq ? Etho.of(it.id) : null;   // how it lives: the rules of its species (72_etho.js); water life has its own (72_aqua.js)
     this.list.push(c); return c;
   },
   // an "own" animal from the catalog or a pet: lives near the spot where it was settled
