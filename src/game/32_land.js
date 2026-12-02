@@ -1475,8 +1475,13 @@ class Land {
     for (const k of this.fgone) if (this.ffar(k) < 900) { this.fgone.delete(k); this.fdirty.add(k); }
     if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
   }
-  // columns a worker may generate: not the lot and the lots of the neighbours and shops along the street (their houses are built here), not under the lava of an eruption
-  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !(z0 < SLOT && z0 + 15 >= 0 && (x0 < this.lot.sx && x0 + 15 >= 0 || this.T.built(Math.floor(x0 / SLOT)))) && !Lava.over(Lava.pic, cx * 16 - 16, z0 - 16, cx * 16 + 32, z0 + 32) && !this.gbad.has(k); }
+  // columns a worker may generate: not the lot and the lots of the neighbours and shops along the street (their houses are built here), not under
+  // a layer that changes with time (hot)
+  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !(z0 < SLOT && z0 + 15 >= 0 && (x0 < this.lot.sx && x0 + 15 >= 0 || this.T.built(Math.floor(x0 / SLOT)))) && !this.hot(cx, cz) && !this.gbad.has(k); }
+  // the page draws layers over the generated land that change with time and that a worker knows nothing of: the lava of an eruption (Lava.pic)
+  // and a forest fire (Fire). A column under one (or next to it: the mesher reads the border) is made here; one a worker was making when the
+  // layer came over it is thrown away when it arrives (gotGen), since the layer redraws only the columns that are in the land (Lava.redraw, Fire.mark)
+  hot(cx, cz) { const x0 = cx * 16 - 16, z0 = cz * 16 - 16; return Lava.over(Lava.pic, x0, z0, x0 + 48, z0 + 48) || Fire.over(x0, z0, x0 + 48, z0 + 48); }
   // a column from a worker: it joins the land as if made here, unless it was made here meanwhile or the player has gone far away
   gotGen(J, m, wk) {
     // the ids of that worker → the page's: the same up to the palette the page had when it told the worker about the land; the colours the
@@ -1485,7 +1490,8 @@ class Land {
     if (m.add) for (let i = 0; i < m.add.length; i++) { const a = m.at + i, id = M.map[a] = this.bid(m.add[i][0], m.add[i][1]); if (id !== a && a < M.lo) M.lo = a; }
     const k = J.g; if (this.gpend.get(k) !== m.j) return; this.gpend.delete(k);
     const need = this.gneed.delete(k);   // to be drawn, not only a neighbour of what is drawn
-    if (m.bad) { this.gbad.add(k); if (need) this.queue.unshift([J.cx, J.cz, 0]); this.gcheck(J.cx, J.cz); return; }
+    if (!m.bad && this.hot(J.cx, J.cz)) m.bad = 'hot';   // lava or a fire came over it meanwhile: made here, with them (not for good: only while they last)
+    if (m.bad) { if (m.bad !== 'hot') this.gbad.add(k); if (need) this.queue.unshift([J.cx, J.cz, 0]); this.gcheck(J.cx, J.cz); return; }
     let col = this.cols.get(k);
     if (!col) {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
