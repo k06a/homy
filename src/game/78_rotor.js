@@ -16,26 +16,31 @@ const ROTOR = {
   pts: [[14, 0, 2], [8, 4.7, .1], [8, -4.7, .1], [-4, 4.7, .1], [-4, -4.7, .1], [-20, 0, 8], [0, 0, 6], [16, 0, 13], [-16, 0, 13], [0, 16, 13], [0, -16, 13]],
 };
 const Rotor = {
+  m0: 0,   // the points of the body in a block before the step (Rotor.hits)
   // a new rotorcraft state on H (hovering where it is)
   init(H) { H.vx = H.vy = H.vz = 0; H.wy = 0; H.tilt = H.tilt || 0; H.bank = H.bank || 0; H.in = { col: 1 / ROTOR.T, cp: 0, cr: 0, cy: 0 }; H.gnd = 0; return H; },
   // the ground the skids cannot go below where nothing is loaded yet (the terrain, the water)
   floor(x, z) { const T = Walk.w.T, q = T.q; T.q = 0; const h = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; return h; },
-  // is any point of the body at (x, y, z) heading yaw in a block
-  hits(x, y, z, yaw) {
-    const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw);
-    for (const [f, r, h] of ROTOR.pts) { const px = x + s * f + c * r, pz = z + c * f - s * r; if (w.solid(Math.floor(px), Math.floor(y + h), Math.floor(pz))) return true; }
-    return false;
+  // the points of the body at (x, y, z) heading yaw that are in a block, as bits
+  pose(x, y, z, yaw) {
+    const w = Walk.w, s = Math.sin(yaw), c = Math.cos(yaw), P = ROTOR.pts; let m = 0;
+    for (let i = 0; i < P.length; i++) { const [f, r, h] = P[i], px = x + s * f + c * r, pz = z + c * f - s * r; if (w.solid(Math.floor(px), Math.floor(y + h), Math.floor(pz))) m |= 1 << i; }
+    return m;
   },
+  // would the body at (x, y, z) heading yaw go into a block: a point that is not in one now (H.in0: those that are, as the pose of the frame
+  // found them; whatever it is already in does not count, so a rotor caught in a crown gets out of it, as Drive.free lets a car out)
+  hits(x, y, z, yaw) { return (this.pose(x, y, z, yaw) & ~this.m0) !== 0; },
   // one step of the machine (dt in seconds; long frames in short steps)
   step(H, dt) {
     if (!H.in) this.init(H);
     for (let n = Math.ceil(dt / (1 / 30)), h = dt / Math.max(1, n); n > 0; n--) this.sub(H, h);
   },
   sub(H, dt) {
-    const R = ROTOR, I = H.in, k = Math.min(1, dt * R.lag);
+    const R = ROTOR, I = H.in, k = Math.min(1, dt * R.lag), y0 = H.yaw;
     // the body follows the disc: the cyclic sets the tilt and the bank it leans to, the pedals the rate of turn
     H.tilt += (clamp(I.cp, -1, 1) * R.A - H.tilt) * k; H.bank += (-clamp(I.cr, -1, 1) * R.A - H.bank) * k;
     H.wy += (clamp(I.cy, -1, 1) * R.W - H.wy) * Math.min(1, dt * R.wlag); H.yaw = _wrap(H.yaw + H.wy * dt);
+    this.m0 = this.pose(H.x, H.y, H.z, y0); if (this.hits(H.x, H.y, H.z, H.yaw)) { H.yaw = y0; H.wy = 0; }   // the turn too: the tail and the rotor never sweep into a block
     // the pull of the rotor along the mast, tilted with the body: ahead by the tilt, to the right by minus the bank
     const T = clamp(I.col, 0, 1) * R.T * R.g, st = Math.sin(H.tilt), sb = Math.sin(-H.bank), up = Math.cos(H.tilt) * Math.cos(H.bank);
     const s = Math.sin(H.yaw), c = Math.cos(H.yaw), af = T * st, ar = T * sb;
@@ -46,11 +51,15 @@ const Rotor = {
     H.vx += ax * dt; H.vy += ay * dt; H.vz += az * dt;
     // where it would be; whatever is in the way stops that part of the move (it slides along a wall, sits down on a roof)
     let nx = H.x + H.vx * dt, ny = H.y + H.vy * dt, nz = H.z + H.vz * dt;
-    if (this.hits(nx, ny, nz, H.yaw)) {
-      if (!this.hits(nx, H.y, nz, H.yaw)) { if (H.vy < 0) H.gnd = 1; H.vy = 0; ny = H.y; }
-      else if (!this.hits(H.x, ny, H.z, H.yaw)) { H.vx *= -.1; H.vz *= -.1; nx = H.x; nz = H.z; }
-      else { H.vx = H.vy = H.vz = 0; nx = H.x; ny = H.y; nz = H.z; }
-    } else if (H.vy > .5 || !this.hits(nx, ny - .3, nz, H.yaw)) H.gnd = 0;
+    if (this.hits(nx, ny, nz, H.yaw)) {   // each way it can still go on its own: along the ground, along one wall, up or down
+      let x1 = H.x, z1 = H.z;
+      if (!this.hits(nx, H.y, nz, H.yaw)) { x1 = nx; z1 = nz; }
+      else if (!this.hits(nx, H.y, H.z, H.yaw)) { x1 = nx; H.vz *= -.1; }
+      else if (!this.hits(H.x, H.y, nz, H.yaw)) { z1 = nz; H.vx *= -.1; }
+      else { H.vx *= -.1; H.vz *= -.1; }
+      if (this.hits(x1, ny, z1, H.yaw)) { if (H.vy < 0) H.gnd = 1; H.vy = 0; ny = H.y; }
+      nx = x1; nz = z1; H.blk = (H.blk || 0) + dt;
+    } else { H.blk = Math.max(0, (H.blk || 0) - dt); if (H.vy > .5 || !this.hits(nx, ny - .3, nz, H.yaw)) H.gnd = 0; }
     const fl = this.floor(nx, nz); if (ny <= fl) { ny = fl; if (H.vy < 0) H.vy = 0; H.gnd = 1; }
     if (H.gnd && T * up < R.g) { const f = Math.max(0, 1 - dt * 6); H.vx *= f; H.vz *= f; H.wy *= f; }   // the skids hold it where it sits (while its weight is on them)
     H.x = nx; H.y = ny; H.z = nz; H.v = Math.hypot(H.vx, H.vz);
@@ -61,11 +70,15 @@ const Rotor = {
     const w = Walk.w, vx = H.v > 4 ? H.vx / H.v : d > .01 ? dx / d : 0, vz = H.v > 4 ? H.vz / H.v : d > .01 ? dz / d : 0, far = Math.min(Math.max(30, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 20), d + 20);
     if (!vx && !vz) return null;
     for (let k = 0; k <= far; k += k ? 8 : 10) {
-      const X = Math.floor(H.x + vx * k), Z = Math.floor(H.z + vz * k); let y = -1;
-      for (let h = k ? -2 : -4; h <= 16; h += 3) if (w.solid(X, Math.floor(H.y + h), Z)) { y = Math.floor(H.y + h); break; }
-      if (y < 0) continue;
-      let n = 0; while (n < 240 && w.solid(X, y, Z)) { y++; n++; }   // up to the top of it
-      return [y + 4, k];
+      let top = -1;
+      for (const sd of [0, -14, 14]) {   // under the mast and under the tips of the rotor
+        const X = Math.floor(H.x + vx * k + vz * sd), Z = Math.floor(H.z + vz * k - vx * sd); let y = -1;
+        for (let h = k ? -3 : -6; h <= 18; h += 3) if (w.solid(X, Math.floor(H.y + h), Z)) { y = Math.floor(H.y + h); break; }
+        if (y < 0) continue;
+        let n = 0; while (n < 240 && w.solid(X, y, Z)) { y++; n++; }   // up to the top of it
+        top = Math.max(top, y);
+      }
+      if (top >= 0) return [top + 5, k];
     }
     return null;
   },
@@ -79,6 +92,8 @@ const Rotor = {
     // the speed of the point it follows (smoothed): to keep up with something that moves
     let tvx = 0, tvz = 0; if (H.ptx != null && dt > 0) { const k = Math.min(1, dt * 3); H.tvx += ((tx - H.ptx) / dt - H.tvx) * k; H.tvz += ((tz - H.ptz) / dt - H.tvz) * k; tvx = H.tvx; tvz = H.tvz; } else { H.tvx = H.tvz = 0; }
     H.ptx = tx; H.ptz = tz;
+    if (H.blk > 1.2 && !(H.esc > 0)) H.esc = 2;   // caught on something (a crown, a ledge): back off it and up, then on
+    if (H.esc > 0) { H.esc -= dt; const ex = tx - H.x, ez = tz - H.z, ed = Math.hypot(ex, ez) || 1; tx = H.x - ex / ed * 30; tz = H.z - ez / ed * 30; ty = Math.max(ty, H.y + 30); V = 12; }
     const dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), see = o && o.land ? null : this.see(H, dx, dz, d);   // a tower, a hill, a tree in the way: over it
     if (see) { ty = Math.max(ty, see[0]); }
     const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aMax * .6 * d), d * 1.2, see && see[0] > H.y + 4 ? Math.max(4, Math.sqrt(2 * aMax * .6 * Math.max(0, see[1] - 22))) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
