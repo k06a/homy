@@ -16,9 +16,20 @@
 // the physics drove the car (it is in place, its height and tilt done), or null when the car is far: then the caller moves s by c.v·dt
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
 const PILOT_R = 200;   // cells from the player within which the cars are driven through the physics
+const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
 // the weights of the wheel (see steer): the winner of the cone course
 const PILOT_CTL = { pp: 1.37, a: 2.49, b: .257, lo: 4.94, w: .293, ff: 0, fj: 15.3, fo: 0, st: 0, k: 3.64, ks: .815, hr: 1.16, m1: .11, m2: .67, mla: 1 };   // the winner of the race of 2026-12-02 (pursuit, 458.1 over 4 starts × 8 generations)
+// the tiers of a manoeuvre (see plan): arc — cells a move of the search, lock — share of full lock, margin — room kept (cells: 1.45 a whole
+// cell, .85 / .5 none past the body), sp — outline points every sp cells, cell / nh — the grid of poses, max — poses looked at
+// shuffle: the K-turn (Plan.shuffle) and a short search on from its end (PILOT_LINK)
+const PILOT_TIERS = [
+  { k: 'coarse', arc: 5, lock: .9, margin: 1.45, sp: 1.2, cell: 2.5, max: 5000 },
+  { k: 'shuffle' },
+  { k: 'fine', arc: 2, lock: 1, margin: .85, sp: .6, cell: 1, max: 12000 },
+  { k: 'inch', arc: .75, lock: 1, margin: .5, sp: .5, cell: .5, nh: 144, max: 12000 },
+];
+const PILOT_LINK = { arc: 4.5, lock: .9, margin: 1, sp: .8, cell: 2, max: 3000 };
 const PILOT_TRAIT = { skill: 1, aggr: .5, care: .5, patience: .5, back: .5, courtesy: .5 };
 // the drivers by trade: a taxi driver backs up and squeezes through like nobody else; the police press on and wait for nobody; a bus driver
 // is calm and gives way; a fire engine is in a hurry but careful (a resident's own car takes the character of its owner, see trait)
@@ -29,9 +40,18 @@ const PILOT_KIND = {
   bus: { skill: .9, aggr: .25, care: .8, patience: .75, back: .3, courtesy: .85 },
 };
 const Pilot = {
-  R: PILOT_R, rays: new Map(), ctl: PILOT_CTL,
+  R: PILOT_R, rays: new Map(), ctl: PILOT_CTL, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
   // ways: L, at(s) → [x, z, yaw]; beyond the ends a way goes straight on
   arr(P) { return P.pw || (P.pw = { L: P.n - 1, at(s) { const i = clamp(s | 0, 0, P.n - 2), t = s - i, dx = P.x[i + 1] - P.x[i], dz = P.z[i + 1] - P.z[i]; return [P.x[i] + dx * t, P.z[i] + dz * t, Math.atan2(dx, dz)]; } }); },
+  // the leading end of the car along a move of a manoeuvre, as a way for Pilot.life (which takes the body to lie along its way): m.R is the
+  // way of the rear axle, and in a tight turn the nose (backing up, the tail) is well off it. The point at s + hl + e (s − hl − e backing)
+  // is where that end is when the rear axle is e on along m.R
+  lead(c, m) {
+    const g = Kin.geo(c), hl = c.len / 2, X = this.ext(m.R), f = m.dir > 0, k = f ? hl - g.ar : -(hl + g.ar), j = f ? g.ar - hl : hl + g.ar;
+    return { L: m.R.L, at(u) { const a = X.at(u + j); return [a[0] + Math.sin(a[2]) * k, a[1] + Math.cos(a[2]) * k, a[2]]; } };
+  },
+  // a way that goes on straight past its ends (a move of a manoeuvre: what is ahead of the front where the rear axle stops)
+  ext(W) { return { L: W.L, at(s) { const o = s < 0 ? s : s > W.L ? s - W.L : 0, a = W.at(s - o); return o ? [a[0] + Math.sin(a[2]) * o, a[1] + Math.cos(a[2]) * o, a[2]] : a; } }; },
   navi(l) { return l.pw || (l.pw = { L: l.L, at(s) { const a = Navi.at(l, s), o = s < 0 ? s : s > l.L ? s - l.L : 0; return [a.x + Math.sin(a.yaw) * o, a.z + Math.cos(a.yaw) * o, a.yaw]; } }); },
   ray(z, dir) { const k = z * 4 + dir; let r = this.rays.get(k); if (!r) { const y = dir * Math.PI / 2; r = { L: 1e9, at: s => [s * dir, z, y] }; this.rays.set(k, r); } return r; },
   // the s of the point of the way nearest to (x, z), looked for from s0 - lo to s0 + hi
@@ -52,8 +72,8 @@ const Pilot = {
   //  - Stanley (st): the leading axle (the front one, the rear one backing up) onto its nearest point of the way: δ = heading error +
   //    atan(k·e / (ks + v)).
   // A driver's traits (c.drv, Pilot.trait) make the same rule sloppier: less skill looks further and reacts later.
-  steer(c, W, s, rev) {
-    const C = this.ctl, T = this.trait(c), g = Kin.geo(c), K = Vcls.get(c), v = Math.abs(c.v), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sg = rev ? -1 : 1;
+  steer(c, W, s, rev, Cx) {
+    const C = Cx || this.ctl, T = this.trait(c), g = Kin.geo(c), K = Vcls.get(c), v = Math.abs(c.v), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sg = rev ? -1 : 1;
     let wa = 0;
     const loose = 1 + (1 - T.skill) * .8;
     if (C.pp) {
@@ -116,13 +136,42 @@ const Pilot = {
     // the way was moved under the car (playing together, the owner's version of where it is): the old placing eases it over for a moment
     if (c.phy && Math.abs(s - c.ps) > 3) { this.off(c); c.pk = 1; return null; }
     c.phy = 1;
-    const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3, st = this.steer(c, W, s, rev), thr = this.pedals(c, vt, o && o.thr || .5);
+    const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3, st = this.steer(c, W, s, rev, o && o.ctl), thr = this.pedals(c, vt, o && o.thr || .5);
     Drive.phys(c, thr, st, dt); c.jy = 0; Town.place(c, dt);
     return (c.ps = this.proj(W, c.x, c.z, s + c.v * dt, 4, 4));
   },
-  // a manoeuvre (Plan, 73_plan.js): the moves forward and back to (gx, gz, gyaw); null when there is no way there
-  plan(c, gx, gz, gyaw, o) { let S = Plan.search(c, gx, gz, gyaw, o); if (!S && !(o && o.margin)) S = Plan.search(c, gx, gz, gyaw, Object.assign({}, o, { margin: .85 }));   // (too tight to keep a cell clear: closer, still not touching)
-    return S && { moves: Plan.moves(c, S), i: 0, s: null, hold: 0, n: S.n, v: (o && o.v || 8) * (.7 + this.trait(c).back * .6) }; },
+  // a manoeuvre (Plan, 73_plan.js): the moves forward and back to (gx, gz, gyaw); null when there is no way there. The search goes through
+  // the tiers of PILOT_TIERS, coarse to fine: long arcs a little short of full lock with a cell of room kept first (quick, and the way a
+  // good driver takes), then shorter arcs at full lock on a finer grid with the outline checked every half cell, then a bit at a time
+  // ("по чуть-чуть", three quarters of a cell a move); and when none of them finds a way in its budget, the K-turn (Plan.shuffle) for the
+  // heading alone. o.tiers / o.shuffle: other ones (the benchmark, tools/escape.mjs)
+  plan(c, gx, gz, gyaw, o) { const G = this.planG(c, gx, gz, gyaw, o); let r; do r = G.next(); while (!r.done); return r.value; },
+  *planG(c, gx, gz, gyaw, o = {}) {
+    const g = Kin.geo(c), r0x = c.x + Math.sin(c.yaw) * g.ar, r0z = c.z + Math.cos(c.yaw) * g.ar, rgx = gx + Math.sin(gyaw) * g.ar, rgz = gz + Math.cos(gyaw) * g.ar;
+    const room = o.room || Plan.box(c, r0x, r0z, rgx, rgz, o), t0 = performance.now(); let n = 0;
+    let K = null;
+    for (const t of o.tiers || PILOT_TIERS) {
+      if (t.k === 'shuffle') { if (o.shuffle === false || K) continue;
+        // the K-turn for the heading, then (a short search from where it ends) on to the goal itself; without the second part the K-turn
+        // alone is kept for the end, when nothing finer finds a way either (the driver steers on from there)
+        K = Plan.shuffle(c, gyaw, { room, cones: o.cones }); if (!K) continue;
+        const e = K.P[K.P.length - 1], S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, PILOT_LINK, { room, from: e })); n += Plan.last.n;
+        if (S) return this.mk(c, Plan.moves(c, { P: K.P.concat(S.P.slice(1)), g: K.g }), n, o, 'shuffle+link', t0, room);
+        continue;
+      }
+      const S = yield* Plan.gen(c, gx, gz, gyaw, Object.assign({}, o, t, { room })); n += Plan.last.n; if (S) return this.mk(c, Plan.moves(c, S), n, o, t.k || 'plan', t0, room);
+    }
+    if (o.shuffle !== false && !K) K = Plan.shuffle(c, gyaw, { room, cones: o.cones });
+    if (K) return this.mk(c, Plan.moves(c, K), n, o, 'shuffle', t0, room);
+    return null;
+  },
+  mk(c, moves, n, o, how, t0, room) { return { moves, i: 0, s: null, hold: 0, n, how, ms: performance.now() - t0, v: (o && o.v || 8) * (.7 + this.trait(c).back * .6), room, dk: Plan.discs(c, .5, .4, PLAN_INF) }; },   // (room, dk: the blocks as the plan saw them, the body a little bigger than it is: see manIn)
+  // a manoeuvre worked out over a few frames: J.step(ms) works on it for at most ms milliseconds and returns undefined while it is not done,
+  // then the manoeuvre (or null: no way)
+  job(c, gx, gz, gyaw, o) {
+    const G = this.planG(c, gx, gz, gyaw, o); let done = false, val;
+    return { step(ms) { if (done) return val; const t = performance.now() + ms; for (;;) { const r = G.next(); if (r.done) { done = true; return (val = r.value); } if (performance.now() > t) return undefined; } } };
+  },
   // one step of a manoeuvre: each move at a walking pace, braking to a stop at its end; standing, the wheels are turned for the next move
   // before the car rolls (as a driver turns the wheel at the cusp). Returns true once the last move is done
   // The moves are tracked on the rear axle (which rolls only where the car points): the angle the search drove each piece with, fed forward,
@@ -145,10 +194,82 @@ const Pilot = {
       M.s = this.proj(m.R, c.x + Math.sin(c.yaw) * g.ar, c.z + Math.cos(c.yaw) * g.ar, M.s + c.v * dt, 3, 3); c.ps = M.s;
     } else {
       const o = M.o || (M.o = { thr: .5, dir: 1 }); o.dir = m.dir;
-      const ns = this.drive(c, m.W, M.s, vt, dt, o); if (ns != null) M.s = ns; else { this.speed(c, vt, dt); M.s += c.v * dt; }
+      const ns = this.drive(c, m.W, M.s, vt, dt, o); if (ns != null) M.s = ns; else { this.speed(c, vt, dt); M.s = clamp(M.s + c.v * dt, 0, L); if (m.R) { const g = Kin.geo(c), q = m.R.at(M.s); c.yaw = q[2]; c.x = q[0] - Math.sin(q[2]) * g.ar; c.z = q[1] - Math.cos(q[2]) * g.ar; c.kt = null; Town.place(c, dt); } }   // (far: along the plan as everything far goes, nothing to drive on there)
     }
     if (rem < .3 && Math.abs(c.v) < .3) { M.i++; M.s = null; }
     return false;
+  },
+  // the same driving of a manoeuvre for a caller that runs the physics itself (Drive.step, the traffic back to its lane): the pedals and the
+  // wheel [thr, st] for this frame, or null when the last move is done. Where the car got to is read at the start of the next call
+  manIn(c, M, dt) {
+    const g = Kin.geo(c), K = Vcls.get(c);
+    for (;;) {
+      const m = M.moves[M.i]; if (!m) return null;
+      const L = m.R.L, rx = c.x + Math.sin(c.yaw) * g.ar, rz = c.z + Math.cos(c.yaw) * g.ar;
+      if (M.s == null) { M.s = m.dir > 0 ? 0 : L; M.hold = M.i ? .45 : .25; } else M.s = clamp(this.proj(m.R, rx, rz, M.s, 3, 3), 0, L);
+      const rem = m.dir > 0 ? L - M.s : M.s;
+      if (rem < .3 && Math.abs(c.v) < .3) { M.i++; M.s = null; continue; }
+      if (M.hold > 0) M.hold -= dt;
+      let vt = M.hold > 0 || rem < .3 ? 0 : m.dir * Math.min(M.v, Math.sqrt(2 * K.brk * .3 * Math.max(0, rem - .2)) + .6);
+      if (vt) { const lv = this.life(c, m.X || (m.X = this.lead(c, m)), M.s - g.ar, m.dir < 0, M.skip, true); if (lv < Math.abs(vt)) vt = m.dir * (lv < .5 ? 0 : lv); }   // (m.X: where the front, or the back, of the car goes along the move)
+      // as far on as the car takes to stop, rolling as it does now: would it touch anything there (a post the follower swings the corner into, a car that
+      // moved)? Then it stops short, and if it still would after a moment the manoeuvre is given up for a new one from where it stands
+      const st = this.track(c, m, M.s);
+      if (vt || Math.abs(c.v) > .1) {   // (rolling on to the end of a move too: the brakes may take longer than the profile thinks)
+        const d = (Math.abs(c.v) > .1 ? Math.sign(c.v) : m.dir) * (Math.abs(c.v) * .3 + c.v * c.v / K.brk + .2);
+        const blk = this.sweep(c, d, (px, pz, y1) => { const qx = px + Math.sin(y1) * g.ar, qz = pz + Math.cos(y1) * g.ar; return M.room && !Plan.free(M.room, M.dk, qx, qz, y1) && Plan.hits(M.room, M.dk, qx, qz, y1) > Plan.hits(M.room, M.dk, rx, rz, c.yaw) || !Drive.free(c, px, pz, y1); });   // (the blocks: the body as the plan drew it, a little bigger than it is; closer to them than that, never closer still)
+        if (blk) { if (Math.abs(c.v) > .1) { c.phy = 1; return [-Math.sign(c.v), st]; } vt = 0; if ((M.bump = (M.bump || 0) + dt) > .6 && Math.abs(c.v) < .3) { if (rem > 2.5 || !M.moves[M.i + 1]) return false; M.i++; M.s = null; M.bump = 0; continue; } } else M.bump = 0;   // (near the end of a move: the next one, the other way, takes it from there)
+      }
+      c.phy = 1; return [this.pedals(c, vt, .5), st];
+    }
+  },
+  // a driver with no manoeuvre to follow (it steers at its lane or path, or backs up a moment when stuck) still feels its way: the pedals
+  // [thr, st] it would give, unless the car, rolling on as far as it takes to stop that way with that wheel, would touch a block (the body a little
+  // bigger than it is, at body height over its ground: a step of one is the slope) or anything else (Drive.free); then the brake
+  safe(c, thr, st) {
+    const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr); if (!sg) return [thr, st];
+    const d = sg * (Math.abs(c.v) * .3 + c.v * c.v / Vcls.get(c).brk + .2), n0 = this.touch(c, c.x, c.z, c.yaw);
+    if (this.sweep(c, d, (px, pz, y1) => { const n1 = this.touch(c, px, pz, y1); return n1 && n1 > n0 || !Drive.free(c, px, pz, y1); })) return [Math.abs(c.v) > .3 ? -sg : 0, st];
+    const y = c.yaw, sy = Math.sin(y), cy = Math.cos(y), W = this._sw || (this._sw = { L: 1e9, x: 0, z: 0, sy: 0, cy: 0, y: 0, at(s) { return [this.x + this.sy * s, this.z + this.cy * s, this.y]; } });
+    Object.assign(W, { x: c.x, z: c.z, sy, cy, y });   // (people and animals: as along a way straight on, Pilot.life)
+    if (this.life(c, W, 0, sg < 0) < Math.abs(c.v) + .5) return [Math.abs(c.v) > .3 ? -sg : 0, st];
+    return [thr, st];
+  },
+  // the poses along the arc the car rolls with its wheel as it is, every cell and a half up to d (signed) on: does hit(x, z, yaw) say yes at any?
+  // (the end alone misses a corner it brushes on the way, or a car it rolls past)
+  sweep(c, d, hit) {
+    const wb = Kin.geo(c).wb, k = Math.tan(c.wa || 0) / wb, n = Math.max(1, Math.ceil(Math.abs(d) / 1.5));
+    for (let i = 1; i <= n; i++) { const e = d * i / n, y1 = c.yaw + e * k, ym = (c.yaw + y1) / 2; if (hit(c.x + Math.sin(ym) * e, c.z + Math.cos(ym) * e, y1)) return true; }
+    return false;
+  },
+  // how many points of the outline of the body at (x, z, yaw), pushed out a little, stand in a block at body height (0: none). A car already
+  // touching may move, but never deeper in (more points in), as the follower guard (Plan.hits)
+  touch(c, x, z, yaw) {
+    const w = Walk.w; if (!w) return false;
+    const s = Math.sin(yaw), cs = Math.cos(yaw), hl = c.len / 2 + PLAN_INF, hw = (c.wid || 6) / 2 + PLAN_INF, y = Math.round(c.y), na = Math.ceil(2 * hl / .5), nb = Math.ceil(2 * hw / .5);
+    const at = (a, b) => { const X = Math.floor(x + s * a + cs * b), Z = Math.floor(z + cs * a - s * b); for (let Y = y + 1; Y <= y + 4; Y++) if (w.solid(X, Y, Z) && (Y > y + 1 || w.solid(X, Y + 1, Z))) return true; return false; };
+    let n = 0;
+    for (let i = 0; i <= na; i++) { const a = -hl + 2 * hl * i / na; n += at(a, -hw) + at(a, hw); }
+    for (let j = 1; j < nb; j++) { const b = -hw + 2 * hw * j / nb; n += at(-hl, b) + at(hl, b); }
+    return n;
+  },
+  // the way out for a driver of the traffic who left its lane or route (Drive.pilot): when `need` (stuck, or facing away from where it has to
+  // go) a manoeuvre to the pose G() → [x, z, yaw] is worked out over a few frames (standing on the brake meanwhile) and driven. Returns the
+  // pedals and the wheel [thr, st] while it plans or drives one, null when the driver just steers (nothing planned, or no way: then it tries
+  // again in two seconds, c.uf counts the failures). Only near the player: further away nothing is there to drive on
+  unbox(c, dt, G, need) {
+    if (c.um) { const r = this.manIn(c, c.um, dt); if (r) return r; c.um = null; c.stuck = 0; c.rev = 0; if (r === false) { c.ub = (c.ub || 0) + 1; c.uw = 0; c.ur = c.ub < 6; } else { c.ub = 0; return null; } }   // (given up short of a touch: a new one from here at once, a few times)
+    if (c.uj) { const t0 = performance.now(), M = c.uj.step(PILOT_MS); c.ucpu = (c.ucpu || 0) + performance.now() - t0; if (M === undefined) return [this.pedals(c, 0, .5), 0]; c.uj = null; if (M) { c.um = M; c.uf = 0; c.uh = M.how; return this.unbox(c, dt, G, false) || [0, 0]; } c.uf = (c.uf || 0) + 1; c.uw = Math.min(30, 2 ** c.uf); return null; }   // (no way: again in 2, 4, 8 … s; something may move meanwhile)
+    if (c.uw > 0) c.uw -= dt;
+    if ((need || c.ur) && G && !(c.uw > 0) && this.near(c)) { const q = G(); if (q) { c.uj = this.job(c, q[0], q[1], q[2], Object.assign({ R: 30 }, c.ur && c.ub > 1 && !(this.algo && this.algo.tiers) ? { tiers: PILOT_TIERS.slice(2) } : null, this.algo)); c.ur = false; return [this.pedals(c, 0, .5), 0]; } }   // (given up more than once: the finer tiers only, whose body is drawn to the half cell)
+    return null;
+  },
+  // where to get back to on a way: the first pose along it from s0 on (every few cells, from a turn's length out) where the car stands free
+  // of blocks and of the others. W: a Pilot way; null: nothing free within reach
+  goal(c, W, s0) {
+    const r = Kin.rmin(c);
+    for (const d of [1.5, 2.2, 3, 1, 4, 5.5]) { const q = W.at(s0 + r * d + c.len / 2); if (!Drive.buried(c, q[0], q[1], q[2], 1) && Drive.free(c, q[0], q[1], q[2])) return q; }
+    return null;
   },
   // the wheel on a move of a plan (see man): the stick for the angle of the front wheels
   track(c, m, s) {
@@ -213,13 +334,22 @@ const Pilot = {
   },
   // nothing in the way a stopping distance ahead along the way (behind, backing up): blocks at body height over the ground the car is on
   // (a wall, a fence, a row of cones: whatever a good driver would not drive into, a stick it could crush too) across the width of the car,
-  // and vehicles, people and animals at the pose there (Drive.free)
+  // and vehicles, people and animals at the pose there (Drive.free). The ground may rise as the wheels climb it (Drive.phys): a step of one
+  // cell with room for the body over it and ground going on behind it is the slope of the road, not a wall, and the look goes on from there
   clear(c, W, s, rev) {
-    const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1, y0 = Math.round(c.y);
-    if (w) for (let e = 0; e <= look; e += 1) {
-      const q = W.at(s + sg * (hl + e)), nx = Math.cos(q[2]), nz = -Math.sin(q[2]);
-      for (let k = -hw; k <= hw + .01; k += 2 * hw / Math.ceil(2 * hw / .7)) { const X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k); for (let Y = y0 + 1; Y <= y0 + 4; Y++) if (w.solid(X, Y, Z)) return false; }
+    const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
+    let y0 = Math.round(c.y); const fw = rev ? s : W.L - s;   // (as far as the way goes: the car never stands beyond its end, whatever is there)
+    if (w) for (let e = 0; e <= Math.min(look, fw); e += 1) {
+      const q = W.at(s + sg * (hl + e)), nx = Math.cos(q[2]), nz = -Math.sin(q[2]), fx = Math.sin(q[2]) * sg, fz = Math.cos(q[2]) * sg; let up = 0;
+      for (let k = -hw; k <= hw + .01; k += 2 * hw / Math.ceil(2 * hw / .7)) {
+        const px = q[0] + nx * k, pz = q[1] + nz * k, X = Math.floor(px), Z = Math.floor(pz);
+        for (let Y = y0 + 1; Y <= y0 + 4; Y++) if (w.solid(X, Y, Z)) {
+          if (Y > y0 + 1 || w.solid(X, Y + 1, Z) || w.solid(X, Y + 2, Z) || w.solid(X, Y + 3, Z) || !w.solid(Math.floor(px + fx), Y, Math.floor(pz + fz))) return false;   // (a lone block a cell high: a kerb stone, a cone)
+          up = 1; break;
+        }
+      }
+      y0 += up;
     }
-    const q = W.at(s + sg * look); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
+    const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0] - Math.sin(q[2]) * hl * sg, q[1] - Math.cos(q[2]) * hl * sg, q[2]);
   },
 };
