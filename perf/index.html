@@ -18,7 +18,7 @@ table{border-collapse:collapse;margin-top:20px;font-size:13px;width:100%}th,td{t
 <body><div class="viz-root">
 <h1>⏱ Homy performance, night by night</h1>
 <p class="sub">Main thread CPU per frame in the scripted scenarios (src/game/98_perf.js), headless Chrome on a GitHub runner, draws counted not drawn. Source: <a href="https://github.com/k06a/homy/tree/perf-data">perf-data</a>.</p>
-<div class="ctl"><label>Metric <select id="met"><option value="cpu">CPU ms per frame</option><option value="spikes/min">spikes per minute</option><option value="miss">frames with the near land missing</option><option value="draws">draws per frame</option></select></label>
+<div class="ctl"><label>Metric <select id="met"><option value="cpu">CPU ms per frame</option><option value="slow/min">frames over 50 ms per minute</option><option value="spikes/min">spikes per minute</option><option value="miss">frames with the near land missing</option><option value="draws">draws per frame</option></select></label>
 <span class="legend" id="leg"></span></div>
 <div class="grid" id="g"></div>
 <h2 style="font-size:16px;margin:24px 0 0">Latest night: the systems over budget</h2>

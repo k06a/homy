@@ -1,7 +1,9 @@
 // The drivers of the game never roll into the water or over an edge (Pilot.edge, Drive.brink): a world with a ferry, where the home street
 // ends on the quay in a turning place (Terr.rdc.term), the last stop of the bus line. Buses and cars are put on the line some way before the
 // turning place and driven through it by the one physics (the player stands at the quay, so everything there is driven, not placed); not
-// one of them may have a wheel in the water or go over the quay edge, and each must come out of the turning place on its way back.
+// one of them may have a wheel in the water or any part of the body over the quay edge, or stray from the path of the line (since GENV.gw 56 the
+// loop is as wide as the bus turns, Terr.rdc.L), and each must come out of the turning place on its way back. NOEDGE=1: the drivers without
+// the sense of the edge (Pilot.edge), to see the test catch them.
 //   node tools/quay.test.mjs            (SEED=3 KINDS=car_bus,car_bus,car,car_van)
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
@@ -25,11 +27,14 @@ const info = await page.evaluate(noEdge => {
   // the player hovers over the turning place: the land is made there and the cars in it are driven by the physics
   const p = G.Walk.p; if (!p.fly) G.Walk.act('fly'); Object.assign(p, { x: rc.x, z: rc.z, y: G.Town.ground(rc.x, rc.z, 90) + 40 || 120, vy: 0 });
   for (let i = 0; i < 120; i++) { G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  return { rc: [rc.x, rc.z, rc.R], fer: T.fer && [T.fer.xm, T.fer.e], n: N.bus.n, loop: N.bus.loop };
+  // the longest vehicle of the line must be able to keep to the loop: its smallest turning radius, with a margin, within the loop of the generator
+  const b = G.Town.build('car_bus', 0, 0, 0, { solo: 1, seed: 1 }), rmin = b && G.Kin.rmin(b);
+  return { rc: [rc.x, rc.z, rc.R, rc.L], fer: T.fer && [T.fer.xm, T.fer.e], n: N.bus.n, loop: N.bus.loop, gw: T.gw, rmin: rmin && +rmin.toFixed(1) };
 }, NOEDGE);
 if (info.err) { console.log('FAIL', info.err); await browser.close(); process.exit(1); }
 console.log('quay', JSON.stringify(info));
 let bad = 0;
+if (info.rc[3] && !(info.rmin + 3 <= info.rc[3])) { bad++; console.log(`FAIL the loop of the turning place (${info.rc[3]}) is tighter than the bus turns (${info.rmin}) and a margin of 3`); }
 for (const kind of KINDS) {
   // the car comes into the turning place from the street (P.loop: where the line comes back to its start) and must leave it again
   const r = await page.evaluate(kind => {
@@ -51,7 +56,7 @@ for (const kind of KINDS) {
     }
     return { kind, dq: +dq.toFixed(1), dev: +dev.toFixed(1), wet, edge, wx, out, t: +t.toFixed(1), quay: mx, back, at: [Math.round(c.x), Math.round(c.z)], mode: c.mode, s: c.route && Math.round(c.route.s) };
   }, kind);
-  const f = [r.err, r.wet && 'in the water ' + r.wet + ' frames, first at ' + JSON.stringify(r.wx), r.edge > 15 && 'over an edge ' + r.edge + ' frames', !r.out && 'did not come out of the turning place (' + r.mode + ' at ' + r.at + ', s ' + r.s + ')', !r.quay && 'never came to the quay'].filter(Boolean);
+  const f = [r.err, r.wet && 'in the water ' + r.wet + ' frames, first at ' + JSON.stringify(r.wx), r.edge > 15 && 'over an edge ' + r.edge + ' frames', r.dq < 0 && 'the body over the quay edge by ' + -r.dq, r.dev > 8 && 'could not keep to its path (off by ' + r.dev + ')', !r.out && 'did not come out of the turning place (' + r.mode + ' at ' + r.at + ', s ' + r.s + ')', !r.quay && 'never came to the quay'].filter(Boolean);
   if (f.length) bad++;
   console.log(`${f.length ? 'FAIL' : 'ok  '} ${kind.padEnd(10)} ${r.t} s, manoeuvre frames ${r.back}, nearest to the quay edge ${r.dq}, off the path up to ${r.dev} ${f.join(', ')}`);
 }

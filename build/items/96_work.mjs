@@ -81,7 +81,8 @@ const truckDraw = (m, o) => {
   m.box(4, 12, 2, 48, 3, 2, 7, 3); m.box(6, 13, 1, 6, 3, 1, 5); m.box(44, 13, 1, 6, 3, 1, 5);   // the rear bar with the tail lights
   // the cab: hollow, a big windscreen, side windows, a bench across with the driver on the left (high x)
   m.box(2, 16, cz, 52, 44, 38, 0); m.del(4, 19, cz + 2, 48, 39, 34);
-  m.box(4, 36, cz + 37, 48, 20, 1, 1); for (const x of [2, 53]) { m.box(x, 38, cz + 6, 1, 17, 26, 1); m.box(x, 38, cz + 22, 1, 17, 1, 0, 3); }
+  // the glass fills the whole thickness of the wall (2 voxels): a pane laid on a solid wall is a dark picture of a window (tools/windows.test.mjs)
+  m.box(4, 36, cz + 36, 48, 20, 2, 1); for (const x of [2, 52]) { m.box(x, 38, cz + 6, 2, 17, 26, 1); m.box(x, 38, cz + 22, 2, 17, 1, 0, 3); }
   m.box(2, 60, cz + 1, 52, 2, 36, 0, 5); m.box(14, 62, cz + 30, 28, 2, 6, 0, 3);   // the roof and the sun visor over the screen
   m.box(6, 19, cz + 4, 44, TRUCK.hip - 21, 9, 6); m.box(6, TRUCK.hip - 2, cz + 2, 44, 14, 2, 6, 5);   // the bench and its back
   m.box(6, 19, cz + 26, 44, 12, 8, 6, 3); m.box(cx + 8, 31, cz + 26, 8, 3, 2, 6, 5);   // the dashboard with its dials
