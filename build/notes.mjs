@@ -2,6 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  356: {
+    ru: ['💡 «Кресты» в центрах городов это уличные фонари с перекладиной. Они твёрдые для всех машин, а такси теперь замечает даже столб толщиной в одну клетку: проверка кузова и взгляд вперёд идут с шагом меньше 0,7 клетки (раньше было 3 линии вдоль машины, и тонкий столб проскальзывал между ними). Замер: столб в любой из 1008 точек под кузовом ловится, было с пропусками',
+      '🚗 Машины потока тоже смотрят вперёд чаще: между точками проверки больше не помещается столб',
+      '🛟 Запасная защита: если позиция такси всё же станет не числом, оно встанет на последнее нормальное место, а в журнале 🧾 останется строка о том, как это вышло. Поиск города по такой точке больше не роняет кадр ошибкой «b[0]»'],
+    en: ['💡 The "crosses" in town centres are street lamps with a crossbar. They are solid for every vehicle, and the taxi now notices even a post one cell thin: its body test and its look ahead check points under 0.7 cells apart (it used to be 3 lines along the car, and a thin post slipped between them). Measured: a post at any of 1008 points under the body is caught, there were gaps before',
+      '🚗 Traffic looks ahead more densely too: no post fits between the points it checks any more',
+      '🛟 A fallback: should the taxi\'s position ever become not a number, it stands at its last good place, and the 🧾 log keeps a line on how it came. Looking up a town at such a point no longer fails every frame with "b[0]"'] },
   355: {
     ru: ['🏛️ Планировщик домов стал архитектором: каждый план проверяет критик по правилам архитектуры и ставит оценку. Из 40 вариантов дом берёт лучший по оценке, а не просто тот, где площади сошлись',
       '🚪 Правила: входная дверь ведёт в прихожую, а не в спальню; за дверью есть где остановиться; в каждую комнату можно попасть изнутри; никто не ходит через спальню или ванную в другую комнату; комната не меньше, чем нужно её мебели с проходами (двуспальная кровать с проходами с двух сторон — от 3,2 м); без комнат-пеналов; в жилой комнате есть окно',
