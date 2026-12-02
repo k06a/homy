@@ -10,6 +10,5 @@ export default {
   start: [...game(P, 20261202), GUEST, 'until:G.Game.state==="walk" && !!G.Walk.w && G.Walk.w.inf', 'wait:8000'],
   shots: [
     { name: 'garden', note: 1, title: 'A guest in the back garden of a deep lot: the shed, the bath house, the greenhouse and the gazebo stand with their walls and roofs', steps: [...view(at('', 70, 60), 0, 20000, true)] },
-    { name: 'shed', note: 1, title: 'The furniture of an outbuilding stands inside it, under its roof, not on the grass', steps: [...view(at('gazebo', 26, 14, 8), 0, 15000, true)] },
   ],
 };
