@@ -141,7 +141,7 @@ const Log = {
   text(r) {
     if (!r) return '';
     const d = t => { const x = new Date(t); return x.toLocaleDateString() + ' ' + x.toTimeString().slice(0, 8); };
-    const why = r.why === 'gl' ? 'graphics context lost' : r.why === 'gone' ? 'ended without a goodbye (killed or crashed)' : r.end === 'bye' ? 'closed normally' : 'running';
+    const why = r.why === 'freeze' ? 'froze for good (watchdog)' + (r.frz ? ': ' + r.frz.c : '') : r.why === 'gl' ? 'graphics context lost' : r.why === 'gone' ? 'ended without a goodbye (killed or crashed)' : r.end === 'bye' ? 'closed normally' : 'running';
     return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?'), '']
       .concat((r.lines || []).map(l => `+${(l[0] / 1000).toFixed(1)}s [${l[1]}]${l[3] > 1 ? ' ×' + l[3] : ''} ${l[2]}`)).join('\n');
   },

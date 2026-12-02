@@ -9,7 +9,7 @@
 const ST_G = 1600, ST_SK = 96;
 // worlds since GENV.gw GEO_GW (31_terrgeo.js): how much a cell wants each kind of place it has (a river bank, the sea coast, a lake shore,
 // a mountain valley, open land), and how many spots of the cell are looked at
-const ST_GEO = { river: 4, coast: 4, lake: 2, mount: .6, plain: 1 }, ST_GEO_TRY = 5;
+const ST_GEO = { river: 4, coast: 4, lake: 2, mount: .6, plain: 1, mouth: 7, bay: 5, island: 6, conf: 4.5 }, ST_GEO_TRY = 5;   // the last four: worlds since MACRO_GW (31_terrgeo.js)
 // public institutions. n — how many in a village / town / city (a fraction is a chance), w, d — the lot, sb — the depth of the forecourt,
 // yard — what the forecourt is (lot: parking, apron: a drive for the engines, yard: a paved school yard, play: a fenced playground),
 // F — floors by settlement size, wl / w2 — own wall colours (otherwise the walls of the local style), mid — stands by the main square
@@ -65,11 +65,14 @@ const Settle = {
   on: true, stamp: 0, lru: [],
   // ---- where the settlements are: at most one per ST_G cell, entirely inside it ----
   cell(T, gx, gz) {
-    const M = T._stm || (T._stm = new Map()), k = (gx + 32768) * 65536 + (gz + 32768);
+    const M = T._stm || (T._stm = new Map(StShare.pre || [])), k = (gx + 32768) * 65536 + (gz + 32768);   // pre: the cells the page sent with the land (32_land.js)
     let c = M.get(k);
-    if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); }   // cached: always computed at full detail, whatever scale asked first
+    if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); c.o = this.copy(c); if (T._stOut) T._stOut.push([k, c.o]); }   // cached: always computed at full detail, whatever scale asked first
     return c;
   },
+  // A cell as it was made, for another thread (StShare in 32_land.js): the site is a pure function of the seed and the cell, so a copy made
+  // anywhere is the cell itself. Only its own fields: what the game hangs on it later (the plan of the town, which holds its Land) stays here.
+  copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null })) : null }; },
   // a land is gone (Land.free: leaving the world, a new start screen preview): the plans of its towns hold it (P.L) with all its
   // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
   forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
@@ -134,7 +137,10 @@ const Settle = {
   // shore, a mountain valley (the land may be rougher there: the town is levelled into it) or open land. The cell rolls which of these it
   // wants by ST_GEO among the ones it has, then takes the best spot of that kind: by the water, flat, low in its valley.
   geoSite(T, gx, gz) {
-    const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2;
+    const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2, NEW = T.gw >= MACRO_GW, X0 = gx * ST_G, Z0 = gz * ST_G;
+    // MACRO_GW: a cell out in the open sea holds nothing, unless an island lies in it
+    const isl = NEW ? T.isles(X0, Z0, X0 + ST_G, Z0 + ST_G) : null;
+    if (NEW && !isl.length) { let wet = true; for (let j = 0; j <= 2 && wet; j++) for (let i = 0; i <= 2; i++) if (T.geoE(X0 + i * ST_G / 2, Z0 + j * ST_G / 2) > -.008) { wet = false; break; } if (wet) return null; }
     const near = Math.max(Math.abs(gx - Math.floor(hx / ST_G)), Math.abs(gz - Math.floor(hz / ST_G))) <= 1, r = h(0);
     let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     for (; kind >= 0; kind--) {
@@ -149,37 +155,58 @@ const Settle = {
           if (p[1] + Rs > -130 && p[1] - Rs < SLOT + 150 || Math.hypot(p[0] - hx, p[1] - hz) < Rs + 260) continue;
           const q = this.look(T, p[0], p[1], R, kind); if (q) { C.push(q); has[q.t] = 1; }
         }
+        if (NEW && tr < 2) {   // a river mouth: pulled to the river's bank and to the coast in turn, the spot settles where the two meet
+          let p = T.geoPull(x, z, 1, R + 10, ST_G); for (let it = 0; it < 4 && p; it++) { p = T.geoPull(p[0], p[1], 0, R + 50, ST_G); if (p) p = T.geoPull(p[0], p[1], 1, R + 10, ST_G); }
+          if (p && p[0] >= X0 + Rs && p[0] <= X0 + ST_G - Rs && p[1] >= Z0 + Rs && p[1] <= Z0 + ST_G - Rs && !(p[1] + Rs > -130 && p[1] - Rs < SLOT + 150) && Math.hypot(p[0] - hx, p[1] - hz) >= Rs + 260) {
+            const q = this.look(T, p[0], p[1], R, kind); if (q) { C.push(q); has[q.t] = 1; }
+          }
+        }
+      }
+      if (NEW) for (const I of isl) {   // an island: its middle (the biggest islet of an archipelago), kept inside the cell
+        let cx = I.x, cz = I.z, rr = I.r; if (I.sub) for (const q of I.sub) if (q[2] > (rr === I.r ? 0 : rr)) { cx = q[0]; cz = q[1]; rr = q[2]; }
+        if (rr < R * .8) continue; cx = Math.round(clamp(cx, X0 + Rs, X0 + ST_G - Rs)); cz = Math.round(clamp(cz, Z0 + Rs, Z0 + ST_G - Rs));
+        if (cz + Rs > -130 && cz - Rs < SLOT + 150 || Math.hypot(cx - hx, cz - hz) < Rs + 260) continue;
+        const q = this.look(T, cx, cz, R, kind); if (q) { C.push(q); has[q.t] = 1; }
       }
       if (!C.length) continue;
       let tot = 0; for (const t in ST_GEO) if (has[t]) tot += ST_GEO[t];
       let p = h(10) * tot, want = C[0].t; for (const t in ST_GEO) if (has[t]) { p -= ST_GEO[t]; if (p < 0) { want = t; break; } }
       if (want === 'mount' && h(11) < .4 || want === 'plain' && kind && h(11) < .3) continue;   // the mountains and the open land away from the water hold fewer and smaller places
       let best = null; for (const c of C) if (c.t === want && (!best || c.sc > best.sc)) best = c;
-      const o = this.dress(T, gx, gz, h, kind, best.x, best.z, R, best.y, want); if (o) return o;
+      const o = this.dress(T, gx, gz, h, kind, best.x, best.z, R, best.y, want); if (o) { o.sea = best.sea; o.isl = best.isl; return o; }   // sea: on a sea shore (a port), isl: the island it stands on
     }
     return null;
   },
   // what the spot (x, z) offers to a settlement of radius R: { t: river | coast | lake | mount | plain, sc: how good, y: its level } or null
   look(T, x, z, R, kind) {
-    const v0 = T.nat(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null;
-    const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : 1e9, mt = m0 > .2;
+    const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
+    const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.gw >= MACRO_GW ? T.geoDist(x, z) - 25 : 1e9, mt = m0 > .2;   // MACRO_GW: the bank of a river a little further away too (a mouth)
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
     for (let i = 1; i < 21; i++) {   // the disc: 8 points half way out, 12 at the edge (a few wet ones are filled: a quay, a harbour)
-      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.natC(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
       if (T.m > .2) steep++;
       if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; continue; }
       if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
     }
     for (let i = 0; i < 10; i++) {   // the shore around: what lies just outside the town
-      const a = i * TAU / 10 + .26, v = T.nat(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
+      const a = i * TAU / 10 + .26, v = T.natC(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
       if (v < WL - .5) { if (T.sea || T.gco < 0) ws++; else wl++; } else ring += v;
     }
-    const t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain';
+    let t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain', I = null;
+    if (T.gw >= MACRO_GW) {   // MACRO_GW: an island, a river mouth, the head of a bay, a confluence
+      I = T.isle(x, z);
+      if (I) t = 'island';
+      else if (ws >= 2 && rb > R + 6 && rb < R + 160) t = 'mouth';
+      else if (ws >= 2) {   // the head of a bay: further out the sea is only a narrow part of the circle around (a straight coast has half of it)
+        const f = D => { let k = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24; if (T.geoE(x + Math.cos(a) * D, z + Math.sin(a) * D) < 0) k++; } return k / 24; };
+        if (Math.min(f(R + 1800), f(R + 3300)) < .3) t = 'bay';
+      } else if (t === 'river' && gtd < R + 140) t = 'conf';
+    }
     const rel = hi - lo, lim = [34, 44, 56][kind] * (t === 'mount' ? 2.4 : 1);
     if (rel > lim || t !== 'mount' && (mt || steep)) return null;   // off the mountains a town keeps to land without a mountain in it, as before gw 29
     const val = ring && 10 - ws - wl ? ring / (10 - ws - wl) - sum / n : 0;   // how much lower it lies than the land around it (a valley floor)
-    const sc = -rel / lim - wet * .06 + (t === 'river' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' ? ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
-    return { x, z, t, sc, y: Math.max(WL + 4, Math.round(sum / n)) };
+    const sc = -rel / lim - wet * .06 + (t === 'river' || t === 'conf' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' || t === 'island' ? ws / 10 : t === 'mouth' ? 1 + ws / 10 - Math.abs(rb - R - 40) / 160 : t === 'bay' ? .8 + ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
+    return { x, z, t, sc, y: Math.max(WL + 4, Math.round(sum / n)), sea: ws >= 2 ? 1 : 0, isl: I ? I.id : 0 };
   },
   // Terr.at hook: inside a settlement the ground is levelled at s.y (with a smooth skirt around). Returns true when it applied.
   pad(T, x, z, h) {
@@ -216,7 +243,7 @@ const Settle = {
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
     };
-    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0, ent: ((L.opt || 0).gw | 0) >= 20 ? 1 : 0 };   // ent: every building has a way in (gw 20, A.doors)   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0, ent: ((L.opt || 0).gw | 0) >= 20 ? 1 : 0, ug: NEW && kind > 0 && typeof Under !== 'undefined' && ((L.opt || 0).gw | 0) >= UG_GW ? 1 : 0 };   // ug: tunnels, manholes and basements under a town (35_under.js)   // ent: every building has a way in (gw 20, A.doors)   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     // worlds since GENV.gw 24 (VGR_GW): a village grows along its streets from the land and the roads that come in (34_vill.js); "inside" is where its pad is level
@@ -391,7 +418,21 @@ const Settle = {
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
     const W1 = S + 1, sat = new Int32Array(W1 * W1), satS = new Int32Array(W1 * W1);   // sat: everything taken; satS: what a lot may face (streets, parks)
-    const resat = own => { for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } } if (!own) satS.set(sat); };
+    // resat(1) after a lot is marked: only the part of the table at and after the first changed row and column is summed again (the changes
+    // since the last sum are found against a copy of m, four cells at a time); the same table as summing all of it, a fraction of the work
+    // (a city places a hundred lots and civic buildings: whole sums of up to 1700² cells took 0.4 s of its first column)
+    const sh = new Uint8Array(S * S), m32 = m.byteOffset % 4 ? null : new Uint32Array(m.buffer, m.byteOffset, (S * S) >> 2), sh32 = new Uint32Array(sh.buffer, 0, (S * S) >> 2);
+    const resat = own => {
+      let zs = 0, xs = 0;
+      if (own && m32 && resat.done) {
+        let lo = S * S, hi = -1; for (let i = 0; i < m32.length; i++) if (m32[i] !== sh32[i]) { if (lo > i * 4) lo = i * 4; hi = i * 4 + 3; }
+        for (let i = m32.length * 4; i < S * S; i++) if (m[i] !== sh[i]) { if (lo > i) lo = i; hi = i; }
+        if (hi < 0) return;
+        zs = Math.floor(lo / S); xs = S; for (let i = lo; i <= hi && i < S * S; i++) if (m[i] !== sh[i]) { const x = i % S; if (x < xs) xs = x; if (!xs) break; }
+      }
+      for (let z = zs; z < S; z++) { let row = sat[(z + 1) * W1 + xs] - sat[z * W1 + xs]; for (let x = xs; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } }
+      sh.set(m); resat.done = 1; if (!own) satS.set(sat);
+    };
     resat();
     const cnt = (x0, z0, x1, z1, t) => { t = t || sat; if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 >= S) x1 = S - 1; if (z1 >= S) z1 = S - 1; if (x1 < x0 || z1 < z0) return 0; return t[(z1 + 1) * W1 + x1 + 1] - t[z0 * W1 + x1 + 1] - t[(z1 + 1) * W1 + x0] + t[z0 * W1 + x0]; };
     const free = (x0, z0, x1, z1) => {   // inside the town and no other lot in the way (edges are checked fully, the inside sparsely)
@@ -958,6 +999,7 @@ const Settle = {
       const lx = X0 + i - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
       if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + clr;
     } }
+    if (typeof Circus !== 'undefined') Circus.keep(P, s, X0, Z0, kp);   // the ground of the travelling circus (79_circus.js)
   },
   draw(L, X0, Z0, put) {
     const T = L.T, X1 = X0 + 15, Z1 = Z0 + 15, s = this.at(T, X0, Z0);
@@ -976,6 +1018,7 @@ const Settle = {
       else if (v === FIELD2) { if (x % 4 === 0 && z & 1) put(x, gy, z, I.veg, true); }
       else if (v === YARD || v === PARK) { const r = hash2(x, z, s.seed + 7); if (s.b !== 1 && s.b !== 2 && r < .012) { put(x, gy, z, B.stem, true); put(x, gy + 1, z, B.flower[(r * 5000 | 0) % 6], true); } else if (s.b === 0 && r < .05) put(x, gy, z, B.tuft, true); }
     } }
+    if (P.ug) Under.draw(L, P, X0, Z0, put);   // tunnels, chambers, manholes, basements and their passages (35_under.js): under what is built over them
     const g = P.grid.get((Math.max(0, Z0 - P.bz) >> 5) * 1024 + (Math.max(0, X0 - P.bx) >> 5)); if (!g) return;
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }

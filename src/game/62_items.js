@@ -13,7 +13,7 @@ function decodeItem(it, meta, chunks, keep) {
     // the still chunks of a big model go on growing one part (its first): one draw for the whole body
     const join = p.m && !p.a && parts.length && parts[parts.length - 1].big, last = join ? parts[parts.length - 1] : null;
     const qo = last ? last.qo : new QuadBuf(), qt = last ? last.qt : new QuadBuf(), n0 = qo.n, t0 = qt.n;
-    if (n) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt);
+    if (n && !Core.box(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt)) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt, null, 1);   // the Rust core, or its JS twin
     for (const [q, k0] of [[qo, n0], [qt, t0]]) for (let i = k0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
     if (last) { total += qo.n - n0 + qt.n - t0; last.no = qo.n; last.nt = qt.n; }
     else { parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt, big: !!(p.m && !p.a) }); total += qo.n + qt.n; }
@@ -33,7 +33,7 @@ function decodeItem(it, meta, chunks, keep) {
   screenUV(meta, i16, u8, total * 4);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
-  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
 }
 // the names of an item and of its colour slots in the language of the player
 function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
@@ -119,7 +119,7 @@ function topVoxel(inst, X, Z) {
 }
 function instColors(inst) {
   const off = inst.on && inst.it.model && !inst.it.model.use;   // a lamp switched off (78_use.js): its glowing parts turn dim and plain
-  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]), g = off && s[1] === MAT.glow, k = g ? .42 / 255 : 1 / 255; inst.cols[i * 3] = c[0] * k; inst.cols[i * 3 + 1] = c[1] * k; inst.cols[i * 3 + 2] = c[2] * k; inst.mats[i] = g ? MAT.plain : s[1]; });
+  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]), g = off && s[1] === MAT.glow, k = g ? .42 / 255 : 1 / 255; inst.cols[i * 3] = c[0] * k; inst.cols[i * 3 + 1] = c[1] * k; inst.cols[i * 3 + 2] = c[2] * k; inst.mats[i] = g ? MAT.plain : s[1] === MAT.glass ? MAT_CLEAR : s[1]; });
 }
 
 // --- animation of the moving parts ---
@@ -144,8 +144,8 @@ function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed; break;   // wind: the sails of a mill, a pinwheel (22_wind.js)
-    case 'vane': ang = Wind.vane(inst, a.fl || 0); break;   // turns its tail downwind: a weather vane, a flag   // walk: wheels roll with the distance driven; steer: a steering wheel; wa: handlebars, as far as the front wheel turns
+    case 'spin': ang = a.crank ? (inst.crank || 0) : a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : a.wind ? Wind.turn * a.speed : t * a.speed; break;   // wind: the sails of a mill, a pinwheel (22_wind.js)
+    case 'vane': ang = Wind.vane(inst, a.fl || 0); break;   // turns its tail downwind: a weather vane, a flag   // walk: wheels roll with the distance driven: crank: the cranks with the pedals (63_legs.js); steer: a steering wheel; wa: handlebars, as far as the front wheel turns
     case 'wheel': {   // a steered wheel: rolls about its axle (x) and turns about its own upright (y) through p by the angle of the front wheels (73_kin.js)
       const b = inst.roll || 0, w = inst.wa || 0, cb = Math.cos(b), sb = Math.sin(b), ca = Math.cos(w), sa = Math.sin(w), L = _L, p = a.p; L.fill(0); L[15] = 1;
       L[0] = ca; L[2] = -sa; L[4] = sa * sb; L[5] = cb; L[6] = ca * sb; L[8] = sa * cb; L[9] = -sb; L[10] = ca * cb;   // Ry(w)·Rx(b), the same senses as rotL
@@ -153,12 +153,13 @@ function partState(a, inst) {
       M4.mul(_PM, inst.M, L); return 1;
     }
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
-    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) { ang = posed(a, inst, ang, t); if (inst.gw && inst.gf === Grip.fr && a.p[1] > inst.hip && Grip.arm(a, inst, ang)) return 1; } break;   // neighbours also sit, eat, wave…; a driver's arm reaches for the wheel, the bars, the reins (63_grip.js)
+    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) { if (a.p[1] <= inst.hip) return Legs.part(a, inst, ang, t); ang = posed(a, inst, ang, t); if (inst.gw && inst.gf === Grip.fr && a.p[1] > inst.hip && Grip.arm(a, inst, ang)) return 1; } break;   // neighbours also sit, eat, wave…; a driver's arm reaches for the wheel, the bars, the reins (63_grip.js)
     case 'act': { const k = inst.act || 0; ang = k * (a.lift + a.amp * Math.sin(TAU * t / a.period)) + (a.walk ? (1 - k) * (inst.gait || 0) * a.wa * Math.sin(TAU * t / a.wp + (a.ph || 0)) : 0); break; }   // a gesture (inst.act: 0 … 1) that a rule set plays: a raised waving arm (72_legend.js); with walk it swings like an arm otherwise
-    case 'open': ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js)
+    case 'open': if (a.vis && !inst[a.vis]) return -1; ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : a.k ? inst[a.k] || 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js); k: a value of its own (the wheel-lift of a tow truck, 78_hitch.js; the tool of a work vehicle, 79_till.js), vis: shown only while that value is set
+    case 'arm': { const P = inst.arm && inst.arm[a.k]; if (P === 0) return -1; if (P) M4.mul(_PM, inst.M, P); else _PM.set(inst.M); return 1; }   // the ladder or the boom of a vehicle, posed by 79_arm.js (folded when it gives nothing)
     case 'bob': { const k = Math.sin(TAU * t / a.period + (a.ph || 0)), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
     case 'draw': {   // a part that answers a tap (78_use.js): squeezed along an axis towards p, or shown only in a part of the way
-      const u = inst.use || 0, k = u * u * (3 - 2 * u), v = a.v; if (v && (k < v[0] || k > v[1])) return -1;
+      const u = (a.k ? inst[a.k] : inst.use) || 0, k = u * u * (3 - 2 * u), v = a.v; if (v && (k < v[0] || k > v[1])) return -1;
       const s = a.s ? a.s[0] + (a.s[1] - a.s[0]) * k : 1, L = _L, i = a.axis === 'y' ? 1 : a.axis === 'z' ? 2 : 0; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[i * 5] = s; L[12 + i] = a.p ? a.p[i] * (1 - s) : 0;
       if (a.axis === 'xz') { L[10] = s; L[14] = a.p ? a.p[2] * (1 - s) : 0; }   // both across: a parasol folding round its pole
       M4.mul(_PM, inst.M, L); return 1;
@@ -234,7 +235,9 @@ World.prototype.buildFurn = function (key) {
 };
 // draw the furniture batches (pass: 0 — opaque, 1 — glass/water); all=false — without the furniture inside the house (the overview on the house picker)
 World.prototype.drawFurn = function (cam, pass, all) {
-  if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); this.buildFurn(k); if (now() - t > 8) break; } }
+  // a batch that changed beyond the distance batches are kept from (furniture put in a house passed long ago, while no frame was drawn)
+  // is not built: it waits among the freed ones until the player comes near again (Land.trim)
+  if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); if (this.fgone && this.ffar(k) > 1000) { const b = this.fb.get(k); if (b) { b.mesh.free(); this.fb.delete(k); } this.fgone.add(k); continue; } this.buildFurn(k); if (now() - t > 8) break; } }
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
     if (this.inf) { const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1); if (dx * dx + dz * dz > 640000) continue; }   // furniture further than 160 m is smaller than a pixel

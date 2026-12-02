@@ -39,7 +39,7 @@ const Who = {
       ${fr ? `<div class="wj">🤝 ${fr}</div>` : ''}${hob || ag.bike ? `<div class="wj">${tr('Любит: ', 'Likes: ')}${hob}${ag.bike ? ' 🚲' : ''}</div>` : ''}${hh.car ? `<div class="wj">🚗 ${hh.car.drv === ag ? tr('Водит машину семьи', 'Drives the family car') : tr('Машину семьи водит {0}', 'The family car is driven by {0}', esc(hh.car.drv.name))}</div>` : ''}
       ${Mind.card(ag)}<div class="wn">${esc(sexed(ag.sex, Folk.say(P, ag)))}</div>
       <div class="wd">${FOLK_DAYS[day.wd]} · 🕗 ${Life.time()}</div><div class="wl">${rows}</div>
-      <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button>${this.on ? `<button data-who="t" class="${this.fast ? 'on' : ''}">⏩ ×8</button>` : ''}</div>`;
+      <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button>${this.on && Net.admin() ? `<button data-who="t" class="${this.fast ? 'on' : ''}">⏩ ×8</button>` : ''}</div>`;
     const cur = e.querySelector('.wc'); if (cur) cur.parentNode.scrollTop = cur.offsetTop - cur.parentNode.offsetTop - 34;
   },
   // a neighbour of the home street (76_life.js). They live step by step, not by a plan of the day, so the card shows the steps
@@ -62,7 +62,7 @@ const Who = {
     if ((this.hold -= dt) > 0) this.t = .2; else if ((this.t -= dt) <= 0) { this.t = .5; this.draw(); }   // not under a finger: a tap needs the same button on both ends
     if (!this.on) return;
     if (Walk.ride || Math.hypot(Walk.joy[0], Walk.joy[1]) > .5) return this.follow(false);   // the stick takes the player back
-    if (this.fast) { const q = dt * 7 * Walk.tk; Life.clock(q); Walk.dayT = ((Walk.dayT || 0) + q) % CYC_S; }   // ×8 of the pace the clock runs at
+    if (this.fast && Net.admin()) { const q = dt * 7 * Walk.tk; Life.clock(q); Walk.dayT = ((Walk.dayT || 0) + q) % CYC_S; }   // ×8 of the pace the clock runs at
     // the point to look at: the body if there is one, otherwise the place where the person is (a door they went into)
     const c = ag.fam ? ag : Folk.act.get(ag.i), q = c ? [c.x, c.z] : Folk.where(this.P, ag), y = (c ? c.y : this.P.y) + 5, T = this.tg || (this.tg = [q[0], y, q[1]]), k = Math.hypot(q[0] - T[0], q[1] - T[2]) > 60 ? 1 : 1 - Math.exp(-dt * 8);
     T[0] += (q[0] - T[0]) * k; T[1] += (y - T[1]) * k; T[2] += (q[1] - T[2]) * k;

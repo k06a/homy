@@ -15,11 +15,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of fs.readdirSync(path.join(ROOT, 'build/items')).sort()) await import(pathToFileURL(path.join(ROOT, 'build/items', f)));
 const { PPL, BUS, PLANE } = await import('../build/items/96_town.mjs'), { CAR } = await import('../build/items/71_cars.mjs');
 const src = fs.readFileSync(path.join(ROOT, 'src/game/74_town.js'), 'utf8'), a = src.indexOf('const TOWN_VEH'), b = src.indexOf('const TOWN_EMO');
-const VEH = new Function('CAR', 'BUS', 'PLANE', src.slice(a, b) + '; return TOWN_VEH;')(CAR, BUS, PLANE);
+const { TOW } = await import('../build/items/71_cars.mjs'), { TRACTOR_TOOL, TRUCK } = await import('../build/items/96_work.mjs');
+const VEH = new Function('CAR', 'BUS', 'PLANE', 'TOW', 'TRACTOR_TOOL', 'TRUCK', src.slice(a, b) + '; return TOWN_VEH;')(CAR, BUS, PLANE, TOW, TRACTOR_TOOL, TRUCK);
 { const t = fs.readFileSync(path.join(ROOT, 'src/game/79_train.js'), 'utf8'); new Function('TOWN_VEH', 'TOWN_EMO', t.slice(t.indexOf('TOWN_VEH.train_loco'), t.indexOf('const TRAIN_LOOK')))(VEH, {}); }
 { const t = fs.readFileSync(path.join(ROOT, 'src/game/77_ferry.js'), 'utf8'), l = t.split('\n').find(s => s.startsWith('TOWN_VEH.rowboat')); new Function('TOWN_VEH', 'TOWN_EMO', l)(VEH, {}); }
 // who drives what (seats beyond 0 that steer too): everything the player can drive (DRIVE_TOP in src/game/78_drive.js), the services, the airliner, the train, the boats
-const DRIVEN = { car: [0], car_mini: [0], car_van: [0], car_pickup: [0], car_fire: [0], car_bus: [0], tractor: [0], horse: [0], unicorn: [0], camel: [0], cart_hay: [0], bicycle: [0], dragon: [0], motorcycle: [0], quad: [0], golf_cart: [0], kick_scooter: [0], escooter: [0], scooter: [0], plane: [0, 1], train_loco: [0], boat_police: [0], rowboat: [0] };
+const DRIVEN = { car: [0], tractor_plow: [0], tractor_mower: [0], truck_dump: [0], truck_plow: [0], car_mini: [0], car_van: [0], car_pickup: [0], car_fire: [0], car_bus: [0], tractor: [0], horse: [0], unicorn: [0], camel: [0], cart_hay: [0], bicycle: [0], dragon: [0], motorcycle: [0], quad: [0], golf_cart: [0], kick_scooter: [0], escooter: [0], scooter: [0], plane: [0, 1], train_loco: [0], boat_police: [0], rowboat: [0] };
 for (const id in CAR.cat) DRIVEN[id] = [0];
 const REINS = ['horse', 'unicorn', 'camel', 'dragon'];
 const KIDS = ['bicycle', 'kick_scooter', 'escooter', 'horse', 'unicorn', 'camel', 'quad', 'cart_hay'];   // what the kids of the traffic ride (Town.build)

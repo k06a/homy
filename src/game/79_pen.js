@@ -12,7 +12,7 @@
 //   feeding      — at the feeding hours the keeper fills the trough and the animals gather at it; the player can feed them over the fence
 // Every device steps the pens near its players; the owner of the world sends where the animals are and the gate (Pen.netOut), a guest's
 // gate and food go to the owner. Ent keeps the animals of the pens that were seen, so after a reload everybody is where it was.
-const PEN_GW = 44;
+const PEN_GW = 59;
 const PEN_G = 288;   // the grid of the generator: at most one pen per cell
 // the kinds: sp — the species, n — how many, W × D — the fence (cells, W along the gate side), pas — goes out to a pasture with a shepherd
 // and a dog, mud — the floor is mud, sh — the shelter [width, depth], feed — the feeding hours

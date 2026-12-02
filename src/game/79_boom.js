@@ -57,7 +57,7 @@ const BoomCore = {
   rest(w, x, ys, z, roll, h) {
     Core.views(); const b = this.box, r = Core.x.boom_rest(x, ys, z, roll, h, LSY, b.gone, b.rsv, b.out);
     const a = r > 0 ? Array.from(new Int32Array(Core.buf, b.out, 3)) : r === 0 ? null : Crash.rest(w, x, ys, z, roll, h);
-    if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.bad++; }
+    if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.miss('rest', [x, ys, z, roll, h, a, j]); }
     return a;
   },
   // the box holds the ball of this charge (and the land is the one staged)
@@ -129,6 +129,15 @@ const Boom = {
       for (let k = 0; k < D.length;) { const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) <= BOOM.span && Math.max(bz, d.z + e) - Math.min(az, d.z - e) <= BOOM.span) { C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e); } else k++; }
       const cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3)), own = !!w && C.some(d => d.own) && cap <= BOOM.big;   // own: staged in the core; a ball too big for it (power 11 and up) runs on the JS twins
       const F = Math.ceil(Math.max(...C.map(d => BOOM.R(d.n))) * 3);   // the box reaches as far as most rubble flies (Boom.aim): a landing outside it is worked out in JS
+      // flattened plants of a tyre track (79_grass.js) stand up again in a chunk the moment it is first cut (Land.clear): here, for the chunks
+      // of the balls, before anything looks at them, so the copy in the core, the picture for gravity and the JS twins all see the land the
+      // charges cut (else the plants came back under the feet of a ball and of the rubble already aimed at the land without them)
+      if (w && Grass.byCol.size && C.some(d => d.own)) for (const d of C) {
+        const e = E(d); for (let cz = (d.z - e) >> 4; cz <= (d.z + e) >> 4; cz++) for (let cx = (d.x - e) >> 4; cx <= (d.x + e) >> 4; cx++) {
+          if (!Grass.byCol.has(ckey(cx, cz))) continue; const col = w.col(cx, cz);
+          for (let cy = Math.max(0, (d.y - e) >> 4); cy <= Math.min(LNCY - 1, (d.y + e) >> 4); cy++) if (!(col.mod & 1 << cy)) Grass.lift(w, col, cy);
+        }
+      }
       if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0]); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, Math.min(r.x0 + 1, ax - F), Math.max(0, r.y0 + 1), Math.min(r.z0 + 1, az - F), Math.max(r.x0 + r.nx - 2, bx + F), Math.max(r.y1, by + 3), Math.max(r.z0 + r.nz - 2, bz + F), cap, r.nx * r.nyA * r.nz)); }
       else if (own) BoomCore.stage(w, ax - F, Math.max(1, ay), az - F, bx + F, by + 3, bz + F, cap, 0);   // one charge: the picture for gravity stays in JS, after the furniture it blew away is gone
       // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)
@@ -146,11 +155,14 @@ const Boom = {
     if (!w) return;
     if (!I) I = w.insts;   // the things put into the world that may be near (blasts gives the few round its charges)
     const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), loose = [];
-    // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt
+    // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt. A car destroyed by the
+    // player's charge (by: that charge; a burning car that goes off carries the charge that lit it) is a crime if somebody saw (79_law.js wreck)
+    const by = d.own && !Net.ro ? d.car ? d.by || null : d : null;
     for (const c of Town.cars.slice()) {
-      if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
+      if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
       const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
-      if (loss > .01) this.hurt(c, loss, cmd, loose, cx, cz);
+      if (loss > .01 && this.hurt(c, loss, cmd, loose, cx, cz) && by) Law.wreck(c, by, d.x, d.z);
+      if (by && c.burn && !c.burn.by) c.burn.by = by;   // set on fire by the player's charge: if it goes off, it is theirs too
     }
     // the vehicles around are put back where they stood by an undo, whatever moved them since (they fall into the crater: Drive.step, after)
     if (cmd) for (const c of Town.cars) if (Math.hypot(c.x - cx, c.z - cz) < R * 2 + (c.len || 8) / 2) { const y0 = c.y; cmd.ops.push({ do: () => {}, undo: () => { c.y = y0; c.vy = 0; Town.place(c, 0); } }); }
@@ -159,7 +171,7 @@ const Boom = {
     if (!own) return;
     a.cmd = cmd; for (const i of I) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); }
     const core = BoomCore.has(w, d.x, d.y, d.z, E), cells = core ? BoomCore.ball(d, R, sd) : this.scan(w, d, R, E, sd);
-    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); if (j.length !== cells.length || j.some((v, k) => v !== cells[k])) Core.bad++; }
+    if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); if (j.length !== cells.length || j.some((v, k) => v !== cells[k])) Core.miss('ball', [d.x, d.y, d.z, R, j.length, cells.length, j.findIndex((v, k) => v !== cells[k])]); }
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
     for (let k = 0; k < I.length; k++) {
       const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
@@ -302,7 +314,7 @@ const Boom = {
       if (kc && j >= g0 + gN && j !== js) { let m; [got, gN, m] = BoomCore.fling(cells, j, cx, cy, cz, R, sd); g0 = j; if (gN < m) js = j + gN; }
       if (kc && j < g0 + gN) {   // the core aimed it
         const o = (j - g0) * 4; to = got[o] ? [got[o + 1], got[o + 2], got[o + 3]] : null;
-        if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.bad++; }
+        if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.miss('fling', [X, Y, Z, id, t, to]); }
       } else to = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, core);   // the JS twin (no core, or a landing out of the box)
       if (!to) continue;   // into the water: gone
       const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.rc.add(Crash.ck(to[0], to[1], to[2])); if (core) BoomCore.mark(to[0], to[1], to[2]);
@@ -350,12 +362,13 @@ const Boom = {
   // in time, otherwise it goes off by itself. More than 60 % (less than 40 % of it left): it goes off at once, and all of its blocks lie
   // scattered around; nothing burns after that.
   hurt(c, loss, cmd, loose, cx, cz) {
-    const d0 = c.dmg || 0, d1 = Math.min(1, d0 + loss), wreck = d1 >= BOOM.wreck; if (d1 <= d0) return;
+    const d0 = c.dmg || 0, d1 = Math.min(1, d0 + loss), wreck = d1 >= BOOM.wreck; if (d1 <= d0) return false;
     if (cmd) { this.carCells(c, (x, y, z, id, h) => { if (h >= d0 && (wreck || h < d1)) loose.push(x, y, z, id); }); }
     const was = c.burn; c.dmg = d1;
     { const dn = { dn: [] }; Dent.blast(c, cx, c.y, cz, loss, dn); if (cmd && dn.dn.length) cmd.ops.push({ do: () => Dent.redo(dn), undo: () => Dent.undo(dn) }); }   // pushed in on the side the blast came from (78_dent.js)
     if (wreck) { this.unburn(c); this.drop(c); } else if (d1 >= BOOM.fire && !c.burn) this.ignite(c); this.tint(c);
     if (cmd) cmd.ops.push({ do: () => { c.dmg = d1; if (wreck) { this.unburn(c); this.drop(c); } this.tint(c); }, undo: () => { c.dmg = d0; if (!was) this.unburn(c); if (wreck && Town.cars.indexOf(c) < 0) { Town.cars.push(c); this.gone.delete(c); } this.tint(c); } });
+    return wreck;   // destroyed by this blow
   },
   gone: new Set(),
   drop(c) { this.gone.add(c); if (Walk.ride && (Walk.ride === c || Walk.ride.car === c)) Drive.exit(true); const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); },
@@ -394,7 +407,7 @@ const Boom = {
       if ((b.fT = (b.fT || 0) - dt) <= 0) { b.fT = .07; const r = () => Math.random() - .5, h = c.ht || 6, s = (c.len || 8) * .4; for (let i = 0; i < 3; i++) Crash.dust(c.x + r() * s, c.y + h * (.5 + Math.random() * .4), c.z + r() * s, fl[i], r() * 2, 4 + Math.random() * 4, r() * 2, .5 + Math.random() * .6, i === 2 ? 1.2 : .7, i === 2 ? -3 : -1.5); }
       if (!b.cA && !b.asked && b.a > 6) { b.asked = 1; if (b.ev && !b.ev.called) Evt.call('fire', b.ev, null); }   // nobody of the street phoned: a passer-by does
       if (b.cA && b.a >= b.cA + BOOM.fix) { this.unburn(c); c.dmg = 0; this.tint(c); Dent.clear(c); toast(tr('🚒 Пожарные потушили машину и починили её', '🚒 The fire brigade put the car out and repaired it'), 3000); Sfx.play('ok'); continue; }
-      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); this.blasts([{ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c }]); }
+      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); this.blasts([{ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c, by: b.by || null }]); }
     }
   },
   // what everybody sees and hears: the flash, the fireball, the smoke, the thump; whoever is near is thrown up, animals bolt, people run

@@ -90,9 +90,49 @@
 // gw 43: odds and ends of the land (33_odds.js ODDS_GW): fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old
 //   campfires, hot springs, shipwrecks on sea beaches and torii gates in the sakura lands, one at most per 80-cell cell of the world
 // gl 7: a skateboard and roller skates lie about the lot, to ride (45_furnish.js GLIDE_GL, 78_glide.js)
-// gw 44: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
-//   horse corrals and pigsties with a keeper, a gate and a trough; trees, bushes, props and animal homes keep off them; wild herds roam (72_herd.js)
-const GENV = { gh: 9, gl: 7, gw: 44 };
+//   (gl 7 also: a lot made before it tries the spots of its bicycle with the old bars swept back in build 369, so that its bicycle stays where
+//   it stood: 45_furnish.js BIKE_GL)
+// gw 44: the insides of village and town houses planned with the plan critic (49_dwell.js DW3_GW, 42_plan.js Grade.dwell): the room with the
+//   stairs is the L round them (the floor beside them was lost), a kitchen-diner where a kitchen and a living room do not both fit (the living
+//   room a storey up), a cottage room or a studio in a house of one room, a bed in the part of the L that holds it, the stairs the critic
+//   grades best; a narrow house of four storeys is one family's, not flats of a room each (tools/dwell.test.mjs grade)
+// gw 45: a town keeps the ground of the travelling circus (its widest free ground) clear of wild plants, and the circus tours the towns
+//   of the region week by week (79_circus.js CIRCUS_GW)
+// gw 46: no road steeper than a car climbs (35_span.js CLIMB_GW): a held point a road cannot reach at SP_CLIMB is let go, a rail crossing in a
+//   cutting crosses level, a pontoon deck meets the higher of its two bank ramps; crests and dips rounded to a vertical curve (Span.vc)
+// gw 47: dirt tracks and footpaths 1.5 times wider (Anton): a track 6 m instead of 4 with the ruts under the wheels of the grown cars, a footpath
+//   2.4 m instead of 1.6, the plank and rope footbridges 3.3 m instead of 2.2, the 'track' home street 4.4 m instead of 2.8 (31_terrain.js TRK_GW)
+// gw 48: towns have an underground (35_under.js): collectors and service tunnels under the streets, chambers and utility rooms where they meet,
+//   manholes with shafts and rungs, a basement under every building with stairs and a passage from it to the tunnel of its street
+// gw 49: continents, oceans and climate belts over the seas of gw 29, islands of 14 kinds, estuaries and tributaries, towns at river mouths,
+//   bays, confluences and on islands, no road over open sea (31_terrgeo.js MACRO_GW)
+// gw 50: the roads, streets and pavements of a snowy land lie under a cell of fresh snow, near and from afar; a snowplough clears it and
+//   leaves banks on the verge, and the snow comes back with the world clock (31_terrain.js SNOWRD_GW, 32_land.js, 79_till.js)
+// gl 8: the strands of a lot's trees hang from a leaf, as below
+// gw 51: a strand of a tree (a liana, a weeping twig, beard lichen) starts right under the lowest leaf of its clump in its column: it was put
+//   under the smooth outline of the clump and hung in the air where the ragged rim had no leaf (33_species.js HANG_GW, Flora.bottom)
+// gw 52: sea ports (38_port.js PORT_GW): a town by the sea has a pier out to deep water, dredged where it is shallow, with bollards, lamps
+//   and a shelter for the passengers; ferries and liners sail lines between neighbouring ports and a port's own ship goes out and back
+// gw 53: a roller coaster round the inside of the fence of a funfair (79_bldg.js fair, 79_coaster.js COAST_GW); the Ferris wheel stays
+//   inside its track and no shop sign hangs into the space its cars sweep (47_venue.js)
+// gw 54: a station on a railway loop gets a station hall beside its platform (35_track.js RL_HGW): a waiting hall with doors to the
+//   platform and to the town, benches, a ticket office and a departure board; the city stations stand farther out from the ring road
+// gw 55: the homes of the creatures of fairy tales are drawn (31_terrain.js RARE_GW): a dragon's hoard cave with gold on a mountain, a unicorn's
+//   glade in a ring of flowers; fairies live over some of the fairy rings of gw 43 (33_odds.js); dragons, unicorns and fairies live only
+//   there, a rare find (in all worlds)
+// gw 56: interchanges planned by nodes (35_span.js Xplan, XP_GW): the crossings close together are one node, its main crossing tries every
+//   kind in several sizes and a critic prices each layout (earthworks, bridges, lost movements, clashes with roads and tracks); a road into
+//   a city comes in along a radius and meets its ring on a roundabout (35_roads.js radial); two roads that leave a settlement the same way
+//   are one road up to a fork (35_roads.js fork); a railway close by decides which road goes over
+// gw 57: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
+//   lava flows of the volcanoes (31_terrain.js SITE_GW, Terr.natC): the flows are traced only where the land by a volcano is made, and the
+//   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
+// gw 58: roads that climb are ramps, not staircases (10_shape.js SHAPE_GW): the top cell of a road is a shaped block whose four corners
+//   follow the height of the road in quarters of a cell, so wheels roll and feet walk up a slope of small flat facets
+// gw 59: pens on open meadow (79_pen.js PEN_GW): folds of sheep or goats with a pasture, a shepherd and a herding dog, cattle paddocks,
+//   horse corrals and pigsties with a keeper, a gate and a trough, the livestock by biome; trees, bushes, props and animal homes keep off them;
+//   wild herds roam (72_herd.js)
+const GENV = { gh: 9, gl: 8, gw: 59 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
@@ -105,7 +145,7 @@ const Seed = {
     // the house
     // a house type or a tradition (the seed picks a house of it): both live in one list
     ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian', 'patio', 'pavilion', 'gulf']],
-    ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved']],
+    ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved', 'sand']],
     ['roof', 'e', 5, ['any', 'flat', 'gable', 'hip', 'mansard', 'gambrel', 'saddle']],
     ['floors', 'n', 3, 1, 3],
     ['area', 'n', 4, 0, 7],

@@ -102,6 +102,29 @@ export const WORLDS = [
   { seed: 22066, type: 'japan', site: ['sea'], biome: 'sakura', gh: 9, gl: 6, gw: 43 },
   // build 384: GENV gl 7 (a skateboard and roller skates lie about the lot: 45_furnish.js GLIDE_GL)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', extras: ['furnish', 'garage'], gh: 9, gl: 7, gw: 43 },
+  // build 386: GENV gw 44 (house insides planned with the plan critic: the L round the stairs, kitchen-diners, cottage rooms: 49_dwell.js DW3_GW)
+  { seed: 20261133, type: 'cottage', site: ['town', 'cliff', 'sea'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
+  { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 44 },
+  // build 389: GENV gw 46 (no road steeper than a car climbs, crests and dips rounded to a vertical curve: 35_span.js CLIMB_GW, Span.vc)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 9, gl: 7, gw: 46 },
+  { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 7, gw: 46 },
+  // build 390: GENV gw 47 (dirt tracks and footpaths 1.5 times wider: 31_terrain.js TRK_GW, 35_roads.js RD_W2)
+  { seed: 777777, type: 'north', site: ['lake', 'forest', 'mount'], biome: 'snow', way: 'track', gh: 9, gl: 7, gw: 47 },
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 7, gw: 47 },
+  // build 404: GENV gw 50 (the roads of a snowy land under a cell of fresh snow, near and in the far tiles: 31_terrain.js SNOWRD_GW)
+  { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 9, gl: 7, gw: 50 },
+  // GENV gl 8, gw 51 (strands hang right under a leaf: 33_species.js HANG_GW)
+  { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 8, gw: 51 },
+  { seed: 144965597, type: 'any', site: ['sea', 'island'], biome: 'tropic', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'highway', gh: 9, gl: 8, gw: 51 },
+  // GENV gw 52 (sea ports with piers and dredged basins: 38_port.js PORT_GW)
+  { seed: 11, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 8, gw: 52 },
+  // build 414: GENV gw 53 (a roller coaster round the inside of the fence of a funfair: 79_coaster.js COAST_GW; tools/coaster.test.mjs)
+  { seed: 7, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 53 },
+  // build 430: GENV gw 56 (interchanges planned by nodes, roads into a city along a radius, forks of parallel roads: 35_span.js Xplan, 35_roads.js)
+  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
+  { seed: 123456, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 8, gw: 56 },
+  // build 431: GENV gw 57 (town sites and road lines read the land without the lava flows: 31_terrain.js SITE_GW, Terr.natC; tools/cone.test.mjs)
+  { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

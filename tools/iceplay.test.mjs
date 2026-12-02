@@ -29,7 +29,7 @@ try {
   // helpers: the page's own frames stopped (FRZ) so the steps below are the only clock; a deep spot of lake ice; the player at the wheel there
   const spot = await page.evaluate(() => {
     window.U = G.Walk._u || (G.Walk._u = G.Walk.update); G.Walk.update = function (dt) { if (!window.FRZ) return U.call(G.Walk, dt); }; window.FRZ = 1;
-    window.step = n => { const W = G.Walk; W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); };
+    window.step = n => { const W = G.Walk; G.Drive.tank = 1, W.joy = [0, 0]; for (let i = 0; i < n; i++) U.call(W, 1 / 60); };
     const W = G.Walk, w = W.w, s = w.meta.spawn; let best = null, bd = 0;
     for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
       let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;
@@ -59,7 +59,7 @@ try {
       if (o.brokeAt) o.maxTilt = Math.max(o.maxTilt, c.tilt || 0);
       if (!o.outAt && o.brokeAt && !G.Walk.ride) { o.outAt = i / 60; o.out = { y: c.y, wet: G.Drive.sunk(c) }; }
       if (o.outAt && i / 60 > o.outAt + 4) break; }
-    const W = G.Walk, n = G.Drive.find(W.p); Object.assign(o, { y: c.y, bottom: G.Drive.bed(c.x, c.z, c.y + 1), top: y0, offered: !!n && n.u === c, hole: cells(), holes: G.Ice.holes.size, wet: W.wet });
+    const W = G.Walk, n = G.Drive.find(W.p); Object.assign(o, { y: c.y, bottom: G.Drive.bed(c.x, c.z, c.y + 1), top: y0, offered: !!n && n.u === c, hole: cells(), holes: G.Ice.holes.size, wet: W.wet, roof: !W.wet && W.p.y > c.y + 6 && Math.hypot(W.p.x - c.x, W.p.z - c.z) < c.len / 2 });
     return o;
   });
   console.log(JSON.stringify(mon));
@@ -69,7 +69,8 @@ try {
   ok(mon.maxTilt > .15, 'it goes down nose first (tilt ' + mon.maxTilt.toFixed(2) + ')');
   ok(mon.y < mon.top - 4 && Math.abs(mon.y - mon.bottom) < 1.5, 'it sinks to the bottom (' + mon.y.toFixed(1) + ', the bottom ' + mon.bottom + ', the ice ' + mon.top + ')');
   ok(mon.outAt > 0 && mon.out.wet, 'the player is thrown out when the water reaches the seats');
-  ok(mon.wet && !mon.offered, 'the player swims and is not offered to get back in');
+  // (a truck as tall as the lake is deep sits on its wheels at the bottom with its roof at the surface: the player may stand on it)
+  ok((mon.wet || mon.roof) && !mon.offered, 'the player swims (or stands on the roof of the sunk truck) and is not offered to get back in (' + (mon.wet ? 'swims' : mon.roof ? 'on the roof' : 'neither') + ')');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'iceplay-hole.png') });
   // 4. the hole freezes over
   const fr = await page.evaluate(() => { const L = G.Life, w = G.Walk.w, [x, y, z] = AT, X = Math.floor(x), Z = Math.floor(z), at = () => w.get(X, y, Z); let young = 0, full = 0;

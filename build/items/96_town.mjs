@@ -21,26 +21,86 @@ const grow = (m, kx, ky, kz) => {
   };
   return g;
 };
-// a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
+// a fire engine: a crew cab, a body with shutters, a turntable ladder on the roof (drawn by 79_arm.js) and two beacons (the game flashes them, see Town.dispatch)
 item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [56, 64, 168], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, M => {
   const m = M, g = grow(M, 1.4, 1.39, 1.62);
   g.box(1, 6, 1, 38, 30, 69, 0);   // the body
   g.box(3, 6, 70, 34, 27, 2, 7);
   g.box(1, 6, 72, 38, 32, 30, 0); g.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
-  g.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
-  for (const x of [1, 38]) { g.box(x, 22, 78, 1, 11, 18, 1); g.box(x, 22, 86, 1, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
+  g.box(4, 22, 99, 32, 11, 3, 1);   // windscreen, through the wall (3 thick) like the side windows (tools/windows.test.mjs)
+  for (const x of [1, 38]) { g.box(x === 1 ? 1 : 36, 22, 78, 3, 11, 18, 1); g.box(x === 1 ? 1 : 36, 22, 86, 3, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
   g.box(1, 16, 72, 38, 2, 30, 8, 5); g.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
   g.box(7, 9, 80, 26, 8, 8, 6); g.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
   g.box(2, 20, 0, 36, 13, 1, 8); g.box(2, 12, 0, 5, 6, 1, 5); g.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
   g.box(3, 11, 102, 7, 4, 1, 4); g.box(30, 11, 102, 7, 4, 1, 4); g.box(1, 5, 102, 38, 5, 2, 7); g.box(1, 5, 0, 38, 3, 1, 7);
-  for (const x of [11, 27]) g.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) g.box(13, 37, z, 14, 1, 1, 10);   // the ladder
+  g.box(12, 36, 4, 16, 2, 12, 7); g.box(18, 36, 60, 4, 5, 4, 7);   // the turntable's pedestal at the rear and the rest the ladder lies on
   g.box(5, 38, 86, 9, 3, 6, 9); g.box(26, 38, 86, 9, 3, 6, 9); g.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
   for (const z of [20, 84]) for (const x0 of [0, 34]) g.del(x0, 4, z - 9, 6, 12, 18);
   for (const z of [20, 84]) wheelPair(m, g.Z(z), 10, 9.9, [[0, 0], [50, 55]], 6, 2, 3, z > 50);
   g.box(4, 9, 96, 32, 13, 5, 7, 3); g.box(24, 19, 96, 3, 2, 1, 4, 3); g.box(29, 19, 96, 3, 2, 1, 4, 3); g.box(27, 22, 89, 2, 2, 7, 7);   // the dashboard with dials, the column of the wheel
   carDoors(m, [[0, g.X(1), g.X(3), g.Y(16), g.Y(33), g.Z(78), g.Z(95)]]);
   steerWheel(m, g.X(28), g.Y(23), g.Z(88), 7, 8);   // within the reach of the driver on the bench (tools/grip.test.mjs)
+  // the turntable ladder, drawn folded: the turntable and four sections that slide out of one another. Each is a part of its own ('arm' k),
+  // moved at run time by the angles and the extension of src/game/79_arm.js (ARM.car_fire holds the same numbers: pivot 28, 53, 16; the axis of
+  // the ladder 58 high; sections 140 long from 12 behind the axis, each 2 further out than the one under it)
+  m.part({ t: 'arm', k: 't' }, () => { m.box(19, 53, 7, 18, 3, 18, 7, 3); m.box(15, 56, 12, 3, 4, 8, 7); m.box(38, 56, 12, 3, 4, 8, 7); m.box(24, 56, 20, 8, 2, 4, 3); });
+  for (let i = 0; i < 4; i++) m.part({ t: 'arm', k: 'l' + i }, () => {
+    const w = 20 - 4 * i, x0 = 28 - w / 2, y = 58 + i, z0 = 4 + 2 * i, L = 140;
+    m.box(x0, y, z0, 2, 3, L, 10); m.box(x0 + w - 2, y, z0, 2, 3, L, 10);   // the rails
+    for (let z = z0 + 3 + i * 2; z < z0 + L - 2; z += 8) m.box(x0 + 2, y, z, w - 4, 1, 1, 10, 3);   // the rungs (not where those of the other sections are)
+    m.box(x0, y, z0 + L - 3, w, 1, 3, 0);   // a red band at the end of each section
+    if (i === 3) { m.box(25, 61, 146, 6, 2, 4, 3); m.box(27, 61, 150, 2, 2, 5, 3, 5); }   // the water monitor and its nozzle at the top
+  });
 
+});
+
+// a truck crane, 2.8 × 4.3 × 10.8 m on three axles: a cab in front, a deck with the slewing ring at the rear, four outrigger boxes and a rest
+// for the boom over the cab. The superstructure is drawn folded as parts ('arm' k) that src/game/79_arm.js turns, raises, extends and lowers
+// (ARM.car_crane holds the same numbers): the turret with its counterweight and the operator's cabin (pivot 28, 27, 52), the luffing ram, four
+// boom sections 166 long (the foot of the boom 28, 76, 58, 24 of each section behind it, each 2 further out than the one under it), the cable,
+// the hook block, the outrigger beams and their jacks
+item('car_crane', { name: 'Автокран', cat: 'cars', emoji: '🏗️', size: [56, 86, 216], slots: [['Кузов', '#f2b705', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Рама', '#3a3a42', 'metal'], ['Маячки', '#ffb000', 'glow'], ['Стрела', '#f2b705', 'metal']] }, m => {
+  const W = 56, AX = [40, 68, 188];   // the axles: a tandem under the crane, one under the cab
+  m.box(6, 10, 4, 44, 8, 160, 8);   // the frame
+  m.box(2, 18, 4, W - 4, 5, 158, 0); m.box(2, 23, 4, W - 4, 1, 158, 8, 3);   // the deck and its dark edge
+  for (const z of [8, 150]) { m.box(0, 12, z, W, 6, 8, 8, 5); m.del(1, 13, z + 1, W - 2, 4, 6); }   // the outrigger boxes, hollow: the beams slide out of them
+  m.box(16, 24, 26, 24, 3, 24, 8);   // the slewing ring
+  m.box(4, 24, 100, 12, 10, 40, 7); m.box(W - 16, 24, 100, 12, 10, 40, 7); m.box(5, 34, 101, 10, 1, 38, 8);   // tool boxes along the deck
+  m.box(24, 24, 154, 8, 44, 6, 8); m.box(20, 66, 152, 16, 2, 9, 7);   // the rest the boom lies on, padded
+  // the cab, hollow
+  m.box(2, 10, 164, W - 4, 46, 48, 0); m.del(5, 13, 167, W - 10, 40, 41);
+  m.box(5, 32, 208, W - 10, 18, 4, 1);   // windscreen, through the wall (4 thick) like the side windows (tools/windows.test.mjs)
+  for (const x of [2, W - 3]) { m.box(x === 2 ? 2 : W - 5, 32, 174, 3, 16, 32, 1); m.box(x === 2 ? 2 : W - 5, 32, 189, 3, 16, 1, 0); m.box(x, 24, 164, 1, 3, 48, 8); }   // side windows, a dark band
+  m.box(2, 55, 164, W - 4, 1, 48, 8, 3);   // the roof's edge
+  m.box(9, 13, 176, 38, 10, 13, 6); m.box(9, 23, 172, 38, 14, 4, 6, 5);   // the bench and its back
+  m.box(5, 13, 201, W - 10, 18, 7, 7, 3); m.box(30, 29, 201, 4, 2, 1, 4, 3); m.box(36, 29, 201, 4, 2, 1, 4, 3); m.box(38, 26, 191, 2, 3, 10, 7);   // the dashboard with dials, the column of the wheel
+  m.box(5, 15, 211, 10, 6, 1, 4); m.box(W - 15, 15, 211, 10, 6, 1, 4); m.box(18, 15, 211, 20, 8, 1, 7, 3);   // head lights, the grille
+  m.box(1, 6, 212, W - 2, 8, 3, 7); m.box(1, 6, 1, W - 2, 6, 3, 7); m.box(3, 12, 1, 7, 5, 1, 5); m.box(W - 10, 12, 1, 7, 5, 1, 5);   // the bumpers, the tail lights
+  m.box(8, 56, 194, 10, 3, 6, 9); m.box(W - 18, 56, 194, 10, 3, 6, 9);   // amber beacons
+  for (const z of AX) { m.del(0, 4, z - 13, 7, 19, 26); m.del(W - 7, 4, z - 13, 7, 19, 26); }   // the wheel arches
+  for (const z of AX) wheelPair(m, z, 12, 11.9, [[0, 0], [50, 55]], 6, 2, 3, z > 100);
+  carDoors(m, [[0, 2, 5, 23, 53, 176, 200]]);
+  steerWheel(m, 39, 31, 190, 7, 8);
+  // the superstructure, folded
+  m.part({ t: 'arm', k: 't' }, () => {
+    m.box(14, 27, 12, 28, 22, 46, 0); m.box(14, 47, 12, 28, 2, 46, 8, 3);   // the turret
+    m.box(15, 28, 2, 26, 20, 10, 8); m.box(15, 44, 2, 26, 2, 10, 0, 3);   // the counterweight
+    m.box(42, 27, 36, 12, 24, 22, 0); m.box(53, 36, 38, 1, 12, 18, 1); m.box(43, 36, 57, 10, 12, 1, 1); m.box(42, 50, 36, 12, 1, 22, 8, 3);   // the operator's cabin
+    m.box(17, 49, 50, 3, 30, 14, 8); m.box(36, 49, 50, 3, 30, 14, 8);   // the cheeks that hold the foot of the boom
+  });
+  m.part({ t: 'arm', k: 'r' }, () => { for (let k = 0; k <= 56; k++) { const z = 64 + k, y = 50 + Math.round(k * 16 / 56); if (k < 30) m.box(26, y - 2, z, 4, 4, 1, 8); else m.box(27, y - 1, z, 2, 2, 1, 3); } });   // the luffing ram: a cylinder and its rod
+  for (let i = 0; i < 4; i++) m.part({ t: 'arm', k: 'b' + i }, () => {
+    const w = [16, 12, 8, 6][i], x0 = 28 - w / 2, y0 = 76 - w / 2, z0 = 34 + 2 * i, L = 166;
+    m.box(x0, y0, z0, w, w, L, 10); m.box(x0, y0, z0 + L - 4, w, w, 4, 10, 3);   // the box section, a darker collar at its end
+    if (i === 0) for (let z = z0 + 20; z < z0 + L - 20; z += 24) m.box(x0, y0 + w - 1, z, w, 1, 12, 8, 3);   // black stripes on the top
+    if (i === 3) m.box(25, 68, 204, 6, 4, 6, 8);   // the head with its sheave
+  });
+  m.part({ t: 'arm', k: 'c' }, () => { m.box(26, 67, 206, 1, 1, 1, 7); m.box(29, 67, 206, 1, 1, 1, 7); });   // the cable (stretched to its length at run time)
+  m.part({ t: 'arm', k: 'h' }, () => { m.box(23, 59, 203, 10, 8, 8, 8); m.box(23, 62, 203, 10, 2, 8, 0); m.box(27, 56, 206, 2, 3, 2, 3); m.box(29, 56, 206, 2, 1, 2, 3); });   // the hook block and its hook
+  m.part({ t: 'arm', k: 'oL' }, () => { for (const z of [9, 151]) m.box(1, 13, z, 27, 4, 6, 8, 5); });
+  m.part({ t: 'arm', k: 'oR' }, () => { for (const z of [9, 151]) m.box(28, 13, z, 27, 4, 6, 8, 5); });
+  m.part({ t: 'arm', k: 'jL' }, () => { for (const z of [10, 152]) m.box(1, 6, z, 4, 6, 4, 8, 3); });
+  m.part({ t: 'arm', k: 'jR' }, () => { for (const z of [10, 152]) m.box(51, 6, z, 4, 6, 4, 8, 3); });
 });
 
 // a city bus, 2.9 × 3.2 × 11.8 m (a real one is 2.55 × 3 × 12 m; the width follows the person, who is 0.6 m wide): rows of 2 + 1 seats
@@ -91,7 +151,9 @@ item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴',
   for (const z of [20, 32]) wheelPair(m, z, 5, 4.9, [[0, 0], [32, 35]], 4, 2, 3);
 });
 // a farm tractor: big rear wheels, a roof on posts, an exhaust pipe
-item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44, 58, 80], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, M => {
+// (the tractors with a plough and with a mower of build/items/96_work.mjs draw the same one into a longer box: m may be a shifted view of it)
+export const TRACTOR_SLOTS = [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']];
+export const tractorDraw = M => {
   const m = M, g = grow(M, 1.375, 1.2, 1.43);   // 2.2 × 2.9 × 4 m
   g.box(8, 8, 4, 16, 8, 48, 0, 3); g.box(6, 14, 4, 20, 2, 24, 0, 3);
   g.box(9, 16, 28, 14, 10, 24, 0); g.box(10, 26, 29, 12, 1, 22, 0, 5); g.box(11, 17, 51, 10, 7, 1, 6, 2); g.box(9, 22, 51, 2, 2, 1, 5); g.box(21, 22, 51, 2, 2, 1, 5);
@@ -103,8 +165,8 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44,
   g.box(5, 46, 3, 22, 2, 28, 3);
   g.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
   wheelPair(m, g.Z(14), 13, 12.9, [[0, 0], [36, 43]], 8, 1, 2); wheelPair(m, g.Z(46), 7, 6.9, [[3, 3], [36, 40]], 5, 1, 2, 1);
-
-});
+};
+item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44, 58, 80], slots: TRACTOR_SLOTS }, tractorDraw);
 // a combine harvester (79_farm.js drives it over the fields at harvest): the header with its turning reel in front (+z), the cab over the
 // feeder, the grain tank on top, big drive wheels in front and small steering ones at the back. 6.2 × 3.8 × 8 m
 item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts', emoji: '🌾', size: [124, 76, 160], slots: [['Кузов', '#c8402e', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Стекло', '#9fc6d8', 'glass'], ['Лопасти', '#e8c040', 'metal'], ['Рама', '#2a2a30', 'metal'], ['Фары', '#fff2c0', 'glow']] }, m => {
@@ -145,11 +207,17 @@ item('traffic_light', { name: 'Светофор', cat: 'sfurn', emoji: '🚦', s
 // away from the back of the box (room for a ponytail or a backpack), o.shorts and o.tee bare the shins and the forearms.
 export const pplDraw = (m, size, o) => {
   const W = size[0], cx = W / 2, leg = o.leg, body = o.body, head = o.head, hw = o.hw, hd = o.hd, bz = o.bz != null ? o.bz : Math.floor((size[2] - 5) / 2), hz = o.hz || 0, period = .55;
-  // legs (pants + shoes)
-  for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph }, () => {
-    m.box(x, 2, bz + 1, 2, leg - 2, 3, 3); m.box(x, 0, bz + 1, 2, 2, 4, 4); if (o.skirt) m.box(x, 2, bz + 1, 2, 2, 3, 0);
-    if (o.shorts) m.box(x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0);
-  });
+  // legs (pants + shoes), each of two parts that bend at the knee (src/game/63_legs.js): the thigh swings about the hip (kn: where its
+  // knee is), the shin with the shoe about the knee (hy: where its hip is, so it follows the thigh). Halves: the knee at the middle
+  const kn = Math.max(2, Math.round(leg / 2));
+  for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) {
+    const one = (y0, y1) => {   // the boxes of the leg, cut to the rows y0 … y1 − 1
+      const B = [[x, 2, bz + 1, 2, leg - 2, 3, 3], [x, 0, bz + 1, 2, 2, 4, 4]]; if (o.skirt) B.push([x, 2, bz + 1, 2, 2, 3, 0]); if (o.shorts) B.push([x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0]);
+      for (const [bx, by, bzz, w, h, d, sl] of B) { const a = Math.max(by, y0), b = Math.min(by + h, y1); if (b > a) m.box(bx, a, bzz, w, b - a, d, sl); }
+    };
+    m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph, kn }, () => one(kn, leg));
+    m.part({ t: 'swing', axis: 'x', p: [x + 1, kn, bz + 2.5], amp: .55, period, walk: 1, ph, hy: leg }, () => one(0, kn));
+  }
   // body (top), skirt or belt
   m.box(cx - 4, leg, bz, 8, body, 5, 2); m.box(cx - 2, leg + body - 1, bz + 4, 4, 1, 1, 0);
   if (o.skirt) { m.box(cx - 5, leg - 3, bz - 1, 10, 4, 7, 3); m.box(cx - 4, leg + 1, bz, 8, 1, 5, 3); }

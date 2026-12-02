@@ -1,5 +1,6 @@
 // ---------- town life: street food, street performers, fairs and holidays ----------
-// The ice-cream van lives in 79_icevan.js, the travelling circus in 79_circus.js, the post in 79_post.js; this file holds what they share.
+// The ice-cream van lives in 79_icevan.js, the travelling circus in 79_circus.js (its caravan in 79_caravan.js), fairs, holidays and
+// fireworks in 79_fair.js, the post in 79_post.js; this file holds what they share.
 // Like the residents (77_folk.js) nothing here is stored or stepped: every part is a small pure function of the world seed, the
 // settlement and the day, so every device sees the same carts, the same acts and the same holidays, and a reload changes nothing:
 //   1. the pitches (Fest.site): where a town has room for a cart or for an act. They are taken from the walking grid of the town
@@ -57,7 +58,7 @@ const FEST_INST_CU = { slavic: 'accordion', panel: 'accordion', paris: 'accordio
 // tunes of the street: scale steps (78_jam.js: a digit, '-' makes it longer) in a major key
 const FEST_TUNES = ['0122-3210-1234-4---4321-2345-5---', '4-3-2-1-0-1-2---2-3-4-5-4-2---', '0-0-4-4-5-5-4---3-3-2-2-1-1-0---', '2-4-5-6-5-4-2-0-1-2-1-0-1---'];
 const FEST = { R: 220, cartGap: 34, sound: 34, tag: 26, clap: 9, drop: 120 };
-const FEST_AT = { cart: 1, show: 1, van: 1, fair: 1, circus: 1, fw: 1 };
+const FEST_AT = { cart: 1, show: 1, van: 1, fair: 1, circus: 1, fw: 1, pbox: 1, parcel: 1 };
 
 // the wishes of the residents (77_folk.js): rows added after all the others (the dice of a row follow from its place in FOLK_DO, 79_bldg.js adds
 // its rows before these); the place and its hours come from Fest.spot
@@ -69,7 +70,7 @@ const FEST_AT = { cart: 1, show: 1, van: 1, fair: 1, circus: 1, fw: 1 };
 
 const Fest = {
   units: [], s: null, P: null, D: -1, k: new Map(), bubT: 0, noteT: 0, tagBox: null,
-  reset() { this.units = []; this.s = this.P = null; this.k = new Map(); this.D = -1; if (this.tagBox) this.tagBox.textContent = ''; if (typeof IceVan !== 'undefined') IceVan.reset(); },
+  reset() { this.units = []; this.s = this.P = null; this.k = new Map(); this.D = -1; if (this.tagBox) this.tagBox.textContent = ''; if (typeof IceVan !== 'undefined') IceVan.reset(); if (typeof Circus !== 'undefined') Circus.reset(); if (typeof Fair !== 'undefined') Fair.reset(); if (typeof Post !== 'undefined') Post.reset(); },
   // ---- 1. the pitches: called by Folk.nav as soon as the walking grid of a town is made (the carts stand there from the first route on) ----
   onNav(P, nv) {
     if (P.fs || !P.s) return; const s = P.s, W = nv.W, c = nv.c, S = P.S, m = P.m, R = RNG((s.seed ^ 0xfe57a1) >>> 0);
@@ -82,10 +83,7 @@ const Fest = {
     for (const b of P.bld) for (const v of b.vols) if (v.y0 < 40) busy(v.x0, v.z0, v.x1, v.z1);
     for (const t of P.trees) { const r = Math.max(2, Math.round(t.H * .3)); busy(t.x - r, t.z - r, t.x + r, t.z + r); }   // under its crown nobody sees a show from above, and the cart's canopy would sit in the leaves
     // room: how many nodes of open ground there are around a node in every direction (a chamfer distance in nodes)
-    const D = new Float32Array(W * W); for (let q = 0; q < D.length; q++) D[q] = open[q] ? 1e9 : 0;
-    const f = (q, o, w) => { if (D[o] + w < D[q]) D[q] = D[o] + w; };
-    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const q = z * W + x; if (!D[q]) continue; if (x) f(q, q - 1, 1); else D[q] = Math.min(D[q], 1); if (z) { f(q, q - W, 1); if (x) f(q, q - W - 1, 1.41); if (x < W - 1) f(q, q - W + 1, 1.41); } else D[q] = Math.min(D[q], 1); }
-    for (let z = W - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) { const q = z * W + x; if (!D[q]) continue; if (x < W - 1) f(q, q + 1, 1); else D[q] = Math.min(D[q], 1); if (z < W - 1) { f(q, q + W, 1); if (x < W - 1) f(q, q + W + 1, 1.41); if (x) f(q, q + W - 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    const D = this.room(open, W);
     // the heart of the town: its main square (38_plaza.js), or the middle
     const fl = P.flocks && P.flocks.find(q => q.sq), lp = P.loops && P.loops.find(l => l.sq), cx = fl ? fl.x : s.x, cz = fl ? fl.z : s.z, cr = fl ? fl.r + 6 : 24;
     const X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
@@ -117,7 +115,34 @@ const Fest = {
       for (let a = -5; a <= 5; a += 1) for (let b = -2.5; b <= 2.5; b += 1) { const px = x + sx * a + fx * b, pz = z + sz * a + fz * b, k = (Math.floor(pz - P.oz) >> 1) * W + (Math.floor(px - P.ox) >> 1); if (k >= 0 && k < c.length) c[k] = 0; }
     }
     // the stalls of a fair: a ring round the heart of the square
-    for (const q of best((x, z, d) => { const r = Math.hypot(x - cx, z - cz); return r < cr * .7 || r > cr + 40 ? -1e9 : -Math.abs(r - cr - 6) * .3 + Math.min(d, 5); }, 4, 10, 22)) fs.fair.push({ x: X(q), z: Z(q), yaw: face(q), i: fs.fair.length });
+    // (79_fair.js) each where a whole stall (11 × 6 cells) stands on open ground with room in front for its customers, its back to a wall
+    // or an edge where it can; nearest the heart of the square first, never on a cart, an act or another stall and its customers
+    {
+      const on = (x, z) => { const i = Math.floor((x - P.ox) / 2), j = Math.floor((z - P.oz) / 2); if (!(i >= 0 && j >= 0 && i < W && j < W && open[j * W + i] === 1)) return false; const ci = Math.floor(x - P.ox), cj = Math.floor(z - P.oz); return ci >= 0 && cj >= 0 && ci < S && cj < S && (OK >> m[cj * S + ci] & 1) === 1; };
+      const frame = (yaw) => [Math.cos(yaw), -Math.sin(yaw), Math.sin(yaw), Math.cos(yaw)];
+      let fr = 8;   // how deep the room in front of a stall is (the customers)
+      const fits = (x, z, yaw) => { const [sx, sz, fx, fz] = frame(yaw); for (let u = -6; u <= 6; u += 1) for (let w = -3.5; w <= fr; w += w < 3.5 ? 1 : 2) { if (w > 3.5 && Math.abs(u) > 5) continue; if (!on(x + sx * u + fx * w, z + sz * u + fz * w)) return false; } return true; };
+      const back = (x, z, yaw) => { const [sx, sz, fx, fz] = frame(yaw); let n = 0; for (let u = -4; u <= 4; u += 4) if (!on(x + sx * u - fx * 5.5, z + sz * u - fz * 5.5)) n++; return n; };
+      const inR = (k, x, z, du, dw) => { const [sx, sz, fx, fz] = frame(k.yaw), a = (x - k.x) * sx + (z - k.z) * sz, b = (x - k.x) * fx + (z - k.z) * fz; return Math.abs(a) < du && Math.abs(b) < dw; };
+      const clash = (x, z, yaw) => { const [sx, sz, fx, fz] = frame(yaw); for (const k of fs.fair) { if (Math.hypot(k.x - x, k.z - z) > 30) continue; for (let u = -6; u <= 6; u += 2) for (let w = -3.5; w <= 8; w += 2) { const px = x + sx * u + fx * w, pz = z + sz * u + fz * w; if (inR(k, px, pz, 6.5, 4)) return true; } const [kx, kz, gx, gz] = frame(k.yaw); for (let u = -6; u <= 6; u += 2) for (let w = -3.5; w <= 8; w += 2) if (inR({ x, z, yaw }, k.x + kx * u + gx * w, k.z + kz * u + gz * w, 6.5, 4)) return true; } return false; };
+      // the square and the streets round it first; a town with no room there holds its fair where there is room (a park, a wide walk)
+      for (const [rr, f0] of [[cr + 70, 8], [s.R, 8], [s.R, 6]]) {
+        if (fs.fair.length >= 3) break; fr = f0;
+        const C = [];
+        for (let q = 0; q < D.length; q++) {
+          if (D[q] < 2) continue; const x = X(q), z = Z(q), r = Math.hypot(x - cx, z - cz); if (r > rr || Math.hypot(x - s.x, z - s.z) > s.R) continue;
+          const f = face(q); let yaw = null; for (let k = 0; k < 8 && yaw == null; k++) { const a = f + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4; if (fits(x, z, a)) yaw = a; }
+          if (yaw == null) continue; C.push([-r * .1 + back(x, z, yaw) * .6 + hash2(q, s.seed & 0xffff, 9) * .5, x, z, yaw]);
+        }
+        C.sort((a, b) => b[0] - a[0]);
+        for (const [, x, z, yaw] of C) { if (fs.fair.length >= [4, 8, 12][s.kind]) break; if (fs.fair.some(k => Math.hypot(k.x - x, k.z - z) < 12)) continue; if (fs.carts.some(k => Math.hypot(k.x - x, k.z - z) < 14) || fs.acts.some(k => Math.hypot(k.x - x, k.z - z) < 17) || clash(x, z, yaw)) continue; fs.fair.push({ x, z, yaw, i: fs.fair.length }); }
+      }
+    }
+    // a stall is a wall for the walkers on every day (79_fair.js: on a fair day it stands there; on other days the way round an empty
+    // patch of the square is the same, so a route never runs through a stall)
+    for (const k of fs.fair) { const sx = Math.cos(k.yaw), sz = -Math.sin(k.yaw), fx = Math.sin(k.yaw), fz = Math.cos(k.yaw); for (let a = -5.5; a <= 5.5; a += 1) for (let b = -3; b <= 3; b += 1) { const px = k.x + sx * a + fx * b, pz = k.z + sz * a + fz * b, q = (Math.floor(pz - P.oz) >> 1) * W + (Math.floor(px - P.ox) >> 1); if (q >= 0 && q < c.length) c[q] = 0; } }
+    // post boxes (79_post.js): by the door of the post office, by the square, the bus stops and the parks, on a walk with room all round
+    if (typeof Post !== 'undefined') Post.pitch(P, nv, fs, open, D, X, Z, face);
   },
   // what cart i of a town sells: the foods its culture loves are likely, its family's less, a few go everywhere
   food(s, i, R) {
@@ -127,7 +152,16 @@ const Fest = {
     let t = R() * L.reduce((a, b) => a + b[0], 0), id = L[0][1]; for (const q of L) { t -= q[0]; if (t < 0) { id = q[1]; break; } }
     (s._fd || (s._fd = [])).push(id); return id;
   },
-  site(P) { if (!P.fs && typeof Folk !== 'undefined') Folk.nav(P); return P.fs || null; },
+  // room: how many nodes of open ground there are around each node of a W×W grid in every direction (a chamfer distance in nodes; 79_circus.js too)
+  room(open, W) {
+    const D = new Float32Array(W * W); for (let q = 0; q < D.length; q++) D[q] = open[q] ? 1e9 : 0;
+    const f = (q, o, w) => { if (D[o] + w < D[q]) D[q] = D[o] + w; };
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const q = z * W + x; if (!D[q]) continue; if (x) f(q, q - 1, 1); else D[q] = Math.min(D[q], 1); if (z) { f(q, q - W, 1); if (x) f(q, q - W - 1, 1.41); if (x < W - 1) f(q, q - W + 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    for (let z = W - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) { const q = z * W + x; if (!D[q]) continue; if (x < W - 1) f(q, q + 1, 1); else D[q] = Math.min(D[q], 1); if (z < W - 1) { f(q, q + W, 1); if (x < W - 1) f(q, q + W + 1, 1.41); if (x) f(q, q + W - 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    return D;
+  },
+  // (not before the town has its residents and so knows its settlement: a walking grid made without the pitches would keep them out)
+  site(P) { if (!P.fs && P.s && typeof Folk !== 'undefined') Folk.nav(P); return P.fs || null; },
   // ---- 2. the day ----
   // is cart k open at hour h of day D? Each has a day off of its own and its own hours around the hours of its food
   cartOpen(P, k, D, h) { const F = FEST_FOOD[k.food], wd = ((D % 7) + 7) % 7, off = (hash2(P.s.seed & 0xffff, k.i, 41) * 7) | 0; if (wd === off && off < 5) return false; const a = F[7][0] + hash2(k.i, D, 43) * .6, b = F[7][1] - hash2(k.i, D, 47) * .8; return h >= a && h <= b; },
@@ -154,19 +188,20 @@ const Fest = {
       let b = null, bd = 1e9; for (const k of fs.carts) { const d = Math.hypot(k.x - h.x, k.z - h.z) * (.7 + .6 * hash2(k.i, ag.i, 53)); if (d < bd && d < 260) { bd = d; b = k; } }
       if (!b) return null; const hr = this.cartHours(P, b, D); if (!hr) return null;
       // in front of the counter: the queue is a row, the customers' places along it follow from who they are
-      const n = (ag.i * 7 + D) % 4, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), sx = Math.cos(b.yaw), sz = -Math.sin(b.yaw), d = 5 + n * 2.2, o = (hash2(ag.i, D, 55) - .5) * 3;
+      const n = ((ag.i * 7 + D) % 4 + 4) % 4, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), sx = Math.cos(b.yaw), sz = -Math.sin(b.yaw), d = 5 + n * 2.2, o = (hash2(ag.i, D, 55) - .5) * 3;
       return { x: b.x + fx * d + sx * o, z: b.z + fz * d + sz * o, nm: FEST_FOOD[b.food][0] + ' ' + loc(FEST_FOOD[b.food][1]), hr, fy: b.yaw + Math.PI, cart: b };
     }
     if (at === 'show') {
       let b = null, bd = 1e9; for (const a of fs.acts) { const d = Math.hypot(a.x - h.x, a.z - h.z); if (d < bd && d < 300) { bd = d; b = a; } }
-      const r = b && this.act(P, b, D); if (!r) return null; const q = r.sets[(ag.i + D) % r.sets.length];
+      const r = b && this.act(P, b, D); if (!r) return null; const ns = r.sets.length, q = r.sets[((ag.i + D) % ns + ns) % ns];   // the day number is negative before the world's first day
       // a half ring in front of the act, a few cells out; each watcher has a place of their own in it
       const u = hash2(ag.i, D, 59), ang = b.yaw + (u - .5) * 2.6, rr = 7 + hash2(ag.i, D, 61) * 3.5;
       return { x: b.x + Math.sin(ang) * rr, z: b.z + Math.cos(ang) * rr, nm: FEST_ACT[r.kind][0] + ' ' + loc(FEST_ACT[r.kind][1]), hr: [q[0] - .05, q[1] + .1], fy: ang + Math.PI, act: b };
     }
     if (at === 'van') return typeof IceVan !== 'undefined' ? IceVan.spot(P, ag, D) : null;
     if (at === 'circus') return typeof Circus !== 'undefined' ? Circus.spot(P, ag, D) : null;
-    if (at === 'fair' || at === 'fw') return this.fairSpot ? this.fairSpot(P, ag, at, D) : null;
+    if (at === 'fair' || at === 'fw') return typeof Fair !== 'undefined' ? Fair.spot(P, ag, at, D) : null;   // 79_fair.js
+    if (at === 'pbox' || at === 'parcel') return typeof Post !== 'undefined' ? Post.spot(P, ag, at, D) : null;   // 79_post.js
     return null;
   },
 
@@ -192,6 +227,9 @@ const Fest = {
     }
     this.cheer(dt, P, D, h);
     if (typeof IceVan !== 'undefined') IceVan.tick(dt, p, P, D, h);
+    if (typeof Circus !== 'undefined') Circus.tick(dt, p, P, D, h, y, unseen, this.units);
+    if (typeof Fair !== 'undefined') Fair.tick(dt, p, P, D, h, y, this.units);
+    if (typeof Post !== 'undefined') Post.tick(dt, p, P, D, h, y, this.units);
     this.tags(p);
   },
   // a person of the street (a vendor, a performer): a look of their own, made once (like the builders of 79_fix.js)
@@ -302,6 +340,9 @@ const Fest = {
   },
   // a tap on a cart, its vendor or a performer
   tap(c) {
+    if (c.circus && typeof Circus !== 'undefined') return Circus.tap(c);
+    if (c.fair && typeof Fair !== 'undefined') return Fair.tap(c);
+    if (c.pbox && typeof Post !== 'undefined') return Post.tap(c);
     const k = c.k; if (k && FEST_FOOD[k.food]) {
       const F = FEST_FOOD[k.food], o = this.k.get('c' + k.i), v = o && o.v;
       if (!v) return toast(F[0] + ' ' + F[1] + ' · ' + tr('🔒 закрыто', '🔒 closed'), 1800);
