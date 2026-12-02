@@ -145,6 +145,18 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
   `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
 
+### Input
+
+- **On foot the keys mean what a player of voxel games expects; one key has one meaning per context, decided in one table.** Anton,
+  2026-12-02: "Почему шифт не делает присед?" and "В машине присед не нужен". On foot Shift crouches (C too) and Ctrl or W tapped twice
+  runs; flying, Shift goes down; in a vehicle or on a seat there is no crouch and no run, so Shift is the vehicle's (Drive, Plane: down);
+  a tool in the hands may take Shift for itself through `Walk.shiftOwn` (the fire hose sprays). Every context reads the held keys
+  through `Walk.keyMap` (`src/game/70_walk.js`), never `keys.ShiftLeft` on its own, so a new binding is a row of that table and of its
+  test. A key the browser keeps for itself is not a held key of the game where it can bite: Ctrl + a game key is held back with
+  `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes while Ctrl is held. The help line in
+  ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then real key events in the page: a crouch
+  that stops at the edge of a platform, a run with Ctrl and with W twice, Shift in flight).
+
 ### Playing together
 
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:

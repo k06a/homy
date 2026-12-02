@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  418: {
+  419: {
     ru: ['🌊 Вода заполняет ямы объёмами, а не по клетке: кратер у моря диаметром 40 м наполняется до уровня моря за 3 секунды (раньше 900 клеток в секунду и не больше 60 000 на одну яму, большой кратер оставался сухим). Через пролом бьёт поток, бассейн поднимается слоями с ровной поверхностью',
       '🏞️ Озеро меньше ямы мелеет: вода из него перетекает в яму, и оба выравниваются на одном уровне. Море и реки бесконечные. Один шаг отмены убирает и яму, и воду, и возвращает озеро'],
     en: ['🌊 Water fills pits as volumes, not cell by cell: a crater 40 m wide by the sea fills up to the level of the sea in 3 seconds (before: 900 cells a second and at most 60 000 per pit, a big crater stayed dry). A stream pours through the breach, the basin rises layer by layer with a flat surface',
@@ -80,6 +80,23 @@ export const NOTES = {
       '🚐 Every working morning the post van comes in at one end of the town, drives the streets to the post office, unloads the parcels and drives on out at the other end, on the shared physics of all cars; whoever got a parcel fetches it at the post office once the van has been',
       '🧪 New tests fair.test and post.test: the calendar, stalls and boxes only on open ground and never on each other, people in front of the counters, round the square and at the boxes facing them, the postman gets to every box of his round, the van keeps to the streets, no jumps'],
   },  417: {
+    ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
+      '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',
+      '🚚 Со сложенной стрелой автокран едет как обычный грузовик (24 тонны на трёх осях, разгоняется не спеша); с выдвинутой стрелой не поедет, сначала сложи её',
+      '🚒 У пожарной машины теперь выдвижная лестница из четырёх колен: 🪜 поднимает её туда, куда ты смотришь, а 💦 (удерживать) бьёт струёй из ствола на её верхушке. Прицел учитывает дугу полёта воды, струя тушит горящие деревья и машины',
+      '👨‍🚒 Вызванный пожарный расчёт сам поднимает лестницу к горящему дереву и поливает огонь сверху, пока работает'],
+    en: ['🏗️ A truck crane (catalog, cars): stop and press 🏗️ (key X). The outriggers go down, and the boom slews and rises to where you look. 🪝 takes a car on its slings, ⬇️ sets it down anywhere, even on a roof, and it lands by the same physics as every vehicle. The crane lifts up to 40 tonnes',
+      '🧱 Rubble hangs on the hook as one piece: whatever the world did not make itself (the debris of crashes and blasts, your own builds) goes up together with everything joined to it and comes down where the hook is. The roads and houses of the world stay where they are. One ↩️ undoes the lift and the drop',
+      '🚚 With the boom folded the crane drives like any truck (24 tonnes on three axles, slow to get going); with the arm out it stands, fold it first',
+      '🚒 The fire engine has a turntable ladder in four sections now: 🪜 raises it towards where you look, and 💦 held shoots a jet from the monitor at its top. The aim allows for the arc the water flies, and the jet puts out burning trees and cars',
+      '👨‍🚒 A fire brigade called to a fire raises its ladder towards the burning tree and sprays it from above while it works'],
+  },  418: {
+    ru: ['🦆 Shift теперь приседает, как в воксельных играх: пока держишь, тело ниже, шаг медленнее, и с края не упадёшь. C тоже приседает. В машине и на сиденье присяда нет: там Shift остаётся за транспортом',
+      '🏃 Бег переехал на Ctrl или двойное нажатие W (как в Minecraft); джойстик за край круга и клик левого стика по-прежнему бегут. Пока Ctrl зажат, Ctrl+W на Windows и Linux спрашивает, прежде чем закрыть вкладку с игрой'],
+    en: ['🦆 Shift now crouches, as in voxel games: while it is held the body is lower, the pace slower and you do not fall off an edge. C crouches too. In a vehicle or on a seat there is no crouch: Shift stays with the vehicle',
+      '🏃 Running moved to Ctrl or W tapped twice (as in Minecraft); the joystick past the edge of its ring and a click of the left stick still run. While Ctrl is held, Ctrl+W on Windows and Linux asks before it closes the game tab'],
+  },
+  417: {
     ru: ['🏗️ Автокран (каталог, машины): встань и нажми 🏗️ (клавиша X). Опоры опускаются, стрела поворачивается и поднимается туда, куда ты смотришь. 🪝 цепляет машину на стропы, ⬇️ ставит её куда угодно, хоть на крышу, и она садится по той же физике, что и все машины. Кран поднимает до 40 тонн',
       '🧱 Обломки висят на крюке одним куском: всё, чего мир не строил сам (завалы после аварий и взрывов, твои постройки), поднимается вместе со всем, что к нему прилегает, и опускается туда, где висит крюк. Дороги и дома мира кран не трогает. Подъём и спуск отменяются одним ↩️',
       '🚚 Со сложенной стрелой автокран едет как обычный грузовик (24 тонны на трёх осях, разгоняется не спеша); с выдвинутой стрелой не поедет, сначала сложи её',
