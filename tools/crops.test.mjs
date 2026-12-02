@@ -51,7 +51,7 @@ const res = await page.evaluate(() => {
     for (let z = Math.ceil(c.z - u0.len / 2); z < c.z + u0.len / 2; z++) for (let x = Math.ceil(c.x - u0.wid / 2); x < c.x + u0.wid / 2; x++) for (let y = B.g + 1 + keep; y < B.g + 12; y++) if (L.plant[L.get(x, y, z)]) k++;
     return k; };
   out.poke = [];
-  const ys = []; W.joy = [0, -.6]; for (let i = 0; i < 400 && c.z < B.z + 30; i++) { step(1); if (!out.poke.length && c.z > B.z + u0.len / 2 + 2) out.poke.push(poke()); if (i % 10 === 0) ys.push(+(c.y - ground(Math.floor(c.x), Math.floor(c.z))).toFixed(1)); if (i % 40 === 0) (out.vs = out.vs || []).push([+c.v.toFixed(1), +(c.z - B.z).toFixed(1), c.blk || "", G.Drive.halt]); } W.joy = [0, 0]; c.v = 0; step(30); flush(); out.poke.push(poke());
+  const ys = []; G.Drive.tank = 1, W.joy = [0, -.6]; for (let i = 0; i < 400 && c.z < B.z + 30; i++) { step(1); if (!out.poke.length && c.z > B.z + u0.len / 2 + 2) out.poke.push(poke()); if (i % 10 === 0) ys.push(+(c.y - ground(Math.floor(c.x), Math.floor(c.z))).toFixed(1)); if (i % 40 === 0) (out.vs = out.vs || []).push([+c.v.toFixed(1), +(c.z - B.z).toFixed(1), c.blk || "", G.Drive.halt]); } G.Drive.tank = 1, W.joy = [0, 0]; c.v = 0; step(30); flush(); out.poke.push(poke());
   out.drove = c.z - B.z + hl + 4; out.ys = ys; out.mods = [...L.cols.values()].filter(o => o.mod).length - mods0;
   const R = [...Gr.cells.values()].filter(r => r.ap && r.z >= B.z && r.z < B.z + 30);
   out.tall = R.filter(r => r.ids.length >= 5).length; out.flat = R.filter(r => r.ids.length >= 5 && !r.c).every(r => { for (let i = 0; i < r.ids.length; i++) if (L.get(r.x, r.gy + 1 + i, r.z)) return false; return true; });
@@ -68,8 +68,8 @@ const res = await page.evaluate(() => {
   }
   const mods1 = [...L.cols.values()].filter(o => o.mod).length;
   c.x = B.x + .5; c.z = B.z - hl - 4; c.y = B.g + 1; c.v = 0; c.yaw = 0; G.Town.place(c, 0);
-  W.joy = [0, -.3]; let vmin = 9; for (let i = 0; i < 900 && c.z < B.z + 30; i++) { step(1); if (i > 60 && c.z > B.z - hl && c.z < B.z + 20) vmin = Math.min(vmin, Math.abs(c.v)); }
-  W.joy = [0, 0];
+  G.Drive.tank = 1, W.joy = [0, -.3]; let vmin = 9; for (let i = 0; i < 900 && c.z < B.z + 30; i++) { step(1); if (i > 60 && c.z > B.z - hl && c.z < B.z + 20) vmin = Math.min(vmin, Math.abs(c.v)); }
+  G.Drive.tank = 1, W.joy = [0, 0];
   let solid = 0; L.veh = 1; for (let z = B.z; z < B.z + 30; z++) for (let x = B.x - hw - 1; x <= B.x + hw + 1; x++) for (let y = B.g + 1; y < B.g + 13; y++) if (L.get(x, y, z) && L.solid(x, y, z)) solid++; L.veh = 0;
   out.reed = { n: nr, drove: +(c.z - B.z + hl + 4).toFixed(1), vmin: +vmin.toFixed(2), mods: [...L.cols.values()].filter(o => o.mod).length - mods1, solid };
   return out;

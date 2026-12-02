@@ -37,7 +37,7 @@ const PAGE = () => {
   const fill = (x0, y0, z0, x1, y1, z1, id) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) w.set(x, y, z, id); };
   const water = w.bid(G.MAT.water, '#3a7ab8');
   const sky = () => { fill(X - 90, Y - 8, Z - 130, X + 90, Y + 16, Z + 170, 0); fill(X - 90, Y - 9, Z - 130, X + 90, Y - 1, Z + 170, B.stone); };
-  const run = (n, jx, jy) => { W.joy = [jx || 0, jy || 0]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; };
+  const run = (n, jx, jy) => { G.Drive.tank = 1, W.joy = [jx || 0, jy || 0]; for (let i = 0; i < n; i++) W.update(1 / 60); G.Drive.tank = 1, W.joy = [0, 0]; };
   // (the trucks of the cases before were parked as furniture: away with them)
   const clear = () => { if (W.ride) { D.exit(true); D.end(); } for (const i of w.insts.slice()) if (i && i.id === 'car_tow') w.removeInst(i); H.reset(); T.cars.length = 0; T.carT = 1e9; T.routeT = 1e9; W.night = false; };
   const truck = (x, z, yaw) => {

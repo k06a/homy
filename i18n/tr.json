@@ -501,7 +501,7 @@
 "🗺️ Map": "🗺️ Harita",
 "🎮 Playing from above": "🎮 Yukarıdan oyna",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️": "🎮 Yukarıdan oyna: ↑ baktığın yöne ileri, ↓ geri, ← → dönüş (WASD de aynı), yürürken de araç sürerken de. Haritayı fareyle sürükle ya da tekerlekle uzaklaştır, 🗺️ açılır",
-"🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️": "🎮 Yukarıdan oyna: alttaki halkanın yanındaki parmak joystick'tir. Yürürken sürüklediğin yöne koşarsın; araç sürerken yukarı gaz, aşağı geri, yanlar direksiyon. Haritayı sürükle, 🗺️ açılır",
+"🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️": "🎮 Yukarıdan oyun: aşağıdaki halkanın yanındaki parmak joysticktir. Nereye sürüklersen oraya koşar ya da sürersin. 🗺️ açmak için haritayı sürükle",
 "📍 Point removed": "📍 Nokta kaldırıldı",
 "Home": "Ev",
 "Destination": "Varış yeri",
@@ -944,12 +944,12 @@
 "🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too": "🐉 Ejderha artık senin ve seni ziyarete gelecek! İleri it, baktığın yere uçsun. 🔼 🔽 de yüksekliği değiştirir",
 "🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height": "🐉 İleri it, ejderha baktığın yere uçsun. Joystick yanlara onu döndürür, 🔼 🔽 yüksekliği değiştirir",
 "✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look": "✈️ Joystick ileri: tam güç, geri: gücü kes ve fren yap, yanlara: dümen. Yeterince hızlıyken 🔼 burnu kaldırır, gökyüzünde uçak baktığın yere uçar",
-"🛶 Push the joystick forward to paddle, sideways to turn. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Kürek çekmek için joystick'i ileri, dönmek için yana it. Nehir kanoyu kendiliğinden akıntı yönüne taşır: akıntıya karşı kürek çekmek daha zordur",
-"🛹 Joystick forward to push, back to brake, sideways to turn. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 İtmek için joystick ileri, fren için geri, dönmek için yana. ⤴️ ollie: bir tırabzana ya da kenara zıpla, kaykay üzerinde grind yapar",
-"🛼 Joystick forward to skate, back to brake, sideways to turn. ⤴️ jumps: on a rail the skates grind": "🛼 Kaymak için joystick ileri, fren için geri, dönmek için yana. ⤴️ zıplar: tırabzanda patenler kayar",
+"🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder": "🛶 Joysticki kürek çekmek istediğin yöne çek. Nehir kanoyu kendiliğinden akıntı yönünde taşır: akıntıya karşı kürek çekmek daha zordur",
+"🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it": "🛹 Joysticki gitmek istediğin yöne çek; giderken geri çekersen fren yapar. ⤴️ bir ollie'dir: bir korkuluğa ya da kenara atla, kaykay üzerinde kayar",
+"🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind": "🛼 Joysticki kaymak istediğin yöne çek; giderken geri çekersen fren yapar. ⤴️ zıplar: korkulukta patenler kayar",
 "🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway": "🐪 Deve binmen için çöktü. Joystick yönlendirir, ⤴️ alçak bir duvarı atlar. Yavaş hızlanır ve sallanarak rahvan yürür",
 "🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road": "🐎 Joystick yönlendirir, ⤴️ zıplatır. At basamakların üzerinden geçer ve yol olmayan yerlerden gider",
-"🕹️ Joystick: forward and back to go and brake, sideways to steer": "🕹️ Joystick: ileri ve geri gaz ve fren, yanlara direksiyon",
+"🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses": "🕹️ Joysticki sürmek istediğin yöne çek: ne kadar uzağa, o kadar hızlı. Giderken geri çekersen fren, dururken geri vites",
 " Riding as a passenger": " Yolcu olarak gidiyorsunuz",
 "🙅 This seat is taken and there is nowhere to move over": "🙅 Bu koltuk dolu ve kayacak yer yok",
 " The rider stepped back on the deck and rides along until you get off": " Sürücü basamakta geriye çekildi ve sen inene kadar seninle gidiyor",
@@ -3018,6 +3018,5 @@
 "Giant's shovel": "Dev küreği",
 "Spoon": "Kaşık",
 "Old coin": "Eski sikke",
-"Gold nugget": "Altın külçesi",
-"Ray-traced horizon": "Işın izlemeli ufuk"
+"Gold nugget": "Altın külçesi"
 }

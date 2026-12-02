@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  408: {
+  409: {
     ru: ['🏎️ Трава и цветы впереди успевают вырасти на скорости: ближние колонки мира строятся в порядке «через сколько секунд ты там будешь», с упреждением по направлению движения на 1,2 секунды, и рабочий поток делает их раньше дальних тайлов (раньше они ждали в его очереди за пачкой дальних тайлов, а впереди строилась лишь одна плитка). Замер на 18 м/с: готовой травы впереди было около 6 м, стало около 24 м; на 10 м/с впереди готово всё кольцо точных блоков',
       '🌾 Высокая трава лугов видна и издали: на ближнем дальнем уровне (кубы 40 см) она стоит там, где растёт, и так же часто, так что за краем точных блоков луг больше не голый',
       '🚕 Такси больше не тормозит перед недостроенной землёй: на 97 км/ч ему нужно видеть дорогу на 95 м вперёд, а готово было около 30 м. Теперь земля вдоль его маршрута строится заранее (как данные, без сеток: издали её рисует дальний уровень) на весь тормозной путь, в порядке «когда такси туда доедет». В минуту поездки такси ждало землю 9 секунд, стало 0',
@@ -13,6 +13,12 @@ export const NOTES = {
       '🚕 The taxi no longer brakes before land that is not built yet: at 97 km/h it needs to see 95 m of road ahead, and about 30 m were ready. Now the land along its way is built in advance (as data, no meshes: from afar the far level draws it) over the whole stopping distance, in the order the taxi gets there. In a minute of a ride the taxi waited 9 seconds for the land, now 0',
       '🚴 The taxi overtakes cyclists and slow cars in the next lane when it is clear far enough, and pulls back in only when the one it passed is behind. It used to crawl 40 seconds of a minute behind a bike at 12 km/h',
       '⚡ Fewer stutters on a ride: the traffic, the light, the neighbours\' lots and the head lights no longer build land on the main thread to look ahead, and the columns at the edge of the ring are no longer thrown away and built again. In a minute of a ride out of town the main thread built 1477 columns (2.2 s of work), now 24 (0.07 s); the longest frame 800 → 450 ms'],
+  },
+  408: {
+    ru: ['🕹️ Джойстик за рулём теперь направление: куда тянешь, туда и едешь, а чем дальше тянешь, тем быстрее. Машина сама крутит руль и жмёт педали в той же физике, что и все машины. В резком повороте сбавляет, назад на ходу тормозит, а с места сдаёт назад. Сверху (🎮) вверх на стике это вверх по экрану, в 3D направление берётся от камеры в момент, когда взялся за стик. Так же правятся мотоциклы, велосипеды, самокаты, лошади, верблюды, лодки, каяки, скейт и ролики (они разворачиваются на месте). Клавиатура осталась прежней: ↑ ↓ газ и тормоз, ← → руль',
+      '📱 Исправлено: в машине при игре сверху на телефоне кнопки 🚪 🔥 📯 📻 висели посреди правого края, а теперь стоят в нижнем углу'],
+    en: ['🕹️ The joystick at the wheel is now a direction: you drive where you pull it, and the farther you pull, the faster. The car turns the wheel and works the pedals itself in the same physics as every car. It slows for a sharp turn, pulled back on the move it brakes, and from a standstill it reverses. From above (🎮) up on the stick is up on the screen; in 3D the direction is taken from the camera at the moment you take the stick. Motorbikes, bicycles, scooters, horses, camels, boats, kayaks, the skateboard and roller skates go the same way (they turn round on the spot). The keyboard stays as it was: ↑ ↓ gas and brake, ← → the wheel',
+      '📱 Fixed: in a car playing from above on a phone the 🚪 🔥 📯 📻 buttons hung in the middle of the right edge, now they sit in the bottom corner'],
   },
   407: {
     ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',
