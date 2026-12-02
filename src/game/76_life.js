@@ -322,7 +322,7 @@ const Life = {
     const cur = this.lotAt(a.x, a.z), sw = TOWN_SW + a.off, far = a.z < ROAD.z0; let pts = [];
     if (cur && cur === L) return this.bfs(cur, a.x, a.z, x, z) || [[x, z, 0]];
     if (cur) pts = this.bfs(cur, a.x, a.z, cur.gate[0], cur.gate[1]) || [[cur.door.x, cur.door.z, 0], [cur.gate[0], cur.gate[1], 0]];
-    else if (far) { const c = Math.round(a.x / SLOT) * SLOT + a.off; pts.push([c, TOWN_FW, 1], [c, sw, 0]); }   // on the far sidewalk: back over the nearest crossing
+    else if (far) { const c = Math.round(a.x / SLOT) * SLOT + a.off; pts.push([c, ROAD.fw, 1], [c, sw, 0]); }   // on the far sidewalk: back over the nearest crossing
     else if (Math.abs(a.z - sw) > 1) pts.push([a.x, sw, 0]);
     if (L) { pts.push([L.gate[0], sw, 0]); const p = this.bfs(L, L.gate[0], L.gate[1], x, z) || [[L.door.x, L.door.z, 0], [x, z, 0]]; for (const q of p) pts.push(q); }
     else { pts.push([x, sw, 0]); if (Math.abs(z - sw) > 1) pts.push([x, z, 0]); }
@@ -443,9 +443,9 @@ const Life = {
   // walks along the street: the dog on a leash, the whole family, a jog, a stroll over the zebra crossing
   planWalk(a, x) {
     const f = a.fam, R = a.rng, g = f.gate, dir = R.chance(.5) ? 1 : -1, cross = !x.far && R.chance(.55), sw = TOWN_SW, pts = [];
-    if (cross) { const c1 = Math.round(g[0] / SLOT) * SLOT + R.range(-2.5, 2.5), c2 = c1 + dir * SLOT + R.range(-2.5, 2.5); pts.push([c1, sw, 1], [c1, TOWN_FW, 0], [c2, TOWN_FW, 1], [c2, sw, 0]); }
+    if (cross) { const c1 = Math.round(g[0] / SLOT) * SLOT + R.range(-2.5, 2.5), c2 = c1 + dir * SLOT + R.range(-2.5, 2.5); pts.push([c1, sw, 1], [c1, ROAD.fw, 0], [c2, ROAD.fw, 1], [c2, sw, 0]); }
     else { const far = g[0] + dir * R.range(x.far ? 150 : 70, x.far ? 230 : 150); pts.push([far, sw, 0], [far - dir * 3, sw + 1.2, 0]); }
-    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', fix: 1, pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === TOWN_FW ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
+    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', fix: 1, pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === ROAD.fw ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
       this.go(m, f, f.entry[0], f.entry[1], x.say, { sp })];
     let sp = x.sp || a.sp;
     if (x.fam) { for (const m of f.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m)) sp = Math.min(sp, m.sp); this.invite(a, null, (m, n) => walk(m, n, sp)); }

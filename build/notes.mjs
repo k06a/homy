@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  352: {
+    ru: ['🛣️ Домашняя улица стала шире: две полосы примерно по 4 м вместо 2,7 м, машина (2,1 м) идёт по своей полосе с запасом. Проезжая часть 8,2 м вместо 5,4 м, дальний тротуар отодвинулся вместе с ней',
+      '🚕 Такси, автобусы, велосипедисты и прохожие держатся новых полос и тротуаров; разметка, мосты, паром и светофор на перекрёстке с дорогой в город сдвинуты под новую ширину',
+      '🆕 Это работает в новых мирах: уже созданные миры сохраняют свою улицу'],
+    en: ['🛣️ The home street is wider: two lanes of about 4 m instead of 2.7 m, a car (2.1 m) keeps to its lane with room to spare. The carriageway is 8.2 m instead of 5.4 m, the far sidewalk moved out with it',
+      '🚕 Taxis, buses, cyclists and walkers keep to the new lanes and sidewalks; the markings, bridges, the ferry and the traffic light at the junction with the road to town follow the new width',
+      '🆕 This works in new worlds: worlds made before keep their street'],
+  },
   351: {
     ru: ['💡 Фонари больше не стоят посреди перекрёстков: на улице у дома столб ставился каждые 64 клетки и мог попасть прямо в устье дороги к соседнему городу. Теперь он пропускает любую примыкающую дорогу, а в городах фонари и деревья не встают на дороги, проходящие через город',
       '🧪 Новый тест проверяет все фонари у дома и в городах вокруг: ни один не стоит на проезжей части'],

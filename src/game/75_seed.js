@@ -65,7 +65,9 @@
 // gw 30: camels live in the dry lands: herds by an oasis (a level hollow with a pool, grass and palms) in the desert and on beds of dry grass
 //   in the savanna (Terr.lair); before, they only came and went around the player at random
 // gw 31: town storeys to the scale of the 1.75 m person: 18 cells floor to floor (3.6 m) instead of 13 to 15, windows with them (34_settle.js TALL_GW)
-const GENV = { gh: 7, gl: 6, gw: 31 };
+// gw 32: the home street has two lanes of about 4 m (a car is 2.1 m) instead of 2.7 m: the carriageway is 41 cells (8.2 m) instead of 27, the far
+//   sidewalk moves out with it (31_terrain.js ROAD.use, HOME_GW)
+const GENV = { gh: 7, gl: 6, gw: 32 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
