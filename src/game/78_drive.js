@@ -316,7 +316,7 @@ const Drive = {
       const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
       for (const k of Town.cars) if (k !== c) for (const o of k.units) {
         if (Math.hypot(o.x - ux, o.z - uz) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8) continue;
-        if (this.rects(u, ux, uz, uy, o) && !this.rects(u, vx, vz, vy, o)) return false;
+        if (this.rects(u, ux, uz, uy, o) && (!this.rects(u, vx, vz, vy, o) || Math.hypot(o.x - ux, o.z - uz) < Math.hypot(o.x - vx, o.z - vz) - .02)) return false;   // (touching already: only away from it, never deeper in)
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
         if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - ux) > u.len || Math.abs(q.z - uz) > u.len) continue;
@@ -442,7 +442,7 @@ const Drive = {
       // the driver brakes for what is ahead: as far as it takes to stop (the brakes of the class)
       // (pulling away too: a driver does not drive into a wall at a crawl either; boxed in, pilot backs up after a while)
       const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr), look = c.v * c.v / (2 * Vcls.get(c).brk) + 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-      if (sg && !c.ghost && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0;
+      if (sg && !c.ghost && !c.um && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0;   // (a manoeuvre keeps its own room: Pilot.manIn)
     }
     const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', rate = this.phys(c, thr, st, dt);
     // what the people inside think of it
@@ -674,27 +674,36 @@ const Drive = {
   pilot(c, dt) {
     if (c.route) return this.pilotRoute(c, dt);
     const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], y0 = c.dir * Math.PI / 2;
-    if (Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.v = Math.max(0, c.v); return [0, 0]; }
-    // boxed in for a long time (a yard behind a fence): the way out is found off-screen, so to speak
-    if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9) c.ghost = true; }
+    if (!c.um && Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); return [0, 0]; }
+    // stuck, or facing away from the lane it has to take (turning round at the end of the street, giving up on a wall): a manoeuvre
+    // forward and back as it takes, to a free place in the lane (Pilot.unbox: hybrid A* with Reeds–Shepp, a bit at a time where it is tight)
+    const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.ray(lz, c.dir), c.x * c.dir), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(y0 - c.yaw)) > 1.75 && !(c.uf > 0));
+    if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
+    // boxed in for a long time far from the player (nothing to drive on there): the way out is found off-screen, so to speak. Near the
+    // player it never goes through anything: it waits and tries again
+    if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
     const off = lz - c.z, d = _wrap(Math.atan2(c.dir * (8 + Math.min(30, Math.abs(off))), off) - c.yaw), st = clamp(-d * 2.5, -1, 1);
-    if (c.rev > 0) { c.rev -= dt; return [-.8, -st]; }
+    if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }
     c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
-    return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
+    return Pilot.safe(c, c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st);
   },
   // the same for a vehicle with a route (a bus, a car on a trip): back to the nearest point of its path that leads the way it faces
   pilotRoute(c, dt) {
     const R = c.route, P = R.path; let bi = 0, bd = 1e9;
+    if (c.um) { const u = Pilot.unbox(c, dt, null, false); if (u) return u; }   // a manoeuvre under way: its end is where the path is looked for again
     const scan = (i0, i1, st) => { for (let i = Math.max(0, i0); i < Math.min(P.n - 1, i1); i += st) { const d = Math.hypot(P.x[i] - c.x, P.z[i] - c.z) + (Math.abs(_wrap(Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]) - c.yaw)) > 1.6 ? 30 : 0); if (d < bd) { bd = d; bi = i; } } };
     scan((R.s | 0) - 60, (R.s | 0) + 300, 2); if (bd > 40) { scan(0, P.n, 8); scan(bi - 8, bi + 8, 1); }
     R.s = bi;
-    const j = Math.min(P.n - 2, bi + 12);
-    if (bd < 1.2 && Math.abs(_wrap(Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]) - c.yaw)) < .22) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
-    if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9) c.ghost = true; }
+    const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]);
+    if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
+    // stuck, or the path it has to take runs the other way (a cul-de-sac): a manoeuvre to a free point of the path ahead (see pilot)
+    const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
+    if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
+    if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
     const d = _wrap(Math.atan2(P.x[j] - c.x, P.z[j] - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
-    if (c.rev > 0) { c.rev -= dt; return [-.8, -st]; }
+    if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }
     c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
-    return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
+    return Pilot.safe(c, c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st);
   },
   // ---- every frame, after the vehicles have moved ----
   // ---- the tamed dragon ----
