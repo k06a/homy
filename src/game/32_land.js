@@ -6,7 +6,7 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   LW = 160, LH = 128;
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _sc = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
@@ -663,9 +663,11 @@ class Land {
     // the cell (the street, a town pad, the flat ends of the road to town; even when that level is not a whole cell) it stays as it was
     _sc.fill(0);
     if (T.gw >= SHAPE_GW) for (let o = 0; o < 256; o++) {
-      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o]) continue;
+      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow && snow[o]) continue;   // a road under snow (gw 50) keeps whole cells: its snow is a whole cell too
       let lo = _hf[q], hi = lo; for (const j of [-19, -18, -17, -1, 1, 17, 18, 19]) { const v = _hf[q + j]; if (v < lo) lo = v; else if (v > hi) hi = v; } if (hi - lo < .03) continue;   // level here (a town pad, the flat ends of the road to town)
-      const c = Shape.fit(_hf, q), y = Shape.y; _hs[q] = y; if (y < hmin) hmin = y; if (y + 1 > top) top = y + 1;
+      // a corner more than a cell off this one is another level (the bank under a bridge, a cliff beside the road): no slope that way
+      const hc = _shc, h0 = _hf[q]; hc[19] = h0; for (const [j, k] of [[1, 20], [18, 37], [19, 38]]) hc[k] = Math.abs(_hf[q + j] - h0) > 1 ? h0 : _hf[q + j];
+      const c = Shape.fit(hc, 19), y = Shape.y; _hs[q] = y; if (y < hmin) hmin = y; if (y + 1 > top) top = y + 1;
       if (c) _sc[o] = Shape.id(this, surf[o], c);
     }
     for (let cy = 0; cy < LNCY; cy++) {
@@ -681,7 +683,7 @@ class Land {
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
         } else
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y === h && _sc[o] ? _sc[o] : y < wl ? (y === ice ? B.ice : wat) : 0; }
-        if (snow && snow[k * 16 + i] && !_sc[o] && h >= y0 && h < y0 + 16) a[(h - y0) << 8 | o] = B.snow;   // a ramp (a shaped top) stays bare: a whole cell of snow would make it a staircase again
+        if (snow && snow[k * 16 + i] && h >= y0 && h < y0 + 16) a[(h - y0) << 8 | o] = B.snow;
       }
     }
     // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);

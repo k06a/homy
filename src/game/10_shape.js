@@ -31,11 +31,12 @@ const Shape = {
     return id;
   },
   // The road surface over the 18×18 corner heights hf of a column (Land.gen): the shape code of cell o (inside index q = o's place in hf)
-  // and the cell its block stands in. Corners are rounded to quarters; the block stands in the cell of the lowest corner, a corner that
-  // would rise out of it is clamped (a step of 5 cm). Returns the code, the cell in Shape.y; code 0: a flat top at Shape.y.
+  // and the cell its block stands in. Corners are rounded down to quarters, so a top is never higher than the road and a level road keeps
+  // the whole cell under it (floor of its height, as an unshaped road): no ramp rises a cell over its unshaped neighbours. The block stands in
+  // the cell of the lowest corner, a corner that would rise out of it is clamped (a step of 5 cm). Returns the code, the cell in Shape.y; code 0: a flat top at Shape.y.
   y: 0,
   fit(hf, q) {
-    const A = Math.round(hf[q] * 4), Bq = Math.round(hf[q + 1] * 4), C = Math.round(hf[q + 18] * 4), D = Math.round(hf[q + 19] * 4), lo = Math.min(A, Bq, C, D), Y = lo >> 2, b = Y * 4;
+    const A = Math.floor(hf[q] * 4 + 1e-3), Bq = Math.floor(hf[q + 1] * 4 + 1e-3), C = Math.floor(hf[q + 18] * 4 + 1e-3), D = Math.floor(hf[q + 19] * 4 + 1e-3), lo = Math.min(A, Bq, C, D), Y = lo >> 2, b = Y * 4;
     const a = Math.min(4, A - b), bb = Math.min(4, Bq - b), c = Math.min(4, C - b), d = Math.min(4, D - b);
     if (a === 4 && bb === 4 && c === 4 && d === 4) { this.y = Y + 1; return 0; }
     this.y = Y; return this.code(a, bb, c, d);

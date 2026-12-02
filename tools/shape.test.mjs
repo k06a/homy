@@ -24,7 +24,8 @@ const hf = new Float32Array(18 * 18), q = 18 + 1;
 const fit = (a, b, c, d) => { hf[q] = a; hf[q + 1] = b; hf[q + 18] = c; hf[q + 19] = d; const k = Shape.fit(hf, q); return [k, Shape.y]; };
 { const [k, y] = fit(10.3, 10.52, 10.3, 10.52); ok(y === 10 && k === Shape.code(1, 2, 1, 2), 'gentle ramp ' + k + ' ' + y); }
 { const [k, y] = fit(10, 10, 10, 10); ok(k === 0 && y === 10, 'flat'); }
-{ const [k, y] = fit(10.99, 11.02, 10.99, 11.02); ok(k === 0 && y === 11, 'rounds to a whole cell'); }
+{ const [k, y] = fit(11, 11.02, 11, 11.02); ok(k === 0 && y === 11, 'a whole cell'); }
+{ const [k, y] = fit(10.9, 10.9, 10.9, 10.9); ok(y === 10 && k === Shape.code(3, 3, 3, 3), 'never over the road: a level road at 10.9 is 3 quarters over cell 10, not a whole cell 11 ' + k + ' ' + y); }
 { const [k, y] = fit(9.6, 10.4, 9.6, 10.4); ok(y === 9 && SHC[k * 4] === 2 && SHC[k * 4 + 1] === 4, 'clamped corner'); }
 
 // 3. the mesher: a ramp of 12 cells rising 3 cells along x over a solid floor, with walls of the land beside it

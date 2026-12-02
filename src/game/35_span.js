@@ -339,21 +339,8 @@ const Span = {
     const P = this.pal(L);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
-      for (const e of D) { this._sid = 0; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, _rg[q], D); if (this._sid && L.T.gw >= SHAPE_GW && !e.r.rail) this.slope(L, put, X0 + i, Z0 + k, q, e); }
+      for (const e of D) this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, _rg[q], D);
     }
-  },
-  // gw SHAPE_GW: the top of a deck that climbs (an interchange ramp, the approach of a bridge) is cut to its slope like a road on the land
-  // (10_shape.js). The corners are the heights of the same road at the next cells (where the deck has come down onto the land there, the
-  // height of the land); the surface block of the deck at y - 1 moves to the cell of the lowest corner, the shaped block over it
-  slope(L, put, x, z, q, e) {
-    const hc = this._hc || (this._hc = new Float32Array(18 * 18)), y = Math.floor(e.y);
-    const at = j => { const D = _dk[j]; if (D) for (const o of D) if (o.r === e.r) return o.y; return _hf[j]; };
-    hc[19] = e.y; hc[20] = at(q + 1); hc[37] = at(q + 18); hc[38] = at(q + 19);
-    for (const j of [20, 37, 38]) if (Math.abs(hc[j] - e.y) > 1.5) hc[j] = e.y;   // another level (the land far under the deck): no slope that way
-    const c = Shape.fit(hc, 19), Y = Shape.y, s = this._sid; if (Y < y - 1 || Y > y + 1 || Y === y && !c) return;
-    if (Y === y - 1) { put(x, y - 1, z, c ? Shape.id(L, s, c) : 0); put(x, y - 2, z, s); }
-    else if (Y === y) put(x, y, z, Shape.id(L, s, c));
-    else { put(x, y, z, s); if (c) put(x, y + 1, z, Shape.id(L, s, c)); }
   },
   // rg: another road lies on the ground of this column: nothing that stands on the ground (a pier, a tower, a post) blocks it, a bus passes
   // under (a tall pier keeps its part high over the road, a short one is left out); D: every deck over the column: where another deck or a
@@ -365,7 +352,7 @@ const Span = {
     const col = (y0, y1, id) => { if (rg && y0 <= g + 1) { if (y1 - g < 40) return; y0 = g + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet;
-    const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z); return this._sid = k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };   // _sid: the surface of the deck, for its slope
+    const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
     if (r.rail && deckIn && Math.abs(al - RL_RAIL) < .5) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); for (let k = 0; k < SP_RAIL - 2; k++) put(x, y + k, z, id); if (((t % 4) + 4) % 4 < 1) put(x, y + SP_RAIL - 2, z, P.rail); put(x, y + SP_RAIL - 1, z, P.rail); } };   // a parapet, posts and a top rail
