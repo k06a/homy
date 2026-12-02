@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  372: {
+    ru: ['🚗 Фары светят по-настоящему: ночью луч от машины ложится на дорогу, заборы и стены ступенчатыми пятнами, как весь свет этого мира. Включаются сами в сумерках, ночью, в сильный дождь и под крышей (тоннель, паркинг), днём горят только как ходовые огни',
+      '🛑 Стоп-сигналы загораются при торможении и когда машина стоит с работающим мотором, задний ход зажигает белые фонари и светит на дорогу позади, у стоящей машины, которая ждёт игрока, моргает аварийка',
+      '↪️ Поворотники: водители игры включают их перед поворотом со своего пути, у игрока мигают, когда руль заметно вывернут. Мигают сами фары и фонари нужной стороны жёлтым',
+      '🚓 Мигалки полиции, пожарных и ремонтной машины ночью красят улицу вокруг синим, красным или жёлтым по очереди',
+      '🏃 После заката жители выходят на пробежку с фонариком на лбу: яркая точка и узкий луч на тротуар перед ними',
+      '🌐 В игре вдвоём фары, стоп-сигналы и поворотники машины другого игрока видны такими, как у него',
+      '📱 Дёшево для телефона: все движущиеся огни идут в шейдер одним коротким списком, на телефоне 8 ближайших, на компьютере 16'],
+    en: ['🚗 Head lights really shine: at night the beam of a car falls on the road, fences and walls in stepped patches, like all the light of this world. They switch on by themselves at dusk, at night, in heavy rain and under a roof (a tunnel, a car park); by day they burn only as running lights',
+      '🛑 Brake lights come on when braking and while a car stands with the engine running, reverse gear lights the white lamps and the road behind, and a car waiting for the player flashes its hazard lights',
+      '↪️ Turn signals: the drivers of the game signal before they turn off their way, the player\'s car blinks when the wheel is turned well over. The head and tail lamps of that side blink amber',
+      '🚓 At night the beacons of the police, the fire engine and the works truck paint the street around them blue, red or amber by turns',
+      '🏃 After sunset residents go out running with a head torch: a bright dot on the forehead and a narrow beam on the pavement ahead',
+      '🌐 Playing together, another player\'s car shows its head lights, brake lights and turn signals as they are on their side',
+      '📱 Cheap on a phone: all moving lights go to the shader as one short list, the 8 nearest on a phone, 16 on a computer'],
+  },
   371: {
     ru: ['🍦 Фургон с мороженым теперь ездит в каждом городе, и там, где у улиц нет тротуаров (дворы и стоянки прямо у дороги). Причина была в генераторе маршрута: остановка искала только тротуар, а теперь берёт землю сразу за асфальтом, и дети ждут у края дороги',
       '🧪 Тест fest.test требует фургон хотя бы в 90% городов (было 50%) и проверяет, что дети не ждут посреди дороги'],
