@@ -2,6 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  466: {
+    ru: ['🏘️ Маленькие города больше не тонут в асфальте. Улицы теперь меряются по настоящим небольшим городам: асфальт занимает около пятой части города, а не треть и больше, кварталы глубиной в два ряда домов, а не в один дом между двумя улицами. В старых центрах узкие переулки без тротуаров, широкие улицы только там, где нужны',
+      '🏠 Каждый дом стоит на улице: больше нет домов, потерянных в траве внутри квартала без дороги к ним',
+      '🛣️ Каждая дорога извне теперь доходит до улицы своего города: она прокладывается по земле самым дешёвым путём, обходя воду и крутые склоны. Раньше в части городов дорога обрывалась за десятки метров до первой улицы, и машины упирались в тупик',
+      '🍦 Фургон с мороженым находит остановки и на улицах, разрезанных въездами на парковки: теперь он ездит во всех городах, а не в 43 из 46',
+      '📐 Улицы сравниваются с настоящими городами той же традиции (средняя связность перекрёстков, тупики, доля перекрёстков на четыре стороны по данным 100 городов мира): старые города остаются кривыми, планировки остаются сетками',
+      '🧪 Новые проверки в weave.test: доля асфальта, дома на улицах, сравнение сети улиц с реальными городами, все дороги доходят до улиц. Это в новых мирах'],
+    en: ['🏘️ Small towns no longer drown in asphalt. The streets are now measured against real small towns: asphalt takes about a fifth of a town instead of a third or more, blocks are two rows of houses deep instead of one house between two streets. Old cores have narrow lanes without sidewalks, wide streets only where they are needed',
+      '🏠 Every house stands on a street: no more houses lost in the grass inside a block with no way to them',
+      '🛣️ Every road from outside now reaches a street of its town: it is laid over the land by the cheapest way round water and steep slopes. In some towns a road used to stop tens of metres short of the first street, and the cars ran into a dead end',
+      '🍦 The ice-cream van finds its stops on streets cut into short pieces by car park entrances too: it now tours every town, not 43 of 46',
+      '📐 The streets are compared with real cities of the same tradition (how connected the junctions are, dead ends, the share of four-way crossings, from a study of 100 cities): old towns stay crooked, planned towns stay grids',
+      '🧪 New checks in weave.test: the share of asphalt, houses on streets, the street network against real cities, every road reaching a street. This is in new worlds'] },
   465: {
     ru: ['🪨 Ничто больше не появляется внутри чего-то: лодка не встаёт на камень или в лёд, машина не возникает в стене или в другой машине, человек не выходит из машины в забор. Это одно правило физики для всех тел: машин, лодок, людей, зверей и тебя',
       '🚣 Лодка у дома без лодочного сарая теперь причаливает там, где под всем корпусом открытая вода, рядом с мостками, и это место генератор держит чистым: ни валунов, ни камыша, ни льда. Нет такой воды (река замёрзла): лодки нет',
