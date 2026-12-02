@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  353: {
+    ru: ['🌳 Строители больше не чинят деревья: срубленное или сбитое дерево назад не вырастает. Упавшее дерево они убирают целиком, со всеми ветками и листвой, только если оно задело дорогу, участок, дом, забор или другую постройку. Дерево, упавшее в лесу, остаётся лежать где упало, и грузовик за ним не приезжает',
+      '🚧 Если на месте разрушений нечего делать (например, в городе дерево упало на траву парка), строители не выезжают вовсе',
+      '🧪 Новый тест: дерево в лесу лежит, дерево поперёк улицы увозят целиком, ни одно не вырастает обратно'],
+    en: ['🌳 The builders no longer mend trees: a tree cut or knocked down does not grow back. They cart off a fallen tree whole, every branch and leaf, only when it touches a road, a lot, a house, a fence or anything else built. A tree that fell in the forest stays where it fell, and no truck comes for it',
+      '🚧 When a site has nothing to do (say, a tree in a town fell onto the grass of a park), the builders do not set out at all',
+      '🧪 A new test: a tree in the forest stays down, a tree across the street is carted off whole, none grows back'],
+  },
   352: {
     ru: ['🛣️ Домашняя улица стала шире: две полосы примерно по 4 м вместо 2,7 м, машина (2,1 м) идёт по своей полосе с запасом. Проезжая часть 8,2 м вместо 5,4 м, дальний тротуар отодвинулся вместе с ней',
       '🚕 Такси, автобусы, велосипедисты и прохожие держатся новых полос и тротуаров; разметка, мосты, паром и светофор на перекрёстке с дорогой в город сдвинуты под новую ширину',
