@@ -91,6 +91,8 @@ export const WORLDS = [
   // build 374: GENV gw 40 (kayak rentals by rivers and lakes: 35_rent.js RENT_GW)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
   { seed: 3, type: 'cottage', site: ['river'], biome: 'meadow', gh: 9, gl: 6, gw: 40 },
+  // build 377: GENV gw 41 (the farming year: fields by the world clock, 79_farm.js FARM_GW; a golden world is made at clock 0)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 6, gw: 41 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
@@ -107,9 +109,11 @@ export function layers(W, spec) {
   return out;
 }
 export async function run(R, W) {
-  const gold = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, now = {}, upd = !!process.env.UPDATE;
+  const gold = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, now = {}, upd = !!process.env.UPDATE, add = process.env.UPDATE === 'new';
+  // UPDATE=new: only make the hashes of worlds that have none yet (a new GENV world), the others stay as they are and are not checked
   for (const spec of WORLDS) {
-    const k = JSON.stringify(spec), got = now[k] = layers(W, spec), was = gold[k];
+    const k0 = JSON.stringify(spec); if (add && gold[k0]) { now[k0] = gold[k0]; continue; }
+    const k = k0, got = now[k] = layers(W, spec), was = gold[k];
     if (!was) { R.ok(upd, `${k}: no golden hashes yet: UPDATE=1 node tools/gen.test.mjs golden`); continue; }
     for (const [layer, v] of Object.entries(got)) R.ok(upd || was[layer] === v, () => `${k}: ${layer} changed (${was[layer] || 'none'} → ${v})`);
     for (const layer of Object.keys(was)) R.ok(upd || layer in got, `${k}: ${layer} is gone`);

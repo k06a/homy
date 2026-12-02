@@ -429,7 +429,11 @@ uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
 // uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead;
 // uFl: xy — where a bolt has struck (from the eye), z — its flash, w — the size of the map in texels
 uniform sampler2D uWx; uniform vec4 uWxO, uWxH, uFl;
+// a rainbow (25_wx.js, Wx.bow): xyz — the point opposite the sun, w — how strong it may be (the sun shines on the eye, low enough)
+uniform vec4 uBow;
 out vec4 o;
+// the six bands of a rainbow from the inside out: violet, blue, green, yellow, orange, red
+vec3 bowC(float i){ return i < .5 ? vec3(.55,.32,.85) : i < 1.5 ? vec3(.25,.45,1.) : i < 2.5 ? vec3(.3,.85,.35) : i < 3.5 ? vec3(1.,.9,.25) : i < 4.5 ? vec3(1.,.55,.15) : vec3(.95,.2,.15); }
 vec4 wxAt(vec2 p){ ivec2 i = ivec2(floor((p - uWxO.xy)*uWxO.z)); int n = int(uFl.w);
   return i.x < 0 || i.y < 0 || i.x >= n || i.y >= n ? vec4(0.) : texelFetch(uWx, i, 0)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
@@ -522,6 +526,18 @@ void main(){
       const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
       float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y);
       c = mix(c, mix(vec3(.06,.07,.12), vec3(.36,.42,.52), uDay), .9*clamp(floor(veil*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+    }
+    // A rainbow: sunlight turned back by the drops of a rain that falls in front of the eye while the sun shines on it from behind.
+    // It is a circle of 42° around the point opposite the sun (the second one at 51°, its colours the other way round, fainter, the sky
+    // a little brighter inside the first one), seen only where the view meets the rain. In six flat bands, like everything here.
+    if (uBow.w > 0. && ra > 0.) {
+      float th = degrees(acos(clamp(dot(d, uBow.xyz), -1., 1.))), k = uBow.w*clamp(ra*.9, 0., 1.)*smoothstep(-.03, .03, d.y);
+      ivec2 bp = ivec2(gl_FragCoord.xy) >> 1; float dz = ((float((bp.x & 1)*2 + (bp.y & 1)) + .5)/4. - .5)*.35;   // dithered edges of the bands
+      vec3 rb = vec3(0.); float a = 0.;
+      if (th > 40.3 && th < 42.7) { rb = bowC(clamp(floor((th - 40.3)/2.4*6. + dz), 0., 5.)); a = .62; }
+      else if (th > 50.1 && th < 53.7) { rb = bowC(clamp(floor((53.7 - th)/3.6*6. + dz), 0., 5.)); a = .26; }
+      else if (th < 40.3) c += vec3(.05)*k*smoothstep(30., 40.3, th);
+      c = mix(c, c*.5 + rb*.75, a*k);
     }
     c += vec3(.5,.55,.7)*uFl.z*.12;
   }

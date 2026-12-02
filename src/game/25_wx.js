@@ -45,7 +45,7 @@ const PRN = compile(VS_RAIN, FS_RAIN);
 const Wx = {
   mode: store.get('wx', 0), on: false, live: 0, seed: 0, bias: 0, vx: 0, vz: 0, tw: 0, dx: 0, dz: 0,
   map: null, back: null, ox: 0, oz: 0, job: null, age: 0, tex: null, nz: null, dirty: false,
-  c: 0, r: 0, s: 0, gloom: 0, snow: 0, fl: 0, flx: 0, flz: 0, si: null, plan: [], bolts: [], booms: [], scanT: 0, amb: [0, 0, 0], _c: { p: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  c: 0, r: 0, s: 0, bow: 0, gloom: 0, snow: 0, fl: 0, flx: 0, flz: 0, si: null, plan: [], bolts: [], booms: [], scanT: 0, amb: [0, 0, 0], _c: { p: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
   // a new world: its climate (how damp it is on the whole) and the way its clouds travel come from the seed and the nature around the house
   reset(w) {
     const s = this.seed = (w.seed | 0) ^ 0x5f3759df, b = w.T ? w.T.hb : 0, v = 9 + 8 * Wind.k;
@@ -139,6 +139,9 @@ const Wx = {
     Wind.wx = .5 * this.r + .9 * this.s;
     for (let i = 0; i < 3; i++) Sky.ray[i] *= 1 - .9 * Math.min(1, this.c * 1.4);   // no beams of light under a cloud
     Sfx.rain(this.r * (1 - .75 * this.snow));
+    // a rainbow may stand in the rain around when the sun is out over the eye and below 42° (higher, the whole circle is under the horizon);
+    // where it stands is up to the shader: opposite the sun, only where the view meets falling rain
+    { const e = Sky.sun[1]; this.bow = sstep(-.02, .05, e) * (1 - sstep(.6, .67, e)) * (1 - sstep(.35, .7, this.c)) * (1 - this.snow) * (Sky.classic ? 0 : 1); }
     // lightning
     const si = Math.floor(tw / WX.slot); if (si !== this.si) { this.si = si; this.strikes(si, p); }
     for (let i = this.plan.length - 1; i >= 0; i--) { const q = this.plan[i]; if (tw >= q.t) { this.plan.splice(i, 1); if (tw - q.t < 1) this.strike(q, p, w); } }
@@ -204,6 +207,7 @@ const Wx = {
     gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / WX.S, 1);
     gl.uniform4f(u.uWxH, Math.max(WX.H - cam.eye[1], 170), WX.DH, WX.N * WX.S / 2, this.gloom);
     gl.uniform4f(u.uFl, this.flx - cam.eye[0], this.flz - cam.eye[2], this.fl, WX.N);
+    const S = Sky.sun; gl.uniform4f(u.uBow, -S[0], -S[1], -S[2], Render.uw ? 0 : this.bow);
   },
   // after the scene of an eye, blending on: the bolts and the drops
   draw(cam) {
