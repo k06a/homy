@@ -1,8 +1,8 @@
 // The front door of a village house looks onto the street: the whole world generator (Terr + Settle + Vill + every town grammar) in a Node vm.
 // For every house of every village (the ground storey with a door) the test looks straight out of the middle of each of its four sides and
 // finds the nearest street, lane, square or footpath within 60° of straight ahead; the door must be on the side that sees one first (10 cells of slack). And a house with a
-// porch has its door under the porch. Before gw 33 a fifth of the village houses failed: A.doors took the open piers of a porch for a wall
-// and moved the door to the back, and a house faced the side with the most taken cells around it, not the street of its slot (GW=32 shows it).
+// porch has its door under the porch. Before gw 35 a fifth of the village houses failed: A.doors took the open piers of a porch for a wall
+// and moved the door to the back, and a house faced the side with the most taken cells around it, not the street of its slot (GW=34 shows it).
 //   node tools/front.test.mjs            — 12 seeds (the seeds of corridor.test.mjs); GW=n another generator version, SEEDS=a,b,c others
 //   node tools/front.test.mjs list       — the same, every house with its door away from the street printed
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { load, fakeLand } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cmd = process.argv[2] || 'test';
 const X = load(), SM = X.SM, GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
-const MAX = +(process.env.MAX || (GW >= 33 ? .005 : 1));   // the share of houses that may fail (a house squeezed between two lanes may look onto both)
+const MAX = +(process.env.MAX || (GW >= 35 ? .005 : 1));   // the share of houses that may fail (a house squeezed between two lanes may look onto both)
 const STREET = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK]), SLACK = 10, FAR = 50;
 const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['forest'], ['lake']];
 let houses = 0, bad = 0, porch = 0, pbad = 0, vills = 0; const t0 = performance.now();
@@ -41,6 +41,6 @@ for (const [n, seed] of seeds.entries()) {
     }
   }
 }
-const fail = bad > MAX * houses || (GW >= 33 && pbad > 0);
+const fail = bad > MAX * houses || (GW >= 35 && pbad > 0);
 console.log(`${fail ? 'FAILED' : 'ok'}: gw ${GW}, ${vills} villages, ${houses} houses, ${bad} with the door away from the street (${(bad / houses * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %), ${pbad} of ${porch} porches without the door`, Math.round((performance.now() - t0) / 1000) + ' s');
 process.exit(fail ? 1 : 0);

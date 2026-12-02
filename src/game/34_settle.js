@@ -375,10 +375,10 @@ const Settle = {
     //     (at the gate and before the square, on both sides) and the parking places along the kerbs are used by the traffic (see Town) ---
     let aveStops = [];
     { const lk = L.T.link; if (lk && lk.s === s) {
-      const big = kind > 0, w = big ? 21 : 12, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14)); cur = 65535;   // STR: the avenue paints its own lines
+      const big = kind > 0, wide = L.T.gw >= LINK_GW, w = big ? (wide ? 31 : 21) : wide ? 20 : 12, lane = wide ? 10 : 6.5, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14)); cur = 65535;   // STR: the avenue paints its own lines
       for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; piece(c + Math.cos(a) * rr, c + Math.sin(a) * rr, c + Math.cos(b) * rr, c + Math.sin(b) * rr, 7, sw, SF, false); }
       for (let z = zo; z < c + R; z += 40) piece(c, z, c, Math.min(c + R, z + 40), w, sw, SF, false);
-      if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 12] = LINE; m[q - 12] = LINE; } }
+      if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 2 * lane - 1] = LINE; m[q - 2 * lane + 1] = LINE; } }
       const zc = zo + 70, zs = zg - 60, off = w + 2, spots = [];
       for (const z of zs - zc > 120 ? [zc, zs] : [zc]) aveStops.push([c + off, z, false, 1], [c - off, z, false, -1]);
       if (big) for (const sd of [1, -1]) for (let z = zo + 34, last = -1e9; z < zg - 24; z += 4) {
@@ -386,7 +386,7 @@ const Settle = {
         let ok = true; for (let d = -13; d <= 13 && ok; d++) { const v = m[(z + d) * S + c + sd * (w + 1)]; ok = v !== ROAD && v !== LINE && v !== PATH; }   // no side street here
         if (ok) { spots.push({ x: ox + c + sd * (w - 4.5), z: oz + z, sd }); last = z; }
       }
-      P.ave = { x: ox + c, w, rr, lane: 6.5, bay: big ? w - 5.2 : 6.5, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
+      P.ave = { x: ox + c, w, rr, lane, bay: big ? w - 5.2 : lane, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
     } }
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
@@ -404,7 +404,7 @@ const Settle = {
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0];
     const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satS) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satS) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satS) : cnt(x0 - b, z0, x0 - a, z1, satS);
     // try to put a w×d lot (w along the street) near (px, pz): setback sb from the street, gap g to the neighbours; fr: the way to the street the
-    // lot belongs to (a village slot knows it, gw 33): the front turns only that way, not to whatever lies around in most cells
+    // lot belongs to (a village slot knows it, gw 35): the front turns only that way, not to whatever lies around in most cells
     const place = (px, pz, w, d, sb, g, fr) => {
       let dir = -1, bv = 0;
       for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
@@ -701,7 +701,7 @@ const Settle = {
       // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
       doors() {
         const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = [];
-        const opn = ((P.L.opt || 0).gw | 0) >= PRC_GW;   // gw 33: a porch, an arcade or a veranda is a row of piers: people walk through it to the door
+        const opn = ((P.L.opt || 0).gw | 0) >= PRC_GW;   // gw 35: a porch, an arcade or a veranda is a row of piers: people walk through it to the door
         bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(opn && v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         // where a person gets to from the streets: around the ground floors of the buildings, the water, and fences, hedges and walls
         const wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
@@ -1054,7 +1054,7 @@ const TALL_GW = 31;
 // PRC_GW: the piers of a porch, an arcade or a veranda stand open: A.doors walked round them before, found the door behind a porch shut and
 // moved it to the back of the house (every village house with a porch had its door away from the street). And a village house turns its front
 // to the street of its slot (place fr): before, it faced the side with the most taken cells around it, which could be the square or a lane behind
-const PRC_GW = 33;
+const PRC_GW = 35;
 const townFh = (fh, gw) => gw >= TALL_GW ? Math.max(18, fh + 4) : fh;
 const tallSt = (st, gw) => { const fh = townFh(st.fh, gw); if (fh === st.fh) return st; const k = fh / st.fh, w = st.win; return Object.assign({}, st, { fh, gs: 10, win: [w[0], w[1], Math.round(w[2] * k), Math.round(w[3] * k)] }); };   // gs — the shop windows of a ground floor, 2.0 m high before
 const LAMP_TOP = { modern: 1, iron: 4, wood: 2, rustic: 2 };   // the top of a lamp over the height h of its post
