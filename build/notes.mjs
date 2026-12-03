@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  506: {
+    ru: ["🗺️ После быстрого полёта земля больше не остаётся недорисованной до перезагрузки страницы: когда на лету менялась дальность обзора (её двигает удержание частоты кадров), дальние куски, которые уже были готовы и ждали показа, терялись, а игра считала их запрошенными и больше не просила. Теперь такие куски просятся заново, а план сам находит кусок, который никто не делает",
+      "🌫️ Там, где земля ещё не приехала, больше нет веера полос из точки под игроком и стен до неба: дальний горизонт не рисует то, что ближе его первого кольца, и не красит дыру цветом первой встречной колонки. В дыре видна дымка неба, пока её не закроет земля",
+      "⚡ На новом месте земля появляется от игрока наружу: точные воксели вокруг игрока теперь приходят раньше дальних кусков (на одном рабочем потоке через 1.8 с вместо 3.2 с), а мелкие дальние уровни под лучевым горизонтом считаются дырами и делаются сразу, а не через 3 с после всего остального"],
+    en: ["🗺️ After a fast flight the land no longer stays unfinished until the page is loaded again: when the view distance changed on the way (the frame-rate keeper moves it), the far tiles that were ready and waiting to be shown were lost, while the game took them for asked and never asked again. Now they are asked for again, and the plan itself finds a tile that nobody is making",
+      "🌫️ Where the land has not arrived yet there is no fan of streaks from the point under the player and no walls up to the sky: the far horizon does not draw what is nearer than its first ring and does not paint a hole with the colour of the first column it meets. A hole shows the haze of the sky until the land covers it",
+      "⚡ At a new place the land comes from the player outwards: the exact voxels around the player now come before the far tiles (after 1.8 s instead of 3.2 s on one worker), and the fine far levels under the ray horizon count as holes and are made at once, not 3 s after everything else"],
+  },
   505: {
     ru: ["🐈 Кошка, белка или коза, которая лезет к своему месту прыжками, снова не бросает путь на полдороге: после сборки 497 зверь сдавался, если секунду не приближался к следующей точке пути (присел перед прыжком, ждал на полке), и оставался внизу. Теперь путь бросается, только когда его следующая точка оказалась внутри блока (её засыпало обломками) или зверь не продвинулся к ней за 4 секунды",
       "🧪 Тест поведения животных etho.test снова зелёный на main: он падал целиком с ошибкой Evt is not defined (правило взрыва читает шину событий, которой в заглушках теста не было)"],
