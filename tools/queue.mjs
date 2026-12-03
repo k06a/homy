@@ -264,8 +264,17 @@ export async function waitRun(get, attempt, stale, end, nap) {
   for (;;) { const r = get(); if (r && r.status === 'completed' && r.run_attempt >= attempt) return r; if (stale && stale()) { end(); throw new Stale('main moved'); } await nap(); }
 }
 const done = (id, attempt = 1, stale = null) => waitRun(() => ghTry(`repos/${REPO}/actions/runs/${id}`), attempt, stale, () => ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/cancel`), () => sleep(POLL));
-// the tests that failed in a run: a share's log names them ("failed: a b"), in a run of chosen tests the job is the test
-function failed(id) {
+// What a share's log says: the tests it names as failed ("failed: a b"), and whether it is a log at all. GitHub answers 200 with an XML
+// error (BlobNotFound) for a log it has not stored yet: read as a log it names no test, and a failure without a name was once laid at
+// the door of the one PR in the train (#616, 2026-12-03, eleven shares "red" that nobody had read).
+export function logFailed(log) {
+  const real = /^\d{4}-\d\d-\d\dT[\d:.]+Z /m.test(log), tests = [];
+  for (const x of log.matchAll(/^\S+Z failed: ([\w:.\- ]+?)\r?$/gm)) for (const t of x[1].trim().split(/\s+/)) tests.push(t);
+  return { real, tests };
+}
+// the tests that failed in a run: a share's log names them, in a run of chosen tests the job is the test. A log that cannot be read is
+// asked for again; when it never comes the round ends: nobody is blamed for a failure nobody has read
+async function failed(id) {
   const F = new Set();
   for (let p = 1; ; p++) {
     const J = gh(`repos/${REPO}/actions/runs/${id}/jobs?per_page=100&page=${p}`).jobs;
@@ -273,9 +282,10 @@ function failed(id) {
       if (j.conclusion === 'success' || j.conclusion === 'skipped' || j.name === 'tests ok') continue;
       if (j.name === 'list' || j.name === 'bundle') { F.add('job:' + j.name); continue; }
       if (!/^\d+\/\d+$/.test(j.name)) { F.add(j.name); continue; }
-      let log = ''; try { log = ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`]); } catch (e) {}
-      const m = [...log.matchAll(/^\S+Z failed: ([\w:.\- ]+?)\r?$/gm)];
-      if (m.length) for (const x of m) for (const t of x[1].trim().split(/\s+/)) F.add(t); else F.add('job:' + j.name);
+      let L = { real: false, tests: [] };
+      for (let i = 0; i < 9 && !L.real; i++) { if (i) await sleep(20e3); try { L = logFailed(ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`])); } catch (e) {} }
+      if (!L.real) throw Object.assign(new Error(`the log of share ${j.name} of run ${id} cannot be read: which tests failed there is not known`), { fatal: true });
+      if (L.tests.length) for (const t of L.tests) F.add(t); else F.add('job:' + j.name);
     }
     if (J.length < 100) break;
   }
@@ -285,10 +295,10 @@ function failed(id) {
 async function measure(ref, sha, only = '', stale = null) {
   const id = await start(ref, sha, only), url = `https://github.com/${REPO}/actions/runs/${id}`; console.log(`  tests of ${ref}${only ? ' (' + only + ')' : ''}: ${url}`);
   let r = await done(id, 1, stale); if (r.conclusion === 'success') return { id, url, F: [], flaky: [] };
-  const F1 = failed(id); console.log('  failed: ' + F1.join(' ') + ' → once more');
+  const F1 = await failed(id); console.log('  failed: ' + F1.join(' ') + ' → once more');
   if (!ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/rerun-failed-jobs`)) return { id, url, F: F1, flaky: [] };
   await sleep(20e3); r = await done(id, 2, stale);
-  const F = r.conclusion === 'success' ? [] : failed(id);
+  const F = r.conclusion === 'success' ? [] : await failed(id);
   return { id, url, F, flaky: F1.filter(t => !F.includes(t)) };
 }
 // state.json on the branch queue-data: { main: the commit `red` is true for, red: [tests red on main], flaky: { test: times }, log: [the last trains] }
@@ -387,6 +397,13 @@ async function work() {
       sh('git', ['push', '-q', remote(), ':refs/heads/queue/train']); single = false; return;
     }
     // red, and not main's: whose is it?
+    // a share that ended without naming a test (cut off at its time limit) is nobody's by what is known: with one PR in the train the
+    // round ends for a person to look, with several the next trains take one PR at a time
+    const blind = fresh.filter(t => t.startsWith('job:'));
+    if (blind.length && train.length === 1) {
+      S.log.push({ t: new Date().toISOString(), blind, train: [train[0].number], run: T.url }); save(S);
+      throw Object.assign(new Error(`with #${train[0].number} alone ${blind.join(', ')} ended twice without naming a test (${T.url}): not known whose that is, nobody is put out`), { fatal: true });
+    }
     let who = train.length === 1 ? train[0] : null;
     if (!who && !fresh.some(t => t.startsWith('job:'))) {
       const steps = train.slice(0, -1); for (const [i, c] of steps.entries()) push(c.sha, `queue/step-${i}`, true);
@@ -422,7 +439,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === 'run') await loop();
   else if (cmd === 'try' && rest.length) process.exit(await tryOut(rest.map(Number)) ? 0 : 1);
-  else if (cmd === 'failed' && rest.length) console.log(failed(+rest[0]).join(' ') || 'nothing failed');   // (the tests that failed in a run of tests.yml)
+  else if (cmd === 'failed' && rest.length) console.log((await failed(+rest[0])).join(' ') || 'nothing failed');   // (the tests that failed in a run of tests.yml)
   else if (cmd === 'state') console.log(JSON.stringify({ waiting: queued().map(p => p.number), ...load() }, null, 1));
   else { console.error('usage: node tools/queue.mjs try <pr>... | state | failed <run id> | run'); process.exit(2); }
 }
