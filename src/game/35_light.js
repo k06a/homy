@@ -68,7 +68,8 @@ const LightT = {
     }
     return did ? new Uint8Array(out) : null;
   },
-  SRC: 'let x;const P=()=>[x.blk_ptr(),x.l_ptr(),x.tr_ptr(),x.sf_ptr(),x.glow_ptr()];onmessage=e=>{const d=e.data;try{if(d.mod){x=new WebAssembly.Instance(d.mod,{}).exports;x.size(d.sx,d.sy,d.sz);postMessage({mem:x.memory,p:P()});}else{const p=x.seeds(d.S.length/3);new Int32Array(x.memory.buffer,p,d.S.length).set(d.S);x.begin();while(!x.tick(65536));postMessage({fin:1,p:P()});}}catch(err){postMessage({err:String(err)});}};',
+  SRC: 'let x;const P=()=>[x.blk_ptr(),x.l_ptr(),x.tr_ptr(),x.sf_ptr(),x.glow_ptr()];' +
+    'onmessage=e=>{const d=e.data;try{if(d.mod){x=new WebAssembly.Instance(d.mod,{}).exports;x.size(d.sx,d.sy,d.sz);postMessage({mem:x.memory,p:P()});}else{const p=x.seeds(d.S.length/3);new Int32Array(x.memory.buffer,p,d.S.length).set(d.S);x.begin();while(!x.tick(65536));postMessage({fin:1,p:P()});}}catch(err){postMessage({err:String(err)});}};',
   // a kernel on its thread for a volume of this size: an object with the face of the instance (memory, the pointers), go(seeds) in
   // place of seeds() + begin() + tick(), end() to let the thread go. null: no threads here
   make(sx, sy, sz) {
