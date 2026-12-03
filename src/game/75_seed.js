@@ -136,7 +136,10 @@
 // gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
 //   country to the nearest settlement: before, no road reached any station
 //   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
-const GENV = { gh: 9, gl: 9, gw: 100 };
+// gw 101: a wide venue keeps a shallower floor when its back strip would not fit otherwise (47_vplan.js VP_WIDE_GW): a café, a kebab
+//   house or a bar in a wide shallow unit, or in front of a stair core in the middle of its unit, gets its kitchen and toilets; the baker of a
+//   bakery with a back room 8 cells deep can get to the kneading table (VP_BAKE_GW)
+const GENV = { gh: 9, gl: 9, gw: 101 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

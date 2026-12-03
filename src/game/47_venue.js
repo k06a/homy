@@ -172,7 +172,7 @@ const Venue = {
     if (!T.nos) sign(); outside();
     // the back of house (47_vplan.js): the partition, the stockroom or the kitchen behind the counter, the toilets; the sales floor in front
     const inv = (x, z) => dir === 0 ? [x - v.x0, z - v.z0] : dir === 1 ? [z - v.z0, v.x1 - x] : dir === 2 ? [x - v.x0, v.z1 - z] : [z - v.z0, x - v.x0];
-    const pl = VP ? Vplan.lay({ kind: sh.kind, a, b, e, mid, H: Vplan.hall(P, sh, inv) }) : null, BK = pl && pl.rooms.length > 0;
+    const pl = VP ? Vplan.lay({ kind: sh.kind, a, b, e, mid, H: Vplan.hall(P, sh, inv), gw: ((L && L.opt) || 0).gw | 0 }) : null, BK = pl && pl.rooms.length > 0;
     if (pl) { Object.assign(pl, { E: e, a, b, kind: sh.kind, seats: 0 }); e = pl.e; }
     const FD = pl && pl.food && T.cen === 'table';   // a dining room
     // the back wall of the floor in runs clear of the doorways in it (and of the way to the stair hall of the flats; none along a
@@ -312,7 +312,12 @@ const Venue = {
       // the band of the guests along the counter (stools, the queue) stops short of a toilet in the back corner of a narrow room
       const cub = pl.rooms.find(r => r.cub), b0 = cr ? qu - 1 : cu, b1 = cr ? cu + 1 : qu + 1, wl = cub && cub.u1 >= b0 - 1 && cub.u0 <= b1 + 1 ? cub.w0 - 3 : e - 1;
       if (bar) for (let w = ws + 1; w <= Math.min(e - 1, wl); w += 3) { F(sq, 0, w, sq, 2, w, I.dark); spot('sit', sq, w, cr ? 1 : 3, 1); }
-      for (let k = 0, w = ws + 1; k < 3 && w <= Math.min(e - 2, wl); k++, w = ws + 1 - 3 * k >= 5 ? ws + 1 - 3 * k : w + 3) spot('queue', qu, w, cr ? 1 : 3);   // at the till, then back along the room
+      // (a room with less than two cells beside the counter — the kitchen door takes five of its eight — has no band for the guests: the
+      // place at the till was a cell of the counter itself, which nobody reaches. There the queue stands in the main aisle before the front
+      // end of the counter. No block of the room changes with it)
+      const tight = cr ? cu - a < 2 : b - cu - 1 < 2;
+      if (tight) for (let k = 0, w = ws - 2; k < 3 && w >= 4; k++, w -= 3) spot('queue', mid, w, 2);
+      else for (let k = 0, w = ws + 1; k < 3 && w <= Math.min(e - 2, wl); k++, w = ws + 1 - 3 * k >= 5 ? ws + 1 - 3 * k : w + 3) spot('queue', qu, w, cr ? 1 : 3);   // at the till, then back along the room
       const q0 = cr ? a : qu + 4, q1 = cr ? qu - 4 : b;   // the tables: on the far side of the main aisle; on the counter's side only in front of it
       dreg = [];
       for (const [u0, u1] of [[q0, mid - 4], [mid + 4, q1]]) {

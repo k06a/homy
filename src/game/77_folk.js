@@ -386,12 +386,17 @@ const Folk = {
       const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w } : b;
       if (pr.p.home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
       v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(pr.p, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
+      v.e0 = pr.hm ? Math.min(pr.t, pr.s + .08) : i === 1 && b.fx ? Math.min(pr.t, 7.02) : pr.t;   // the earliest one could leave for it (somebody who drives may have to: Folk.carDay)
       if (v.cb) v.c = v.cb; if (v.bag && v.p.sh) c = VENUES[v.p.sh.kind].c;
       V.push(v);
     }
     if (kid && !bk && ag.age > 5) for (let i = 0; i < V.length; i++) if (!V[i].w && hash2(ag.seed % 65521, D * 31 + i, 83) < .35) V[i].w = { sp: sp * 1.7 };   // kids run some of their ways (the plan counts the quicker pace)
-    if (drv) this.carDay(P, ag, V);   // which legs of the day are driven (77_folk_cars.js)
-    return ag.day = { D, wd, V, sp, bk, k: 0 };
+    if (drv) this.carDay(P, ag, V, tt);   // which legs of the day are driven (77_folk_cars.js)
+    ag.day = { D, wd, V, sp, bk, k: 0 };
+    // (and where each car stands: the stalls of the town are given out for the whole day at once, before anybody looks at a leg, so a
+    // round that finds no stall is walked from its first step; a day made anew gets its stalls anew)
+    if (drv) this.pooled(P, ag, D);
+    return ag.day;
   },
 
   // ---- 4. the way along the streets ----
