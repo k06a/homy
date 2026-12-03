@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  535: {
+    ru: ["🎛️ Бенч рендеринга на устройстве: откройте игру с ?perf=gpu, и она измерит, сколько стоит рисование каждой системы на вашей видеокарте. Неподвижный кадр рисуется целиком, без одной системы, без теней и в четверть пикселей, по очереди; разница и есть цена. Две картинки: улица и земля сверху",
+      "🧮 В каждом отчёте ?perf теперь видно, чьи вызовы рисования и треугольники (по системам, проход теней отдельно) и на что уходит память: буферы вершин, световой объём, карты теней, горизонт, колонки, модели",
+      "🗺️ Карта «куда уходит время и память» с вердиктом по каждому горячему месту: что убрать, что вынести из кадра, что перенести на WebAssembly, а что на видеокарту (docs/PERF.md)"],
+    en: ["🎛️ A render bench on the device: open the game with ?perf=gpu and it measures what the drawing of each system costs on your graphics card. A still frame is drawn whole, without one system, without the shadows and at a quarter of the pixels, by turns; the difference is the cost. Two pictures: the street and the land from above",
+      "🧮 Every ?perf report now shows whose the draw calls and triangles are (per system, the shadow pass apart) and where the memory goes: vertex buffers, the light volume, the shadow maps, the horizon, columns, models",
+      "🗺️ A map of where the time and the memory go, with a verdict for every hot spot: what to remove, what to take out of the frame, what to carry to WebAssembly and what to the graphics card (docs/PERF.md)"],
+  },
   534: {
     ru: ["🌳 Мир как дерево, первый шаг: кусок мира теперь читается одним вызовом, кирпич за кирпичом (кирпич это 16×16×16 блоков). Свет вокруг игрока собирал своё окно из 3,3 млн блоков 205 тысячами мелких копий, по 8–12 мс при каждом сдвиге окна, а на скорости окно сдвигается десять раз в секунду. Теперь то же окно читается за 1–2,5 мс: пустой воздух пропускается целиком",
       "📐 План целиком записан в docs/VOXTREE.md: уровни дерева от блока до узлов в сотни метров, сводки в узлах, правки игрока отдельным слоем поверх мира из зерна, восемь шагов перехода",
