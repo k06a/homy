@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  570: {
+    ru: ["⚡ Меньше работы в кадре на ходу: куски земли уходят в поток, который строит их сетку, пачками по 25 штук, а не по одному сообщению на кусок (690 сообщений в секунду в поездке)",
+      "💾 Дальние тайлы записывает в хранилище тот поток, который их построил. Раньше каждый тайл копировала и записывала сама страница: до 1.8% её времени в поездке и в полёте"],
+    en: ["⚡ Less work in a frame on the move: pieces of the land go to the thread that meshes them in packs of 25, not as a message each (690 messages a second in a ride)",
+      "💾 Far tiles are written into the store by the thread that built them. The page used to copy and write every tile itself: up to 1.8% of its time in a ride and in a flight"],
+  },
   569: {
     ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
       "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
