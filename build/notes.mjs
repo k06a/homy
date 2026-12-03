@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  567: {
+    ru: ["🏥 У зданий появились посты. В больнице работают регистратор, врачи, фельдшер и водитель скорой, медсестра; в полиции дежурный, патрульные и следователь; в пожарной части диспетчер и пожарные; в школе учителя, директор и повар; в детском саду воспитатели и няня. Первый пост стоит там, куда приходит посетитель, остальные по своим местам в здании",
+      "📅 Там, где работают без выходных, люди отдыхают по очереди, а последний пост смены подменяет того, кто в отгуле: стойка занята каждый открытый день. Хозяин маленького кафе или трактира отдыхает раз в неделю вместе с заведением. Выходной виден в карточке жителя",
+      "📚 У каждого ребёнка есть где учиться. В деревне без школы детей учит дома сельский учитель, а малышей берёт к себе сосед: раньше деревенские дети не учились нигде",
+      "🚸 Класс и группа детского сада иногда выходят гулять с учителем: идут цепочкой в ближайший парк, делают круг по дорожке и возвращаются на уроки. Дни и часы у каждой группы свои",
+      "🚓 Патрульные в середине смены обходят улицы возле участка. Садовник и дворник, у дома которых нет ни парка, ни лавочек, работают на своих улицах, а не сидят без дела",
+      "🧪 Критик lives: в 34 поселениях (5420 жителей, 75 тысяч дней) у каждого открытого заведения занят первый пост, у каждого жителя есть дом и дело, у каждого ребёнка место учёбы с учителем, дни идут по порядку и не повторяются неделя в неделю"],
+    en: ["🏥 Buildings have posts now. A hospital has a receptionist, doctors, a paramedic and an ambulance driver, a nurse; a police station a duty officer, patrol officers and a detective; a fire station a dispatcher and firefighters; a school teachers, a head teacher and a cook; a nursery its teachers and an assistant. The first post stands where a visitor comes, the others at their own places in the building",
+      "📅 Where work goes on seven days a week people rest in turn, and the last post of a shift stands in for whoever has the day off: the desk is manned every open day. The keeper of a small café or a tavern rests once a week, and the place with them. The day off shows on the card of a resident",
+      "📚 Every child has a place to learn. In a village without a school the village teacher teaches the children at home, and a neighbour minds the little ones: village children used to learn nowhere",
+      "🚸 A class and a nursery group go out with their teacher now and then: in a file to the nearest park, a round of its walk and back to the lessons. Every group has its own days and hours",
+      "🚓 Patrol officers walk a round of the streets near the station in the middle of the shift. A gardener and a street sweeper with no park and no bench near the house work in their own streets instead of having nothing to do",
+      "🧪 The critic lives: in 34 settlements (5420 people, 75 thousand days) every open venue has its first post manned, everybody has a home and a job, every child a place to learn with a teacher there, the days are in order and no week repeats another"],
+  },
   566: {
     ru: ["🪑 Из транспорта никого не высаживают. Кто сидел на месте, которое занял игрок, пересаживается на ближайшее свободное и едет дальше: водитель машины рядом, ездок мотоцикла, велосипеда и коня вторым за спиной, самокатчик на деке сзади. Когда место освободится, каждый возвращается на своё. Раньше из полной машины человек выходил и ждал там, где его оставили",
       "🙅 В транспорт, где заняты все места, сесть нельзя: никто не двигается, игрок остаётся снаружи",

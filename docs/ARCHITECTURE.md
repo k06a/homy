@@ -1261,10 +1261,45 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
 - **A line-up fits its ground.** The places of a mode are a function of the ground's size, never of a fixed step alone: the two teams of
   a tug of war stand closer and are pulled a shorter way on a short lawn (`SPORT_MD.tug`), so nobody of a full team leaves the ground.
 
+- **Every post has a worker, every worker a home, every child a place to learn: one table of posts.** Anton (2026-12-03) asked for
+  buildings thought through as places of work (a hospital has a reception, doctors and an ambulance crew, a police station its duty
+  desk and patrols, and so on for every kind), and for residents who all have a home, a legend and a timetable that holds. The model is
+  data, never code per building: `FOLK_POST` (`src/game/77_folk.js`) names the posts of a venue kind in order, the first post being the
+  one a venue cannot be open without (the desk a visitor comes to), with how many stand there in a village, a town and a city and what
+  the post does (`g` leads a group out, `r` walks a round of the streets); a kind without a row has the one job of its venue row. The
+  census (`Folk.pop`) turns posts into slots of a shift and gives each to the nearest grown-up without one, first posts of all venues
+  first. The interior holds the other half of the knowledge: its staff spots are in the order of the posts (`47_venue.js`: the first of
+  a hospital is the reception, the next are the doctors' rooms; of a school one per classroom), and a post beyond the spots walks the
+  hall. From there every rule is one sentence that holds for every kind:
+  - *the week*: a venue open seven days whose every shift has two people gives each a day off in turn (`job.off`), and the last post
+    of a shift stands in for whoever is away (`Folk.post`), so the first posts are manned every open day; a keeper alone rests one day
+    a week and the venue with them (`sh.rest`, `Folk.openOn`); a venue of two shifts with nobody for the second is kept by its keeper
+    the whole day;
+  - *a place to learn*: a child goes to the school or the nursery of the settlement; where there is none, one grown-up with no job
+    outside the house teaches the children at home (the trades `teach`, `mind`), so a hamlet has its one-room school;
+  - *out together*: a class of a school (by age) and a group of a nursery have the teacher who leads them, one seed for the group and
+    a place in the file behind the teacher; on some weekdays (`FOLK_OUT`, by the seed of the group and the day) they walk to the
+    nearest park and back (`Folk.outing`), everybody at the pace of the file;
+  - *irregular, and the same everywhere*: what differs from day to day is drawn from (the person or the group, the rule, the day), so
+    two weeks are never alike and every device sees the same day.
+  The shape follows designs that have held for decades: the place holds the knowledge of what is done there and whoever comes reads
+  it (the smart objects of The Sims: Forbus and Wright, "Some notes on programming objects in The Sims", 2001); work is a list of open
+  posts taken by the nearest free hand (the job lists of Dwarf Fortress and RimWorld); a day is a list of (hours, place, activity)
+  packages (Radiant AI of The Elder Scrolls IV); every citizen has one home and one place of work or study (Cities: Skylines). What
+  is ours is that nothing of it is stored: the posts, the week and the day are functions of the seed.
+  Measured before the rule (34 settlements): the 23 villages of three worlds had no school, and all of their 136 children had nowhere
+  to learn; in towns and cities 52 of 4436 open days of venues had nobody at work (the day off of a keeper alone), every worker of a
+  hospital was a doctor and every worker of a police station an officer, whatever spot they stood at; 220 working days of park gardeners
+  and street sweepers had no work in them (no park or bench near the house).
+
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
 its place; no stall with two cars; every car home at night; the cars still used: a floor on car days and legs), `tools/folk.test.mjs`
 (cars on the move in the rush hour), `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world; whoever is invited
-comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground) and the other
+comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground),
+`tools/lives.test.mjs` (the critic of lives, no browser: in every settlement of its sample every shift of a venue has its first post
+manned on every open day, nobody shares a post or works seven days, everybody has a home among the dwellings and a job with a title,
+every child a place to learn with a teacher there on every weekday, every day ends at home with its visits in order, no work on a
+day off, a group out with its teacher is out together, a day made twice is the same day and two weeks are not alike) and the other
 `tools/*.test.mjs` of the town systems.
 
 ### Everything is at its real size against the person
