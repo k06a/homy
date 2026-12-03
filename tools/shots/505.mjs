@@ -12,6 +12,9 @@ const LIB = `window.bio={
   tree(){const L=G.Walk.w,T=L.T;let b=null;
     for(const t of T.smalls(-300,-300,300,300,[]).filter(t=>t.sp&&G.SP[t.sp].f==='b'&&!G.SP[t.sp].dead&&!t.lot&&G.Sp.glows(L,t))){const s=t.H+(G.SP[t.sp].st?40:0)-Math.hypot(t.x,t.z)*.1;if(!b||s>b.s)b={s,x:t.x,y:t.y,z:t.z,H:t.H}}
     return b},
+  trunk(){const L=G.Walk.w,T=L.T;let b=null;
+    for(const t of T.smalls(-600,-600,600,600,[]).filter(t=>t.sp&&G.SP[t.sp].f==='b'&&!G.SP[t.sp].dead&&!t.lot&&G.Sp.glows(L,t))){const s=t.H+(G.SP[t.sp].st?0:30)+(T.glow(t.x,t.z)<.15?60:0)-Math.hypot(t.x,t.z)*.05;if(!b||s>b.s)b={s,x:t.x,y:t.y,z:t.z,H:t.H}}
+    return b},
   sea(){const L=G.Walk.w,T=L.T,cr=new Set(L.gfx().coral);let b=null,sh=null;
     for(let z=-900;z<=900;z+=16)for(let x=-900;x<=900;x+=16){const h=T.at(x,z);if(!T.sea)continue;const dep=T.wl-h;
       if(dep>5&&dep<12){let n=0;for(let dz=0;dz<16;dz+=2)for(let dx=0;dx<16;dx+=2)for(let y=Math.floor(h)-2;y<Math.floor(h)+5;y++)if(cr.has(L.get(x+dx,y,z+dz)))n++;const s=n-Math.hypot(x,z)*.01;if(!b||s>b.s)b={s,x,z,wl:T.wl}}
@@ -26,7 +29,8 @@ export default { scenes: [
   ]),
   scene('glow-jungle', { site: ['forest'], biome: 'tropic' }, 777777, [
     shot('glow-lianas', 4, 'Beads of light on the lianas of a jungle tree in a night garden', 'const t=bio.tree(); return bio.at(23, [t.x+.5, t.y+3, t.z+14, Math.PI, .3])'),
-    shot('glow-trunk-north', 3, 'Seen from the north: the glowing moss climbs this side of the trunk', 'const t=bio.tree(); return bio.at(23, [t.x+.5, t.y+2, t.z-9, 0, .15])'),
+    shot('glow-trunk-north', 3, 'A big trunk seen from the north: the glowing moss climbs this side of it', 'const t=bio.trunk(); return bio.at(23, [t.x+.5, t.y+t.H*.22, t.z-13, 0, 0])'),
+    shot('glow-trunk-south', 3, 'The same trunk seen from the south: no moss on this side, the forest shows where north is', 'const t=bio.trunk(); return bio.at(23, [t.x+.5, t.y+t.H*.22, t.z+14, Math.PI, 0])'),
   ]),
   scene('glow-sea', { site: ['sea'], biome: 'tropic' }, 777777, [
     shot('glow-surf', 6, 'The glowing sea: where plankton blooms the surf lights up blue at night', 'const s=bio.sea().sh; return bio.at(23, [s.x, s.wl+7, s.z-16, 0, -.3])'),
