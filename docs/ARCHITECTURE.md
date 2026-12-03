@@ -920,13 +920,32 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   goes under any bridge it fits under.
   Generalisation: *a plan is checked against everything the world puts in its way (the land, what is built over it, the structures
   of its own kind), and as the thing that will move, not as the pieces it was put together from.*
+- **Two hulls never take the same water at the same time: the timetable of a harbour is made as one.** A ship follows its timetable,
+  a pure function of the clock, so nobody can wait for anybody on the day, and far from the player nothing but the timetable places
+  a hull. The timetables were made each for itself: in seven worlds the hulls of 31 pairs among 56 ships went through each other
+  within six hours (on the lanes, in the turning basins that lie over each other off one pier, over a ship at its berth). So the
+  waiting is put into the timetables (`Ships.slot`): the voyages that share water (those of one port, and of the two ports of a line)
+  get periods that divide one common period, each lying longer at its berths for it, and the start of each is moved a step at a time
+  until, over the whole common period, none of its hulls comes within `SHIP_GAP` of a hull already placed (`Ships.apart`, the line
+  first, then the ships of the ports' own). It is a periodic timetable as railways make them (the periodic event scheduling problem,
+  Serafini and Ukovich 1989: events of one period with bounds on their differences), solved by putting the voyages in one after
+  another and checked with the hulls themselves; in a port it is the berth window a liner is given. It is part of the facts a worker
+  works out, the same from either port of a line; a voyage that finds no place is not sailed, a line whose two ships would meet
+  each other has one ship.
+- **The water of a berth belongs to the ship that lies there** (`Port.moor`): a ship at its berth cannot give way, so no lane leads
+  over that water (`Port.clear`) and no hull under way at sea or swinging round in its basin is over it (`Ships.sound`); a ship comes
+  onto its own berth sideways and leaves it so.
+  Generalisation: *whoever follows a clock cannot give way on the day; the giving way is put into the plans, and the plans that
+  share a space are made together and checked together over a whole round of their common period.*
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
 `tools/voyage.test.mjs` (every voyage the game sails, the bay cruises included, of six seeds and of the world of the find, as it was
 made and as it is made now: the hull over water, under no deck and through no pier, the helm within 1.5 % of the length; no pier under
 a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
-kept open for them) and
+kept open for them), `tools/harbour.test.mjs` (the ships of seven worlds over six hours of the clock: no two hulls overlap, nobody
+under way is over the water of a berth, the timetable of a line is the same fact from either port, the periods of a harbour divide
+its longest, nobody's stay at a berth is cut, a floor on the count of ships) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
@@ -1722,7 +1741,9 @@ what they make, in worlds nobody has looked at before.
 
 - **A name on a module means one thing.** Two changes written apart, one adding a method `Mem.top(n)` and one a number `Mem.top`, merge
   cleanly as text; the call then throws only where its line runs (once a minute in a frame, and in every worker, whose answer about
-  its memory never came). `tools/members.test.mjs` finds a method of a module that is also given a value, in every combine. And an
+  its memory never came). `tools/members.test.mjs` finds a method of a module that is also given a value, in every combine, and
+  a call of a member that is nowhere given a function in plain sight (a method, a function, a name that may hold one, the slot
+  `null`): after the method was renamed, the one caller left called a number, and no name was missing. And an
   answer a worker owes is checked where it is counted: part `count` of `tools/leak.test.mjs` fails when the workers answer nothing.
 - **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
   derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
