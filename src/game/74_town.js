@@ -662,7 +662,11 @@ const Town = {
   },
   // where the wheels stand at (x, z): the real ground where the world is built, otherwise what the generator will make there
   hAt(x, z, P, y) {
-    if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd });   // a path of the road network: the level of that very road (its deck, its bore: Ground.way), the blocks where they are made
+    // a path of the road network: the level of that very road (its deck, its bore: Ground.way), the blocks where they are made. A way of a
+    // town's streets that takes over from a road (P.via) begins on that road's last cells: where the road comes in over a bridge they are on
+    // its deck, which was somebody else's bridge to the way and its height the ground under it (a car that had just turned onto the streets
+    // took the abutment for a wall and stood before it for a minute, a row behind it)
+    if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd.town ? P.via : P.rd });
     const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
     if (this.loaded(x, z)) { const g = Ground.at(x, z, a); if (g != null) return g; }
     return a;
@@ -674,7 +678,7 @@ const Town = {
     if (!opt.seed) for (const k of this.cars) for (const u of k.units) if (Math.hypot(u.x - x, u.z - z) < 45) return null;
     const c = this.build(kind, x, z, 0, opt); if (!c) return null;
     c.edge = false; c.mode = 'route'; c.dir = 1; c.route = { path: P, s, stops, i: 0, wait: 0, at: 0 }; c.v = Math.min(this.lim(c, P.vl || TOWN_VL), P.vm[s | 0]) * .9;
-    return Spawn.way(c, opt.seed ? 'fit' : 'skip', { y: P.rd ? null : this.hAt(x, z, P), r: P.rd, put: () => this.placeRoute(c, 0) });   // on the level of its own road: a deck, a bore (71_spawn.js)
+    return Spawn.way(c, opt.seed ? 'fit' : 'skip', { y: P.rd ? null : this.hAt(x, z, P), r: P.rd && P.rd.town ? P.via : P.rd, put: () => this.placeRoute(c, 0) });   // on the level of its own road: a deck, a bore (71_spawn.js)
   },
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {
@@ -971,7 +975,7 @@ const Town = {
       // on, straight, past the middle of the stall: the route's point is the middle of the car, which steers by its front wheels (Kin) and
       // so needs the way under them up to the stop (a path ending in the stall stood the car half a length short of it)
       const qx = q.x + .5, qz = q.z + .5, m = V.length, fx = V[m - 2] - V[m - 4], fz = V[m - 1] - V[m - 3], fl = Math.hypot(fx, fz) || 1; V.push(qx + fx / fl * (c.len * .5 + 2), qz + fz / fl * (c.len * .5 + 2));
-      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.vl = F.vl;
+      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.via = F.via; W.vl = F.vl;
       let sq = W.n - 2, bq = 1e9; for (let i = W.n - 1; i > W.n - 80 && i > 0; i--) { const d = Math.hypot(W.x[i] - qx, W.z[i] - qz); if (d < bq) { bq = d; sq = i; } }
       // (the smoothed way as the car will drive it, up to the stall, its body clear of every building of the plan, as Town.wallAhead looks; else the next stall)
       if (want == null && Urban.blocked(P, W.x, W.z, sq, c.wid / 2 - .5)) { this.roadNo = 'blocked'; continue; }
@@ -994,7 +998,8 @@ const Town = {
     let g; if (in0) g = this.onNet(net, q.x, q.z, q.yaw); else { const hx = ex - P0.x[n0 - 8], hz = ez - P0.z[n0 - 8], hl = Math.hypot(hx, hz) || 1; g = Urban.gate(P, net, ex, ez, hx / hl, hz / hl); }
     if (!g) return this.roadNo = 'no gate', null;
     const i0 = n0 - 34;   // (from where it is when it turns onto this way: n0 − 34)
-    return { P, net, g, ex, ez, V: in0 ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez], raw: in0 ? 1 : 3, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40) };
+    // (via: the road the way sets out on. Its first cells are the road's own last ones, on the road's deck or in its tunnel where it has one)
+    return { P, net, g, ex, ez, via: P0.via || (P0.rd && !P0.rd.town ? P0.rd : null), V: in0 ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez], raw: in0 ? 1 : 3, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40) };
   },
   // the point of the streets a car at (x, z) facing yaw is on: the nearest piece of the net that runs its way, left towards the end it faces (go)
   onNet(net, x, z, yaw) {
@@ -1024,7 +1029,7 @@ const Town = {
       const pts = this.rmTo(f0, t) || (it || k >= n + 12) && this.rmTo(f1 || (f1 = this.rmField(P, net, g, 1)), t); if (!pts) continue;   // (no way to a dozen of them without a sharp turn: with one)
       dear++; const r = Urban.lane(pts, null, null, P); if (!r) continue;
       const V = F.V.slice(); for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - V[V.length - 2], r.p[i + 1] - V[V.length - 1]) > .5) V.push(r.p[i], r.p[i + 1]); if (V.length < 6) continue;
-      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.vl = F.vl;
+      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.via = F.via; W.vl = F.vl;
       if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W)) continue;
       return { path: W, s: 0, stops: [], i: 0, wait: 0, at: 0, rm: k };
     }

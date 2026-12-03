@@ -1130,10 +1130,25 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
   off. Found after the generator version floor changed the towns of the test: of 4137 invitations 3359 were kept (a meeting with a
   friend, the family walk, a game set for 19:34 to 20:49 for kids who are home by 19:36), every fifth game had fewer players than it
   needs, and baseball with its pitcher alone threw an error on every step, which in the game is every frame.
+- **A day is laid out on foot, and the car only fits into it.** The plan of a day gives every visit the walk to it (`Folk.day`), so on
+  foot it always works. A leg is driven when it fits the hours the plan gave it (`Folk.carLate`): the driver leaves in time for the
+  drive, earlier than on foot when the ways to the car and from it make it longer, as early as the visit before ends (`v.e0`), and may be
+  a quarter of an hour late at most (`CAR_TOL`); the way to one's own stall at work and the last way home may take `CAR_HOME` longer
+  than on foot, and every car is home before `CAR_NIGHT`. A round that cannot come home in time is not begun: its legs are walked, as
+  planned (`undo` in `Folk.carDay`). A place round the corner from home is driven to by way of one's own stall, and the round ends
+  there. A pool stall holds one car at a time, for the hours of its stay (`Folk.pool`); when the car park of a place is full the next
+  one within `CAR_REACH` of the place will do, and when all are full the round is walked (`P.over`) and the stalls are given out again
+  without it, so the answer is the same however often it is asked. The stalls of a town are given out when a driver's day is made,
+  before anybody looks at a leg. Found on build 523 in the largest town of `tools/urban.test.mjs`: the way home and the way to work were
+  driven whatever they took, so somebody whose car stood 750 cells behind walked back for it and came home three hours late; a full
+  car park sent the car to any other of the town, 540 cells from the place; of 348 driven legs 143 came in more than 6 minutes late,
+  a stall was held past its hours, and in a town with more cars two stood in one stall.
 - **A line-up fits its ground.** The places of a mode are a function of the ground's size, never of a fixed step alone: the two teams of
   a tug of war stand closer and are pulled a shorter way on a short lawn (`SPORT_MD.tug`), so nobody of a full team leaves the ground.
 
-Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world; whoever is invited
+Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
+its place; no stall with two cars; every car home at night; the cars still used: a floor on car days and legs), `tools/folk.test.mjs`
+(cars on the move in the rush hour), `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world; whoever is invited
 comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground) and the other
 `tools/*.test.mjs` of the town systems.
 
@@ -1199,6 +1214,13 @@ the same, but every gate is a second code path that is never run in a new world 
   (`L.T.gw` is not set) while the plan reads `L.opt.gw`: from gw 66 the plan grows the town (`Weave.make`) on a land that answers
   `Weave.on` with no, a mix no player has. `streets`, `navi`, `folk` and `fair` therefore say gw 65 themselves. Open: the other tests
   on this land still take the current number (circus, fest, post, sport, venue and others); they need a land that carries its number.
+- **A test waits for the thing it needs, by the clock on the wall, and takes its own subject by its key.** `tools/machines.test.mjs`
+  held the clock for 9000 frames while the land under a machine loaded: a busy machine spends 9000 frames in 12 seconds and the land comes
+  from workers in its own time, so with four kinds of machine in one page the seeder had no land and none was made (a red on main at
+  build 509; alone it was green). And it took the first machine of its kind in the page, which with several kinds tried was one of
+  another field, far off. A wait says what it waits for and has a limit in seconds; a check names the one it made (the machine of its own
+  block: `c.fp.bx`, `c.fp.bz`, `c.fp.op`); when the thing does not come the test prints what it looked at (the land, the queue, who
+  drives). Test: `OPS=0,1,2,3 node tools/machines.test.mjs` (the four kinds in one page, also beside other tests).
 - **A time limit of a test measures the work, not the machine.** A limit on the wall clock fails for what it does not test: the record of
   a town was held to 150 ms; it takes 74 ms alone, took 173 ms on a loaded runner of the merge queue (a red on main at build 509) and 298 ms
   beside a dozen other tests on four cores. Raising the limit hides the next real slow-down as well as the noise, so the limit stays and
@@ -1206,7 +1228,10 @@ the same, but every gate is a second code path that is never run in a new world 
   a gauge (a fixed piece of work of the same kind, timed in the same process among the pieces measured, the middle of several: a slow
   processor, a shared core and a throttled runner slow both alike), told in milliseconds of the reference machine so a limit still reads
   as a time. Every test in Node with a time limit uses the meter (`tools/weave.test.mjs` 6, the 3D search of `tools/etho.test.mjs`); a
-  budget inside the page is a frame budget of the game and is measured by the perf pipeline, not by a test's stopwatch. Test:
+  budget inside the page is a frame budget of the game and is measured by the perf pipeline, not by a test's stopwatch. A piece of the
+  game's work that only a page can run (a leg along the streets, `tools/rdend.test.mjs` 4) is timed there as the least of three runs of
+  the same call (the rest is the machine's: a neighbour on the core, a collection) against the gauge run in the same page
+  (`PAGE_GAUGE`): 1.9 ms and 9.9 ms on the wall clock of a loaded runner were 0.15 and 0.26 ms of work. Test:
   `tools/cost.test.mjs` (the same work costs the same alone and with every core taken twice over, within 30 %, while its wall clock time
   doubles and more; twice the work costs twice as much). The record of a town reads 69 ms alone and 70 ms beside twelve busy processes;
   the wall clock said 271 ms under that load.
@@ -1245,6 +1270,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
   climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
   `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
+- **What a frame does to a body is one walk, and the walls round a body are one shape.** `Nav.keep` checks the move of a frame over the
+  voxels and then keeps the body its radius off the walls (`Nav.wall`). The two were checked one by one, and the push took every cell of
+  a wall for a thing of its own: each pushed off its own nearest point, so the cells beside the nearest one of a flat wall shoved a body
+  along the wall, a third of a cell forth and back every frame, and a step and such a shove together crossed the corner of a column the
+  body does not fit in (a customer in a slot between two houses, past a cash machine: a red of `tools/walls.test.mjs` at build 509). A
+  face pushes straight off itself; a cell that meets the body's cell at a corner pushes only where it is the corner of the shape (both
+  cells beside it open). Whatever is built from parts and acts on a body is asked as the one shape it makes. Test:
+  `tools/navkeep.test.mjs` (5: the slot at every phase of the step; 6: a flat wall and the end of one; 7: a yard of pillars, walls and
+  steps crossed every way, on a day of the clock and on one's own).
+- **A plan gives up size before it gives up a function.** The planner of a venue (`Vplan.lay`, `src/game/47_vplan.js`) kept the full
+  depth of the floor and, where the strip behind it then had no room, left the kitchen and the toilets out: a café with no kitchen in a
+  wide shallow unit, or before a stair core in the middle of its unit (4 of 140 venues against the norm, `venue:3` red on main at build
+  509). From gw 101 (`VP_WIDE_GW`) a unit 24 cells wide or more keeps a shallower floor (13 cells at least) and the strip gets its 7.
+  A generator that cannot fit everything shrinks what scales (a floor, a yard, a row of seats) and keeps what the place is for. Test:
+  `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count).
 - **Nobody vanishes before the eyes; a vehicle at the end of its road drives on as a visitor.** Anton (2026-12-02): a motorcyclist who gave
   him a ride vanished the moment he got off. A vehicle of a road between towns (`rdn`, `src/game/74_town.js`) that is seen (`Town.seen`:
   the player rides it or it is within `Sim.r(320)`) and reaches the end of its road at a planned town drives on along the streets to a
@@ -1253,6 +1293,13 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   to is held (`Town.held`): the lot fill puts nobody there. Where no stall takes it, it goes on (the next rule); only a vehicle nobody
   sees may leave the world. Test: `tools/roadin.test.mjs` (a ride to the end of a road: parked on its stall, still there after the player
   gets off; a minute at the edge of a town: nothing within sight disappears).
+- **A way that takes over from another runs on the same ground.** The way of a car along the streets of a town begins with the last
+  cells of the road it came by (`Town.rdFrom`), and where that road comes into the town over a bridge or out of a tunnel those cells are
+  on its deck or its floor. The way keeps the road it sets out on (`W.via`), and `Town.hAt` answers with that road's deck for it. Up to
+  build 523 the deck was somebody else's bridge to the way and its height the ground under it: the look ahead of a car that had just
+  turned onto the streets took the abutment for a wall, the car stood before it for a minute with a row behind it, and one placed by
+  that height stood under the bridge (Hällvik of seed 20261129, the bridge at its gate). `tools/rdend.test.mjs` holds the height a way
+  gives where a car drives to the height of the car (3 cells), and no car stands before a wall across a street.
 - **A plan never ends on a way others pass along: the lane at the end of a road is nobody's parking place.** A car with no stall to take
   used to pull up in its lane and wait there for good, and so did every car behind it: with the stalls of a town taken, a dozen stood in
   a row at its gate within two minutes of the morning peak (Königsstadt of seed 20261129), and at every village for good, since a village
