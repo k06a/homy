@@ -143,7 +143,12 @@
 //   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
 //   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
 //   a garden thing in the back gate
-const GENV = { gh: 9, gl: 10, gw: 101 };
+// gw 103: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
+//   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
+//   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
+//   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside); what crosses a railway spans its whole bed, both tracks of a
+//   double line, a platform, a yard (RL_BED_GW, Rail.bedW)
+const GENV = { gh: 9, gl: 10, gw: 103 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

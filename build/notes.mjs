@@ -3,6 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  567: {
+    ru: ["🛤️ Путь больше не делает ступеней там, где две опоры его высоты нельзя соблюсти вместе: кольцо обходит посёлок, уровень которого рельсы не успевают принять, и не заходит в посёлки чужого региона, а ради дороги путь сдвигается только на свой реальный запас. В 49 мирах ступеней было 14, не осталось ни одной",
+      "↩️ Железная дорога не поворачивает круче, чем проходит поезд: у всех частей трассы (план, обходы посёлков и аэропортов, горловины станций) одна мера радиуса: обход посёлка начинается по касательной, тупиковая станция встаёт там, где её горловине есть куда выйти. Поворотов круче 8 метров было 164 в 43 мирах, осталось 3 в двух",
+      "🚧 Путь пересекает дорогу, но не идёт по ней: линия и дорога между теми же городами выбирали одну и ту же землю, и рельсы лежали в ложе дороги сотни клеток. Таких участков было 99 (4,9 км), осталось 18 (550 м)",
+      "🌉 Где два пути пересекаются и ни одному некуда отступить, этаж между ними делится по тому, что сдвинуть нельзя (станции, посёлки), а дорога рядом решается уже по согласованной линии. Переезд, который был «мостом» только из-за соседнего, снова становится переездом",
+      "🧱 Всё, что пересекает железную дорогу, перекрывает всё её полотно: оба пути двухпутки, перрон, парк станции. Мост дороги над двухпуткой был длиной как над одним путём, и подошвы его устоев стояли на крайних рельсах блоком высотой в этаж. В 15 мирах таких ступеней под путями было 34, не осталось ни одной",
+      "🔍 Критик железных дорог идёт по каждому пути полотна, а не по оси между двумя путями: блок высотой в этаж под одним путём из двух он раньше не видел. Станцию он спрашивает и у её входа, а не только у середины перрона",
+      "🌱 Правила трассы действуют в новых мирах (версия мира 103); миры, созданные раньше, остаются как были",
+      "🧪 rail.mjs проходит все железные дороги в 15 мирах (город, лес, озеро): ни одной ступени, ни одного поворота круче 40 клеток; critlane.test держит критика на сделанном полотне"],
+    en: ["🛤️ A track no longer steps where two holds of its height cannot be met together: a loop goes round a settlement whose level its rails cannot reach in time, and keeps out of the settlements of another region, and for a road a track moves by its true slack only. In 49 worlds there were 14 steps, none is left",
+      "↩️ A railway turns no tighter than a train takes: every part of its route (the plan, the ways round settlements and airports, the throats of stations) is held to one measure of the radius: the way round a settlement begins at a tangent, a terminus stands where its throat has room to leave. There were 164 bends under 8 metres in 43 worlds, 3 are left in two",
+      "🚧 A track may cross a road but does not run along it: a line and the road between the same two towns chose the same ground, and the rails lay in the bed of the road for hundreds of cells. There were 99 such runs (4.9 km), 18 are left (550 m)",
+      "🌉 Where two tracks cross and neither has room to give, the storey between them is shared by what cannot move (stations, settlements), and a road close by is decided after it on the line they settled. A level crossing that was a bridge only for its neighbour's sake is a level crossing again",
+      "🧱 Whatever crosses a railway spans its whole bed: both tracks of a double line, a platform, a yard. A road bridge over a double line was as long as over one track, and the feet of its abutments stood on the outer rails as a block a storey tall. In 15 worlds there were 34 such steps under the tracks, none is left",
+      "🔍 The critic of the railways walks every track of a bed, not the axis between two tracks: a block a storey tall under one track of two was not seen before. It asks a station at its door too, not only at the middle of its platform",
+      "🌱 The route rules hold in new worlds (world version 103); worlds made earlier stay as they were",
+      "🧪 rail.mjs walks every railway of 15 worlds (town, forest, lake): no step, no bend under 40 cells; critlane.test holds the critic on a made bed"]
+  },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
       "🧪 Очередь слияний больше никого не винит за сбой без имени теста: ответ «лог ещё не сохранён» она читала как «тесты красные из-за этого PR»"],

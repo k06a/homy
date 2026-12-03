@@ -2,17 +2,13 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 2,
-   "kinds": [
-    "rail.stop"
-   ]
+   "faults": 0,
+   "kinds": []
   },
   "20261129": {
    "unreached": 2,
-   "faults": 34,
+   "faults": 29,
    "kinds": [
-    "rail.grade",
-    "rail.stop",
     "reach.cut",
     "road.grade",
     "road.lost",
@@ -22,10 +18,8 @@
   },
   "987654321": {
    "unreached": 0,
-   "faults": 17,
+   "faults": 19,
    "kinds": [
-    "rail.bend",
-    "rail.stop",
     "road.bend",
     "road.grade",
     "town.step",
@@ -54,5 +48,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 100
+ "gw": 103
 }

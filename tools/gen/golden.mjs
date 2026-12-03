@@ -146,6 +146,8 @@ export const WORLDS = [
   // a cottage with outbuildings and a garage, a villa
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 10, gw: 100 },
   { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 10, gw: 100 },
+  // GENV gw 103 (no loop through a settlement whose level its track cannot meet, a track keeps its line beside two crossings: 35_track.js RL_MEET_GW)
+  { seed: 20261202, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 103 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
