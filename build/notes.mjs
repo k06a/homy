@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  545: {
+    ru: ["🌄 Земля, к которой летишь, больше не исчезает перед тем как стать детальной. Дальний мир рисуется уровнями, каждый в своём кольце вокруг игрока, и место на подлёте переходит от грубого уровня к детальному. Раньше грубый тайл отпускался просто по расстоянию, а первый уровень лучевого горизонта вообще не рисовался внутри своего кольца: если детальные тайлы опаздывали, на этом месте было видно небо, и только через секунды появлялась земля. Теперь тайл уходит, только когда то, что его заменяет, уже загружено",
+      "🔭 Лучевой горизонт подменяет недостающее: рисуется внутри своего кольца там, где сеток ещё нет, и читает соседний уровень (грубее или детальнее) там, где свой ещё не загружен. Когда всё загружено, картинка та же, что и раньше",
+      "↩️ За спиной то же правило: детальный тайл держится, пока более грубый не пришёл на его место (на ограниченном расстоянии, чтобы не копить память)",
+      "🧪 handover.test: мир из отчёта, полёт с опаздывающими тайлами. Ни одна из 12 700 точек земли, уже показанных и оставшихся в поле зрения, не теряет картинку (раньше 2172, а при обычной работе потоков 13); кадр с подменой отличается от итогового на 15% пикселей земли вместо 47%"],
+    en: ["🌄 The land you fly to no longer disappears before it turns detailed. The far world is drawn in levels, each in its ring round the player, and a place you approach passes from a coarser level to a finer one. A coarser tile used to be let go by the distance alone, and the first level of the ray horizon was never drawn inside its ring: when the finer tiles were late, the sky showed there and the land came back seconds later. Now a tile leaves only when what replaces it has been taken in",
+      "🔭 The ray horizon stands in for what is missing: it is drawn inside its ring where the meshes are not there yet, and reads the level next to its own (coarser or finer) where its own is not loaded. With everything loaded the picture is the same as before",
+      "↩️ Behind you the same rule holds: a finer tile is kept until the coarser one of its place has come (over a bounded distance, so memory does not pile up)",
+      "🧪 handover.test: the world of the report, a flight with tiles made late. None of 12,700 points of land already shown and still in view loses its picture (2172 did before, and 13 with the workers working normally); the frame with the stand-in differs from the final one in 15% of the ground's pixels instead of 47%"],
+  },
   544: {
     ru: ["🧵 Мир теперь строит одна очередь задач со сроками и отменой: у каждой задачи (колонка точных блоков, дальний тайл, сетка чанка) есть момент, к которому она нужна, и первой делается та, чей срок ближе. Срок двигается вместе с игроком, а работа, которая больше никому не нужна, снимается, в том числе уже отданная потоку",
       "🏎️ На скорости сетки строятся от машины вперёд, а не в порядке поступления: раньше на 216 км/ч в очереди стояло около 5000 чанков, и строились те, что остались позади",
