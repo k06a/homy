@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  538: {
+  539: {
     ru: ["🛹 Скейт теперь толкают по-настоящему. Нога встаёт на дорогу рядом с доской и остаётся на своём месте, пока доска катится вперёд; толчок длится, пока нога дотягивается, поэтому чем быстрее едешь, тем он короче и слабее. Скорость набирается толчок за толчком и медленно гаснет на накате. Держи джойстик вперёд, чтобы толкаться раз за разом; наполовину отклонённый джойстик даёт редкие толчки и спокойный ход",
       "🦵 Райдер поворачивается лицом вперёд, приседает на опорной ноге и ставит толчковую ногу на землю, а на накате снова встаёт поперёк доски. Так же толкаются на самокате, и горожане тоже",
       "🛹 Лонгборд в каталоге: длинная дека, широко расставленные траки, большие мягкие колёса. Той же ногой он разгоняется примерно на десятую быстрее скейта, катится по инерции в полтора раза дальше и меньше вязнет на траве, зато поворачивает широкой дугой и почти не прыгает",
@@ -14,6 +14,12 @@ export const NOTES = {
       "🛹 A longboard in the catalog: a long deck, the trucks far apart, big soft wheels. The same leg takes it about a tenth faster than a skateboard, it coasts half as far again and sinks less into a lawn, but it turns in a wide arc and barely hops",
       "⛰️ Pushes do not take you up a hill: a gentle climb (4 %) everybody makes, and past about 10 % the board stops and rolls back. Roller skates, skis and a snowboard are pushed by the same law",
       "🧪 A new test, kick.test: the impulse of one push does not depend on the frame rate, the foot does not slip on the ground, the cadence rises with the speed (as with skateboarders on a treadmill, 30–75 a minute), the top speeds and the steepest grade come out of the law itself"],
+  },
+  538: {
+    ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
+      "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
+    en: ["🧠 The count of the threads' memory works again: after two changes were merged a thread could not answer how much it holds, so the Memory row showed the page alone and the bound of a thread's caches never acted",
+      "🚶 The walkers' path search keeps one working memory for all towns instead of one with every plan: 7–9 MB less on the page after a flight over a few towns"],
   },
   537: {
     ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",

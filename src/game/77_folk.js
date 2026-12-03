@@ -397,6 +397,11 @@ const Folk = {
   // ---- 4. the way along the streets ----
   // The walking grid of a settlement: one node is 2×2 cells. cost × 10 of stepping on it (0 — no way): sidewalks, squares and paths 10, a zebra crossing 11,
   // grass 13, a yard 22, a road 90 where there are sidewalks. Anything that stands on the ground (benches, lamps, fences, fountains, trees) is a wall.
+  // the working memory of a search (cost so far, where from, the stamp of the search that wrote the cell): one for every town, as large
+  // as the largest grid searched. It was 12 bytes a cell kept with every plan (7-9 MB on the page after a flight over a few towns),
+  // though one search runs at a time and a stamp tells its cells from the ones left by any other
+  sc: { n: 0, g: null, from: null, st: null, stamp: 0 },
+  scr(n) { const s = this.sc; if (n > s.n) { s.n = n; s.g = new Float32Array(n); s.from = new Int32Array(n); s.st = new Uint32Array(n); s.stamp = 0; } s.stamp++; return s; },
   nav(P) {
     if (P.nav) return P.nav;
     const S = P.S, W = (S + 1) >> 1, m = P.m, c = new Uint8Array(W * W), ob = new Uint8Array(W * W), rd = P.sw ? 90 : 12, CO = [24, rd, 10, 10, rd, 10, 40, 40, 13, 0, 22, 0, 13];
@@ -435,7 +440,7 @@ const Folk = {
         if (!door && cells.length < 9) for (const q of cells) c[q] = 0;
       }
     }
-    return P.nav = { W, c, g: new Float32Array(W * W), from: new Int32Array(W * W), st: new Uint32Array(W * W), stamp: 0 };
+    return P.nav = { W, c };
   },
   // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a church or a barn: the ring grows
   // up to 48 cells, so the way ends at its wall instead of running straight through it)
@@ -458,7 +463,7 @@ const Folk = {
   route(P, A, B) {
     const key = A.x + ',' + A.z + ',' + B.x + ',' + B.z; let r = this.rc.get(key); if (r !== undefined) return r;
     if (this.budget <= 0) return undefined; this.budget--;
-    const nv = this.nav(P), W = nv.W, c = nv.c, g = nv.g, from = nv.from, st = nv.st, a = this.snap(P, nv, A.x, A.z), b = this.snap(P, nv, B.x, B.z), stamp = ++nv.stamp;
+    const nv = this.nav(P), W = nv.W, c = nv.c, sc = this.scr(W * W), g = sc.g, from = sc.from, st = sc.st, a = this.snap(P, nv, A.x, A.z), b = this.snap(P, nv, B.x, B.z), stamp = sc.stamp;
     r = null;
     if (a >= 0 && b >= 0) {
       const bx = b % W, bz = (b / W) | 0, heap = [a], hk = [0]; g[a] = 0; from[a] = -1; st[a] = stamp;
