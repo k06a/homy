@@ -1539,7 +1539,7 @@ Design and migration: `docs/WORLDGEN.md`.
 - **A taxi reaches the middle of every settlement: the way of a car is the car's, the square is the walker's.** Anton, 2026-12-03, set
   the order of the work on the generators: the roads and what they serve come first, a taxi must reach every town, and a fault that a
   critic finds is mended where it is made. The critics of the worlds (`tools/critics.test.mjs`) drove a car from the home to every place
-  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Seven rules came out of that, each tested where the thing is made:
+  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Eight rules came out of that, each tested where the thing is made:
   - *The square is the walker's in every net.* A town that grew has a street round its main square, and the square is laid for people;
     but the car nets still counted its paving as a carriageway and joined the ways across it, through the fountain, the trees and the
     stalls. What a car drives on is one rule of the plan, `Settle.drv` (the navigator's net `Navi.tg`, the net of the town's own cars
@@ -1568,7 +1568,18 @@ Design and migration: `docs/WORLDGEN.md`.
   - *Over a carriageway a planted tree has nothing lower than 4.5 m.* The trees of a plan are drawn after the wild land, so the clearance
     cut for the ways never reached them: low boughs and the aerial roots of a fig hung to the ground over the street beside them. The
     clear height of the street standards (FGSV RASt 06: 4.50 m; AASHTO: 14 to 16 ft) holds for every planted tree, and a tree whose
-    trunk would stand on a carriageway is not planted. (`ST_CLEAR_GW`, `Settle.clear`)
+    trunk would stand on a carriageway is not planted. (`ST_CLEAR_GW`, `Settle.clear`) The first cut spared a circle of five cells
+    round the trunk, and the crown stayed whole there: the leaves of a tree three cells from a village lane hung 1.8 m over it, the
+    boughs at the edge of a car park forked 2.6 m over its stalls. A street tree is limbed up: over a way nothing of it, wood or
+    leaves, is lower than the clear height at any distance from the trunk, and a trunk keeps `ST_TRUNK` cells off the way or the
+    tree is not planted. (`ST_LIMB_GW`; on the blocks round every planted tree: 993 cells of ways in 6 worlds, now none)
+  - *A bridge lands on an abutment.* The end point of a road that is held at the level of what it joins (the home street, the streets
+    of a settlement, the pad of an airfield) stands on the ground of that place; a deck begins only after it. Where the made ground
+    of the home street lies over wet land, the road that runs on from the end of the street was a bridge from its first point, and
+    the land under a deck is cut 3 cells below it within the width of the road: round the first point that cut reached back into
+    the street. A trench 15 cells long across the street stopped every car: 15 of the 21 destinations round the home of seed
+    20261129, and 3 of 18 open ends of home streets in 10 worlds. (`ABUT_GW`, `Span.prof`; `tools/homeend.test.mjs` drives the
+    critics' car body over both ends of every home street on the real blocks)
   Tests: `tools/clearway.test.mjs` (on the real blocks: along every car edge near the middle of a settlement nothing solid in a car's
   body and no tree lower than the clear height; the worlds before had 1326 such cells in 12 worlds; and the way of a car to the middle
   of a square ends on a street: 10 of 10 ended on the paving before), `tools/roadends.test.mjs` (every

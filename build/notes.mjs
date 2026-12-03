@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  541: {
+    ru: ["🌉 Дорога, которая продолжает улицу у дома, начинается с земли, а не с моста. Раньше там, где под концом улицы мокрая низина, мост начинался с первой же точки дороги и его выемка врезалась в улицу: поперёк проезда лежала канава глубиной 60 см, и машина из дома не могла доехать до большинства городов. Теперь мост встаёт на устой: настил начинается за концом улицы",
+      "🚕 В мире по умолчанию такси из дома доезжает до 15 из 21 места (было 6)",
+      "🌳 Уличные деревья подрезаны снизу над всей шириной проезда, а не только вдали от ствола: ни листва, ни сучья не висят ниже 4,5 м над дорогой, стоянкой и сельской улицей. Дерево, ствол которого встал бы вплотную к проезду, не сажают",
+      "🌱 Концы дорог и уличные деревья меняются в новых мирах (версия мира 96)",
+      "🧪 Новый тест homeend.test (кузов машины на настоящих блоках по обоим концам улицы у дома: было 3 канавы на 18 концов в 10 мирах, стало 0); clearway.test теперь обходит кроны всех посаженных деревьев в 80 м от центра поселения (было 993 клетки с листвой ниже нормы, стало 0)"],
+    en: ["🌉 The road that runs on from the street of the home starts on the ground, not as a bridge. Where the land under the end of the street is a wet hollow, the bridge used to begin at the very first point of the road and its cut reached back into the street: a ditch 60 cm deep lay across the way, and a car from the home could not reach most towns. A bridge now lands on an abutment: the deck begins past the end of the street",
+      "🚕 In the default world a taxi from the home reaches 15 of 21 places (6 before)",
+      "🌳 Street trees are limbed up over the whole width of a way, not only away from the trunk: neither leaves nor boughs hang lower than 4.5 m over a road, a car park or a village lane. A tree whose trunk would stand right at the way is not planted",
+      "🌱 Road ends and street trees change in new worlds (world version 96)",
+      "🧪 New test homeend.test (a car's body on the real blocks at both ends of the street of the home: 3 ditches at 18 ends in 10 worlds before, none now); clearway.test now goes round the crowns of every planted tree within 80 m of the middle of a settlement (993 cells with leaves under the clear height before, none now)"],
+  },
   540: {
     ru: ["⚓ Два корабля больше не занимают одну воду. Расписание гавани теперь составляется как одно целое: рейсы одного порта и обоих портов одной линии получают общий период, а отход каждого сдвигается шагами по 10 секунд, пока на всём периоде его корпус не разойдётся с остальными с запасом. Раньше каждый рейс получал расписание сам по себе, и вдали от игрока корпуса проходили друг сквозь друга",
       "🛟 Вода причала принадлежит кораблю, который там стоит: ни один маршрут и ни один разворот другого корабля над ней не проходит. Раньше пароход линии разворачивался поперёк носа эсминца, стоявшего у причала",
