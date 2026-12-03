@@ -910,6 +910,22 @@ const Walk = {
     if (hold) { p.hang = 1; p.hyaw = ax ? (sg > 0 ? 0 : Math.PI) : sg * Math.PI / 2; }
   },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
+  // ---- the player led along points to the way in of a big vehicle and back (the gangway of a ship, the hall, the stairs and the aisle of
+  // a plane): one walk for whoever leads. G: { P: [[x, y, z], ...], i: the point walked to }, sp: the pace; the height follows the leg, the
+  // eyes look ahead and level out. True when the last point is reached. Walk moves nobody who is led (leader, tick) ----
+  lead(G, sp, dt) {
+    const p = this.p; let d = sp * dt;
+    while (d > 0 && G.i < G.P.length) {
+      const B = G.P[G.i], dx = B[0] - p.x, dz = B[2] - p.z, L = Math.hypot(dx, dz);
+      if (L <= d) { p.x = B[0]; p.z = B[2]; p.y = B[1]; G.i++; d -= L; continue; }
+      const A = G.P[G.i - 1], f = d / L; p.x += dx * f; p.z += dz * f; const tot = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; p.y = A[1] + (B[1] - A[1]) * clamp(1 - Math.hypot(B[0] - p.x, B[2] - p.z) / tot, 0, 1);
+      p.yaw += _wrap(Math.atan2(dx, dz) - p.yaw) * Math.min(1, dt * 5); p.pitch *= 1 - Math.min(1, dt * 3); d = 0;
+    }
+    p.vy = 0; p.ground = true; if (this.me) this.me.gait = 1;
+    return G.i >= G.P.length;
+  },
+  // who leads the player now (nobody: null): their own walk does not move them meanwhile
+  leader() { return Plane.go || Ships.go || Ufo.me || Under.cl || null; },
   shift(dx, dz) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz || 0)) / .4)), p = this.p, x0 = p.x, z0 = p.z; for (let i = 0; i < n; i++) this.moveStep(dx / n, 0, (dz || 0) / n); if (this.tpL) { this.tpL[0] += p.x - x0; this.tpL[1] += p.z - z0; } },   // being carried is not walking: the body keeps still
   // walking onto a ledge without a jump: up to STEP cells, when the body fits both above the old spot and on the new one.
   // The feet move at once; stepY is how far the drawn body is still below them (it eases to zero, see update)
@@ -1021,7 +1037,7 @@ const Walk = {
     if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.input(mx, mz, dt); mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the keys are the pedals and the wheel, the stick is where to go (Drive.input, 73_aim.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
-    const led = !!Plane.go || !!Ships.go || !!Ufo.me || !!Under.cl; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
+    const led = !!this.leader(); if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
     // the keys by context (keyMap): running = Shift, W twice, the joystick pushed past the edge of its ring (touch, the big map, bare hands
     // in VR: Walk.jr) or a click of the left stick (gamepads, VR controllers: Walk.runL, it lasts until the stick is let go)
     const km = this.keyMap(k, { fly: p.fly, ride: this.ride, sit: Sit.on, own: this.shiftOwn(), ww: this.ww, jr: this.jr, runL: this.runL });
