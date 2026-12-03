@@ -173,8 +173,9 @@ const LodPool = {
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'rdh') {   // (a failure is an answer with no heights: the page asks no more for that road)
-      let hy = null; try { const L = this.gland(m.id), b = m.b, r = L && Roads.list(L.T, b[0], b[1], b[2], b[3], 0).find(r => r.key === m.key); if (r) hy = Float32Array.from(Roads.hy(L.T, r)); } catch (e) { hy = null; }
-      return { j: m.j, rdh: 1, key: m.key, hy, tr: hy ? [hy.buffer] : [] };
+      // (with the islands of its roundabouts, which the lanes go round: both come from the plans of its junctions, Xing.isl1)
+      let hy = null, isl = null; try { const L = this.gland(m.id), b = m.b, r = L && Roads.list(L.T, b[0], b[1], b[2], b[3], 0).find(r => r.key === m.key); if (r) { isl = Xing.isl1(L.T, L.T._rn || Roads.init(L.T), r).map(s => Object.assign({}, s)); hy = Float32Array.from(Roads.hy(L.T, r)); } } catch (e) { hy = null; }
+      return { j: m.j, rdh: 1, key: m.key, hy, isl: hy ? isl : null, tr: hy ? [hy.buffer] : [] };
     }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
@@ -913,21 +914,38 @@ class Land {
     if (cvs.length) {
       const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
       for (const c of cvs) { const n = c.n; if (c.hot) hot = 1;
-        for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], fy = y - r * .55;
+        for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], fy = y - r * .55, bs = c.b ? c.b[j >> 2] : 0, br2 = bs * r * bs * r;   // bs: a pool below the floor (31_terrkarst.js)
           if (ring) { const e = r * 1.14 + 1.5; if (!(x + e < X0 || x - e > X0 + 16 || z + e < Z0 || z - e > Z0 + 16)) for (let s = 0; s < 4; s++) for (let k = 0; k < 16; k++) {
             const X = s === 0 ? X0 - 1 : s === 1 ? X0 + 16 : X0 + k, Z = s === 2 ? Z0 - 1 : s === 3 ? Z0 + 16 : Z0 + k, ax = X + .5 - x, az = Z + .5 - z; if (ax * ax + az * az >= r * r * 1.3) continue;
-            const q = (Z - Z0 + 1) * 18 + X - X0 + 1; if (_fl[q] || _pl[q] || _lf[q] === 4) continue;
+            const q = (Z - Z0 + 1) * 18 + X - X0 + 1, kept = _fl[q] || _pl[q] || _lf[q] === 4; if (kept && !c.karst) continue;
             const rr = r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
-            const dy = Math.sqrt(v), ya = Math.max(2, _wl[q], Math.ceil(Math.max(fy, y - dy))), yb = Math.min(_hs[q] - 3, Math.floor(y + dy));   // (as the hollows of the column itself are read below: dry, clear of the surface)
+            const dy = Math.sqrt(v), h = _hs[q]; if (kept && Math.min(h - 1, Math.floor(y + dy)) > h - 7) continue; let wl = _wl[q], fl = fy;
+            if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }
+            const ya = Math.max(2, wl, Math.ceil(Math.max(fl, y - dy))), yb = Math.min(h - 3, Math.floor(y + dy));   // (as the hollows of the column itself are cut below: dry, clear of the surface)
             if (yb >= ya) ring.push(s === 0 ? k << 4 : s === 1 ? k << 4 | 15 : s === 2 ? k : 240 | k, ya, yb);
           } }
           if (x + r + 1 < X0 || x - r > X0 + 16 || z + r + 1 < Z0 || z - r > Z0 + 16) continue;
           for (let Z = Math.max(Z0, Math.floor(z - r - 1)); Z <= Math.min(Z0 + 15, Math.ceil(z + r)); Z++) for (let X = Math.max(X0, Math.floor(x - r - 1)); X <= Math.min(X0 + 15, Math.ceil(x + r)); X++) {
-            const q = (Z - Z0 + 1) * 18 + X - X0 + 1, o = (Z - Z0) << 4 | (X - X0); if (_fl[q] || _pl[q] || _lf[q] === 4 || (_kp[o] && _kp[o] < LSY)) continue;
+            const q = (Z - Z0 + 1) * 18 + X - X0 + 1, o = (Z - Z0) << 4 | (X - X0), kept = _fl[q] || _pl[q] || _lf[q] === 4 || (_kp[o] && _kp[o] < LSY); if (kept && !c.karst) continue;
             const rr = r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - (X + .5 - x) * (X + .5 - x) - (Z + .5 - z) * (Z + .5 - z); if (v <= 0) continue;
-            const dy = Math.sqrt(v), h = _hs[q], wl = _wl[q], ya = Math.max(1, Math.ceil(Math.max(fy, y - dy))), yb = Math.min(h - 1, Math.floor(y + dy));
+            const dy = Math.sqrt(v), h = _hs[q], yb = Math.min(h - 1, Math.floor(y + dy)); let wl = _wl[q], fl = fy;
+            if (kept && yb > h - 7) continue;   // a deep system passes under what is built or kept, with rock between; it never opens into it
+            if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }   // the water stands a cell below the floor around it
+            const ya = Math.max(1, Math.ceil(Math.max(fl, y - dy)));
             for (let Y = ya; Y <= yb; Y++) { const ch = col.ch[Y >> 4]; if (ch === 0) continue; const a = typeof ch === 'number' ? this.arr(col, Y >> 4) : ch, i = (Y & 15) << 8 | o, id = a[i]; if (!id || tr[id] === 2) continue; a[i] = Y < wl ? wtr : 0; }
             if (yb >= ya) { if (ya < c0) c0 = ya; if (yb > c1) c1 = yb; if (yb >= h - 2) _kp[o] = LSY; }   // an opening to the sky: nothing wild grows over it
+          }
+        }
+      }
+      // the stairs of the sloping passages of a deep system: a tread of rock wherever another passage took the floor away (31_terrkarst.js)
+      let trd = null;
+      for (const c of cvs) if (c.f && c.f.length && c.x1 >= X0 && c.x0 <= X0 + 16 && c.z1 >= Z0 && c.z0 <= Z0 + 16) { const f = c.f;
+        for (let j = 0; j < f.length; j += 3) { const x = f[j], z = f[j + 2]; if (x + 4 < X0 || x - 4 > X0 + 16 || z + 4 < Z0 || z - 4 > Z0 + 16) continue; const yf = Math.ceil(f[j + 1]);
+          for (let Z = Math.max(Z0, Math.floor(z - 3.5)); Z <= Math.min(Z0 + 15, Math.ceil(z + 3.5)); Z++) for (let X = Math.max(X0, Math.floor(x - 3.5)); X <= Math.min(X0 + 15, Math.ceil(x + 3.5)); X++) {
+            if ((X + .5 - x) * (X + .5 - x) + (Z + .5 - z) * (Z + .5 - z) > 12.3) continue; const o = (Z - Z0) << 4 | (X - X0);
+            const q = (Z - Z0 + 1) * 18 + X - X0 + 1, top = _hs[q] - (_fl[q] || _pl[q] || (_kp[o] && _kp[o] < LSY) ? 8 : 2);
+            for (let Y = yf - 2; Y < yf + 13 && Y < top; Y++) { if (Y < 1) continue; const a = this.arr(col, Y >> 4), i = (Y & 15) << 8 | o, id = a[i]; if (Y < yf) { if (!id || tr[id] === 2) a[i] = B.rock; } else if (id && tr[id] !== 2) a[i] = 0; }   // the tread, and room to stand on it
+            (trd || (trd = new Set())).add(yf << 8 | o);
           }
         }
       }
@@ -944,7 +962,7 @@ class Land {
       };
       if (c1 >= c0) for (let o = 0; o < 256; o++) { const q = ((o >> 4) + 1) * 18 + (o & 15) + 1, h = _hs[q], x = X0 + (o & 15), z = Z0 + (o >> 4);
         for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 3); Y++) {
-          if (at(o, Y)) continue; const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);
+          if (at(o, Y) || (trd && trd.has(Y << 8 | o))) continue; const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);   // (nothing grows on the treads of a stair)
           if (dn && tr[dn] !== 2) {   // a floor
             if (r < .012) { wr(o, Y, B.bio[(hash2(x >> 3, z >> 3, this.seed + 602) * 8) | 0]); if (r < .004 && !up) wr(o, Y + 1, B.bio[(r * 2000) | 0]); }
             else if (r < .02) { const id = R.crys[(hash2(x >> 4, z >> 4, this.seed + 603) * 3) | 0], n = 1 + ((r * 1e4) % 3 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, id); }

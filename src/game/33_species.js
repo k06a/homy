@@ -169,7 +169,7 @@ const Sp = {
     const bark = (x, y, z, qx, qz) => {
       const dy = y - y0;
       if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return gmo && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 7) < .55 ? gmo : I.moss;
-      if (gmo && dy > 1 && dy < H * .4 && qz < -.5 && -qz > Math.abs(qx) * .7 && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 9) < .55 * (1 - dy / (H * .4)) + .15) return gmo;   // (north of the axis of the trunk, the cell south of it is wood: a leaning trunk keeps its moss on the north)
+      if (gmo && dy > 1 && dy < H * .4 && qz < -.5 && -qz > Math.abs(qx) * .7 && hash2(x + y * 31, z, sd + 9) < .8 * (1 - dy / (H * .4)) + .12) return gmo;   // (north of the axis of the trunk, the cell south of it is wood: a leaning trunk keeps its moss on the north)
       if (I.vine && dy > 1 && dy < H * .62 && ((Math.atan2(z + .5 - czv, x + .5 - cxv) + Math.PI + dy * .32) % TAU) < .7) return I.vine;
       if (I.mk && hash2(x * 5 + y, z + y * 3, sd) < .13) return I.mk;
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
@@ -185,7 +185,7 @@ const Sp = {
         const u = (y + .5 - ay) / dy, cx = ax + dx * u, cz = az + dz * u, rr = ra + (rb - ra) * u, x = Math.floor(cx), z = Math.floor(cz) - 1;
         if (x < X0 || x > X1 || z < Z0 || z > Z1) continue;
         const ex = x + .5 - cx, ez = z + .5 - cz; if (ex * ex + ez * ez <= rr * rr) continue;   // (wood: a thick trunk, its own north cells carry the moss)
-        if (hash2(x + (y >> 1) * 31, z, sd + 9) < .55 * (1 - (y - y0) / (H * .4)) + .15) put(x, y, z, gmo, true);
+        if (hash2(x + y * 31, z, sd + 9) < .8 * (1 - (y - y0) / (H * .4)) + .12) put(x, y, z, gmo, true);
       }
     }
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything

@@ -108,10 +108,12 @@ export const WORLDS = [
   // GENV gw 83 (the drove way of a fold: the way from the gate to the pasture is kept open and trodden, 79_pen.js)
   { seed: 3575991462, type: 'cottage', site: ['forest'], biome: 'snow', gh: 9, gl: 9, gw: 83 },
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
-  // GENV gw 84 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
+  // GENV gw 84 (the underground, KARST_GW: deep cave systems, skylights of lava tubes): a mountain home with caves and a volcano
+  { seed: 4, type: 'any', site: ['mount', 'town'], biome: 'meadow', relief: ['cave', 'volcano'], gh: 9, gl: 9, gw: 84 },
+  // GENV gw 85 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
   // shore whose home stands in a night garden, and a mountain world with caves
-  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 84 },
-  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 84 },
+  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 85 },
+  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 85 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

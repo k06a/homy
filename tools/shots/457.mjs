@@ -1,5 +1,5 @@
 // build 457: ships, ferries and saucers on their one physics (src/game/77_hull.js, src/game/78_hover.js): a sea-line ship turning in the
-// basin off its port (seed 11: the nearest port of a line, Ulvdal) and coming astern onto the other berth, the island ferry under way (seed 3), a saucer tilted by its
+// basin off its port (seed 8: the nearest port of a line, found when the pictures are taken, since the worlds move on with the generator) and coming astern onto the other berth, the island ferry under way (seed 3), a saucer tilted by its
 // thrust between two stops. A ship is put on the wanted leg by moving the clock of the ships (Ships.clock), then the camera rides beside it
 // while the helm sails it through Hull.phys.
 import { game, TOWN, LOAD, view } from './lib.mjs';
@@ -11,8 +11,8 @@ window.legAt = (end, k, frac, back) => { const S = G.Ships, V = S.list.find(v =>
   const D = V.legs.map((g, j) => j).filter(j => V.legs[j].k === 'dock'), j = D[end % D.length]; let i = j;
   for (let n = 0; n < 6; n++) { i = back ? (i - 1 + V.legs.length) % V.legs.length : (i + 1) % V.legs.length; if (V.legs[i].k === k) break; }
   const want = st[i] + V.legs[i].T * frac, off = ((want - G.Wx.clock() - V.ph) % V.T + V.T) % V.T; S.clock = () => G.Wx.clock() + off; window.LV = V; window.LB = V.legs[j].b; return k + ' ' + Math.round(V.legs[i].T) + ' s'; };
-window.baked = () => { run(.1); return !!G.Ships.it(LV.q.id, LV.q.n); };   /* the model of the ship bakes in a worker: wait between the steps */
-window.ride = (d, h, a, secs) => { const W = G.Walk, p = W.p, B = LB; if (W.tp) W.act('tp'); p.fly = true; W.night = false; let c = null;
+window.baked = () => { if (!window.LV) return true; run(.1); return !!G.Ships.it(LV.q.id, LV.q.n); };   /* the model of the ship bakes in a worker: wait between the steps */
+window.ride = (d, h, a, secs) => { if (!window.LV) return 'no line'; const W = G.Walk, p = W.p, B = LB; if (W.tp) W.act('tp'); p.fly = true; W.night = false; let c = null;
   for (let i = 0; i < 60 * (secs + 3); i++) { c = c || G.Town.cars.find(q => q.kind === 'ship' && q.G === LV); const x = c ? c.x : B.x, z = c ? c.z : B.z, y = (c ? c.yaw : B.yaw) + a;
     p.x = x + Math.sin(y) * d; p.z = z + Math.cos(y) * d; p.y = 60 + h; p.vy = 0; p.yaw = Math.atan2(x - p.x, z - p.z); p.pitch = -Math.atan2(h, d); W.update(1 / 60); }
   return c ? 'phys ' + G.Hull.near(c, p) + ' v ' + c.v.toFixed(1) : 'no ship'; }; 1`.replace(/\n/g, ' ');
@@ -24,7 +24,7 @@ const UFO = `(()=>{ const W=G.Walk,p=W.p,U=G.Ufo; W.dayT=1080+.05/10*360; W._nig
   const t=G.Hover.tilt(s); p.fly=true; const a=Math.atan2(s.vx,s.vz)+Math.PI/2; p.x=s.x-Math.sin(a)*55; p.z=s.z-Math.cos(a)*55; p.y=s.y-6; p.vy=0; p.yaw=a; p.pitch=.05;
   return 'pull '+best.toFixed(0)+' tilt '+(Math.hypot(t[0],t[1])*57.3).toFixed(1)+' deg' })()`.replace(/\n/g, ' ');
 export default { scenes: [
-  { id: 'sea', start: [...game({ ...TOWN, site: ['town'] }, 11, true), LIB, Q, 'wait:8000', 'goLine()'], shots: [
+  { id: 'sea', start: [...game({ ...TOWN, site: ['town'] }, 8, true), LIB, Q, 'wait:8000', 'goLine()'], shots: [
     { name: 'ship-basin', note: 2, title: 'Off its port the ship of the line turns round in the turning basin, clear of the shore, before it sails for the other port', steps: ['legAt(0, "turn", .5, false)', 'until:baked()', 'legAt(0, "turn", .5, false)', 'ride(220, 120, 2.4, 4)', LOAD, 'wait:15000'] },
     { name: 'ship-astern', note: 2, title: 'At the other end it comes onto the berth stern first, bow out, under its helm through the same hull physics', steps: ['legAt(1, "run", .75, true)', 'until:baked()', 'legAt(1, "run", .75, true)', 'ride(240, 110, 2.6, 4)', LOAD, 'wait:15000'] },
   ] },

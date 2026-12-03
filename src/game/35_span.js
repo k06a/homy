@@ -697,10 +697,14 @@ const Xing = {
   // the islands of the roundabouts on road r: the list holds() leaves in r.isl when the road is profiled, here on demand. A route laid over a
   // road not profiled yet found no r.isl and ran straight across the island (navi.test, seed 20261140 at 1467,-612): what a road is
   // must not depend on what was asked of it before
-  isls(T, N, r) {
-    if (r.hy) return r.isl || []; if (r.isl0) return r.isl0; const I = [];
+  isls(T, N, r) { return r.hy ? r.isl || [] : r.isl0 || (r.isl0 = this.isl1(T, N, r)); },
+  // …worked out from the junctions of the road (their plans: 2 to 3 ms a road, 60 ms where an interchange is planned). A worker that
+  // works out the heights of a far road sends this list with them (LodPool 'rdh', 74_town_far.js), so the page plans no junction
+  // of a road it only shows cars on
+  isl1(T, N, r) {
+    const I = [];
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) if (!j.sg && j.isl.length) for (const s of j.isl) I.push(s);
-    return r.isl0 = I;
+    return I;
   },
   // the hold of junction j on road r (geometry only, no profiles: the junctions of the railways ask for it, see jpin)
   hk(r, j) {
