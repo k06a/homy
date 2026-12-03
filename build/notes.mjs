@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  505: {
+  510: {
     ru: ["⛲ Родники на склонах гор и холмов: вода выходит из-под земли в каменную чашу и бежит вниз собственным ручьём до озера, реки или пруда в низине",
       "🪨 Пороги: там, где бегущая вода ступенями идёт вниз, в русле стоят валуны с макушками над водой. Правило общее для всех ручьёв, и у водопадов тоже",
       "🏞️ Ручей, дошедший до обрыва, падает с него водопадом любой высоты",
@@ -12,6 +12,50 @@ export const NOTES = {
       "🪨 Rapids: where running water steps down, boulders stand in the bed with their heads out of the water. One rule for every stream, those of waterfalls too",
       "🏞️ A brook that reaches a cliff goes over it as a waterfall of any height",
       "🌍 In new worlds; old worlds do not change"],
+  },
+  509: {
+    ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",
+      "🚂 Откос выемки железной дороги у берега больше не оставляет воду над сухой землёй: там, где он задевал выровненный участок над мелководьем, одни столбцы осушались, а другие уходили под воду. Теперь сухой считается земля, какой она была до выемки, а не только какой её сделала природа. Это нашёл тест воды",
+      "🌱 Всё это в новых мирах (версия мира 86); миры, созданные раньше, остаются как были",
+      "🧪 В water.test новая часть weir: каждый сток начинается в воде верха, нигде не течёт вверх, в каждой точке держит воду, спускается не меньше чем на 8 клеток и кончается в воде или в своём пруду. Вода у выемки воспроизводится на прошлой версии мира"],
+    en: ["💧 The lake of the top has an outlet: a lake that the rim of the basin under the cliff holds leaves through a notch in its bank a cell under its level and runs down the rise as a stream with rapids, a cell at a step, to the water of the basin or to a pond of its own. The water of the top used to simply end at the dry rim",
+      "🚂 The slope of a railway cutting by a shore no longer leaves water over dry land: where it dipped into a levelled lot over the shallows, some columns were drained and others went under. Dry now means the land as it lay before the cutting, not only as nature made it. The water test found it",
+      "🌱 All of this is in new worlds (world version 86); worlds made earlier stay as they were",
+      "🧪 A new part of water.test, weir: every outlet starts in the water of the top, never runs uphill, holds water at every point, comes down 8 cells at least and ends in water or in its pond. The water at the cutting is reproduced on the previous world version"],
+  },
+  508: {
+    ru: ["⚾ На игру в городе теперь приходят все, кого позвали. Приглашение получает только тот, у кого на это время нет работы, встречи с другом или семейной прогулки и кто успеет домой к своему часу. Раньше из 4137 приглашённых приходили 3359, на каждую пятую игру собиралось меньше игроков, чем ей нужно",
+      "🌙 Игры больше не назначаются на время, когда всем их игрокам уже пора домой: детская игра кончается к 19:36, взрослая к 20:36. Игра, на которую пришло меньше людей, чем ей нужно, не начинается: пришедшие ждут на своих местах",
+      "🚗 Машина, которая выезжает задом со стоянки, больше не заносит корму на двор соседнего дома: полоса ищет свободную линию по обе стороны от себя, в том числе ближе к бордюру, и учитывает место, куда приходит корма",
+      "🧪 Тесты после пола версий генератора: библиотеки тестов отказываются строить мир, которого игра больше не делает, а тесты редких существ, жителей, ярмарки и спорта снова зелёные"],
+    en: ["⚾ Everybody invited to a game of the town now comes. An invitation goes only to somebody who has no work, no meeting with a friend and no family walk at that hour and who gets home in time. Of 4137 invitations 3359 were kept before, every fifth game had fewer players than it needs",
+      "🌙 Games are no longer set for hours when all of their players have to be home: a kids' game ends by 19:36, a grown-ups' game by 20:36. A game that fewer came to than it needs does not start: those who came wait at their places",
+      "🚗 A car that backs out of its stall no longer swings its tail over the yard of the house next to it: the lane looks for a clear line on both sides of itself, nearer the kerb too, and counts the place its tail comes to",
+      "🧪 Tests after the generator version floor: the test libraries refuse to build a world the game no longer makes, and the tests of rare creatures, residents, the fair and sports are green again"],
+  },
+  507: {
+    ru: ["🌃 Неоновые вывески в городах: после захода солнца вывески кафе, баров, закусочных, кинотеатров, аптек и других заведений зажигаются одна за другой и светят цветными трубками до утра. Днём трубки тусклые, как стекло",
+      "🍸 Светится не всё подряд: вывеску зажигают там, где торгуют вечером (по часам работы заведения), в весёлом квартале и в центре чаще, чем в спальных районах. Современный город вроде Коулуна сияет, старинный город сдержан, в деревне горит пара вывесок",
+      "✨ Вывески живут по-разному: большинство горит ровно, часть мигает, по некоторым бежит огонёк, некоторые зажигаются строка за строкой, а старая трубка иногда моргает. Все игроки видят одну и ту же вывеску в одном и том же состоянии, и после перезагрузки она там же",
+      "💡 Неон идёт через общий свет игры: ползунок «Свечение» и HDR-экран действуют на него так же, как на фонари и фары. Только в новых мирах, старые остаются как были"],
+    en: ["🌃 Neon signs in towns: after sunset the signs of cafés, bars, diners, cinemas, pharmacies and other venues come on one after another and shine in coloured tubes until morning. By day the tubes are dull, like glass",
+      "🍸 Not every sign is lit: a sign lights up where the place trades in the evening (by its opening hours), more often in the leisure quarter and the centre than in housing quarters. A modern city like Kowloon blazes, an old town is restrained, a village has a couple of lit signs",
+      "✨ The signs live in different ways: most burn steady, some flash, a light runs along some, some light up row by row, and an old tube flickers now and then. Every player sees the same sign in the same state, and a reload finds it there",
+      "💡 Neon goes through the one light of the game: the Glow slider and an HDR screen act on it as on lamps and head lights. In new worlds only, old ones stay as they were"],
+  },
+  506: {
+    ru: ["🗺️ После быстрого полёта земля больше не остаётся недорисованной до перезагрузки страницы: когда на лету менялась дальность обзора (её двигает удержание частоты кадров), дальние куски, которые уже были готовы и ждали показа, терялись, а игра считала их запрошенными и больше не просила. Теперь такие куски просятся заново, а план сам находит кусок, который никто не делает",
+      "🌫️ Там, где земля ещё не приехала, больше нет веера полос из точки под игроком и стен до неба: дальний горизонт не рисует то, что ближе его первого кольца, и не красит дыру цветом первой встречной колонки. В дыре видна дымка неба, пока её не закроет земля",
+      "⚡ На новом месте земля появляется от игрока наружу: точные воксели вокруг игрока теперь приходят раньше дальних кусков (на одном рабочем потоке через 1.8 с вместо 3.2 с), а мелкие дальние уровни под лучевым горизонтом считаются дырами и делаются сразу, а не через 3 с после всего остального"],
+    en: ["🗺️ After a fast flight the land no longer stays unfinished until the page is loaded again: when the view distance changed on the way (the frame-rate keeper moves it), the far tiles that were ready and waiting to be shown were lost, while the game took them for asked and never asked again. Now they are asked for again, and the plan itself finds a tile that nobody is making",
+      "🌫️ Where the land has not arrived yet there is no fan of streaks from the point under the player and no walls up to the sky: the far horizon does not draw what is nearer than its first ring and does not paint a hole with the colour of the first column it meets. A hole shows the haze of the sky until the land covers it",
+      "⚡ At a new place the land comes from the player outwards: the exact voxels around the player now come before the far tiles (after 1.8 s instead of 3.2 s on one worker), and the fine far levels under the ray horizon count as holes and are made at once, not 3 s after everything else"],
+  },
+  505: {
+    ru: ["🐈 Кошка, белка или коза, которая лезет к своему месту прыжками, снова не бросает путь на полдороге: после сборки 497 зверь сдавался, если секунду не приближался к следующей точке пути (присел перед прыжком, ждал на полке), и оставался внизу. Теперь путь бросается, только когда его следующая точка оказалась внутри блока (её засыпало обломками) или зверь не продвинулся к ней за 4 секунды",
+      "🧪 Тест поведения животных etho.test снова зелёный на main: он падал целиком с ошибкой Evt is not defined (правило взрыва читает шину событий, которой в заглушках теста не было)"],
+    en: ["🐈 A cat, a squirrel or a goat on its way up by jumps no longer gives the way up half way: since build 497 an animal gave up when it got no nearer to the next point of its way for a second (crouched before a jump, waited on a shelf) and stayed below. A way is now given up only when its next point is inside a block (rubble has shut it) or the animal made no progress to it for 4 seconds",
+      "🧪 The animal behaviour test etho.test is green on main again: all of it failed with Evt is not defined (the blast rule reads the event bus, which the stubs of the test did not have)"],
   },
   504: {
     ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
@@ -69,14 +113,14 @@ export const NOTES = {
   },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
-      "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
+      "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, а у котловины сухой борт",
       "🌉 Мост не строится под водой, дороги на низкой равнине не уходят под плёнку воды, трещина разлома не заливается до краёв там, где её лишь коснулось море",
       "💧 Ручей водопада, дошедший до дороги, кончается прудом перед её насыпью: раньше дорога забирала его воду, а сухое русло шло дальше",
       "🏘️ Дорога, которая кончается у края деревни, всегда получает улицу до самого своего конца: раньше машина по маршруту могла съехать с дороги и идти сотню клеток по траве до ближайшей улицы",
       "🌱 Всё это в новых мирах (версия мира 82); миры, созданные раньше, остаются как были",
       "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира. В ways.test новые проверки: улица до конца каждой дороги у деревни, и поиск кольца железной дороги кончается в каждом регионе"],
     en: ["🛣️ Water no longer stands as a wall at a road: in cliff worlds a road under the cliff cut the edge of the plateau, the cut filled with the water of the top, and the wedge ended in a wall at the asphalt. A road under the water level is now drained and runs between banks, and its slope lets no lake out",
-      "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, the basin has a dry rim, and the river leaves it as rapids",
+      "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, and the basin has a dry rim",
       "🌉 No bridge is built under water, roads on low plains no longer lie under a film of water, the crack of a rift does not fill to the brim where a sea only touched it",
       "💧 The stream of a waterfall that reaches a road ends in a pond before its embankment: the road used to take its water while the dry bed ran on",
       "🏘️ A road that ends at the edge of a village always gets a street up to its very end: a car on a route could leave the road and cross a hundred cells of grass to the nearest street",
