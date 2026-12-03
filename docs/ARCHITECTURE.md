@@ -224,7 +224,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   folded in, kept in the test as they were written, the same questions on 60 000 random columns: the differences are counted and each
   one is a choice written down there. `split.room` counts the loops that still look for solid cells by hand.
 - **Gravity is one number, and a body comes down in one way: `GRAV` and `Drop`.** A body that lost its floor used to fall by the
-  rule of whoever moved it: an animal at 22 cells a second, a resident at 24, a walker stepping down at 16, a townsperson and a parked
+  rule of whoever moved it: an animal at 22 cells a second, a herd eased to its floor in a fifth of a second, a resident at 24, a walker stepping down at 16, a townsperson and a parked
   car under a gravity of 45, the player, a rider and a vehicle under 62; over water one came down to it and the next stood in the air.
   Now the world has one gravity (`GRAV`, `00_util.js`), and whoever brings a body down asks `Drop` (`71_drop.js`) with three things:
   where the body is (`o.y`), how fast it moves (`o.vy`) and the floor under it. `Drop.under` is what a body with nothing under it

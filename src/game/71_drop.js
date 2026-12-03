@@ -1,10 +1,10 @@
 // ---------- a body with nothing under it: the one law of its fall ----------
 // (Which blocks come down when their support is gone is another question and another module: Fall, 77_fall.js.)
 // One concept, one way (docs/ARCHITECTURE.md). A body that lost its floor used to come down in as many ways as there were kinds of
-// bodies: an animal at 22 cells a second, a resident at 24, a townsperson and a parked car under a gravity of 45, the player, a rider
-// and a vehicle under 62; over water one came down to it and the next hung in the air. Now there is one gravity (GRAV, 00_util.js) and
-// one step of falling, and who asks brings only its body: where it is (o.y), how fast it moves up or down (o.vy, + up) and the floor
-// under it.
+// bodies: an animal at 22 cells a second, a herd eased to its floor at once, a resident at 24 or 16, a townsperson and a parked car
+// under a gravity of 45, the player, a rider and a vehicle under 62; over water one came down to it and the next hung in the air.
+// Now there is one gravity (GRAV, 00_util.js) and one step of falling, and who asks brings only its body: where it is (o.y), how
+// fast it moves up or down (o.vy, + up) and the floor under it.
 //
 //   Drop.under(x, z, y)   the floor a body at y with nothing under it comes down to: whatever is first below, the water too
 //                         (a body never hangs in the air; water a cell deep is waded: its bed); null: it stands on something,

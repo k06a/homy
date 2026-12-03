@@ -125,9 +125,9 @@ const OLD = {
   const real = [['09_rphys.js', /const RP_G = 49;/], ['73_kin.js', /const KIN_G = 49;/]].filter(([f, re]) => !re.test(read(f))).map(a => a[0]);
   ok(real.length === 0, `the two gravities that stay real on purpose (rails and grades, the tipping of a vehicle: 49) are where they were (${real.join(', ') || 'both'})`);
   // who brings a body down goes through the law
-  const must = { '71_nav.js': 3, '72_fauna.js': 2, '76_life.js': 1, '78_drive.js': 2, '79_boom.js': 2, '79_leash.js': 1, '79_sport.js': 1 };
+  const must = { '71_nav.js': 3, '72_fauna.js': 2, '72_flock.js': 2, '76_life.js': 1, '78_drive.js': 2, '79_boom.js': 2, '79_leash.js': 1, '79_pen.js': 1, '79_sport.js': 1 };
   const miss = Object.entries(must).filter(([f, n]) => (code(f).match(/\bDrop\.(?:to|feet|under|v)\(/g) || []).length < n).map(a => a[0]);
-  ok(miss.length === 0, `whoever brings a body down asks Drop: animals, pets on the leash, walkers, residents and their dogs, townspeople and parked cars over a hole, a mount or a vehicle off the ground, a player of a game after a jump (${miss.join(', ') || Object.keys(must).length + ' files'})`);
+  ok(miss.length === 0, `whoever brings a body down asks Drop: animals, herds and flocks with their dog and people, the animals of a pen, pets on the leash, walkers, residents and their dogs, townspeople and parked cars over a hole, a mount or a vehicle off the ground, a player of a game after a jump (${miss.join(', ') || Object.keys(must).length + ' files'})`);
   const only = files.filter(f => f !== '71_drop.js' && /\bDROP\.vmax\b/.test(code(f)));
   ok(only.length === 0, `the fastest fall is asked through Drop.v, not rebuilt from DROP.vmax (${only.join(', ') || 'nobody does'})`);
 }
