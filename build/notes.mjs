@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  508: {
+    ru: ["⚾ На игру в городе теперь приходят все, кого позвали. Приглашение получает только тот, у кого на это время нет работы, встречи с другом или семейной прогулки и кто успеет домой к своему часу. Раньше из 4137 приглашённых приходили 3359, на каждую пятую игру собиралось меньше игроков, чем ей нужно",
+      "🌙 Игры больше не назначаются на время, когда всем их игрокам уже пора домой: детская игра кончается к 19:36, взрослая к 20:36. Игра, на которую пришло меньше людей, чем ей нужно, не начинается: пришедшие ждут на своих местах",
+      "🚗 Машина, которая выезжает задом со стоянки, больше не заносит корму на двор соседнего дома: полоса ищет свободную линию по обе стороны от себя, в том числе ближе к бордюру, и учитывает место, куда приходит корма",
+      "🧪 Тесты после пола версий генератора: библиотеки тестов отказываются строить мир, которого игра больше не делает, а тесты редких существ, жителей, ярмарки и спорта снова зелёные"],
+    en: ["⚾ Everybody invited to a game of the town now comes. An invitation goes only to somebody who has no work, no meeting with a friend and no family walk at that hour and who gets home in time. Of 4137 invitations 3359 were kept before, every fifth game had fewer players than it needs",
+      "🌙 Games are no longer set for hours when all of their players have to be home: a kids' game ends by 19:36, a grown-ups' game by 20:36. A game that fewer came to than it needs does not start: those who came wait at their places",
+      "🚗 A car that backs out of its stall no longer swings its tail over the yard of the house next to it: the lane looks for a clear line on both sides of itself, nearer the kerb too, and counts the place its tail comes to",
+      "🧪 Tests after the generator version floor: the test libraries refuse to build a world the game no longer makes, and the tests of rare creatures, residents, the fair and sports are green again"],
+  },
   507: {
     ru: ["🌃 Неоновые вывески в городах: после захода солнца вывески кафе, баров, закусочных, кинотеатров, аптек и других заведений зажигаются одна за другой и светят цветными трубками до утра. Днём трубки тусклые, как стекло",
       "🍸 Светится не всё подряд: вывеску зажигают там, где торгуют вечером (по часам работы заведения), в весёлом квартале и в центре чаще, чем в спальных районах. Современный город вроде Коулуна сияет, старинный город сдержан, в деревне горит пара вывесок",
