@@ -31,9 +31,13 @@ export function retained(s, depth = 3) {
   const name = v => s.strings[s.nodes[v * NF + nN]], type = v => ntypes[s.nodes[v * NF + nT]];
   const ename = e => { const t = et(e), x = s.edges[e * EF + eN]; return t === ELEM || t === HID ? '[' + x + ']' : s.strings[x]; };
   let g = -1;
-  for (let v = 0; v < N && g < 0; v++) { if (type(v) !== 'object' || !/^Window/.test(name(v))) continue; for (let e = first[v]; e < first[v + 1]; e++) if (ename(e) === 'G' && type(to(e)) === 'object') { g = to(e); break; } }
-  const out = new Map(); if (g < 0) return out;
-  const own = new Set(), q = [[g, 'G', 0]]; own.add(g);
+  for (let v = 0; v < N && g < 0; v++) { if (type(v) !== 'object' || !/^(Window|DedicatedWorkerGlobalScope)/.test(name(v))) continue; for (let e = first[v]; e < first[v + 1]; e++) if (ename(e) === 'G' && type(to(e)) === 'object') { g = to(e); break; } }
+  // the scope of the game's own script (its modules are the variables of one function): in a worker there is no G at all, and in the
+  // page it names what G leaves out. The context with the most variables is the game's.
+  let cx = -1, cn = 0; for (let v = 0; v < N; v++) { if (!name(v).startsWith('system / Context')) continue; const n = first[v + 1] - first[v]; if (n > cn) { cn = n; cx = v; } }
+  const out = new Map(); if (g < 0 && cx < 0) return out;
+  const own = new Set(), q = []; if (g >= 0) { q.push([g, 'G', 0]); own.add(g); }
+  if (cx >= 0 && cn > 200) { own.add(cx); for (let e = first[cx]; e < first[cx + 1]; e++) { if (etypes[et(e)] !== 'context') continue; const w = to(e); if (own.has(w) || ret[w] < 65536 || w === g) continue; own.add(w); q.push([w, (g >= 0 ? '~' : '') + ename(e), 1]); } }
   while (q.length) {
     const [v, p, d] = q.shift(); out.set(p, { ret: ret[v], self: s.nodes[v * NF + nS], n: first[v + 1] - first[v], type: type(v) + ' ' + name(v).slice(0, 30) });
     if (d >= depth) continue;

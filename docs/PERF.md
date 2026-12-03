@@ -14,7 +14,11 @@ Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, 
 | CI | `.github/workflows/perf.yml` | each PR: PR vs main by turns, one updated comment, the check fails on a gating regression (the ratchet); nightly: main, all scenarios, 3 turns + CPU profiles → `history.json` on the `perf-data` branch |
 | Dashboard | `perf/index.html` (Pages: /homy/perf/) | the nights per scenario, the systems over budget |
 | Loop | scheduled task "Homy perf loop" | daily: read the latest night, take the top bottleneck no other thread owns, fix the cause, A/B, merge only objective wins, log it below |
-| Tests | `tools/perf.test.mjs`, `tools/fps.test.mjs` | clocks cover the systems, own time adds up, spikes, the comparison; the frame rate controller |
+| Draws per system | `Perf.hookDraw`, `by` in every report | every draw call and its triangles go to the innermost system with a clock, the shadow pass apart: who fills the frame with calls |
+| Memory | `Perf.mem`, `mem` in every report, `mem MB` in the tables | the game's own count by part: vertex buffers, the fixed textures by name (light volume, shadow maps, horizon, render targets), columns, models; the JS heap where the browser tells it. The whole process (heaps of the page and the workers, array buffers, WebAssembly, WebGL by format): `tools/leak.soak.mjs` |
+| Render bench | `?perf=gpu` on a device, `SCEN=gpu NODRAW=0 node tools/perf.mjs` | what the drawing of each system costs: a still frame drawn whole, with the draws of one system left out, with the shadows off, at a quarter of the pixels, by turns; the card's own timer where the browser has one. Two pictures: the street, the land from above |
+| Generator bench | `node tools/genbench.mjs`, `?perf=cold` on a device | ms per column and per far tile of each level through the worker's real protocol; with `node --cpu-prof` and `node tools/cpuprof.mjs` the stages by source file (own time, and time with what they call) |
+| Tests | `tools/perf.test.mjs`, `tools/fps.test.mjs` | clocks cover the systems, own time adds up, spikes, the comparison, whose the draws are, the render bench on a made-up card, the memory of a report; the frame rate controller |
 
 ## Rules
 
@@ -30,6 +34,52 @@ Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, 
   its CPU profile; architecture changes are welcome when the numbers show the structure is the limit.
 - Merge a perf change only when the A/B shows an objective win beyond the noise; bring the rest as numbers.
 
+## Where the time and the memory go
+
+The map of 2026-12-03 (build 526; a cloud machine of 4 cores, 3 workers, Chrome with a software card: the processor's numbers are
+true, the card's are not). It says what to change and by which remedy; it is redrawn whenever a row is done or the profile changes.
+The remedies in their order (docs/ARCHITECTURE.md, Performance): take the work away, take it out of the frame, ask less often, and
+only then change the engine it runs on (WebAssembly, the graphics card).
+
+**The frame** (mean ms per frame · frames over 50 ms per minute · the longest frame): idle 12 · 30 · 72; night 12 · 18 · 88;
+drive 99 · 363 · 508; flight 41 · 160 · 577; tunnel 29 · 220 · 217; taxi 18 · 68 · 181; cold 22 · 30 · 298; map 51 · 60 · 403.
+
+**The generator** (node, 109 s of profile): a column 2.7–3.2 ms; a far tile 11–23 ms (level 0) to 29–45 ms (levels 2, 3). Time
+inside: far tiles 60% and columns 22%; under them the land function `Terr.at` 44% (its natural land 26%, biome 9%, noise 5% own),
+the trees of far tiles 32–34% (`Flora.draw` 19%, `Sp.draw` 14%), the plan of roads and rails 20%, settlement sites 7%, the collector 5%.
+
+**The memory** (a computer, after two drives): about 380 MB in all against the game's own count of 149. Outside the count: three
+workers of 35 MB each (a whole copy of the game), WebAssembly memories 31, the JS heap 50. On a phone about 70 MB are textures of a
+fixed size: the light volume 31, shadows 10, the far horizon 7–28.
+
+**A street frame** (quality 3): 209 draws, 273 thousand triangles. The land 68 draws / 149k, furniture 22 / 68k, the moving bodies and
+their shadows 90 draws for 9% of the triangles, all shadow passes 56 draws / 16%.
+
+| # | what | measured | verdict | expected |
+|---|---|---|---|---|
+| 1 | a per-frame system asks the generator about a fresh area (`Plane`, `Folk`, `Herd`, `Nest`, `Fauna`, `Odds`) | hitches of 200–580 ms in flight and drive | out of the frame: the next kinds of `Facts` (32_land.js), never a second way | the longest frames of flight and drive |
+| 2 | the light volume: the whole window is copied and relit on each move of 32 cells (`Land.lightTick`) | 32 of 99 ms a frame in drive; 22 MB + a 13 MB texture | the algorithm first (a window addressed by modulo, only the new slab), then the card (only shaders read the result) after the bench on a device | drive mean −30% |
+| 3 | trees of far tiles are drawn voxel by voxel, then coarsened | a third of the generator | in place: a stamp per species, size and step | generator −25% |
+| 4 | each worker plans roads and rails again | 20% of the generator | one plan per world, shared and kept in IndexedDB (docs/WORLDGEN.md, phase 0) | generator −15–20%, a second visit near zero |
+| 5 | the land function | 44% of the generator | not WebAssembly now (Safari −10% at most, Chrome up to −25%: docs/WASM_SPIKE.md); fewer calls first; one Rust source only with the new generator | |
+| 6 | columns made on the main thread at speed | `Land.gen` 10.6 ms a frame in drive | a consequence of rows 3 and 4 (workers fall behind) | |
+| 7 | `Town.update` reads the ground and blocks per body | 5.3 ms a frame in drive | in place: tops of columns and a dense index | |
+| 8 | one draw call per moving body | 90 of 209 draws for 9% of the triangles; 0.7 ms a frame of binding | the card: instancing, one buffer of matrices | draws −40% |
+| 9 | the minimap and the big map sample the land point by point | `BigMap.focus` 21 ms a frame, `Minimap.sample` 0.44 | the card: an ortho picture drawn from the far tiles | map mean −50% |
+| 10 | answers of workers are copied | 0.6–0.7 s per 12 s | transfer of the buffers | |
+| 11 | a worker is a whole copy of the game | 35 MB each | a bundle of the generator alone | −60 MB with three workers |
+
+Already in WebAssembly: the mesher of chunks and models, the kernel of the light, lava. Rows 2 and 7 belong to the work on the tree
+of the world. To draw the map again:
+
+```
+MINIFY=0 BUILD_N=999 node build/build.mjs && cp index.html tmp/main.html
+PROF=1 REP=2 CORES=8 OUT=tmp/prof node tools/perf.mjs tmp/main.html          # the frame, the systems, the functions of the page
+node --cpu-prof --cpu-prof-dir=tmp/prof tools/genbench.mjs && node tools/cpuprof.mjs tmp/prof/CPU.*.cpuprofile   # the generator
+node tools/leak.soak.mjs                                                     # the memory by kind
+?perf=gpu on the device itself                                               # the card: what each part of the frame costs
+```
+
 ## Ledger
 
 | date | build | bottleneck | cause | change | A/B |
@@ -39,3 +89,5 @@ Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, 
 | 2026-12-02 | 427 | a fresh region (a guest over a canyon) takes seconds to show | every worker planned the same settlement cells again (each first column of a region: 1–2.5 s of `Settle.cell`); the town planner tested every tunnel cell against every tunnel (`Under.lay` 1.0 s) and rebuilt its whole summed-area table after each placed piece (0.4 s) | settlement cells made once and shared by the page (`StShare`), 'st' jobs first in the queue; a 32-cell index of tunnels; an incremental summed-area table; tests `gen.test workers`, `townfast` (the same plans) | cold (3 workers): near tile 1.9 → 0.96 s, 3×3 view 3.0 → 1.6 s (−46%), all done 5.0 → 3.2 s (−36%), worker time −30%, CPU per frame −43%; drive CPU −14% |
 | 2026-12-02 | 427 | the worker answered nothing in the browser | a comment swallowed the push to the worker's job queue; every vm test called `LodPool.serve` directly | the vm harness drives the worker's real queue (`W.post`, `W.pump`) | `gen.test workers` (queue order and answers) |
 | 2026-12-02 | 441 | draws +7–16% (night, drive, tunnel) after knees (build 432) | every moving part of a model was its own draw call; knees made a leg two parts | parts drawn in groups of up to 8, each on its own bone matrix (`uBone`, `partGroups` in 62_items.js); 241 models: 1030 parts → 421 calls | draws idle −29%, night −28%, drive −23%, tunnel −38% vs main (REP 2); CPU within noise |
+| 2026-12-03 | tools | the comparison of a PR died before its first turn ("Timed out after 30000 ms while waiting for the WS endpoint URL"), then the comment step crashed on the missing table | Chrome on a shared runner can take longer to start than the launcher waits | a start that only ran out of time is tried again, three times in all, each with 90 s (`again` in tools/perf.lib.mjs); a run without a table says so plainly. The loop of that day had also taken chairlifts out of the frame (`Lift.update` 4–8 ms a frame, hitches of 270–690 ms); main got the same through Facts (32_land.js, build 520) first, so that one mechanism stays and the loop's own was dropped: the next systems of that class (residents, herds, finds) register kinds of Facts | `tools/perf.test.mjs` (three checks of `again`; own time on a made-up clock) |
+| 2026-12-03 | 527 | no map of where the time and the memory go: what moves to WebAssembly or to the card was argued by the name of the technique | a report said how long a system ran, not whose draws and triangles a frame is made of, what a part of it costs on the card, nor what the memory is made of | draws and triangles per system and the memory by part in every `?perf` report (`by`, `mem`; `mem MB` in the A/B, not gating); the render bench `?perf=gpu` (`Perf.gpu`: a still frame whole, without one system, without shadows, at a quarter of the pixels, by turns); `tools/cpuprof.mjs`; the map above | `tools/perf.test.mjs` (a made-up card: the cost of each part is recovered); no speed change in this build |

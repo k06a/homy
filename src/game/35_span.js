@@ -28,6 +28,7 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
 const FP_ROOM_GW = 89;
 const AIR_RD_GW = 89;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
+const XN_HELD_GW = 93;   // since XN_HELD_GW a lesser crossing of a node is decided inside the heights its two roads can have there, held by the crossings of the node decided before it (Xplan.plan, Xplan.held)
 const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
@@ -1095,18 +1096,59 @@ const Xplan = {
     if (P.sib) best.j.sg = this.great(P.A, P.B);
     nd.J.set(P.c.key, best.j); nd.P = best.j;
     // the other crossings of the node: no ramps; one alongside the primary road passes under (over) the same structure
+    // (worlds since XN_HELD_GW) the corridors first, the greater ones before the lesser: what they are does not depend on the other
+    // crossings, and the others ask what they hold. A corridor is level only where the lesser road can be at the height of the greater:
+    // a short road that leaves one town along one road and enters the next along another is held by both, and where it cannot get
+    // from the one height to the other it is no part of the second corridor: it crosses that road like any other
+    const XH = T.gw >= XN_HELD_GW, tol = SP_TOL;
+    if (XH) for (let q = 1; q < L.length; q++) if (L[q].sib) { const b = L[q], g = this.great(b.A, b.B), l = g === b.A ? b.B : b.A;
+      const hg = this.held(T, nd, g, g === b.A ? b.iA : b.iB, 2, 1), hl = this.held(T, nd, l, l === b.A ? b.iA : b.iB, 2);
+      if (hg && hl && (hg.lo > hl.hi + tol || hl.lo > hg.hi + tol)) continue;
+      const j = this.lev(T, b, XG.CROSS); j.sg = g; nd.J.set(b.c.key, j); }
     for (let q = 1; q < L.length; q++) {
-      const b = L[q], pj = best.j; let j = null;
+      const b = L[q], pj = best.j; let j = null; if (XH && (b.sib ? nd.J.has(b.c.key) : false)) continue;
       const sh = b.A === pj.A || b.A === pj.B ? b.A : b.B === pj.A || b.B === pj.B ? b.B : null;   // the road shared with the primary crossing
-      if (b.sib) { j = this.lev(T, b, XG.CROSS); j.sg = this.great(b.A, b.B); }   // a corridor of two roads: the lesser meets the greater at the greater's height (Xing.holds)
+      if (b.sib && !XH) { j = this.lev(T, b, XG.CROSS); j.sg = this.great(b.A, b.B); }   // a corridor of two roads: the lesser meets the greater at the greater's height (Xing.holds)
       else if (sh && pj.up >= 0) {
         const o = sh === b.A ? b.B : b.A, po = sh === pj.A ? pj.B : pj.A, [ox, oz] = X.tan(o, sh === b.A ? b.iB : b.iA), [px, pz] = X.tan(po, sh === pj.A ? pj.iB : pj.iA);
         const shUp = (sh === pj.A) === (pj.up === 0), ySh = sh === pj.A ? pj.yA : pj.yB;
         if (Math.abs(ox * px + oz * pz) > .85 || Math.hypot(b.x - pj.x, b.z - pj.z) < 120) j = this.lev(T, b, XG.FLY, shUp ? (sh === b.A ? 0 : 1) : (sh === b.A ? 1 : 0), shUp ? ySh : null);   // alongside: the same deck
       }
-      if (!j) { const cd = this.cands(b), t = cd[0] === XG.CROSS || cd[0] === XG.ROUND ? cd[0] : XG.FLY; j = this.lev(T, b, t); }
+      if (!j) { const cd = this.cands(b), t = cd[0] === XG.CROSS || cd[0] === XG.ROUND ? cd[0] : XG.FLY; j = this.lev(T, b, t); if (XH) j = this.fit(T, nd, b, j); }
       nd.J.set(b.c.key, j);
     }
+  },
+  // The heights road R can have at index i from the crossings of the node decided so far (nd.J): within its slope of each hold, past the
+  // flat of that hold and its own (k0 points). In a corridor the lesser road has the heights of the greater there. { lo, hi } or null.
+  // A crossing decided outside them is one its road never reaches: the road came to it as steep as it could and passed 11 cells under
+  // the deck of the road it joins 9 points on (xing.test, seed 4242 at -3550,-2275)
+  held(T, nd, R, i, k0, deep) {
+    if (R.ring) return null; const s = RD_CLS[R.cls].sl * RD_STEP; let lo = -1e9, hi = 1e9;
+    for (const j of nd.J.values()) {
+      if (j.A !== R && j.B !== R) continue; const c = j.A === R ? j.iA : j.iB; if (Math.abs(c - i) < .01) continue;
+      if (j.sg) { if (j.sg === R || deep) continue; const g = this.held(T, nd, j.sg, j.sg === j.A ? j.iA : j.iB, 2, 1); if (!g) continue;
+        const m = Math.max(0, Math.abs(i - c) - 2 - k0) * s; lo = Math.max(lo, g.lo - m); hi = Math.min(hi, g.hi + m); continue; }
+      const h = Xing.hk(R, j), m = Math.max(0, Math.abs(i - h.c) - h.k - k0) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m);
+    }
+    return lo < -1e8 && hi > 1e8 ? null : { lo, hi };
+  },
+  // junction j of crossing b as decided alone, brought inside what holds its two roads in the node: level where both can be at one
+  // height, else one over the other with the full room, each as near to its decided height as its holds let it be
+  fit(T, nd, b, j) {
+    const { A, B, iA, iB, sn, wet } = b, sm = Math.max(.42, sn), cs = Math.sqrt(Math.max(0, 1 - sn * sn)), wA = RD_CLS[b.cA].w, wB = RD_CLS[b.cB].w;
+    const hA = this.held(T, nd, A, iA, (wB + wA * cs + 6) / sm / RD_STEP), hB = this.held(T, nd, B, iB, (wA + wB * cs + 6) / sm / RD_STEP); if (!hA && !hB) return j;
+    const a = hA || { lo: -1e9, hi: 1e9 }, c = hB || { lo: -1e9, hi: 1e9 }, wmin = wet ? WL + 7 : WL + 3;
+    if (j.up < 0) {   // level: where both reach
+      const lo = Math.max(a.lo, c.lo, wmin), hi = Math.min(a.hi, c.hi); if (lo <= hi + SP_TOL) { const y = clamp(j.yA, lo, Math.max(lo, hi)); if (y === j.yA) return j; return this.lev(T, b, j.ty, null, y); }
+      if (b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides)
+    }
+    // apart: the road that is held higher goes over
+    const up = j.up >= 0 && a.lo <= a.hi && c.lo <= c.hi && Math.max(a.lo, c.lo) <= Math.min(a.hi, c.hi) ? j.up : (a.lo + a.hi > c.lo + c.hi ? 0 : 1), U = up ? c : a, D = up ? a : c;
+    const n = j.up >= 0 ? j : this.lev(T, b, XG.FLY, up); let yU = clamp(up ? n.yB : n.yA, U.lo, Math.max(U.lo, U.hi)), yD = clamp(up ? n.yA : n.yB, Math.max(D.lo, Math.min(wmin, D.hi)), Math.max(D.lo, D.hi));
+    if (yU - yD < XG_CLR) { yD = Math.max(D.lo, Math.min(yD, yU - XG_CLR)); if (yU - yD < XG_CLR) yU = Math.min(Math.max(U.lo, U.hi), yD + XG_CLR); }
+    if (yU - yD < XG_CLR - SP_TOL && j.up < 0) return j;   // (no room either way: as it was decided)
+    const o = Object.assign({}, n, { ty: n.ty === XG.FLY || n.ty === XG.UNDER ? (yU <= b.yg + 4 && !b.ringJ ? XG.UNDER : XG.FLY) : n.ty, up }); if (up) { o.yB = yU; o.yA = yD; } else { o.yA = yU; o.yB = yD; }
+    return o;
   },
   // the movements a junction does not serve (b: the crossing, lay: its ramps), priced
   lost(b, lay) {

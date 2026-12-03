@@ -58,6 +58,7 @@
  "netlaw:direct": 204,
  "netlaw:relay": 324,
  "pax": 653,
+ "offroad": 60,
  "pilot": 713,
  "place": 23,
  "queue": 3,
@@ -96,5 +97,9 @@
  "water": 125,
  "arrive": 300,
  "facts": 150,
- "shipplan": 160
+ "shipplan": 160,
+ "critics:p0": 130,
+ "critics:p1": 70,
+ "critics:p2": 140,
+ "critics:rand": 140
 }

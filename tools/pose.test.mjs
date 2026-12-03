@@ -9,12 +9,27 @@
 //    the frames go on without an error of their own, and the ride goes on;
 // 3. the player on foot: a place that is not a number goes back to the last one that was, told once;
 // 4. the car that carries the arrested player is destroyed on the way: another one takes them and drives on (before: handcuffed for good).
+// 5. Build 509, the whole suite on main: the same car with a speed that was not a number said `x NaN, y NaN, z NaN, yaw NaN, tilt NaN` 32
+//    times and its ride ended: the step read the speed before place() at its end looked, so the place along the way was not a number
+//    for good and counted as arrived. Now the vehicle is asked where its step begins (Town.whole): told once, by the number that was
+//    none, nothing in the vehicle is made from it (nans()), and the same holds for every other vehicle of the town, whoever drives it.
+// 6. Where the number came from (the police car of build 484 and every driver's car since): the name c.bw was the rate of the body's
+//    roll for the springs (Susp, Roll) and the block that stopped the car for Occ.keep, Town.ahead and the taxi. A driver's car stopped
+//    at a block carried a list where the springs read a number: its roll, its height and its speed were no numbers one frame later, and
+//    the taxi read the springs' number as its block (no way round it was ever found). The block has its own name now (c.wbk):
+//    a) read without running: no line of the game gives a list, an object or words to a name of the pose;
+//    b) the list of a block written where the springs read their rate (as Occ.keep did): told once by that name, nothing made from it.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// ----- 6a. the names of the pose hold numbers only (read without running) -----
+{ const fs = await import('node:fs'), dir = path.join(ROOT, 'src/game'), bad = [];
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/\b(?:c|car|u|q|o)\.(tilt|bank|jy|vy|tw|bw)\s*=\s*[\[{'"`]/g)) bad.push(`${f}:${i + 1} ${m[0]}`); });
+  assert.deepEqual(bad, [], 'a name of the pose is given a list, an object or words (one name, one meaning: the springs read it as a number)');
+  console.log('ok the names of the pose are given numbers only'); }
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
@@ -33,13 +48,16 @@ try {
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
   await page.mouse.click(240, 160); await sleep(500);   // a touch: the sound may start
-  await ev(`(() => { const W = G.Walk, L = G.Law, Gd = G.Guard;
+  await ev(`(() => { const W = G.Walk, L = G.Law, Gd = G.Guard; window.W0 = W;
     window.num = v => typeof v === 'number' && v - v === 0;
     window.E = () => [...Gd.errs.values()].map(e => e.sys + ': ' + e.msg + ' ×' + e.n);
     window.frames = n => new Promise(done => { let i = 0; const f = () => i++ >= n ? done(1) : requestAnimationFrame(f); f(); });
     window.run = s => { for (let i = 0; i < s * 30; i++) W.update(1 / 30); return 1; };
     window.all = () => { const p = W.p, c = L.car, cam = W.cam, o = { p: [p.x, p.y, p.z, p.yaw, p.pitch], eye: W.eyeY, cam: [...cam.eye, ...cam.f, ...(cam.u || [])], car: c ? [c.x, c.y, c.z, c.yaw, c.tilt || 0, c.v, c.vy || 0] : [] };
       o.ok = [...o.p, o.eye, ...o.cam, ...o.car].every(num); return o; };
+    window.nans = c => { const o = [], walk = (x, pre, d) => { for (const k in x) { const v = x[k]; if (typeof v === 'number') { if (v !== v) o.push(pre + k); } else if (d < 2 && v && typeof v === 'object' && !ArrayBuffer.isView(v) && k !== 'units' && k !== 'inst' && k !== 'veh') walk(v, pre + k + '.', d + 1); } }; walk(c, '', 0); return o; };
+    /* the car's place along its way, and which way that is: a new way (the road found after a short leg across a yard, a way round something) counts from 0 again */
+    window.along = () => { const g = L.car && L.car.lg, l = g && g.l; if (l && !l.tid) l.tid = window.TID = (window.TID || 0) + 1; return { s: g ? g.s : null, way: l ? l.tid : 0, k: g ? g.k : '' }; };
     window.jail = () => { const K = G.Ent.kinds.law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(W.w); K.load([{ s: 3 }], 1, W.w); return 1; };
     return 1; })()`);
   // ----- 1. the ears -----
@@ -63,17 +81,26 @@ try {
   if (on('car')) {
   // ----- 2. the arrested player in the police car -----
   await ev('jail()'); await until('!G.Law.pend', 'the ride to the station', 240); await ev('run(3)'); await ev('frames(3)');
-  const r0 = await ev('({ a: all(), st: G.Law.st, ride: !!(G.Walk.ride && G.Walk.ride.car === G.Law.car), s: G.Law.car.lg && G.Law.car.lg.s })');
+  const r0 = await ev('({ a: all(), st: G.Law.st, ride: !!(G.Walk.ride && G.Walk.ride.car === G.Law.car), at: along() })');
   assert.ok(r0.ride && r0.st === 3 && r0.a.ok, 'on the back seat of the police car: ' + JSON.stringify(r0));
-  for (const [k, v] of [['y', NaN], ['tilt', Infinity], ['v', NaN], ['yaw', NaN]]) {
+  // Its place along the way stays a number and the ride goes on. (The place itself may go back for good reasons: it is the car's pose
+  // projected on the way each frame, so a car that waits reads 47.427709265604335 and then 47.42770926560433; a car that ran into a
+  // corner backs out of it; a new way, the road found after a short leg across a yard or a way round something, counts from 0. On the
+  // tip of main with the trunk lines the car backed 4 cells to the start of its way here, and a check of "never behind" called it broken.)
+  let last = r0.a.car;
+  for (const [k, v] of [['y', NaN], ['tilt', Infinity], ['v', NaN], ['yaw', NaN], ['bw', '[5, 64, 7]']]) {
     await ev(`(() => { G.Guard.errs.clear(); G.Law.car['${k}'] = ${v}; return 1; })()`); await ev('run(.5)'); await ev('frames(4)'); await ev('run(1)');
-    const r = await ev('({ a: all(), E: E(), st: G.Law.st, ride: !!(G.Walk.ride && G.Walk.ride.car === G.Law.car), id: G.Walk.ride && G.Walk.ride.id })');
-    console.log(k, v, JSON.stringify(r.E), JSON.stringify(r.a.car.map(x => +(+x).toFixed(2))));
+    const r = await ev('({ a: all(), E: E(), st: G.Law.st, ride: !!(G.Walk.ride && G.Walk.ride.car === G.Law.car), id: G.Walk.ride && G.Walk.ride.id, nan: nans(G.Law.car), at: along() })');
+    console.log(k, v, JSON.stringify(r.E), JSON.stringify(r.a.car.map(x => +(+x).toFixed(2))), JSON.stringify(r.at));
     assert.ok(r.a.ok, `the car's ${k} was ${v}: the car, the player, the eye and the camera are numbers again ` + JSON.stringify(r.a));
     assert.ok(r.E.length >= 1 && r.E.every(s => /^Town\.place: car_police \(cop\): /.test(s)) && r.E.some(s => s.includes(' ' + k + ' ')), `told by the car's name and the number that was none: ` + r.E);
     assert.ok(!r.E.some(s => /^frame|AudioParam/.test(s)), 'no frame stopped: ' + r.E); assert.ok(r.ride && r.st === 3, 'the ride goes on');
+    assert.ok(r.E.length === 1 && / ×1$/.test(r.E[0]), 'told once: ' + r.E); assert.deepEqual(r.nan, [], `nothing in the car was made from its ${k}`);
+    assert.ok(r.at.s - r.at.s === 0, `its place along the way is a number: ${JSON.stringify(r.at)}`); last = r.a.car;
   }
-  await ev('run(4)'); const r1 = await ev('({ s: G.Law.car.lg && G.Law.car.lg.s, a: all() })'); assert.ok(r1.a.ok && r1.s > r0.s + 20, `the car drives on (${Math.round(r0.s)} → ${Math.round(r1.s)} cells of its way)`);
+  // it drives on: 20 cells from where the last number was lost, within half a minute (a car held by something gets round it first)
+  let r1, far = 0; for (let i = 0; i < 30 && far <= 20; i++) { await ev('run(1)'); r1 = await ev('({ at: along(), a: all(), st: G.Law.st })'); far = Math.hypot(r1.a.car[0] - last[0], r1.a.car[2] - last[2]); }
+  assert.ok(r1.a.ok && r1.at.s - r1.at.s === 0 && far > 20, `the car drives on (${Math.round(far)} cells, ${JSON.stringify(r1.at)})`);
   pass('a police car whose pose lost its number goes back to its last good one, told once by name; the frames and the ride go on');
   // ----- 4. the car is destroyed on the way -----
   const w0 = await ev(`(() => { const L = G.Law, c = L.car; window.C0 = c; G.Guard.errs.clear(); G.Boom.hurt(c, 1, null, [], c.x + 4, c.z); return { gone: G.Boom.gone.has(c), st: L.st }; })()`);
@@ -85,6 +112,19 @@ try {
   assert.ok(w1.other && w1.ride && w1.st === 3 && w1.k === 'go', 'another car takes the arrested player on to the station: ' + JSON.stringify({ ...w1, a: 0 }));
   assert.ok(w1.a.ok && w1.E.length === 0, 'without an error: ' + w1.E);
   pass('the car carrying the arrested player destroyed: another one takes them on');
+  // ----- 5. every vehicle of the town -----
+  // (who is about depends on the world and on where the ride has come to: the test takes whoever comes by in a minute of the ride, one
+  // of each kind of driver, and needs one at least besides the police car of part 2)
+  const any = [];
+  for (let i = 0; i < 60 && any.length < 3; i++) {
+    any.push(...await ev(`(() => { const T = G.Town, seen = new Map(), had = ${JSON.stringify(any.map(a => a.m))}; for (const c of T.cars) if (!seen.has(c.mode) && !had.includes(c.mode) && c !== G.Law.car && T.loaded(c.x, c.z)) seen.set(c.mode, c);
+      const out = []; for (const [m, c] of seen) { G.Guard.errs.clear(); c.v = NaN; run(.3); out.push({ m, id: c.id || c.kind, E: E(), nan: nans(c), v: c.v, here: T.cars.includes(c) }); } return out; })()`));
+    if (any.length < 3) await ev('run(1)');
+  }
+  console.log('every vehicle', JSON.stringify(any));
+  assert.ok(any.length >= 1, 'a vehicle besides the police car is about');
+  for (const a of any) { assert.ok(a.E.length === 1 && a.E[0].startsWith('Town.place: ' + a.id + ' (' + a.m + '): v NaN is not a number') && / ×1$/.test(a.E[0]), a.m + ': told once, by its speed: ' + a.E); assert.deepEqual(a.nan, [], a.m + ': nothing was made from it'); assert.ok(a.v - a.v === 0); }
+  pass('a speed that is not a number goes no further than the start of the step, whoever drives: ' + any.map(a => a.m).join(', '));
   }
   await ev('frames(3)'); assert.deepEqual(errs, [], 'no page errors');
   console.log(`\n✅ ${ok} checks passed`);

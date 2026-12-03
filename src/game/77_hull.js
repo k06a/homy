@@ -19,7 +19,7 @@
 // Near the player (HULL_R) the physics moves the vessel; far away nobody sees it and the world is not there to float on, so it sits
 // exactly on its plan (Helm.keep), and when it comes back near it carries on from the plan's pose and velocity without a jump.
 const HULL_SUB = .05;   // the longest step of the integration, s
-const HULL = { R: 600 }; const HULL_R = HULL.R;     // cells from the player (beyond half the length) within which vessels move by the physics
+const HULL = { R: 600, UND: 2, AIR: 24 }; const HULL_R = HULL.R;     // cells from the player (beyond half the length) within which vessels move by the physics
 const HELM = { kp: .6, ku: 1.6, kv: 1.2, ky: 1.4, kr: 1.2, los: 3, cap: .35 };   // the gains of the helm (see follow)
 const Hull = {
   // the parameters of a hull: o { len, wid (cells), vmax (cells/s, the cruise the plan asks), acc (cells/s², what it may ask), row (the oars:
@@ -38,21 +38,29 @@ const Hull = {
     return H;
   },
   // ---- the water ----
-  // the water level at a point where a hull can float (0: land, the shallows, a rock, a pile). Where the world is loaded the blocks count;
-  // beyond it the landscape alone (a vessel far from the player on its plan still keeps off the land)
-  wet(x, z) {
+  // the water level at a point where a hull can float (0: land, the shallows, a rock, a pile; with air — the height of the hull over the
+  // water — a deck lower than that over the point too: the underside of a bridge is HULL.UND cells below its roadway). Where the world is
+  // loaded the blocks count (round the water line, and with air whatever hangs over it up to HULL.AIR cells: a deck somebody built);
+  // beyond it the landscape alone (a vessel far from the player on its plan still keeps off the land and out from under a bridge)
+  wet(x, z, air) {
     const w = Boat.w; if (!w || !w.T) return 0; const T = w.T, h = T.at(x, z), wl = T.wl; if (!(h < wl - 1)) return 0;
+    if (air && T.dk) for (const e of T.dk) if (e.y - HULL.UND < wl + air) return 0;   // (Terr.dk: the deck with the margin its piers, towers and cables stand in)
     if (!Fauna.loaded(x, z)) return wl;
     const X = Math.floor(x), Z = Math.floor(z);
-    return !w.solid(X, wl - 1, Z) && !w.solid(X, wl, Z) && !w.solid(X, wl + 1, Z) ? wl : 0;   // reeds and water lilies do not stop a boat
+    if (w.solid(X, wl - 1, Z) || w.solid(X, wl, Z) || w.solid(X, wl + 1, Z)) return 0;   // reeds and water lilies do not stop a boat
+    return air > 2 && Ground.hit(w, X, Z, wl + 2, wl + Math.ceil(Math.min(air, HULL.AIR)), 1) >= 0 ? 0 : wl;   // (leaves over the water do not either)
   },
-  // may the hull lie at (x, z) heading yaw: water under the bow, the stern, the middle and both sides, and no vessel as heavy as a quarter of
-  // it in the way (a lighter one is shoved aside: Hull.shove)
+  // how high a hull stands over the water (cells): the height of its model less its draft
+  air(c) { const H = c.H; return Math.max(1, (c.ht || 6) - (H ? H.draft : 0)); },
+  // may the hull lie at (x, z) heading yaw: water under the bow, the stern, the middle and both sides and the air over them clear to the
+  // height of the hull (nothing built over the water lower than the hull is tall: a ship does not go under a bridge its plan put in its
+  // way, a kayak goes under any bridge it fits under), and no vessel as heavy as a quarter of it in the way (a lighter one is shoved
+  // aside: Hull.shove)
   free(c, x, z, yaw) {
-    const s = Math.sin(yaw), k = Math.cos(yaw), wl = this.wet(x, z), H = c.H, hw = c.veh && c.veh.hw ? c.veh.hw * .8 : 2.6; if (!wl) return 0;
+    const s = Math.sin(yaw), k = Math.cos(yaw), air = this.air(c), wl = this.wet(x, z, air), H = c.H, hw = c.veh && c.veh.hw ? c.veh.hw * .8 : 2.6; if (!wl) return 0;
     const m = H ? H.m : 0, R = c.len / 2 + 4;
     for (const [a, b] of [[c.len * .46, 0], [-c.len * .46, 0], [c.len * .2, hw], [c.len * .2, -hw], [-c.len * .3, hw], [-c.len * .3, -hw]]) {
-      const px = x + s * a + k * b, pz = z + k * a - s * b; if (this.wet(px, pz) !== wl) return 0;
+      const px = x + s * a + k * b, pz = z + k * a - s * b; if (this.wet(px, pz, air) !== wl) return 0;
       for (const v of Town.cars) {
         if (v === c || v.H && v.H.m * 4 < m) continue; const rr = R + (v.len || 0) / 2 + 4; if ((v.x - x) * (v.x - x) + (v.z - z) * (v.z - z) > rr * rr) continue;
         for (const u of v.units) if (Town.hitU(u, px, wl - .45, pz)) return 0;

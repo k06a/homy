@@ -61,7 +61,7 @@ if (cmd === 'test') {
   if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
   // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses
   // under the standing train. There a road may only go over the track and the track, level, cannot make room for it. Counted on the loops
-  // as they are built round 26 homes, a ratchet for worlds since RL_OVER_GW (before it: 6 of 59 stations; none since), with the count of cities that keep a station
+  // as they are built round 26 homes, a ratchet for worlds since RL_OVER_GW (before it: 6 of 60 stations; none since), with the count of cities that keep a station
   if (X.RL_OVER_GW) {
     const UNDER = 0, E = 286; let n = 0, under = 0, city = 0;
     for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {

@@ -125,6 +125,8 @@ const Cars = {
   },
 };
 
+// the numbers of a vehicle that every reader of it trusts: its pose and how it moves (Town.whole, Town.sane)
+const POSE = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'];
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset(); Slip.reset(); Occ.reset(); RdFar.reset(w);
@@ -166,7 +168,7 @@ const Town = {
     const c = this.build(kind, x, z, yaw, { R, seed, farm: sv && sv.fk || null }); if (!c) return;
     c.edge = edge; c.mode = 'lane'; c.dir = dir; if (sv && sv.fk) c.fk = sv.fk;
     if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park'; }
-    this.place(c, 1); return Occ.add(c, sv ? 'fit' : 'skip');   // never into a rock, a wall or another car (71_occ.js): a car of the stream waits for its next turn, one of the last session takes the nearest free place
+    return sv ? Spawn.place(c, 'fit') : Spawn.way(c, 'skip', { y: LG });   // the one way into the world (71_spawn.js): a car of the stream on the street's own level, one of the last session where it was left; never into a rock, a wall or another car (71_occ.js): a car of the stream waits for its next turn, one of the last session takes the nearest free place
   },
   // a vehicle as a row: what brings it back after a reload (revive) or on the device of another player who takes it over (Net.give)
   row(c) {
@@ -313,19 +315,23 @@ const Town = {
   // error keeps the stack of the caller). Build 484: a police car with the player in it had a height that was not a number, and kept it
   // for good (its height follows itself), the camera and the ears with it: the ears threw in every frame
   sane(c) {
-    const bad = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'].filter(k => c[k] != null && c[k] - c[k] !== 0);
-    Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + c[k]).join(', ')} is not a number`));
-    const f = (v, d) => v - v === 0 ? v : d;
+    const bad = POSE.filter(k => c[k] != null && c[k] - c[k] !== 0), f = (v, d) => v - v === 0 ? v : d;
+    for (const k in c) if (c[k] !== c[k] && !bad.includes(k)) { bad.push(k); c[k] = 0; }   // what was already made from it: the way driven, the wheels, the place along the way
+    Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + (POSE.includes(k) ? c[k] : NaN)).join(', ')} is not a number`));
     c.x = f(c.okx, f(c.x, 0)); c.y = f(c.oky, f(c.y, LG)); c.z = f(c.okz, f(c.z, 0)); c.yaw = f(c.oka, f(c.yaw, 0)); c.v = f(c.v, 0);
     c.tilt = 0; c.jy = 0; c.vy = 0; c.tw = 0; if (c.bank != null) c.bank = 0; if (c.bw != null) c.bw = 0; c.sg = null; c.air = 0;
   },
+  // Do the pose and the speed of a vehicle hold numbers? Asked twice a frame: where its step begins (Town.update, before any driver reads
+  // them: a speed that was not a number went into the place along the way, the way driven and the wheels, and place() at the end of the
+  // step saw only the pose made from them, every frame anew), and where it ends (place(): what the step itself made).
+  whole(c) { let s = 0; for (const k of POSE) { const v = c[k]; if (v != null) s += v; } if (s - s === 0) return true; this.sane(c); return false; },
   vacate(u, o) { if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null; if (o.st != null && u.sto[o.st] === o) u.sto[o.st] = null; o.seat = o.st = null; },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   // the front wheels show where the front axle goes (Kin.wheels, 73_kin.js), and the wheel in the hands of a driver of the traffic with them
   place(c, dt) {
     // A pose that is not a number goes no further than here (every vehicle passes this place every frame, and its riders, its camera and
-    // its sounds take their places from it): sane()
-    { const s = c.x + c.y + c.z + c.yaw + (c.tilt || 0) + (c.bank || 0) + (c.jy || 0); if (s - s !== 0) this.sane(c); else { c.okx = c.x; c.oky = c.y; c.okz = c.z; c.oka = c.yaw; } }
+    // its sounds take their places from it): whole(), sane()
+    if (this.whole(c)) { c.okx = c.x; c.oky = c.y; c.okz = c.z; c.oka = c.yaw; }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
       u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
@@ -400,10 +406,10 @@ const Town = {
     const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
     Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, cq: 0, v: 0, edge: false, dir: 1 });
     const sl = defSlots(c.it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; this.looks(c, sl);
-    this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
+    c.y = Spawn.level(c, c.x, c.z); this.stepCall(c, 0); Spawn.track(c); this.calls.set(q.id, c);   // (its way and the clock of the call are its track: 71_spawn.js)
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
-    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); });
+    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); }, null, Vcls.lim(c));
     return true;
   },
   stepCall(c, dt, p) {
@@ -426,7 +432,8 @@ const Town = {
       if (l) { Kin.follow(c, l, s, mv ? dt : 0); x = c.x; z = c.z; yaw = c.yaw; }   // front axle on the way, the rear one trailing (73_kin.js)
       else { x = a[0]; z = a[1]; yaw = a[2]; }
       const fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
-      const gy = (x, z) => { const h = Ground.land(x, z); return this.loaded(x, z) ? Ground.under(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
+      const gy = (x, z) => Ground.road(x, z, c.y), gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2,   // (on the level of its way: a deck stays a deck where its blocks are not made yet, 71_ground.js)
+      e = dt ? Math.min(1, dt * 10) : 1;
       c.x = x; c.z = z; c.yaw = yaw; c.dist += c.v * dt; c.y += (y - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1);
     }
     if (!back && rest < 2 && Math.abs(c.v) < .5) c.cAt = 1;   // on the spot: the crew gets out (79_fire.js)
@@ -500,7 +507,7 @@ const Town = {
   still(seed, x, z, y, yaw, kerb) {   // kerb: parked at a kerb, nose with the traffic
     if (this.cars.some(k => k.seed === seed)) return null;
     const R = RNG(seed), c = this.build(carPick(R), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
-    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); return Occ.add(c, 'skip');   // a place that is taken (a block, another car, somebody standing there) stays empty
+    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; return Spawn.place(c, 'skip', y);   // a place that is taken (a block, another car, somebody standing there) stays empty
   },
   // a stall a visitor from the road is driving to (roadIn): nobody else is put there meanwhile
   held(q) { return !!(q && q.vc && this.cars.includes(q.vc)); },
@@ -654,13 +661,7 @@ const Town = {
   },
   // where the wheels stand at (x, z): the real ground where the world is built, otherwise what the generator will make there
   hAt(x, z, P, y) {
-    if (P && P.rd) {   // a path of the road network: the blocks where they are loaded (a bridge deck too), the generator's road level further away
-      if (y != null && this.loaded(x, z)) { const g = Ground.at(x, z, y); if (g != null) return g; }
-      const T = this.w.T, h = T.at(x, z);
-      if (T.tn && T.tnr === P.rd) return Math.floor(T.tn);   // the floor of a tunnel of this road (35_tunnel.js)
-      if (T.dk) { for (const e of T.dk) if (e.r === P.rd) return Math.floor(e.y); return Math.floor(h); }   // the deck of this very road, or the ground under somebody else's bridge
-      return Math.floor(T.rdb > h ? T.rdb : h);
-    }
+    if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd });   // a path of the road network: the level of that very road (its deck, its bore: Ground.way), the blocks where they are made
     const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
     if (this.loaded(x, z)) { const g = Ground.at(x, z, a); if (g != null) return g; }
     return a;
@@ -672,8 +673,7 @@ const Town = {
     if (!opt.seed) for (const k of this.cars) for (const u of k.units) if (Math.hypot(u.x - x, u.z - z) < 45) return null;
     const c = this.build(kind, x, z, 0, opt); if (!c) return null;
     c.edge = false; c.mode = 'route'; c.dir = 1; c.route = { path: P, s, stops, i: 0, wait: 0, at: 0 }; c.v = Math.min(this.lim(c, P.vl || TOWN_VL), P.vm[s | 0]) * .9;
-    const y = this.hAt(x, z, P); for (const u of c.units) u.y = y;
-    this.placeRoute(c, 0); return Occ.add(c, opt.seed ? 'fit' : 'skip');
+    return Spawn.way(c, opt.seed ? 'fit' : 'skip', { y: P.rd ? null : this.hAt(x, z, P), r: P.rd, put: () => this.placeRoute(c, 0) });   // on the level of its own road: a deck, a bore (71_spawn.js)
   },
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {
@@ -1505,7 +1505,8 @@ const Town = {
     Ships.update(dt, p);   // the ships of the sea lines (77_ship.js)
     w.veh = 1;   // for the wheels a small mushroom is no wall: they knock it down (Land.solid, Grass.knock)
     try {
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode !== 'ferry' && c.mode !== 'air' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'sea' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; this.whole(c);   // its step begins with numbers (whole())
+      if (c.mode !== 'ferry' && c.mode !== 'air' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'sea' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
       if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'rail') Train.step(c, dt, p); else if (c.mode === 'coast') Coaster.step(c, dt, p); else if (c.mode === 'lift') Lift.step(c, dt, p); else if (c.mode === 'air') Plane.step(c, dt); else if (c.mode === 'sea') Ships.step(c, dt); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode === 'cop') Law.drive(c, dt, p); else if (c.mode === 'taxi') Taxi.drive(c, dt); else if (c.mode === 'fix') { /* the works truck: Fix.update moves it */ } else if (c.mode === 'farm') Farm.drive(c, dt, p); else if (c.mode === 'tow' && Hitch.held(c)) { /* on a winch cable: Hitch.tick drags it */ } else if (c.mode === 'hook') { /* it hangs on the hook of a crane: 79_arm.js moves it */ } else if (c.mode !== 'route') { if (!(c.still && c.empty)) Drive.step(c, dt, p); } else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) { if (c.route.shop) { c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); } else if (!this.rdIn(c)) this.cars.splice(i, 1); } }
     } finally { w.veh = 0; }
     Hitch.tick(dt);   // the winch cables drag what hangs on them (78_hitch.js)

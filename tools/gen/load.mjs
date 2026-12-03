@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { VM_FAST } from '../vmfast.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const EXPOSE = ['GLOW', 'Sea', 'SP', 'BIO_GW', 'HANG_BLK', 'GENW', 'siteSet', 'LODW', 'Lv', 'Edge', 'lvHash', 'lvRnd', 'LV_S', 'LV_G', 'LV_ORDER', 'StShare', 'Under', 'RARE_LAIR', 'RARE_GX', 'RARE_GW', 'SLOT', 'Port', 'Air', 'SHIP', 'Ships', 'Hull', 'Helm', 'Boat', 'bakeItem', 'decodeItem', 'Perf', 'PERF_SCEN', 'PERF_BUDGET', 'Quality', 'Mem', 'VR', 'Game', 'Render', 'RayFar', 'Log', 'Land', 'Terr', 'LIFT', 'SKI_GW', 'Lift', 'liftCable', 'SkiGen', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'GFLOOR', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Odds', 'ODD_KIND', 'Fauna', 'Aqua', 'Night', 'Nest', 'NEST', 'Farm', 'FARM', 'Bloom', 'BLOOM', 'Quake', 'QUAKE', 'Wx', 'Life', 'Walk', 'Sky', 'Urban', 'Arch',
+const EXPOSE = ['GLOW', 'Sea', 'SP', 'BIO_GW', 'PORT_OPEN_GW', 'PORT_BM', 'PORT_LM', 'PORT_LINE', 'PORT_HOME', 'PORT_PL', 'HANG_BLK', 'GENW', 'siteSet', 'LODW', 'Lv', 'Edge', 'lvHash', 'lvRnd', 'LV_S', 'LV_G', 'LV_ORDER', 'StShare', 'Under', 'RARE_LAIR', 'RARE_GX', 'RARE_GW', 'SLOT', 'Port', 'Air', 'SHIP', 'Ships', 'Hull', 'Helm', 'Boat', 'bakeItem', 'decodeItem', 'Perf', 'PERF_SCEN', 'PERF_BUDGET', 'Quality', 'Mem', 'VR', 'Game', 'Render', 'RayFar', 'Log', 'Land', 'Terr', 'LIFT', 'SKI_GW', 'Lift', 'liftCable', 'SkiGen', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'GFLOOR', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Odds', 'ODD_KIND', 'Fauna', 'Aqua', 'Night', 'Nest', 'NEST', 'Farm', 'FARM', 'Bloom', 'BLOOM', 'Quake', 'QUAKE', 'Wx', 'Life', 'Walk', 'Sky', 'Urban', 'Arch',
   'Legs', 'Grip', 'partState', '_PM', 'Anim', 'Aim', 'AIM', 'Kin', 'Drive', 'VCLS', 'BOAT_ROW', 'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE', 'ST_G', 'ISL', 'RD_SEA', 'rentSlot', 'CLEAR_GW'];
 let SRC = null;
 export async function source() {
@@ -25,7 +25,7 @@ export async function source() {
   let body = '';
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) { body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(dir, f), 'utf8') + '\n'; if (f === '59_dsl.js') body += items; }
   const expose = EXPOSE.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ');
-  SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
+  SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose}, getWL: () => WL };\n})();`;
   return SRC;
 }
 // A worker gets MessageChannel (the job queue of 99_main.js); here a stub that fires only when a test calls W.pump() (a real port would keep

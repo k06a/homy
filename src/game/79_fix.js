@@ -32,25 +32,31 @@ const Fix = {
   },
   debAdd(k) { const D = this.deb; D.add(k); if (D.size > FIX.debs) D.delete(D.values().next().value); },
   debIn(x, y, z) { this.debAdd(Crash.ck(x, y, z)); },
-  // ---- what counts: a road, a street of the home, a town; never the player's own lot ----
+  // ---- the made layer: what people made is told from nature's by records of the generator, never by a band of coordinates (found
+  // 2026-12-03: the builders filled a pit dug in the beach beside the house, because the whole strip the neighbours' lots stand in counted
+  // as lots). Three records say "made": a way (the home street, a road, a track, a railway: Terr.at → T.rd), a lot somebody built on
+  // (Terr.built → Land.slot) and a block that is not nature's (Land.nat). Everything else is the wild, whatever stands next to it ----
   own(x, z) { return Law.own(x, z); },
+  way(T, x, z) { if (!T.noRoad && z >= ROAD.side0 - 4 && z < 0) return true; T.at(x, z); return T.rd > 0; },
+  lot(T, x, z) { if (T.noRoad || z < 0 || z >= SLOT) return false; const i = Math.floor(x / SLOT); if (!i || !T.built(i)) return false; const s = Walk.w.slot(i); return x >= s.x0 && x < s.x0 + s.sx; },
+  // where damage is looked at at all (the work list decides what of it is the builders'): a way, a neighbour's lot, a settlement
   zone(T, x, z) {
     if (this.own(x, z)) return 0;
     const s = Settle.on ? Settle.at(T, x, z) : null; if (s && Math.hypot(x - s.x, z - s.z) < s.R) return 1;
-    if (!T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return 1;
-    T.at(x, z); return T.rd > 0 ? 1 : 0;
+    return this.way(T, x, z) || this.lot(T, x, z) ? 1 : 0;
   },
   // a tree's block (bark, leaves, petals, moss on the bark: Land.nat 2) and anything nature made (the ground, rocks, water, plants)
   plant(id) { const w = Walk.w, m = w.pm[id]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum || !!(w.nat && w.nat[id] === 2); },
   wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
-  // the ground of a road, of the home street or of a lot (the player's own one too): a tree lying on it is in the way
-  paved(T, x, z) { if (this.own(x, z) || !T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return true; T.at(x, z); return T.rd > 0; },
-  // ---- what the builders mend (Anton, 2026-12-02: only the shared infrastructure, roads, poles, stops, houses, not pits on a beach): what
-  // people built (a block that is not nature's, Land.nat) and the ground that holds it up: under a road, a street or a lot, or under a built
-  // block of the generated column (a house, a pole, a stop). The ground anywhere else is nature's: a pit dug on a beach or in a meadow stays.
-  // The one place that says it: the work list (prep), the tests and whoever asks what counts as damage to the shared world ----
-  mends(x, y, z, v) { if (!v || this.own(x, z) || this.plant(v)) return false; return !this.wild(v) || this.paved(Walk.w.T, x, z) || y < this.roof(x, z); },
-  // a fallen block that is in the way: anything built; the ground's own blocks only on a road, a street, a lot or among built things
+  // ground people use (a way, a lot, the player's own one too): a fallen tree or a heap of earth lying on it is in the way
+  paved(T, x, z) { return this.own(x, z) || this.way(T, x, z) || this.lot(T, x, z); },
+  // ---- what the builders mend: only what people built (roads, houses, the infrastructure: bridges, rails, stations, lamps, fences), never
+  // nature (sand, soil, snow, water, plants). A cell is theirs when its generated block is not nature's, or when it is the ground that holds
+  // a built thing up: the bed of a way, or the ground below a built block of the generated column (a wall, a pole, a fence). A lot is no
+  // reason by itself: the lawn or the beach of a neighbour is nature's, only what stands on it is built. The one place that says it: the
+  // work list (prep), the tests and whoever asks what counts as damage to the shared world ----
+  mends(x, y, z, v) { if (!v || this.own(x, z) || this.plant(v)) return false; return !this.wild(v) || this.way(Walk.w.T, x, z) || y < this.roof(x, z); },
+  // a fallen block that is in the way: anything built; the ground's own blocks only on a way, a lot or among built things
   clears(x, z, u) { return !this.own(x, z) && (!this.wild(u) || this.paved(Walk.w.T, x, z) || this.roof(x, z) >= 0); },
   // the highest block people built in the generated column (x, z); -1: nature's only
   roof(x, z) {
@@ -131,8 +137,8 @@ const Fix = {
     // the bends of the way near the stand (to the middle of the road and back to the kerb) are left out: it pulls over in one smooth line
     const cut = l => Lock.way(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12), .25);   // (only the corners travel)
     const both = () => { if (got.rt && got.rb && this.sites.indexOf(s) >= 0 && s.lk) Lock.ev(s.lk, 'way', got); };
-    Navi.way(w, a, b, l => { got.rt = cut(l); both(); });
-    Navi.way(w, b, a, l => { got.rb = cut(l); both(); });
+    Navi.way(w, a, b, l => { got.rt = cut(l); both(); }, null, Vcls.lim('truck'));
+    Navi.way(w, b, a, l => { got.rb = cut(l); both(); }, null, Vcls.lim('truck'));
   },
   // which way the parked truck faces: along the road it came by
   pyaw(s) { const pk = this.park(s), P = s.rt && s.rt.pts, n = P ? P.length : 0; if (n >= 3) return Math.atan2(P[n - 2][0] - P[n - 3][0], P[n - 2][1] - P[n - 3][1]); return Math.atan2(-pk.ux, -pk.uz); },
@@ -342,7 +348,7 @@ const Fix = {
     const seed = (s.id * 2654435761) >>> 0, c = Town.build('car_works', x, z, yaw, { R: RNG(seed), seed, solo: true, col: '#f2b21b' }); if (!c) return null;
     if (c.inst.slots.length > 12) { const sl = c.inst.slots.map(q => q.slice()); sl[11][0] = '#5a3a08'; sl[12][0] = '#5a3a08'; Town.looks(c, sl); }
     Object.assign(c, { mode: 'fix', ghost: true, v: 0, edge: false, dir: 1, empty: false, fix: s });
-    c.y = Ground.road(x, z); Town.place(c, 0); return Occ.add(c, 'must');
+    return Spawn.way(c, 'must');
   },
   body(s, p) {
     const pk = this.park(s);

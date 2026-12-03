@@ -1,5 +1,5 @@
-// v524: a station's place along its line by its grade, the roads and the land at once (35_track.js RL_OVER_GW, gw 92), in the worlds made
-// by the generators before (gw 91) and now (gw 92). Seed 4: a road crossed the track where the train stands at El Luz, now the station
+// v538: a station's place along its line by its grade, the roads and the land at once (35_track.js RL_OVER_GW, gw 96), in the worlds made
+// by the generators before (gw 95) and now (gw 96). Seed 4: a road crossed the track where the train stands at El Luz, now the station
 // stands clear of it. Seed 1: the highway of Neuberg, held at the level of the city by its ring, met the loop a platform's length from the
 // station and was built in a dip 8 cells under the rails; now the loop turns back on the other side of the city and its station stands there.
 import { READY, LOAD, TOWN } from './lib.mjs';
@@ -15,10 +15,10 @@ const station = (name, B, E, S) => [`(()=>{ const T = G.Walk.w.T; let q = null, 
 const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
 export default {
   scenes: [
-    { id: 'luz-before', w: 1280, h: 720, dpr: 1, start: start(P0, 4, 91), shots: [{ name: 'station-before', note: 1, title: 'Before: a road crossed the track where the train stands at the station of El Luz', steps: station('El Luz', 260, 90, 60) }] },
-    { id: 'luz-after', w: 1280, h: 720, dpr: 1, start: start(P0, 4, 92), shots: [{ name: 'station-after', note: 1, title: 'After: the station of El Luz stands along its line where no road crosses under the train', steps: station('El Luz', 260, 90, 60) }] },
-    { id: 'berg-before', w: 1280, h: 720, dpr: 1, start: start(P0, 1, 91), shots: [{ name: 'highway-before', note: 2, title: 'Before: the highway of Neuberg met the track a platform from the station and was built in a dip 8 blocks under the rails', steps: at(378, 3279, 164, 116, 3462, 94) }] },
-    { id: 'berg-after', w: 1280, h: 720, dpr: 1, start: start(P0, 1, 92), shots: [
+    { id: 'luz-before', w: 1280, h: 720, dpr: 1, start: start(P0, 4, 95), shots: [{ name: 'station-before', note: 1, title: 'Before: a road crossed the track where the train stands at the station of El Luz', steps: station('El Luz', 260, 90, 60) }] },
+    { id: 'luz-after', w: 1280, h: 720, dpr: 1, start: start(P0, 4, 96), shots: [{ name: 'station-after', note: 1, title: 'After: the station of El Luz stands along its line where no road crosses under the train', steps: station('El Luz', 260, 90, 60) }] },
+    { id: 'berg-before', w: 1280, h: 720, dpr: 1, start: start(P0, 1, 95), shots: [{ name: 'highway-before', note: 2, title: 'Before: the highway of Neuberg met the track a platform from the station and was built in a dip 8 blocks under the rails', steps: at(378, 3279, 164, 116, 3462, 94) }] },
+    { id: 'berg-after', w: 1280, h: 720, dpr: 1, start: start(P0, 1, 96), shots: [
       { name: 'highway-after', note: 2, title: 'After: the same highway of Neuberg, the loop turns back on the other side of the city', steps: at(378, 3279, 164, 116, 3462, 94) },
       { name: 'station-side', note: 2, title: 'After: the station of Neuberg on that side, the run of a climb away from the highways the city holds', steps: station('Neuberg', -170, 55, -80) }] },
   ],

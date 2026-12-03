@@ -1,4 +1,4 @@
-// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,vill,foot,air
+// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,ring,vill,foot,air
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
@@ -12,6 +12,10 @@
 //           a town no place brings within reach is left out of the loop
 //   ends  — Rail.make: the search for a loop ends (a town alone that its line could not serve made it go on for ever, seed 20261146)
 //   isls  — Xing.isls: the islands of a road's roundabouts do not depend on whether the road was profiled before; no way crosses one
+//   ring  — Navi.isle: the way of a car round the island of a roundabout lies on the ring road (a circle of class 6 at the island's
+//           rr), whatever road it came by. The arc kept the lane offset of that road: by a road of two or three lanes each way the way
+//           ran 20 to 36 cells outside the ring, over the grass, through railings and off the edge of a deck (found by
+//           tools/critics.test.mjs: seed 987654321 at 850,1566 and 1582,3597)
 //   vill  — Vill.grow: the streets of a village are one net, and a footpath or a road that comes in ends on it
 //   foot  — Span.fx / Roads.walk: a footpath crosses a road or a railway on it unless there is room in fact (FP_CLR under a deck or over
 //           a tunnel: two lines on the ground have none, a plank bridge ran through a railway embankment), and goes round the islands
@@ -22,7 +26,7 @@
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 import vm from 'node:vm';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
   'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
@@ -163,6 +167,16 @@ if (part('isls')) {
     const J = X.Navi.start(w, { x: 1916, z: -983 }, { x: 1195, z: -986 }, car); let k = 0; while (!X.Navi.step(w, J, 1e9)) if (++k > 1e5) break;
     let on = 0; for (const p of J.out.pts) if (Math.hypot(p[0] - 1467, p[1] + 612) < 78) on++;
     on ? fail(`seed 20261140 ${car ? 'car' : 'foot'}: ${on} points of the way on the island at 1467,-612`) : ok(`seed 20261140 ${car ? 'car' : 'foot'}: the way goes round the island at 1467,-612`);
+  }
+}
+if (part('ring')) {
+  const RC = X.RD_CLS, HW = 5;   // half a car
+  for (const cls of [2, 3, 4]) {
+    const C = RC[cls], l = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5, rr = C.w + 18, isl = { x: 0, z: 0, ri: rr - 8, rr, y: 0 }, seg = [];
+    for (let x = -480; x <= 480; x += 16) seg.push([x, 0, l]);
+    const A = X.Navi.isle([isl], seg), B = X.Navi.lane(A), R = isl.ri + 4.5; let n = 0, worst = 0;
+    for (let i = 1; i < A.length - 1; i++) if (Math.abs(Math.hypot(A[i][0], A[i][1]) - R) < .01) { n++; worst = Math.max(worst, Math.abs(Math.hypot(B[i][0], B[i][1]) - rr)); }
+    n > 4 && worst <= RC[6].w - HW ? ok(`a class ${cls} road through a roundabout: the ${n} points of the arc within ${worst.toFixed(1)} cells of the middle of the ring`) : fail(`a class ${cls} road through a roundabout: the arc of the way is ${worst.toFixed(1)} cells off the middle of the ring road (half its width is ${RC[6].w}), ${n} points`);
   }
 }
 // the search for a loop ends: a pass of Rail.make leaves a town out or turns a one-town line to its next side, so a region of at most 6

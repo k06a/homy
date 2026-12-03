@@ -198,7 +198,7 @@ const Law = {
     const n = this.cars.length, a = (n % 3 - 1) * .5, ex = dx * Math.cos(a) - dz * Math.sin(a), ez = dx * Math.sin(a) + dz * Math.cos(a);
     let bx = p.x + ex * LAW.near, bz = p.z + ez * LAW.near; if (B && B.d > LAW.off) { bx = B.x - dx * 6 * (n % 3 - 1); bz = B.z - dz * 6 * (n % 3 - 1); }
     const ax = S ? S.x : bx + ex * LAW.far, az = S ? S.z : bz + ez * LAW.far, c = this.make('car_police', ax, az, Math.atan2(-ex, -ez)); if (!c) return;
-    c.y = Ground.road(ax, az); c.hid = 1; this.road(c, 'come', bx, bz, LAW.come, 0, LAW.dash);
+    c.hid = 1; this.road(c, 'come', bx, bz, LAW.come, 0, LAW.dash);
     this.cars.push(c); this.sent++;
   },
   // a vehicle of the police at (x, z) with two officers in the front seats; its beacons are two looks of it, swapped all the time
@@ -218,15 +218,15 @@ const Law = {
     const P = Navi.sea(Walk.w, [p.x, p.z], S ? [S.x, S.z] : null, 120); if (!P) return false;
     const l0 = Navi.line(P), e = Navi.at(l0, Math.max(0, l0.L - 18)), l = Navi.line([...P.slice(0, e.i + 1), [e.x, e.z]]); let s = 0, a = Navi.at(l, s); const c = this.make('boat_police', a.x, a.z, a.yaw); if (!c) return false;
     while (s < Math.min(l.L, 80) && !Hull.free(c, a.x, a.z, a.yaw)) { s += 2; a = Navi.at(l, s); }   // it sets out where the whole hull floats (the way starts at the water's edge)
-    Object.assign(c, { x: a.x, z: a.z, yaw: a.yaw }); c.y = this.float(a.x, a.z); c.gen = 1; c.lg = { k: 'come', l, s, V: clamp((l.L - s) / LAW.dash, LAW.bV, LAW.bV * 1.6) };
-    if (!Occ.add(c, 'fit')) return false; this.cars.push(c);
+    Object.assign(c, { x: a.x, z: a.z, yaw: a.yaw }); c.gen = 1; c.lg = { k: 'come', l, s, V: clamp((l.L - s) / LAW.dash, LAW.bV, LAW.bV * 1.6) };
+    if (!Spawn.way(c, 'fit')) return false; this.cars.push(c);
     if (!this.cars.some(q => q.boat && q !== c)) toast(tr('🚤 За вами вышел полицейский катер', '🚤 A police boat is coming after you'), 3200);
     return true;
   },
   // the water line under a boat at (x, z), with the waves
   float(x, z) { Walk.w.T.at(x, z); return WL - .45 + Sea.lift(x, z); },
   // a short drive from where the car is to (x, z) at speed V, across a yard or a field: around houses, trees and deep water (Navi.off)
-  leg(c, k, x, z, V, wet) { const a = [c.x, c.z], b = [x, z], P = Navi.off(Walk.w, a, b, wet); if (!P) return wet ? undefined : this.road(c, k, x, z, V); c.gen = (c.gen || 0) + 1; c.lg = { k, l: Navi.line(P), s: 0, V }; },   // (no way across: along the roads, never straight through)
+  leg(c, k, x, z, V, wet) { const a = [c.x, c.z], b = [x, z], P = Navi.off(Walk.w, a, b, wet, null, wet ? null : Vcls.lim(c)); if (!P) return wet ? undefined : this.road(c, k, x, z, V); c.gen = (c.gen || 0) + 1; c.lg = { k, l: Navi.line(P), s: 0, V }; },   // (no way across: along the roads, never straight through)
   // a drive along the roads: the way is searched first (a few frames; meanwhile the car waits); a car still at the station (c.hid) appears on it,
   // at most `seen` cells before its end; `dash`: it races, so that a way of any length takes at most that many seconds (up to LAW.top)
   // keep: the car drives on along its old way until the new one is found, then joins it at the point of it nearest to where the car is now
@@ -236,8 +236,8 @@ const Law = {
       if (c.gen !== g) return;
       if (c.lg !== L) { const P = l.pts; let b = 0, bd = 1e9; for (let i = 0; i < Math.min(P.length, 60); i++) { const d = Math.hypot(P[i][0] - c.x, P[i][1] - c.z); if (d < bd) { bd = d; b = i; } } l = Navi.line([[c.x, c.z], ...P.slice(b + 1)]); c.lg = L; }
       L.l = l; if (seen) L.s = Math.max(0, l.L - seen); if (dash) L.V = clamp(l.L / dash, V, LAW.top);
-      if (c.hid) { c.hid = 0; const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Ground.road(a.x, a.z); Occ.add(c, 'must'); }
-    });
+      if (c.hid) { c.hid = 0; Spawn.on(c, l, L.s, 'must'); }   // it comes into the world on its way (71_spawn.js)
+    }, null, Vcls.lim(c));
   },
   // a car on its way along its line, driven like every car (Pilot: the pedals and the wheel of the one physics, its class's engine and
   // brakes; a boat by the helm of every vessel through the physics of every hull, Law.helm). It never wants to go faster than the driver of any car takes
@@ -349,7 +349,7 @@ const Law = {
   // stuck in front of something for a while: off the line round it (Navi.off, around houses, trees, deep water and the car or person that
   // stands in the way, c.bo) to a point of the line behind it, and the rest of the line from there. false: no way round now (it waits and tries again)
   detour(c, L) {
-    c.blkT = 0; const l = L.l, P = l.pts, q = Navi.at(l, Math.min(l.L, L.s + 70 + c.len)), o = c.bo, R = Navi.off(Walk.w, [c.x, c.z], [q.x, q.z], 0, o ? [[o.x, o.z, (o.len || 2) / 2 + c.wid / 2 + 3]] : null);
+    c.blkT = 0; const l = L.l, P = l.pts, q = Navi.at(l, Math.min(l.L, L.s + 70 + c.len)), o = c.bo, R = Navi.off(Walk.w, [c.x, c.z], [q.x, q.z], 0, o ? [[o.x, o.z, (o.len || 2) / 2 + c.wid / 2 + 3]] : null, Vcls.lim(c));
     if (!R || Math.hypot(R[R.length - 1][0] - q.x, R[R.length - 1][1] - q.z) > 4) return false;
     c.gen = (c.gen || 0) + 1; c.lg = Object.assign({}, L, { l: Navi.line([...R, ...P.slice(q.i + 1)]), s: 0, done: 0 }); return true;
   },
@@ -416,7 +416,7 @@ const Law = {
       if (d < LAW.catch + (v ? v.len / 2 : 0) && Math.abs(p.y - c.y) < 4 && !(v && Math.abs(v.car.v) > 3)) { if ((c.grab = (c.grab || 0) + dt) >= LAW.grab) return this.arrest(c); if (c.grab === dt) { Sfx.play('click', p); toast(tr('📢 «Стоять! Полиция!»', '📢 “Stop! Police!”'), 1500); } }
       else c.grab = 0;
       const sp = c.swat ? LAW.srun : LAW.run;
-      if (d > 300) { c.x += dx / d * sp * dt; c.z += dz / d * sp * dt; c.y = Ground.road(c.x, c.z); continue; }   // far away: only on the map of the radio
+      if (d > 300) { c.x += dx / d * sp * dt; c.z += dz / d * sp * dt; c.y = Ground.road(c.x, c.z, c.y); continue; }   // far away: only on the map of the radio
       const r = this.chase(c, tx, tz, dt, sp); if (r < 0 && d < 30) stuck = 1;
     }
     if (this.pursue(dt, p, m)) return;
@@ -636,7 +636,7 @@ const Law = {
     this.lift = null; this.inH = 0; const p = Walk.p, S = this.sta; this.away(H);
     if (!S) { this.st = 6; this.t = LAW.parole; this.cuff = false; p.y = Ground.road(p.x, p.z) + 1; toast(tr('🕊️ Вы дома. Условно-досрочное: 3 минуты', '🕊️ You are home. Parole: 3 minutes'), 3600); return this.ui(); }
     const c = this.make('car_police', S.x, S.z, Math.atan2(S.dx || 0, S.dz || 1)); if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }
-    c.y = Ground.road(S.x, S.z); Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c; this.st = 3; this.jail();
+    Spawn.way(c, 'must'); this.cars.push(c); this.car = c; this.st = 3; this.jail();
   },
   // the ropes and, by night, the cone of the searchlight (drawn after the glass, 74_town.js drawLines)
   lines(cam) {
@@ -724,7 +724,7 @@ const Law = {
   ashore(b) {
     this.drop(b); const S = this.sta, c = S && this.make('car_police', S.x, S.z, 0);
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }   // no station near: home on parole
-    c.y = Ground.road(S.x, S.z); Town.place(c, 0); Occ.add(c, 'must'); this.cars.push(c); this.car = c; this.st = 3; this.jail();
+    Spawn.way(c, 'must'); this.cars.push(c); this.car = c; this.st = 3; this.jail();
   },
   // into the back seat; the officers take the front seats
   board() {
@@ -794,8 +794,8 @@ const Law = {
     if (Walk.ride) { this.let = 1; Drive.exit(true); this.let = 0; }
     const c = this.make('car_police', at[0], at[1], at[2]);
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; this.ui(); return true; }
-    c.y = Ground.road(at[0], at[1]); if (r.s !== 4 && (at[0] !== p.x || at[1] !== p.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)) { c.x = p.x; c.z = p.z; c.y = Ground.road(p.x, p.z); }
-    Town.place(c, 0); Occ.add(c, 'must'); this.cars.push(c); this.car = c;
+    c.y = Spawn.level(c, at[0], at[1]); if (r.s !== 4 && (at[0] !== p.x || at[1] !== p.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)) { c.x = p.x; c.z = p.z; }
+    Spawn.way(c, 'must'); this.cars.push(c); this.car = c;
     if (r.s === 4) { this.st = 3; this.jail(r.t); return true; }
     Drive.enter({ u: c.units[0], n: 2, now: 1 });
     if (r.s === 5 || !S) { this.st = 5; this.road(c, 'home', ...this.gate(), LAW.ride); }
@@ -858,7 +858,7 @@ const Law = {
   },
   // a copy to draw: a car or a boat of the police (in Town.cars, mode 'cop', moved by Law.netStep), a helicopter, an officer
   mkRem(k, x, y, z, yaw) {
-    if (k < 2) { const c = this.make(k ? 'boat_police' : 'car_police', x, z, yaw); if (!c) return null; c.y = y; c.nrem = 1; c.ghost = true; Town.place(c, 0); Town.cars.push(c); return c; }
+    if (k < 2) { const c = this.make(k ? 'boat_police' : 'car_police', x, z, yaw); if (!c) return null; c.y = y; c.nrem = 1; c.ghost = true; Town.place(c, 0); return Spawn.track(c); }
     if (k === 2) { const h = this.copter('net'); if (!h) return null; Object.assign(h, { x, y, z, yaw }); this.rh.push(h); return h; }
     const R = this.R, o = Life.person(R, 'a', R.chance(.7) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) return null;
     const U = k === 4 ? LAW_SWAT : LAW_UNI; o.inst.slots[2][0] = U[0]; o.inst.slots[3][0] = U[1]; instColors(o.inst); Object.assign(o, { x, y, z, yaw, gait: 0, ph: R() * 9 }); this.rp.push(o); return o;

@@ -6,6 +6,8 @@
 // Lights are not stopped by walls (no shadow maps for them). So a light that stands under the open sky lights only what is under the
 // open sky too (the A channel of the light volume: no roof above), and a beam from the street never fills a room through its wall;
 // a light under a roof (a tunnel, a car park) lights everything in its reach.
+// The colour of a light is its strength at night (1 = as bright as the sun on a white face). By day the shader weighs what it adds to a
+// surface by the eye's adaptation there (seen() in 19_glow.js): all of it in a tunnel, none under the open sky at noon.
 // Producers: any system calls Beam.add(...) while the list is built (from a producer registered with Beam.on), every frame.
 // Everything offered and in view is kept and binned on tiles of the ground (Beam.tiles, below): a pixel loops over the lights of its tile.
 // The old short list (the N that matter most: in view first, then by priority, then near and far reaching; 16 on a computer, 8 on a

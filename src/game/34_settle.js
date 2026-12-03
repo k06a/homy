@@ -23,6 +23,15 @@ const CIVIC = {
   library: { n: [0, 0, 1], w: [40, 52], d: [36, 44], sb: 2, F: [1, 2, 2], acc: 5, mid: 1 },
 };
 const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12, KEEP: 14 };   // LOT: the asphalt of a car park · KEEP: the corridor of a road or a footpath of the network: nothing is built on it, the land shows the road's own surface (13 is SM.DIRT of 79_bldg.js)
+// ST_CLEAR_GW: a planted tree hangs nothing lower than ST_CLEAR over a carriageway. The trees of a plan are drawn after the wild land
+// (Settle.draw), so the clearance cut for the ways (Settle.keep) never reached them: the low boughs of an old oak or a spruce and the
+// aerial roots of a fig hung down to the ground over the street beside them, and a car drove into them (the critics of the worlds:
+// way.low and way.scrape at the middle of villages and round squares). The clear height over a carriageway is 4.5 m in the street
+// standards (FGSV RASt 06: lichte Höhe 4,50 m; AASHTO: 14 to 16 ft), and street trees are pruned up to it: here every cell of a
+// planted tree lower than that over a carriageway is left out (but those of its own trunk), and a tree whose trunk would stand on a
+// carriageway is not planted. A carriageway is what a car drives on (Settle.drv) without the paving of squares
+const ST_CLEAR_GW = 95;
+const ST_CLEAR = 23;   // cells: 4.6 m, a bus is 3.2 m
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
   euro: { e: '🏰', kinds: [1, 1, 1], walls: [[0, '#efe4c8'], [0, '#e8d8b0'], [0, '#f3ead8'], [0, '#e0c9a0'], [0, '#d9b98c'], [0, '#f0d9c0']], w2: [2, '#4a3324'], acc: 1, roofs: [[11, '#a8452f'], [11, '#8c3b2a'], [11, '#b5553a'], [11, '#7a4a3a']], rt: ['gable', 'gable', 'hip'], k: 1.3, o: 1,
@@ -69,8 +78,13 @@ const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the lev
 const ST_LVL = .45;   // SIZE_GW: a site must have this share of its ground within ST_TOL of its level (the places on less came out with next to no houses)
 const ST_JIT = 2;    // how much the hash of a cell weighs against the land when a centre is chosen (the land counts 0 to 11.5)
 const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of hamlets (the rest are villages)
+// The ground records of settlements (Vill s.vg, Weave s.wv): pure functions of the seed and the cell, 60-200 KB each and 30-160 ms to make.
+// They were kept for every settlement a thread had ever sampled, so a long flight or the far map only added to them (tens of MB an hour on
+// the page and in each worker). Above n records, one that nothing has read for age seconds and that has no built plan is let go: it is
+// made again, the same, if the place is asked once more. Bounded by what is in use now, not by where the player has been.
+const ST_KEEP = { n: 48, age: 90 };
 const Settle = {
-  on: true, stamp: 0, lru: [],
+  on: true, stamp: 0, lru: [], now: 0,
   // SIZE_GW: the orders of the cells of a region (2^ST_ORD cells a side: the R chunk of 30_lv.js), a record made once per world. It reads
   // only the macro field of the sea inside its own region (Terr.geoE, 9 points a cell), never the relief. The centre of a block of an order
   // is the centre of one of its four blocks of the order below (so a centre of an order is a centre of every order below it: the nesting
@@ -120,6 +134,13 @@ const Settle = {
   copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null, fr: null })) : null }; },
   // a land is gone (Land.free: leaving the world, a new start screen preview): the plans of its towns hold it (P.L) with all its
   // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
+  trim(T, now) {
+    this.now = now; const M = T && T._stm; if (!M) return 0; let n = 0, cut = 0;
+    for (const c of M.values()) if (c.s && (c.s.wv || c.s.vg)) n++;
+    if (n <= ST_KEEP.n) return 0;
+    for (const c of M.values()) { const s = c.s; if (!s || !(s.wv || s.vg) || s.plan) continue; if (s.wt === undefined) s.wt = now; else if (now - s.wt > ST_KEEP.age) { s.wv = s.vg = null; s.wt = undefined; cut++; } }
+    return cut;
+  },
   forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
   at(T, x, z) { const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._stl; if (!c || c.gx !== gx || c.gz !== gz) c = T._stl = this.cell(T, gx, gz); return c.s; },
   // settlements whose levelled disc touches the rectangle
@@ -279,6 +300,7 @@ const Settle = {
       blvd = kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
     P.sg = segs;   // kept: the navigator's streets (73_navi.js)
+    P.sqp = WV ? WV.sq : 0;   // the square is the walker's: a street goes round it (a town that grew, 34_weave.js SQP_GW); the car nets keep off its paving. Kept: the square itself (Weave: x, z, t, r, w, d, a)
     // own[cell] — the street (profile id) whose asphalt the cell is, 65535 where two streets meet; cp: a profile of its own for a new street; old: the
     // side streets of the old centre are narrow lanes, one-way by the culture's share (STR_OW), both ways where a one-way lane would lead nowhere
     let sid = 0, cur = 0, oldOn = kind > 0 && s.layout !== 'grid' && s.layout !== 'radial'; const own = new Uint16Array(S * S), mkL = kind === 0 ? 0 : st.road[0] === MAT.stone || st.road[0] === MAT.concrete ? 2 : 1, cp = p => Object.assign({}, p, { id: ++sid, mk: mkL });   // mk: 2 lines, arrows and bays (asphalt, stone), 1 arrows and bays only (a dirt or sand road)
@@ -653,7 +675,7 @@ const Settle = {
     // buildings: one stands now and then over a joint of two streets, and the net of the town (Urban.net) does not drive through it ---
     if (kind > 0) {
       // the joints of the car net as Urban.net makes them: not across a sidewalk, a square's paving or a building that lies between two pieces
-      const drv = (x, z) => { const i = Math.round(x - ox), j = Math.round(z - oz); return i >= 0 && j >= 0 && i < S && j < S && Urban.drv(m[j * S + i]); };
+      const sqp = P.sqp && ((L.opt || 0).gw | 0) >= SQP_GW, drv = (x, z) => { const i = Math.round(x - ox), j = Math.round(z - oz); return i >= 0 && j >= 0 && i < S && j < S && Urban.drv(m[j * S + i], sqp); };
       const G = Street.join(Urban.ave(P, segs.map(g => [g[0] + ox, g[1] + oz, g[2] + ox, g[3] + oz, g[4], g[7]])), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!drv(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
       segs.length = 0; for (const g of G) if (!g[5].av) { const ax = g[0] - ox, az = g[1] - oz, bx = g[2] - ox, bz = g[3] - oz; segs.push([ax, az, bx, bz, g[4], SW ? g[5].sw : 0, Math.hypot(bx - ax, bz - az), g[5]]); }
       Street.paint({ segs, m, S, own, ROAD, LINE });
@@ -1018,10 +1040,34 @@ const Settle = {
     const g = P.grid.get((Math.max(0, Z0 - P.bz) >> 5) * 1024 + (Math.max(0, X0 - P.bx) >> 5)); if (!g) return;
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
+    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, put); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);   // no wall of another volume, box or trunk stands in a doorway
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
     for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here
+  },
+  // what a car may drive on in a plan, the one rule of the car nets (Navi.drv, Urban.drv) and of the clearance over the ways: asphalt (a
+  // street, its markings, a car park) and the dirt streets of a village (vil); not a sidewalk, a park or the paths in it (PATH in a town
+  // is a path of a park or a square, 38_plaza.js). The paving of a square is the walker's: a fountain, trees and stalls stand on it, and
+  // a street goes round it (ped: the plan says so, P.sqp; a town of the worlds before the towns grew has no such street, its streets
+  // run across the square)
+  drv(v, vil, ped) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || !ped && v === SM.PLAZA || vil && v === SM.PATH; },
+  // the line of a car keeps half a body (5 cells) off the square the plan gave a street round: the mouth of a street between that
+  // street and the kerb of the square is no way for a car (its sides would hang over the paving, among the stalls). Not where a way
+  // crosses the square (q.thru, SQ_THRU_GW of 34_weave.js): there the mask alone tells the carriageway
+  offSq(P, x, z) { const q = P.sqp; return !q || q.thru || !this.inSq(P, x, z, 5); },
+  // is (x, z) on the square the plan gave a street round, or within m cells of it
+  inSq(P, x, z, m) { const q = P.sqp; return !!q && (q.t === 'disc' ? Math.hypot(x - q.x, z - q.z) <= q.r + m : Weave.inSq(q, x, z, m)); },
+  // is the cell a carriageway of the plan (the apron of the centrepiece of a village is dirt too, and no street: P.mid)
+  way(P, vil, x, z) { const lx = x - P.ox, lz = z - P.oz, S = P.S; if (lx < 0 || lz < 0 || lx >= S || lz >= S || !this.drv(P.m[lz * S + lx], vil, true)) return false; const q = vil && P.mid; return !(q && (x - q[0]) * (x - q[0]) + (z - q[1]) * (z - q[1]) <= 169); },
+  // ST_CLEAR_GW: the put of a planted tree: over a carriageway it leaves out what is lower than ST_CLEAR (but the trunk itself, 5 cells
+  // round its middle); null for a tree whose trunk would stand on a carriageway. t.cw: 0 no carriageway within its reach, 1 some, 2 under the trunk
+  clear(P, s, t, put) {
+    const vil = s.kind === 0;
+    if (t.cw === undefined) { const rr = t.rr || 12; let c = this.way(P, vil, t.x, t.z) ? 2 : 0; for (let dz = -rr; dz <= rr && !c; dz++) for (let dx = -rr; dx <= rr; dx++) if (this.way(P, vil, t.x + dx, t.z + dz)) { c = 1; break; } t.cw = c; }
+    if (!t.cw) return put; if (t.cw === 2) return null;
+    const y1 = t.y + ST_CLEAR, tx = t.x, tz = t.z;
+    return (x, y, z, b, f) => { if (y < y1 && (x - tx) * (x - tx) + (z - tz) * (z - tz) > 25 && this.way(P, vil, x, z)) return; put(x, y, z, b, f); };
   },
   tree(L, t, X0, Z0, X1, Z1, put) {
     const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;

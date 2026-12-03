@@ -46,7 +46,7 @@ const RL_PASS_GW = 71;
 // turn, the second from the place of the first "on that way" up to RL_SLIDE: the band a road keeps clear is 2 L = 772 cells wide, wider
 // than the slide, so a station sent 480 cells along by its grade into the band of a highway could not leave it and stayed 79 cells from
 // the road. There a road may only go over the track, the track is level, and the highway was held by its roundabout 3 points on: a deck
-// 3 cells over the rails (xing.test, seed 1 of the layout of ranked settlements; 6 of 59 stations built round 26 homes stood on a road).
+// 3 cells over the rails (xing.test, seed 1 of the layout of ranked settlements; 6 of 60 stations built round 26 homes stood on a road).
 // Now the slide goes on over one road (up to RL_SLIDE + L) as far as the grade still holds and the station stays within RL_EDGE of its
 // town's edge, and where no place is clear the station stands where the fewest roads cross under its train, the nearest of them as far
 // as can be. And a highway its own town holds at its level keeps the station the run of a track's climb away (Rail.slide: LH); a town
@@ -54,7 +54,7 @@ const RL_PASS_GW = 71;
 // The land is the third rule of the same search (Rail.slide: bad), and the loop turns back on a side clear of the cities it has no
 // station at and goes round their rings (Rail.plan: CT). In that sample: 21 of 22 cities keep a station, cuttings deeper than 24 cells at
 // a platform 12 → 9, level crossings of a ring road by a loop passing a city 4 → 0, steps in the rails 12 → 7
-const RL_OVER_GW = 92, RL_EDGE = 380, RL_FILL = 40;
+const RL_OVER_GW = 96, RL_EDGE = 380, RL_FILL = 40;
 const RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
@@ -63,7 +63,14 @@ const Rail = {
   // ---- level 1 and 2: the loop of a region ----
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    const q0 = T.q, w0 = WL; T.q = 0; const r = this.make(T, rx, rz); T.q = q0; WL = w0; if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
+    const q0 = T.q, w0 = WL; T.q = 0; let r = this.make(T, rx, rz);
+    if (r && T.gw >= TR_GW && this.trClash(T, r)) {   // a trunk line passes here (35_track_trunk.js): the towns it passes have it, the others keep a railway of their own if one fits clear of it
+      const TW = this.towns(T, rx, rz), S = TW.S.filter(s => !this.trBy(T, s)); r = S.length && S.length < TW.S.length ? this.make(T, rx, rz, { S, box: TW.box }) : null;
+      if (r && this.trClash(T, r)) r = null;
+      if (!r) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); }
+    }
+    T.q = q0; WL = w0;
+    if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
   },
   // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
   towns(T, rx, rz) {
@@ -76,9 +83,9 @@ const Rail = {
     const R = S.length ? { S, box: [x0 - RL_REACH, z0 - RL_REACH, x1 + RL_REACH, z1 + RL_REACH] } : null; M.set(k, R); return R;
   },
   // (worlds since RL_OVER_GW: first the plan that turns back on a side clear of the cities it has no station at; where that plan fails, the plan by the old sides)
-  make(T, rx, rz) { return T.gw >= RL_OVER_GW && this.plan(T, rx, rz, 1) || this.plan(T, rx, rz, 0); },
-  plan(T, rx, rz, pick) {
-    const N = T._rn || Roads.init(T), rc = RL_HRC, TW = this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
+  make(T, rx, rz, TW0) { return T.gw >= RL_OVER_GW && this.plan(T, rx, rz, TW0, 1) || this.plan(T, rx, rz, TW0, 0); },   // (TW0: the towns to join, where not all of the region's: Rail.loop beside a trunk line)
+  plan(T, rx, rz, TW0, pick) {
+    const N = T._rn || Roads.init(T), rc = RL_HRC, TW = TW0 || this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
     if (!TW) return this.why = 'towns', null;
     if (T.gw >= LN_GW) { const r = this.mkLine(T, rx, rz, TW); if (r) return r; }   // a line from town to town (35_track_net.js); where none fits (towns too near each other, no room for a yard) the loop
     const B = TW.box, out = new Set(); let W, side = 0, lone = 0;   // side: the first side a loop round one town may try (lone: the next one)
@@ -188,8 +195,9 @@ const Rail = {
   // the held heights of loop r before the junctions: its platforms at the levels of their towns, and every settlement the line passes
   // through (a village, a town of the next region) at its level, from its skirt (R + 40) in: { c (index), y, k (half width, points) }
   passes(T, r) {
-    const H = [], px = r.px, pz = r.pz, m = r.n - 1, U = r.ln && r.yd ? r.yd[0] / RD_STEP : 0;   // (the terminus of a line, 35_track_net.js: its yard level all along, coaches left standing must not roll)
-    for (const q of r.st) H.push(q.term ? { c: q.e ? m - U / 2 : U / 2, y: q.y, k: U / 2 + 2, kb: 0, j: { up: -1 }, q } : { c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 }, q });
+    const H = [], px = r.px, pz = r.pz, m = r.n - 1;   // (the terminus of a line, 35_track_net.js: its yard level all along, coaches left standing must not roll)
+    for (const q of r.st) { const U = q.term ? r.yd[q.e] / RD_STEP : 0; H.push(q.term ? { c: q.e ? m - U / 2 : U / 2, y: q.y, k: U / 2 + 2, kb: 0, j: { up: -1 }, q } : { c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 }, q }); }
+    if (r.jn) for (const e of [0, 1]) if (r.jn[e]) { const k = TR_E / RD_STEP / 2; H.push({ c: e ? m - k : k, y: r.jy[e], k: k + 2, kb: 0, j: { up: -1 } }); }   // (the joint of a trunk line, 35_track_trunk.js: level, at the height both pieces agree on)
     for (let i = 0; i < m; i++) {
       const o = Settle.at(T, px[i], pz[i]); if (!o || Math.hypot(px[i] - o.x, pz[i] - o.z) > o.R + 40) continue;
       let j = i; while (j + 1 < m && Settle.at(T, px[j + 1], pz[j + 1]) === o && Math.hypot(px[j + 1] - o.x, pz[j + 1] - o.z) <= o.R + 40) j++;
@@ -358,6 +366,7 @@ const Rail = {
       if (T.gw >= RL_REACH_GW) { const W = this.towns(T, rx, rz); if (!W || W.box[0] > x1 || W.box[2] < x0 || W.box[1] > z1 || W.box[3] < z0) continue; }
       const r = this.loop(T, rx, rz); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
+    if (T.gw >= TR_GW) this.trCand(T, x0, z0, x1, z1, out);   // the pieces of the trunk lines (35_track_trunk.js)
     return out;
   },
   // the loops around a rectangle with their heights (the maps, the trains)
