@@ -1309,7 +1309,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   brickIn` (the edited bricks of the world for a save and back, a packed column read without unpacking it). Their kernels are in
   `Vox` (`32_vox.js`): `at, put, uni, top, same`. A ratchet that looks for one spelling counts less than there is: `split.bricks`
   now sees who holds the bricks (`c.ch`, `col.ch`, `gen(…).ch`), which showed 28 places, not 21; 11 are left (the water, the crash,
-  the blast), to go with the write of a region. Tests: `tools/vox.test.mjs` part `unit` (the kernels against a hand read over a
+  the blast) went next: a whole brick is read as it is kept through `Land.brick` (read only), made of one block by
+  `Land.fillBrick` and folded back to a number by `Land.fold`; the count is 0 and stays there. Tests: `tools/vox.test.mjs` part `unit` (the kernels against a hand read over a
   made-up world, a brick spread out by a write, bricks compared in every pair of forms).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
