@@ -1465,6 +1465,45 @@ Design and migration: `docs/WORLDGEN.md`.
   own streets (`WV_RIM`, `WV_RIM_GW`), and the rule is tested where the line is made, not where its lack shows: every piece of every
   street of a grown town lies on the ground of its town (the field of `Vill.d`). Test: `tools/weave.test.mjs` 11 (98 cells of street off
   the ground in 16 towns before, none since); `tools/navi.test.mjs` counts the crossings by town with `MASKV=1`.
+- **A taxi reaches the middle of every settlement: the way of a car is the car's, the square is the walker's.** Anton, 2026-12-03, set
+  the order of the work on the generators: the roads and what they serve come first, a taxi must reach every town, and a fault that a
+  critic finds is mended where it is made. The critics of the worlds (`tools/critics.test.mjs`) drove a car from the home to every place
+  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Seven rules came out of that, each tested where the thing is made:
+  - *The square is the walker's in every net.* A town that grew has a street round its main square, and the square is laid for people;
+    but the car nets still counted its paving as a carriageway and joined the ways across it, through the fountain, the trees and the
+    stalls. What a car drives on is one rule of the plan, `Settle.drv` (the navigator's net `Navi.tg`, the net of the town's own cars
+    `Urban.net`, the join of one-way lanes and the clearance over the ways all read it): asphalt, and the dirt streets of a village;
+    never the paving of a square the plan gave a street round (`P.sqp`), and the line of a car keeps half a body off that paving
+    (`Settle.offSq`: the mouth of a street between the street round the square and its kerb is no way). (`SQP_GW`)
+  - *A way to a place on the square ends at the kerb.* The navigator closed the way of a car with a straight line from the street to
+    the place asked for; to a place on the square that line ran across the paving, under the awning of a stall (seed 987654321,
+    Waldau). The last point of a car's way to a place on such a square is the point of the street nearest to it (`Navi.town0`,
+    `Settle.inSq`); the rest is walked, and `J.out.off` says how far. In every world: a way is no land.
+  - *Where the street round the square is not whole, a way crosses the square.* That street is laid in pieces between the ways, off the
+    water and off land the town cannot level; where it was missing on both sides the town was cut in two at its square. The ways that
+    are not joined round the square keep their carriageway across it, as the high street does in a street market of a burg town.
+    (`SQ_THRU_GW`, `sq.thru`)
+  - *A street is there along its whole body.* Streets find each other by the points of their lines; the avenue from the home is one
+    piece of two points, so nothing saw it but at its ends, and a star city with that avenue kept the avenue alone of all the streets
+    it had grown. A piece longer than a step is marked along its body, and what hangs together is told from every street within reach
+    of a point, not from the nearest one. (`WV_BODY_GW`)
+  - *A road that comes to an estate goes round its wall to the gate.* Its lane used to run straight at the middle and end at the wall.
+    It now takes the shortest way over land round the rectangle of the wall, set off by the width of a lane (the visibility graph of
+    one obstacle: de Berg et al., Computational Geometry, ch. 15), and ends on the street of the gate. (`VIL_EST_GW`)
+  - *The centrepiece of a village stands beside the way, not in it.* The well, the cross or the old tree stood on the very point where
+    the streets meet, and every car through the village drove into it. It stands on the nearest free spot off every line a car takes
+    (the streets, the avenue from the home and its roundabout: the pieces the car net is made of), and a village whose streets leave no
+    room has none: the court at the gate of an estate stays clear. (`VIL_MID_GW`, `Plaza.aside`)
+  - *Over a carriageway a planted tree has nothing lower than 4.5 m.* The trees of a plan are drawn after the wild land, so the clearance
+    cut for the ways never reached them: low boughs and the aerial roots of a fig hung to the ground over the street beside them. The
+    clear height of the street standards (FGSV RASt 06: 4.50 m; AASHTO: 14 to 16 ft) holds for every planted tree, and a tree whose
+    trunk would stand on a carriageway is not planted. (`ST_CLEAR_GW`, `Settle.clear`)
+  Tests: `tools/clearway.test.mjs` (on the real blocks: along every car edge near the middle of a settlement nothing solid in a car's
+  body and no tree lower than the clear height; the worlds before had 1326 such cells in 12 worlds; and the way of a car to the middle
+  of a square ends on a street: 10 of 10 ended on the paving before), `tools/roadends.test.mjs` (every
+  road that comes to a settlement is met by a street that leads to its middle; known: an estate whose wall stands in water),
+  `tools/weave.test.mjs` 12 (a town keeps the streets it grew), `tools/navi.test.mjs` (its ratchets went from 218 routes off the net
+  inside grown towns to 2 and from 57 crossings on the street mask to none).
 - **Settlements come in every size, in the numbers real countries have them; the big roads follow the traffic between the big places.**
   Anton, 2026-12-02, asked for bigger and more interesting cities and for cities of every size. Before, every cell of the world rolled a
   village, a town or a city alike: a fifth of the settled land was cities of one size and nothing was smaller than a village. Since
@@ -1553,8 +1592,8 @@ Design and migration: `docs/WORLDGEN.md`.
     its grade (a train follows the line as drawn).
   Tests: `tools/ways.test.mjs` (every rule, each with the old world it caught), `tools/rail.mjs test` (no known list: any fault or
   steep step fails), `tools/navi.test.mjs` (outside the towns that grew: no route off the net, no car on a walker's way; inside a grown
-  town, where a road is not always met by a street yet, the routes that cross the bare plan are counted by the one ratchet left,
-  `TOWNS`, until the towns' own rule closes it).
+  town the routes that cross the bare plan are counted by the one ratchet left, `TOWNS`: 2 routes of a walker to a footpath no street
+  meets yet).
 - **A thread is counted at what it measurably holds, and lives in its page's memory class.** How many workers a device gets follows
   the cores and the memory a worker really costs (its heap, buffers and thread after the `cold` scenario, measured in Chromium), never a
   guess: counted as 400 MB, a worker never reached a phone, which then made every column, far tile and town plan on its main thread. A
