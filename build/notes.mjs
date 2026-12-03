@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  570: {
+    ru: ["🧮 Игра больше не взвешивает свою память в каждом кадре: полный пересчёт идёт раз в 5 секунд, как его и читают меню и журнал. Это освобождает около 1% работы главного потока в покое и убирает мусор, который создавало взвешивание"],
+    en: ["🧮 The game no longer weighs its own memory in every frame: a whole count takes 5 seconds, which is how often the menu and the log read it. This frees about 1% of the main thread's work at rest and the garbage the weighing left behind"],
+  },
   569: {
     ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
       "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
