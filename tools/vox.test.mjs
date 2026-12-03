@@ -60,6 +60,13 @@ if (!PART || PART === 'unit') {
     const A = new Uint16Array(4096).fill(3), B = new Uint16Array(4096).fill(3), C = new Uint16Array(4096).fill(3); C[4095] = 2;
     ok(Vox.same(3, 3) && !Vox.same(3, 4) && Vox.same(A, 3) && Vox.same(3, A) && Vox.same(A, B) && !Vox.same(A, C) && !Vox.same(C, 3) && !Vox.same(3, C) && Vox.same(0, new Uint16Array(4096)), 'Vox.same: two bricks are the same blocks however each is kept, and differ by one cell');
   }
+  {
+    const ch = new Array(LNCY).fill(0); Vox.put(ch, 3, 20, 9); const a = ch[1];
+    ok(Vox.brick(ch, 1) === a && Vox.brick(ch, 0) === 0 && !Vox.fold(ch, 1) && ch[1] === a, 'Vox.brick gives a brick as it is kept; a brick of two blocks does not fold');
+    a.fill(9); ok(Vox.fold(ch, 1) && ch[1] === 9 && Vox.fold(ch, 0), 'a brick whose cells all became one block folds back to that number; a number is folded already');
+    Vox.put(ch, 3, 20, 0); Vox.put(ch, 3, 20, 9); ok(ch[1] instanceof Uint16Array && Vox.fold(ch, 1) && ch[1] === 9, 'spread out by a write and written back: folds again');
+    Vox.fill(ch, 5, 77); ok(Vox.uni(ch, 5) === 77 && Vox.at(ch, 200, 5 * 16 + 9) === 77, 'Vox.fill: a brick made of one block');
+  }
   // the rule in the source
   const land = fs.readFileSync(path.join(SRC, '32_land.js'), 'utf8'), lt = land.slice(land.indexOf('  lightTick(ms) {'), land.indexOf('  free() {', land.indexOf('  lightTick(ms) {')));
   ok(/lv\.miss = this\.box\(lv\.view\(\), lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
