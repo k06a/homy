@@ -29,6 +29,7 @@ const ART_FR = { n: 0, c: 1, b: 2, r: 3, k: 4 }, ART_FX = { nv: 1, th: 2, rose: 
 const ART_PAL = { w: ['#e6f6ff', '#9ed8ff', '#5cb4f4', '#3590e0', '#2470c4'], f: ['#ffffff', '#f4f8fb', '#e8eef4', '#dfe8ef'], s: ['#ffffff', '#f2f8ff', '#e6f0fa'], p: ['#ffd0e8', '#ffb8dc', '#f7a0cc'], m: ['#f0faff', '#e2f3fc', '#d4ecf8'],
   soap: ['#e8f6ff', '#f2e6ff', '#e0fff2', '#fff4dc'], glow: ['#b8ffd0', '#c8f0ff', '#e8ffb8'], rain: ['#ff8a8a', '#ffd27a', '#9affa0', '#8ad0ff', '#d0a0ff'], smoke: ['#9a9aa0', '#b8b8be', '#7e7e84'], frost: ['#ffffff', '#e8f6ff', '#d0ecff'], gum: ['#ff9ad0', '#ff86c4'] };
 
+const ART_NO = 20000;   // the places remembered as holding nothing or something (Art.no): above it the memo starts over
 const Art = {
   w: null, seed: 0, items: null, by: {}, units: new Map(), no: new Map(), gone: new Set(), drops: new Map(), box: new Map(), dug: new Set(),
   bag: store.get('bag', []), hand: '', scanT: 0, view: null, zoom: 1, lift: 0, tank: {}, lastUse: 0, aim: null, thumbs: new Map(), heat: 0,
@@ -57,7 +58,7 @@ const Art = {
     const seen = new Set(), R = ART.R;
     const nest = (k, c, prob, where) => {   // where() → [x, y, z, yaw] or null, called only when something lies there
       seen.add(k); if (this.units.has(k) || this.gone.has(k)) return;
-      let r = this.no.get(k); if (r === undefined) { r = this.hk(k, 1) < prob ? this.pick(c, this.hk(k, 2)) : null; this.no.set(k, r); }
+      let r = this.no.get(k); if (r === undefined) { r = this.hk(k, 1) < prob ? this.pick(c, this.hk(k, 2)) : null; if (this.no.size > ART_NO) this.no.clear(); this.no.set(k, r); }   // (a memo of a pure choice: bounded, tools/leak.test.mjs part `lists`)
       if (!r) return; const at = where(); if (!at) return;
       this.spawn(k, r.id.slice(4), at[0], at[1], at[2], at[3], c);
     };

@@ -25,7 +25,8 @@ try {
 
   // ----- the row: what the browser tells of the page, then what the game counts of its budget -----
   const s = await row('s'); assert.ok(s, 'the System tab has the memory row');
-  const m = /^JS (\d+) MB · game (\d+) of (\d+) MB$/.exec(s); assert.ok(m, 'Chromium tells the JS heap; the game counts its own: ' + s);
+  const m = /^JS (\d+) MB · game (\d+) of (\d+) MB · data (\d+) MB(?:, threads (\d+) MB)?$/.exec(s); assert.ok(m, 'Chromium tells the JS heap; the game counts its own: ' + s);
+  assert.ok(+m[4] > 0, 'what JavaScript holds besides, by the game\'s own count (Mem.js): ' + s);
   const f = await ev(`[performance.memory.usedJSHeapSize / 1048576, G.Mem.mb(), G.Mem.budget]`);
   assert.ok(Math.abs(+m[1] - f[0]) < Math.max(40, f[0] * .3), `the heap as the browser tells it: ${m[1]} vs ${f[0]}`);
   assert.ok(Math.abs(+m[2] - f[1]) < Math.max(20, f[1] * .3), `the game's own count: ${m[2]} vs ${f[1]}`);
@@ -37,10 +38,15 @@ try {
 
   // ----- a browser that tells nothing of its heap (Safari, Firefox): only the game's own count, no empty part -----
   await ev(`G.Mem._heap = G.Mem.heap; G.Mem.heap = () => 0; 1`);
-  assert.match(await row('s'), /^game \d+ of \d+ MB$/);
+  assert.match(await row('s'), /^game \d+ of \d+ MB · data \d+ MB(, threads \d+ MB)?$/);
   // ----- a browser that measures the whole page (cross-origin isolated): that number comes first and is named a page -----
   await ev(`G.Mem.heap = G.Mem._heap; G.Mem.page = 734 * 1048576; 1`);
-  assert.match(await row('s'), /^page 734 MB · JS \d+ MB · game \d+ of \d+ MB$/);
+  assert.match(await row('s'), /^page 734 MB · JS \d+ MB · game \d+ of \d+ MB · data \d+ MB(, threads \d+ MB)?$/);
+  // ----- the worker threads, when there are any, under their own name; none: no empty part -----
+  // (the number is held still for the reading: the workers' answers set it every 5 s)
+  const hold = v => ev(`Object.defineProperty(G.Mem, 'wk', { configurable: true, get: () => ${v}, set() {} }); 1`);
+  await hold('55 * 1048576'); assert.match(await row('s'), / · data \d+ MB, threads 55 MB$/);
+  await hold(0); assert.match(await row('s'), / · data \d+ MB$/); await ev(`Object.defineProperty(G.Mem, 'wk', { configurable: true, writable: true, enumerable: true, value: 0 }); 1`);
   await ev(`G.Mem.page = 0; 1`);
 
   // ----- the row fits the smallest phone -----

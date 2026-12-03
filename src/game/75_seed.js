@@ -107,7 +107,16 @@
 // gw 92: trunk lines (35_track_trunk.js, TR_GW): a railway corridor in every band of three rows of regions that never ends, laid in
 //   pieces from joint to joint (a joint: a place and a height from the seed alone), its trains timed as two waves along it; the towns
 //   of a region that a trunk line passes are left to it, the others keep a railway of their own clear of it
-const GENV = { gh: 9, gl: 9, gw: 92 };
+// gw 93: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
+//   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
+//   Also what rivers leave (31_terrgeo.js RIVF_GW): an island or a bar of sand in mid-stream where the river is wide, fords where the
+//   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
+//   And a lesser crossing of a node of roads is decided inside the heights its two roads can have there (35_span.js XN_HELD_GW): level
+//   where both reach one height, else one over the other with the full room; a corridor of two roads only where the lesser reaches the greater
+// gw 94: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
+//   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
+//   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
+const GENV = { gh: 9, gl: 9, gw: 94 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

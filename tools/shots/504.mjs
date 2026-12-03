@@ -19,7 +19,7 @@ export default {
     { id: 'out', start: [...game(P, 4), 'G.Quality.lock = 5; 1'], shots: [
       shot('mouth', 'The way out: the lowest gallery opens on the hillside where its water once came out as a spring', '(T, c) => { const n = c.n, e = n.length - 4, b = e - 4 * 5, dx = n[e] - n[b], dz = n[e + 2] - n[b + 2], d = Math.hypot(dx, dz) || 1; return [n[e] + dx / d * 20 - dz / d * 9, c.ey + 24, n[e + 2] + dz / d * 20 + dx / d * 9, n[e] - dx / d * 6, c.ey, n[e + 2] - dz / d * 6]; }', 1),
       shot('skylight', 'A skylight in the roof of a lava tube: daylight falls into the tunnel', '(T, c) => { const k = T.caves(-1500, -1500, 1500, 1500, []).filter(k => k.sky).sort((a, b) => Math.hypot(a.sky[0], a.sky[1]) - Math.hypot(b.sky[0], b.sky[1]))[0], n = k.n; let i = 0; while (Math.hypot(n[i] - k.sky[0], n[i + 2] - k.sky[1]) > 1) i += 4; return [n[i] + 1.5, n[i + 1] - n[i + 3] * .55 + 4, n[i + 2] + 1, n[i], T.at(n[i], n[i + 2]), n[i + 2] - .4]; }', 2),
-      shot('skylight-above', 'The same skylight from above: a hole in the flank of the volcano', '(T, c) => { const k = T.caves(-1500, -1500, 1500, 1500, []).filter(k => k.sky).sort((a, b) => Math.hypot(a.sky[0], a.sky[1]) - Math.hypot(b.sky[0], b.sky[1]))[0], x = k.sky[0], z = k.sky[1], h = T.at(x, z); return [x + 3, h + 42, z + 2, x, h, z]; }', 2),
+      shot('skylight-above', 'The same skylight from outside: a hole in the flank of the volcano', '(T, c) => { const k = T.caves(-1500, -1500, 1500, 1500, []).filter(k => k.sky).sort((a, b) => Math.hypot(a.sky[0], a.sky[1]) - Math.hypot(b.sky[0], b.sky[1]))[0], x = k.sky[0], z = k.sky[1], h = T.at(x, z); return [x - 40, h + 30, z - 46, x + 8, h + 12, z + 6]; }', 2),
     ] },
   ],
 };

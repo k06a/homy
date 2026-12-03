@@ -8,6 +8,7 @@
 // Nothing of it comes near the home (GEO_H0..GEO_H1): the scene the player chose stays as it is.
 // What a point tells the rest of the generator (set by Terr.geo, read after Terr.nat / Terr.at): gco — the continent field over the
 // threshold (< 0 is the sea), grd — the distance to the nearest river axis in cells (1e9: no river near), grw — that river's half width.
+const RIVF_GW = 93, OXB = 700;   // what rivers leave: islands and bars in mid-stream, fords, oxbow lakes (Terr.geo)
 const RIV_V = 4.2;   // the current in the middle of a river, cells a second (about 0.8 m/s)
 const GEO_C = 15000, GEO_R = 3800, GEO_GR = .493 / GEO_R, GEO_MID = .49, GEO_H0 = 1900, GEO_H1 = 2700;
 // ---- the level above: continents and oceans, climate belts, islands of many kinds ----
@@ -37,6 +38,24 @@ Object.assign(Terr.prototype, {
     let e = this.geoE(x, z);
     const I = this.isleAt(x, z); if (I) { const d = this.isleD(I, x, z); if (d < 1) e = Math.max(e, (1 - d) * .05 + .001); }
     return e;
+  },
+  // The oxbow lake of a square of OXB cells (or null): the loop a meander left when the river cut it off. A ring whose centre stands
+  // a little off the bank, so the part of it away from the river is a horseshoe open to the river, as the real ones are; the part by
+  // the bank is the plug of silt that sealed the loop (Terr.geo leaves it dry). A few candidates a square, the first that fits wins;
+  // the river is asked at the centre with all its octaves, so every scale of the world has the same lakes.
+  oxbow(cx, cz) {
+    const k = 'o' + cx + ',' + cz; let o = this.gc.get(k); if (o !== undefined) return o; o = null;
+    const s = this.s, f = (u, v) => fbm(u / GEO_R, v / GEO_R, s + 160, 4, 4) - GEO_MID;
+    for (let i = 0; i < 6 && !o; i++) {
+      const r = 70 + 50 * hash2(cx + i * 7, cz, s + 177), x = (cx + .28 + .44 * hash2(cx, cz + i * 7, s + 175)) * OXB, z = (cz + .28 + .44 * hash2(cx + i * 7, cz + i * 7, s + 176)) * OXB;   // (the ring stays in its square)
+      const n0 = f(x, z); if (Math.abs(n0) > .03) continue;
+      const d = Math.abs(n0) / Math.max(Math.hypot(f(x + 12, z) - n0, f(x, z + 12) - n0) / 12, GEO_GR * .3), wr = 15 + 20 * vnoise(x / 3000, z / 3000, s + 163);
+      if (!(d > wr + 24 + r * .15 && d < wr + 24 + r * .6)) continue;
+      const w = wr * .55, R = r + w + 60; let free = 1;   // as wide as the river that left it, a little silted up; not where a landform (a volcano, a sinkhole, a rift) has its ground
+      for (let j = 0; j < 5 && free; j++) for (const F of this.forms(Math.floor((x + [0, R, -R, 0, 0][j]) / FORM_G), Math.floor((z + [0, 0, 0, R, -R][j]) / FORM_G))) if (Math.hypot(F.x - x, F.z - z) < R + (F.t === 0 ? F.R : F.t === 1 ? F.R + 12 : F.L + 300)) { free = 0; break; }
+      if (free) o = { x, z, r, w, sg: n0 > 0 ? 1 : -1 };   // sg: its side of the river
+    }
+    this.gc.set(k, o); return o;
   },
   // Terr.nat hook (before the landforms): h — the height so far, m — how much of a mountain it is. Returns the height; this.gm is the new m,
   // this.gs — the point is under the sea (swell), this.gsd — sand
@@ -68,8 +87,22 @@ Object.assign(Terr.prototype, {
         let v = WL0 + 3.5 + Math.max(0, d - wr - 10) * (.09 + .55 * m);
         if (d < wr) { const k = d / wr; v = Math.min(v, WL0 - .5 - 7 * (1 - k * k)); }
         else if (d < wr + 10) v = Math.min(v, WL0 + .3 + (d - wr) * .32);
+        if (this.gw >= RIVF_GW && e > .03) {   // (not in an estuary: ships turn there)
+          // what a river leaves in its bed and beside it (docs/LANDFORMS.md): an island or a bar of sand in mid-stream where the river is
+          // wide, a ford where the whole bed is shallow gravel, an oxbow lake on the plain: a piece of an old channel beside the river.
+          // Each is a patch of a slow noise along the river, so its place is the seed's and every scale of the world has it.
+          const ti = wr >= 22 ? sstep(.75, .81, vnoise(x / 240, z / 240, s + 171)) : 0, tf = ti > 0 ? 0 : sstep(.8, .86, vnoise(x / 200, z / 200, s + 173));
+          if (ti > 0 && d < wr * .5) { const t = ti * sstep(wr * .5, wr * .28, d); v = lerp(v, WL0 + 1.4 + 1.2 * vnoise(x / 23, z / 23, s + 172), t); if (t > .4) this.gsd = 1; }
+          else if (tf > 0 && d < wr) { v = Math.max(v, lerp(v, WL0 - 1.7, tf)); if (tf > .5) this.gsd = 1; }
+        }
         if (v < g) { g = v; this.gm = m * sstep(wr + 30, wr + 300, d); }
         if (d < wr + 5 && g > WL0 - 9 && g < WL0 + 3) this.gsd = 1;
+        if (this.gw >= RIVF_GW && e > .03 && m < .25) {   // the oxbow: dug into the land as it is (the valley rule above is not asked again)
+          const o = this.oxbow(Math.floor(x / OXB), Math.floor(z / OXB));
+          if (o && d > wr + 24 && n0 * o.sg > 0) { const od = Math.hypot(x - o.x, z - o.z), t = sstep(wr + 24, wr + 34, d) * sstep(.25, .15, m) * sstep(WL0 + 30, WL0 + 20, g) * sstep(.625, .615, this._c[4]);   // (_c[4]: a table land rises here, 31_terrforms.js)
+            // the loop lies on its own piece of flood plain (the river levelled it while it wandered here; the valley side ends at it in a bluff)
+            g = Math.min(g, lerp(g, WL0 + 3.5, t * sstep(o.r + o.w + 46, o.r + o.w + 6, od)));
+            const q = (od - o.r) / o.w; if (q > -1 && q < 1) g = Math.min(g, lerp(g, WL0 - .5 - 3 * (1 - q * q), t)); } }
       }
       // a tributary. The line of a third field, kept only on one side of the river (gts) and only within GEO_TB of it: it rises
       // at a spring, grows as it goes and runs into the river, so the land gets confluences (and a town likes to stand at one)

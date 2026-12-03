@@ -91,14 +91,14 @@ const Weave = {
   force: null,   // tests: { core, ext, wall } fixes the traditions
   on(T, s) { return s && s.kind > 0 && (T.gw | 0) >= WEAVE_GW; },
   make(T, s) {
-    if (s.wv) return s.wv;
+    s.wt = Settle.now; if (s.wv) return s.wv;
     const q0 = T.q, w0 = WL; T.q = 0;
     try { s.wv = this.grow(T, s); } finally { T.q = q0; WL = w0; }
     return s.wv;
   },
   // Settle.pad for a grown town: level where it stands, blend over VIL_SK cells, leave the rest of the land as it is (as Vill.pad)
   pad(T, s, x, z, h) {
-    let V = s.wv; if (!V) { V = this.make(T, s); T.nat(x, z); }   // making it sampled other points: restore the fields of this one
+    let V = s.wv; if (!V) { V = this.make(T, s); T.nat(x, z); } else s.wt = Settle.now;   // making it sampled other points: restore the fields of this one
     const d = Vill.d(V, x, z); if (d >= VIL_SK) return false;
     if (d > 0 && h < WL - .5) return false;   // the water round a town stays (its edge is a quay, not a filled shore)
     const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
