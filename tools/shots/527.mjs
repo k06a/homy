@@ -1,4 +1,4 @@
-// build 524: memory the game did not count. The pictures are charts of soak runs (tools/leak.soak.mjs, PHONE=1, headless Chrome, seed
+// build 527: memory the game did not count. The pictures are charts of soak runs (tools/leak.soak.mjs, PHONE=1, headless Chrome, seed
 // 20261129; the numbers are embedded here, tools/leak.chart.mjs draws them) and the Memory row of the menu.
 //   1. out to the start screen and into the world again: what the worker and the light kernel held, before (dashed) and now
 //   2. 25 minutes of flights between five towns and the far map: the game's own count of the page's data and of the threads beside

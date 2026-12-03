@@ -1651,6 +1651,7 @@
 "{0} station": "ga {0}",
 "has gone by train to {0}": "đã đi tàu đến {0}",
 "The train stands at {0}, the doors are open: get in!": "Tàu đang dừng ở {0}, cửa đã mở: mời lên tàu!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "Tàu chạy trên tuyến chính không có điểm cuối, từ thị trấn này sang thị trấn khác. Ga tiếp theo: {0}",
 "The train runs on the line {0}. Next station: {1}": "Tàu chạy trên tuyến {0}. Ga tiếp theo: {1}",
 "The train runs round the loop {0}. Next station: {1}": "Tàu chạy vòng tuyến {0}. Ga tiếp theo: {1}",
 "is looking at strange lights in the sky": "đang nhìn những ánh sáng lạ trên trời",

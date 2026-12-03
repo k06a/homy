@@ -1651,6 +1651,7 @@
 "{0} station": "вокзал «{0}»",
 "has gone by train to {0}": "{g:поїхав|поїхала} потягом до {0}",
 "The train stands at {0}, the doors are open: get in!": "Потяг стоїть на станції «{0}», двері відчинені: заходьте!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "Потяг іде магістраллю без кінця, від міста до міста. Наступна станція: «{0}»",
 "The train runs on the line {0}. Next station: {1}": "Поїзд їде лінією {0}. Наступна станція: «{1}»",
 "The train runs round the loop {0}. Next station: {1}": "Потяг їде по кільцю {0}. Наступна станція: «{1}»",
 "is looking at strange lights in the sky": "дивиться на дивні вогні в небі",

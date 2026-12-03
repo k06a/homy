@@ -1651,6 +1651,7 @@
 "{0} station": "{0} ਰੇਲਵੇ ਸਟੇਸ਼ਨ",
 "has gone by train to {0}": "ਰੇਲ ਗੱਡੀ ਰਾਹੀਂ {0} ਗਏ ਹਨ",
 "The train stands at {0}, the doors are open: get in!": "ਰੇਲਗੱਡੀ {0} 'ਤੇ ਖੜ੍ਹੀ ਹੈ, ਦਰਵਾਜ਼ੇ ਖੁੱਲ੍ਹੇ ਹਨ: ਚੜ੍ਹ ਜਾਓ!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "ਰੇਲ ਮੁੱਖ ਲਾਈਨ ਉੱਤੇ ਚੱਲ ਰਹੀ ਹੈ, ਸ਼ਹਿਰ ਤੋਂ ਸ਼ਹਿਰ, ਬਿਨਾਂ ਅੰਤ ਦੇ। ਅਗਲਾ ਸਟੇਸ਼ਨ: {0}",
 "The train runs on the line {0}. Next station: {1}": "ਗੱਡੀ {0} ਲਾਈਨ 'ਤੇ ਚੱਲਦੀ ਹੈ। ਅਗਲਾ ਸਟੇਸ਼ਨ: {1}",
 "The train runs round the loop {0}. Next station: {1}": "ਰੇਲਗੱਡੀ {0} ਘੇਰੇ 'ਤੇ ਚੱਲਦੀ ਹੈ। ਅਗਲਾ ਸਟੇਸ਼ਨ: {1}",
 "is looking at strange lights in the sky": "ਅਸਮਾਨ ਵਿੱਚ ਅਜੀਬ ਰੌਸ਼ਨੀਆਂ ਦੇਖ {g:ਰਿਹਾ|ਰਹੀ} ਹੈ",

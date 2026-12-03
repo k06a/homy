@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  524: {
+  527: {
     ru: ["🧠 Память: игра считала меньше половины того, что держит. На профиле телефона страница и её поток держали на 130 МБ больше счётчика в начале игры и на 210 МБ больше после 25 минут полётов, дальней карты и такси. Теперь в строке «Память» (☰ → ⚙️ Система) видно «данные» страницы и «потоки», а раз в минуту в журнал пишется, кто именно большой: отчёт об убитой странице называет виновника",
       "🚪 Выход в меню и вход в мир больше не копит старые миры в потоке: планы городов и ядро лавы держали там каждую прежнюю землю (77 → 104 → 109 → 116 МБ за три входа, теперь 77 → 54 → 49 → 46). Ядро света на странице создаётся заново для каждого мира и уходит с ним (было 27 → 46 МБ после первого же входа)",
       "✈️ Долгий полёт: записи земли под городами (60–200 КБ каждая) хранились для каждого города, который игра когда-либо видела. Теперь нечитанные полторы минуты записи отпускаются и при возвращении строятся такими же. Поток, чьи кэши земли выросли выше предела, получает землю заново и начинает с чистого листа",
@@ -18,6 +18,36 @@ export const NOTES = {
       "📜 The text of the game takes half the memory: a browser keeps it one byte a character only while every character is Latin, so the build writes the others as codes (6.6 → 3.6 MB for the page and for each thread)",
       "🧹 Three lists got a bound: the speeds of the bodies near a ball (they kept every townsperson and car that had been near), the memo of what lies where, and the tree cache on a phone",
       "🧪 leak.test checks each: no thread holds a land that was let go, the light kernel does not grow, the own count agrees with the browser within 35 %, the renewal of a thread's land, the records of towns, the kernel of the blasts. A new tool, heapbig, shows who holds each buffer"],
+  },
+  526: {
+    ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
+      "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",
+      "🏘️ Города, мимо которых магистраль не проходит, сохраняют свою линию или кольцо: местная дорога строится в стороне от магистрали и не пересекает её",
+      "🌱 Магистрали есть в новых мирах (версия мира 92); миры, созданные раньше, остаются как были",
+      "🧪 Тесты: rtrunk (стыки кусков магистрали, расписание-волна, передача поезда между кусками, вождение); пересечения дорог и путей (railx) и линии городов в стороне (rline) проверены на той же раскладке"],
+    en: ["🚆 Trunk lines that never end: in new worlds double-track railways run through the towns and go on. A train calls at a station, leaves beyond the horizon and runs on from town to town. A trunk line ends only where the land does: there stands an ordinary terminus where the loco runs round its train",
+      "🕰️ A timetable like a real clock-face line: a train every 5 minutes each way, at the same minute at every station. Trains of the two ways pass on the two tracks, and the next train comes into a terminus only after the one before has cleared it",
+      "🏘️ The towns a trunk line does not pass keep a line or a loop of their own: the local railway is built clear of the trunk line and does not cross it",
+      "🌱 Trunk lines are in new worlds (world version 92); worlds made earlier stay as they were",
+      "🧪 Tests: rtrunk (the joints of the pieces of a trunk line, the wave of its timetable, a train handed from piece to piece, the drive); the crossings of roads and railways (railx) and the lines of the towns aside (rline) are checked on the same layout"],
+  },
+  525: {
+    ru: ["📱 iPhone больше не скатывается в мутную картинку после нескольких падений страницы. Каждая смерть страницы отнимала треть бюджета памяти: 260 → 169 → 110 → 90 МБ, а около 70 МБ текстур не зависят от качества. С третьего шага качество стояло на нуле (картинка 189×342), воркер земли отключался, и вся земля строилась на странице. Теперь у лестницы есть дно 165 МБ: качество там держится на 2 и выше, воркер остаётся, а уровень, сохранённый глубже, подтягивается к дну при первом запуске",
+      "🚓 Машина с водителем, которую остановил блок, больше не теряет числа: одно и то же поле хранило скорость крена для подвески и блок, в который машина упёрлась. Отсюда были машины с высотой «не число» и такси, которое не находило объезд. Теперь у блока своё поле",
+      "🚓 Машина, у которой скорость перестала быть числом, больше не теряет свой путь: раньше полицейская машина с арестованным считала, что уже приехала, и каждый кадр возвращалась на прежнее место. Теперь любая машина проверяется в начале своего шага, до водителя, и сообщение называет именно то число, которого не стало",
+      "🧾 Время в другом приложении больше не попадает в отчёт как пауза: на телефоне первый кадр после возвращения приходит раньше, чем браузер сообщает, что страница видна, и 12 секунд отсутствия записывались как зависание на 12,7 с",
+      "🧪 Тесты: mem (часть ladder: телефон после шести смертей), pose (ничто в машине не становится «не числом», имена позы хранят только числа), guard (время вне экрана)"],
+    en: ["📱 An iPhone no longer slides into a blurred picture after a few deaths of the page. Each death took a third of the memory budget: 260 → 169 → 110 → 90 MB, while about 70 MB of textures do not depend on the quality. From the third step on the quality stood at zero (a picture of 189×342), the land worker was switched off and all the land was made on the page. The ladder now has a bottom at 165 MB: the quality holds at 2 or more there, the worker stays, and a level stored deeper is brought up to the bottom at the first start",
+      "🚓 A driver's car stopped by a block no longer loses its numbers: one field held the roll rate for the springs and the block the car was stopped at. That is where cars with a height that was no number came from, and a taxi that found no way round. The block has a field of its own now",
+      "🚓 A vehicle whose speed stopped being a number no longer loses its way: the police car with the arrested player took itself for arrived and was put back at its last place every frame. Now every vehicle is checked where its step begins, before its driver, and the report names the very number that was none",
+      "🧾 Time spent in another app is no longer reported as a freeze: on a phone the first frame back comes before the browser says the page is visible, and 12 seconds away were written down as a freeze of 12.7 s",
+      "🧪 Tests: mem (part ladder: a phone after six deaths), pose (nothing in a vehicle turns into a non-number, the names of the pose hold numbers only), guard (time away from the screen)"],
+  },
+  524: {
+    ru: ["🚕 Такси, полиция и пожарные объезжают кольцо по самому кольцу: дуга пути вокруг островка брала полосу той дороги, по которой машина приехала, и на дорогах в две и три полосы в каждую сторону путь шёл на 20–36 клеток (4–7 м) снаружи кольца: по траве, сквозь ограждения, а на эстакаде за край моста",
+      "🧪 Новые критики миров (critics.test): в каждом прогоне мир из случайного сида, машина едет от дома до каждого города, станции, аэропорта и порта по настоящим блокам. В пробном мире после этой правки достижимо 10 целей из 24 вместо 6; новая часть ring в ways.test держит дугу на кольце"],
+    en: ["🚕 The taxi, the police and the fire engine go round a roundabout on the ring itself: the arc of the way round the island took the lane of the road the car came by, and by roads of two and three lanes each way the way ran 20 to 36 cells (4 to 7 m) outside the ring: over the grass, through railings, and on a flyover past the edge of the deck",
+      "🧪 New critics of the worlds (critics.test): every run makes a world of a random seed and drives a car from the home to every town, station, airport and port on the real blocks. In a trial world 10 of 24 destinations are reached after this fix instead of 6; a new part, ring, of ways.test holds the arc on the ring"],
   },
   523: {
     ru: ["🚙 Жители больше не срезают через центральную площадь по левой половине проспекта: сеть улиц города не тянет перемычки от кольца у площади к концам кусков проспекта, и машины идут по кольцу и своей полосе",

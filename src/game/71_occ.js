@@ -246,7 +246,7 @@ const Occ = {
   // ---- the guard every vehicle driven by a program shares (Town.update, around the step of each one): traffic, buses, the taxi, police,
   // works trucks, farm machines, a pet driving. A pose whose body is in blocks (the coarse test of Drive.buried, the one the player's own car
   // drives by every frame) is never taken from a free one: the vehicle stays where it was, stopped, and its driver sees a wall there next
-  // frame (c.hit, c.bw). One that is in blocks already (blocks built round it, a step of a manoeuvre) is put out to the nearest free pose
+  // frame (c.hit, c.wbk). One that is in blocks already (blocks built round it, a step of a manoeuvre) is put out to the nearest free pose
   // instead of driving on inside. Not the player's own vehicle (its physics does this, Drive.glide), nor what runs on rails, floats or flies ----
   held: 0,
   guarded(c) { return c.mode !== 'you' && !c.hid && !c.lk && c.units && !this.hull(c) && !(c.alt > 0) && c.kind !== 'dragon' && c.kind !== 'plane' && c.kind !== 'ship' && c.kind !== 'train' && c.kind !== 'coaster' && c.kind !== 'lift' && c.kind !== 'ski' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'air' && c.mode !== 'sea' && c.mode !== 'ferry' && c.mode !== 'hook' && c.mode !== 'tow'; },
@@ -257,7 +257,7 @@ const Occ = {
     if (!this.ready(c) || !Town.loaded(q[0], q[1]) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) return;   // (only where all its blocks are loaded: never a land made on the spot for this question)
     const b = this.at, y = c.y, t = c.tilt; c.y = q[3]; c.tilt = q[4]; const was = this.solid(c, q[0], q[1], q[2], { soft: 1 }); c.y = y; c.tilt = t;
     if (was) { if (!(c.ofT > 0)) { c.ofT = 2; if (this.fit(c, { R: 8, turn: 0 })) c.v = 0; } return; }   // inside before this step too: out to the nearest free pose (deterministic rings; tried again every 2 s)
-    c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.y = q[3]; c.tilt = q[4]; c.kt = q[5]; c.v = 0; c.hit = 1; c.bw = b; this.held++;
+    c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.y = q[3]; c.tilt = q[4]; c.kt = q[5]; c.v = 0; c.hit = 1; c.wbk = b; this.held++;
     Town.place(c, 0);
   },
   // ---- every overlap there is now within R of p (only where the blocks are loaded). [{ rule, what, a, b, x, z, at }]; rule is the id of

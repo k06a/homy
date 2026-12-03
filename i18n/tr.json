@@ -1651,6 +1651,7 @@
 "{0} station": "{0} garı",
 "has gone by train to {0}": "trenle {0} şehrine gitti",
 "The train stands at {0}, the doors are open: get in!": "Tren {0} istasyonunda, kapılar açık: binin!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "Tren ana hatta gidiyor, şehirden şehre, sonu olmayan yolda. Sonraki istasyon: {0}",
 "The train runs on the line {0}. Next station: {1}": "Tren {0} hattında gidiyor. Sonraki istasyon: {1}",
 "The train runs round the loop {0}. Next station: {1}": "Tren {0} hattında tur atıyor. Sonraki istasyon: {1}",
 "is looking at strange lights in the sky": "gökyüzündeki tuhaf ışıklara bakıyor",

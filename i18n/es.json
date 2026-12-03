@@ -1651,6 +1651,7 @@
 "{0} station": "estación de {0}",
 "has gone by train to {0}": "se ha ido en tren a {0}",
 "The train stands at {0}, the doors are open: get in!": "El tren está en {0}, las puertas están abiertas: ¡sube!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "El tren va por la línea troncal, sin fin, de ciudad en ciudad. Próxima estación: {0}",
 "The train runs on the line {0}. Next station: {1}": "El tren circula por la línea {0}. Próxima estación: {1}",
 "The train runs round the loop {0}. Next station: {1}": "El tren recorre el circuito {0}. Próxima estación: {1}",
 "is looking at strange lights in the sky": "mira unas luces extrañas en el cielo",
