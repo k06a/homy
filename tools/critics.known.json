@@ -24,24 +24,18 @@
   },
   "987654321": {
    "unreached": 3,
-   "faults": 39,
+   "faults": 21,
    "kinds": [
-    "lane.wall",
     "rail.bend",
-    "rail.clash",
-    "rail.grade",
-    "rail.lost",
     "rail.stop",
     "reach.gap",
     "road.bend",
-    "road.clash",
     "road.grade",
-    "sea.idle",
     "way.off",
     "way.steep"
    ]
   }
  },
  "strict": [],
- "gw": 96
+ "gw": 98
 }
