@@ -1,0 +1,59 @@
+# The critics of the world generators over many worlds nobody has seen (docs/ARCHITECTURE.md "Critics of the worlds").
+# Every night, and by hand (Actions → critics → Run workflow): RUNNERS machines, each makes SEEDS random worlds and runs every critic
+# on them (node tools/critics.test.mjs). The report of every world (its seed, the counts per kind, the worst places) is kept as an
+# artifact and summed up on the run's page; a kind on the strict list of tools/critics.known.json seen in any world fails the run.
+# The merge gate runs the same test on its fixed panel and one random world (tests.yml finds it by its name).
+name: critics
+on:
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: 'random worlds per runner (6 runners)'
+        required: false
+        default: '4'
+      seed:
+        description: 'these seeds instead (comma separated), on one runner'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: critics-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.seed && '[1]' || '[1,2,3,4,5,6]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: critics
+        env:
+          SEEDS: ${{ inputs.seeds || '4' }}
+          SEED: ${{ inputs.seed }}
+          OUT: tmp/critics
+        run: |
+          if [ -z "$SEED" ]; then unset SEED; else unset SEEDS; fi
+          node tools/critics.test.mjs
+      - name: summary
+        if: always()
+        run: |
+          node -e "
+          const fs=require('fs'),d='tmp/critics';if(!fs.existsSync(d))process.exit(0);
+          const L=['| seed | site | reached | findings |','|---|---|---|---|'];
+          for(const f of fs.readdirSync(d)){const r=JSON.parse(fs.readFileSync(d+'/'+f));const n=(r.critics.reach&&r.critics.reach.notes[0]||'').split(':')[0];L.push('| '+r.seed+' | '+JSON.stringify(r.site)+' | '+n+' | '+Object.entries(r.counts).map(([k,v])=>k+' '+v).join(', ')+' |');}
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,L.join('\n')+'\n');"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: critics-${{ matrix.runner }}
+          path: tmp/critics
