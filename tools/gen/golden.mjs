@@ -89,6 +89,10 @@ export const WORLDS = [
   // again, and a snowy one for the snow on the ramps
   { seed: 20261202, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 77 },
   { seed: 4242, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 9, gw: 77 },
+  // GENV gw 78 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
+  // shore whose home stands in a night garden, and a mountain world with caves
+  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 78 },
+  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 78 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

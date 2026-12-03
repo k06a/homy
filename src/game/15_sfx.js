@@ -8,7 +8,7 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 {
   const T = { plain: [.8, 1, .08], brick: [1.1, 1.2, .04], wood: [.6, .9, .12], tile: [1, 1.1, .02], grass: [1, 1.4, .3], stone: [1.2, 1.3, .05], concrete: [1.2, 1.3, .03], metal: [.9, .7, .04], glass: [.3, .45, .04], water: [.15, .9, .2],
     fabric: [.22, 1.1, .6], roof: [.7, 1, .1], dirt: [1, 1.5, .35], sand: [.9, 1.5, .5], leaves: [.05, .14, .45], glow: [.3, .45, .05], marble: [1.2, 1.2, .015], leather: [.3, 1, .4], screen: [.3, .45, .05], siding: [.55, .85, .14],
-    books: [.6, 1.3, .5], flame: [0, 0, 0], checker: [1, 1.1, .02], petal: [.04, .12, .4], biolum: [.05, .14, .45], lava: [1, 1.3, .15] };
+    books: [.6, 1.3, .5], flame: [0, 0, 0], checker: [1, 1.1, .02], petal: [.04, .12, .4], biolum: [.05, .14, .45], lava: [1, 1.3, .15], gmoss: [.3, .5, .3] };
   for (const k in T) SFX_AC.set(T[k], (MAT[k] + 1) * 3);
   SFX_AC.set([.3, .5, .4], SFX_FURN * 3);
 }
