@@ -1521,8 +1521,13 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   children are loaded (the replacement refinement of 3D Tiles, the "blocking" quadtree of chunked LOD terrain). (1) Towards the
   player: a tile nearer than its ring goes only when the finer levels draw all of its place (`Land.lodPast`, `Land.covered`: the tile
   below, or each of its quarters, down to the exact voxels). (2) Away from the player: a tile farther than its ring goes only when a
-  coarser tile that draws its place is there (`Land.lodOver`), or beyond 2.6 of its ring (a bound, so a stalled pool cannot pile up
-  memory). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
+  coarser tile that draws its place is there (`Land.lodOver`). The bound of what is kept meanwhile is memory, not distance: a level
+  keeps past its ring at most `LODKEEP` times the tiles of the ring, and over that the farthest go; and the coarser tiles such a tile
+  waits for are asked as soon as the tiles ahead of the player (a debt is paid first, or it grows). Up to build 568 the bound was a
+  distance (2.6 of the ring), and a bound by distance is a drop rule that looks at the distance alone: in a flight the workers are
+  busy ahead, the coarser tile of a place left behind is asked late, and the fine tile went at the bound whether or not it had come
+  (a point 950 cells behind the player lost its picture in one flight of four; with the coarser mesh levels late by 832 cells of
+  flight: 14 of 12,731 watched points, every time). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
   (`Land.rayIn` → `uIn`; the depth test hides it wherever a mesh is), and where a field of one level is not loaded the ray reads the
   level above or below (`FS_RAY`). With everything loaded none of this draws a pixel: `rayIn` is 1 and every texel is its own level's.
   (4) The rings themselves move: the size of a cell on the screen changes with the binoculars, the window and the frame-rate
@@ -1537,7 +1542,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   alone. Test: `tools/handover.test.mjs` (a flight with a level made late and with the workers at work: no watched point loses its
   picture; the picture with the stand-in against the final one; nothing is kept once the finer tiles are there; the far levels
   handing over to the exact voxels, in a low flight and down from high up; the binoculars and back; the picture when the ray horizon's
-  texture changes its side).
+  texture changes its side; the land left behind with its coarser levels late, and the bound of what is kept). A test that makes a
+  thing late counts the lateness on the clock the thing under test moves by (here the flight's, not the wall's), or the same test is
+  another test on another machine.
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
