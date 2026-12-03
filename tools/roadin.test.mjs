@@ -84,7 +84,7 @@ const watch = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, p = W.p, x = p.x, y = p.y, z = p.z, R = G.Sim.r(240); let last = new Map(), lost = [], seen = new Set(), frozen = 0, ends = 0;
   for (let f = 0; f < 30 * 60; f++) {
     W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0;
-    const now = new Map(); for (const c of T.cars) { const d = Math.hypot(c.x - x, c.z - z); now.set(c, d); if (d < R) seen.add(c); if (c.rdn && c.route && c.route.s > c.route.path.n - 30 && !c.route.visit) { ends++; if (c.v > 1) frozen++; } }
+    const now = new Map(); for (const c of T.cars) { const d = Math.hypot(c.x - x, c.z - z); now.set(c, d); if (d < R) seen.add(c); if (c.rdn && c.route && c.route.s > c.route.path.n - 30 && !c.route.visit && c.route.rm == null) { ends++; if (c.v > 1) frozen++; } }
     for (const [c, d] of last) if (!now.has(c) && d < R) lost.push(`${c.kind}${c.rdn ? ' (road)' : ''} ${c.mode} ${d.toFixed(0)} cells away at frame ${f}`);
     last = now;
   }

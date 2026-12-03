@@ -24,8 +24,11 @@ class Recs {
   get bytes() { return this.a.length * (4 + 3 * this.p.BYTES_PER_ELEMENT); }
   row(i) { return [this.x(i), this.y(i), this.z(i), this.a[i], this.b[i]]; }
   rows() { const o = []; for (let i = 0; i < this.n; i++) o.push(this.row(i)); return o; }   // for tests and pictures
-  do(w) { const p = this.p, b = this.b, X = this.ox, Z = this.oz; for (let i = 0; i < this.n; i++) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, b[i]); }
-  undo(w) { const p = this.p, a = this.a, X = this.ox, Z = this.oz; for (let i = this.n - 1; i >= 0; i--) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, a[i]); }
+  // A change that changes nothing writes nothing: a landing that never happened (set(i, 0): the piece crumbled on a body, went into
+  // the water) is such a row, and its cell may be one another row of the command wrote since (a piece of thrown water that came to
+  // lie there instead: a redo emptied that cell again, one cell of water short after a blast of power 10 on a beach)
+  do(w) { const p = this.p, a = this.a, b = this.b, X = this.ox, Z = this.oz; for (let i = 0; i < this.n; i++) if (a[i] !== b[i]) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, b[i]); }
+  undo(w) { const p = this.p, a = this.a, b = this.b, X = this.ox, Z = this.oz; for (let i = this.n - 1; i >= 0; i--) if (a[i] !== b[i]) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, a[i]); }
 }
 
 const Cmd = {

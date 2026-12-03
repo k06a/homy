@@ -10,7 +10,7 @@ const freeze = `(()=>{const W=G.Walk; if(!W._u){W._u=W.update; W.update=function
 // across the way of their plan; kept only if the wall really blocks the way and they go round it (else the wall goes and the next one)
 const scene = `(()=>{const W=G.Walk,w=W.w,p=W.p,Nv=G.Nav,M=Nv.MAN,Fo=G.Folk,tried=new Set(); let log='';
   const hold=(x,y,z)=>{p.x=x;p.y=y;p.z=z;p.vy=0};
-  const load=()=>{const t=performance.now(); w.fogR=G.Quality.view(); for(;!w._idle&&performance.now()-t<8000;) w.update(p.x,p.y,p.z,200,w.fx,w.fz)};
+  const load=()=>{const t=performance.now(); w.fogR=G.Quality.view(); do w.update(p.x,p.y,p.z,200,w.fx,w.fz); while (!w._idle&&performance.now()-t<8000)};
   const way=o=>{const st=Fo.state(Fo.P,o.ag,Fo.dayN(),G.Life.h-(o.ag.lag||0)); if(!st||!st.r||!st.go||st.drv||st.v.car||st.bike||st.r.len-st.dist<40) return null; const q={}; Fo.along(st.r,st.dist+12,q,0,0); const l=Math.hypot(q.x-o.x,q.z-o.z); return l>6?[(q.x-o.x)/l,(q.z-o.z)/l]:null};
   for(let att=0;att<10;att++){
     const px=p.x,py=p.y,pz=p.z; let c=null,dir=null;

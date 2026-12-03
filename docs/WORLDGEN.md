@@ -86,7 +86,7 @@ towns, double track and the yards belong to R, because they read only the region
 round the settlement discs, the grade line, the spans and the signals belong to D. A line stays inside its region's reach box
 (`RL_REACH`), like a loop, so its padding is the one already declared for rail.
 
-Trunk lines (gw 91, `src/game/35_track_trunk.js`) add a level between R and the world: the corridor of a band of three rows of regions.
+Trunk lines (gw 92, `src/game/35_track_trunk.js`) add a level between R and the world: the corridor of a band of three rows of regions.
 A joint reads only what lies below it and asks nothing back (the sites of the settlements around, the land, the airports and the home),
 so it is the same whoever asks. A piece reads its two joints and the regions' settlement sites between them; which variant of a piece
 is built (through, to a terminus, from a terminus) is settled by a question that passes along the corridor one way only. A region's own

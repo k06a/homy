@@ -1,27 +1,61 @@
-// Build 518: trunk lines that never end (35_track_trunk.js); a road and a railway on one causeway over a lake (35_span.js Xing.band)
-import { game, TOWN, LOAD } from './lib.mjs';
-// run the world for secs of game time with the camera held where it is
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
-// the station of a trunk line nearest home that is not a terminus: window._b = { r (its piece), q (the station), s (cells along the piece) }
-const find = `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const bb of [-1,0]) for(let i=-4;i<=4;i++){ const r=RL.trPiece(T,bb,i); if(!r) continue; RL.prof(T,T._rn,r); for(const q of r.st){ if(q.term) continue; const d=Math.hypot(r.px[q.i],r.pz[q.i]); if(!b||d<b.d) b={r,q,d,s:q.i*16}; } } window._b=b; return b?b.q.name+' '+Math.round(b.d)+' band '+b.r.trb+' piece '+b.r.tri:'none' })()`;
-// the clocks of the trains of the piece moved to dt seconds after the first moment from now on when cond(S) turns true (a JS expression of S, r, b)
-const when = (cond, dt) => `(()=>{ const b=window._b, r=b.r, tt=G.Rail.tt(r), S0=G.Wx.clock(), f=S=>(${cond}); let p=f(S0); for(let S=S0+1;S<S0+tt.P+2;S++){ const c=f(S); if(c&&!p){ for(const o of tt.tr) o.ph+=S-S0+${dt}; return S-S0; } p=c; } return 'never' })()`;
-// the camera at u cells along the piece from the station, a across the line (+: the side of the town), dy over the rails, looking at (lu, la, ly)
-const fly = (u, a, dy, lu, la, ly) => `(()=>{ const b=window._b, r=b.r, sd=b.q.side||1, [x,z,y]=G.Train.pt(r, b.s+(${u}), sd*(${a})), [x2,z2,y2]=G.Train.pt(r, b.s+(${lu}), sd*(${la})); const W=G.Walk,p=W.p; W.night=false; p.fly=true; p.x=x; p.z=z; p.y=y+(${dy}); p.vy=0; p.yaw=Math.atan2(x2-x,z2-z); p.pitch=Math.atan2(y2+(${ly})-p.y, Math.hypot(x2-x,z2-z)); return [x,y,z].map(Math.round).join() })()`;
-const AT = `(()=>{ for(let j=0;j<2;j++){ const o=G.Rail.at(r,j,S); if(o&&!o.off&&o.v<.01&&Math.abs(o.s-b.s)<260) return true; } return false })()`;
-const START = ['(()=>{ G.Fp.on = false; return 1 })()', find, fly(-300, 60, 200, 0, 0, 0), run(2), LOAD];
-// the crossing of a road and a railway nearest (x, z): window._x = { x, z, y, tx, tz (the road's direction there) }; returns what the
-// crossing was decided as and what was built there (level: road and track at one height)
-const xfind = (x, z) => `(()=>{ const T=G.Walk.w.T, N=T._rn, RL=G.Rail, X=G.Xing; let b=null; for(const r of RL.list(T, ${x}-800, ${z}-800, ${x}+800, ${z}+800, 1)) for(const o of G.Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) if(!o.rail) for(const j of X.pair(T, N, r, o)){ const d=Math.hypot(j.x-(${x}), j.z-(${z})); if(!b||d<b.d) b={d,j,r,o}; } if(!b) return 'no crossing'; const j=b.j, me=j.A===b.r, ir=me?j.iA:j.iB, io=me?j.iB:j.iA; G.Roads.prof(T,N,b.o); const t=X.tan(b.o, io), hr=X.hy(b.r,ir), ho=X.hy(b.o,io); window._x={x:j.x,z:j.z,y:ho,tx:t[0],tz:t[1]}; return [Math.round(b.d)+' cells off', j.lc?'level':'bridge', 'track '+hr.toFixed(1), 'road '+ho.toFixed(1), 'water '+(T.nat(j.x,j.z)<T.at(j.x,j.z)-3)].join(', ') })()`;
-// the camera on the road d cells before the crossing, a aside and dy over it, looking at the crossing
-const xview = (d, a, dy) => `(()=>{ const q=window._x, W=G.Walk, p=W.p; W.night=false; p.fly=true; p.x=q.x-q.tx*(${d})-q.tz*(${a}); p.z=q.z-q.tz*(${d})+q.tx*(${a}); p.y=q.y+(${dy}); p.vy=0; p.yaw=Math.atan2(q.x-p.x,q.z-p.z); p.pitch=Math.atan2(q.y+3-p.y, Math.hypot(q.x-p.x,q.z-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-export default { scenes: [
-  { id: 'trunk', start: [...game({ ...TOWN, site: ['town'] }, 99, true), ...START], shots: [
-    { name: 'station', note: 1, title: 'A station of a trunk line: the train calls and runs on, the two tracks go on beyond the town both ways', steps: [when(AT, 4), fly(-260, 46, 30, 60, 0, 4), run(2), LOAD, 'wait:15000'] },
-    { name: 'onward', note: 1, title: 'Beyond the platform the two tracks of the trunk line run on, a block signal at green beside them', steps: [fly(210, 0, 24, 1100, 0, 4), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-    { name: 'map', note: 3, title: 'The big map: the dashed line through Rättberg is the trunk line, it comes in over one edge of the map and leaves over the other', steps: [`(()=>{ const b=window._b, r=b.r, [x,z,y]=G.Train.pt(r, b.s, 0), p=G.Walk.p; p.fly=true; p.x=x; p.z=z; p.y=y+60; p.vy=0; G.BigMap.open(); const B=G.BigMap; B.zoom(14000*B.k/Math.max(B.vw,B.vh), null, null, true); return B.zt })()`, 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'causeway', start: [...game({ ...TOWN, site: ['town'] }, 4, true), '(()=>{ G.Fp.on = false; return 1 })()', xfind(-1590, -4066), xview(140, 40, 60), run(2), LOAD], shots: [
-    { name: 'causeway', note: 4, title: 'A road and the railway cross on the level on the embankment by the lake, the track goes on over the water', steps: [xfind(-1590, -4066), xview(90, 26, 26), run(2), LOAD, 'wait:20000', LOAD, 'wait:8000'] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// Build 516 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
+// a car waved down that stands (81_net.js trFix). Each scene in its own world.
+import { game, TOWN } from './lib.mjs';
+import { lib } from '../escape.lib.mjs';
+const cam0 = `W.night = false; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');`, cam = `const W = G.Walk, p = W.p; ${cam0}`;   // (cam0: where W and p are already there)
+// the camera at (x, z), h above the ground there, looking along yaw, pitched down; the land around is made first
+const at = (x, z, h, yaw, pitch) => `${cam} Object.assign(p, { x: ${x}, z: ${z}, y: G.Ground.at(${x}, ${z}, 90) + ${h}, vy: 0, yaw: ${yaw}, pitch: ${pitch} }); const PITCH = ${pitch}; for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = PITCH; }`;
+// a bus put on the line of the ferry world some way before the turning place, driven by the physics until it is k cells of its
+// path short of P.loop (where the line, out of the loop, comes back to its start), then everything stops and the camera looks down on it (the town runs again for the next shot)
+// the player over the turning place first, and time for the land there to be made (in workers, between the frames of the page): before
+// it is, a car there is placed on its way, not driven
+const BUS0 = `(()=>{ const w = G.Walk.w, rc = w.T.rdc, W = G.Walk, p = W.p; G.Law.harm = () => false; if (G.Town.u0) G.Town.update = G.Town.u0; else G.Town.u0 = G.Town.update;
+  ${cam0} Object.assign(p, { x: rc.x, z: rc.z, y: G.Ground.at(rc.x, rc.z, 90) + 40 || 120, vy: 0 }); return 1 })()`.replace(/\n/g, ' ');
+const BUS = (k, h) => `(()=>{ const w = G.Walk.w, rc = w.T.rdc, P = G.Town.net().bus, W = G.Walk, p = W.p;
+  G.Town.cars.splice(0); let s0 = P.loop; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) > rc.R) s0--; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) < rc.R + 40) s0--;
+  const c = G.Town.addRoute('car_bus', P, Math.max(10, s0 - 40), [], { solo: true, seed: 11 }); let f = 0;
+  for (; f < 30 * 120 && G.Town.cars.indexOf(c) >= 0 && c.route && c.route.s < P.loop - ${k}; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
+  G.Town.update = () => {}; c.v = 0;
+  Object.assign(p, { x: rc.x + rc.side * 20, z: rc.z - 30, y: G.Ground.at(rc.x, rc.z, 90) + ${h}, vy: 0, yaw: Math.PI, pitch: -1.45 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.45; }
+  return f + ' ' + (c.phy ? 'phy ' : 'placed ') + Math.round(c.x - rc.x) + ',' + Math.round(c.z - rc.z) + ' ' + [c.mode, (c.edgeT || 0).toFixed(1), (+c.v).toFixed(1), c.wq ? (c.wq.sp != null ? 'animal' : 'person') : '-', c.route && Math.round(c.route.s), P.loop].join(' ') })()`.replace(/\n/g, ' ');
+// the taxi called to the player: frames until it stands at the kerb, then the camera behind and above the player
+const TAXI = `(()=>{ const W = G.Walk, w = W.w, p = W.p; G.Law.harm = () => false; ${cam0} p.fly = false;
+  Object.assign(p, { x: 40, z: -2, y: G.Ground.at(40, -2, 90) + 1, vy: 0 }); G.Taxi.call(p.x + 600, p.z); let f = 0;
+  for (; f < 30 * 400 && G.Taxi.st !== 2; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
+  const c = G.Taxi.car; G.Town.update = () => {}; if (!c) return 'no taxi';
+  Object.assign(p, { x: c.x - Math.sin(c.yaw) * 40 + 10, z: c.z + 22, y: c.y + 22, vy: 0, yaw: Math.atan2(c.x - (c.x - Math.sin(c.yaw) * 40 + 10), c.z - (c.z + 22)), pitch: -.45 }); if (!p.fly) W.act('fly');
+  for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.45; }
+  return G.Taxi.st + ' ' + f })()`.replace(/\n/g, ' ');
+// a car of the street waved down: it pulls up and waits with all four indicators flashing
+const HAIL = `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = G.Town; G.Law.harm = () => false; let c = null, f = 0;
+  for (; f < 30 * 120 && !c; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); c = T.cars.find(c => c.mode === 'lane' && c.v > 3 && !c.empty && c.kind.slice(0, 3) === 'car' && Math.abs(c.x - p.x) < 50 && (c.x - p.x) * c.dir < -20) || null; }
+  if (!c) return 'nothing came'; T.tap(c.units[0]);
+  for (let i = 0; i < 30 * 5; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
+  T.update = () => {}; ${cam0} Object.assign(p, { x: c.x - c.dir * 26, z: c.z + 20, y: c.y + 14, vy: 0, yaw: Math.atan2(c.dir * 26, -20), pitch: -.35 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.35; }
+  return Math.round(c.v * 10) / 10 + ' ' + c.kind })()`.replace(/\n/g, ' ');
+// the escape course on its floor high above the town: the run stopped at t seconds, the camera straight above the bus moved by (x, z)
+const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
+const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${x}, z: c.z + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: 0, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
+// the same course seen from the side: the camera level with the vehicle, d cells to its right, looking at it
+const SIDE = (name, t, d, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${d}, z: c.z, y: c.y + ${h}, vy: 0, yaw: -Math.PI / 2, pitch: -.12 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.12; } return r.out + ' ' + (c.z - ESC.oz).toFixed(0) + ' y ' + (c.y - ESC.y0).toFixed(1) })()`;
+const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
+export default {
+  scenes: [
+    { id: 'quay', start: S({ ...TOWN, site: ['island'], biome: 'meadow', ferry: 1 }, 3), shots: [
+      { name: 'quay-loop', note: 5, title: '🐢 The bus goes round the ferry loop at the pace its lock allows, on its path, the paving reaching where its nose swings, the quay edge clear', steps: [BUS0, 'wait:20000', BUS(240, 150), 'wait:20000'] },
+      { name: 'quay-bend', note: 4, title: '⛴️ Out of the loop on a curve of the same radius, back into the lane towards town', steps: [BUS0, 'wait:5000', BUS(90, 150), 'wait:20000'] },
+    ] },
+    { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
+      { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
+    ] },
+    { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
+      { name: 'hail-stop', note: 8, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
+    ] },
+    { id: 'alley', start: [...S({ ...TOWN, site: ['town'] }, 20261129), ESCL], shots: [
+      { name: 'stairs-bus', note: 9, title: '🪜 A bus on a road of one-block steps, 1 in 5: it drives up at the pace of the road, no driver takes the steps for a wall', steps: [SIDE('stairs_car_bus', 5.2, 70, 14), 'wait:20000'] },
+      { name: 'stairs-car', note: 9, title: 'A car coming down the same steps on the far side', steps: [SIDE('stairs', 10.5, 45, 8), 'wait:20000'] },
+      { name: 'alley-back', note: 3, title: '🔄 A bus nose first in a blind alley with no room to turn: it backs out the way it came, as a driver does', steps: [OVER('deadend_car_bus', 24, 0, 25, 115), 'wait:20000'] },
+      { name: 'alley-turn', note: 3, title: 'Then it turns round in the street across the mouth, forward and back, its body kept clear of the walls by the swing about the rear axle', steps: [OVER('deadend_car_bus', 38, 15, 5, 115), 'wait:20000'] },
+    ] },
+  ],
+};

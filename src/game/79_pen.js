@@ -301,7 +301,7 @@ const Pen = {
     G.acc = (G.acc || 0) + Math.min(dt, .5);
     while (G.acc >= FLOCK_DT) { G.acc -= FLOCK_DT; this.brain(st, p); Flock.tick(G); }
     const k = G.acc / FLOCK_DT;
-    for (const c of st.m) { c.x = lerp(c.ox, c.sx, k); c.z = lerp(c.oz, c.sz, k); c.y += (c.sy - c.y) * Math.min(1, dt * 14); c.hop = 0; c.pit = 0; }
+    for (const c of st.m) { c.x = lerp(c.ox, c.sx, k); c.z = lerp(c.oz, c.sz, k); Drop.feet(c, c.sy, dt); c.hop = 0; c.pit = 0; }
     for (const u of [st.dog, st.man]) if (u) { Flock.smooth(u, k, dt); u.gait += ((u.v > .4 ? Math.min(1, u.v / 4) : 0) - u.gait) * Math.min(1, dt * 8); }
     if (st.dog) { const d = st.dog; d.nod = d.lie ? .25 : 0; d.hop = 0; }
   },
