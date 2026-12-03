@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  567: {
+  569: {
     ru: ["🌉 Мосты рушатся, когда разрушены их опоры. Гравитация теперь действует во всём мире: что потеряло опору от кирки, взрыва, удара машины или любого другого действия, падает. Срубленная опора виадука роняет пролёт (6686 блоков в тесте), срубленный ствол роняет крону",
       "🧱 Строить в воздухе по-прежнему можно: гравитация отвечает на потерю опоры, а не на её отсутствие. Блок, поставленный в воздух, стоит; блок, вынутый из парящей постройки, ничего за собой не тянет; парящая площадка, которой поставили столб, упадёт, когда столб уберут",
       "↩️ Всё, что упало вслед за действием, входит в тот же шаг истории: одна отмена возвращает и опору, и мост",
@@ -18,6 +18,26 @@ export const NOTES = {
       "⏱️ A blast does the same on a fast and on a slow device: while the charges of one salvo work, their rubble is not laid. On slow frames the same hundred charges used to move half as many blocks again",
       "🧩 The same blast in the same world gives the same result, after an undo and on a second device too: the things round a charge break into blocks in the order of their places in the world, not in the order the world holds them in (an undo changed that order)",
       "🧪 More tests: bridge.test (a viaduct: pier, span, undo, redo), rubble.test (the rubble of four blasts, one among bodies), new scenes of fall.test (240 random cuts: the growing picture answers as the whole world does), boomw.test with slow frames (the copy of the world in the blast core follows the world)"],
+  },
+  568: {
+    ru: ["🔧 The saucers take their level from Sim.step"],
+    en: ["🔧 The saucers take their level from Sim.step"],
+  },
+  567: {
+    ru: ["🏠 У каждого здания городов, деревень и посёлков появилась отделка: водосточные желоба вдоль карнизов и трубы по углам до земли, конёк на двускатных крышах, мансардные окна, а на плоских крышах стоят вентиляционные трубы, кондиционеры, тарелки и световые фонари",
+      "🧱 Дымоход теперь стоит на коньке у торцевой стены и поднимается на метр выше конька, сверху каменный оголовок и глиняные колпаки. Раньше это был голый столб в случайном месте крыши",
+      "🚪 У двери жилого дома мощёная площадка, над дверью бывает козырёк, рядом фонарь",
+      "🌍 Отделка зависит от региона: в глинобитных городах из парапетов торчат деревянные водосливы, под углами восточных крыш висят дождевые цепи, у тростниковых крыш тропиков желобов нет",
+      "🤖 Новый критик мира homes: бот ростом с игрока идёт от улицы в каждое здание, на каждый этаж, в каждую комнату и в каждый двор и называет всё, куда не попал",
+      "🌱 Отделка есть в новых мирах (версия мира 102); улицы, участки и сами дома в них те же, что были бы без неё. Миры, созданные раньше, остаются как были",
+      "🧪 Новый тест detail: 798 зданий в 22 поселениях, 763 водосточные трубы стоят на земле или на крыше своего дома, ни одна деталь не попала в дверной проём или в соседний дом; на здание уходит 7 коробок (меньше 200 байт) и 30 микросекунд"],
+    en: ["🏠 Every building of the towns, villages and estates has a finish now: gutters along the eaves and downpipes at the corners down to the ground, a ridge course on gable roofs, roof windows, and on flat roofs vent pipes, air conditioners, dishes and roof lights",
+      "🧱 A chimney stands on the ridge near an end wall and ends a metre over it, under a stone crown with clay pots. It used to be a bare shaft at a random place of the roof",
+      "🚪 The door of a home has a paved landing, sometimes a canopy over it, a lamp beside it",
+      "🌍 The finish follows the region: wooden spouts stand out of the parapets of adobe towns, rain chains hang under the corners of eastern roofs, the thatch of the tropics has no gutters",
+      "🤖 A new critic of the worlds, homes: a bot as tall as the player walks from the street into every building, onto every storey, into every room and every garden, and names whatever it did not reach",
+      "🌱 The finish comes with new worlds (world version 102); their streets, lots and houses are the ones they would have without it. Worlds made earlier stay as they were",
+      "🧪 A new test, detail: 798 buildings in 22 settlements, 763 downpipes stand on the ground or on a roof of their own house, no detail stands in a doorway or in the house next door; a building takes 7 boxes (under 200 bytes) and 30 microseconds"],
   },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",

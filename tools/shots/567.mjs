@@ -1,38 +1,22 @@
-// gravity for the whole world: a pier of a viaduct cut through by the pickaxe takes the deck it carried along, and one undo brings both
-// back; blocks put into the air stand; the stones a blast throws lie on the ground
-import { game, TOWN } from './lib.mjs';
-const PUMP = `(()=>{ const w = G.Walk.w, p = G.Walk.p, t = performance.now(); do w.update(p.x, p.y, p.z, 200, w.fx, w.fz); while (!w._idle && performance.now() - t < 2500); return 1 })()`;
-const DRAW = [PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP];
-const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
-window.pick = (cells, mode) => { const B = G.Build, m = B.mode; B.mode = mode; const n = B.setBlocks(cells); B.mode = m; return n; };
-window.solid = (x, y, z) => { const w = G.Walk.w, id = w.get(x, y, z); return id && w.transp[id] !== 2; };
-window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
-const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(1)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
-const QUIET = '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; return 1 })()';
-// the pier of the viaduct of world 20261129 at (1374, -994): its deck top is at 131, the cut at 105
-const PX = 1374, PZ = -994, PY = 105, EYE = `look(${PX} + 62.5, 150, ${PZ} + 30.5, Math.atan2(-62, -30), -.42)`;
-// gravity asks its questions over frames and its kernel answers from a worker: frames are stepped until nothing is asked, falls or flies
-const FALLEN = 'until:(run(.5), !G.Bear.busy() && !G.Crash.jobs.size && !G.Crash.bat && !G.Crash.list.length && !G.Crash.parts.length)';
-export default {
-  scenes: [
-    { id: 'pier',
-      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, QUIET, EYE, ...DRAW, ...DRAW, ...DRAW, 'wait:4000'],
-      shots: [
-        { name: 'pier-before', note: 1, title: 'A viaduct in the hills: its deck stands on piers 64 cells apart', steps: [EYE, ...DRAW, 'wait:3000'] },
-        { name: 'pier-cut', note: 1, title: 'The pickaxe took a slice out of one pier: the deck that pier carried has come down, some 25 cells to each side; the next piers keep theirs', steps: [`(()=>{ const C = []; for (let Y = ${PY} - 2; Y <= ${PY} + 2; Y++) for (let Z = ${PZ} - 8; Z <= ${PZ} + 8; Z++) for (let X = ${PX} - 8; X <= ${PX} + 8; X++) if (solid(X, Y, Z)) C.push([X, Y, Z, 0]); window.H0 = G.Hist.at; return pick(C, 'del') })()`, ...steps(2), FALLEN, 'settle()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
-        { name: 'pier-back', note: 3, title: 'One undo: the pier and the bridge are back, cell for cell', steps: ['(()=>{ G.Hist.undo(G.Walk.w); return G.Hist.at })()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
-      ] },
-    { id: 'air',
-      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, QUIET, '(()=>{ window.Y0 = gy(8, 8); window.eye = () => look(30, Y0 + 16, -14, Math.atan2(8 - 30, 8 + 14), -.35); return eye() })()', 'wait:6000'],
-      shots: [
-        { name: 'air-blocks', note: 2, title: 'Blocks put into the air over the lawn stand there, and the block taken out of the middle of the row took nothing along: gravity acts on the loss of support, never on its absence', steps: [`(()=>{ const w = G.Walk.w; let id = 1; for (let i = 1; i < w.pal.length; i++) if (w.pm[i] === G.MAT.brick) { id = i; break; } const C = []; for (let x = 2; x <= 14; x++) for (let z = 6; z <= 9; z++) C.push([x, Y0 + 10, z, id]); for (let y = 11; y <= 13; y++) C.push([8, Y0 + y, 8, id]); pick(C, 'add'); run(1); pick([[5, Y0 + 10, 7, 0], [5, Y0 + 10, 8, 0], [11, Y0 + 10, 7, 0]], 'del'); return C.length })()`, ...steps(3), '(()=>eye())()', ...DRAW, 'wait:3000'] },
-      ] },
-    { id: 'rubble',
-      start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, QUIET, '(()=>{ window.eye = () => look(104, 100, 72, Math.atan2(82 - 104, 54 - 72), -.6); window.H0 = G.Hist.at; return eye() })()', ...DRAW, 'wait:4000'],
-      shots: [
-        { name: 'rubble-down', note: 4, title: 'After the largest charge by a house: the stones thrown onto its roof came down with the roof and lie on the ground. Fifteen of them used to stay in the air here, 13 to 15 cells up', steps: ['(()=>{ G.Boom.add(70, 78, 33, G.BOOM.top, .25, true); for (let i = 0; i < 6000 && (G.Boom.list.length || G.Boom.jobs.length || G.Hist.at === H0); i++) run(1 / 60); return G.Hist.at })()', ...steps(10), 'settle()', ...steps(3), '(()=>eye())()', ...DRAW, 'wait:4000'] },
-      ] },
-  ],
-};
+// Build 566: the finish of every building of a settlement (src/game/36_detail.js): gutters, downpipes, chimneys with pots, roof windows,
+// what stands on flat roofs, the landing and the canopy of a door
+import { game, TOWN, LOAD } from './lib.mjs';
+const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
+// The building of the settlement of the home that fits `pick` (a JS arrow over (b, v, n): the building, its lowest volume with a door, the
+// boxes of its finish) and has the most boxes, seen from dist cells before the corner of its front, side cells along it, dy over the ground
+const cam = (pick, dist, dy, side) => `(()=>{ const w=G.Walk.w,T=w.T,S=G.Settle,D=G.Detail; let s=null; for(const q of S.over(T,-900,-900,900,900,[])){ const d=Math.hypot(q.x,q.z); if(!s||d<s.d) s=Object.assign(q,{d}); } if(!s) return 'no settlement';
+  const P=S.plan(w,s); let best=null; for(const b of P.bld){ const v=b.vols.find(v=>v.door>=0&&v.y0<=3&&!(v.F&&v.F.pr)); if(!v) continue; const n=D.plan(P,s,b).length/7; if(!(${pick})(b,v,n)) continue; if(!best||n>best.n) best={b,v,n}; } if(!best) return 'no such building';
+  const v=best.v, d=v.door, nx=[0,1,0,-1][d], nz=[-1,0,1,0][d], cx=(v.x0+v.x1)/2, cz=(v.z0+v.z1)/2, hw=(d&1?v.x1-v.x0:v.z1-v.z0)/2, W=G.Walk, p=W.p; W.night=false; W.dayT=400; p.fly=true;
+  p.x=cx+nx*(hw+${dist})-nz*(${side}); p.z=cz+nz*(hw+${dist})+nx*(${side}); p.y=s.y+${dy}; p.vy=0; p.yaw=Math.atan2(p.x-cx,p.z-cz); p.pitch=Math.atan2(s.y+v.y0+v.h*.7-p.y, Math.hypot(cx-p.x,cz-p.z)); return s.name+' '+s.style+' boxes '+best.n+' at '+[cx,cz].map(Math.round) })()`.replace(/\n/g, ' ');
+const shot = (name, note, title, pick, dist, dy, side) => ({ name, note, title, steps: [cam(pick, dist, dy, side), run(2), LOAD, 'wait:15000', LOAD, 'wait:8000'] });
+const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed, true), '(()=>{ G.Fp.on = false; return 1 })()', cam('()=>1', 40, 30, 20), run(2), LOAD], shots });
+export default { scenes: [
+  scene('gable', 20261139, [
+    shot('gutters', 1, 'Gutters along the eaves and downpipes at the corners of a house with a gable roof', '(b,v)=>v.rt==="gable"&&v.h<60', 56, 30, 30),
+    shot('chimney', 2, 'A chimney on the ridge near the end wall, a metre over it, under a crown with clay pots', '(b,v)=>!!v.ch', 62, 62, 34),
+    shot('door', 3, 'The door of a home: a paved landing, a canopy, a lamp', '(b,v)=>!v.gf&&v.rt!=="flat"', 34, 14, 10),
+  ]),
+  scene('flat', 20261140, [
+    shot('roof', 1, 'On a flat roof: vent pipes, air conditioners, a dish, a roof light; a downpipe down the back wall', '(b,v)=>v.rt==="flat"&&v.par>0&&v.h<80', 60, 84, 40),
+  ]),
+].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
