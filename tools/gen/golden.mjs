@@ -135,8 +135,10 @@ export const WORLDS = [
   { seed: 2, type: 'any', site: ['mount', 'town'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
   // the same gw 93 (what rivers leave, RIVF_GW: islands and bars, fords, oxbow lakes): a town by a river
   { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
-  // GENV gw 96 (every station has a road, 35_track.js RL_RD_GW): a town world, its station roads in the net and in the land
-  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 96 },
+  // GENV gw 97 (a station's place along its line by its grade, the roads and the land at once, 35_track.js RL_OVER_GW): a town with a railway
+  { seed: 4, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 97 },
+  // GENV gw 98 (every station has a road, 35_track.js RL_RD_GW): a town world, its station roads in the net and in the land
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 98 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

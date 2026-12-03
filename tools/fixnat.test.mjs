@@ -34,7 +34,7 @@ const start = async (site, seed) => {   // a fresh page with a new world
     window.crew = () => [...G.Lock.A.values()].filter(a => a.k === 'fix' && !a.gone).length;
     const w = G.Walk.w, F = G.Fix;
     // the generated block at a cell, and the top of the ground in a column
-    window.gen = (x, y, z) => { const g = F.gen(x >> 4, z >> 4)[y >> 4]; return typeof g === 'number' ? g : g[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; };
+    window.gen = (x, y, z) => G.Walk.w.baseAt(x, y, z);
     window.gtop = (x, z) => { let y = 300; while (y > 0 && !gen(x, y, z)) y--; return y; };
     // a blast; its holes (cells the generator filled that are empty now) split into what the builders mend and what they leave
     window.boom = (x, z) => {

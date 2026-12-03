@@ -59,6 +59,7 @@ const Grip = {
   hold(inst, u, n, t0, k, o) {
     const G = k > 0 && n != null ? this.at(u, n, t0) : null; inst.gw = G ? G.g : null; inst.gk = k; inst.gr = G && G.r; inst.gf = this.fr;
     inst.fw = G ? G.f : null; inst.fk = k;   // the feet (63_legs.js)
+    if (G && G.f && u.kk) Kick.foot(u, G.f);   // the foot that pushes is off the deck, on the ground (78_glide.js)
     if (G && k > .5) u.tk = this.fr;   // somebody rides it: a saddle that shows only then is on (vis 'tack', Town.draw)
     if (G && G.g && G.r && k > .5) this.reins.push(inst);
     if (G && G.g && o && k > .5) {

@@ -506,7 +506,7 @@ const Navi = {
     const out = [p]; for (const c of V) out.push(xy(c)); out.push(q); return out;
   },
 };
-const NAVI_LIGHT = new Set(['bicycle', 'bike', 'kick_scooter', 'escooter', 'skateboard', 'roller_skates', 'horse', 'unicorn', 'camel', 'rider', 'dragon']);   // what is ridden where a walker goes (the dragon flies)
+const NAVI_LIGHT = new Set(['bicycle', 'bike', 'kick_scooter', 'escooter', 'skateboard', 'longboard', 'roller_skates', 'horse', 'unicorn', 'camel', 'rider', 'dragon']);   // what is ridden where a walker goes (the dragon flies)
 const NAVI_REACH = 2400;   // how far from an end of the way a road is still looked for (cells, 480 m); beyond, the way is a straight line
 const NAVI_ONRD = 40;   // an end of a car's way this near a road (cells) is on it: the way keeps to the roads
 const NAVI_CARW = 3;   // the least half width of a street a car takes: the lane of a village, where a dirt track runs on (34_settle.js); a footpath is 2.4

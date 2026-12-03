@@ -18,8 +18,48 @@
 //   lane.step / lane.wall / lane.hole / lane.wet / lane.scrape / lane.edge / lane.low / lane.steep — as in lib.mjs
 // Knobs: LANE (cells of lane driven per square, default 6000; 0: none).
 import { sweep, BODY, forget } from './lib.mjs';
-const STEP = 2, CLR = 15, RMIN = 26, OFFP = 3;
+const STEP = 2, CLR = 15, RMIN = 26, OFFP = 3, RAIL_SL = .047, RAIL_R = 40;
 export const KINDS = ['road.lost', 'road.offline', 'road.step', 'road.wet', 'road.clash', 'road.grade', 'road.bend', 'road.tree', 'road.house', 'road.throw', 'town.throw', 'lane.step', 'lane.wall', 'lane.hole', 'lane.wet', 'lane.scrape', 'lane.edge', 'lane.low', 'lane.steep'];
+// one road or one track along its axis, as the generator answers (o: { P: 'road' | 'rail', inside, onIsl, inJ })
+export function axis(K, C, r, o) {
+  const { W, G, T } = K, RD_CLS = G.RD_CLS, P = o.P, rail = P === 'rail', { inside, onIsl, inJ } = o;
+  // every surface of a road at a point: [road, its height, on a deck]
+  const surf = (x, z) => { T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z), out = []; out.wl = Math.max(T.pool || 0, W.getWL()); out.tn = T.tn || T.rtn; if (T.rd && T.rdg && T.rdr && T.rd !== 5) out.push([T.rdr, h, 0]); if (T.dk) for (const e of T.dk) if (e.d <= e.r.w && e.r.cls !== 5) out.push([e.r, e.y, 1]); return out; };
+  const C0 = rail ? { sl: RAIL_SL } : RD_CLS[r.cls] || RD_CLS[2], name = rail ? `track ${String(r.key).slice(0, 36)}` : `road ${String(r.key).slice(0, 36)} (class ${r.cls})`;
+  let py = null, pl = 0, lostAt = null, wet = null, clash = null, offp = null;
+  const endWet = () => { if (wet) C.add(P + '.wet', wet.x, wet.z, `${name}: ${wet.n} cells of its ${wet.dk ? 'deck' : 'surface'} under water, up to ${wet.d.toFixed(1)} deep`, wet.d + wet.n / 20, wet.y); wet = null; };
+  const endClash = () => { if (clash) C.add(P + '.clash', clash.x, clash.z, `${name} and road ${String(clash.o.key).slice(0, 30)} (class ${clash.o.cls}): ${clash.d.toFixed(1)} cells apart over ${clash.n} cells`, CLR - clash.d + clash.n / 20, clash.y); clash = null; };
+  const endOff = () => { if (offp) C.add(P + '.offline', offp.x, offp.z, `${name}: ${offp.n} cells of its surface up to ${offp.d.toFixed(1)} cells off its own profile`, offp.d + offp.n / 20, offp.y); offp = null; };
+  for (let i = 0; i + 1 < r.n; i++) {
+    const ax = r.px[i], az = r.pz[i], bx = r.px[i + 1], bz = r.pz[i + 1], d = Math.hypot(bx - ax, bz - az) || 1, mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    if (!inside(mx, mz)) { py = null; continue; }
+    C.unit(rail ? 'track cells' : 'road cells', Math.round(d));
+    // the profile: the grade of the stretch, the bend at its start
+    const gr = Math.abs(r.hy[i + 1] - r.hy[i]) / d; if (gr > C0.sl * 1.25 + .01 && !(r.br && (r.br[i] >= .5 || r.br[i + 1] >= .5))) C.add(P + '.grade', mx, mz, `${name}: 1 in ${(1 / gr).toFixed(1)}, the limit is 1 in ${Math.round(1 / (C0.sl * 1.25 + .01))}`, gr / C0.sl, r.hy[i]);
+    if (i > 0 && !r.ramp) { const ux = ax - r.px[i - 1], uz = az - r.pz[i - 1], vx = bx - ax, vz = bz - az, lu = Math.hypot(ux, uz), lv = Math.hypot(vx, vz), cr = ux * vz - uz * vx, ch = Math.hypot(bx - r.px[i - 1], bz - r.pz[i - 1]); if (lu > 4 && lv > 4 && Math.abs(cr) > 1e-6) { const R = lu * lv * ch / (2 * Math.abs(cr)); if (R < (rail ? RAIL_R : RMIN) && !inJ(ax, az)) C.add(P + '.bend', ax, az, `${name}: a bend of radius ${R.toFixed(0)} cells`, RMIN / R, r.hy[i]); } }
+    // the surface, cell by cell
+    const n = Math.max(1, Math.round(d));
+    for (let u = 0; u < n; u++) {
+      const t = u / n, x = Math.round(ax + (bx - ax) * t), z = Math.round(az + (bz - az) * t), y0 = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, Sf = surf(x, z);
+      let me = Sf.find(s => s[0] === r);
+      if (!me) {
+        const oth = Sf.find(s => Math.abs(s[1] - y0) < 3);
+        if (!oth) { if (r.tn && r.tn[i] || Sf.tn || onIsl(x, z)) { py = null; pl = 0; continue; } if (!pl) lostAt = [x, z, y0]; pl++; py = null; continue; }
+        me = oth;
+      }
+      if (pl >= 3) C.add(P + '.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]); pl = 0;
+      if (me[0] === r && !Sf.tn && Math.abs(me[1] - y0) > OFFP) { if (!offp) offp = { x, z, y: me[1], n: 0, d: 0 }; offp.n++; offp.d = Math.max(offp.d, Math.abs(me[1] - y0)); } else endOff();
+      if (py != null && Math.abs(me[1] - py) > STEP) C.add(P + '.step', x, z, `${name}: ${py.toFixed(1)} → ${me[1].toFixed(1)}`, Math.abs(me[1] - py), me[1]);
+      py = me[1];
+      // (cells next to each other with the same fault are one place)
+      if (!Sf.tn && me[1] < Sf.wl - .5) { if (!wet) wet = { x, z, y: me[1], n: 0, d: 0, dk: me[2] }; wet.n++; wet.d = Math.max(wet.d, Sf.wl - me[1]); } else endWet();
+      let cl = null; for (const o of Sf) if (o[0] !== me[0]) { const dy = Math.abs(o[1] - me[1]); if (dy > STEP && dy < CLR) { cl = [o[0], dy]; break; } }
+      if (cl) { if (!clash) clash = { x, z, y: me[1], n: 0, d: cl[1], o: cl[0] }; clash.n++; clash.d = Math.min(clash.d, cl[1]); } else endClash();
+    }
+  }
+  endWet(); endClash(); endOff();
+  if (pl >= 3) C.add(P + '.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]);
+}
 export function run(K, C, sq, opt = {}) {
   const { W, G, T, L, ST } = K, { Roads, Xing, Span } = W, RD_CLS = G.RD_CLS, S = G.RD_STEP || 16;
   const rr = sq.r || 0, x0 = (sq.gx - rr) * ST, z0 = (sq.gz - rr) * ST, x1 = (sq.gx + rr + 1) * ST, z1 = (sq.gz + rr + 1) * ST, inside = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, where = sq.home ? 'home square' : `square ${sq.gx},${sq.gz}`;
@@ -29,46 +69,8 @@ export function run(K, C, sq, opt = {}) {
   for (const o of J) for (const r of Xing.ramps(T, N, o.j)) if (!r.rnd) { if (!r.hy) Span.prof(T, N, r); roads.push(r); }
   const isl = []; for (const o of J) for (const s of o.j.isl || []) isl.push(s);
   const onIsl = (x, z) => isl.some(o => Math.hypot(x - o.x, z - o.z) < o.ri + 3), inJ = (x, z) => J.some(o => Math.hypot(x - o.x, z - o.z) < (o.j.plan ? o.j.plan.R : 70));
-  // every surface of a road at a point: [road, its height, on a deck]
-  const surf = (x, z) => { T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z), out = []; out.wl = Math.max(T.pool || 0, W.getWL()); out.tn = T.tn || T.rtn; if (T.rd && T.rdg && T.rdr && T.rd !== 5) out.push([T.rdr, h, 0]); if (T.dk) for (const e of T.dk) if (e.d <= e.r.w && e.r.cls !== 5) out.push([e.r, e.y, 1]); return out; };
-  const seen = new Set();
-  for (const r of roads) {
-    if (seen.has(r.key)) continue; seen.add(r.key);
-    const C0 = RD_CLS[r.cls] || RD_CLS[2], name = `road ${String(r.key).slice(0, 36)} (class ${r.cls})`;
-    let py = null, pl = 0, lostAt = null, wet = null, clash = null, offp = null;
-    const endWet = () => { if (wet) C.add('road.wet', wet.x, wet.z, `${name}: ${wet.n} cells of its ${wet.dk ? 'deck' : 'surface'} under water, up to ${wet.d.toFixed(1)} deep`, wet.d + wet.n / 20, wet.y); wet = null; };
-    const endClash = () => { if (clash) C.add('road.clash', clash.x, clash.z, `${name} and road ${String(clash.o.key).slice(0, 30)} (class ${clash.o.cls}): ${clash.d.toFixed(1)} cells apart over ${clash.n} cells`, CLR - clash.d + clash.n / 20, clash.y); clash = null; };
-    const endOff = () => { if (offp) C.add('road.offline', offp.x, offp.z, `${name}: ${offp.n} cells of its surface up to ${offp.d.toFixed(1)} cells off its own profile`, offp.d + offp.n / 20, offp.y); offp = null; };
-    for (let i = 0; i + 1 < r.n; i++) {
-      const ax = r.px[i], az = r.pz[i], bx = r.px[i + 1], bz = r.pz[i + 1], d = Math.hypot(bx - ax, bz - az) || 1, mx = (ax + bx) / 2, mz = (az + bz) / 2;
-      if (!inside(mx, mz)) { py = null; continue; }
-      C.unit('road cells', Math.round(d));
-      // the profile: the grade of the stretch, the bend at its start
-      const gr = Math.abs(r.hy[i + 1] - r.hy[i]) / d; if (gr > C0.sl * 1.25 + .01 && !(r.br && (r.br[i] >= .5 || r.br[i + 1] >= .5))) C.add('road.grade', mx, mz, `${name}: 1 in ${(1 / gr).toFixed(1)}, its class allows 1 in ${Math.round(1 / C0.sl)}`, gr / C0.sl, r.hy[i]);
-      if (i > 0 && !r.ramp) { const ux = ax - r.px[i - 1], uz = az - r.pz[i - 1], vx = bx - ax, vz = bz - az, lu = Math.hypot(ux, uz), lv = Math.hypot(vx, vz), cr = ux * vz - uz * vx, ch = Math.hypot(bx - r.px[i - 1], bz - r.pz[i - 1]); if (lu > 4 && lv > 4 && Math.abs(cr) > 1e-6) { const R = lu * lv * ch / (2 * Math.abs(cr)); if (R < RMIN && !inJ(ax, az)) C.add('road.bend', ax, az, `${name}: a bend of radius ${R.toFixed(0)} cells`, RMIN / R, r.hy[i]); } }
-      // the surface, cell by cell
-      const n = Math.max(1, Math.round(d));
-      for (let u = 0; u < n; u++) {
-        const t = u / n, x = Math.round(ax + (bx - ax) * t), z = Math.round(az + (bz - az) * t), y0 = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, Sf = surf(x, z);
-        let me = Sf.find(s => s[0] === r);
-        if (!me) {
-          const oth = Sf.find(s => Math.abs(s[1] - y0) < 3);
-          if (!oth) { if (r.tn && r.tn[i] || Sf.tn || onIsl(x, z)) { py = null; pl = 0; continue; } if (!pl) lostAt = [x, z, y0]; pl++; py = null; continue; }
-          me = oth;
-        }
-        if (pl >= 3) C.add('road.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]); pl = 0;
-        if (me[0] === r && !Sf.tn && Math.abs(me[1] - y0) > OFFP) { if (!offp) offp = { x, z, y: me[1], n: 0, d: 0 }; offp.n++; offp.d = Math.max(offp.d, Math.abs(me[1] - y0)); } else endOff();
-        if (py != null && Math.abs(me[1] - py) > STEP) C.add('road.step', x, z, `${name}: ${py.toFixed(1)} → ${me[1].toFixed(1)}`, Math.abs(me[1] - py), me[1]);
-        py = me[1];
-        // (cells next to each other with the same fault are one place)
-        if (!Sf.tn && me[1] < Sf.wl - .5) { if (!wet) wet = { x, z, y: me[1], n: 0, d: 0, dk: me[2] }; wet.n++; wet.d = Math.max(wet.d, Sf.wl - me[1]); } else endWet();
-        let cl = null; for (const o of Sf) if (o[0] !== me[0]) { const dy = Math.abs(o[1] - me[1]); if (dy > STEP && dy < CLR) { cl = [o[0], dy]; break; } }
-        if (cl) { if (!clash) clash = { x, z, y: me[1], n: 0, d: cl[1], o: cl[0] }; clash.n++; clash.d = Math.min(clash.d, cl[1]); } else endClash();
-      }
-    }
-    endWet(); endClash(); endOff();
-    if (pl >= 3) C.add('road.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]);
-  }
+  const seen = new Set(), ctx = { P: 'road', inside, onIsl, inJ };
+  for (const r of roads) { if (seen.has(r.key)) continue; seen.add(r.key); axis(K, C, r, ctx); }
   // the wild on the carriageways
   { const on = (x, z, pad) => Roads.on(T, x, z, pad, false); let n = 0;
     for (const t of T.smalls(x0, z0, x1, z1, [])) { n++; if (on(t.x + .5, t.z + .5, t.H > 24 ? 1.5 : 1)) C.add('road.tree', t.x, t.z, `a tree (${t.sp || 'tree'}, ${t.H} cells) on a road, ${where}`, 1 + t.H / 20); }

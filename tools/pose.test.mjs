@@ -79,8 +79,28 @@ try {
   pass('a player whose place lost its number is back at the last one that was');
   }
   if (on('car')) {
+  // ----- 2a. the ride comes back on its road, and waits for that road -----
+  // The land a worker makes comes a moment after the land under the player. A ride that came back in that moment (a reload while
+  // arrested, this test on a fast start) found its piece of road not there yet and was put beside the player: inside the house, thrown
+  // onto its roof (y 74.5 over a floor at 64), where it stood for good, v 0, at 0.02 cells of its way (main, builds 537 and 538).
+  // Here the road is "not there yet" for a second of the game by the same question the game asks (Town.loaded).
+  const b0 = await ev(`(() => { const W = G.Walk, p = W.p, T = G.Town, B = G.Roads.snap(W.w.T, p.x, p.z, 60); if (!B || !B.r) return null; window.B0 = B; window.P0 = { x: p.x, z: p.z }; window.loaded0 = T.loaded;
+    T.loaded = function (x, z) { return Math.hypot(x - B.x, z - B.z) < 8 ? false : loaded0.call(this, x, z); }; jail(); run(1); return { pend: !!G.Law.pend, car: !!G.Law.car, d: Math.hypot(B.x - p.x, B.z - p.z), st: G.Law.st }; })()`);
+  assert.ok(b0, 'the home of the test has a road within 60 cells'); console.log('the road is not there yet', JSON.stringify(b0));
+  assert.ok(b0.pend && !b0.car, 'while its piece of road is not there the ride waits (no car put beside the player): ' + JSON.stringify(b0));
+  await ev('G.Town.loaded = loaded0; 1'); await until('!G.Law.pend', 'the ride to the station', 240);
+  const b1 = await ev(`(() => { const c = G.Law.car, D = G.Drive; return { d: Math.hypot(c.x - B0.x, c.z - B0.z), y: c.y, road: G.Ground.road(c.x, c.z, c.y), buried: D.buried(c, c.x, c.z, c.yaw, 1), ride: !!(G.Walk.ride && G.Walk.ride.car === c) }; })()`);
+  console.log('the road is there', JSON.stringify(b1));
+  assert.ok(b1.ride && b1.d < 3 && Math.abs(b1.y - b1.road) < 1.5 && !b1.buried, 'then it stands on that road, in nothing, with the player on board: ' + JSON.stringify(b1));
+  // ... and where no road is within reach, or something is built on it: the nearest place around the player where its body is in nothing
+  const b2 = await ev(`(() => { const L = G.Law, p = P0, c = L.make('car_police', p.x, p.z, 0); c.y = G.Spawn.level(c, p.x, p.z);
+    const was = G.Drive.buried(c, p.x, p.z, 0, 1), ok = L.clear(c, p); return { was, ok, d: Math.hypot(c.x - p.x, c.z - p.z), buried: G.Drive.buried(c, c.x, c.z, c.yaw, 1), y: c.y, road: G.Ground.road(c.x, c.z, c.y) }; })()`);
+  console.log('no road in reach', JSON.stringify(b2));
+  assert.ok(b2.was, 'a car at the place the player starts at would stand inside the house (the sample means something)');
+  assert.ok(b2.ok && !b2.buried && b2.d <= 40, 'a place is found near the player where the car is in nothing: ' + JSON.stringify(b2));
+  pass('a ride that comes back waits for its piece of road and stands on it; with no road it stands in nothing');
   // ----- 2. the arrested player in the police car -----
-  await ev('jail()'); await until('!G.Law.pend', 'the ride to the station', 240); await ev('run(3)'); await ev('frames(3)');
+  await ev('run(3)'); await ev('frames(3)');
   const r0 = await ev('({ a: all(), st: G.Law.st, ride: !!(G.Walk.ride && G.Walk.ride.car === G.Law.car), at: along() })');
   assert.ok(r0.ride && r0.st === 3 && r0.a.ok, 'on the back seat of the police car: ' + JSON.stringify(r0));
   // Its place along the way stays a number and the ride goes on. (The place itself may go back for good reasons: it is the car's pose

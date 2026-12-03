@@ -202,7 +202,8 @@ const Pen = {
     this.btnTick(dt, p);
   },
   // the ground at (x, z): the level floor of the pen, or the land around it (the pasture may lie well above or below the pen)
-  drop(q, x, z) { const y = Ground.drop(x, z, q.y + 10, 14); return y != null ? y : Ground.drop(x, z, Math.ceil(this.w.T.at(x, z)) + 10, 14); },
+  // where an animal of the pen appears: the floor nearest to the level of the pen, else to the land of its column (Spawn.life, 71_spawn.js)
+  floor(q, it, x, z) { const y = Spawn.life(it, x, z, { y: q.y }); return y != null ? y : Spawn.life(it, x, z); },
   // the land under the whole pen and its pasture is built (the columns come in one by one: an animal put on a column that is not there yet
   // would be lost, so a pen wakes only when every place an animal may stand is ready)
   ready(q) {
@@ -223,7 +224,7 @@ const Pen = {
       if (s) { x = s[0]; z = s[1]; yaw = s[2]; }
       else if (want === 'pasture') { const a = R() * TAU, r = Math.sqrt(R()) * 18; x = q.px + Math.cos(a) * r; z = q.pz + Math.sin(a) * r; }
       else { this.at(P, (R() - .5) * (P.hw - 6) * 2, (R() - .5) * (P.hd - 6) * 2, o); x = o.x; z = o.z; }
-      const y = Fauna.loaded(x, z) ? this.drop(q, x, z) : null; if (y == null) continue;
+      const y = this.floor(q, it, x, z); if (y == null) continue;
       const c = Fauna.make(it, x, y, z, yaw, null, false); c.hd = st; c.nid = 0; Flock.join(c, i, q.seed); st.m.push(c);
     }
     const S = Flock.sp(q.sp);
@@ -234,7 +235,7 @@ const Pen = {
     st.man = this.person(st, saved && saved.k);
     if (K.pas && q.px != null) { const dg = Lib.byId.pet_dog; if (dg && dg.state === 2) {
       const sl = defSlots(dg); PEN_DOG[(q.seed >>> 0) % PEN_DOG.length].forEach((c, k) => { if (sl[k]) sl[k][0] = c; });
-      const ds = saved && saved.d, dx = ds ? ds[0] : st.man.x + 3, dz = ds ? ds[1] : st.man.z + 3, dy = this.drop(q, dx, dz);
+      const ds = saved && saved.d, dx = ds ? ds[0] : st.man.x + 3, dz = ds ? ds[1] : st.man.z + 3, dy = this.floor(q, dg, dx, dz);
       const d = Fauna.make(dg, dx, dy == null ? q.y : dy, dz, 0, sl, false); d.hd = st; d.dog = 1; d.nid = 0; d.fix = 1; Flock.join(d, 99, q.seed); st.dog = d;
     } }
     // the gate leaf: a catalog-like model on a hinge (drawn and tapped as a unit of the town, see Town.draw)
@@ -246,8 +247,8 @@ const Pen = {
     const q = st.q, K = st.K, R = RNG(q.seed * 31 + 7), fold = !!K.pas, look = Ppl.bake({ b: R.pick([2, 3, 3]), h: R.pick([0, 1, 1, 7]), f: fold ? R.pick([2, 3, 3, 1]) : R.pick([0, 1, 2]), g: 0, t: fold ? 2 : 1, s: 0, o: 0, x: fold ? 4 : 0 });
     const C = TOWN_COL, col = fold ? ['#6a5a40', '#4a4038', '#3a2a1e', '#7a6a50', '#5a4a30'] : ['#3a5fa8', '#2a3a5a', '#3a2a1e', '#c8443c', '#6a8a3a'];
     const sl = [R.pick(C.skin), R.pick(C.hair), col[0], col[1], col[2], '#1b1b1f', col[3], '#1b1b1f', col[4]].map((v, i) => [v, MAT[PPL.slots[i][2]]]);
-    const o = this.at(st.P, (PEN.gw + 5) * (q.seed & 1 ? 1 : -1), st.P.hd + 7), y = this.drop(q, o.x, o.z);
-    const m = Town.make(look, sl, ks ? ks[0] : o.x, y == null ? q.y : y, ks ? ks[1] : o.z, 0); m.inst.hip = look.hip; m.inst.legs = 0; m.inst.arms = 0; m.pen = st; m.ph = R() * 9; m.role = 'a';
+    const o = this.at(st.P, (PEN.gw + 5) * (q.seed & 1 ? 1 : -1), st.P.hd + 7), kx = ks ? ks[0] : o.x, kz = ks ? ks[1] : o.z, y = this.floor(q, look, kx, kz);   // (the floor of the very column the keeper stands in)
+    const m = Town.make(look, sl, kx, y == null ? q.y : y, kz, 0); m.inst.hip = look.hip; m.inst.legs = 0; m.inst.arms = 0; m.pen = st; m.ph = R() * 9; m.role = 'a';
     m.sex = R.chance(.75) ? 'm' : 'f'; m.name = R.pick(TOWN_NAMES[m.sex]); Flock.join(m, 98, q.seed); m.fix = 1; m.hide = 0;
     this.units.push(m); return m;
   },

@@ -92,7 +92,7 @@ const Legs = {
     else { const q = Math.round((p - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2; u.crank = p + clamp(q - p, -dt * 2.5, dt * 2.5); }
   },
   // how a rider sits on unit u going at speed v: { up — the hips above the saddle (voxels), lean — forward (rad) }, by the style of the
-  // vehicle (veh.ride): 'gait' an animal (its stride clock u.sc, veh.per seconds per stride), 'bike', 'moto', 'fly'
+  // vehicle (veh.ride): 'gait' an animal (its stride clock u.sc, veh.per seconds per stride), 'bike', 'moto', 'fly', 'kick' (pushed with a foot)
   seat(u, v, t0, o) {
     o.up = 0; o.lean = 0; const V = u && u.veh, st = V && V.ride; if (!st) return o;
     const a = Math.abs(v || 0), sm = (e0, e1, x) => { x = clamp((x - e0) / (e1 - e0), 0, 1); return x * x * (3 - 2 * x); };
@@ -103,6 +103,7 @@ const Legs = {
     } else if (st === 'bike') o.lean = .26 + .08 * sm(5, 25, a);
     else if (st === 'moto') o.lean = .2 + .1 * sm(10, 50, a);
     else if (st === 'fly') o.lean = .12 + .38 * sm(10, 40, a);
+    else if (st === 'kick') { if (u.kk) Kick.sq(u.kk, Kick.of(u), V, o); else o.up = -1.5; }   // on a board: the knees a little bent, down on the standing knee for a push (78_glide.js)
     return o;
   },
 };

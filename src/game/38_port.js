@@ -49,6 +49,14 @@ const Port = {
     const P = this.at(T, x, z); if (P) { const [u, v] = this.uv(P, x, z); if (Math.abs(u) <= PORT_PW / 2 + 2 && v >= -8 && v <= P.PL + 2) return false; }
     return true;
   },
+  // Is (x, z) water a ship lies on at a berth: beside a pier, on either side, as wide and as far in from its end as the biggest ship of
+  // its kind of port lies (PORT_BM, PORT_LM: the water kept open for it, Port.spot). A ship at its berth cannot give way, so nobody's
+  // way leads over that water: no lane (Port.clear), no hull under way at sea or swinging round in its basin (Ships.sound); a ship
+  // comes onto its own berth sideways and leaves it so (the legs beside its own berth are that water's own traffic)
+  moor(T, x, z) {
+    const P = this.at(T, x, z); if (!P) return false; const [u, v] = this.uv(P, x, z), a = Math.abs(u);
+    return a > PORT_PW / 2 && a <= PORT_PW / 2 + 3 + PORT_BM[P.kind] && v >= P.PL - PORT_LM[P.kind] - 14 && v <= P.PL - 14 + PORT_STEP;
+  },
   find(T, gx, gz) {
     if (Settle.kmax(T, gx, gz) < 0) return null;
     const s = Settle.cell(T, gx, gz).s; if (!s || !(s.sea || s.geo === 'coast')) return null;
@@ -227,7 +235,7 @@ const Port = {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 60));
     for (let i = 0; i <= n; i++) { const t = i / n, d = t * L; if (d < e0 || L - d < e1) continue; if (this.sea(T, ax + (bx - ax) * t, az + (bz - az) * t) < PORT_MIN) return false; }
     const m = Math.max(2, Math.ceil(L / PORT_STEP)), px = L ? -(bz - az) / L : 0, pz = L ? (bx - ax) / L : 0;
-    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!this.open(T, x + px * k, z + pz * k)) return false; }
+    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!this.open(T, x + px * k, z + pz * k) || this.moor(T, x + px * k, z + pz * k)) return false; }
     return true;
   },
   // a lane between two swing points: straight, or with one bend to the side (round a headland, an island); [x, z, …] or null

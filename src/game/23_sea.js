@@ -335,12 +335,12 @@ const Sea = {
   mopen(K, bx, bz) { const D = K.data; for (let z = bz * 16; z < bz * 16 + 16; z++) for (let x = bx * 16; x < bx * 16 + 16; x++) { const q = ((z & (SEA_MN - 1)) * SEA_MN + (x & (SEA_MN - 1))) * 4; D[q] = D[q + 1] = D[q + 2] = 255; D[q + 3] = 32896; } },
   // the solids of one column of 16×16 cells over the still level ml (a chunk of one block, air mostly, is passed in one step)
   mblock(w, c, ml) {
-    const K = this.Mk, D = K.data, ch = c.ch, occ = c.occ, tr = w.transp, pl = w.plant, y0 = ml - 1, y1 = Math.min(LSY, ml + SEA_HM);
+    const K = this.Mk, D = K.data, occ = c.occ, tr = w.transp, pl = w.plant, y0 = ml - 1, y1 = Math.min(LSY, ml + SEA_HM);
     // 0 — water (a water plant in the surface counts as water), 1 — air (a plant counts as air), 2 — a solid
     const kid = (id, y) => !id ? 1 : tr[id] === 2 ? 0 : pl[id] ? (y === y0 ? 0 : 1) : 2;
-    const kind = (y, i) => { const a = ch[y >> 4], id = typeof a === 'number' ? a : a[(y & 15) << 8 | i]; if (!id) { const o = occ && occ[y >> 4]; return o && o[(y & 15) << 8 | i] ? 2 : 1; } return kid(id, y); };
+    const kind = (y, i) => { const id = w.cell(c, i, y); if (!id) { const o = occ && occ[y >> 4]; return o && o[(y & 15) << 8 | i] ? 2 : 1; } return kid(id, y); };
     // the first y from y on (below y1) that is solid (want 1) or not (want 0)
-    const seek = (y, i, want) => { while (y < y1) { const cy = y >> 4, a = ch[cy]; if (typeof a === 'number' && !(occ && occ[cy])) { if ((kid(a, -1) === 2) === !!want) return y; y = (cy + 1) << 4; continue; } if ((kind(y, i) === 2) === !!want) return y; y++; } return y1; };
+    const seek = (y, i, want) => { while (y < y1) { const cy = y >> 4, a = w.one(c, cy); if (a >= 0 && !(occ && occ[cy])) { if ((kid(a, -1) === 2) === !!want) return y; y = (cy + 1) << 4; continue; } if ((kind(y, i) === 2) === !!want) return y; y++; } return y1; };
     for (let lz = 0; lz < 16; lz++) for (let lx = 0; lx < 16; lx++) {
       const i = lz << 4 | lx; let b = 255, t = 255, r = 255; const k0 = y0 < 0 ? 2 : kind(y0, i);
       if (k0 === 1) b = 0;   // no water under it: nothing rises there, and nothing is spilt into a dry pit
@@ -385,8 +385,8 @@ const Sea = {
       if (K.bx[s] !== bx || K.bz[s] !== bz) { this.mopen(K, bx, bz); K.bx[s] = bx; K.bz[s] = bz; K.col[s] = null; K.ch = true; }
       const c = w.cols.get(ckey(bx, bz));
       if (!c || !c.mesh) { if (K.col[s]) { this.mopen(K, bx, bz); K.col[s] = null; K.ch = true; } continue; }
-      if (K.col[s] === c && (K.sv[s] === (c.sv | 0) || !c.ch)) continue;
-      if (!c.ch) continue; if (now() - t0 > ms) { K.todo++; continue; }
+      if (K.col[s] === c && (K.sv[s] === (c.sv | 0) || c.z)) continue;
+      if (c.z) continue; if (now() - t0 > ms) { K.todo++; continue; }
       this.mblock(w, c, ml); K.col[s] = c; K.sv[s] = c.sv | 0; K.ch = true; K.n++;
       if (K.tex && K.on && K.gl === ml && K.gx === K.x0 && K.gz === K.z0) this.msend(bx, bz);   // what is solid shows at once; the way to open water follows
     }
