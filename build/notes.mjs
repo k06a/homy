@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  554: {
+    ru: ["📏 Бенч отрисовки (?perf=gpu) писал вдвое меньший размер картинки для вида, чей последний замер пришёлся на четверть пикселей: 330×597 вместо 660×1194 на iPhone. Теперь размер берётся в момент, когда считаются части кадра",
+      "💾 После бенча память целей отрисовки считалась по уменьшенной картинке и выходила на 12 МБ меньше настоящей. Бенч возвращает картинку к её размеру и рисует кадр до того, как память попадёт в отчёт",
+      "📱 В docs/PERF.md прямые замеры с iPhone: отрисовка 6.75–8.25 мс при качестве 4, земля 70–79% кадра, список того, что держит частоту кадров в езде, по убыванию вреда",
+      "🧪 Тест бенча на выдуманной карте, чьи цели следуют за размером картинки"],
+    en: ["📏 The render bench (?perf=gpu) wrote half the picture's size for a view whose last measure fell on the quarter of the pixels: 330×597 for 660×1194 on an iPhone. The size is now taken when the parts of the frame are counted",
+      "💾 After the bench the memory of the render targets was counted at the reduced picture, 12 MB under the real one. The bench hands the picture back at its size and draws a frame before the memory goes into the report",
+      "📱 docs/PERF.md has the direct measures from an iPhone: drawing 6.75 to 8.25 ms at quality 4, the land 70 to 79% of a frame, and what holds the frame rate in a drive, by harm",
+      "🧪 A test of the bench on a made-up card whose targets follow the picture's size"],
+  },
   553: {
     ru: ["🏎️ На устройствах с одним фоновым потоком (телефоны, ноутбуки с 4 ядрами) земля под машиной на скорости снова готова вовремя: после сборки 544 плитка под игроком на 216 км/ч была не готова в 20–28% кадров, теперь в 4–13% (до очереди задач было 9–21%)",
       "⏱️ Бюджет кадра теперь для работы, которая может подождать: задача, срок которой уже пришёл (земля, на которую игрок вот-вот наступит), может занять кадр чуть дольше, с жёсткой границей. Длинный хвост сеток с поздним сроком больше не мешает заказать колонки под игроком",
