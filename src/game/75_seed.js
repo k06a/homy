@@ -130,7 +130,10 @@
 // gw 98: a junction of two roads that both lie in the streets of a settlement keeps the level of the settlement (35_span.js XN_PIN_GW):
 //   the junction of a road with the ring of its city was brought under the city by the road's next junction, and the road cut a wall at
 //   the edge of the city
-const GENV = { gh: 9, gl: 9, gw: 98 };
+// gw 99: a sea port stands only where a ship can leave it (38_port.js PORT_LEAVE_GW): the smallest ship of its list has room at its
+//   berth and in a turning basin off the pier, and a tour of its home ship has water; else the next place along the shore, else no
+//   port (a pier used to go out into a cove no ship could turn in, or behind the bridge of the road along its shore)
+const GENV = { gh: 9, gl: 9, gw: 99 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

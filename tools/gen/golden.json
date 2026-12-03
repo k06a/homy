@@ -936,5 +936,25 @@
   "town medit": "26d54ba7",
   "land in the town": "005e1d45",
   "roads": "078c68b5"
+ },
+ "{\"seed\":70,\"type\":\"any\",\"site\":[\"town\",\"sea\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":97}": {
+  "house": "bdf6ba8c",
+  "furniture": "7acbcd8f",
+  "terrain": "2a3900d6",
+  "land at home": "49477322",
+  "land in the wild": "d2d6ece8",
+  "far tile level 2": "40354c00",
+  "far tile level 5": "5e9e57d2",
+  "roads": "69511cc0"
+ },
+ "{\"seed\":70,\"type\":\"any\",\"site\":[\"town\",\"sea\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":99}": {
+  "house": "bdf6ba8c",
+  "furniture": "7acbcd8f",
+  "terrain": "2a3900d6",
+  "land at home": "49477322",
+  "land in the wild": "d2d6ece8",
+  "far tile level 2": "40354c00",
+  "far tile level 5": "5e9e57d2",
+  "roads": "69511cc0"
  }
 }
