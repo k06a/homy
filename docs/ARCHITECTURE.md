@@ -552,6 +552,20 @@ shortcut that a real railway would not take.
   cannot get there within its grade: it dived as far as it could and came up through the tracks. The yard slides along its axis, takes
   the other flank or stands farther out from its town (`LN_OUT`) until every road across has the room (`Rail.xcount`); where no place
   has, the region keeps its loop.
+- **A crossing is decided only at a height its road can come to** (worlds since `XB_GW`). Before a railway decides how a road crosses
+  it (level, over, under), it asks for everything that holds that road (`Xing.band`): the streets of its towns at any distance, a
+  greater road it runs alongside (`Span.sib`), its junctions with other roads. A separation the road cannot reach is not chosen: the
+  road passes under at the water's edge and the track lifts by the rest, or the track comes to the road within its slack and they
+  cross level, on the ground, off it or over water, where the two then share one causeway. For a level crossing the road is asked
+  with the short flat it needs there (the bed of the track, `Xing.hk`), not the long one of a deck. The crossings of one road with
+  one line are then settled together (`Rail.chain`): where the road cannot get from one to the next between the flats each takes of
+  it, the bridge of the two becomes a level crossing where one may be. A crossing decided at a height its road never reaches is a
+  road through an embankment, or a road a storey over its own barriers.
+  What a crossing may never be, whatever the road reaches: a road under a track below the water's edge, a level crossing deeper
+  under the land than a cutting goes (a road tunnel and a railway do not meet on the level inside a mountain), a level crossing on
+  a double line, in a yard or at a platform.
+  Enforced by `tools/railx.test.mjs`: the named faults stay fixed, over 39 worlds the count of crossings off their decided heights
+  is held under a ceiling that only falls (`tools/railx.known.json`), and the three "never" rules are counted to zero there.
 - **Single line: one train working. Double line: right- or left-hand running, fixed blocks.** A line is double where a gravity model of
   its towns (population product over distance squared) passes `LN_G2`, or when both ends are cities. Several trains run on it, spaced
   by the timetable so that a terminus is clear before the next train arrives.
