@@ -1,25 +1,22 @@
-// The one law of the seats (Drive.cede, src/game/78_drive.js): whoever sat on the seat the player takes moves over and rides along,
-// and a vehicle with no free place lets nobody in. The vehicles of 369.mjs with their crews, the player at the wheel in the third person.
-import S from './369.mjs';
-// who(): where everybody of the player's vehicle sits. one(kind, seed): the first seed from there on that builds this vehicle with one
-// person aboard. full(kind, x, z, yaw, seed): a vehicle with every seat taken, the player beside it asking for the wheel (the answer
-// and who sits where come back).
-const LIB = `window.who = () => { const u = G.Walk.ride; return u ? u.occ.map((o, i) => i + ':' + (o === 'you' ? 'you' : o ? 'x' : '-')).join(' ') + ' deck ' + u.sto.filter(Boolean).length : 'on foot'; };
-window.one = (kind, s) => { for (let i = 0; i < 400; i++, s += 7) { const c = G.Town.build(kind, -4000, -4000, 0, { solo: 1, seed: s }); if (c && c.crew.length === 1 && c.units.length === 1) return s; } return s; };
-window.full = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town, D = G.Drive; G.Fp.on = true; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { D.exit(true); D.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0;
-  for (let j = 0; j < c.veh.seats.length; j++) if (!c.occ[j]) T.sit(c, j, 'a', 1, 0); T.place(c, 0);
-  Object.assign(p, { x: x + 1, y: c.y, z: z + 7, vy: 0, yaw: Math.PI, pitch: -.15, ground: true }); window.HC = c; D.enter({ u: c, n: 0 }); W.update(1e-4);
-  return (W.ride ? 'got in' : 'stayed outside') + ', aboard ' + c.crew.length + ' of ' + c.veh.seats.length; }; 1`.replace(/\n/g, ' ');
-const SIDE = 'cam(Math.PI / 2 + 2.1, -.3)', at = (kind, seed) => `car("${kind}", -40, -13.5, Math.PI / 2, one("${kind}", ${seed}))`;
-export default {
-  start: [...S.start, LIB],
-  shots: [
-    { name: 'seat-motorcycle', note: 1, title: 'The player takes the bars of a motorcycle: its rider moves back and rides along as the second one', steps: [at('moto', 500), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-horse', note: 1, title: 'On a horse the former rider sits behind the player', steps: [at('rider', 900), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-kick-scooter', note: 1, title: 'On a kick scooter the former rider steps back on the deck and holds on', steps: [at('kick_scooter', 5), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-car', note: 1, title: 'In a convertible the driver moves over to the seat beside and the player drives', steps: [at('car_cabrio', 77), 'who()', 'cam(Math.PI / 2 + 2.4, -.45, .6)', 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-full', note: 2, title: 'A sports car with both seats taken: nobody is put out, the player stays outside', steps: ['full("car_sport", -40, -13.5, Math.PI / 2, 900)', 'cam(Math.PI + .5, -.3, .8)', 'wait:8000'] },
-    { name: 'seat-combine', note: 3, title: 'The cab of a combine has a second seat: the farmer moves over and rides along while the player reaps', steps: [at('combine', 3), 'who()', 'cam(Math.PI / 2 + 2.6, -.12, 1.5)', 'go(1, 0, 0)', 'wait:8000'] },
-  ],
-};
+// Build 566: the finish of every building of a settlement (src/game/36_detail.js): gutters, downpipes, chimneys with pots, roof windows,
+// what stands on flat roofs, the landing and the canopy of a door
+import { game, TOWN, LOAD } from './lib.mjs';
+const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
+// The building of the settlement of the home that fits `pick` (a JS arrow over (b, v, n): the building, its lowest volume with a door, the
+// boxes of its finish) and has the most boxes, seen from dist cells before the corner of its front, side cells along it, dy over the ground
+const cam = (pick, dist, dy, side) => `(()=>{ const w=G.Walk.w,T=w.T,S=G.Settle,D=G.Detail; let s=null; for(const q of S.over(T,-900,-900,900,900,[])){ const d=Math.hypot(q.x,q.z); if(!s||d<s.d) s=Object.assign(q,{d}); } if(!s) return 'no settlement';
+  const P=S.plan(w,s); let best=null; for(const b of P.bld){ const v=b.vols.find(v=>v.door>=0&&v.y0<=3&&!(v.F&&v.F.pr)); if(!v) continue; const n=D.plan(P,s,b).length/7; if(!(${pick})(b,v,n)) continue; if(!best||n>best.n) best={b,v,n}; } if(!best) return 'no such building';
+  const v=best.v, d=v.door, nx=[0,1,0,-1][d], nz=[-1,0,1,0][d], cx=(v.x0+v.x1)/2, cz=(v.z0+v.z1)/2, hw=(d&1?v.x1-v.x0:v.z1-v.z0)/2, W=G.Walk, p=W.p; W.night=false; W.dayT=400; p.fly=true;
+  p.x=cx+nx*(hw+${dist})-nz*(${side}); p.z=cz+nz*(hw+${dist})+nx*(${side}); p.y=s.y+${dy}; p.vy=0; p.yaw=Math.atan2(p.x-cx,p.z-cz); p.pitch=Math.atan2(s.y+v.y0+v.h*.7-p.y, Math.hypot(cx-p.x,cz-p.z)); return s.name+' '+s.style+' boxes '+best.n+' at '+[cx,cz].map(Math.round) })()`.replace(/\n/g, ' ');
+const shot = (name, note, title, pick, dist, dy, side) => ({ name, note, title, steps: [cam(pick, dist, dy, side), run(2), LOAD, 'wait:15000', LOAD, 'wait:8000'] });
+const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed, true), '(()=>{ G.Fp.on = false; return 1 })()', cam('()=>1', 40, 30, 20), run(2), LOAD], shots });
+export default { scenes: [
+  scene('gable', 20261139, [
+    shot('gutters', 1, 'Gutters along the eaves and downpipes at the corners of a house with a gable roof', '(b,v)=>v.rt==="gable"&&v.h<60', 56, 30, 30),
+    shot('chimney', 2, 'A chimney on the ridge near the end wall, a metre over it, under a crown with clay pots', '(b,v)=>!!v.ch', 62, 62, 34),
+    shot('door', 3, 'The door of a home: a paved landing, a canopy, a lamp', '(b,v)=>!v.gf&&v.rt!=="flat"', 34, 14, 10),
+  ]),
+  scene('flat', 20261140, [
+    shot('roof', 1, 'On a flat roof: vent pipes, air conditioners, a dish, a roof light; a downpipe down the back wall', '(b,v)=>v.rt==="flat"&&v.par>0&&v.h<80', 60, 84, 40),
+  ]),
+].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
