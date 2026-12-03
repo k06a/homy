@@ -64,6 +64,12 @@ const VCLS = {
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
   car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
 const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', car_crane: 'crane', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', combine: 'combine', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', ski_pair: 'ski', snowboard: 'sboard', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', trailer_boat: 'boat_tr', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane', plane_prop: 'plane', plane_sea: 'plane' };
+// Off the roads: the go / no-go limits of a class (the slope and the ford, as mobility models rate a vehicle: NRMM), read by the navigator
+// when a way has to leave the roads. A low or a long body gives up on a gentler slope and in shallower water, big wheels take more
+const VCLS_OFF = (() => { const low = { g: .25, f: 2 }, car = { g: .35, f: 3 }, hi = { g: .5, f: 4 }, O = { car, monster: { g: .7, f: 6 } };
+  for (const n of ['sport', 'coupe', 'cabrio', 'limo', 'bus', 'crane', 'dump', 'truck', 'bigvan', 'golf', 'tuk', 'cargo3', 'tri', 'trike']) O[n] = low;
+  for (const n of ['suv', 'bigsuv', 'suv7', 'pickup', 'tow', 'tractor', 'combine', 'quad']) O[n] = hi;
+  return O; })();
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
   name(u) {
@@ -80,6 +86,9 @@ const Vcls = {
     const A = VCLS[this.name(c)]; let m = A.m + hm, hk = 0; for (const u of c.units) if (u !== c) { m += VCLS[this.name(u)].m; if (u.hk) hk = 1; }
     return (c.vc = { n: c.units.length, hm, cls: this.name(c), top: hk ? Math.min(A.top, HITCH.top) : A.top, acc: A.acc * A.m / m, brk: A.brk, m, sa: A.sa || .6, nos: c.units.length === 1 && !hm ? A.nos : null });   // no nitro with a trailer
   },
+  // what the vehicle takes off the roads (the navigator's search over the land, Navi.off): { g: the slope it climbs, rise over run, f: the
+  // water it fords, cells }. c — a vehicle or the name of a class; a class with no row of its own in VCLS_OFF is an ordinary car
+  lim(c) { const n = !c ? '' : typeof c === 'string' ? c : this.get(c).cls; return VCLS_OFF[n] || VCLS_OFF.car; },
   // the energy of a blow, kJ: ½·m·v² with v in m/s
   energy(c, v) { const s = v / 5; return .5 * this.get(c).m * s * s; },
 };

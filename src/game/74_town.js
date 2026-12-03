@@ -403,7 +403,7 @@ const Town = {
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
-    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); });
+    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); }, null, Vcls.lim(c));
     return true;
   },
   stepCall(c, dt, p) {

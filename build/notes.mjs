@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  517: {
+    ru: ["🚕 Где дороги нет, машина больше не едет по прямой сквозь что попало: такси, полиция, пожарные и ремонтники находят составной путь из дорог и коротких участков бездорожья, где пологий склон и можно проехать. Через город, улицы которого не сходятся, раньше вели напрямик через центр и дома (каждая девятая поездка), теперь по улицам и свободной земле между ними. Перекрытое место на единственной дороге объезжают по полю рядом",
+      "⛰️ У каждого класса машин свои пределы вне дорог: низкая спортивная и автобус сдаются на уклоне 1 к 4, обычная легковая берёт 1 к 3, внедорожник и трактор 1 к 2, монстр-трак ещё круче; брод от 2 до 6 клеток. Навигатор игрока за рулём строит те же участки"],
+    en: ["🚕 Where there is no road a car no longer drives a straight line through whatever is there: the taxi, the police, the fire engine and the works truck find a way made of roads and short stretches off them, where the slope is gentle and a car can pass. A town whose streets do not join used to be crossed straight through its middle and its houses (one ride in nine), now along its streets and the open ground between them. A blocked place on the only road is gone round over the field beside it",
+      "⛰️ Every class of vehicle has its own limits off the roads: a low sports car and a bus give up on a slope of 1 in 4, an ordinary car takes 1 in 3, an off-roader and a tractor 1 in 2, a monster truck steeper still; a ford from 2 to 6 cells deep. The navigator of a player at the wheel takes the same stretches"],
+  },
   516: {
     ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
       "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],

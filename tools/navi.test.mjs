@@ -9,7 +9,7 @@ import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 import { GW as GENV_GW } from './genv.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', ...(NAVI ? [] : ['73_navi']), '79_farm', '79_pen'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false } },   // (the fields and the pens: the trees of the terrain keep off them, T.smalls, which a way off the roads asks)
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.ROAD = ROAD;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
@@ -90,7 +90,7 @@ const fail = m => { fails++; console.log('FAIL', m); };
 // street yet, and a route crosses the bare plan to the nearest one; those routes are counted here until the streets of the towns meet
 // every road (the towns' own rule and test, tools/weave.test.mjs). More of them, or a larger share of samples, fails the run; fewer
 // are welcome: lower the numbers. TOWNS=0 shows every one as a failure.
-const TOWNS = process.env.TOWNS === '0' ? null : { routes: 218, off: .0241 }; let known = 0, offT = 0;
+const TOWNS = process.env.TOWNS === '0' ? null : { routes: 56, off: .0092 };   // (218 and 2.41 % before a car's way crossed a town whose streets do not join along its streets and the ground between them, Navi.gap: it went through the middle) let known = 0, offT = 0;
 const townFail = m => { if (TOWNS) { known++; console.log('town ', m); } else fail(m); };
 // A town is crossed along its net (its lanes, its one-way pieces): the street mask finds only the stretch from an end the net does not reach
 // to the net. A whole crossing on the mask cut the bends of the streets and lay left of their middle (seed 20261140, the town at -2120,-565).
