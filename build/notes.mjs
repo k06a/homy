@@ -3,6 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  561: {
+    ru: ["📖 Книга находок: всё, что ты впервые увидел в мире, попадает в каталог. Животные, легенды, машины, корабли, мебель, еда, артефакты, а ещё места: формы рельефа, биомы, диковины, заведения, виды поселений. Сейчас в книге 1309 видов",
+      "🗂️ Книга открывается плиткой 📖 в меню ☰ (клавиша J). Она устроена как каталог: раздел, полка, вид. У каждого раздела и полки счёт найденного из известного",
+      "🕵️ Ненайденное показано чёрным силуэтом с подписью ???. У находки есть карточка: день и час мира, расстояние от дома и кнопка 🗺️, которая открывает большую карту на этом месте со значком находки",
+      "👁️ Один закон для всех: вещь найдена, когда она в твоём поле зрения, выглядит достаточно крупной и её не закрывает стена (стекло не мешает), и так полсекунды. Корабль находится с километра, чашка с пары шагов. Место найдено, когда ты в нём постоял",
+      "🧩 Книга собирается из тех же списков, что и сама игра: новый предмет, зверь или заведение попадает в неё без единой строчки. Встреченные раньше легенды переехали в книгу",
+      "💾 Книга своя у каждого игрока и хранится вместе с миром: находка занимает несколько байт",
+      "🕳️ Подсказка места теперь называет провал",
+      "🧪 Новые тесты finds и findspage: закон зрения в маленьком мире из блоков (размер, конус, стена, окно), запись и чтение книги, все названия мест, панель в игре"],
+    en: ["📖 The book of finds: everything you see in the world for the first time goes into a catalog. Animals, legends, vehicles, ships, furniture, food, artifacts, and places too: landforms, biomes, curiosities, venues, kinds of settlements. The book holds 1309 kinds now",
+      "🗂️ The 📖 tile of the ☰ menu opens it (key J). It is laid out as a catalog: section, shelf, kind. Every section and shelf counts found against known",
+      "🕵️ What is not found yet is a black silhouette named ???. A find has a card: the day and hour of the world, how far from home, and 🗺️, which opens the big map on that place with the sign of the find",
+      "👁️ One law for everything: a thing is found when it is in your view, looks big enough and no wall hides it (glass does not), for half a second. A ship is found from a kilometre, a cup from a couple of steps. A place is found when you have stood in it",
+      "🧩 The book is put together from the same lists as the game itself: a new item, animal or venue is in it without a line of code. The legends met before have moved into the book",
+      "💾 Every player has a book of their own, kept with the world: a find takes a few bytes",
+      "🕳️ The hint of the place now names a sinkhole",
+      "🧪 New tests, finds and findspage: the law of sight in a small world of blocks (size, cone, wall, window), writing and reading the book, every name of a place, the panel in the game"],
+  },
   560: {
     ru: ["🫲 Режим левши дошёл до самого человечка: рука, которая выбрана в настройках, теперь держит инструмент, машет, несёт сумку и замахивается, а поводок уходит в другую руку. Раньше рука в настройках меняла только раскладку экрана и руки от первого лица",
       "⛏️ Со стороны видно, что у человечка в руке: кирка, кисть, кубик, огнемёт или водомёт теперь в ведущей руке и при виде от третьего лица, а по тапу он ими замахивается",

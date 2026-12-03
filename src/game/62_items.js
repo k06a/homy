@@ -218,6 +218,7 @@ function drawPart(p, inst, u, pass) {
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
+  if (Finds.live && !pass) Finds.body(inst);   // a body in the player's view: the book of finds looks at it (79_finds.js)
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
   for (const p of mdl.parts) { if (pass) drawPart(p, inst, u, 1); else if (p.g) drawGroup(p.g, inst, u, 0); else if (!p.gm) drawPart(p, inst, u, 0); }
 }
@@ -225,6 +226,7 @@ function drawInst(inst, pass) {
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false;
+  if (Finds.live && !pass) Finds.body(inst);
   for (const p of mdl.parts) {
     if (pass ? !(p.a && p.nt) : p.gm || !(p.a || p.g)) continue;
     if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; }
