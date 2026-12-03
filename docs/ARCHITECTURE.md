@@ -129,6 +129,11 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
+  A name two of them gave two meanings is the same hole (build 525 made `Mem.top` a number, another change called it as a method, and
+  after the rename one caller in the land worker's code was left: the worker threw on every question about its memory, the page
+  waited for an answer that never came, and a picture run of the release was killed after 40 minutes): a member that is called is
+  given a function in plain sight somewhere, and `tools/members.test.mjs` holds both (a call of what is not there, a call of what is
+  there and is no function).
   Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs`, `tools/vmfast.test.mjs` and `tools/swallow.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
