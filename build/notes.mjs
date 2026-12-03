@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  551: {
+    ru: ["🚶 Люди и игрок спрашивают тот же закон: житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, гость сети на свободный пол рядом с хозяином, игрок на пол камеры; полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен",
+      "🦆 Питомцы нового дома появляются на его полу, а утка на своём пруду: воду, о которой генератор не знает, закон находит по блокам",
+      "📋 Мест, где кто-то появлялся по правилу своего создателя, не осталось (было 18). Новый счётчик считает, сколько раз модули ещё спрашивают пол у блоков сами: 61, и это число может только уменьшаться"],
+    en: ["🚶 People and the player ask the same law: a resident stands on the floor at the door of their home, a passenger on the platform of their station, a player who joins on a free floor near the host, the player on the floor of the cell; an officer and a repair worker step out of their car onto the level of its road, even where the bridge under it is not built yet",
+      "🦆 The pets of a new home appear on its floor, and a duck on its pond: water the generator knows nothing of is found by the blocks",
+      "📋 No place is left where somebody appeared by the rule of whoever made them (there were 18). A new counter counts how often modules still ask the blocks for a floor by themselves: 61, and it can only go down"],
+  },
   550: {
     ru: ["🌳 Мир как дерево, шаг 2б: вода, столкновения и взрывы тоже читают и пишут блоки через землю, целыми кусками 16³. Ручных обходов блоков колонки в игре не осталось (28 → 0), и счётчик не даст им появиться снова. На вид ничего не меняется: теперь способ хранения блоков можно менять в одном месте, это открывает сводки по кускам, перенос блоков в память ядра и уровни детализации",
       "🧪 Тест vox проверяет новые ядра (кусок как он хранится, кусок из одного блока, свёртка куска обратно в число); тесты воды и взрывов проходят как раньше"],
