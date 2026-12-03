@@ -11,7 +11,7 @@
 // And nothing is built over that water (found 2026-12-03: a trawler lay at its berth across the roadway of a road bridge, 1.4 m over the
 // sea, that left the town at the very point of the shore its pier did; in 72 worlds 4 ports of 91 had a berth, a turning basin or a lane
 // under a road or railway bridge, and one city pier ran under the bridge of its ring road): no point of a hull on its voyage, and (in the
-// worlds since SEAWAY_GW, where a port looks for such a place along its shore) no point of a pier, has the deck of a bridge over it
+// worlds since PORT_OPEN_GW, where a port looks for such a place along its shore) no point of a pier, has the deck of a bridge over it
 // (Terr.dk); a port that had to move keeps its ships (the world of the find, at its own version and at the current one); and the physics
 // itself refuses the pose (Hull.free: a hull lies only where the air over the water is clear to its own height), whoever made the plan.
 import { game } from './gen/load.mjs';
@@ -28,8 +28,8 @@ for (const o of WORLDS) {
   S.vg = new Map(); const STAY = new Set(), V = new Set(), Ps = W.Port.around(T, hx, hz, R);
   for (const P of Ps) {
     np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp)); if (T.gw >= W.SEAWAY_GW) for (const G of W.Ships.all(T, P)) if (G.sail === false) STAY.add(G.id);   // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build)
-    // the pier: nothing built over it (a port of the worlds since SEAWAY_GW stands where its pier and its basin are open)
-    if (o.opt.gw >= W.SEAWAY_GW) { let hit = null; for (let v = 0; v <= P.PL && !hit; v += 6) for (const u of [-18, -9, 0, 9, 18]) { const [x, z] = W.Port.xz(P, u, v), d = over(T, x, z); if (d) { hit = { v, d }; break; } } if (hit) say(`${tag} ${P.name}: the pier runs under the deck of a ${hit.d.r.rail ? 'railway' : 'road of class ' + hit.d.r.cls} ${(hit.d.y - P.y).toFixed(1)} cells over it, ${hit.v} cells from its root`); }
+    // the pier: nothing built over it (a port of the worlds since PORT_OPEN_GW stands where its pier and its basin are open)
+    if (o.opt.gw >= W.PORT_OPEN_GW) { let hit = null; for (let v = 0; v <= P.PL && !hit; v += 6) for (const u of [-18, -9, 0, 9, 18]) { const [x, z] = W.Port.xz(P, u, v), d = over(T, x, z); if (d) { hit = { v, d }; break; } } if (hit) say(`${tag} ${P.name}: the pier runs under the deck of a ${hit.d.r.rail ? 'railway' : 'road of class ' + hit.d.r.cls} ${(hit.d.y - P.y).toFixed(1)} cells over it, ${hit.v} cells from its root`); }
   }
   stay += STAY.size;
   if (o.port && !Ps.some(P => P.name === o.port)) say(`${tag}: ${o.port} has no port`);

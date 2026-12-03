@@ -86,27 +86,29 @@ const Ships = {
   },
   // a voyage: { id, kind 'line' | 'home', q (the look of its ship), legs, T (the round trip), n (ships), ends (the berths, each with its port P) }
   // It is made in two steps. Its FACTS (lineSpec, homeSpec) are read from the landscape: the lane, the berths and their turning basins
-  // (Port.berth tries circles of water with Terr.at); they are plain data, so a worker can work them out (spec, scan below). The voyage
-  // itself (build) is arithmetic on the facts: the smoothed path and the legs.
+  // (Port.berth tries circles of water with Terr.at), and the ship that can sail it (fit: the voyage made of the facts is checked whole,
+  // sound); they are plain data, so a worker can work them out (spec, scan below). The voyage itself (plan, build) is arithmetic on the
+  // facts: the smoothed path and the legs.
   voyage(T, id, mk) { let v = this.vg.get(id); if (v === undefined) { v = mk(); this.vg.set(id, v); } return v; },
-  // the ship of a voyage: the one drawn for it if it has room at every berth it uses (ends: [[port, side], …]), else the next of the
-  // list L that has (Port.room: the short pier of a village does not take every ship). → { ship, b (its berths) } or null: none fits
-  fit(T, L, ship, ends) {
+  // the ship of a voyage: the one drawn for it if it has room at every berth it uses (ends: [[port, side], …]) and its whole voyage is
+  // over open water (sound below), else the next of the list L that has (Port.room: the short pier of a village does not take every
+  // ship; a long hull swings an end over what a short one clears). mk(ship, b) → the facts of the voyage with that ship. → the facts,
+  // or null: no ship of the list can sail it, and the voyage is not sailed
+  fit(T, L, ship, ends, mk) {
     const i0 = Math.max(0, L.indexOf(ship.id)), seen = new Set();
     for (let k = 0; k < L.length; k++) {
       const id = L[(i0 + k) % L.length]; if (seen.has(id)) continue; seen.add(id);
       const q = SHIP.look(id, ship.n), len = q.L * 5, beam = q.B * 5, b = ends.map(e => Port.berth(e[0], e[1], len, beam, T));
-      if (b.every((o, j) => Port.room(T, ends[j][0], o, len, beam))) return { ship: id === ship.id ? ship : { id, n: ship.n }, b };
+      if (!b.every((o, j) => Port.room(T, ends[j][0], o, len, beam))) continue;
+      const sp = mk(id === ship.id ? ship : { id, n: ship.n }, b); if (this.sound(T, this.plan(T, sp))) return sp;
     }
     return null;
   },
   lineSpec(T, ln) {
-    const f = this.fit(T, PORT_LINE[Math.min(ln.A.kind, ln.B.kind)], ln.ship, [[ln.A, 1], [ln.B, 1]]); if (!f) return null;
-    return { id: 'l' + ln.id, kind: 'line', ship: f.ship, V: ln.V, P: [Port.plain(ln.A), Port.plain(ln.B)], b: f.b, ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
+    return this.fit(T, PORT_LINE[Math.min(ln.A.kind, ln.B.kind)], ln.ship, [[ln.A, 1], [ln.B, 1]], (ship, b) => ({ id: 'l' + ln.id, kind: 'line', ship, V: ln.V, P: [Port.plain(ln.A), Port.plain(ln.B)], b, ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 }));
   },
   homeSpec(T, P, sd, ship, V) {
-    const f = this.fit(T, sd < 0 ? PORT_HOME[P.kind] : PORT_LINE[P.kind], ship, [[P, sd]]); if (!f) return null;
-    return { id: 'h' + P.key + ':' + sd, kind: 'home', ship: f.ship, V, P: [Port.plain(P)], b: f.b, ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
+    return this.fit(T, sd < 0 ? PORT_HOME[P.kind] : PORT_LINE[P.kind], ship, [[P, sd]], (ship, b) => ({ id: 'h' + P.key + ':' + sd, kind: 'home', ship, V, P: [Port.plain(P)], b, ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 }));
   },
   // the tightest bend of a path, as a radius (cells), and the speed a hull holds it at: the sideways pull v²/r within what its keel and
   // thrusters give (SHIP_LAT). A timetable faster than that is one no helm can keep: the ship slides out of its lane (a hovercraft on the
@@ -118,24 +120,28 @@ const Ships = {
     return r;
   },
   pace(P, v) { return Math.min(v, Math.sqrt(SHIP_LAT * this.bend(P))); },
-  // the voyage of its facts, arithmetic only (b: its berths, each with its port P). tn: the timetable as a railway span fitted it
-  // between its trains (Seaway.tune): the round and the phase, the time added shared by the stays at the berths
-  voy(sp, b) {
-    const q = SHIP.look(sp.ship.id, sp.ship.n), beam = q.B * 5, A = b[0]; let legs, n = 1;
+  // the voyage of its facts: arithmetic alone (no ground is read), so the thread that works the facts out makes it too, to check it
+  // (fit); build keeps one voyage per id for the thread that sails it
+  build(T, sp) { return this.voyage(T, sp.id, () => this.plan(T, sp)); },
+  plan(T, sp) {
+    // every berth knows its port (the name on the card of a ship, the pier a passenger boards from): the port this thread keeps for the cell
+    const q = SHIP.look(sp.ship.id, sp.ship.n), beam = q.B * 5, b = sp.b.map((o, i) => Object.assign({}, o, { P: Port.take(T, sp.P[i].gx, sp.P[i].gz, sp.P[i]) || sp.P[i] })), A = b[0];
     if (sp.kind === 'line') {
       // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
-      const B = b[1], P = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), B.sx, B.sz]), keep = beam * .7 + 40, dw = SHIP_DWELL.line, v = this.pace(P, q.v * 5);
-      legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, v, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, v, keep)]; n = 2;
-    } else {
-      const Pt = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now)
-      legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, this.pace(Pt, q.v * 5 * .8), 0)];
+      const B = b[1], P = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), B.sx, B.sz]), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
+      const v = this.pace(P, q.v * 5), legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, v, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, v, keep)];
+      return this.timed(sp, { id: sp.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: sp.ph });
     }
-    const G = { id: sp.id, kind: sp.kind, q, legs, T: legs.reduce((s, l) => s + l.T, 0), n, ends: sp.kind === 'line' ? [A, b[1]] : [A], ph: sp.ph };
-    if (sp.tn) { const D = legs.filter(g => g.k === 'dock'); for (const g of D) g.T += (sp.tn.T - G.T) / D.length; G.T = sp.tn.T; G.ph = sp.tn.ph; }
+    const Pt = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now)
+    const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, this.pace(Pt, q.v * 5 * .8), 0)];
+    return this.timed(sp, { id: sp.id, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: sp.ph });
+  },
+  // the timetable a railway span that opens gave the voyage (Seaway.tune fits its ships between the trains; tn rides in the facts): the
+  // round and the phase, the time added shared by the stays at the berths
+  timed(sp, G) {
+    if (sp.tn) { const D = G.legs.filter(g => g.k === 'dock'); for (const g of D) g.T += (sp.tn.T - G.T) / D.length; G.T = sp.tn.T; G.ph = sp.tn.ph; }
     return G;
   },
-  // every berth knows its port (the name on the card of a ship, the pier a passenger boards from): the port this thread keeps for the cell
-  build(T, sp) { return this.voyage(T, sp.id, () => this.voy(sp, sp.b.map((o, i) => Object.assign({}, o, { P: Port.take(T, sp.P[i].gx, sp.P[i].gz, sp.P[i]) || sp.P[i] })))); },
   line(T, ln) { let v = this.vg.get('l' + ln.id); if (!v) { const sp = this.lineSpec(T, ln); v = sp && this.build(T, sp); } return v || null; },
   home(T, P, sd, ship, V) { let v = this.vg.get('h' + P.key + ':' + sd); if (!v) { const sp = this.homeSpec(T, P, sd, ship, V); v = sp && this.build(T, sp); } return v || null; },
   // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
@@ -147,24 +153,19 @@ const Ships = {
     if (V) { vs.push(this.homeSpec(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; vs.push(this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }   // no line: a passenger ship takes people round the bay and back
     return vs.filter(Boolean);   // (a voyage no ship of its list has room for is not sailed)
   },
-  // the voyages of port P as the generator knows them (a way asks which ships pass under it, 38_seaway.js): made from the same facts,
-  // kept with the land they are worked out from (a worker serves several lands), the line of two ports the same object from either
-  // end. Since SEAWAY_GW a voyage is checked whole with its hull (sound) and one that fails is not among them
+  // the voyages of port P as the generator knows them (a way asks which ships pass under it, 38_seaway.js): planned from the same facts,
+  // kept with the land they are worked out from (a worker serves several lands), the line of two ports the same object from either end
   all(T, P) {
     if (P.vy) return P.vy; const M = T._vg || (T._vg = new Map()), out = [];
-    for (const sp of this.specs(T, P)) {
-      let G = M.get(sp.id);
-      if (G === undefined) { G = this.voy(sp, sp.b.map((o, i) => Object.assign({}, o, { P: sp.P[i] }))); G.sp = sp; if (T.gw >= SEAWAY_GW) G = this.sound(T, G); M.set(sp.id, G); }
-      if (G) out.push(G);
-    }
+    for (const sp of this.specs(T, P)) { let G = M.get(sp.id); if (G === undefined) { G = this.plan(T, sp); G.sp = sp; M.set(sp.id, G); } out.push(G); }
     return P.vy = out;
   },
   spec(T, gx, gz) {
     const q0 = T.q, w0 = WL; T.q = 0;
     try {
       const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs: [] };
-      // since SEAWAY_GW only the voyages that sail: sound, and let through by every way over their lanes (Seaway.sails; a railway
-      // span that opens gives the voyage its timetable between the trains, tn)
+      // since SEAWAY_GW only the voyages every way over their lanes lets through (Seaway.sails; a railway span that opens gives the
+      // voyage its timetable between the trains, tn)
       const vs = T.gw >= SEAWAY_GW ? this.all(T, P).filter(G => Seaway.sails(T, G)).map(G => G.tn ? Object.assign({}, G.sp, { tn: G.tn }) : G.sp) : this.specs(T, P);
       return { gx, gz, P: Port.plain(P), vs };
     } finally { T.q = q0; WL = w0; }
@@ -176,7 +177,8 @@ const Ships = {
   // way). Where it lies still (at a berth, at the start of every leg) the whole outline of the hull a step apart; under way, a step
   // apart along its track, the bow, the stern and both sides (what crosses the strip a hull sweeps crosses the tracks of its sides);
   // a turn on the spot is the turning circle's own check (Port.swing: its whole rim). Every point is open water (Port.open): deep, and
-  // nothing built over it. A voyage that fails is not sailed (null: its ship is not made), rather than sailed through a bridge.
+  // nothing built over it. A voyage that fails with one ship is tried with the next of its list (fit); one that fails with every ship
+  // is not sailed, rather than sailed through a bridge. It reads the ground, so it is part of the facts a worker works out. → G or null
   sound(T, G) {
     if (G.ends.some(b => !b.ok)) return null;
     const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, la = len * .46, o = [0, 0, 0, 0, 0, 0], ST = PORT_STEP, pts = [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [0, hw], [0, -hw], [-len * .3, hw], [-len * .3, -hw]];   // (the points of Hull.free, and the middle of each side)
@@ -193,7 +195,8 @@ const Ships = {
       t0 += g.T;
     }
     return G;
-  },  // where ship i of a voyage is at clock S: o = [x, z, yaw, v, leg index, t in the leg]
+  },
+  // where ship i of a voyage is at clock S: o = [x, z, yaw, v, leg index, t in the leg]
   pose(G, i, S, o) {
     let t = ((S + G.ph + i * G.T / 2) % G.T + G.T) % G.T, j = 0; const L = G.legs;
     while (j < L.length - 1 && t >= L[j].T) { t -= L[j].T; j++; }

@@ -695,15 +695,15 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   the way up is a load it pulls.
 - **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
   so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
-- **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
-  deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
-  and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
-  by letting the hull pass through.
+- **A voyage sweeps only open water: deep, and nothing built over it.** A ship turns in a turning basin off its berth (PIANC: a swing
+  circle of 0.6 of its length plus a margin, `Port.swing`), goes astern onto the berth bow out, and a lane is checked along its whole
+  length and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the
+  generator, never by letting the hull pass through.
 - **The ship of a voyage is one that has room at every berth it uses.** The pier of a village is 76 m and its shore may come round
   beside it: a ship drawn for a voyage by the dice lies alongside, moves sideways off the pier, runs ahead to its turning basin and
-  swings round there, and all of that has to be water under the whole hull (`Port.room`). When the drawn one has no room, the next of
-  its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a village
-  pier and ran aground on the way out of every bay cruise there.
+  swings round there, and all of that has to be open water under the whole hull (`Port.room`). When the drawn one has no room, the next
+  of its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a
+  village pier and ran aground on the way out of every bay cruise there.
 - **A timetable is no faster than the helm can keep in its tightest bend**: the sideways pull v²/r stays within what the hull gives
   (`Ships.pace`, `SHIP_LAT`; the bend is measured over chords, a hull answers its helm in seconds). A hovercraft at 64 cells/s on the
   half circle of a bay cruise slid 19 cells out of its lane.
@@ -715,21 +715,25 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   point the town's pier does. One question now serves every level that puts a ship somewhere, `Port.open`: water deep enough with no
   deck of a road, a railway or a footpath over it (`Terr.dk`: the deck with the margin its piers, towers and cables stand in) and no
   pier in it. A port stands where nothing is built over its pier and its berths: from the point of the shore nearest its town it looks
-  along the shore to either side (`Port.find`, worlds since `SEAWAY_GW`). The whole rim of a turning circle is open (whatever is
-  built comes into a circle across its rim), and so is the strip of a lane. Then **the voyage is checked as a whole, with the hull of
-  its own ship, before anybody sails it** (`Ships.sound`, as a passage plan is checked on the chart: the route check of an ECDIS, IMO
-  MSC.232(82)): the pieces were checked as pieces (a lane as a strip between the ends of two piers), the ship sails from its own
-  turning basin, rounded at the bends and to the right of the ship coming the other way. A voyage that fails is not sailed: no ship
-  is made for it, in the worlds made before too. And **the physics holds the rule for every hull, whoever made the plan**: a hull lies
-  only where the air over the water is clear to its own height (`Hull.free`, `Hull.air`: the decks of the landscape, and where the
-  blocks are loaded whatever hangs over the water), so a ship stops at a bridge and a kayak goes under any bridge it fits under.
+  along the shore to either side (`Port.find`, worlds since `PORT_OPEN_GW`). The whole rim of a turning circle is open (whatever is
+  built comes into a circle across its rim), and so are the strip of a lane and the room of a berth (`Port.room`). Then **the voyage
+  is checked as a whole, with the hull of its own ship, before anybody sails it** (`Ships.sound`, as a passage plan is checked on the
+  chart: the route check of an ECDIS, IMO MSC.232(82)): the pieces were checked as pieces (a lane as a strip between the ends of two
+  piers), the ship sails from its own turning basin, rounded at the bends and to the right of the ship coming the other way. The check
+  is part of choosing the ship (`Ships.fit`, with the facts a worker works out): a voyage one ship fails is tried with the next of its
+  list, and one that every ship fails is not sailed, in the worlds made before too. And **the physics holds the rule for every hull,
+  whoever made the plan**: a hull lies only where the air over the water is clear to its own height (`Hull.free`, `Hull.air`: the
+  decks of the landscape, and where the blocks are loaded whatever hangs over the water), so a ship stops at a bridge and a kayak
+  goes under any bridge it fits under.
   Generalisation: *a plan is checked against everything the world puts in its way (the land, what is built over it, the structures
   of its own kind), and as the thing that will move, not as the pieces it was put together from.*
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every voyage of four seeds, the bay cruises included, keeps the hull over water, under no deck it does not pass and through no pier, and the helm within 1.5 % of the length; no pier under a deck; a tall hull has no
-place under a deck and stops at it full ahead, a low one passes) and
+`tools/voyage.test.mjs` (every voyage the game sails, the bay cruises included, of six seeds and of the world of the find, as it was
+made and as it is made now: the hull over water, under no deck and through no pier, the helm within 1.5 % of the length; no pier under
+a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
+kept open for them) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
@@ -786,36 +790,6 @@ crossed, a vehicle's height of room wherever a road crosses a yard, a continuous
 track, and every station served both ways. Every signal shows red and clears, and no train passes a red signal (lines and loops). The
 driver stays within 1 cell of the plan at even and uneven frame rates. `tools/rail.mjs test` runs its loop checks on lines too, and
 `tools/ways.test.mjs` holds lines to the rules of the one net (the band of a track, twin crossings, level platforms).
-
-### A way lets the ships through
-
-- **Nothing a ship sails under is lower than its masts, and nothing a way builds stands in the water of a sea lane.** Anton
-  (2026-12-03) reported a cargo ship lying across the roadway of a bridge and asked for bridges of two kinds, high ones and ones that
-  open. The cause was one of order: the lanes of the ships and the ways (roads, railways, footpaths) were each worked out from the land
-  alone, and neither knew of the other. Since `SEAWAY_GW` the order is fixed, each layer reads only the ones before it:
-  1. **the land without ways**: a harbour and its lanes (`Port.site`, `Port.lane`, `Ships.all`) come from the ground without roads,
-     without the pads of settlements and without the streams that wait on roads (`Port.h`). `Seaway.blind` counts a way that asked for
-     lanes while a harbour was being worked out; the test holds it at 0;
-  2. **the ways read the lanes** (`38_seaway.js`): a road or a railway goes round the water of a harbour (`Port.dodge`, the same
-     `Roads.around` an airport uses); where a way crosses a lane (`Seaway.cross`), it takes one of two forms, picked from the seed and
-     the style of the place: a **high bridge** (deck at the water + the air draught of the tallest ship of the lane + `SEAWAY.clr`, no
-     pier in the lane) or a **bascule span** (a level deck whose two leaves open the whole lane). A level city ring has only the second
-     form, a railway only the first, and only where the stations that already hold its grade let it climb (`Seaway.lift`);
-  3. **the ships read the ways**: a voyage whose lane is still crossed too low stays in port (`Seaway.sails`), and a span opens only
-     for voyages that sail.
-- **A span that opens is a function of the clock.** `Seaway.open(X, clock)` gives lights, gates and leaves for any moment from the
-  timetables of the voyages through it (signals first, then the gates, the leaves only behind closed gates, the reverse to close: MUTCD
-  2009, chapter 4J). The generator draws the leaves for the hour a column is made for (`Span.basc`, `Seaway.pose`), the keeper
-  (`79_bascule.js`) has those columns made again when the pose has moved on. Nothing is stored and nothing is sent: host and guest see
-  the same span.
-- **One rule for everything that waits before a closed way.** A level crossing of a railway and a bascule span put the same record
-  into `Shut.L` (a strip across the road, closed or open); every driver stops before it by `Shut.stop`, the same call for cars, buses,
-  taxis and tractors. A new kind of gate adds a record, never a rule for one kind of vehicle.
-
-Tests: `tools/seaway.test.mjs` (the clock, the timetable of a span, the drivers before a closed strip; three worlds, among them the
-reported one: every sailing voyage second by second with its whole hull over water and under no deck lower than its masts or a span
-not yet open; a bascule span level is a whole road with no pier in the lane, open it leaves the lane free up to the mast tops; the
-same hour gives the same blocks; a second run of the generator gives the same crossings), `tools/voyage.test.mjs` (voyages that sail).
 
 ### Lives are pure functions of the seed and the clock
 

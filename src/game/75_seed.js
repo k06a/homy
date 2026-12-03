@@ -104,12 +104,15 @@
 //   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
 // gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
 //   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
-// gw 92: a sea port stands clear of the plans of the ways and a way lets the ships of a sea lane through (38_port.js,
-//   38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways, where no line of a road, a ring or a railway
-//   crosses its pier and berths; where a lane passes a road over water, the road is a high bridge there (its deck over the air draught
-//   of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves rise for every ship on the world clock; a
-//   railway is lifted over all its lanes or has a span that opens between its trains; a voyage no way lets through stays in port
-const GENV = { gh: 9, gl: 9, gw: 92 };
+// gw 92: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
+//   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
+//   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
+// gw 93: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
+//   where no line of a road, a ring or a railway crosses its pier and berths; where a lane passes a road over water, the road is a high
+//   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
+//   rise for every ship on the world clock; a railway is lifted over all its lanes or has a span that opens between its trains; a voyage
+//   no way lets through stays in port
+const GENV = { gh: 9, gl: 9, gw: 93 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
