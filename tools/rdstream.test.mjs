@@ -117,7 +117,11 @@ const net = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, N = G.Net, P = RP, Q = RQ, out = {}, near = (c, a) => Math.hypot(c.x - a[2], c.z - a[4]);
   const role = N.role, pid = N.pid; N.role = 'guest'; N.pid = 5;
   try {
-    const L = T.cars.filter(c => c.rj != null && c.route && c.route.path === c.rk); out.cars = L.length; if (!L.length) return out;
+    // (the hour of the flow check before this one is 3:00, when a quiet road has no car in reach for minutes: back to the morning peak, and on until one is there)
+    W.dayT = 1 / 14 * 1080; const back = hold(); for (let f = 0; f < 3; f++) W.update(1 / 30); fresh(); T.rdTraffic(G.Sim.eye(W.p));
+    const lane = () => T.cars.filter(c => c.rj != null && c.route && c.route.path === c.rk);
+    for (let f = 0; f < 30 * 90 && !lane().length; f++) { W.update(1 / 30); back(); }
+    const L = lane(); out.cars = L.length; out.h = +G.Life.h.toFixed(2); if (!L.length) return out;
     const c = L[0];
     out.untouched = L.filter(k => !N.trSkip(k)).length;                    // nobody touched them: nothing to send
     N.touch(c); out.touched = !N.trSkip(c); c.mineT = 0;                     // pushed: sent for a moment
@@ -136,7 +140,7 @@ const net = await page.evaluate(() => {
     W.p.x = P.x[P.n - 1] + 10; W.p.z = P.z[P.n - 1] + 10;
     const n = T.roadIn(v); out.why = T.roadNo; if (!n) return out; v.route = n; n.visit.vc = v;
     for (let f = 0; f < 30 * 8; f++) W.update(1 / 30);
-    const q = N.trRow(v, 2); out.rt = q[9]; T.cars.splice(T.cars.indexOf(v), 1); if (n.visit.vc === v) n.visit.vc = null;
+    const q = N.trRow(v, 2); out.rt = q[9]; out.vi = n.vi | 0; T.cars.splice(T.cars.indexOf(v), 1); if (n.visit.vc === v) n.visit.vc = null;
     N.trIn([q], 2); const u = T.cars.find(k => k.seed === v.seed);
     out.visit = u ? { vis: !!(u.route && u.route.visit), off: +near(u, q).toFixed(1) } : null; out.why2 = T.roadNo;
     return out;
@@ -150,7 +154,7 @@ else {
   if (!net.back) fails.push('3: the row of another player did not bring a missing car of the stream back');
   else { if (!net.back.rj || !net.back.lane) fails.push('3: brought back, but not as that car of its lane'); if (net.back.off > 3) fails.push(`3: brought back ${net.back.off} cells off`); }
   if (net.ridden) fails.push(`3: a car another player rides is here too (${net.ridden})`);
-  if (net.rt !== -2) fails.push(`3: a car in the town is sent with rt ${net.rt} (${net.why || ''})`);
+  if (net.rt !== -2 - net.vi) fails.push(`3: a car in the town on its way to stall ${net.vi} is sent with rt ${net.rt}, not ${-2 - net.vi} (Town.rtOf; ${net.why || ''})`);
   else if (!net.visit) fails.push('3: the row of a car in the town did not bring it back');
   else { if (!net.visit.vis) fails.push('3: brought back, but not on its way into the town'); if (net.visit.off > 3) fails.push(`3: brought back in the town ${net.visit.off} cells off`); }
 }
@@ -159,8 +163,8 @@ else {
 const cede = await page.evaluate(() => {
   const T = G.Town, D = G.Drive, P = RP, c = T.addRoute('moto', P, P.n - 400, [], { solo: true, seed: 0xc0de }); if (!c) return { err: 'no moto' };
   const u = c.units[0]; for (let j = 1; j < u.veh.seats.length; j++) if (!u.occ[j]) T.sit(u, j, 'a', 1, 0);
-  const o = u.occ[0], g0 = T.ground; T.ground = () => null;   // (nothing to stand on beside it: over the water by a bridge)
-  let ok; try { ok = D.cede(u, 0, false); } finally { T.ground = g0; }
+  const o = u.occ[0], g0 = T.ground, a0 = G.Ground.at; T.ground = () => null; G.Ground.at = () => null;   // (nothing to stand on beside it: over the water by a bridge. Ground.at is what Drive.aside asks)
+  let ok; try { ok = D.cede(u, 0, false); } finally { T.ground = g0; G.Ground.at = a0; }
   const wp = o && o.wp, out = { ok, full: u.veh.seats.every((s, j) => j === 0 || u.occ[j]), wp: !!wp, dy: wp ? +Math.abs(wp[1] - u.y).toFixed(2) : -1, d: wp ? +Math.hypot(wp[0] - u.x, wp[2] - u.z).toFixed(1) : -1 };
   T.cars.splice(T.cars.indexOf(c), 1); return out;
 });

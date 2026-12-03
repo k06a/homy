@@ -76,8 +76,9 @@ const Settle = {
   // is the centre of one of its four blocks of the order below (so a centre of an order is a centre of every order below it: the nesting
   // of Christaller's K = 4): the one whose ground suits it best, the hash of the cell settling the rest. A big place needs dry land under
   // all of it and does best by the water (a harbour), so what counts for the orders 3 and 4 is the land of the 2 × 2 and 4 × 4 cells round.
-  region(T, rx, rz) {
-    const M = T._rg || (T._rg = new Map()), key = (rx + 32768) * 65536 + (rz + 32768); let o = M.get(key); if (o) return o;
+  // (the record 'rank' of level R, 30_lv.js: made once a world from the land of its own region alone, shared by every reader)
+  region(T, rx, rz) { return Lv.get(T, 'rank', rx, rz); },
+  mkRank(T, rx, rz) {
     const N = 1 << ST_ORD, sc = new Float32Array(N * N), ord = new Uint8Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const X0 = (rx * N + i) * ST_G, Z0 = (rz * N + j) * ST_G; let land = 0;
@@ -96,7 +97,7 @@ const Settle = {
       }
       cen = nx;
     }
-    M.set(key, o = { ord, sc }); return o;
+    return { ord, sc };
   },
   // SIZE_GW: the order of a cell as a central place (0-ST_ORD): the highest level of which it is the centre of its block
   order(T, gx, gz) { const N = 1 << ST_ORD, rx = Math.floor(gx / N), rz = Math.floor(gz / N); return this.region(T, rx, rz).ord[(gz - rz * N) * N + gx - rx * N]; },
@@ -1124,6 +1125,8 @@ const Settle = {
     } else if (rt === 'dome') { const r = Math.min(lx, lz) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; box(qb, cx - r * .85, yr, cz - r * .85, cx + r * .85, yr + r * .55, cz + r * .85, v.rid); if (!big) box(qb, cx - r * .5, yr + r * .55, cz - r * .5, cx + r * .5, yr + r * .95, cz + r * .5, v.rid); }
   },
 };
+// the ranks of a region (Settle.mkRank) are a record of level R: no reads of other records, the land of its own 16 × 16 cells only
+Lv.def('rank', { lv: 'R', make: (T, i, j) => Settle.mkRank(T, i, j) });
 // small palette helpers used by the architect
 const L_glass = (I, rnd) => rnd.pick(I.tints);
 

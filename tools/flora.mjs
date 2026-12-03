@@ -13,7 +13,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function wood(o) {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
     addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 0 }, Fire: { list: [] } });
-  const code = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '36_arch', '36_cult', '47_venue', '49_dwell'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
+  const code = ['00_util', '08_mats', '30_lv', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '36_arch', '36_cult', '47_venue', '49_dwell'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, Sp, Terr, BIOMES, getWL: () => WL };', ctx);
   const X = ctx.X, L = fakeLand(), T = L.T = new X.Terr(o.seed, 120, 124, { site: o.site, biome: o.biome, gw: GW, town: 1 }), N = o.size, x0 = o.x, z0 = o.z;
   const hs = new Int16Array(N * N), wl = new Int16Array(N * N), bs = new Uint8Array(N * N), cr = new Uint8Array(N * N); let lo = 1e9, hi = 0;

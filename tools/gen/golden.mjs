@@ -105,6 +105,9 @@ export const WORLDS = [
   // road at a village, 34_vill.js VIL_IN_GW; tools/water.test.mjs): the cliff world of the remark of 2026-12-02 and a cliff over a sea
   { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 82 },
   { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 82 },
+  // gw 83 (settlements of every size by rank, highways between neighbouring cities, the lane to an estate's gate): a town world and a city by the sea
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
+  { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 83 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
