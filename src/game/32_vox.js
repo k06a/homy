@@ -47,7 +47,7 @@ const Vox = {
       const ch = at(cx, cz); if (!ch) { miss++; continue; }
       const ax = Math.max(cx << 4, x0), w = Math.min((cx << 4) + 16, x1) - ax, az = Math.max(cz << 4, z0), bz = Math.min((cz << 4) + 16, z1), lx = ax & 15;
       for (let cy = ya >> 4; cy <= (yb - 1) >> 4; cy++) {
-        let a = ch[cy]; if (a === 0) continue; if (a < 0) a = Cold.into(-a, this.t0 || (this.t0 = new Uint16Array(4096)));
+        let a = ch[cy]; if (a === 0) continue; if (typeof a === 'number' && a < 0) a = Cold.into(-a, this.t0 || (this.t0 = new Uint16Array(4096)));
         const ay = Math.max(cy << 4, ya), by = Math.min((cy << 4) + 16, yb);
         if (typeof a === 'number') { for (let y = ay; y < by; y++) for (let z = az; z < bz; z++) { const o = (y - y0) * sxz + (z - z0) * nx + ax - x0; for (let i = 0; i < w; i++) dst[o + i] = a; } }
         else for (let y = ay; y < by; y++) for (let z = az; z < bz; z++) { const o = (y - y0) * sxz + (z - z0) * nx + ax - x0, s = (y & 15) << 8 | (z & 15) << 4 | lx; for (let i = 0; i < w; i++) dst[o + i] = a[s + i]; }

@@ -1430,7 +1430,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   them unread while packed meant far away (`split.packed` holds the count at 0). Tests: `tools/vox.test.mjs` part `unit` (a cell,
   a top, a brick compared and a region over a packed column against the same column spread out, for every size of palette),
   `tools/cold.test.mjs` (in the game, with the Rust store and with its JS twin: reads leave the columns packed, around the player
-  too; a write spreads one column and it is packed again; a mesh beside packed neighbours has the same faces).
+  too; a write spreads one column and it is packed again; a mesh beside packed neighbours has the same faces). A brick of cells
+  is never compared with a number: the first version asked `brick < 0` to tell a packed one, which turns 4096 ids into a string for
+  every brick of cells (the mesher 27 ms a frame in a tunnel, found by the A/B of the queue, not by my own bench, which ran the slow
+  path in both of its states). The kind of a brick is asked by `typeof` first; the unit test hands the kernels arrays that refuse
+  to become a primitive, and the test in the game meshes with such arrays.
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time

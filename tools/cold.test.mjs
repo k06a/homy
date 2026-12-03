@@ -81,7 +81,7 @@ try {
     const ms = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p; let n = 0, bad = 0, pk = 0; const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
       for (const c of w.cols.values()) { if (!c.mesh || Math.abs(c.cx * 16 + 8 - p.x) > 40 || Math.abs(c.cz * 16 + 8 - p.z) > 40) continue;
         for (let cy = 0; cy < 24; cy++) { if (!c.mesh[cy]) continue; const N = []; for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) if (i || k) N.push(w.own(c.cx + i, c.cz + k));
-          for (const q of N) w.raw(q); w.meshChunk(c, cy); const A = c.mesh[cy], vo = A && A.vo.slice(), vt = A && A.vt.slice();
+          for (const q of N) w.raw(q); Uint16Array.prototype[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; try { w.meshChunk(c, cy); } finally { delete Uint16Array.prototype[Symbol.toPrimitive]; } const A = c.mesh[cy], vo = A && A.vo.slice(), vt = A && A.vt.slice();
           for (const q of N) if (!q.z) w.freeze(q); pk += N.filter(q => q.z).length; w.meshChunk(c, cy); const B = c.mesh[cy]; n++; if (!!A !== !!B || A && (!eq(vo, B.vo) || !eq(vt, B.vt))) bad++; } }
       return { n, bad, pk }; })()`);
     console.log(tag, 'meshes beside packed neighbours', JSON.stringify(ms)); assert(ms.n > 10 && ms.pk === ms.n * 8, 'bricks meshed twice, the second time beside packed neighbours'); assert.equal(ms.bad, 0, 'the same faces both times');

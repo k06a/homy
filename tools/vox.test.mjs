@@ -91,6 +91,11 @@ if (!PART || PART === 'unit') {
     for (let k = 0; k < 30; k++) { const x0 = ri(-20, 10), z0 = ri(-20, 10), y0 = ri(-10, LSY - 30), nx = ri(1, 40), nz = ri(1, 40), ny = ri(1, 60); const m1 = Vox.box((cx, cz) => cx === 0 && cz === 0 ? pk : null, A, x0, y0, z0, nx, ny, nz), m2 = Vox.box((cx, cz) => cx === 0 && cz === 0 ? raw : null, B, x0, y0, z0, nx, ny, nz); if (m1 !== m2) bad++; for (let i = 0; i < nx * ny * nz; i++) if (A[i] !== B[i]) { bad++; break; } }
     ok(!bad, 'a region read over a packed column is the region read over the same column spread out (' + bad + ' of 30 boxes differ)');
     ok(pk.every((v, cy) => typeof raw[cy] === 'number' ? v === raw[cy] : v < 0), 'and the packed bricks stayed packed: a read spreads nothing');
+    // a brick of cells is never compared with a number: `cells < 0` turns 4096 ids into a string first (the mesher and the region read
+    // did it for every brick, 27 ms a frame in a tunnel; nothing was wrong but the time). An array that refuses to become a primitive:
+    { const T = vm.runInContext('Uint16Array', ctx).prototype; T[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; let err = '';
+      try { for (let cy = 0; cy < LNCY; cy++) { Vox.at(raw, 5, cy * 16 + 3); Vox.uni(raw, cy); Vox.same(raw[cy], raw[(cy + 1) % LNCY]); Vox.same(pk[cy], raw[cy]); } Vox.top(raw, 9); Vox.box((cx, cz) => cx === 0 && cz === 0 ? raw : null, A, -3, 0, -3, 30, 384, 30); } catch (e) { err = e.message; }
+      delete T[Symbol.toPrimitive]; ok(!err, 'no kernel compares a brick of cells with a number' + (err ? ': ' + err : '')); }
   }
 }
 if (!PART || PART === 'page') {

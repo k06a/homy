@@ -1509,7 +1509,7 @@ class Land {
       }
       for (let py = PADB - 3; py < PADY; py++) {
         const wy = y0 - PADB + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nb[wy >> 4], ly = (wy & 15) << 8;
-        if (src < 0) { const h = -src; for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = Cold.at(h, ly | lz | ((px + 15) & 15)); } }   // a packed neighbour stays packed: the few cells of its side are read where they lie
+        if (typeof src === 'number' && src < 0) { const h = -src; for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = Cold.at(h, ly | lz | ((px + 15) & 15)); } }   // a packed neighbour stays packed: the few cells of its side are read where they lie
         else if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
