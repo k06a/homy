@@ -25,7 +25,7 @@ const phase = async (name, fn) => {
 // 1. world creation: from the button to a fully loaded view at quality q
 await phase('create', async () => { await page.evaluate(() => { G.Game.play(); }); await until('!!G.Walk.w'); });
 const Q = +(process.env.Q || 5);
-const load = `(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); G.Quality.lock=${Q}; w.fogR=G.Quality.view(); for(;!w._idle&&performance.now()-t<4000;) w.update(p.x,p.y,p.z,200,w.fx,w.fz); return w._idle})()`;
+const load = `(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); G.Quality.lock=${Q}; w.fogR=G.Quality.view(); do w.update(p.x,p.y,p.z,200,w.fx,w.fz); while (!w._idle&&performance.now()-t<4000); return w._idle})()`;
 await phase('load', async () => { await until(load); return page.evaluate(() => { const w = G.Walk.w; return { cols: w.cols.size, lod: w.lodCnt, lodMs: w.lodMs }; }); });
 // 2. flight: 1200 cells in a straight line, the world is built as it comes, no drawing (the software renderer would hide everything else)
 await phase('fly', async () => page.evaluate(() => { const W = G.Walk, w = W.w, p = W.p; p.fly = true; p.y += 60; const c0 = w.lodCnt; let gens = 0; const g0 = w.gen; w.gen = function (a, b) { gens++; return g0.call(this, a, b); };

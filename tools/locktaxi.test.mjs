@@ -117,7 +117,7 @@ try {
       await guest.evaluate(T => { const L = G.Lock; L._at = L.at; L.at = () => T; G.Walk.update(1e-4); return L.f; }, T);
       for (const p of [host, guest]) await p.evaluate(() => { const p = G.Walk.p; window.P0 = { x: p.x, y: p.y, z: p.z, fly: p.fly }; G.Taxi.hold = 1; });   // (the owner's car stands for the picture; the player comes back after it)
       for (const p of [host, guest]) { await p.setViewport({ width: 640, height: 420, deviceScaleFactor: 1, hasTouch: true }); await p.evaluate(cam, at); }
-      for (let k = 0; k < 3; k++) { for (const p of [host, guest]) await p.evaluate(() => { const w = G.Walk.w, p = G.Walk.p, t = performance.now(); w.fogR = G.Quality.view(); for (; !w._idle && performance.now() - t < 8000;) w.update(p.x, p.y, p.z, 200, w.fx, w.fz); return w._idle; }); await sleep(6000); }
+      for (let k = 0; k < 3; k++) { for (const p of [host, guest]) await p.evaluate(async () => { const w = G.Walk.w, p = G.Walk.p, t = performance.now(); w.fogR = G.Quality.view(); do { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } while (!w._idle && performance.now() - t < 8000); return w._idle; }); /* yields: the page goes on ticking with the other player while its land comes */ await sleep(6000); }
       for (const p of [host, guest]) await p.evaluate(cam, at);
       const t0 = await Promise.all([host, guest].map(p => p.evaluate(() => G.Lock.n)));
       const [A, B] = await Promise.all([host.screenshot({ type: 'png' }), guest.screenshot({ type: 'png' })]);
