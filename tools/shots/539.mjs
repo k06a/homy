@@ -1,4 +1,4 @@
-// v538: a station's place along its line by its grade, the roads and the land at once (35_track.js RL_OVER_GW, gw 96), in the worlds made
+// v539: a station's place along its line by its grade, the roads and the land at once (35_track.js RL_OVER_GW, gw 96), in the worlds made
 // by the generators before (gw 95) and now (gw 96). Seed 4: a road crossed the track where the train stands at El Luz, now the station
 // stands clear of it. Seed 1: the highway of Neuberg, held at the level of the city by its ring, met the loop a platform's length from the
 // station and was built in a dip 8 cells under the rails; now the loop turns back on the other side of the city and its station stands there.

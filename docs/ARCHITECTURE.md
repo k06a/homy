@@ -1679,6 +1679,10 @@ what they make, in worlds nobody has looked at before.
 
 ## Robustness
 
+- **A name on a module means one thing.** Two changes written apart, one adding a method `Mem.top(n)` and one a number `Mem.top`, merge
+  cleanly as text; the call then throws only where its line runs (once a minute in a frame, and in every worker, whose answer about
+  its memory never came). `tools/members.test.mjs` finds a method of a module that is also given a value, in every combine. And an
+  answer a worker owes is checked where it is counted: part `count` of `tools/leak.test.mjs` fails when the workers answer nothing.
 - **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
   derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
   the next tick (build 392 freeze). Whoever clears the source clears what is derived from it. Test: `tools/netride.test.mjs` (random
