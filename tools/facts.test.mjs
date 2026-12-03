@@ -7,7 +7,9 @@
 // 1. from the first frame on no call of Walk.update takes as long as a freeze, and Lift.update looks for no lift itself (Terr.lift);
 // 2. beside a lift the answers come, each is what the page itself works out for the same cell, and the chairs of the lift go round;
 // 3. what the page's own generator knows already is taken as it is (a tool that asked for the lifts, land the page made itself);
-// 4. without workers the page works out a cell a scan, and the lift is there all the same.
+// 4. without workers the page works out a cell a scan, and the lift is there all the same;
+// 5. a worker makes the land first: a fact is due after every column and far tile asked of it (found in tools/net.test.mjs: a guest's one
+//    worker spent the first minutes on the ports of far cells, due in 2 s, ahead of every column more than 25 cells behind the player).
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -26,6 +28,9 @@ try {
   page.on('pageerror', e => errs.push(e.message));
   await page.setViewport({ width: 400, height: 300, deviceScaleFactor: 1 });
   // every Walk.update from the first one: how long it took; every Lift.update: the lifts the page looked for inside it
+  // every job handed to a worker: how soon it is due (p, seconds): the latest column and far tile, the earliest fact
+  await page.evaluateOnNewDocument(() => { window.WQ = { gens: 0, gen: 0, lod: 0, facts: 0, fact: 1e9 }; const pm = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (m) { if (m && m.t === 'gen') { WQ.gens++; if (m.p > WQ.gen) WQ.gen = m.p; } else if (m && m.t === 'lod') { if (m.p > WQ.lod) WQ.lod = m.p; } else if (m && m.t === 'fact') { WQ.facts++; if (m.p < WQ.fact) WQ.fact = m.p; } return pm.apply(this, arguments); }; });
   await page.evaluateOnNewDocument(() => { window.WU = { n: 0, long: 0, at: -1, lifts: 0, scans: 0 }; let inL = 0, TP = null; const iv = setInterval(() => {
     if (!window.G || !G.Walk || !G.Lift || G.Walk.__w) return; clearInterval(iv); const W = G.Walk, f = W.update, L = G.Lift, lu = L.update; W.__w = 1;
     const terr = () => { const q = W.w && W.w.T && Object.getPrototypeOf(W.w.T); if (!q || q === TP || !q.lift) return; TP = q; const g = q.lift; q.lift = function () { if (inL) WU.lifts++; return g.apply(this, arguments); }; };
@@ -70,6 +75,11 @@ try {
   assert.ok(noW.has, 'the lift is found without workers');
   assert.ok(noW.most <= 1, 'a cell a scan at most on the page: ' + noW.most);
   pass(`without workers the page finds the lift itself, a cell a scan (${noW.n} scans)`);
+  // 5. a fact waits for the land: whatever the eyes wait for (a column, a far tile) is due in a worker before a fact asked at the same moment
+  const q = await ev('WQ'); console.log('due in a worker', JSON.stringify(q));
+  assert.ok(q.facts > 0 && q.gens > 0, 'facts and columns were asked of the workers');
+  assert.ok(q.fact > q.gen && q.fact > q.lod, `a fact is due after every column and far tile asked: the earliest fact in ${q.fact.toFixed(1)} s, the latest column in ${q.gen.toFixed(1)} s, the latest far tile in ${q.lod.toFixed(1)} s`);
+  pass(`a fact never goes ahead of the land in a worker (due in ${q.fact.toFixed(1)} s; the latest column in ${q.gen.toFixed(1)} s)`);
   const ge = await ev('[...G.Guard.errs.values()].map(e => e.sys + ": " + e.msg)'); assert.deepEqual(ge.filter(e => /Lift|Facts|worker/.test(e)), [], 'no error of the lifts or the workers');
   assert.deepEqual(errs, [], 'no page errors');
   console.log(`\n✅ ${ok} checks passed`);

@@ -142,9 +142,13 @@ try {
 
   // ----- the same world on both sides -----
   // (the steps and tyre tracks of the last minute lie on top of the world, 79_grass.js, and are on their way between the two: set aside)
+  // (the furniture of a neighbour's lot is not sent: each device puts it from the seed once the land of that lot has come to it and its
+  // own view reaches that far (Land.populate), so one of the two may have furnished a lot the other has not yet: only what both must
+  // hold is counted, the things outside the lots a device furnished itself)
+  const things = `(()=>{ const w = G.Walk.w, lots = [...w.popped].map(i => w.slot(i)), own = x => !lots.some(s => x >= s.x0 && x < s.x0 + s.sx); return w.insts.filter(i => i && own(i.x)).length + (G.Walk.pending || []).filter(s => own(s[1])).length; })()`;
   const sum = `(()=>{ G.Grass.heal(); const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
     for (let cx = -3; cx <= 3; cx++) for (let cz = -3; cz <= 3; cz++) for (const a of w.col(cx, cz).ch) { if (typeof a === 'number') h = Math.imul(h ^ pk(a), 16777619); else for (let i = 0; i < 4096; i += 3) h = Math.imul(h ^ pk(a[i]), 16777619) ^ (h >>> 13); }
-    return [w.seed, h, w.insts.filter(Boolean).length + (G.Walk.pending || []).length]; })()`;
+    return [w.seed, h, ${things}]; })()`;
   const wh = await host.evaluate(sum), wg = await guest.evaluate(sum);
   assert.deepEqual(wg, wh, 'seed, voxels around the house and furniture match');
   assert.equal(await guest.evaluate(() => G.Save.id), null, 'a guest world is not written among the guest\'s own worlds');
@@ -165,11 +169,11 @@ try {
   assert.equal(await cell(guest, ...at), '1,#12ab34'); assert.equal(await cell(host, ...at), '1,#12ab34');
 
   // ----- furniture: taken away by one, back by undo, moved and recoloured by the other -----
-  const n0 = wh[2], count = p => p.evaluate(() => G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length);
+  const n0 = wh[2];
   const key = await host.evaluate(() => { const w = G.Walk.w, i = w.insts.find(i => i && !i.it.meta.walk && i.id.slice(0, 4) !== 'door'); G.Build.exec(G.Cmd.del(i)); return [i.id, i.x, i.y, i.z, i.r]; });
   const has = (p, k) => p.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), k);
-  await until(guest, `G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length === ${n0 - 1}`, 'the guest loses the piece too'); assert.equal(await has(guest, key), false);
-  await host.evaluate(() => G.Build.undoLast()); await until(guest, `G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length === ${n0}`, 'undo brings it back'); assert.equal(await has(guest, key), true);
+  await until(guest, `${things} === ${n0 - 1}`, 'the guest loses the piece too'); assert.equal(await has(guest, key), false);
+  await host.evaluate(() => G.Build.undoLast()); await until(guest, `${things} === ${n0}`, 'undo brings it back'); assert.equal(await has(guest, key), true);
   const moved = await guest.evaluate(k => { const w = G.Walk.w, i = G.Net.find([...k, 0, 0, 0]), slots = i.slots.map(s => s.slice()); slots[0][0] = '#010203'; w.removeInst(i); const j = G.dbg.makeInst(i.it, i.x, i.y + 40, i.z, i.r, slots, i.vo, i.h); w.addInst(j); G.Build.push(G.Cmd.mov(j, i)); return [j.id, j.x, j.y, j.z, j.r]; }, key);
   await until(host, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'a moved piece arrives'); assert.equal(await has(host, key), false);   // (the number of pieces is not compared here: a neighbour's lot may get its furniture at any moment)
   assert.equal(await host.evaluate(k => G.Net.find([...k, 0, 0, 0]).slots[0][0], moved), '#010203');

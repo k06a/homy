@@ -131,7 +131,7 @@ const LodPool = {
   // 0 when there is none
   fact(L, kind, gx, gz) {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0; const b = this.ws[this.ws.length - 1];
-    const j = ++this.seq; try { b.postMessage({ t: 'fact', k: kind, id: L.pid, j, gx, gz, p: 2 }); } catch (e) { return 0; } b.busy++; return j;
+    const j = ++this.seq; try { b.postMessage({ t: 'fact', k: kind, id: L.pid, j, gx, gz, p: L.dueAll() }); } catch (e) { return 0; } b.busy++; return j;   // (due after the land: nobody waits to see a fact)
   },
   // the heights of a road far away (74_town_far.js: the cars on it are drawn at them), worked out in the least busy worker; 0 when there is none
   roadH(L, r) {
@@ -1958,6 +1958,11 @@ class Land {
     const f = (dx * this.fx + dz * this.fz) / d;
     return d * (core || f > .5 ? 1 : f > 0 ? 1.7 : 3.2) / (LEAD.vref + s * to);
   }
+  // seconds by which every column asked for now is due: the farthest one that gets exact voxels (extra: a tile whose near edge lies within
+  // 1.2 lodR(0)), behind the player, at rest. What nobody waits to see is due after that: a fact of the seed about a far cell (Facts),
+  // which a worker made ahead of the columns when it was due in 2 s (a device with one worker spent its first minutes in a world on
+  // the lanes of far ports while the land behind the player stood unmade)
+  dueAll() { return clamp((this.lodR(0) * 1.2 + 2 * TILE) * 3.2 / LEAD.vref, LODW.late + 1, 90); }
   // How soon column (cx, cz) of a wanted tile is due. At rest or on foot the 3×3 around the player (core) comes before any far tile
   // (under LODW.due, the nearest first): its 144 columns are a third of a second of one worker, the far tiles of a new place take ten
   // times that, and up to build 502 the land under a player who had just arrived or stopped after a flight came after them (measured on

@@ -13,7 +13,7 @@ const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
 const SHIP_LAT = 8;   // cells/s² sideways a hull holds in a bend (its side force is 14: Ships.step)
 TOWN_EMO.ship = '🚢';
 const Ships = {
-  w: null, m: new Map(), vg: new Map(), cells: new Map(), ask: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
+  w: null, m: new Map(), vg: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
   reset(w) { this.w = w; this.vg = new Map(); this.live = new Map(); this.scanT = 0; this.list = []; this.go = null; this.near = null; this.trip = null; },
   T() { return this.w && this.w.inf ? this.w.T : null; },
   clock() { return Wx.clock(); },

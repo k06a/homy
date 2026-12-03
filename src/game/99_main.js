@@ -324,7 +324,7 @@ if (IN_WORKER) {
     if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
   };
   globalThis.onmessage = e => {
-    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh' && m.t !== 'fact') return one(m);   // (rdh: the heights of a far road, 74_town_far.js: due like a far tile; fact: a fact of the seed, Facts in 32_land.js, due in p seconds: the lanes of a port take a while, and a column the player needs never waits behind them)
+    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh' && m.t !== 'fact') return one(m);   // (rdh: the heights of a far road, 74_town_far.js: due like a far tile; fact: a fact of the seed, Facts in 32_land.js, due after the land asked at the same moment (Land.dueAll): the lanes of a port take a while, and no column waits behind them)
     // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
     const t = now() / 1000; m.pr = m.t === 'st' ? -1e9 + ++seq : t + (m.p != null ? +m.p || 0 : LODW.due) + ++seq * 1e-9;
     Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }
