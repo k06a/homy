@@ -41,6 +41,9 @@ export const METRICS = {
   // cannot make one, so this is a system calling col directly; there should be none, one more is a regression whatever the noise
   // (a build that does not report them: no comparison then)
   'read gens': [r => r.reads, 0, 1, true],
+  // records of the generator planned on the main thread inside a frame (GenStore.fp, 32_land.js): a system of the frame asks the workers
+  // for them; one planned in a frame is a hitch of 0.1…2 s
+  'frame plans': [r => r.plans, 0, 1, true],
   'upload MB/s': [r => r.upMB, .25, .5, false],
   'draws': [r => r.draws, .03, 5, true],
   'tris': [r => r.tris, .05, 20000, false],

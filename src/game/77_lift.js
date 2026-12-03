@@ -47,7 +47,11 @@ const Lift = {
     for (const [id, c] of this.live) if (Town.cars.indexOf(c) < 0) this.live.delete(id);
     if ((this.t -= dt) > 0) return; this.t = .5;
     const T = w.T, want = new Set(), mine = Walk.ride && Walk.ride.car;
-    for (const r of T.lifts(p.x - LIFT_NEAR, p.z - LIFT_NEAR, p.x + LIFT_NEAR, p.z + LIFT_NEAR, [])) {
+    // the lifts whose records are there; the cells nobody has made yet are asked of the workers (GenStore: a frame plans none), and
+    // with no workers one cell is made here a call
+    const miss = [], near = T.lifts(p.x - LIFT_NEAR, p.z - LIFT_NEAR, p.x + LIFT_NEAR, p.z + LIFT_NEAR, [], miss);
+    if (miss.length && !GenStore.ask(w, 'lift', miss)) T.liftCell(miss[0][0], miss[0][1], miss[0][2]);
+    for (const r of near) {
       if (Math.hypot((r.x + r.x2) / 2 - p.x, (r.z + r.z2) / 2 - p.z) > LIFT_NEAR + r.D / 2) continue;
       want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, { r, L: this.loop(r) });
       for (let k = 0; k < SKI_RACK.length; k++) { const id = r.key * 8 + k; if (!this.live.has(id)) this.ski(id, r, k); }

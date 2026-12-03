@@ -81,13 +81,13 @@ const LodPool = {
     if (!this.ws) this.init();
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
-      const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L); FarShare.begin(L);
+      const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), gs: GenStore.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L); FarShare.begin(L); GenStore.begin(L);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
   },
-  drop(L) { if (!L.pid || !this.ok) return; StShare.end(L); FarShare.end(L); for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
+  drop(L) { if (!L.pid || !this.ok) return; StShare.end(L); FarShare.end(L); GenStore.end(L); for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
   // a column of exact voxels for a worker to generate (Land.gen there, from the seed alone); false when every worker has enough columns in hand
   // p: how soon the page needs it (seconds, Land.due): a worker makes the most urgent column it holds next, before any far tile
   gen(L, cx, cz, p) {
@@ -140,6 +140,7 @@ const LodPool = {
   done(w, m) {
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
     if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
+    if (m.gs) { const J = this.jobs.get(m.j); if (J && J.L.pid) GenStore.got(J.L, m.gs, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
@@ -161,20 +162,28 @@ const LodPool = {
   lands: new Map(),
   gland(id) { return this.lands.get(id) || null; },
   serve(m) {
-    if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
+    if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; GenStore.put(L.T, m.gs); L.T._gsOut = GenStore.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : L.gsick || (!L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '');   // the blocks of the home lot are the page's (Land.lotCol)
       if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
-      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
+      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null, gs: L ? GenStore.take(L.T) : null };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
-      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T) };
+      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), gs: GenStore.take(L.T) };
     }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
     if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
-    if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null }; }
+    if (m.t === 'gsc') { const L = this.gland(m.id); if (L) GenStore.put(L.T, m.c); return null; }
+    // a record the page asks for (GenStore.ask): made here, it rides back like every record this thread makes (a failure: an answer
+    // with no record: the page asks no more, and a thread that needs the record for a column makes it)
+    if (m.t === 'ask') {
+      const L = this.gland(m.id), out = []; if (L) for (const c of m.c) { try { out.push([m.kind, c[2], GEN_REC[m.kind].make(L.T, c[0], c[1], c[2])]); } catch (e) {} }   // (the record goes back also when this thread had it already)
+      const own = L && GenStore.take(L.T); if (own) for (const e of own) if (!out.some(o => o[0] === e[0] && o[1] === e[1])) out.push(e);
+      return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null, gs: out.length ? out : null };
+    }
+    if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null, gs: L ? GenStore.take(L.T) : null }; }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
@@ -187,7 +196,7 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
-    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };
+    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T), gs: GenStore.take(L.T) };
   },
 };
 // ---------- the settlements of a world, made once for all the threads ----------
@@ -262,6 +271,57 @@ const FarShare = {
   // every frame of a land that uses the pool: the page's own records go out. (Handing the towns around out ahead, one job per town, was
   // measured and dropped: planned before the tiles asked for them, they cost more than the duplicates they saved; tools/farshare.bench.mjs)
   tick(L) { if (L.frK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
+};
+// ---------- records of the generator a system of the frame asks for, made once by a worker ----------
+// A system that runs every frame (the chairs of the ski lifts, 77_lift.js) needs records of the generator around the player: one per
+// cell of a grid, a pure function of the seed and the cell. Making one reads the land over hundreds of cells and plans whatever that
+// needs (the roads and the towns of a fresh region): 0.1…2 s. Measured (build 515, drive at 300 cells/s): Lift.update made them on the
+// main thread, single frames of 620…860 ms, 12 ms a frame on average. So inside a frame nobody plans a record:
+//  · the system reads the records that are there and lists the cells that are not (Terr.lifts with miss), then GenStore.ask hands each
+//    missing cell to one worker, once (single flight: a cell on its way is never asked for again);
+//  · every record a thread makes (for the page's question or for its own columns) rides to the page on its next answer, the page keeps it
+//    in its own terrain (the cache the generator reads) and sends it to the other workers ('gsc'): made once for all the threads;
+//  · with no workers the caller makes the records itself, one cell a call.
+// A record that has not arrived when a thread needs it for a column is made there: the order of the messages never changes the world.
+// A kind is: map(T) the cache of the terrain (key → record or null), make(T, gx, gz, key) makes and keeps one (and calls GenStore.made).
+// The earlier answers of this shape (the farmers of a block of fields 'ffk', the heights of a far road 'rdh') each have a job of their own;
+// a new one is a kind here. The records made on the page inside a frame are counted (GenStore.fp: 'frame plans' in the perf report, 0).
+const GEN_REC = {
+  lift: { map: T => T.skc || (T.skc = new Map()), make: (T, gx, gz, key) => T.liftCell(gx, gz, key) },
+};
+const GenStore = {
+  on: true, fp: 0,
+  // a record was made on this thread: out to the page (a worker) or to the workers (the page); counted when a frame of the page made it
+  // (Land.fr is set by the page's frame alone) outside the land's own scopes: a column the land makes itself is a 'sync gen' already
+  made(T, kind, key, r) { if (Land.fr && !(typeof Walk !== 'undefined' && Walk.w && Walk.w.sg)) this.fp++; if (T._gsOut) T._gsOut.push([kind, key, r]); },
+  all(T) { if (!this.on) return null; const o = []; for (const kind in GEN_REC) for (const [k, r] of GEN_REC[kind].map(T)) o.push([kind, k, r]); return o.length ? o : null; },
+  begin(L) { L.gsK = new Set(); L.gsA = new Set(); L.gsN = 0; if (this.on) { L.T._gsOut = []; for (const kind in GEN_REC) for (const k of GEN_REC[kind].map(L.T).keys()) L.gsK.add(kind + k); } },
+  end(L) { L.gsK = L.gsA = null; L.T._gsOut = null; },
+  take(T) { const o = T._gsOut; if (!o || !o.length) return null; T._gsOut = []; return o; },
+  put(T, list) { if (list) for (const [kind, k, r] of list) { const M = GEN_REC[kind].map(T); if (!M.has(k)) M.set(k, r); } },
+  // records from a worker (w) or the page's own (w null): keep, pass on to the workers that do not have them
+  got(L, list, w) {
+    if (!L.gsK) return; const fresh = [];
+    for (const e of list) {
+      const id = e[0] + e[1]; L.gsA.delete(id);
+      if (w) { const M = GEN_REC[e[0]].map(L.T); if (!M.has(e[1])) M.set(e[1], e[2]); }   // (also a record the page had and dropped from its cache)
+      if (!L.gsK.has(id)) { L.gsK.add(id); fresh.push(e); }
+    }
+    if (fresh.length) for (const o of LodPool.ws) if (o !== w) try { o.postMessage({ t: 'gsc', id: L.pid, c: fresh }); } catch (e) {}
+  },
+  // the cells [gx, gz, key] of a kind the page does not have: each goes to one worker, once. False: no workers serve this land (the
+  // caller makes them itself)
+  ask(L, kind, cells) {
+    if (!this.on || !L.gsK || !LodPool.ok || !LodPool.ws || !LodPool.ws.length) return false;
+    for (const c of cells) {
+      const id = kind + c[2]; if (L.gsA.has(id)) continue; L.gsA.add(id);   // (asked: on its way, or a worker failed on it and nobody asks again)
+      const W = LodPool.ws, w = W[L.gsN++ % W.length], j = ++LodPool.seq; LodPool.jobs.set(j, { L, st: 1 });
+      try { w.postMessage({ t: 'ask', id: L.pid, j, kind, c: [c] }); } catch (e) { LodPool.jobs.delete(j); L.gsA.delete(id); }
+    }
+    return true;
+  },
+  // every frame of a land that uses the pool: the page's own records go out
+  tick(L) { if (L.gsK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
 };
 // ---------- far tiles kept between visits ----------
 // A far tile from a worker depends only on the seed, the options of the world, the lot and the build of the game, so it is
@@ -2045,7 +2105,7 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    const par = LodPool.use(this); if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
+    const par = LodPool.use(this); if (par) { StShare.tick(this, px, pz); FarShare.tick(this); GenStore.tick(this); }
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;

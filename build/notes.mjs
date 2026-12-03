@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  516: {
+    ru: ["🚡 На скорости больше нет рывков от подъёмников: раньше при въезде в новый район игра просчитывала канатные дороги прямо в кадре, это давало замирания на 0,3–0,7 с. Теперь кадр спрашивает их у фоновых потоков и только читает готовое; кресла появляются как прежде",
+      "🧩 Это общий механизм (GenStore): запись генератора считается один раз одним потоком и расходится всем остальным. Следующими на него переедут стада, жители и находки",
+      "📊 В отчёте ?perf новая метрика «frame plans»: сколько записей генератора просчитано в кадре. Должно быть 0, иначе PR не пройдёт"],
+    en: ["🚡 No more hitches from chairlifts at speed: on entering a new region the game used to plan the lifts inside a frame, which froze it for 0.3–0.7 s. Now the frame asks the background threads for them and only reads what is ready; the chairs appear as before",
+      "🧩 This is a shared mechanism (GenStore): a record of the generator is made once by one thread and goes to all the others. Herds, townsfolk and finds move onto it next",
+      "📊 The ?perf report has a new metric, frame plans: how many records of the generator were planned inside a frame. It must be 0, or the PR does not pass"],
+  },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",

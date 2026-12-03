@@ -956,6 +956,14 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **A faster generator proves the same world**: an index or an incremental table in a generator (the tunnel index of `Under.lay`, the
   incremental summed-area table of `Settle.plan`) keeps the old code in a test that compares the output, plan for plan. Test:
   `tools/gen.test.mjs townfast`.
+- **Inside a frame nobody plans a record of the generator; a system of the frame asks the workers** (the daily perf loop, build 515:
+  `Lift.update` planned the chairlifts of each new cell of their grid on the main thread, single frames of 270…690 ms at speed). A
+  record per cell of a grid (a pure function of the seed and the cell, plain data) is a kind of `GEN_REC` (32_land.js): the system reads
+  the records that are there and lists the missing cells (`Terr.lifts` with `miss`), `GenStore.ask` hands each to one worker once, and
+  every record any thread makes goes through the page to all the others (made once, like the settlement cells). A new system that needs
+  such records adds a kind, never a call of the generator from its `update`. `frame plans` in the perf report counts the records planned
+  inside a frame and gates at 0. Tests: `tools/gen.test.mjs genstore` (nothing planned in a frame, single flight, the same record and
+  the same column from a shared record), `tools/perf.test.mjs`.
 - **A worker's job is tested through the worker's own queue**, not only by calling `LodPool.serve`: a comment once swallowed the push
   to the queue and the page waited for far tiles forever while every serve-level test passed. Test: `tools/gen.test.mjs workers`
   (`W.post` / `W.pump` of tools/gen/load.mjs: every job answered, settlements first, columns by urgency, far tiles last).

@@ -76,7 +76,7 @@ const Perf = {
   // a measured stretch (a scenario, or the live overlay): rows of per-frame numbers
   begin(name) {
     this.hook(); this.on = true; this.stack.length = 0; this.row.fill(0);
-    this.fg0 = typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0;
+    this.fg0 = typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0; this.fp0 = GenStore.fp;
     this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, lt: 0, med: [], rd: { n: 0, by: {} } };
     return this.cur;
   },
@@ -113,7 +113,7 @@ const Perf = {
       cpu: { mean: r2(mean(c.cpu)), p50: r2(q(c.cpu, .5)), p95: r2(q(c.cpu, .95)), p99: r2(q(c.cpu, .99)), max: r2(q(c.cpu, 1)) },
       gap: { p50: r2(q(c.gap, .5)), p95: r2(q(c.gap, .95)), max: r2(q(c.gap, 1)) },
       draws: Math.round(mean(c.draws)), tris: Math.round(mean(c.tris)), upMB: r2(c.up.reduce((a, b) => a + b, 0) / 1048576 / Math.max(.001, wall / 1000)),
-      gens: c.gens.reduce((a, b) => a + b, 0), reads: Math.max(0, (typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0) - (this.fg0 || 0)), blind: c.rd.n, blindBy: Object.entries(c.rd.by).sort((a, b) => b[1] - a[1]).slice(0, 8), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
+      gens: c.gens.reduce((a, b) => a + b, 0), reads: Math.max(0, (typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0) - (this.fg0 || 0)), plans: Math.max(0, GenStore.fp - (this.fp0 || 0)), blind: c.rd.n, blindBy: Object.entries(c.rd.by).sort((a, b) => b[1] - a[1]).slice(0, 8), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
       over, sys, pool, q: typeof Quality !== 'undefined' ? r2(Quality.cur()) : 0, px: typeof Render !== 'undefined' ? [Render.rt.w, Render.rt.h] : [0, 0],
     };
   },
@@ -154,7 +154,7 @@ const Perf = {
     this.put(home.x, home.y, home.z, home.yaw, 0); W.night = false;
     return out;
   },
-  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens}${r.reads ? ` · READ GENS ${r.reads}` : ''}${r.blind ? ` · blind reads ${r.blind} (${r.blindBy.slice(0, 3).map(e => e[0] + ' ×' + e[1]).join(', ')})` : ''} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
+  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens}${r.reads ? ` · READ GENS ${r.reads}` : ''}${r.plans ? ` · FRAME PLANS ${r.plans}` : ''}${r.blind ? ` · blind reads ${r.blind} (${r.blindBy.slice(0, 3).map(e => e[0] + ' ×' + e[1]).join(', ')})` : ''} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
   // ---- on a device: ?perf (live) or ?perf=a,b (scenarios) ----
   out: null, log: [],
   say(t) {

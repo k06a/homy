@@ -17,6 +17,7 @@
  "fall": 1,
  "flood": 20,
  "gen:determinism": 633,
+ "gen:genstore": 30,
  "gen:golden": 827,
  "gen:house": 28,
  "gen:land": 197,

@@ -18,14 +18,18 @@ const must = ['Walk.update', 'Walk.draw', 'Walk.scene', 'Walk.casters', 'Town.up
 const lacking = must.filter(l => !P.ix.has(l));
 ok(!lacking.length, `the main systems have clocks (${P.lab.length} labels)` + (lacking.length ? ': no ' + lacking.join(', ') : ''));
 ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').every(l => P.ix.has(l)), 'every budget names a system that has a clock');
-// own time: a fake system with a nested one; the outer one's own time excludes the inner one
+// own time: a fake system with a nested one; the outer one's own time excludes the inner one. The clock is a made-up one that the fake
+// system itself moves (6 ms, then 4 ms inside): on the real clock a busy machine stretched the waits and the check failed by chance
 {
-  const o = { tick() { const t = performance.now(); while (performance.now() - t < 6); o.step(); }, step() { const t = performance.now(); while (performance.now() - t < 4); } };
-  W.G.FakeSys = o; P.hooked = false; P.hook(); delete W.G.FakeSys;
-  P.begin('own'); P.fb(performance.now()); o.tick(); P.fe(); const r = P.end();
-  const a = r.sys['FakeSys.tick'], b = r.sys['FakeSys.step'];
-  ok(a && b && Math.abs(a.mean - 6) < 1.5 && Math.abs(b.mean - 4) < 1.5, `own time: outer ${a && a.mean} ms (6), inner ${b && b.mean} ms (4)`);
-  ok(r.dark < 1, `the clocks add up to the frame (dark ${r.dark} ms)`);
+  const real = performance.now; let T = 1000; performance.now = () => T;
+  try {
+    const o = { tick() { T += 6; o.step(); }, step() { T += 4; } };
+    W.G.FakeSys = o; P.hooked = false; P.hook(); delete W.G.FakeSys;
+    P.begin('own'); P.fb(performance.now()); o.tick(); P.fe(); const r = P.end();
+    const a = r.sys['FakeSys.tick'], b = r.sys['FakeSys.step'];
+    ok(a && b && Math.abs(a.mean - 6) < .01 && Math.abs(b.mean - 4) < .01, `own time: outer ${a && a.mean} ms (6), inner ${b && b.mean} ms (4)`);
+    ok(r.dark < .01 && Math.abs(r.cpu.mean - 10) < .01, `the clocks add up to the frame (frame ${r.cpu.mean} ms of 10, dark ${r.dark} ms)`);
+  } finally { performance.now = real; }
 }
 // spikes: 60 frames of ~2 ms, one of 30 ms
 {
@@ -37,7 +41,7 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
 }
 P.on = false;
 // ---- the comparison ----
-const rep = (name, cpu, o = {}) => ({ name, sec: 10, cpu: { mean: cpu, p95: cpu * 2, max: cpu * 4 }, spikes: o.spikes || 0, slow: o.slow || 0, miss: o.miss || 0, gens: o.gens || 0, upMB: 1, draws: o.draws || 500, tris: 3e5, dark: .2, sys: { 'Walk.scene': { mean: cpu / 3, budget: 2.5 }, 'Land.gen': { mean: o.gen || 0, budget: 0 } } });
+const rep = (name, cpu, o = {}) => ({ name, sec: 10, cpu: { mean: cpu, p95: cpu * 2, max: cpu * 4 }, spikes: o.spikes || 0, slow: o.slow || 0, miss: o.miss || 0, gens: o.gens || 0, plans: o.plans || 0, upMB: 1, draws: o.draws || 500, tris: 3e5, dark: .2, sys: { 'Walk.scene': { mean: cpu / 3, budget: 2.5 }, 'Land.gen': { mean: o.gen || 0, budget: 0 } } });
 const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
 {
   const A = fold(runs([10, 11, 10.5])), same = fold(runs([10.4, 10.9, 10.2])), slow = fold(runs([12.5, 13, 12.8])), fast = fold(runs([8, 8.2, 8.1]));
@@ -49,6 +53,7 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   ok(compare(fold(runs([10, 10, 10], { draws: 500 })), fold(runs([10, 10, 10], { draws: 503 }))).verdict === 'ok', 'three more draws is under the floor');
   ok(compare(fold(runs([10, 10, 10], { draws: 500 })), fold(runs([10, 10, 10], { draws: 560 }))).worse.some(r => r.key === 'draws'), '60 more draws (12%) is a regression');
   ok(compare(fold(runs([10, 10, 10])), fold(runs([10, 10, 10], { gens: 20 }))).worse.some(r => r.key === 'sync gens'), 'columns made on the main thread where there were none: a regression');
+  ok(compare(fold(runs([10, 10, 10, 10, 10, 10, 10, 10])), fold(runs([10, 10, 10, 10, 10, 10, 10, 10], { plans: 2 }))).worse.some(r => r.key === 'frame plans'), 'records of the generator planned inside a frame where there were none: a regression');
   // a spike is relative to the running median: when every frame gets faster the same hitches stand out more and count as more spikes.
   // That must not fail a PR; frames over 50 ms (absolute, the hitch a player sees) are what gates.
   ok(compare(fold(runs([30, 30, 30], { spikes: 3, slow: 3 })), fold(runs([15, 15, 15], { spikes: 12, slow: 3 }))).verdict === 'ok', 'faster frames with the same hitches: more spikes by the median, no regression');

@@ -7,16 +7,26 @@
 const SKI_GW = 63, SKI_G = 896;
 const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
-  // the lifts whose line or stations reach into [x0, x1] × [z0, z1]
-  lifts(x0, z0, x1, z1, out) {
+  // the lifts whose line or stations reach into [x0, x1] × [z0, z1].
+  // miss (an array): the caller is a system of the frame and must not plan a cell here (a cell reads the land over 900 cells and whatever
+  // that needs: the roads and the towns of a fresh region, 0.1…2 s). The cells nobody has made yet are listed in it as [gx, gz, key] and
+  // left out of the answer; the caller asks the workers for them (GenStore.ask, 32_land.js) and comes again.
+  lifts(x0, z0, x1, z1, out, miss) {
     if (this.gw < SKI_GW) return out;
     const G = SKI_G, R = 420, C = this.skc || (this.skc = new Map());
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + gz + 32768; let r = C.get(key);
-      if (r === undefined) { const q = this.q, w0 = WL; this.q = 0; try { r = this.lift(gx, gz, key); } finally { this.q = q; WL = w0; } if (C.size > 2000) C.clear(); C.set(key, r); }
+      if (r === undefined) { if (miss) { miss.push([gx, gz, key]); continue; } r = this.liftCell(gx, gz, key); }
       if (r && Math.max(r.x, r.x2) + 30 >= x0 && Math.min(r.x, r.x2) - 30 <= x1 && Math.max(r.z, r.z2) + 30 >= z0 && Math.min(r.z, r.z2) - 30 <= z1) out.push(r);
     }
     return out;
+  },
+  // the lift of one cell of the grid, made and kept: a record of plain data (GenStore shares it between the threads under 'lift')
+  liftCell(gx, gz, key) {
+    const C = this.skc || (this.skc = new Map()); let r = C.get(key); if (r !== undefined) return r;
+    const q = this.q, w0 = WL; this.q = 0; try { r = this.lift(gx, gz, key); } finally { this.q = q; WL = w0; }
+    if (C.size > 2000) C.clear(); C.set(key, r); if (typeof GenStore !== 'undefined') GenStore.made(this, 'lift', key, r);
+    return r;
   },
   // snow underfoot at a point (after at()): the snow lands, or a mountain above the line where its snow stays
   snowy(x, z) { const h = this.at(x, z); return h > WL + 2 && !this.rd && !this.flat && !this.pool && !this.sea && (this.b === 1 || this.m > .22 && h > LG + 236); },
