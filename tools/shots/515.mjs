@@ -12,9 +12,9 @@ const AT = (x, z, tx, tz, up, pitch) => `G => { const T = G.Walk.w.T; return [${
 const FOOT = AT(-2851, 1648, -2816, 1590, 22, -.55), AIR = AT(-1705, 4129, -1600, 4129, 14, -.28);
 export default {
   scenes: [
-    { id: 'foot-before', start: world(31337, ['cliff', 'sea'], 87), shots: [{ name: 'foot-before', note: 1, title: '🥾 Before: a footpath 19 cells under a railway went straight through its embankment and left a pit in the bed beside the track', steps: view(FOOT, 0, 20000, true) }] },
+    { id: 'foot-before', start: world(31337, ['cliff', 'sea'], 88), shots: [{ name: 'foot-before', note: 1, title: '🥾 Before: a footpath 19 cells under a railway went straight through its embankment and left a pit in the bed beside the track', steps: view(FOOT, 0, 20000, true) }] },
     { id: 'foot-after', start: world(31337, ['cliff', 'sea'], 0), shots: [{ name: 'foot', note: 1, title: '🥾 Now: the same place in the same seed. The footpath comes up onto the bed and crosses the track on it, and the bed is whole', steps: view(FOOT, 0, 20000, true) }] },
-    { id: 'air-before', start: world(20261129, ['town'], 87), shots: [{ name: 'airroad-before', note: 2, title: '✈️ Before: the pad of the airport cut down the road that was already laid, and the road dropped into a pit in front of the terminal', steps: view(AIR, 0, 20000, true) }] },
+    { id: 'air-before', start: world(20261129, ['town'], 88), shots: [{ name: 'airroad-before', note: 2, title: '✈️ Before: the pad of the airport cut down the road that was already laid, and the road dropped into a pit in front of the terminal', steps: view(AIR, 0, 20000, true) }] },
     { id: 'air-after', start: world(20261129, ['town'], 0), shots: [{ name: 'airroad', note: 2, title: '✈️ Now: the same road in the same seed. The field stands at the height of its town and holds the road level as far as its pad reaches', steps: view(AIR, 0, 20000, true) }] },
   ],
 };

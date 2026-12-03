@@ -6,11 +6,11 @@ export const NOTES = {
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",
-      "🌱 Всё это в новых мирах (версия мира 88); миры, созданные раньше, остаются как были",
+      "🌱 Всё это в новых мирах (версия мира 89); миры, созданные раньше, остаются как были",
       "🧪 В ways.test часть foot теперь проверяет каждое пересечение тропы с дорогой и рельсами на настоящий просвет (мост или тоннель), новая часть air: каждая дорога аэропорта построена по своему профилю и не круче своего класса. Оба дефекта нашёл тест границ и они воспроизводятся на прошлой версии мира"],
     en: ["🥾 A footpath no longer cuts through the embankment of a railway or a road: it keeps its own height only where there is a bridge over it or a tunnel under it, and where both lines lie on the ground it comes up onto the bed and crosses on it. A difference of 16 cells between the two heights used to be enough, and a footpath under an embankment left a trench through it",
       "✈️ The road to an airport arrives at the field level: the field stands at the height of its town and holds the road at that height as far as its levelled pad reaches. The field could stand 14 cells over or under the town, the pad cut down the road already laid, and the road had a step of up to 12 cells",
-      "🌱 All of this is in new worlds (world version 88); worlds made earlier stay as they were",
+      "🌱 All of this is in new worlds (world version 89); worlds made earlier stay as they were",
       "🧪 Part foot of ways.test now checks every crossing of a footpath with a road or a railway for real room (a bridge or a tunnel), and a new part, air: every airport road is built at its profile and no steeper than its class. The border test found both faults, and both are reproduced on the previous world version"],
   },
   514: {
