@@ -117,7 +117,7 @@ const Crash = {
         to = this.spot(c, Math.floor(X + .5 + Math.sin(a) * d), Math.floor(Z + .5 + Math.cos(a) * d), Y);
       }
       if (!to || this.list.length >= CRASH.max) { this.dust(X, Y, Z, id, (h - .5) * 6, 2 + h2 * 3, (h2 - .5) * 6); continue; }
-      const ri = cmd.rec.push(to[0], to[1], to[2], 0, id); this.rc.add(this.ck(to[0], to[1], to[2]));
+      const ri = cmd.rec.push(to[0], to[1], to[2], 0, id); this.keep(to[0], to[1], to[2]);
       const dy = Y - to[1], dist = Math.hypot(to[0] - X, to[2] - Z);
       this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1, ri });
     }
@@ -227,6 +227,10 @@ const Crash = {
   // (a question of the world's gravity, 78_bear.js, may ask again with a larger picture before anything comes down)
   answer(b, r) { if (b.gv && !Bear.heard(b, r)) { if (b.gv.sent) Bear.done(b); return; } this.collapse(b, r); if (b.gv) Bear.done(b); },
   ck(x, y, z) { return (y * 65536 + z + 32768) * 65536 + x + 32768; },
+  // the cell is kept for a block on its way to it: nothing else comes to rest there (rest), here and in the copy of the land the
+  // blasts work on (BoomCore.mark: a crash or a fall in the middle of a blast's work kept its cells in JS only, and the core laid
+  // the rubble of the next charge into them)
+  keep(x, y, z) { this.rc.add(this.ck(x, y, z)); if (typeof BoomCore !== 'undefined') BoomCore.mark(x, y, z); },
   open(w, x, y, z) { return !w.get(x, y, z) && !w.occAt(x, y, z) && !this.rc.has(this.ck(x, y, z)); },
   // where a block let go at (X, ys, Z) comes to rest: down its column to the first thing that holds it; roll: how many times it may
   // slide off into a lower neighbouring column on the way (that makes heaps with slopes instead of towers). Null: lost (water, no room)
@@ -273,7 +277,7 @@ const Crash = {
       const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), dustM = CRASH_DUST[w.pm[id]];
       if (dustM || h < CRASH.lose) { if (o % 3 === 0) this.dust(X, Y, Z, id, (h - .5) * 5, 1 + h * 3, (hash2(Z, X + Y, sd + 5) - .5) * 5); continue; }
       const to = this.rest(w, X, Y, Z, 2, (h * 64) | 0); if (!to) continue;
-      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = cmd.rec.push(to[0], to[1], to[2], 0, id);
+      this.keep(to[0], to[1], to[2]); const rec = cmd.rec.push(to[0], to[1], to[2], 0, id);
       const d = Y - to[1]; if (d <= 0 && to[0] === X && to[2] === Z) { w.set(X, Y, Z, id); continue; }   // it lies on something after all
       if ((to[0] !== X || to[2] !== Z) && this.list.length < CRASH.max - 200) { this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -(Y - yb) * .012, T: Math.sqrt(2 * Math.max(1, d) / CRASH.G) + .12, h: .4, id, cmd, s: 1 }); continue; }
       let g = G.get(d); if (!g) G.set(d, g = { src: [], fin: [] }); g.src.push(X, Y, Z, id); g.fin.push(rec);
@@ -296,7 +300,7 @@ const Crash = {
     for (let o = 0; o < n; o++) {
       const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], a = f + 1 + Y - hy; src.push(X, Y, Z, id);
       const to = this.rest(w, dx ? dx * a : X, ys[ord[o]], dz ? dz * a : Z, 0, 0); if (!to) continue;
-      this.rc.add(this.ck(to[0], to[1], to[2])); fin.push(cmd.rec.push(to[0], to[1], to[2], 0, id));
+      this.keep(to[0], to[1], to[2]); fin.push(cmd.rec.push(to[0], to[1], to[2], 0, id));
     }
     const H = y1 - hy + 1;
     this.piece({ k: 1, cmd, c: b.c, src, fin, t: -.1, T: .75 + Math.sqrt(H) * .13, dx, dz, px: dx ? (dx > 0 ? f + 1 : -f) : hx + .5, py: hy, pz: dz ? (dz > 0 ? f + 1 : -f) : hz + .5 });

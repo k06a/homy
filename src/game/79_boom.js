@@ -22,8 +22,8 @@ const BoomCore = {
   // it go when the last charge and job are done (free), and everything it took goes with it.
   k: null,
   kern() {
-    let k = this.k; if (!k) { k = this.k = { x: new WebAssembly.Instance(Core.mod, {}).exports, buf: null, u8: null, tab: null, land: null, palN: 0 }; this.mt = this.fm = 0; }
-    const m = k.x.memory.buffer; if (m !== k.buf) { k.buf = m; k.u8 = new Uint8Array(m); k.tab = new Uint8Array(m, k.x.tables_ptr(), 7 * 65536); }
+    let k = this.k; if (!k) { k = this.k = { x: new WebAssembly.Instance(Core.mod, {}).exports, buf: null, u8: null, u16: null, i32: null, tab: null, land: null, palN: 0 }; this.mt = this.fm = 0; }
+    const m = k.x.memory.buffer; if (m !== k.buf) { k.buf = m; k.u8 = new Uint8Array(m); k.u16 = new Uint16Array(m, 0, m.byteLength >> 1); k.i32 = new Int32Array(m, 0, m.byteLength >> 2); k.tab = new Uint8Array(m, k.x.tables_ptr(), 7 * 65536); }
     return k;
   },
   tables(L) { const k = this.kern(), n = L.pal.length; if (k.land === L && k.palN === n) return; let o = 0; for (const a of [L.transp, L.soft, L.pr, L.pg, L.pb, L.pm, L.wave]) { k.tab.set(a.subarray(0, n), o); o += 65536; } k.land = L; k.palN = n; },
@@ -53,28 +53,47 @@ const BoomCore = {
     const q = new Uint16Array(B, base + oQ, O.length * 4096); for (let k = 0; k < O.length; k++) q.set(O[k], k << 12);
     new Uint8Array(B, base + oB, n * 1024).fill(0);   // the bits of what the charges took and of the cells rubble is on its way to
     x.wk_box(base, base + oO, base + oD, base + oQ, cx0, cy0, cz0, ncx, ncy, ncz, D.length, O.length);
-    this.box = { w, ax: cx0 << 4, az: cz0 << 4, ay: cy0 << 4, bx: (cx0 + ncx) * 16 - 1, bz: (cz0 + ncz) * 16 - 1, by: cy1 * 16 + 15, gone: base + oB, rsv: base + oR, out: base + oX, cap, g: base + oG, gN, cx0, cy0, cz0, ncx, ncy, ncz, oQ: base + oQ, occ: base + oO };
+    this.box = { w, ax: cx0 << 4, az: cz0 << 4, ay: cy0 << 4, bx: (cx0 + ncx) * 16 - 1, bz: (cz0 + ncz) * 16 - 1, by: cy1 * 16 + 15, gone: base + oB, rsv: base + oR, out: base + oX, cap, g: base + oG, gN, cx0, cy0, cz0, ncx, ncy, ncz, oQ: base + oQ, occ: base + oO, slot: base, oD: base + oD, arg: [w, ax, ay, az, bx, by, bz, cap, gN], stale: 0 }; w.twin = this;
     for (const k of Crash.rc) { const x = k % 65536 - 32768, q = Math.floor(k / 65536), z = q % 65536 - 32768, y = Math.floor(q / 65536); this.mark(x, y, z); }   // rubble of earlier blows still on its way
     return true;
   },
   // the number of a cell in the box, or -1
   cell(x, y, z) { const b = this.box, cx = (x >> 4) - b.cx0, cy = (y >> 4) - b.cy0, cz = (z >> 4) - b.cz0; if (cx < 0 || cx >= b.ncx || cy < 0 || cy >= b.ncy || cz < 0 || cz >= b.ncz || y < 0) return -1; return ((cy * b.ncz + cz) * b.ncx + cx) * 4096 + ((y & 15) << 8 | (z & 15) << 4 | (x & 15)); },
   // a block is on its way to this cell (Crash.rc)
-  mark(x, y, z) { const c = this.cell(x, y, z); if (c >= 0) this.kern().u8[this.box.rsv + (c >> 3)] |= 1 << (c & 7); },
-  // a thing blown away leaves its cells (as removeInst does to the land): the copy of the furniture in the box follows
-  unocc(w, i) {
-    const b = this.box, me = w.insts.indexOf(i) + 1; if (!me || i.it.meta.walk) return; const B = this.kern().buf, sl = new Int32Array(B, b.occ, b.ncx * b.ncy * b.ncz), q = new Uint16Array(B, b.oQ);
-    maskCells(i.it, i.r, (a, c, e) => { const x = i.x + a, y = i.y + c, z = i.z + e, k = this.cell(x, y, z); if (k < 0) return; const v = sl[k >> 12]; if (v >= 0 && q[v * 4096 + (k & 4095)] === me) q[v * 4096 + (k & 4095)] = 0; }, i.h);
+  mark(x, y, z) { if (!this.box) return; const c = this.cell(x, y, z); if (c >= 0) this.kern().u8[this.box.rsv + (c >> 3)] |= 1 << (c & 7); },
+  // THE COPY FOLLOWS THE WORLD. The box is staged once for the charges of a frame, and their work takes many frames: whatever is
+  // written to the land of the box meanwhile (the rubble of the first charges coming down, a crash, a builder, water, a thing put or
+  // blown away) reaches the copy through the doors of the land itself: Land.set and Land.clear tell put, Land.occPut tells occ (the land knows its twin: w.twin), and
+  // a cell kept for a block on its way is marked wherever it is kept (Crash.keep → mark). A
+  // cell made air is a cell taken (the bit a charge sets for its own cells); a block is written into the copy of its chunk. What the
+  // copy has no room for (a block into a chunk it holds as one id, a thing into a chunk without a layer of things, grass standing
+  // up: Grass.lift) makes it stale, and a stale copy is staged again before the next question (fresh). That is sound at every
+  // question: by then each cell the charges took is air in the world too (a charge clears its ball before its blocks are aimed).
+  // Before, the copy knew only of what the charges took: a ball over the rubble of an earlier charge left that rubble standing when
+  // the frames were slow, and took it when they were fast (tools/boomw.test.mjs: 90 balls of 100 at a tenth of the frame's budget)
+  put(w, x, y, z, id) {
+    const b = this.box; if (!b || b.w !== w || b.stale) return; const c = this.cell(x, y, z); if (c < 0) return; const k = this.kern(), g = b.gone + (c >> 3), m = 1 << (c & 7);
+    if (!id) { k.u8[g] |= m; return; }
+    const v = k.i32[(b.slot >> 2) + (c >> 12)]; if (v < 0) k.u16[(b.oD >> 1) + (-1 - v) * 4096 + (c & 4095)] = id; else if (v !== id) { b.stale = 1; return; }
+    k.u8[g] &= ~m;
   },
+  occ(w, x, y, z, v) {
+    const b = this.box; if (!b || b.w !== w || b.stale) return; const c = this.cell(x, y, z); if (c < 0) return; const k = this.kern(), s = k.i32[(b.occ >> 2) + (c >> 12)];
+    if (s >= 0) k.u16[(b.oQ >> 1) + s * 4096 + (c & 4095)] = v; else if (v) b.stale = 1;
+  },
+  touch(w) { const b = this.box; if (b && b.w === w) b.stale = 1; },
+  // the box, true to the world → it, or null (no core, or no room to stage it again: the JS twins answer)
+  fresh() { const b = this.box; if (b && b.stale) this.stage(...b.arg); return this.box; },
   // Crash.rest in the box: [x, y, z], null (lost), or Crash.rest itself when the search leaves the box
   rest(w, x, ys, z, roll, h) {
+    if (!this.fresh()) return Crash.rest(w, x, ys, z, roll, h);
     const K = this.kern(), b = this.box, r = K.x.boom_rest(x, ys, z, roll, h, LSY, b.gone, b.rsv, b.out);
     const a = r > 0 ? Array.from(new Int32Array(this.kern().buf, b.out, 3)) : r === 0 ? null : Crash.rest(w, x, ys, z, roll, h);
     if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.miss('rest', [x, ys, z, roll, h, a, j]); }
     return a;
   },
   // the box holds the ball of this charge (and the land is the one staged)
-  has(w, x, y, z, E) { const b = this.box; return !!b && b.w === w && x - E >= b.ax && x + E <= b.bx && z - E >= b.az && z + E <= b.bz && Math.max(1, y - E) >= b.ay && Math.min(LSY - 1, y + E) <= b.by && (2 * E + 1) ** 3 <= b.cap; },
+  has(w, x, y, z, E) { const b = this.fresh(); return !!b && b.w === w && x - E >= b.ax && x + E <= b.bx && z - E >= b.az && z + E <= b.bz && Math.max(1, y - E) >= b.ay && Math.min(LSY - 1, y + E) <= b.by && (2 * E + 1) ** 3 <= b.cap; },
   // the cells (x, y, z, id, …) a charge at d of reach R with the seed sd takes
   ball(d, R, sd) { const K = this.kern(), b = this.box, n = K.x.boom_ball(d.x, d.y, d.z, R, sd, LSY, b.gone, b.out, b.cap * 4); return new Int32Array(this.kern().buf, b.out, n * 4).slice(); },
   // Crash.snap of the region r into a new byte grid → [g, top]
@@ -82,6 +101,7 @@ const BoomCore = {
   // Boom.aim for the cells c (x, y, z, id, …) from cell i0 on, in pieces of at most cap cells → Int32Array (ok, x, y, z per cell) and
   // how many cells it holds from i0 (the kernel stops at a cell whose landing is not in the box: Boom.fling aims that one in JS)
   fling(c, i0, cx, cy, cz, R, sd) {
+    if (!this.fresh()) return [new Int32Array(0), 0, 1];   // (no box any more: Boom.fling aims them in JS)
     const x = this.kern().x, b = this.box; if (!this.fm) { const B = this.kern().buf, D = new Uint8Array(B, x.wk_fdust(), 64), S = new Float64Array(B, x.wk_fstr(), 64); for (let m = 0; m < 64; m++) { D[m] = CRASH_DUST[m] ? 1 : 0; S[m] = CRASH_S[m] || 1.5; } this.fm = 1; }
     this.tables(b.w); const n = Math.min(b.cap, (c.length >> 2) - i0), io = new Int32Array(this.kern().buf, b.out, n * 4); io.set(c.subarray ? c.subarray(i0 * 4, (i0 + n) * 4) : c.slice(i0 * 4, (i0 + n) * 4));
     const k = x.boom_fling(b.out, n, 0, cx, cy, cz, R, sd, LSY, b.gone, b.rsv); return [new Int32Array(this.kern().buf, b.out, k * 4).slice(), k, n];
@@ -229,7 +249,7 @@ const Boom = {
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
     for (let k = 0; k < I.length; k++) {
       const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
-      this.parts(i, loose); cmd.ops.push(this.opInst(i)); if (BoomCore.box) BoomCore.unocc(w, i); w.removeInst(i); if (I !== w.insts) I[k] = null;
+      this.parts(i, loose); cmd.ops.push(this.opInst(i)); w.removeInst(i); if (I !== w.insts) I[k] = null;
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
     if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
@@ -414,7 +434,7 @@ const Boom = {
         if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.miss('fling', [X, Y, Z, id, t, to]); }
       } else to = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, core);   // the JS twin (no core, or a landing out of the box)
       if (!to) continue;   // into the water: gone
-      const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.rc.add(Crash.ck(to[0], to[1], to[2])); if (core) BoomCore.mark(to[0], to[1], to[2]);
+      const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.keep(to[0], to[1], to[2]);
       const dx = to[0] - X, dz = to[2] - Z, dist = Math.sqrt(dx * dx + dz * dz), T = .5 + Math.sqrt(dist) * .16 + h2 * .25, H = 2 + dist * .45 + h * 3;
       if (hash2(X, Z + Y * 13, sd + 3) < ps) fly.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -h2 * .1, T, h: H, id, cmd, s: 1, ri: rec });
       else late.push({ t: T, rec, cmd, id });   // too many to draw: lands unseen at the moment it would

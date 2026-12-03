@@ -115,7 +115,7 @@ const Grass = {
     if (L !== this.L) return; const s = this.byCol.get(c.key); if (!s) return; if (c.z) L.thaw(c);
     for (const r of [...s]) {
       if (!r.ap) continue; const y1 = r.tk ? r.gy + GRASS.up : r.gy + r.ids.length; if (r.gy >> 4 !== cy && y1 >> 4 !== cy && (r.gy - 1) >> 4 !== cy) continue;
-      this.unshow(r, c); this.drop(r); this.bare.add(r.k);
+      this.unshow(r, c); this.drop(r); this.bare.add(r.k); if (L.twin) L.twin.touch(L);   // (the plants are back in the land: a copy of it the blasts hold is staged again)
     }
   },
   // a record's column back as the generator made it (its plants up, its ground in its own colour)

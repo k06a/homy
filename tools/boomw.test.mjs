@@ -3,7 +3,8 @@
 //    gravity, where each thrown block lands): no difference allowed;
 // 2. the same charges in a page without them: they run on the JS twins alone, with no errors and about the same amount moved.
 // Charges: a 10 × 10 grid by the house going off in one frame (one shared picture), a strong one inside the house (furniture), a few
-// on their own along the street; tyre tracks lie over the lawns around them (the flattened plants stand up when a chunk is first cut).
+// on their own along the street; tyre tracks lie over the lawns around them (the flattened plants stand up when a chunk is first cut);
+// then a grid with a tenth of the frame's budget: rubble comes down in the staged box while its charges are still going off.
 import './chrome.mjs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -46,12 +47,22 @@ const run = async core => {
     B.add(8, gy(8, 8) + 1, 8, 8, 3, true); await settle();   // a strong one by the house and its furniture
     for (const [x, z, k] of [[-30, 20, 2], [-24, 20, 3], [110, -20, 5]]) B.add(x, gy(x, z), z, k, 3, true);   // a pair close together, one alone
     await settle();
-    return { st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
+    // SLOW FRAMES (a phone, a loaded runner): the work of the charges of one frame takes many frames, and the rubble of the first ones
+    // comes down in the box before the last ones go off. The copy of the land in the core has to follow the world through that: a
+    // tenth of the frame's budget, 36 charges over the craters and the rubble of the first hundred, and every call still the same as
+    // its twin (the copy knew only of what the charges took: 90 balls of 100 differed at this budget, and one of 104 on a runner of
+    // the merge queue at the usual one). Counted: the blocks laid while the work was still going on, or the stage checks nothing
+    let slow = 0;
+    if (${core}) { const ms = G.BOOM.ms, L = G.Crash.lay; G.BOOM.ms = 1; G.Crash.lay = function () { if (B.jobs.length) slow++; return L.apply(this, arguments); };
+      for (let j = 0; j < 36; j++) { const x = 43 + (j % 6) * 6, z = -13 - Math.floor(j / 6) * 6; B.add(x, gy(x, z), z, 4, 3, true); }
+      await settle(); G.BOOM.ms = ms; G.Crash.lay = L; }
+    return { slow, st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
 };
 try {
   const a = await run(true); console.log('kernels:', JSON.stringify(a));
   assert(a.n.ball >= 100 && a.n.fling >= 100 && a.n.snap >= 1, 'the kernels ran');
   assert(a.tracks > 300, 'tyre tracks lie where the charges go off: ' + a.tracks);
+  assert(a.slow > 1000, 'with slow frames the rubble of the first charges lies in the box before the last go off: ' + a.slow + ' blocks laid meanwhile');
   assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives: ' + JSON.stringify(a.why) + ' ' + JSON.stringify(a.ex));
   const b = await run(false); console.log('JS only:', JSON.stringify(b));
   assert.equal(b.n.ball + b.n.rest + b.n.snap + b.n.fling, 0, 'no kernels without them');
