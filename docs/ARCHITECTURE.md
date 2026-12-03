@@ -1196,6 +1196,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
+  kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
+  cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was
+  filled by 205 thousand copies of 16 cells, 8 to 12 ms of one frame at every move of the window. A region is asked of the land,
+  `Land.box(dst, x0, y0, z0, nx, ny, nz)`, which goes brick by brick (air costs nothing, no object is made: 1 to 2.5 ms for the same
+  window) and never makes land: a column that is not there reads as air and is counted. No module walks `col.ch` by itself, so the
+  land may keep its bricks any way it likes; the levels, the summaries of nodes and the order of the work are in `docs/VOXTREE.md`.
+  Tests: `tools/vox.test.mjs` (every cell of 300 random boxes against a cell-by-cell read, air above, below and where no column is,
+  nothing written past the box; in the built game the light's window against the land's answers, no column made by the read, the
+  time of a read); `split.bricks` in `tools/rules/ratchet.json` counts the hand walks of `col.ch` outside the land and only goes down.
 - **The main thread builds only the far tiles a worker cannot**: those the player has edited (`modT`) and those under lava
   (`Land.lodLocal`). Anything that follows from the seed, the street row with the neighbours' houses in their real shape included,
   is a worker's job, because the worker's tile is byte for byte the same. Test: `tools/gen.test.mjs workers` (street tiles at levels 0 and 1).

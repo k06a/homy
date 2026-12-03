@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  534: {
+    ru: ["🌳 Мир как дерево, первый шаг: кусок мира теперь читается одним вызовом, кирпич за кирпичом (кирпич это 16×16×16 блоков). Свет вокруг игрока собирал своё окно из 3,3 млн блоков 205 тысячами мелких копий, по 8–12 мс при каждом сдвиге окна, а на скорости окно сдвигается десять раз в секунду. Теперь то же окно читается за 1–2,5 мс: пустой воздух пропускается целиком",
+      "📐 План целиком записан в docs/VOXTREE.md: уровни дерева от блока до узлов в сотни метров, сводки в узлах, правки игрока отдельным слоем поверх мира из зерна, восемь шагов перехода",
+      "🧪 Тесты: vox (каждая клетка 300 случайных областей совпадает с чтением по одной клетке, окно света в игре совпадает с землёй, чтение не создаёт землю); счётчик мест, где код обходит блоки колонки сам, может только уменьшаться (сейчас 21)"],
+    en: ["🌳 The world as a tree, the first step: a piece of the world is now read in one call, brick by brick (a brick is 16×16×16 blocks). The light around the player gathered its window of 3.3 million blocks by 205 thousand small copies, 8 to 12 ms at every move of the window, and at speed the window moves ten times a second. The same window is now read in 1 to 2.5 ms: empty air is skipped whole",
+      "📐 The whole plan is written in docs/VOXTREE.md: the levels of the tree from a block to nodes hundreds of metres wide, summaries in the nodes, the player's edits as a layer of their own over the world of the seed, eight steps of the way there",
+      "🧪 Tests: vox (every cell of 300 random regions is what a cell-by-cell read gives, the light's window in the game is what the land holds, a read makes no land); the count of places where code walks the blocks of a column by itself may only go down (21 today)"],
+  },
   533: {
     ru: ["🚢 Корабль больше не въезжает в мост. Рейс теперь проверяется целиком, корпусом своего корабля, до того как кто-то по нему пойдёт: вода под корпусом и ничего построенного над ней, ни дорожного или железнодорожного моста, ни пирса. Если рейс не проходит проверку с одним кораблём, его получает следующий из списка порта, а если не проходит ни с одним, такого рейса просто нет. Это работает и в мирах, созданных раньше",
       "⚓ В новых мирах (версия мира 94) порт встаёт там, где над пирсом и причалами ничего не построено: от ближайшей к городу точки берега он ищет место вдоль берега в обе стороны. Раньше пирс выходил в море из той же точки, что и мост дороги из города, а у городов с кольцевой дорогой через залив пирс проходил под её мостом",
