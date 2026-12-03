@@ -82,6 +82,15 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     const row3 = n => (res3.rows.find(x => x.part.startsWith(n)) || {}).ms;
     ok(!res3.timer && near(res3.full, 11) && near(row3('DrawA.draw'), 3) && near(row3('DrawB.draw'), 1.5) && near(row3('shadows'), 2) && near(row3('the pixels'), 4),
       `without the card's timer a timed frame starts on an idle card and is the mean of a few frames in a row (whole ${res3.full} of 11: the card's 10.5 and the page's .5; A ${row3('DrawA.draw')} of 3, B ${row3('DrawB.draw')} of 1.5, shadows ${row3('shadows')} of 2, pixels ${row3('the pixels')} of 4)`);
+    // the turn of the bench that ends on the quarter picture (Anton's iPhone, build 548: the view from above said 330×597 for a picture
+    // of 660×1194, and the memory after it counted the render targets at the quarter size, 12 MB short): the size in the report is the
+    // one the parts were counted at, and the bench hands the picture back at its own size, drawn, before anything reads the memory
+    { const w0 = R.rt.w, h0 = R.rt.h; k = 0;
+      const drawW = () => { R.rt.w = Math.round(1000 * R.pixel / pix0); R.rt.h = Math.round(600 * R.pixel / pix0); draw(); };
+      const res4 = await P.gpu({ draw: drawW, one: async () => { drawW(); T += ms; return ms + (k++ % 2 ? .04 : -.04); }, rep: 6, settle: 1, view: 'made-up' });
+      ok(res4.w === 1000 && res4.h === 600, `the picture size of a report is the size the frame was measured at, whichever part came last (${res4.w}×${res4.h} of 1000×600)`);
+      ok(R.rt.w === 1000 && R.rt.h === 600, `after the bench the picture is back at its size, drawn, before the memory is read (${R.rt.w}×${R.rt.h} of 1000×600)`);
+      R.rt.w = w0; R.rt.h = h0; }
     // a report copied before the run has ended says so (Anton's second report ended in "null": the second view was still being measured
     // and nothing on the screen said it), and the bench names the view it is measuring before the long wait
     ok(P.log.some(t => /no timer: measuring/.test(t)), 'the bench says which view it is measuring before it starts');

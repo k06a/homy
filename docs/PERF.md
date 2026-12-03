@@ -74,30 +74,45 @@ their shadows 90 draws for 9% of the triangles, all shadow passes 56 draws / 16%
 | 10 | answers of workers are copied | 0.6–0.7 s per 12 s | transfer of the buffers | |
 | 11 | a worker is a whole copy of the game | 35 MB each | a bundle of the generator alone | −60 MB with three workers |
 
-**An iPhone** (Anton's, builds 537 and 538, `?perf=gpu`, three reports: 264×478 at quality 0.5, twice 440×796 at quality 2.5). They
-were taken by the wall clock with the queue in them (the rule above), so the card's time of a frame is worked back from the parts
-that are next to nothing (the hands of 148 triangles, the shadows of animals) and were timed after 4 untimed frames: their time ÷ 5.
+**An iPhone** (Anton's, build 548: `?perf=gpu` with the card waited for before the clock, quality 4, a picture of 660×1194, noise
+±0.25 ms; and `?perf=cold,drive`). The three reports before it (builds 537, 538) had the card's queue in every line (the rule
+above); what was worked back from them, about 2 ms a million triangles, held.
 
-| report | view | draws | triangles | the frame on the card's side |
+| view | whole frame | draws | triangles | the land | the pixels | shadows | the sea |
+|---|---|---|---|---|---|---|---|
+| street | 6.75 ms | 475 | 2.42M | 4.75 ms (70%) | 2.67 ms | 0.75 ms | 0.00 |
+| above | 8.25 ms | 496 | 2.52M | 6.50 ms (79%) | 3.67 ms | 1.00 ms | 0.50 ms |
+
+The land by level (street · above, triangles): exact voxels 299k · 356k; cubes of 0.4 m 729k · 750k; cubes of 0.8 m 1.04M · 1.06M;
+cubes of 1.6 m 67k · 74k. Drawing (the page's side of it included: no timer of the card on an iPhone) is 40 to 50% of a 60 fps
+frame at the quality the controller had reached: the controller turns what is spare into quality, so the card is used, not
+starved. 83% of the land's triangles are the two middle far levels and the exact voxels are a seventh: the one lever on the card's
+side is the triangles of those levels (2.2 to 2.9 ms a million). The shadows and the sea stay as they are; the moving bodies and
+their shadows are lines of 0.25 ms there, so row 8 is no gain on this phone.
+
+The page's side, `drive` (45.8 fps; CPU of a frame p50 10, p95 26, max 234 ms; quality 5.5), by harm:
+
+| # | what | measured on the phone | whose | remedy |
 |---|---|---|---|---|
-| quality 0.5 | street | 200 | 829k | about 1.4 ms |
-| quality 0.5 | above | 100 | 584k | about 1.6 ms |
-| quality 2.5 | street | 281 | 1.11M | about 2.6 ms |
-| quality 2.5, later | street | 319 | 718k | about 1.6 ms |
-| quality 2.5, later | above | 425 | 1.30M | about 2.6 ms |
+| 1 | `Land.lightTick` | 3.3 ms a frame of a budget of 1, p95 14; in 7 of the 10 longest frames; 13.7 MB of texture a relight (140 MB/s of uploads) | row 2 (the tree of the world) | the algorithm, then the card |
+| 2 | a per-frame system asks the generator | `Folk.update` 208 ms, `Train.update` 88, `Plane.update` 77 (cold), `Aqua.update` 15 to 29 | row 1 | the next kinds of `Facts`, `Folk` first |
+| 3 | `Sea.tick` | 2.2 ms a frame, one frame of 68 | open | to be profiled |
+| 4 | `Navi.tick`, `Navi.step` | 147 ms once at the start, 42 to 76 on the way | open | the search out of the frame |
+| 5 | `Land.meshChunk`, `Land.lodData` | 1.1 ms a frame of a budget of 1; 16 to 17 ms on the main thread | open | |
+| 6 | `Mem.step` | 18 ms in one frame | the memory work | |
+| 7 | `Town.update` | 22 ms in one frame | row 7 | |
+| 8 | blind reads | 26 by a reader without a name | open | name the reader first |
 
-Drawing takes a sixth of a 60 fps frame at most, about 2 ms a million triangles, and the number of draw calls does not show in it. On
-this phone the card is not the limit and neither are the pixels or the shadows (each is a part of those 1.4 to 2.6 ms; their own
-lines in these reports are not to be trusted: the remaking of the targets after a change of the picture's size was in the timed
-frame, hence a negative cost of the pixels). What holds the frame rate is the page's own work (rows 1 to 7). The card has room: it
-is where work may move to (rows 2 and 9), not what needs relief; row 8 is no gain for the card there.
+`cold` on the phone: the near land after 0.36 s, the view after 0.6 s, everything after 4.35 s (the cloud machine: 1.67, 1.92,
+4.98); a far tile 1.7 ms and a column 0.48 ms of a worker's time, about eight times the cloud machine's cores. The start there is
+not held by the generator. Rows 1, 2 and 4 are one cause: work that follows the world, not the frame, is done inside the frame.
 
-The memory is that phone's hard limit. At quality 2.5 the game counted 239 MB of a budget of 260: buffers 76, columns 58, and 100 MB
-of textures of a fixed purpose (the light volume 31, the picture's targets with the canvas 31, the far horizon 28, shadows 10). The
-first report had a budget of 169, which is 260 less one death: the system had closed that page for memory once (`Mem.lvl`,
-00_util.js), and the quality started at 0.5 for it. The canvas with its copy is 24 MB at the display's 3× for a picture of 264×478
-to 440×796: a canvas of the picture's own size scaled by the browser would free most of it. Outside the count: the worker (about
-30 MB), the WebAssembly memories and the JS heap.
+The memory is that phone's hard limit: 187 MB of a budget of 260 after the drive at quality 5.5 (the picture's targets with the
+canvas 39, buffers 35, columns 35, the light volume 31, the far horizon 28, shadows 10), and 239 at quality 2.5 in an earlier,
+longer session (buffers 76, columns 58). A budget of 169 in a report is 260 less one death: the system had closed that page for
+memory once (`Mem.lvl`, 00_util.js), and the quality then starts at 1 at most. The canvas with its copy is 24 MB at the display's
+3×: a canvas of the picture's own size scaled by the browser would free most of it. Outside the count: the worker (about 30 MB),
+the WebAssembly memories and the JS heap.
 
 Already in WebAssembly: the mesher of chunks and models, the kernel of the light, lava. Rows 2 and 7 belong to the work on the tree
 of the world. To draw the map again:
@@ -122,3 +137,4 @@ node tools/leak.soak.mjs                                                     # t
 | 2026-12-03 | tools | the comparison of a PR died before its first turn ("Timed out after 30000 ms while waiting for the WS endpoint URL"), then the comment step crashed on the missing table | Chrome on a shared runner can take longer to start than the launcher waits | a start that only ran out of time is tried again, three times in all, each with 90 s (`again` in tools/perf.lib.mjs); a run without a table says so plainly. The loop of that day had also taken chairlifts out of the frame (`Lift.update` 4–8 ms a frame, hitches of 270–690 ms); main got the same through Facts (32_land.js, build 520) first, so that one mechanism stays and the loop's own was dropped: the next systems of that class (residents, herds, finds) register kinds of Facts | `tools/perf.test.mjs` (three checks of `again`; own time on a made-up clock) |
 | 2026-12-03 | 527 | no map of where the time and the memory go: what moves to WebAssembly or to the card was argued by the name of the technique | a report said how long a system ran, not whose draws and triangles a frame is made of, what a part of it costs on the card, nor what the memory is made of | draws and triangles per system and the memory by part in every `?perf` report (`by`, `mem`; `mem MB` in the A/B, not gating); the render bench `?perf=gpu` (`Perf.gpu`: a still frame whole, without one system, without shadows, at a quarter of the pixels, by turns); `tools/cpuprof.mjs`; the map above | `tools/perf.test.mjs` (a made-up card: the cost of each part is recovered); no speed change in this build |
 | 2026-12-03 | 539 | on an iPhone the render bench said every part costs 60% of the frame (a part of 148 triangles too), and a report copied early ended in "null" | no timer of the card there, so the wall clock: the card does the work of the untimed frames when it is next waited for, and the whole frame was timed after 12 of them, a part after 4; nothing on the screen said the second view was still being measured | a wall-clock frame starts on an idle card and is the mean of 4 in a row; the bench names the view it measures and the wait for the land; a copy made during a run says it is not whole; the land's draws and triangles by level of detail in every report (`land`) | `tools/perf.test.mjs` (a card with a queue; the copy of an unfinished run; the levels) |
+| 2026-12-03 | 548 | the render bench on an iPhone said 330×597 for a view drawn at 660×1194, and the memory after it counted the picture's targets 12 MB short | the size was read after the last turn, which for a view of seven parts and eight turns ends on the quarter picture; the picture's size was put back but no frame was drawn before the memory was read | the size is taken when the parts are counted; the bench hands the picture back as it found it and draws it once (`Perf.gpu`) | `perf.test`: a made-up card whose targets follow the picture's size, the turn that ends on the quarter picture |
