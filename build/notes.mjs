@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  569: {
+  570: {
     ru: ["🚪 Дверь дома выходит на улицу. В городах участок поворачивался фасадом туда, где вокруг больше всего занято: к школьному двору за забором, к стене больницы, к парковке. Теперь участок смотрит на улицу, тротуар, площадь или дорожку, а дверь ставится последней, на ту сторону дома, откуда видно дальше всего. По 12 мирам дверь в забор или стену в 1,6 м была у 13 % домов города и 20 % домов мегаполиса, стало 0,7 и 0,9 %",
       "🥾 К дому, до которого не доходит ни одна улица, от порога протоптана своя дорожка до ближайшей улицы, а перед его фасадом остаётся свободный двор: сосед не строит там стену",
       "🏘️ Между задними дворами таунхаусов теперь проход: между заборами двух рядов 2 м, вдоль края посёлка 1 м, по нему идёт дорожка из плит и с обоих концов ряда выходит к проезду. Из каждого сада на неё ведёт калитка. Раньше в 274 сада из 472 нельзя было попасть вообще",
@@ -24,6 +24,12 @@ export const NOTES = {
       "🏛️ The club, the board and the shop at the gate of an estate stand at a lane, their doors to it: one on each side of the entry, the next ones at the cross lane inside. Before, the second house on a side had its door at the back wall of the first. And in a café under flats the tables no longer shut the residents' way to their stairs",
       "🌱 All of it is in new worlds (world version 103); worlds made earlier stay as they were",
       "🧪 Two new tests: doorway looks out of every door of every settlement of 12 worlds (a place to stand, nothing across the way, a walk to a street, the side of the house), gardens lets a walker loose from the streets and wants it in every garden and inside every garden building of all eight kinds of estates"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
