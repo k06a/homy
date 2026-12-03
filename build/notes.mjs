@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  542: {
+    ru: ["🧪 Тест members находит ещё один вид ошибки, из-за которой на сборке 533 пропали воркеры земли: вызов того, что бывает только данными (число, список, ответ вызова). После переименования функции один вызов остался со старым именем, все имена существовали, и строка падала только когда выполнялась",
+      "📱 Снимки телефона для релизов берут номер сборки из version.json: снимки релиза 528 были сняты на более поздней сборке и показали ступень выше дна бюджета и ноль воркеров. Теперь на снимке дно 165 МБ и воркер земли на месте"],
+    en: ["🧪 The members test finds one more kind of fault, the one that took the land workers away on build 533: a call of what is only ever data (a number, a list, the answer of a call). After a function was renamed one call kept the old name, every name existed, and the line threw only when it ran",
+      "📱 The phone pictures of the releases take the build number from version.json: the pictures of release 528 were taken on a later build and showed the rung above the bottom of the budget and no worker. The picture now shows the bottom, 165 MB, with the land worker in place"],
+  },
   541: {
     ru: ["🌉 Дорога, которая продолжает улицу у дома, начинается с земли, а не с моста. Раньше там, где под концом улицы мокрая низина, мост начинался с первой же точки дороги и его выемка врезалась в улицу: поперёк проезда лежала канава глубиной 60 см, и машина из дома не могла доехать до большинства городов. Теперь мост встаёт на устой: настил начинается за концом улицы",
       "🚕 В мире по умолчанию такси из дома доезжает до 15 из 21 места (было 6)",

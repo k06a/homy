@@ -1756,6 +1756,10 @@ what they make, in worlds nobody has looked at before.
   a call of a member that is nowhere given a function in plain sight (a method, a function, a name that may hold one, the slot
   `null`): after the method was renamed, the one caller left called a number, and no name was missing. And an
   answer a worker owes is checked where it is counted: part `count` of `tools/leak.test.mjs` fails when the workers answer nothing.
+  The fix of such a clash is a rename, and a rename can miss a caller: on build 533 the method was `Mem.heavy` already, one line in
+  the worker still called `Mem.top(5)`, no method stood beside the number any more, and the page lost its workers a few seconds into
+  every game. So the same test also finds a member that is given nothing but data (numbers, texts, lists, objects, sums, answers of
+  calls) and is called somewhere. Before a member is added to a shared module: `grep 'Mod\.<name>\b'` over src/.
 - **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
   derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
   the next tick (build 392 freeze). Whoever clears the source clears what is derived from it. Test: `tools/netride.test.mjs` (random
