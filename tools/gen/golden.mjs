@@ -105,9 +105,12 @@ export const WORLDS = [
   // road at a village, 34_vill.js VIL_IN_GW; tools/water.test.mjs): the cliff world of the remark of 2026-12-02 and a cliff over a sea
   { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 82 },
   { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 82 },
-  // GENV gw 83 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
+  // GENV gw 83 (the drove way of a fold: the way from the gate to the pasture is kept open and trodden, 79_pen.js)
+  { seed: 3575991462, type: 'cottage', site: ['forest'], biome: 'snow', gh: 9, gl: 9, gw: 83 },
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
+  // GENV gw 84 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
   // Terr.outlet; "dry" in Terr.at is the land as it lay before the earthwork that lowered it)
-  { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
+  { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 84 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

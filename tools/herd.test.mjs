@@ -1,5 +1,5 @@
 // Flocks without a browser: pens with a shepherd and a dog (79_pen.js), wild herds (72_herd.js), fish schools (72_aqua.js), all on the
-// steering rules of 72_flock.js. node tools/herd.test.mjs [pen|herd|school]
+// steering rules of 72_flock.js. node tools/herd.test.mjs [pen|herd|school|wake|woods]
 // pen    — a fold on a fenced field (the real Pen.brain + Pen.step, the fence as the generator draws it, with its gate gap):
 //          in the evening the dog brings a flock scattered over the pasture into the pen within PEN_MIN minutes and the keeper shuts
 //          the gate; in the morning the flock is driven out to the pasture; for every seed and every side of the gate;
@@ -12,7 +12,10 @@
 //          a tight ball when alarmed
 // wake   — a pen comes to life (the real Pen.wake): its animals, the keeper and the dog, for any seed of the generator; the seed of a
 //          pen is a signed 32-bit number (v466: a negative one picked no coat for the dog and Pen.update threw on every frame)
-// @parts HERD=pen,wake,herd,school
+// woods  — the same fold in a wood as the land really is (v481: in a snowy wood the dog stood for five minutes behind a fallen trunk by
+//          the corner of the pen, and the flock stayed out): fallen trunks, crowns that reach the ground and single trees between the
+//          pasture and the pen. The dog and the keeper find the way round them, the flock is penned in PEN_MIN minutes all the same
+// @parts HERD=pen,wake,herd,school,woods
 import assert from 'node:assert';
 const { load } = await import('./city.mjs');
 const only = process.argv[2] || process.env.HERD || '';
@@ -20,34 +23,38 @@ const on = k => !only || only.split(',').includes(k);
 const PEN_MIN = 5;   // minutes of the clock
 
 // ---- the world as the flock sees it: a fence as a set of cells ----
-const W = { fence: new Set(), water: null };
+const W = { fence: new Set(), wood: new Set(), water: null };
 const K = (x, z) => x * 100003 + z;
-const solid = (x, z) => W.fence.has(K(Math.floor(x), Math.floor(z)));
+const solid = (x, z) => { const k = K(Math.floor(x), Math.floor(z)); return W.fence.has(k) || W.wood.has(k); };
 const Life = { T: 12, h: 12 };
 const Walk = { p: { x: 1e5, y: 0, z: 1e5 }, runK: 0, ride: null };
 const stubs = {
   Life, Walk, Net: { players: new Map(), role: null, live: () => false }, Sfx: { play() {}, animal() {} }, Ent: { reg() {} }, toast() {},
   ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768), _turn: (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return a + Math.max(-k, Math.min(k, d)); },
   Fauna: { list: [], loaded: () => true, water: (x, y, z) => !!W.water && W.water(x, z), foot: (c, x, z) => solid(x, z) ? null : 0, make: (it, x, y, z, yaw) => ({ it, x, y, z, yaw, gait: 0, hop: 0, pit: 0, ht: 4 }), on: () => true },
-  Ground: { at: (x, z) => solid(x, z) ? null : 0, drop: () => 0 }, Town: { cars: [], make: () => ({}) }, Sim: { r: r => r, live: () => true, eye: p => p }, PW: .8, PH: 8.6,
+  Ground: { at: (x, z) => solid(x, z) ? null : 0, drop: () => 0,   // (cell and room as in 71_ground.js: Nav asks them over the world it was given)
+    cell(w, X, Z, top, bot, room) { for (let Y = top; Y >= bot; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z) && (!room || this.room(w, X, Y, Z, room))) return Y; return -1; },
+    room(w, X, Y, Z, hh) { for (let k = 1; k < hh; k++) if (w.solid(X, Y + k, Z)) return false; return true; } }, Town: { cars: [], make: () => ({}) }, Sim: { r: r => r, live: () => true, eye: p => p }, PW: .8, PH: 8.6,
   Lib: { byId: {} }, dogSlots: { v: [] }, defSlots: () => stubs.dogSlots.v.map(a => a.slice()), Ppl: { bake: () => ({ hip: 0 }) }, TOWN_COL: { skin: ['#c08a60'], hair: ['#3a2a1e'] },
   PPL: { slots: Array.from({ length: 9 }, () => ['', '', 'plain']) }, TOWN_NAMES: { m: ['Ivan'], f: ['Anna'] }, Splash: { at() {} }, Sea: { h: () => 0, lift: () => 0, fade: () => 0 },
 };
-const X = load(['72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
-const { Flock, FLOCK_SP, Herd, Aqua, Pen, PEN, PEN_KIND, RNG } = X;
+const X = load(['71_nav', '72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Nav = Nav; X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
+const { Flock, FLOCK_SP, Herd, Aqua, Pen, PEN, PEN_KIND, RNG, Nav } = X;
+// the dog and the keeper walk by Nav over the voxels: the fence and the trees stand 8 cells high on flat ground
+Nav.reset({ solid: (x, y, z) => y < 0 || y < 8 && solid(x + .5, z + .5), get: () => 0, transp: [], cols: { get: () => ({ ready: true }) } });
 const sig = a => JSON.stringify(a, (k, v) => typeof v === 'number' ? Math.round(v * 100) : v);
 let fails = 0;
 const check = (ok, msg) => { if (!ok) { fails++; console.log('  ✗ ' + msg); } };
 
 // ---------------- pen ----------------
-if (on('pen')) {
+if (on('pen') || on('woods')) {
   // a fold as Pen.site makes it: a rectangle of cells, the gate side d (0 +x, 1 +z, 2 -x, 3 -z), the pasture in front
   const fold = (seed, d, kind = 'fold') => {
     const N = [[1, 0], [0, 1], [-1, 0], [0, -1]][d], K0 = PEN_KIND[kind], W2 = K0.W >> 1, D2 = K0.D >> 1;
     const hx = d & 1 ? W2 : D2, hz = d & 1 ? D2 : W2;
     const q = { key: seed, gx: 0, gz: 0, kind, sp: K0.sp, n: K0.n[1], x0: -hx, z0: -hz, x1: hx, z1: hz, y: 0, d, nx: N[0], nz: N[1], b: 0, seed };
     const P = Pen.frame(q), far = (d & 1 ? hz : hx) + 90; q.px = P.cx + N[0] * far; q.pz = P.cz + N[1] * far;
-    W.fence = new Set();
+    W.fence = new Set(); W.wood = new Set();
     for (let z = q.z0; z <= q.z1; z++) for (let x = q.x0; x <= q.x1; x++) {
       if (!(x === q.x0 || x === q.x1 || z === q.z0 || z === q.z1)) continue;
       const dx = x + .5 - P.cx, dz = z + .5 - P.cz, v = dx * P.nx + dz * P.nz, u = dx * P.nz - dz * P.nx;
@@ -72,10 +79,11 @@ if (on('pen')) {
   };
   // one run: ticks of the pen until done(st) or the time is out; watches the fence and the jumps
   const run = (st, h, done, secs) => {
-    Life.h = h; Life.T = 24 * 3 + h; const P = st.P; let jump = 0, cross = 0;
+    Life.h = h; Life.T = 24 * 3 + h; const P = st.P; let jump = 0, cross = 0; Nav.t = +(process.env.NT || 0);   // (Nav's clock from the same start: a run does not depend on the runs before it)
     const was = st.m.map(c => Pen.inP(st, c));
     for (let t = 0; t < secs * 10; t++) {
       const b = st.m.map(c => [c.sx, c.sz]), bd = [st.dog.sx, st.dog.sz];
+      Nav.left = 2; Nav.fms = -1e9; Nav.t += .1;   // a frame of the game: two searches (the wall clock that cuts them short does not run here)
       Pen.step(st, .1, Walk.p);
       st.m.forEach((c, i) => {
         const d = Math.hypot(c.sx - b[i][0], c.sz - b[i][1]); if (d > st.G.sp.run * .1 + .05) jump++;
@@ -84,28 +92,66 @@ if (on('pen')) {
       });
       if (Math.hypot(st.dog.sx - bd[0], st.dog.sz - bd[1]) > X.FLOCK_DOG.run * .1 + .05) jump++;
       if (process.env.V && t % +process.env.V === 0) { const c = Flock.mid(st.m, {}); console.log(t / 10, st.ph, 'gate', st.gw, st.ga.toFixed(1), 'mid', c.x.toFixed(0), c.z.toFixed(0), 'in', st.m.filter(o => Pen.inP(st, o)).length, 'dog', st.dog.sx.toFixed(0), st.dog.sz.toFixed(0), st.dog.mode, 'man', st.man.sx.toFixed(0), st.man.sz.toFixed(0), process.env.M ? st.m.map(o => o.sx.toFixed(0) + ',' + o.sz.toFixed(0) + ':' + o.al.toFixed(1)).join(' ') : ''); }
+      if (+process.env.MAP === t) {   // MAP=<tick>: the land round the dog at that tick (# wood, F fence, s sheep, D dog, M keeper, * the dog's way)
+        const D = st.dog, R = 44, v = D.nb && D.nb.nv, way = new Set((v && v.p || []).map(q => K(Math.floor(q[0]), Math.floor(q[1])))), rows = [];
+        for (let dz = -R; dz <= R; dz++) { let r = ''; for (let dx = -R * 1.6; dx <= R * 1.6; dx++) { const x = Math.floor(D.sx + dx), z = Math.floor(D.sz + dz), k = K(x, z), at = c => Math.floor(c.sx) === x && Math.floor(c.sz) === z;
+          r += at(D) ? 'D' : at(st.man) ? 'M' : st.m.some(at) ? 's' : way.has(k) ? '*' : W.fence.has(k) ? 'F' : W.wood.has(k) ? '#' : Pen.inP(st, { sx: x + .5, sz: z + .5 }) ? ',' : Math.hypot(x - st.q.px, z - st.q.pz) < 1.5 ? 'P' : '.'; } rows.push(r); }
+        console.log(rows.join('\n') + '\ndog ' + [D.sx, D.sz].map(Math.round) + ' ' + D.mode + ' stk ' + D.stk + ' nav ' + JSON.stringify(v && { g: [v.gx, v.gz].map(Math.round), n: v.p && v.p.length, i: v.i, part: v.p && v.p.part, bad: v.bad }));
+      }
       if (done(st)) return { t: t / 10, jump, cross };
     }
     return { t: -1, jump, cross };
   };
   const allIn = st => st.m.every(c => Pen.inP(st, c)) && st.gw === 0 && st.ga === 0;
   const allOut = st => st.m.every(c => Math.hypot(c.sx - st.q.px, c.sz - st.q.pz) < 40) && st.gw === 0;
-  const tin = [], tout = [];
-  // every side of the gate for 24 sheepfolds, and goat pens (14 sheep, 10 goats: the biggest flocks)
-  for (const [kind, n] of [['fold', 24], ['goats', 8]]) for (let seed = 1; seed <= n; seed++) for (const d of [0, 1, 2, 3]) {
-    if (process.env.ONLY && process.env.ONLY !== seed + ',' + d) continue;
-    const a = mk(seed, d, 'pasture', kind), r = run(a, PEN.back + .2, allIn, PEN_MIN * 60);
-    check(r.t >= 0, `${kind} ${seed} gate ${d}: the flock is not penned in ${PEN_MIN} min (${a.m.filter(c => !Pen.inP(a, c)).length} out, gate ${a.gw})`);
-    check(!r.cross, `${kind} ${seed} gate ${d}: ${r.cross} step(s) through the fence on the way in`); check(!r.jump, `${kind} ${seed} gate ${d}: ${r.jump} jump(s) on the way in`);
-    if (r.t >= 0) tin.push(r.t);
-    const b = mk(seed, d, 'pen', kind), o = run(b, 9, allOut, PEN_MIN * 60);
-    check(o.t >= 0, `${kind} ${seed} gate ${d}: the flock is not out on the pasture in ${PEN_MIN} min`);
-    check(!o.cross, `${kind} ${seed} gate ${d}: ${o.cross} step(s) through the fence on the way out`); check(!o.jump, `${kind} ${seed} gate ${d}: ${o.jump} jump(s) on the way out`);
-    if (o.t >= 0) tout.push(o.t);
+  if (on('pen')) {
+    const tin = [], tout = [];
+    // every side of the gate for 24 sheepfolds, and goat pens (14 sheep, 10 goats: the biggest flocks)
+    for (const [kind, n] of [['fold', 24], ['goats', 8]]) for (let seed = 1; seed <= n; seed++) for (const d of [0, 1, 2, 3]) {
+      if (process.env.ONLY && process.env.ONLY !== seed + ',' + d) continue;
+      const a = mk(seed, d, 'pasture', kind), r = run(a, PEN.back + .2, allIn, PEN_MIN * 60);
+      check(r.t >= 0, `${kind} ${seed} gate ${d}: the flock is not penned in ${PEN_MIN} min (${a.m.filter(c => !Pen.inP(a, c)).length} out, gate ${a.gw})`);
+      check(!r.cross, `${kind} ${seed} gate ${d}: ${r.cross} step(s) through the fence on the way in`); check(!r.jump, `${kind} ${seed} gate ${d}: ${r.jump} jump(s) on the way in`);
+      if (r.t >= 0) tin.push(r.t + seed / 1e3 + d / 1e5);
+      const b = mk(seed, d, 'pen', kind), o = run(b, 9, allOut, PEN_MIN * 60);
+      check(o.t >= 0, `${kind} ${seed} gate ${d}: the flock is not out on the pasture in ${PEN_MIN} min`);
+      check(!o.cross, `${kind} ${seed} gate ${d}: ${o.cross} step(s) through the fence on the way out`); check(!o.jump, `${kind} ${seed} gate ${d}: ${o.jump} jump(s) on the way out`);
+      if (o.t >= 0) tout.push(o.t + seed / 1e3 + d / 1e5);
+    }
+    { const a = mk(5, 1, 'pasture', 'fold'), b = mk(5, 1, 'pasture', 'fold'); run(a, PEN.back + .2, () => false, 60); run(b, PEN.back + .2, () => false, 60); check(sig(a.m.map(c => [c.sx, c.sz])) === sig(b.m.map(c => [c.sx, c.sz])), 'a pen run is not the same twice'); }
+    const st = a => { if (!a.length) return '—'; a.sort((x, y) => x - y); const m = a[a.length - 1], f = m - Math.floor(m * 10) / 10; return `median ${a[a.length >> 1].toFixed(0)} s, max ${Math.floor(m)} s (seed ${Math.round(f * 1e3)} gate ${Math.round(f * 1e5) % 100})`; };   // (the times carry the run: t + seed / 1e3 + gate / 1e5)
+    console.log(`pen: in ${tin.length} runs: ${st(tin)}; out ${tout.length} runs: ${st(tout)}`);
   }
-  { const a = mk(5, 1, 'pasture', 'fold'), b = mk(5, 1, 'pasture', 'fold'); run(a, PEN.back + .2, () => false, 60); run(b, PEN.back + .2, () => false, 60); check(sig(a.m.map(c => [c.sx, c.sz])) === sig(b.m.map(c => [c.sx, c.sz])), 'a pen run is not the same twice'); }
-  const st = a => a.length ? `median ${a.sort((x, y) => x - y)[a.length >> 1].toFixed(0)} s, max ${Math.max(...a).toFixed(0)} s` : '—';
-  console.log(`pen: in ${tin.length} runs: ${st(tin)}; out ${tout.length} runs: ${st(tout)}`);
+  if (on('woods')) {
+    // a wood round the fold: fallen trunks (two cells wide, 12–22 long), crowns down to the ground (discs of 4–8), single trees. The pen
+    // itself, the ground in front of its gate and the pasture are clear, as the generator leaves them
+    const wood = (st, seed) => {
+      const { q, P } = st, R = RNG(seed * 31 + 5), put = (x, z) => { x = Math.floor(x); z = Math.floor(z); const dx = x + .5 - P.cx, dz = z + .5 - P.cz, v = dx * P.nx + dz * P.nz, u = dx * P.nz - dz * P.nx;
+        if (Math.abs(u) < P.hw + 3 && Math.abs(v) < P.hd + 3) return; if (v > P.hd - 1 && v < P.hd + 30 && Math.abs(u) < PEN.gw + 8) return; if (Math.hypot(x - q.px, z - q.pz) < 44) return;
+        W.wood.add(K(x, z)); };
+      const at = () => { const t = R(), a = R() * 6.28, r = 30 + R() * 60; return [P.cx + (q.px - P.cx) * t * .7 + Math.cos(a) * r, P.cz + (q.pz - P.cz) * t * .7 + Math.sin(a) * r]; };
+      for (let i = 0; i < 12; i++) { const [x, z] = at(), a = R() * 3.14, L = 12 + R() * 10; for (let t = -L / 2; t <= L / 2; t += .5) for (const w of [0, .9]) put(x + Math.cos(a) * t - Math.sin(a) * w, z + Math.sin(a) * t + Math.cos(a) * w); }
+      for (let i = 0; i < 16; i++) { const [x, z] = at(), r = 4 + R() * 4; for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) if (c * c + b * b <= r * r) put(x + c, z + b); }
+      for (let i = 0; i < 70; i++) { const [x, z] = at(); put(x, z); }
+      for (const c of st.m) check(!solid(c.sx, c.sz), 'a sheep starts inside a tree');
+      return st;
+    };
+    const win = [], wout = []; let cells = 0, runs = 0;
+    for (let seed = 1; seed <= 12; seed++) for (const d of [0, 1, 2, 3]) {
+      if (process.env.ONLY && process.env.ONLY !== seed + ',' + d) continue;
+      const a = wood(mk(seed, d, 'pasture', 'fold'), seed * 4 + d); cells += W.wood.size; runs++;
+      const r = run(a, PEN.back + .2, allIn, PEN_MIN * 60);
+      check(r.t >= 0, `woods ${seed} gate ${d}: the flock is not penned in ${PEN_MIN} min (${a.m.filter(c => !Pen.inP(a, c)).length} out, gate ${a.gw}, the dog ${Math.round(Math.hypot(a.dog.sx - a.P.cx, a.dog.sz - a.P.cz))} cells from the pen, ${a.dog.mode || 'idle'})`);
+      check(!r.cross, `woods ${seed} gate ${d}: ${r.cross} step(s) through a fence or a tree on the way in`); check(!r.jump, `woods ${seed} gate ${d}: ${r.jump} jump(s) on the way in`);
+      check(!solid(a.dog.sx, a.dog.sz) && !solid(a.man.sx, a.man.sz), `woods ${seed} gate ${d}: the dog or the keeper stands inside a tree`);
+      if (r.t >= 0) win.push(r.t + seed / 1e3 + d / 1e5);
+      const b = wood(mk(seed, d, 'pen', 'fold'), seed * 4 + d), o = run(b, 9, allOut, PEN_MIN * 60);
+      check(o.t >= 0, `woods ${seed} gate ${d}: the flock is not out on the pasture in ${PEN_MIN} min`); check(!o.cross, `woods ${seed} gate ${d}: ${o.cross} step(s) through a fence or a tree on the way out`);
+      if (o.t >= 0) wout.push(o.t + seed / 1e3 + d / 1e5);
+    }
+    const st = a => { if (!a.length) return '—'; a.sort((x, y) => x - y); const m = a[a.length - 1], f = m - Math.floor(m * 10) / 10; return `median ${a[a.length >> 1].toFixed(0)} s, max ${Math.floor(m)} s (seed ${Math.round(f * 1e3)} gate ${Math.round(f * 1e5) % 100})`; };   // (the times carry the run: t + seed / 1e3 + gate / 1e5)
+    console.log(`woods: ${runs} folds, ${Math.round(cells / Math.max(1, runs))} cells of wood each; in ${win.length} runs: ${st(win)}; out ${wout.length} runs: ${st(wout)}`);
+  }
 }
 
 // ---------------- wake ----------------

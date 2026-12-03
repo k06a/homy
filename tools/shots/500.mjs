@@ -1,24 +1,26 @@
-// Build 500: the lake of the top has an outlet (31_terrforms.js Terr.outlet, OUT_GW), and a levelled lot that the skirt of a cutting dips
-// into is no longer half flooded (31_terrain.js Terr.at). Each place twice: the world as it was made at the world version before the
-// rule, and the same seed made now.
-import { READY, LOAD, view } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-// the world of the remark of 2026-12-02 by its seed code (cliff + mountains, desert) at world version 82, and at the versions of this build
-const CODE = '01712ad9782001431c3000a02281430c4000000200000000000000009204090180';
-const code = now => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.patch('${CODE}', ${now ? 'G.GENV' : 'Object.assign({}, G.GENV, { gw: 82 })'})); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.setMode && G.Wx.setMode(1); 1', 'wait:12000', HIDE, LOAD];
-// a cliff world of seed 7 as it was made at world version gw (0: now)
-const cliff = gw => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.enc(Object.assign({}, G.P, { site: ['cliff'], biome: 'meadow', town: 1 }, G.GENV${gw ? `, { gw: ${gw} }` : ''}), 7)); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.setMode && G.Wx.setMode(1); 1', 'wait:12000', HIDE, LOAD];
-// looking at (tx, tz) from (x, z, y)
-const look = (x, z, y, tx, tz, pitch) => view(`G => [${x}, ${z}, ${y}, Math.atan2(${tx} - ${x}, ${tz} - ${z}), ${pitch}]`, 0, 20000, true);
-// the camera at the first outlet of the east rise (Terr.outlet): k 0 over the notch looking down the stream, 1 beside its rapids
-const OUT = k => `G => { const T = G.Walk.w.T; let o = null; for (let i = -16; i <= 28 && !o; i++) o = T.outlet(1, i); const P = o.st.P, a = (o.st.open + ${k ? 70 : 6}) * 4, b = a + ${k ? 40 : 48} * 4; const dx = P[b] - P[a], dz = P[b + 1] - P[a + 1], d = Math.hypot(dx, dz) || 1; const x = P[a] - dx / d * ${k ? 14 : 26} - dz / d * ${k ? 30 : 6}, z = P[a + 1] - dz / d * ${k ? 14 : 26} + dx / d * ${k ? 30 : 6}; return [x, z, P[a + 2] + ${k ? 20 : 16}, Math.atan2(P[b] - x, P[b + 1] - z), ${k ? -.5 : -.42}]; }`;
+// v495: what Anton's reports of builds 484 and 485 showed. A vehicle with beacons wears its dents in both of its looks (the second look was
+// drawn from a freed model: an error in the shadows and WebGL errors); a pose that is not a number stops at a gate that names who brought
+// it (the ears of the sound threw in every frame); another police car takes the arrested player when theirs is destroyed; a crash that was
+// copied or shared no longer heads every report
+import { game, TOWN } from './lib.mjs';
+import { DLIB } from '../dent.lib.mjs';
+// the shot helpers hide #news (tools/shots/lib.mjs game()): that one short style goes, the cards of the log and of an error are the picture here
+const SHOW = `(()=>{ for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#ver,#upd,#news')) s.remove(); G.Guard.ui = true; return 1 })()`;
+const LIB = `window.cop = () => { const T = G.Town, c = G.Law.make('car_police', .5, 30, Math.PI / 2); c.y = Y0; c.mode = 'park'; c.v = 0; T.place(c, 0); T.cars.push(c); window.K = c;
+  G.Dent.blow(c, [c.x - 2, c.y + 2.6, c.z - 3], [0, 0, 1], 1.2e5, 4, 2, null); G.Dent.q.delete(c); G.Dent.bake(c, false); return 1; };
+window.side = () => aim(K.x + 9, Y0 + 9, K.z - 11, K.x, Y0 + 2.5, K.z);
+window.run = s => { const W = G.Walk; for (let i = 0; i < s * 30; i++) W.update(1 / 30); return 1; };
+window.jail = () => { const W = G.Walk, L = G.Law, K = G.Ent.kinds.law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } if (W.p.fly) W.act('fly'); L.reset(W.w); K.load([{ s: 3 }], 1, W.w); return 1; };
+window.oldCrash = () => { const r = G.Log.rec(); G.Log.crash = { ...r, n: r.n - 5, t0: Date.now() - 18e5, at: Date.now() - 17e5, why: 'freeze', frz: { c: 'walk' }, lines: [[5400, 'err', '[Walk.update] ReferenceError: an error of an older build'], [38200, 'err', '[frame] ReferenceError: an error of an older build', 5]] }; G.Log.told = false; return 1; }; 1`.replace(/\n/g, ' ');
 export default {
   scenes: [
-    { id: 'outlet-before', start: cliff(82), shots: [{ name: 'outlet-before', note: 1, title: '💧 Before: the lake of the top stood against the dry rim of the basin and simply ended there', steps: view(OUT(0), 0, 20000, true) }] },
-    { id: 'outlet-after', start: cliff(0), shots: [
-      { name: 'outlet', note: 1, title: '💧 Now: the same place in the same seed. The lake leaves through a notch in its bank and runs down the rise as a stream', steps: view(OUT(0), 0, 20000, true) },
-      { name: 'rapids', note: 1, title: '💧 Further down the same stream: a step of a cell at a time on its way into the basin', steps: view(OUT(1), 0, 20000, true) }] },
-    { id: 'lot-before', start: code(false), shots: [{ name: 'lot-before', note: 2, title: '🏡 Before: a levelled lot by the shore, with the slope of a railway cutting dipping into it. Half of it was drained, half flooded: water over dry land', steps: look(985, 60, 84, 945, 122, -.55) }] },
-    { id: 'lot-after', start: code(true), shots: [{ name: 'lot-after', note: 2, title: '🏡 Now: the same place in the same seed. The lot is dry up to the bank of the cutting', steps: look(985, 60, 84, 945, 122, -.55) }] },
+    { id: 'main', start: [...game({ ...TOWN, site: ['town'] }, 20261129), DLIB, LIB, SHOW, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'], shots: [
+      { name: 'dent-police-look-a', note: 1, title: 'A police car with a dent in its side, the first look of its beacons (blue and red lit)', steps: ['strip()', 'cop()', '(()=>{ K.inst = K.instA; return side() })()', 'wait:8000'] },
+      { name: 'dent-police-look-b', note: 1, title: 'The same car in the second look of its beacons (red only): the same dent. This look used to keep the model from before, freed by then', steps: ['(()=>{ K.inst = K.instB; return side() })()', 'wait:8000'] },
+      { name: 'log-old-crash', note: 4, title: 'The log with the crash of an older build that nobody took yet', steps: ['(()=>{ G.Town.cars.length = 0; oldCrash(); G.News.log(); return 1 })()', 'wait:3000'] },
+      { name: 'log-after-copy', note: 4, title: 'After Copy the same log tells this visit only', steps: ['(()=>{ G.Log.sent(); G.News.log(); return 1 })()', 'wait:3000'] },
+      { name: 'police-nan-report', note: 2, title: 'The height of the police car carrying the player was made not a number: the car is back at its last pose, the report names it, the game goes on', steps: ['(()=>{ G.News.close(); return jail() })()', 'until:!G.Law.pend', 'run(3)', '(()=>{ G.Guard.errs.clear(); G.Law.car.y = NaN; return run(1) })()', 'wait:4000', '(()=>{ G.News.err(); return 1 })()', 'wait:3000'] },
+      { name: 'police-another-car', note: 3, title: 'The police car was destroyed on the way to the station: the arrested player rides on in another one', steps: ['(()=>{ G.News.close(); G.Guard.errs.clear(); const c = G.Law.car; window.C0 = c; G.Boom.hurt(c, 1, null, [], c.x + 4, c.z); return run(.5) })()', 'until:!G.Law.pend && !!G.Law.car && G.Law.car !== C0 && !!G.Walk.ride', 'run(2)', '(()=>{ const W = G.Walk; if (!W.tp) W.act("tp"); return run(1) })()', 'wait:9000'] },
+    ] },
   ],
 };

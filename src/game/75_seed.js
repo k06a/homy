@@ -77,11 +77,15 @@
 //   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
 //   waterfall ends in its pond before the earthwork of a way;
 //   every road that ends at a village has a street up to its end (34_vill.js VIL_IN_GW)
-// gw 83: a lake of the top that the rim of the basin under the cliff holds has an outlet (31_terrforms.js Terr.outlet, OUT_GW): a notch
+// gw 83: the drove way of a fold (79_pen.js PEN_WAY_GW): from the gate to the pasture the land stays open (no tree, bush, rock, fallen
+//   trunk or low plant on the way, the trees further back from the fence) and the way is trodden bare; a pasture only where the way to
+//   it can be walked; the posts, hay and trough of a pen stand on the ground (their lowest cell was dropped before); no pen, pasture or
+//   drove way on a field of the farms
+// gw 84: a lake of the top that the rim of the basin under the cliff holds has an outlet (31_terrforms.js Terr.outlet, OUT_GW): a notch
 //   through its bank a cell under the lake and a stream down the rise into the basin, by the rule of running water (Terr.flow), its water
-//   its own between banks; and no levelled pad takes land under the water level of its place (the pads of the railway lines of gw 80
-//   left water standing over dry land inside the rise of the level)
-const GENV = { gh: 9, gl: 9, gw: 83 };
+//   its own between banks; and "dry" in Terr.at is the land as the earthwork found it, not only as nature made it (a levelled lot over
+//   the shallows that the skirt of a railway cutting of gw 80 dipped into was half drained, half flooded)
+const GENV = { gh: 9, gl: 9, gw: 84 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
