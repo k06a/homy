@@ -481,9 +481,9 @@ const Life = {
   // ---- living: one step of a person ----
   // a new family member starts right in the middle of the day: at the place of the first thing to do
   settle(a) {
-    const f = a.fam, y = Ground.at(f.entry[0], f.entry[1], f.y0 + 1); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;
+    const f = a.fam, y = Spawn.life(null, f.entry[0], f.entry[1], { y: f.y0, body: 0 }); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;   // (the floor at the door of their home: 71_spawn.js)
     this.plan(a); const s = a.steps[0];
-    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Ground.at(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; this.next(a); }
+    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Spawn.life(null, a.x, a.z, { y: f.y0, body: 0 }); if (g != null) a.y = g; a.say = s.say; this.next(a); }
   },
   finish(a) { a.jog = 0; const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
   end(a, s) { const i = a.inst; i.legs = 0; i.arms = 0; a.tilt = 0; a.jump = 0; a.jy = 0; a.hide = false; if (s.t === 'do') { this.drop(a); if (s.back) { a.x = s.back[0]; a.z = s.back[1]; a.y = s.back[2]; } } },
