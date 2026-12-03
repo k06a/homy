@@ -1230,7 +1230,7 @@ const Net = {
   trFix(c, a, mode, hard, fl) {
     const R = c.route, v = (fl & 4 || c.hail > 0) && Math.abs(c.v) < Math.abs(a[6]) ? c.v : a[6];
     if (mode === 'route' && R && a[8] && c.mode === 'route') {
-      const ds = a[8] - 1 - R.s; if (hard || Math.abs(ds) > 60) R.s = a[8] - 1; else if (Math.abs(ds) > 2) R.s += ds * .5; c.v = v;
+      const s1 = Town.rowS(c, a, hard), ds = s1 - R.s; if (hard || Math.abs(ds) > 60) R.s = s1; else if (Math.abs(ds) > 2) R.s += ds * .5; c.v = v;
       if (hard || Math.abs(ds) > 60) Town.placeRoute(c, 0);
       return;
     }

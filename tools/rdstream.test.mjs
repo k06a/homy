@@ -133,16 +133,17 @@ const net = await page.evaluate(() => {
     // that player rides it: the copy here goes and is not made again while they ride
     const r = N.trRow(b || c, 1); N.trIn([r], 2); for (let f = 0; f < 90; f++) { W.update(1 / 30); T.rdTraffic(G.Sim.eye(W.p)); }
     out.ridden = T.cars.filter(k => k.seed === c.seed).length;
-    // a car of the stream that has come into the town at the end of its road: brought back in the town, on its way to a stall
+    // a car of the stream that has come into the town at the end of its road: brought back in the town, on its way to a stall (or,
+    // with no stall for it, on along the streets: Town.roam)
     const sv = W.p, s0 = P.n - 40; let v = null;
     for (let j = Math.floor((G.Wx.clock() * Q.v - s0) / Q.G); j > 0 && !v; j--) { if (T.cars.some(k => k.seed === T.rdSeed(Q, j))) continue; v = T.rdMake(P, Q, j, s0); }
     if (!v) return out;
     W.p.x = P.x[P.n - 1] + 10; W.p.z = P.z[P.n - 1] + 10;
-    const n = T.roadIn(v); out.why = T.roadNo; if (!n) return out; v.route = n; n.visit.vc = v;
+    const n = T.roadIn(v) || T.roam(v, 0); out.why = T.roadNo; if (!n) return out; v.route = n; if (n.visit) n.visit.vc = v;
     for (let f = 0; f < 30 * 8; f++) W.update(1 / 30);
-    const q = N.trRow(v, 2); out.rt = q[9]; out.vi = n.vi | 0; T.cars.splice(T.cars.indexOf(v), 1); if (n.visit.vc === v) n.visit.vc = null;
+    const q = N.trRow(v, 2); out.rt = q[9]; out.want = n.visit ? -2 - (n.vi | 0) : -2e6 - v.route.rm; out.on = !n.visit; T.cars.splice(T.cars.indexOf(v), 1); if (n.visit && n.visit.vc === v) n.visit.vc = null;
     N.trIn([q], 2); const u = T.cars.find(k => k.seed === v.seed);
-    out.visit = u ? { vis: !!(u.route && u.route.visit), off: +near(u, q).toFixed(1) } : null; out.why2 = T.roadNo;
+    out.visit = u ? { vis: !!(u.route && (out.on ? u.route.rm != null : u.route.visit)), off: +near(u, q).toFixed(1) } : null; out.why2 = T.roadNo;
     return out;
   } finally { N.role = role; N.pid = pid; }
 });
@@ -156,9 +157,9 @@ else {
   else { if (!net.back.rj || !net.back.lane) fails.push('3: brought back, but not as that car of its lane'); if (net.back.off > 3) fails.push(`3: brought back ${net.back.off} cells off`); }
   if (net.ridden) fails.push(`3: a car another player rides is here too (${net.ridden})`);
   if (net.rt === undefined) fails.push(`3: a car of the stream has no way into the town at the end of its road (Town.roadIn: ${net.why || 'no car to try'})`);
-  else if (net.rt !== -2 - net.vi) fails.push(`3: a car in the town on its way to stall ${net.vi} is sent with rt ${net.rt}, not ${-2 - net.vi} (Town.rtOf; ${net.why || ''})`);
+  else if (net.rt !== net.want) fails.push(`3: a car in the town ${net.on ? 'on its way along the streets' : 'on its way to a stall'} is sent with rt ${net.rt}, not ${net.want} (Town.rtOf; ${net.why || ''})`);
   else if (!net.visit) fails.push('3: the row of a car in the town did not bring it back');
-  else { if (!net.visit.vis) fails.push('3: brought back, but not on its way into the town'); if (net.visit.off > 3) fails.push(`3: brought back in the town ${net.visit.off} cells off`); }
+  else { if (!net.visit.vis) fails.push('3: brought back, but not on its way into the town'); if (net.visit.off > (net.on ? 6 : 3)) fails.push(`3: brought back in the town ${net.visit.off} cells off`); }   // (on along the streets: this device takes the way up from where the car is, not from where its leg began, so the body sits on another line)
 }
 // ----- 4. a driver who gives the wheel up always stands somewhere (78_drive.js Drive.aside) -----
 // the car of the road the player took the wheel of stood at the edge of a bridge: no ground beside it, and its driver waited nowhere

@@ -221,7 +221,7 @@ const Urban = {
     net.rc.set(key, r); return r;
   },
   // the middle line of the cheapest way along the streets from one point of the net to another (gates: { e — the edge, t — where on it, x, z }):
-  // [[x, z, half width, profile], …]; null — no way
+  // [[x, z, half width, profile], …]; null — no way. (For a car already on the move, which cannot turn round on the spot: Town.rmField)
   way(P, ga, gb, loose) {
     const net = this.net(P); {
       const N = net.N, E = net.E, d = net.d, from = net.from, st = net.st, stamp = ++net.stamp, ea = E[ga.e], eb = E[gb.e], a = { g: ga }, b = { g: gb };
