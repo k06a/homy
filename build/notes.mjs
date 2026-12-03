@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  538: {
+    ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
+      "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
+    en: ["🧠 The count of the threads' memory works again: after two changes were merged a thread could not answer how much it holds, so the Memory row showed the page alone and the bound of a thread's caches never acted",
+      "🚶 The walkers' path search keeps one working memory for all towns instead of one with every plan: 7–9 MB less on the page after a flight over a few towns"],
+  },
   537: {
     ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",
       "🏘️ Большой город с проспектом от дома больше не теряет свои улицы. Раньше от такого города-звезды оставался один проспект, и все дороги к нему упирались в пустую землю",

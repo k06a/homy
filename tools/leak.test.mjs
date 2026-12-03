@@ -108,6 +108,9 @@ try {
     check(b1.c1 === b0.c0, `blast: the memory of the core that keeps the columns did not grow (${(b0.c0 / 1048576).toFixed(1)} MB → ${(b1.c1 / 1048576).toFixed(1)} MB)`); }
   // lists: a memo keyed by a body lets the body go; a memo keyed by a place has a bound
   { const r = await ev('({ vel: G.Ball.vel instanceof WeakMap, no: G.ART_NO })'), src = fs.readFileSync(path.join(ROOT, 'src/game/79_art.js'), 'utf8');
+    { const f = await ev(`(() => { const F = G.Folk, P = G.Settle.lru.map(s => s.plan).filter(p => p && p.nav), big = Math.max(0, ...P.map(p => p.nav.W * p.nav.W)); return { n: P.length, own: P.filter(p => p.nav.g || p.nav.from || p.nav.st).length, sc: F.sc.n, big, wk: G.Mem.wk }; })()`);
+      check(f.own === 0 && f.sc <= Math.max(f.big, 1) * 4, `lists: the path search has one working memory for all towns (${f.n} walking grids, ${f.own} with their own; ${f.sc} cells)`);
+      check(f.wk > 0, `count: the workers answer what they hold (${(f.wk / 1048576).toFixed(1)} MB)`); }
     check(r.vel, 'lists: the velocities of the bodies near a ball are kept by the bodies themselves (a WeakMap)');
     check(r.no > 0 && /this\.no\.size > ART_NO\) this\.no\.clear\(\); this\.no\.set\(k, r\)/.test(src), `lists: the memo of what lies where starts over above ${r.no} places`); }
   // ground: records of settlements nobody reads are let go, the read and the planned ones stay, and a record comes back the same
