@@ -10,13 +10,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(ROOT, 'src/game');
 const src = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext(new Proxy({ Math, Object, Array, Number, JSON, Map, Set, console, clamp: (x, a, b) => x < a ? a : x > b ? b : x }, { has: () => true, get: (t, k) => k in t ? t[k] : k in globalThis ? globalThis[k] : stub }));
-vm.runInContext(src('78_drive.js') + '\n;this.Drive = Drive;', ctx);
-vm.runInContext(src('79_taxi.js') + '\n;this.Taxi = Taxi;', ctx);
+vm.runInContext(VM_FAST + src('78_drive.js') + '\n;this.Drive = Drive;\n' + src('79_taxi.js') + '\n;this.Taxi = Taxi;', ctx);
 const { Drive, Taxi } = ctx;
 const bad = [], say = s => bad.push(s);
 
