@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  539: {
+  540: {
     ru: ["🧵 Мир теперь строит одна очередь задач со сроками и отменой: у каждой задачи (колонка точных блоков, дальний тайл, сетка чанка) есть момент, к которому она нужна, и первой делается та, чей срок ближе. Срок двигается вместе с игроком, а работа, которая больше никому не нужна, снимается, в том числе уже отданная потоку",
       "🏎️ На скорости сетки строятся от машины вперёд, а не в порядке поступления: раньше на 216 км/ч в очереди стояло около 5000 чанков, и строились те, что остались позади",
       "🧱 В кадре больше никто не делает колонку «по ходу дела»: ни построитель сеток (соседние колонки), ни проверка ожидающей колонки, ни мебель участка. Колонку под ногами игрока поток берёт вне очереди, а те, что может сделать только страница, идут задачами в общем порядке и в бюджете кадра",
@@ -14,6 +14,16 @@ export const NOTES = {
       "🧱 Nothing in a frame makes a column on the side any more: not the mesher (the neighbour columns), not the test of a waiting column, not the furniture of a lot. A column under the player's feet takes a hand kept for it at a thread, and those only the page can make go as jobs in the common order, within the budget of the frame",
       "🚀 After a teleport, a taxi or a jump on the map a thread turns to the new place at once: what it held for the old one (up to 18 jobs) is cancelled",
       "🧪 jobs.test: the queue against a model over 20,000 random steps, the budget of the frame, cancelling and a new deadline through a thread's real messages, the order of meshes on a land, a jump to another place"],
+  },
+  539: {
+    ru: ["🏝️ Земля больше не превращается в острова в небе. Через пять секунд после входа в мир игра спрашивает у фоновых потоков, сколько памяти они держат; ответ падал с ошибкой, а любая ошибка потока выключала их все до перезагрузки страницы. Дальше страница строила весь вид одна: клочки земли с небом между ними, а земля, к которой подлетаешь, оставалась белой по несколько секунд. Теперь ошибка стоит только того вопроса, на котором случилась: поток и остальные его задания живут, упавшую колонку или дальний тайл страница строит сама, а ошибка попадает в отчёт",
+      "♻️ Потоки, которые всё же умерли, поднимаются сами: через секунду, при повторных падениях через 2, 4, 8… до 30 секунд, а после спокойной минуты снова через секунду. Земля рассказывается им заново, и они продолжают строить мир",
+      "🧱 Одна колонка, упавшая в потоке, больше не отключает ему все колонки навсегда (и теперь о ней говорит отчёт)",
+      "🧪 poolwatch.test: мир из отчёта; ответ о памяти, колонки и дальние тайлы падают в потоках, поток умирает, поток не принимает землю: потоки на месте, земля приходит целиком"],
+    en: ["🏝️ The land no longer turns into islands in the sky. Five seconds into a world the game asks its background workers how much memory they hold; the answer failed, and any error of a worker switched all of them off until the page was loaded again. From then on the page made the whole view alone: patches of land with the sky between them, and the land you flew to stayed white for seconds. Now an error costs only the question it happened in: the worker and its other jobs go on, the page makes the failed column or far tile itself, and the error reaches the report",
+      "♻️ Workers that do die come back by themselves: after a second, after 2, 4, 8… up to 30 seconds when they keep failing, and after a second again once a minute has gone well. The land is told to them anew and they go on making the world",
+      "🧱 One column that failed in a worker no longer switches off every column of that worker for good (and the report now tells of it)",
+      "🧪 poolwatch.test: the world of the report; the answer about memory, columns and far tiles fail in the workers, a worker dies, a worker cannot take the land: the workers stay, the land comes whole"],
   },
   538: {
     ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
