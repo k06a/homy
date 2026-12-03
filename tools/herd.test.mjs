@@ -214,17 +214,21 @@ if (on('herd')) {
     at(x, z) { this.b = Math.floor(x / 512) & 1 ? 6 : 0; const lake = Math.hypot(((x % 512) + 512) % 512 - 256, ((z % 512) + 512) % 512 - 256) < 70; return lake ? -3 : 12; } };
   X.WL = 0;
   const lib = {}; for (const id of ['horse', 'deer', 'bison', 'reindeer', 'antelope', 'zebra']) lib[id] = { id, state: 2, meta: {} };
+  // a road runs along x through every cell of 512 (z = 100, 5 cells either side): no ground of a herd on it or within the spread of the herd
+  const onRoad = (z, m) => Math.abs(((z % 512) + 512) % 512 - 100) <= 5 + m; stubs.Ground.drive = (x, z) => onRoad(z, 0); let roadN = 0;
   stubs.Lib.byId = lib; Herd.w = { T, inf: true }; Herd.cells = new Map();
   let n = 0, wet = 0, fast = 0; const kinds = {}, o = [0, 0], p = [0, 0];
   for (let gz = -6; gz < 6; gz++) for (let gx = -6; gx < 6; gx++) {
     const g = Herd.make(gx, gz), g2 = Herd.make(gx, gz); if (!g) continue; n++;
     check(sig([g.X, g.Z, g.n, g.sp, g.T]) === sig([g2.X, g2.Z, g2.n, g2.sp, g2.T]), `cell ${gx},${gz}: not the same twice`);
     kinds[g.sp] = (kinds[g.sp] || 0) + 1;
+    for (const z of g.Z) if (onRoad(z, 12)) roadN++;
     for (let t = 0; t < g.T * 2; t += .05) { Herd.at(g, t, o); if ([[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].every(([a, b]) => T.at(o[0] + a, o[1] + b) < 1)) wet++;   // more than a step out in the water (the way is tested every 12 cells)
       if (t > 0 && Math.hypot(o[0] - p[0], o[1] - p[1]) > X.HERD.v * .05 * 1.6 + .01) fast++; p[0] = o[0]; p[1] = o[1]; }
   }
   check(n > 30 && n < 110, `herds in ${n} of 144 cells`);
   check(!wet, `${wet} moments with the grounds of a herd out in the water`); check(!fast, `${fast} jumps of the grounds`);
+  check(!roadN, `${roadN} grounds of herds on a road or within 12 cells of one`);
   check(kinds.antelope || kinds.zebra, 'no savanna herds'); check(kinds.horse || kinds.deer || kinds.bison, 'no meadow herds');
   console.log('herd: grounds', n, 'cells', JSON.stringify(kinds));
 }

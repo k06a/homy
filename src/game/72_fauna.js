@@ -7,6 +7,7 @@
 // Species without a home (butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
 // Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
+const FAUNA_KIND = 2;   // …and of one kind of those on legs among them: the ground is shared with people and wheels (five stray dogs within a stone's throw was a crowd; in the air and on the water five stay)
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
@@ -27,6 +28,7 @@ const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
 const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6, hoard: 26 };
 const FAUNA_TALE = new Set(RARE_LAIR.map(q => q.sp));   // the creatures of fairy tales live only in their rare homes (Terr.rare), they never just turn up
 const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1, fairy: 1 };   // these do not sleep at night (fairies dance over their ring)
+const FAUNA_STAY = { rest: 1, eat: 1, feed: 1, watch: 1, stalk: 1, bay: 1 };   // the states of Etho in which an animal is at a place of its choice or creeps to one (the others are reactions: flight, the sprint of a hunt, a jump)
 const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'camel', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
 const SURF_HAIR = ['#e8c46a', '#5a3a22', '#2a2018', '#d8703a', '#f4efe2'], SURF_SUIT = ['#2a3a5a', '#1b1b1f', '#c8443c', '#2f7a6a', '#6a3a8a', '#e8843a'], SURF_BOARD = ['#f4f0e2', '#f7d04a', '#7ad0e8', '#f08aa8', '#9ad86a', '#e8604c'];
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
@@ -178,6 +180,11 @@ const Fauna = {
     if (c.surfer) return this.surf(c, dt);
     // a camel rests kneeling (by its oasis, at night) and gets up before it goes anywhere (the legs fold, see build/items/95_animals.mjs)
     if (c.it.id === 'camel') { const rest = !c.go && (c.wait > 5 || Walk.night && c.wait > 1); c.kn = clamp((c.kn || 0) + (rest ? .7 : -1.2) * dt, 0, 1); if (c.go && c.kn > 0) { c.gait = 0; return; } }
+    // a way of vehicles is crossed, never lived on: one that stays on it (stands, eats, rests) walks off, and a new place to go is looked at (kerb)
+    if (this.legs(c) && !Net.led(c)) {
+      if (c.go) { if (c.tx !== c.kx || c.tz !== c.kz) { if (!c.goHome && (c.em == null || FAUNA_STAY[c.em])) this.kerb(c); c.kx = c.tx; c.kz = c.tz; } }
+      else if ((c.kT = (c.kT || 0) - dt) <= 0) { c.kT = .6; if ((c.em == null || FAUNA_STAY[c.em]) && this.onWay(c.x, c.y, c.z) && this.offWay(c, c.x, c.z)) { c.em = null; c.go = true; c.run = 1.3; c.stuck = 0; c.nv = null; c.wait = 0; } }
+    }
     // its species' ways (72_etho.js): flight, the hunt, the herd, a jump or a climb; true — it moved the animal itself this frame
     if (c.eth && Etho.step(c, dt, p)) return;
     // shy ones run away from the player (those without rules of their own)
@@ -224,6 +231,26 @@ const Fauna = {
     c.gait += ((moving || (c.mv === 'fly' && c.alt > 0 && !c.perch) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
+  },
+  // ---- a way of vehicles is crossed, never lived on (docs/ARCHITECTURE.md): every animal on legs, wild, stray or somebody's own ----
+  legs(c) { return (c.mv === 'walk' || c.mv === 'hop') && !c.surfer && !c.in; },
+  // is a body at (x, y, z) on a way of vehicles: over a cell of one (Ground.drive) and at its level (a cat on a balcony over the street is not)
+  onWay(x, y, z) { return Ground.drive(x, z) && y - Ground.way(x, z, y) < 3; },
+  // the nearest place off the ways of vehicles round (x, z) becomes where it goes; false: none within reach
+  offWay(c, x, z) {
+    for (let r = 2; r <= 18; r += 2) for (let k = 0, a0 = Etho.rnd(c) * TAU; k < 8; k++) { const a = a0 + k * TAU / 8, qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r; if (this.loaded(qx, qz) && !Ground.drive(qx, qz)) { c.tx = qx; c.tz = qz; return true; } }
+    return false;
+  },
+  // A new place to go, whoever chose it (the wandering, the rules of its species, its owner): never a place on a way of vehicles, and
+  // three half minutes of four (its mood, the same for every choice it makes in that time: a stalk aims anew four times a second) not
+  // one across a way either: it goes as far as its own side reaches and stays there. So a road is crossed now
+  // and then and for a reason, as animals do (road surface avoidance, Jaeger et al. 2005), and nobody stands, eats or sleeps on one.
+  // Not looked at: the way home (a home never stands on a way) and what is a reaction, not a place: flight, a hunt, a jump.
+  kerb(c) {
+    const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), on0 = Ground.drive(c.x, c.z); let off = !on0, lx = c.x, lz = c.z, cross = false;
+    for (let s = 2; s < d && !cross; s += 2) { const x = c.x + dx / d * s, z = c.z + dz / d * s; if (Ground.drive(x, z)) cross = off; else { off = true; lx = x; lz = z; } }
+    if (cross && _eh(c.nid, Math.floor(Etho.t / 30)) < .75) { c.tx = lx; c.tz = lz; if (Math.hypot(lx - c.x, lz - c.z) < 2) { c.go = false; c.wait = 1 + Etho.rnd(c) * 4; } return; }
+    if (Ground.drive(c.tx, c.tz) && !this.offWay(c, c.tx, c.tz) && !on0) { c.go = false; c.wait = 1 + Etho.rnd(c) * 4; }
   },
   // a vehicle is waiting for this animal to get off the road: it trots away to the side it is nearer to
   shoo(c, x, z, yaw) {
@@ -296,7 +323,7 @@ const Fauna = {
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
     const surf = it.meta.animal.surf; if (surf && (Walk.night || this.w.T.site !== 'sea')) return;
-    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : 5)) return;   // no crowds of one species
+    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : /^(walk|hop)$/.test(it.meta.animal.move) ? FAUNA_KIND : 5)) return;   // no crowds of one species
     // visitors and fairy-tale creatures stay a rare sight: a few of each category around the player at most
     const kd = lifeOf(it); if ((kd === 'alien' || kd === 'magic') && this.list.reduce((k, c) => k + (!c.own && lifeOf(c.it) === kd ? 1 : 0), 0) >= 4) return;
     if (!Etho.present(it.id, this.w.T.b)) return;   // insects and migrants are away in winter

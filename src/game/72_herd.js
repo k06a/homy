@@ -39,13 +39,16 @@ const Herd = {
     if (T.penNear && T.penNear(x, z, 12)) return null;
     return h;
   },
+  // no ground of a herd lies on a way of vehicles or within the spread of the herd from one (Ground.drive; a herd crosses a road between
+  // two grounds, it never grazes on one: docs/ARCHITECTURE.md, "A way of vehicles is crossed, never lived on")
+  way(x, z) { if (Ground.drive(x, z)) return true; for (let k = 0; k < 8; k++) if (Ground.drive(x + Math.cos(k * TAU / 8) * 14, z + Math.sin(k * TAU / 8) * 14)) return true; return false; },
   make(gx, gz) {
     const G = HERD.G, T = this.w.T, s = T.s + 5300, H = k => hash2(gx, gz, s + k);
     if (H(0) > .45) return null;
     const pts = [], bc = new Array(BIOMES.length).fill(0);
     for (let i = 0; i < 10; i++) {
       const x = (gx + .15 + H(10 + i) * .7) * G, z = (gz + .15 + H(30 + i) * .7) * G, h = this.ground(x, z);
-      if (h != null) { pts.push({ x, z, h }); bc[T.b]++; }
+      if (h != null && !this.way(x, z)) { pts.push({ x, z, h }); bc[T.b]++; }
     }
     if (pts.length < 3) return null;
     let b = 0; for (let i = 1; i < bc.length; i++) if (bc[i] > bc[b]) b = i;

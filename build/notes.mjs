@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  570: {
+    ru: ["🐕 Животные больше не живут на дорогах. Раньше бродячие собаки, кошки и белки появлялись в случайной свободной точке и шли в случайную точку, а в городе почти вся свободная земля это улицы: в центре города они проводили на проезжей части 62% времени, одна стояла там 70 секунд подряд. Теперь любое животное на ногах, дикое, бродячее или своё, не появляется на проезжей части, парковке и рельсах, не выбирает там место, не садится, не ест, не спит и не лает там, а только переходит дорогу: изредка сам, и когда убегает или гонится",
+      "🐈 Кошка не выбирает насест на проезжей части, дикое стадо не пасётся на дороге, своя собака подходит к хозяину на улице до бордюра",
+      "🐾 Бродячих животных на ногах теперь не больше двух одного вида рядом с игроком (было до пяти); птиц и бабочек столько же, сколько было",
+      "🧪 Новый критик roadlife считает животных в трёх мирах на домашней улице и в ближайшем городе: на проезжей части 0.0% из 2430 наблюдений; новые проверки в etho, spawn и herd"],
+    en: ["🐕 Animals no longer live on the roads. Stray dogs, cats and squirrels used to appear at a random free point and walk to a random point, and in a city nearly all the free ground is street: in the middle of a city they spent 62% of their time on the carriageway, one stood there for 70 seconds in a row. Now every animal on legs, wild, stray or your own, never appears on a carriageway, a car park or a track, never picks a place there, never sits, eats, sleeps or barks there, and only crosses the road: now and then by itself, and when it flees or chases",
+      "🐈 A cat picks no perch on a carriageway, a wild herd does not graze on a road, your own dog comes to you in the street as far as the kerb",
+      "🐾 At most two stray animals of a kind on legs are around the player now (up to five before); birds and butterflies are as many as they were",
+      "🧪 A new critic, roadlife, counts the animals of three worlds on the home street and in the nearest city: on a carriageway in 0.0% of 2430 looks; new checks in etho, spawn and herd"],
+  },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
     en: ["🔧 The saucers take their level from Sim.step"],
