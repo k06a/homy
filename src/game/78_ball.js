@@ -35,8 +35,10 @@ const BALL_MAT = { [MAT.grass]: [.82, 1.7], [MAT.dirt]: [.75, 1.5], [MAT.sand]: 
   [MAT.wood]: [1, 1], [MAT.concrete]: [1.05, .8], [MAT.stone]: [1.05, .9], [MAT.tile]: [1.05, .8], [MAT.marble]: [1.05, .8], [MAT.metal]: [1.1, .8], [MAT.brick]: [1, .9], [MAT.plain]: [1, .9] };
 
 const Ball = {
-  list: [], units: [], vel: new Map(), kq: false, kT: 0,
-  reset() { this.list = []; this.units = []; this.vel = new Map(); },
+  // vel: the measured velocity of every body met, by the body itself. A WeakMap: the record goes with its body (a Map kept every
+  // townsman, animal and vehicle unit that ever came near a ball for as long as the world lasted: tools/leak.test.mjs part `lists`)
+  list: [], units: [], vel: new WeakMap(), kq: false, kT: 0,
+  reset() { this.list = []; this.units = []; this.vel = new WeakMap(); },
   // a new ball of kind k resting at x, y (its centre), z; o: { own } — what it belongs to (a ground, a game)
   make(k, x, y, z, o) {
     const K = BALL[k] || BALL.foot, b = Object.assign({ k, K, x, y, z, vx: 0, vy: 0, vz: 0, sl: 0, gr: 0, spin: 0, hd: 0, u: null, by: null, t: 0, aw: 0 }, o);

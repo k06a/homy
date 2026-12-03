@@ -58,7 +58,7 @@ const RdFar = {
     if (now() - this.hyT < RDFAR.own * 1000) return null;
     this.hyT = now(); return Roads.hy(w.T, r);
   },
-  got(m) { const q = this.pend.get(m.key); if (!q) return; this.pend.delete(m.key); const r = q.r; if (m.hy && m.hy.length === r.n) { r.fy = m.hy; if (m.isl && !r.hy && !r.isl0) r.isl0 = m.isl; } else r.fno = 1; },
+  got(m) { const q = this.pend.get(m.key); if (!q) return; this.pend.delete(m.key); if (m.gone) return; const r = q.r; if (m.hy && m.hy.length === r.n) { r.fy = m.hy; if (m.isl && !r.hy && !r.isl0) r.isl0 = m.isl; } else r.fno = 1; },
   // The boxes of a vehicle by its kind and look, in cells: [x, y, z of the middle of the bottom from the middle of the vehicle on the
   // ground (x to its right, z ahead), width, height, length, colour (0 the paint, 1 the glass, 2 the tyres, 3 a rider's jacket, 4 skin)]
   // in three sets: b2 with wheels, b1 the body and the cabin, b0 one box; lx, ly: where the lamps are (half the gap between them, the height)

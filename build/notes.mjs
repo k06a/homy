@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  524: {
+    ru: ["🧠 Память: игра считала меньше половины того, что держит. На профиле телефона страница и её поток держали на 130 МБ больше счётчика в начале игры и на 210 МБ больше после 25 минут полётов, дальней карты и такси. Теперь в строке «Память» (☰ → ⚙️ Система) видно «данные» страницы и «потоки», а раз в минуту в журнал пишется, кто именно большой: отчёт об убитой странице называет виновника",
+      "🚪 Выход в меню и вход в мир больше не копит старые миры в потоке: планы городов и ядро лавы держали там каждую прежнюю землю (77 → 104 → 109 → 116 МБ за три входа, теперь 77 → 54 → 49 → 46). Ядро света на странице создаётся заново для каждого мира и уходит с ним (было 27 → 46 МБ после первого же входа)",
+      "✈️ Долгий полёт: записи земли под городами (60–200 КБ каждая) хранились для каждого города, который игра когда-либо видела. Теперь нечитанные полторы минуты записи отпускаются и при возвращении строятся такими же. Поток, чьи кэши земли выросли выше предела, получает землю заново и начинает с чистого листа",
+      "📜 Текст игры в памяти вдвое меньше: браузер хранит его по байту на знак, только если все знаки латинские, так что сборка записывает остальные кодами (6,6 → 3,6 МБ на страницу и на каждый поток)",
+      "🧹 Три списка получили границу: скорости тел у мяча (держали каждого жителя и машину, что были рядом), памятка «что где лежит» и кэш деревьев на телефоне",
+      "🧪 leak.test проверяет каждое: поток не держит отпущенную землю, ядро света не растёт, свой счёт сходится с браузером в пределах 35 %, обновление земли в потоке, записи городов. Новый инструмент heapbig показывает, кто держит каждый буфер"],
+    en: ["🧠 Memory: the game counted less than half of what it holds. On a phone's profile the page and its thread held 130 MB more than the counter at the start and 210 MB more after 25 minutes of flights, the far map and a taxi. The Memory row (☰ → ⚙️ System) now shows the page's data and the threads, and once a minute the log names who is big: a report of a page that was killed names the one to blame",
+      "🚪 Leaving for the menu and entering a world no longer piles up old worlds in the thread: the plans of towns and the lava kernel held every former land there (77 → 104 → 109 → 116 MB over three entries, now 77 → 54 → 49 → 46). The light kernel of the page is made anew for each world and goes with it (it was 27 → 46 MB after the very first entry)",
+      "✈️ A long flight: the ground records of towns (60–200 KB each) were kept for every town the game had ever seen. Records unread for a minute and a half are now let go and come back the same when the place is asked again. A thread whose land caches pass their limit is told its land again and starts clean",
+      "📜 The text of the game takes half the memory: a browser keeps it one byte a character only while every character is Latin, so the build writes the others as codes (6.6 → 3.6 MB for the page and for each thread)",
+      "🧹 Three lists got a bound: the speeds of the bodies near a ball (they kept every townsperson and car that had been near), the memo of what lies where, and the tree cache on a phone",
+      "🧪 leak.test checks each: no thread holds a land that was let go, the light kernel does not grow, the own count agrees with the browser within 35 %, the renewal of a thread's land, the records of towns. A new tool, heapbig, shows who holds each buffer"],
+  },
   523: {
     ru: ["🚙 Жители больше не срезают через центральную площадь по левой половине проспекта: сеть улиц города не тянет перемычки от кольца у площади к концам кусков проспекта, и машины идут по кольцу и своей полосе",
       "🧪 streets.test: правило перемычек проверяется юнит-тестом, доля точек поездок жителей левее оси улицы 1,03% → 0,91%"],

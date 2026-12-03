@@ -37,14 +37,14 @@ const Vill = {
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
   wid(lv) { const p = Street.set(0); return (p[lv] || p[1]).w; },
   make(T, s) {
-    if (s.vg) return s.vg;
+    s.wt = Settle.now; if (s.vg) return s.vg;
     const q0 = T.q, w0 = WL; T.q = 0;
     try { s.vg = this.grow(T, s); } finally { T.q = q0; WL = w0; }
     return s.vg;
   },
   // Settle.pad for a village of these worlds: level where the plan stands, blend over VIL_SK cells, leave the rest of the land as it is
   pad(T, s, x, z, h) {
-    let V = s.vg; if (!V) { V = this.make(T, s); T.nat(x, z); }   // making it sampled other points: restore the fields of this one
+    let V = s.vg; if (!V) { V = this.make(T, s); T.nat(x, z); } else s.wt = Settle.now;   // making it sampled other points: restore the fields of this one
     const d = this.d(V, x, z); if (d >= VIL_SK) return false;
     const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
