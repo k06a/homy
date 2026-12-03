@@ -102,6 +102,7 @@ names lies inside its declaration, this document is cut into sections a word fin
 | Reactions to happenings ("a neighbour sees a fire and calls the brigade") | **Evt bus** (`79_evt.js`) | `Evt.emit({ k, x, z, … })`; answer through the `Evt.on.emit` / `Evt.on.call` hooks (wrap the previous handler, as `79_mind.js` does); characters (`79_mind.js`) colour the reaction. |
 | A catalog item or a new ability of items | `build/items/*.mjs`, its `meta` | Add a `meta` field and read it in your system; the catalog test and scale checks pick the item up. |
 | A user-visible string | `tr('по-русски', 'in English')` | Then `node build/lang.mjs --missing`, translate all languages, `--merge`. |
+| A kind of thing the player can come across (an animal, a vehicle, an artifact, a landform, a venue) | **The book of finds** (`79_finds.js`) | Nothing to write for an item of the catalog: it is in the book under its shelf and is found when seen. A place joins when the hint line can name it (`Walk.where`) and its table of names is listed in `FINDS_PLACES`. See **Finds** below. |
 | A setting | Prefer none | The owner's rule is minimalism: automatic adaptation over options. If a switch is needed, it lives in the ☰ menu tab it belongs to. |
 | Debug access for tests | `window.G` in `99_main.js` | Export the module object there; tests drive the game only through `G`. |
 
@@ -396,6 +397,45 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   already carries (`Land.wave`: JS, the Rust core, the mesh workers), never in a table only one of them knows. Test: `tools/neon.test.mjs` (`rule`: the order of quarters, cultures and hours, the share of lit signs, every
   program's law and its seam at the wrap of the clock, old worlds untouched; `page`: the shader against `Neon.lit`).
 
+### Finds: one signal, one law of sight, a book read from the registers
+
+Anton asked on 2026-12-03 for a structured catalog of the unique kinds, things, buildings and everything else the player comes
+across. The book of finds (`79_finds.js`, 📖 in ☰, key J) is that catalog: section → shelf → kind, found against known on every
+level, a black silhouette named ??? for what is not found yet, and for a find the day and hour of the world clock, the place, its
+picture and 🗺️ to see the place on the big map. It follows what photo and compendium games settled on: Pokémon Snap scores a
+subject by its size in the frame, how central it is and whether anything hides it (Nintendo's own description of the evaluation;
+M. Olson, *The eye of the beholder: measuring player success in photography games*, Game Developer 2024); a compendium starts as
+an empty book that fills on sight and shows silhouettes and counts (TV Tropes, *Monster Compendium*); a discovery log keeps when
+and where (No Man's Sky).
+
+RULES:
+
+- **The book is read from the registers, never written by hand.** Every item of the library is a kind under its section and shelf
+  of the catalog tree (`CAT_TREE`), with the thumbnail of the catalog as its picture; a place is a line of a table of names that
+  already exists (`RELIEF_UI`, `BIOME_UI`, `ODD_KIND`, `VENUES`, `BLDG_LBL`, …, listed in `FINDS_PLACES`). So new content joins the
+  book by joining its register, and the count of known kinds is the size of the registers.
+- **One signal makes a find: `Finds.see(key, x, y, z)`.** Nothing else writes the records, and no system keeps a record of its own
+  of what the player has met (the legends kept one; it went into the book, and saves that had it are read into the book).
+- **One law of sight for every kind, and no rule of a kind in the book** (`Finds.sight`): a body counts when it is drawn in the
+  world, looks from the player's eye at least `FINDS.ANG` across (so a ship is found from a kilometre and a cup from a few steps), lies in
+  the view cone, nothing but glass stands between the eye and it, and this held for `FINDS.HOLD` seconds. A place takes the whole
+  view of whoever stands in it and counts after the same hold. Bodies are named to the book by the two draw calls of item models
+  (`drawInst`, `drawInstAnim`) and by a slow walk over the furniture that stands still; so a new kind of mover that is drawn like
+  the others is found like the others.
+- **A place the book can hold is a place the game can name.** The hint line and the book read one answer, `Walk.where`; a
+  landform nobody names there is not in the book until the hint names it (the sinkhole was not named: `Terr.snk` now marks it).
+  Two tables that give one label are one place.
+- **The book is the player's, kept small, and the world does not depend on it.** It is an own kind of the Ent store (each player
+  of a shared world has their own; a guest and a world made again keep it), a find is a row of a few bytes, and nothing of the
+  generator or of any agent reads it.
+- **New finds are said once, together**: one message at most every `FINDS.SAY` seconds, the newest by name and the others as a
+  number, so walking into a furnished house is one line, not sixty.
+
+Tests: `tools/finds.test.mjs` (the book against the registers, the law in a small world of blocks: size, cone, wall, window; the
+hold; the records through the store; every label of every table is known; no file reaches into the records, the book names no
+kind in its code), `tools/findspage.test.mjs` (in the game: found by sight alone, the tile, the panel, silhouettes, the card, the
+sign on the big map).
+
 ### Controls
 
 - **A stick is a direction, keys are pedals.** Whatever writes `Walk.joy` (a finger on the ring, a gamepad stick, a VR thumbstick or pinch
@@ -451,12 +491,12 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
 - **Every control of ☰ has one home, and the tabs go from the world outwards.** Anton asked on 2026-12-02 to drop the photo entry, to
   gather the version and crash reports under a System section and to sort the buttons by meaning. Tiles on top are actions done now
-  (📍 to the gate, 🧍 character, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together
+  (📍 to the gate, 🧍 character, 📖 the book of finds, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together
   (the people in it), 🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the
   game itself: version and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line).
   A new control goes to the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). The tabs show
   their icons alone (Anton found the icons clear without names, the same day): the name is the tooltip and the `aria-label`, so a new
-  tab needs an icon that reads on its own. Test: `tools/hud.test.mjs` (`PART=menu1`, `menu2`: three tiles, five tabs of icons only, the
+  tab needs an icon that reads on its own. Test: `tools/hud.test.mjs` (`PART=menu1`, `menu2`: four tiles, five tabs of icons only, the
   System controls on System only, no control on two tabs, no photo mode).
 
 - **A saved world says how much it weighs, and the number is measured where the record is written.** Anton asked on 2026-12-02 for the
