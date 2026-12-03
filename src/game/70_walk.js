@@ -48,8 +48,7 @@ const Build = {
   setBlocks(cells) {
     const w = Walk.w, rec = [];
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
-    if (rec.length && this.mode === 'del') Fix.rec(rec, 0);   // somebody else's house: the builders put it back later (79_fix.js); a pickaxe does not call the police (79_law.js harm)
-    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
+    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec));   /* (taken from somebody else's house: the builders put it back later, 79_fix.js through the command; a pickaxe does not call the police, 79_law.js harm) */ Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
     return rec.length;
   },
   undoLast() {

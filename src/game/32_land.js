@@ -508,6 +508,7 @@ class LandDirty extends Set {
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
+    this.twin = null;   // who holds a copy of these cells and is told of every write to them (set, clear, occPut): the blasts in the core (79_boom.js)
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536); this.plant = new Uint8Array(65536); this.shroom = new Uint8Array(65536); this.shp = new Uint16Array(65536); this.nshp = 0;
     this.wave = new Uint8Array(65536);   // water ids: 8..11 — a lake by depth, 12..15 — the sea (goes to the shader in the "wind" byte); 32.. running lava; 64.. the program of a neon tube (19_neon.js)
@@ -670,9 +671,11 @@ class Land {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.own(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
     const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    if (this.twin) this.twin.put(this, x, y, z, id);   // whoever holds a copy of these cells is told (the blasts in the core, 79_boom.js)
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
+    if (o && o !== id && this.transp[o] !== 2 && (!id || this.transp[id] === 2)) Bear.lost(this, x, y, z, o);   // and what it held may come down (78_bear.js)
     else if (this.pm[id] === MAT.water) Flood.hang(this, x, y, z);   // and water put over a hole falls
     if (Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
@@ -684,13 +687,15 @@ class Land {
   // cell of the same edit takes away); later: the caller tells it, when its hole is cleared in several goes (Flood.holed)
   clear(cells, later) {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
-    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
+    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty, gv = Bear.hears(this), tw = this.twin; let lc = null, lk = 0;
     for (let i = 0; i < cells.length; i += 4) {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.own(x >> 4, z >> 4)), cy = y >> 4;
       if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
       const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
       if (this._icf && this._icf[o]) Ice.on(this, x, y, z, o, 0);
+      if (tw) tw.put(this, x, y, z, 0);
+      if (gv && o && this.transp[o] !== 2) Bear.note(x, y, z, o);   // what it held may come down (78_bear.js)
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
       if (net) Net.blk(x, y, z, 0);
@@ -765,7 +770,7 @@ class Land {
   occPut(x, y, z, v, was) {
     if (y < 0 || y >= LSY) return false; const o = this.occOf(x >> 4, z >> 4, v !== 0); if (!o) return false;
     const cy = y >> 4, i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); let a = o[cy]; if (!a) { if (!v) return false; a = o[cy] = new Uint16Array(4096); }
-    if (was !== undefined && a[i] !== was) return false; a[i] = v; return true;
+    if (was !== undefined && a[i] !== was) return false; a[i] = v; if (this.twin) this.twin.occ(this, x, y, z, v); return true;
   }
   solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] < 2) return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z)); return this.occAt(x, y, z) !== 0; }
   // veh: 1 while vehicles move (Town.update, Town.ahead, Crash.scan): no plant and no small mushroom is an obstacle to them, a car lays

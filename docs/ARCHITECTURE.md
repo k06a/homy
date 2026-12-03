@@ -2301,6 +2301,67 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   nothing, a corbel holds, a leaf on a corner goes with its crown), `tools/boomhang.test.mjs` (blasts of power 6, 10 and 14 by houses
   and trees: no solid block within 2R is cut off from the ground; undo brings the world back exactly; the same blast twice gives the same
   world).
+- **Gravity acts on the loss of support, never on its absence, and the world itself tells it of every loss.** Anton asked
+  (2026-12-03) that bridges fall when their piers are destroyed, that gravity act in the whole world, and that the player still may
+  put blocks into the air. One law answers the three: a block that was joined to the ground before a change and is not after it
+  falls with what it carried; a block put into the air never lost anything and stands; a platform in the air that got a post falls
+  when the post goes; a block taken out of what stands in the air takes nothing along (the kernel: a cell taken that held on to
+  nothing brings nothing down). The door is one and nobody calls it: `Land.set` and `Land.clear` tell `Bear.lost`
+  (`src/game/78_bear.js`) that a cell which held something has become empty, at the place where they tell the water
+  (`Flood.near`). Before, only a blow asked gravity (a crash, a blast: `Crash.note`), so a pier taken away by the pickaxe left its
+  bridge in the air. Not a loss: a step of the history taken back or done again (it carries what it brought down), an edit come
+  over the net (the device that made it worked the fall out), the builders' own blocks, the fall itself, a blow that took its
+  picture before it struck. A system that removes blocks gets gravity by writing through `Land`; one that must not be heard says
+  so at the door (`Bear.mute`), never by a path of its own. Tests: `tools/bridge.test.mjs` (a real viaduct: the pickaxe cuts a
+  pier, the deck it carried comes down; blocks in the air stand), `tools/fall.test.mjs`.
+- **Whatever a change brings down belongs to the command that made the change.** Every block command is one kind of thing, a diff
+  that may grow after it was done (`Cmd.diff`: the pickaxe, a crash, a blast, the crane). The fall and where it lands are added to
+  it, so one undo step brings back the pier and the bridge, and a redo takes them again without asking gravity twice. A question
+  not answered when its command is taken back is owed and asked when the command is done again (`Bear.again`). What the world
+  takes by itself, with nobody's command, becomes a step of its own only when something comes down for it.
+- **A question costs what it asks: the picture grows only while its answer leans on its edge.** A tap of the pickaxe looks at a
+  few thousand cells (`BEAR.r`), not at the region of a blast. The edge of a picture is an anchor of its own kind (254) and the
+  kernel says whether its answer leans on it (`Fall.lean`): a block whose cheapest way ends at the ground has its real cost in any
+  larger picture, one whose way ends at the edge may not. An answer that leans is no answer: nothing of it comes down, the
+  picture doubles (up to `BEAR.top`, within the land in memory: gravity never makes land), so a cut pier looks as far as the next
+  piers. An answer that leans on no edge is the answer of the whole world: `tools/fall.test.mjs` holds that on a viaduct, a
+  house, a tree and 240 cuts of random worlds, both twins (JS, Rust) agreeing on every picture. The ground of a picture is two
+  cells under the lowest cell taken: what hangs lower than the cut is not asked yet (a known limit).
+- **A heap is settled until nothing moves.** Rubble is laid where it was to land when the blow struck; what it was to land on may
+  come down a moment later. `Crash.firm` lets down what lies on nothing, and a piece that lay on one that just went down has
+  nothing under it only after that, so the look is repeated while anything moved (a layer a frame; all at once when the world is
+  written, `Crash.settle`). The report (2026-12-03): after a blast, scattered stones sometimes stopped in the air; one look let
+  down only the bottom layer of a heap thrown onto a roof that then fell (15 stones left 13 to 15 cells over the ground). The
+  general rule: a pass that changes what the next pass would find is run to its fixed point. Test: `tools/rubble.test.mjs`.
+- **A copy of the world follows the world.** Work that takes many frames may keep a copy of the land (the box of chunks the
+  blasts stage in the core, `BoomCore`), and the world goes on being written meanwhile: the rubble of the first charges comes
+  down, a car rams the heap, a fall is laid. Whoever keeps a copy is the land's twin (`w.twin`) and is told at the land's own
+  doors: `Land.set` and `Land.clear` tell `put`, `Land.occPut` tells `occ`, and a cell kept for a block on its way is marked
+  wherever it is kept (`Crash.keep`). What the copy cannot take in (a block into a chunk held as one id) and what is written a
+  chunk at a time past those doors (running water, grass, a worked field: `touch`) makes it stale, and a stale copy is staged again before its next answer (`BoomCore.fresh`). Found by the merge queue
+  (2026-12-03): on a slow runner one ball of 104 differed from its JS twin; the copy knew only of what the charges took, so
+  with slow frames a ball left the rubble lying in it (90 balls of 100 at a tenth of the frame's budget) and the result
+  depended on the frame times. The general rule: no answer comes from a copy that was not told of a write; a copy is fed at
+  the door the write goes through, never by each writer. Test: `tools/boomw.test.mjs` (the stage with slow frames).
+- **What a blast does never depends on the frame times.** The charges of one frame are carved over many frames, and nothing they
+  threw is laid while that work goes on: a block that has arrived stays a cube at its place and becomes a block when the work is
+  done (`Crash.update`, `Boom.update`), as in the blast of one frame, where every charge went off before anything landed. Before,
+  rubble of the first charges came down in the balls of the last, which took it on a slow device and left it on a fast one (the
+  same hundred charges moved 106 000 or 171 000 blocks). The general rule: work spread over frames reads the world it would have
+  read in one frame; what it produces itself waits for its end. Test: `tools/boomw.test.mjs` (`laid` is 0 with slow frames).
+- **An order that decides a result comes from the world, never from a container.** A blast breaks the things around it into
+  blocks and aims them one after another, each past the cells kept for the ones before, so the order of the things is part of what
+  the blast does. It was the order the world holds its things in (`w.insts`): an undo puts a thing back into the first free slot,
+  and every device makes its land in an order of its own, so the same blast in the same world wrote another command (the blocks
+  of two things changed places in it). The things round a blast are taken in the order of their places (`Boom.ord`). The general rule:
+  where the turn of a thing can change what comes out, the turn is sorted by what the thing is and where it stands. Test:
+  `tools/boomhang.test.mjs` (the same blast twice, after an undo: the same command, row for row).
+- **A cell kept for a block is let go on every way that block can end.** A landing cell is kept from the aim to the landing
+  (`Crash.keep`), and a kept cell holds what lies on it (`Crash.loose`). A block that crumbles on a body, goes into the water or
+  comes to rest elsewhere frees its cell (`Crash.free`); it did not, and the stone laid over it hung one cell over the ground for
+  good wherever a car or a person passed under the rubble (the second cause of the stones in the air, 2026-12-03; it came and
+  went with the traffic, so the test failed one run in several). The general rule: whoever takes a reservation names every exit
+  that returns it. Test: `tools/rubble.test.mjs` (the blast among bodies: one landing in five crumbles).
 - **After a blast every inhabitant gets up and leaves its danger zone, by one rule.** Anton asked (2026-12-02) that after a blast
   every inhabitant get back on its feet and disperse. A blast is an event with a danger zone (`Evt` `ev.must`, twice the reach + 4 cells): every
   person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and

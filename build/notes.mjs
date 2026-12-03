@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  572: {
+    ru: ["🌉 Мосты рушатся, когда разрушены их опоры. Гравитация теперь действует во всём мире: что потеряло опору от кирки, взрыва, удара машины или любого другого действия, падает. Срубленная опора виадука роняет пролёт (6686 блоков в тесте), срубленный ствол роняет крону",
+      "🧱 Строить в воздухе по-прежнему можно: гравитация отвечает на потерю опоры, а не на её отсутствие. Блок, поставленный в воздух, стоит; блок, вынутый из парящей постройки, ничего за собой не тянет; парящая площадка, которой поставили столб, упадёт, когда столб уберут",
+      "↩️ Всё, что упало вслед за действием, входит в тот же шаг истории: одна отмена возвращает и опору, и мост",
+      "🪨 Камни после взрыва больше не зависают в воздухе. Причин было две: куча обломков на рухнувшей крыше оседала только нижним слоем, а клетка, занятая под обломок, который рассыпался на машине или прохожем, продолжала держать камень над собой",
+      "⏱️ Взрыв делает одно и то же на быстром и на медленном устройстве: пока заряды одного залпа работают, их обломки не ложатся. Раньше на медленных кадрах те же сто зарядов двигали в полтора раза больше блоков",
+      "🧩 Один и тот же взрыв в одном и том же мире даёт один и тот же результат, в том числе после отмены и на втором устройстве: вещи вокруг заряда разбираются на блоки в порядке их мест в мире, а не в порядке, в котором мир их хранит (после отмены этот порядок менялся)",
+      "🧪 Ещё тесты: bridge.test (виадук: опора, пролёт, отмена, повтор), rubble.test (обломки четырёх взрывов, один среди тел), новые сцены fall.test (240 случайных срезов: растущая картина отвечает так же, как весь мир), boomw.test с медленными кадрами (копия мира в ядре взрывов следует за миром)"],
+    en: ["🌉 Bridges come down when their piers are destroyed. Gravity now acts in the whole world: whatever lost its support to a pickaxe, a blast, a crash or any other act falls. A viaduct pier cut through drops its span (6686 blocks in the test), a trunk cut through drops its crown",
+      "🧱 Building in the air is still allowed: gravity answers the loss of support, not its absence. A block put into the air stands; a block taken out of a floating build takes nothing along; a floating platform that got a post falls when the post goes",
+      "↩️ Whatever fell after an act belongs to the same step of the history: one undo brings back the pier and the bridge",
+      "🪨 Stones no longer hang in the air after a blast. There were two causes: a heap of rubble on a roof that came down settled by its bottom layer only, and a cell kept for a piece that crumbled on a car or a passer-by went on holding the stone above it",
+      "⏱️ A blast does the same on a fast and on a slow device: while the charges of one salvo work, their rubble is not laid. On slow frames the same hundred charges used to move half as many blocks again",
+      "🧩 The same blast in the same world gives the same result, after an undo and on a second device too: the things round a charge break into blocks in the order of their places in the world, not in the order the world holds them in (an undo changed that order)",
+      "🧪 More tests: bridge.test (a viaduct: pier, span, undo, redo), rubble.test (the rubble of four blasts, one among bodies), new scenes of fall.test (240 random cuts: the growing picture answers as the whole world does), boomw.test with slow frames (the copy of the world in the blast core follows the world)"],
+  },
   571: {
     ru: ["🧠 Память мира: грани ближних кирпичей больше не держатся копией в памяти рядом с видеокартой. Когда меняется один кирпич, его группа собирается прямо на карте: свежие грани загружаются, остальные копируются из старого буфера. В городе строка «колонки» упала с 13.4 до 4.2 МБ, скорость та же",
       "🧪 Тест quads: в памяти не остаётся ни одной записи граней, а карта хранит ровно то, что строит мешер, до правки, после неё и после её отмены"],
