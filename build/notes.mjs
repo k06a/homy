@@ -8,11 +8,13 @@ export const NOTES = {
       "👀 Встречную занимают только когда она свободна: никто не едет навстречу на расстоянии манёвра и пути, который он успеет пройти за это время, и никто не обгоняет сзади. Встречные уступают весь участок объезда, а не встают нос к носу",
       "➡️ Мир только правосторонний: каждая полоса лежит справа от оси дороги, и это теперь проверяет тест по живому движению в нескольких мирах. Стена поперёк всей дороги по-прежнему кончается тараном",
       "🪑 Руль слева у всего колёсного транспорта: возница телеги с сеном пересел на левое место, тест проверяет 204 машины (место водителя, руль перед ним, счёт дверей)",
+      "🧭 Навигатор ведёт машину через город по сети улиц с полосами, а по маске улиц ищет только кусок до сети: раньше такси и службы пересекали выросшие города срезая изгибы, местами левее оси",
       "🧪 Новые тесты: keepright.test (сторона движения), lhd.test (левый руль), round.test (объезд по встречной)"],
     en: ["🚗 Round it through the other lane: a driver whose lane is blocked by a wall or a standing vehicle (parked, left empty, a bus at its stop) no longer waits until it rams. It looks whether the other lane is free for the whole move, pulls out, drives by and comes back to its own. Everybody does it: the stream of the street, buses, cars on routes, with a trailer and on horseback",
       "👀 The other lane is taken only when it is free: nobody is coming within the way of the move plus the way they cover meanwhile, and nobody is passing from behind. Whoever comes the other way keeps off the whole stretch instead of standing nose to nose",
       "➡️ The world drives on the right only: every lane lies to the right of the centre line, and a test now measures it on live traffic in several worlds. A wall right across the road still ends in a ram",
       "🪑 The wheel is on the left in everything on wheels: the driver of the hay cart moved to the left seat, and a test checks 204 vehicles (the driver's place, the wheel in front of it, the count of doors)",
+      "🧭 The navigator takes a car through a town along the net of its streets with their lanes, and searches the street mask only for the stretch to the net: the taxi and the services used to cross grown towns cutting the bends, in places left of the middle",
       "🧪 New tests: keepright.test (the side of the road), lhd.test (left-hand drive), round.test (round it through the other lane)"],
   },
   509: {

@@ -622,6 +622,14 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   route; the decision with somebody coming, far off, and gone by; a wall right across the road; nobody touches anything, nothing is
   rammed, the other lane keeps flowing).
 
+
+**A way through a town keeps to its net.** The navigator (Navi.town0) crosses a town along the net of its streets, which knows the lanes and the
+one-way pieces. The street mask (Navi.streets) is only a bridge: it finds the stretch from an end the net does not reach to the nearest
+point of the net, never the whole crossing while the net reaches both ends. A crossing on the mask cuts the bends and has no side.
+navi.test counts the crossings on the mask over 200 cells (a ratchet: 485 before the rule, 57 known, where the two ends lie on parts
+of the net that are not joined). keepright.test measures the ways of the navigator against the asphalt as built: a street piece counts
+where the plan has asphalt out to its lanes on both sides of its line, and a roundabout with the mouths around it is nobody's side.
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own

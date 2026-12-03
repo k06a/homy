@@ -26,13 +26,17 @@ const LIB = `window.KR = {
   // the middle line under (x, z): { tx, tz — along it, lat — cells to the right of it (seen along tx, tz), w — half the asphalt, k — what it is } or null
   line(x, z) {
     const W = G.Walk.w, T = W.T, D = G.dbg, R = D.ROAD;
+    /* a roundabout and the mouths of the roads and streets that join it: one way round the island, and the end of a street reaches under the ring (seed 777 at 1960,2904) */
+    for (const r of G.Roads.list(T, x - 150, z - 150, x + 150, z + 150, 1)) for (const s of G.Xing.isls(T, T._rn || G.Roads.init(T), r)) if (Math.hypot(x - s.x, z - s.z) < s.ri + 45) return null;
     // a street of a town: the nearest piece of its plan, away from its ends and from every other piece
     const s = G.Settle.on && G.Settle.at(T, x, z), P = s && Math.hypot(x - s.x, z - s.z) < s.R + 40 ? G.Settle.plan(W, s) : null;
     if (P && P.sg) { let b = null, any = 0; const L = [];   // (a street is a chain of short pieces: the nearest one, with no piece of another direction within 24 cells)
       for (const g of P.sg) { const p = g[7]; if (!p) continue; const gx = g[0] + P.ox, gz = g[1] + P.oz, dx = g[2] - g[0], dz = g[3] - g[1], l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l, a = (x - gx) * tx + (z - gz) * tz, lat = (x - gx) * -tz + (z - gz) * tx;
         if (a < -24 || a > l + 24 || Math.abs(lat) > p.w + 24) continue; L.push([tx, tz]); if (a < -1 || a > l + 1 || Math.abs(lat) > p.w) continue; any = 1;
         if (!b || Math.abs(lat) < Math.abs(b.lat)) b = { tx, tz, lat, w: p.w, k: 'street', one: p.ow, cl: p.cl }; }
-      if (any) return b && !b.one && L.every(q => Math.abs(q[0] * b.tx + q[1] * b.tz) > .9) ? b : null; }
+      /* (only where the plan built the piece as it is drawn: asphalt on both sides of its middle line out to its lanes. Where a road of the network comes into a town the built street can be narrower than the piece and lie beside its line, and the middle of the drawing is not the middle of the asphalt: seed 20261140 at -1940,-360) */
+      const built = q => { const S = P.S, m = P.m, vil = s.kind === 0, cx = x + q.tz * q.lat, cz = z - q.tx * q.lat; for (const k of [-1, 1]) { const i = Math.round(cx - q.tz * k * (q.w - 3) - P.ox), j = Math.round(cz + q.tx * k * (q.w - 3) - P.oz); if (i < 0 || j < 0 || i >= S || j >= S || !G.Navi.drv(m[j * S + i], vil)) return false; } return true; };
+      if (any) return b && !b.one && L.every(q => Math.abs(q[0] * b.tx + q[1] * b.tz) > .9) && built(b) ? b : null; }
     // a road of the network: its nearest stretch, away from its ends and from every other road
     { let b = null, n = 0;
       for (const r of G.Roads.list(T, x - 50, z - 50, x + 50, z + 50, 1)) { const C = G.RD_CLS[r.cls]; if (!C) continue; let bd = 1e9, bi = -1, bl = 0, btx = 0, btz = 0;
@@ -98,6 +102,7 @@ for (const seed of SEEDS) {
   // the ways the navigator gives a car (the taxi, the police, the fire brigade drive them: Navi.way): every stretch of them along a two-way
   // carriageway lies on its right-hand side, there and back
   if (!ONLY || ONLY === 'ways') {
+    await page.evaluate(() => { G.Navi.full = 1; });   // every town on the way gets its streets, as in navi.test (in the game a town far ahead is crossed through its middle until the player comes near, and the way is found again: that provisional line is not driven)
     const home = pts[0], ends = [...pts.slice(1), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b], i) => ['far ' + 'ESWN'[i], home[1] + a * 3000, home[2] + b * 3000])];
     for (const [name, x, z] of ends) for (const back of [0, 1]) {
       const r = await page.evaluate(async (ax, az, bx, bz) => {
