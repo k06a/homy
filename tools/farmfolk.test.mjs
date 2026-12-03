@@ -82,17 +82,20 @@ if (!found.pick) { for (const f of fails) console.log('FAIL', f); console.log('F
 const LIB = `window.hold = () => { hourAt(FX.T); const q = G.Farm.sOf(FX.b.M, FX.T), a = FX.b.M.W.at(q.s); stay(a[0] + 30, a[1] + 30); };
 window.mach = () => G.Farm.cars.get(FX.key);
 window.drv = c => (c.crew || []).find(o => o && o.ag) || null;
-window.frames = async (n, f) => { for (let i = 0; i < n; i++) { f(); G.Walk.update(1 / 30); if (i % 20 === 19) await nap(10); } }; 1`;
+window.frames = async (n, f) => { for (let i = 0; i < n; i++) { f(); G.Walk.update(1 / 30); if (i % 20 === 19) await nap(10); } };
+// a wait is for the thing, by the clock on the wall (docs/ARCHITECTURE.md): a worker answers in its own time, and beside other tests 400 rounds of
+// frames are over before it has (steps 3, 5 and 7 each failed that way)
+window.waitFor = async (ok, ms, n, f) => { for (const t0 = performance.now(); !ok() && performance.now() - t0 < ms;) { await frames(n, f); await nap(40); } return ok(); }; 1`;
 await page.evaluate(LIB);
 
 // ----- 3. nothing rather than somebody else -----
 const gate = await page.evaluate(async () => {
   const F = G.Farm, FF = G.FarmFolk, LP = G.LodPool, out = {}, ask = LP.farmFolk; let asked = 0;
   F.drop(); FF.reset(); LP.farmFolk = () => { asked++; return 1; };   // (the workers never answer)
-  try { for (let i = 0; i < 400 && !asked; i++) { await frames(10, hold); await nap(40); }   // (until the land under the machine is there and the machine is wanted)
+  try { await waitFor(() => asked, 120000, 10, hold);   // (until the land under the machine is there and the machine is wanted)
     await frames(90, hold); out.asked = asked; out.early = !!mach(); out.unknown = FF.of(FX.b.bx, FX.b.bz) === undefined; } finally { LP.farmFolk = ask; }
   FF.reset(); const t0 = performance.now();
-  for (let i = 0; i < 600 && !mach(); i++) { await frames(10, hold); await nap(40); }
+  await waitFor(mach, 120000, 10, hold);
   out.made = !!mach(); out.ms = Math.round(performance.now() - t0); const o = out.made && drv(mach()); out.driver = o ? o.name : null; out.crew = out.made ? mach().crew.length : 0;
   return out;
 });
@@ -137,9 +140,12 @@ const place = !same ? null : await page.evaluate(async () => {
     const D = Math.floor(FX.T / 24), at = [ag.job.pl ? ag.job.pl.x : s.x, ag.job.pl ? ag.job.pl.z : s.z], here = () => { hourAt(FX.T); stay(at[0] + 6, at[1] + 6); };   // (by the field of his trade, where his day has him in the morning)
     // while it is not known who drives: no farmer gets a body
     const ask = G.LodPool.farmFolk; FF.reset(); P.ffv = undefined; G.LodPool.farmFolk = () => 1; Fk.reset();
-    try { await frames(150, here); out.blind = { folk: Fk.P === P, bodies: Fk.act.size, farmers: [...Fk.act.values()].filter(b => b.ag && b.ag.job && b.ag.job.k === 'farm').length, state: FF.busy(P, ag) === undefined }; } finally { G.LodPool.farmFolk = ask; }
+    // (due: the residents who are no farmers and whose day has them near enough for a body just now. By a field at ten in the morning
+    // there may be none: then nobody has a body there, and that says nothing about the farmers)
+    const due = () => P.folk.filter(a => a.job && a.job.k !== 'farm').filter(a => { const st = Fk.state(P, a, D, FX.T % 24, W.p); return !!st && !Fk.far(st, W.p, 0); }).length;
+    try { await waitFor(() => Fk.P === P && (Fk.act.size > 0 || !due()), 60000, 10, here); await frames(60, here); out.blind = { folk: Fk.P === P, bodies: Fk.act.size, due: due(), farmers: [...Fk.act.values()].filter(b => b.ag && b.ag.job && b.ag.job.k === 'farm').length, state: FF.busy(P, ag) === undefined }; } finally { G.LodPool.farmFolk = ask; }
     FF.reset(); P.ffv = undefined;
-    for (let i = 0; i < 300 && FF.busy(P, ag) === undefined; i++) { await frames(5, here); await nap(40); }
+    await waitFor(() => FF.busy(P, ag) !== undefined, 90000, 5, here);
     await frames(240, here);
     out.busy = FF.busy(P, ag); out.key = FX.key; out.folk = Fk.P === P; out.bodies = Fk.act.size; out.body = Fk.act.has(ag.i);
     out.others = [...Fk.act.values()].filter(b => b.ag && b.ag.job && b.ag.job.k === 'farm').length;   // other farmers do have bodies there
@@ -163,7 +169,7 @@ if (place) {
   console.log('5, 6. one place:', JSON.stringify(place));
   if (!place.folk || !place.bodies) fails.push(`5: the village has no people around the player (Folk on ${place.folk}, bodies ${place.bodies})`);
   if (found.workers && (!place.blind.state || place.blind.farmers)) fails.push(`5: while it is not known who drives, ${place.blind.farmers} farmers have bodies in the village (unknown ${place.blind.state})`);
-  if (found.workers && !place.blind.bodies) fails.push('5: while it is not known who drives nobody of the village has a body at all');
+  if (found.workers && !place.blind.bodies && place.blind.due) fails.push(`5: while it is not known who drives nobody of the village has a body at all (${place.blind.due} who are no farmers are near)`);
   if (place.busy !== place.key) fails.push(`5: the farmer is at the wheel of ${place.busy}, the machine is ${place.key}`);
   if (place.body) fails.push('5: the farmer has a body in the village while he is at the wheel of the machine');
   if (!place.others) fails.push('5: no other farmer has a body in the village');
@@ -182,11 +188,14 @@ if (place) {
 // ----- 7. back from the save -----
 const saved = !same ? null : await page.evaluate(async () => {
   const F = G.Farm, FF = G.FarmFolk, T = G.Town, out = {}, mm = F.machines;
-  for (let i = 0; i < 600 && !mach(); i++) { await frames(10, hold); await nap(40); } const c0 = mach(); if (!c0) return { none: true };
-  const row = T.row(c0); out.fk = row.fk; F.machines = () => {};   // (only the row of the save brings it back)
+  await waitFor(mach, 120000, 10, hold); const c0 = mach(); if (!c0) return { none: true };
+  // (only the row of the save brings it back. A machine at its work is never saved, the clock makes it again; the row is of one the
+  // player took and left: it stands as a parked car. As a car of the street's lane, which the row of a working machine would say, the town
+  // takes it away in the same frame wherever the field lies beyond the ends of the street: it came back and was gone before anybody saw it)
+  const row = T.row(c0); row.mode = 3; out.fk = row.fk; F.machines = () => {};
   try {
     F.drop(); FF.reset(); T.pend = [row]; const got = () => T.cars.find(c => c.fk === FX.key);
-    for (let i = 0; i < 300 && !got(); i++) { await frames(4, hold); await nap(40); }
+    for (const t0 = performance.now(); !got() && performance.now() - t0 < 90000;) { await frames(4, hold); await nap(40); }   // (who drives it comes from a worker in its own time: the wait is for the machine, by the clock on the wall; 300 rounds were 12 s beside two other tests)
     const c = got(), o = c && drv(c); out.back = !!c; out.crew = c ? c.crew.length : 0; out.farmer = !!o && o.ag.i === FX.f[0] && o.ag.hh.seed === FX.f[1]; out.name = o ? o.name : null;
     if (c) T.cars.splice(T.cars.indexOf(c), 1);
   } finally { F.machines = mm; }

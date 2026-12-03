@@ -277,11 +277,18 @@ const Nav = {
     if (ff >= 0) { o.x = X + fx + .5; o.z = Z + fz + .5; o.y = ff; o.nv = null; return true; }
     return false;
   },
-  // a wall within radius r of a body pushes it away (the walls are the columns that rise above its knees)
+  // a wall within radius r of a body pushes it away (the walls are the columns that rise above its knees). The walls round a body are
+  // one shape, not eight cells: a face pushes straight off itself, and a cell that touches the body's cell by a corner pushes only
+  // where it is the corner of the shape (both cells beside it open). Up to build 523 every cell pushed off its own nearest point, so
+  // the cells of a flat wall beside the nearest one shoved a body along the wall, to one side more than to the other: whoever walked
+  // along a wall went a third of a cell forth and back every frame, and such a shove and a step together crossed the corner of a
+  // column with no room (tools/navkeep.test.mjs, scenes 5 and 6)
   wall(o, pf, r, y) {
-    const w = this.w, X = Math.floor(o.x), Z = Math.floor(o.z), hh = this.kh(pf), k0 = Math.min(2, hh - 1); let px = 0, pz = 0;
+    const w = this.w, X = Math.floor(o.x), Z = Math.floor(o.z), hh = this.kh(pf), k0 = Math.min(2, hh - 1); let px = 0, pz = 0, m9 = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((a || b) && !Ground.clear(w, X + a, Z + b, y + k0, y + hh)) m9 |= 1 << ((b + 1) * 3 + a + 1); }
+    if (!m9) return;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
-      if (!a && !b) continue; let s = false; for (let k = k0; k < hh && !s; k++) s = w.solid(X + a, y + k, Z + b); if (!s) continue;
+      if (!(m9 >> ((b + 1) * 3 + a + 1) & 1) || a && b && (m9 >> (3 + a + 1) & 1 || m9 >> ((b + 1) * 3 + 1) & 1)) continue;
       const qx = clamp(o.x, X + a, X + a + 1), qz = clamp(o.z, Z + b, Z + b + 1), dx = o.x - qx, dz = o.z - qz, d = Math.hypot(dx, dz);
       if (d < r && d > 1e-4) { px += dx / d * (r - d); pz += dz / d * (r - d); }
     }

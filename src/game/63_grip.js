@@ -46,10 +46,11 @@ const Grip = {
     if (!o.c.r && !n && u.car && u.car.units && u.car.units.length > 1) for (const w of u.car.units) if (w !== u && w.it) for (const s of this.sets(w.it)) if (!s.n && s.r) put(w, s, 'r');
     return { g: o.c.g ? o.g : null, r: o.c.r ? o.r : null, f: o.c.f ? o.f : null };
   },
-  // the shoulders of a model of a person: the arm parts, [pivot, length from the shoulder to the middle of the fist] each
+  // the shoulders of a model of a person: the arm parts, [pivot, length from the shoulder to the middle of the fist, side (1: the left,
+  // the model's +x), the part's anim] each
   arms(inst) {
     const m = inst.it.model; if (m.armP) return m.armP;
-    const out = []; for (const p of m.parts) { const a = p.a; if (a && a.t === 'swing' && a.walk && a.p[1] > inst.hip) out.push([a.p, Math.max(3, a.p[1] - inst.hip - 1), a.p[0] > m.size[0] / 2 ? 1 : 0]); }
+    const out = []; for (const p of m.parts) { const a = p.a; if (a && a.t === 'swing' && a.walk && a.p[1] > inst.hip) out.push([a.p, Math.max(3, a.p[1] - inst.hip - 1), a.p[0] > m.size[0] / 2 ? 1 : 0, a]); }
     return (m.armP = out);
   },
   // a person in seat n of unit u takes the controls (k: 0 … 1, how far the hands are there; 0 or no grips — the arms as they are).
@@ -57,9 +58,10 @@ const Grip = {
   // on the seat or the deck, at most SLIDE cells, until both hands reach with the arms at most GRIP_REACH long, as a short driver moves the
   // seat up. The first person view does not move the body (the eyes are where they are): its arms stretch further (inst.gs)
   hold(inst, u, n, t0, k, o) {
+    if (o) Side.put(o);   // which foot pushes (63_side.js)
     const G = k > 0 && n != null ? this.at(u, n, t0) : null; inst.gw = G ? G.g : null; inst.gk = k; inst.gr = G && G.r; inst.gf = this.fr;
     inst.fw = G ? G.f : null; inst.fk = k;   // the feet (63_legs.js)
-    if (G && G.f && u.kk) Kick.foot(u, G.f);   // the foot that pushes is off the deck, on the ground (78_glide.js)
+    if (G && G.f && Kick.of(u)) Kick.feet(u, G.f, !inst.sdf);   // on a board: the feet by the stance, the one that pushes off the deck, on the ground (78_glide.js)
     if (G && k > .5) u.tk = this.fr;   // somebody rides it: a saddle that shows only then is on (vis 'tack', Town.draw)
     if (G && G.g && G.r && k > .5) this.reins.push(inst);
     if (G && G.g && o && k > .5) {

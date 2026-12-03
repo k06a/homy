@@ -295,9 +295,10 @@ const Fest = {
     if (kind === 'music') {
       c.inst.legs = 6; c.y = y + (10 - c.inst.hip) / 4 + .1; const I = FEST_INST[o.r.inst], ins = o.ins;
       if (ins) { ins.yaw = c.yaw; ins.tilt = 0;
-        if (I[2] === 'lap') { ins.yaw = c.yaw + Math.PI / 2; ins.tilt = -1.05; ins.x = c.x + sn * 1.6 * k + cs * 1.4 * k; ins.z = c.z + cs * 1.6 * k - sn * 1.4 * k; ins.y = c.y + 1.7 * k; c.inst.arms = 1; }
+        const off = Side.off(c);   // the neck of a guitar, a violin: in the hand that does not lead (63_side.js), the other one strums or bows
+        if (I[2] === 'lap') { ins.yaw = c.yaw + off * Math.PI / 2; ins.tilt = -1.05; ins.x = c.x + sn * 1.6 * k + cs * 1.4 * k * off; ins.z = c.z + cs * 1.6 * k - sn * 1.4 * k * off; ins.y = c.y + 1.7 * k; c.inst.arms = 1; }
         else if (I[2] === 'chest') { ins.x = c.x + sn * 1.7 * k - cs * 2 * k; ins.z = c.z + cs * 1.7 * k + sn * 2 * k; ins.y = c.y + 2.9 * k; c.inst.arms = 14; }
-        else { ins.yaw = c.yaw - .5; ins.tilt = .9; ins.x = c.x + sn * .8 * k + cs * 1.2 * k; ins.z = c.z + cs * .8 * k - sn * 1.2 * k; ins.y = c.y + 5.4 * k; c.inst.arms = 13; } }
+        else { ins.yaw = c.yaw - .5 * off; ins.tilt = .9; ins.x = c.x + sn * .8 * k + cs * 1.2 * k * off; ins.z = c.z + cs * .8 * k - sn * 1.2 * k * off; ins.y = c.y + 5.4 * k; c.inst.arms = 13; } }
       this.tune(o, c, dt, p);
     }
     if (kind === 'juggle' && o.balls) {   // the cascade: three balls, each from one hand over to the other

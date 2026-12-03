@@ -15,6 +15,19 @@
 // 3. the finer tiles are let in: the land settles, the tiles kept for them are gone (none nearer than its ring once a new plan is
 //    made), the ray horizon starts at its ring again;
 // 4. a flight with the workers at work, nothing held back: no point loses its picture either.
+// 5. from the far levels to the near ones (reported again on build 548: the land was wiped before the near view of it was built): a
+//    flight low over the land, where exact voxels are wanted, with the two finest far levels 1.5 s late: no point loses its picture
+//    (a coarser tile waits for the finer tile or for the exact voxels of all its place, Land.covered down to fineReady);
+// 6. down from high over the land (no exact voxels are wanted or drawn there, Land.aloft) to the ground: the 0.4 m level stands under
+//    every tile until its exact voxels are all built and their meshes are in the groups (COV asks the group, not the column).
+// 7. the binoculars (🔭) and back to the eyes: the size of a cell on the screen changes, so every ring grows about three times and
+//    shrinks again, and each place passes to another level at once: no point loses its picture either way. (Reported on build 548: the
+//    change from the far view to the near one wiped the land first. Up to build 557 (measured on 551): 11,866 of 12,726 points lost on the way out, 7,062
+//    on the way back: the texture of the ray horizon changed its side and every tile of it was thrown away and asked for again,
+//    RayFar.resize; the levels over the new top one went at once, Land.lodAbove);
+// 8. the picture itself when that texture changes its side: the next frame is the same picture (0.1% of the pixels differ much;
+//    5.7% on build 551, the far land gone).
+// ZOOM=1 runs parts 7 and 8 alone.
 // PAGE=/path/old.html runs it on another build (1 and 2 fail there; SOFT=1 goes on past 1 to the picture), SHOT=dir keeps the two
 // pictures of part 2.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -26,6 +39,7 @@ import puppeteer from 'puppeteer-core';
 import { NODRAW, DRAW } from './shots/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = .25;   // the share of the ground's pixels that may differ much between the coarse stand-in and the fine land (measured: 15% with the stand-in, which is lit a little darker than the meshes; 47% on the build before, where the sky showed through)
+const SAME = .01;   // the share of the pixels that may differ much when the texture of the ray horizon changes its side (measured below)
 const CODE = '014a961f120001411c780030a2098b0cc3080004000000000000000092c48b0180';
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
@@ -34,33 +48,44 @@ const browser = await puppeteer.launch({
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 // COV: is the land at (x, z) drawn. A mesh tile draws wherever it is taken in (a coarser one owns every quarter the finer level has
-// not built, Land.drawPass), the exact voxels where they are built; a field of the ray horizon draws in the ring of its level, the
-// first level also inside its ring from Land.rayIn on, and a level stands in for the next finer or coarser one where that is not loaded (FS_RAY).
+// not built, Land.drawPass), the exact voxels where the whole tile is built and their meshes are in a group (or join it at the next
+// update of the land, before anything is drawn: gdirty); the ray horizon draws from the ring of its first level on (inside it from
+// Land.rayIn on); in the ring of a level it reads that level's field, or where that is not loaded the next finer one or any coarser one (FS_RAY).
 // WATCH: points of a grid fixed to the world; a point drawn once and still in view (0.9 of the view radius at the time it was first
 // drawn and now) must stay drawn. lost: the points that did not, counted once each.
 const LIB = `window.COV = (x, z) => { const w = G.Walk.w, L = w.lods, RK = G.RayFar.on ? 3 : 99, top = w.lodTop(), d = Math.hypot(x - w.px, z - w.pz), nw = typeof w.rayIn === 'function', T = 32;
-    if (w.fineReady(Math.floor(x / 64), Math.floor(z / 64))) return 1;
-    for (let k = 0; k <= top; k++) { const s = T * (2 << k), has = L[k].has(G.ckey(Math.floor(x / s), Math.floor(z / s)));
-      if (k < RK) { if (has) return 1; continue; }
-      const r0 = w.lodR(k), r1 = k >= top ? w.farR() + 40 : w.lodR(k + 1), a = k === RK && nw ? r0 * w.rin : r0;
-      if (has && d >= a && d <= r1) return 1;
-      if (nw && has && k > RK && d >= w.lodR(k - 1) * (k - 1 === RK ? w.rin : 1) && d < r0) return 1;
-      if (nw && has && k < top && d > r1 && d <= (k + 1 >= top ? w.farR() + 40 : w.lodR(k + 2))) return 1; }
+    if (!w.noX && w.fineReady(Math.floor(x / 64), Math.floor(z / 64))) { const gk = G.ckey(Math.floor(x / 32), Math.floor(z / 32)); return w.groups.has(gk) || w.gdirty.has(gk) ? 1 : 0; }
+    const has = k => L[k].has(G.ckey(Math.floor(x / (T * (2 << k))), Math.floor(z / (T * (2 << k))))), up = typeof w.lodAbove === 'function';
+    for (let k = 0; k < Math.min(RK, top + 1); k++) if (has(k)) return 1;
+    if (top < RK || d < w.lodR(RK) * (nw ? w.rin : 1) || d > w.farR() + 40) return 0;
+    let kd = RK; while (kd < top && d > w.lodR(kd + 1)) kd++;   /* the level of the ray horizon whose ring the place is in */
+    if (has(kd)) return 1; if (!nw) return 0;
+    if (kd > RK && has(kd - 1)) return 1;   /* the finer tiles of a place left behind */
+    for (let j = kd + 1; j <= (up ? 7 : Math.min(top, kd + 1)); j++) if (has(j)) return 1;   /* a coarser tile kept in its place (up to build 557: of the next level only, and none over the top level) */
     return 0; };
-  window.WATCH = { ever: new Map(), lost: 0, back: 0, x0: -1e9, n: 0, worst: [], on: 0 };
-  window.watch = () => { const W = WATCH, w = G.Walk.w, R = w.farR() * .9, G0 = 96, px = w.px, pz = w.pz, a0 = Math.floor((px - R) / G0), a1 = Math.ceil((px + R) / G0), b0 = Math.floor((pz - R) / G0), b1 = Math.ceil((pz + R) / G0); W.n++;
+  window.dif = (A, B) => { const a = A.px, b = B.px, n = A.w * A.h; let d = 0; for (let q = 0; q < n; q++) { const i = q * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 120) d++; } return +(d / n).toFixed(4); };
+  window.WHY = (x, z) => { const w = G.Walk.w, tx = Math.floor(x / 64), tz = Math.floor(z / 64), c = w.cols.get(G.ckey(Math.floor(x / 16), Math.floor(z / 16))); let cs = '';
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const q = w.cols.get(G.ckey(tx * 4 + i, tz * 4 + k));
+    cs += !q ? '-' : q.ready ? (q.mesh ? 'R' : 'r') : q.todo ? 't' : q.mesh ? 'm' : '.';
+    } return (w.noX ? 'X' : '') + (w.fineReady(tx, tz) ? 'fine' : 'part') + ' ' + cs + (w.groups.has(G.ckey(Math.floor(x / 32), Math.floor(z / 32))) ? ' group' : ' nogroup') + ' col ' + (c ? (c.ready ? 'ready' : 'not') + (c.mesh ? '+mesh' : '') : 'none') + ' L ' + w.lods.slice(0, 4).map((m, k) => m.has(G.ckey(Math.floor(x / (64 << k)), Math.floor(z / (64 << k)))) ? k : '_').join('');
+    };
+  window.WATCH = { log: [], byD: [], ever: new Map(), lost: 0, back: 0, x0: -1e9, n: 0, worst: [], on: 0 };
+  window.watch = () => { const l0 = WATCH.lost; watch1(); if (WATCH.lost > l0 && WATCH.log.length < 40) { const w = G.Walk.w;
+    WATCH.log.push([WATCH.n, Math.round(w.lodC), w.lodTop(), +(w.rin || 0).toFixed(2), WATCH.lost - l0, WATCH.byD.join(' ')]); } };
+    window.watch1 = () => { const W = WATCH, w = G.Walk.w, R = w.farR() * .9, G0 = 96, px = w.px, pz = w.pz, a0 = Math.floor((px - R) / G0), a1 = Math.ceil((px + R) / G0), b0 = Math.floor((pz - R) / G0), b1 = Math.ceil((pz + R) / G0);
+    W.n++;
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const x = a * G0 + 48, z = b * G0 + 48; if (Math.hypot(x - px, z - pz) > R) continue; const key = a + ',' + b, e = W.ever.get(key), c = COV(x, z);
-      if (c) { if (e === undefined) W.ever.set(key, 1); } else if (e === 1) { W.ever.set(key, 2); if (x < W.x0) { W.back++; continue; } W.lost++; if (W.worst.length < 6) W.worst.push([Math.round(x - px), Math.round(z - pz), W.n]); } }
+      if (c) { if (e === undefined) W.ever.set(key, 1); } else if (e === 1) { W.ever.set(key, 2); if (x < W.x0) { W.back++; continue; } W.lost++; { const b = Math.floor(Math.hypot(x - px, z - pz) / 500); W.byD[b] = (W.byD[b] | 0) + 1; } if (W.worst.length < 6) W.worst.push([Math.round(x - px), Math.round(z - pz), W.n, WHY(x, z)]); } }
     for (const [key, e] of W.ever) { const q = key.split(','), x = q[0] * G0 + 48, z = q[1] * G0 + 48; if (Math.hypot(x - px, z - pz) > R) W.ever.delete(key); } };
   window.FLY = { v: 0, y: 190, left: 0 };
   { const W = G.Walk, f = W.update; W.update = function (dt) { const p = W.p; if (FLY.left > 0) { const s = Math.min(FLY.left, FLY.v * Math.min(dt, .05)); p.x += s; FLY.left -= s; } p.y = FLY.y; p.vy = 0; const r = f.apply(this, arguments); if (WATCH.on && W.w && !(WATCH.t = (WATCH.t | 0) + 1 & 3)) watch(); return r; }; }
   window.farSt = () => { const w = G.Walk.w; return { x: Math.round(w.px), lodC: Math.round(w.lodC), far: Math.round(w.farR()), ring: Math.round(w.lodR(3)), top: w.lodTop(), todo: w.ltodo.length, loc: w.lloc.length, out: w.lpend.size, ready: w.lready.length, idle: !!w._idle, lods: w.lods.map(m => m.size).join(','), rin: w.rin === undefined ? null : +w.rin.toFixed(3), workers: G.LodPool.ws.length,
-    ever: WATCH.ever.size, lost: WATCH.lost, back: WATCH.back, worst: WATCH.worst }; };
+    ever: WATCH.ever.size, byD: Array.from(WATCH.byD, v => v | 0).join(' '), lost: WATCH.lost, back: WATCH.back, worst: WATCH.worst }; };
   window.SETTLED = () => { const s = farSt(), w = G.Walk.w; return !s.todo && !s.loc && !s.out && !s.ready && s.idle; };
   /* the mesh level next to the ray horizon is held back: no worker and no kept tile gives one of its tiles sooner than LATE ms after it was first asked for (on = 2: never) */
   window.LATE = 1500; window.ASKED = new Map();
   window.late = (on, id) => { if (on === 2) return true; let t = ASKED.get(id); if (t === undefined) ASKED.set(id, t = performance.now()); return performance.now() - t < LATE; };
-  window.hold = on => { const P = G.LodPool, F = G.FarCache; if (!P.send0) { P.send0 = P.send; F.kept0 = F.kept; } P.send = on ? function (L, t, id, p) { return t[0] === 2 && late(on, id) ? 0 : P.send0.call(P, L, t, id, p); } : P.send0; F.kept = on ? function (L, t) { return t[0] === 2 ? false : F.kept0.call(F, L, t); } : F.kept0; return 1; };
+  window.HOLDK = [2]; window.hold = on => { const P = G.LodPool, F = G.FarCache; if (!P.send0) { P.send0 = P.send; F.kept0 = F.kept; } P.send = on ? function (L, t, id, p) { return HOLDK.includes(t[0]) && late(on, id) ? 0 : P.send0.call(P, L, t, id, p); } : P.send0; F.kept = on ? function (L, t) { return HOLDK.includes(t[0]) ? false : F.kept0.call(F, L, t); } : F.kept0; return 1; };
   /* one frame drawn and read back */
   window.snap = () => { const c = document.getElementById('c'), g = c.getContext('webgl2'); G.frame(performance.now()); const w = c.width, h = c.height, px = new Uint8Array(w * h * 4); g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return { w, h, px }; };
   1`.replace(/\n/g, ' ');
@@ -81,6 +106,8 @@ try {
   await until('SETTLED()', 'the land of the start', 1200);
   const s0 = await st(); console.log('settled', JSON.stringify(s0));
   assert.ok(s0.top >= 4, 'the view reaches past the first two levels of the ray horizon: top level ' + s0.top);
+  const reset = `WATCH.ever.clear(); WATCH.lost = 0; WATCH.x0 = -1e9; WATCH.back = 0; WATCH.worst = []; WATCH.byD = []; WATCH.log = []; ASKED.clear();`;
+  if (!process.env.ZOOM) {   // (ZOOM=1: part 7 alone)
   // 1. a flight with the mesh levels held back
   const D = Math.round(s0.ring * 1.5);
   await ev(`hold(1); WATCH.on = 1; watch(); FLY.v = 104; FLY.left = ${D}; 1`);
@@ -103,7 +130,7 @@ try {
   // (rows from the bottom of the picture up to the horizon; a hole shows the sky where the final picture shows land)
   const diff = await ev(`(() => { const a = S1.px, b = S2.px, w = S1.w, h = S1.h, top = Math.floor(h * .72); let n = 0, d = 0; for (let y = 0; y < top; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; n++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 120) d++; } return d / n; })()`);
   console.log('the picture: pixels of the ground far from the final picture while the fine tiles are held back', diff.toFixed(3));
-  assert.ok(diff < LIMIT, `the picture with the coarse land standing in is near the final one: ${(diff * 100).toFixed(1)}% of the ground's pixels far apart (at most ${LIMIT * 100}%)`);
+  if (!process.env.SOFT) assert.ok(diff < LIMIT, `the picture with the coarse land standing in is near the final one: ${(diff * 100).toFixed(1)}% of the ground's pixels far apart (at most ${LIMIT * 100}%)`);
   pass(`the picture: ${(diff * 100).toFixed(1)}% of the ground's pixels differ much from the final picture while the fine tiles are held back`);
   await ev(NODRAW);
   const s3 = await st(), kept = await ev(`(() => { const w = G.Walk.w; let n = 0; for (let k = 1; k <= w.lodTop(); k++) { const rin = w.lodR(k); for (const l of w.lods[k].values()) if (Math.hypot(Math.max(w.px - l.x0, l.x1 - w.px), Math.max(w.pz - l.z0, l.z1 - w.pz)) < rin * .6) n++; } return n; })()`);
@@ -115,8 +142,53 @@ try {
   await ev(`WATCH.ever.clear(); WATCH.lost = 0; WATCH.x0 = -1e9; WATCH.back = 0; WATCH.worst = []; watch(); FLY.v = 208; FLY.left = ${D * 2}; 1`);
   await until('FLY.left <= 0', 'the flight', 600); await sleep(2000); await ev('watch(); 1');
   const s4 = await st(); console.log('after a flight with the workers at work', JSON.stringify(s4));
-  assert.equal(s4.lost, 0, `no point lost its picture in a flight with the workers at work: ${s4.lost} of ${s4.ever} (sample: ${JSON.stringify(s4.worst)})`);
+  if (!process.env.SOFT) assert.equal(s4.lost, 0, `no point lost its picture in a flight with the workers at work: ${s4.lost} of ${s4.ever} (sample: ${JSON.stringify(s4.worst)})`);
   pass(`a flight of ${D * 2} cells with ${s4.workers} workers at work: none of the watched points lost its picture`);
+  // 5. from the far levels to the near ones: the two finest far levels 1.5 s late on a flight low over the land (exact voxels wanted)
+  await until('SETTLED()', 'the land before the low flight', 1200);
+  await ev(`${reset} HOLDK = [0, 1]; hold(1); watch(); FLY.v = 104; FLY.left = ${D}; 1`);
+  await until('FLY.left <= 0', 'the low flight', 600); await sleep(1000); await ev('watch(); 1');
+  const s5 = await st(), x5 = await ev('!!G.Walk.w.noX'); console.log('after a low flight, the two finest far levels held back', JSON.stringify(s5));
+  assert.equal(x5, false, 'the flight was low enough for exact voxels to be wanted');
+  assert.ok(s5.ever > 300, 'the land was watched: ' + s5.ever + ' points');
+  if (!process.env.SOFT) assert.equal(s5.lost, 0, `far to near: no point that was drawn and is still in view lost its picture: ${s5.lost} of ${s5.ever} did (sample: ${JSON.stringify(s5.worst)})`);
+  pass(`far to near: a flight of ${D} cells low over the land with the two finest far levels 1.5 s late: none of ${s5.ever} watched points lost its picture`);
+  // 6. down from high over the land (no exact voxels wanted or drawn there) to the ground: the far levels stand until the exact voxels of each tile are built
+  await ev('hold(0); HOLDK = [2]; G.Walk.w.lplan = null; FLY.y = 700; 1'); await sleep(2000); await until('SETTLED() && !!G.Walk.w.noX', 'the land seen from high up', 1200);
+  const gy = await ev('(() => { const w = G.Walk.w, p = G.Walk.p; return Math.round(Math.max(w.T.at(p.x, p.z), 0)); })()');
+  await ev(`${reset} watch(); FLY.y = ${gy + 30}; 1`);
+  let part = 0; for (let i = 0; i < 400; i++) { const q = await ev('(() => { const w = G.Walk.w; let n = 0, f = 0; for (const t of w.want) { n++; if (w.fineReady(t[0], t[1])) f++; } return [f, n, !!w.noX]; })()'); if (!q[2] && q[0] > 0 && q[0] < q[1]) part++; if (!q[2] && q[1] > 0 && q[0] === q[1]) break; await sleep(50); }
+  await until('SETTLED()', 'the land on the ground', 1200); await ev('watch(); 1');
+  const s6 = await st(); console.log('down from high up to the ground', JSON.stringify(s6), 'looks with the exact voxels partly built', part);
+  assert.ok(s6.ever > 300, 'the land was watched: ' + s6.ever + ' points');
+  assert.equal(s6.lost, 0, `down to the ground: no point lost its picture while the exact voxels were built: ${s6.lost} of ${s6.ever} (sample: ${JSON.stringify(s6.worst)})`);
+  pass(`down from high over the land to the ground: none of ${s6.ever} watched points lost its picture while the exact voxels took over`);
+  }
+  // 7. the binoculars and back: the rings of all the levels grow and shrink at once
+  await ev(`FLY.y = 190; WATCH.on = 1; 1`); await sleep(1500); await until('SETTLED()', 'the land before the binoculars', 1200);
+  const c0 = (await st()).lodC, calm = async what => { let c = -1; for (let i = 0; i < 240; i++) { const n = await ev('G.Walk.w.lodC'); if (Math.abs(n - c) < .5 && await ev('SETTLED()')) return; c = n; await sleep(500); } throw new Error('timed out: ' + what + ' ' + JSON.stringify(await st())); };
+  await ev(`${reset} watch(); G.Walk.setZoom(-1); 1`); await calm('the land through the binoculars'); await ev('watch(); 1');
+  const s7 = await st(); console.log('through the binoculars', JSON.stringify(s7)); if (s7.lost) console.log('  when (look, cell size, top level, ray from, lost, lost by 500 cells of distance):', await ev('WATCH.log.map(l => l.join(" | ")).join("\\n")'));
+  assert.ok(s7.lodC > c0 * 1.5, `the binoculars push the rings out: ${c0} → ${s7.lodC} cells`);
+  if (!process.env.SOFT) assert.equal(s7.lost, 0, `to the binoculars: no point lost its picture while the rings grew: ${s7.lost} of ${s7.ever} (sample: ${JSON.stringify(s7.worst)})`);
+  await ev(`${reset} watch(); G.Walk.setZoom(0); 1`); await calm('the land with the eyes again'); await ev('watch(); 1');
+  const s8 = await st(); console.log('back to the eyes', JSON.stringify(s8));
+  assert.ok(s8.lodC < s7.lodC / 1.5, `the eyes pull the rings back in: ${s7.lodC} → ${s8.lodC} cells`);
+  if (!process.env.SOFT) assert.equal(s8.lost, 0, `back from the binoculars: no point lost its picture while the rings shrank: ${s8.lost} of ${s8.ever} (sample: ${JSON.stringify(s8.worst)})`);
+  pass(`the binoculars and back (rings ${c0} → ${s7.lodC} → ${s8.lodC} cells): none of the watched points lost its picture (lost on the way out ${s7.lost}, on the way back ${s8.lost})`);
+  // 8. the picture when the texture of the ray horizon changes its side (what the binoculars and the frame-rate controller do on the way)
+  await ev(`(() => { const p = G.Walk.p; p.yaw = Math.PI / 2; p.pitch = -.2; FLY.y = 400; return 1; })()`); await sleep(1500); await until('SETTLED()', 'the land for the picture', 1200);
+  await ev(DRAW); await sleep(1500); await ev('window.P1 = snap(); 1'); await sleep(500); await ev('window.P1 = snap(); 1');
+  if (process.env.SHOT) { fs.mkdirSync(process.env.SHOT, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOT, 'side-before.png') }); }
+  const rs0 = await ev('G.RayFar.rs'), rs1 = rs0 === 512 ? 1024 : 512;
+  await ev(`G.RayFar.need0 = G.RayFar.need; G.RayFar.need = () => ${rs1}; window.P2 = snap(); 1`); const rsA = await ev('G.RayFar.rs');
+  if (process.env.SHOT) await page.screenshot({ path: path.join(process.env.SHOT, 'side-changed.png') });
+  await ev(`G.RayFar.need = () => ${rs0}; window.P3 = snap(); G.RayFar.need = G.RayFar.need0; 1`); const rsB = await ev('G.RayFar.rs');
+  const d2 = await ev('dif(P1, P2)'), d3 = await ev('dif(P1, P3)'); await ev(NODRAW);
+  console.log(`the picture after the side of the texture changed ${rs0} → ${rsA} → ${rsB}: pixels far from the picture before`, d2, d3, 'tiles moved', await ev('G.RayFar.moved | 0'), 'pushed out', await ev('G.RayFar.pushed | 0'));
+  assert.ok(rsA === rs1 && rsB === rs0, `the side of the texture changed: ${rs0} → ${rsA} → ${rsB}`);
+  if (!process.env.SOFT) assert.ok(d2 < SAME && d3 < SAME, `the picture stays when the texture of the ray horizon changes its side: ${(d2 * 100).toFixed(1)}% and ${(d3 * 100).toFixed(1)}% of the pixels differ much (at most ${SAME * 100}%)`);
+  pass(`the side of the ray horizon's texture ${rs0} → ${rsA} → ${rsB}: the picture stays (${(d2 * 100).toFixed(1)}% and ${(d3 * 100).toFixed(1)}% of the pixels differ much)`);
   const bad = errs; assert.equal(bad.length, 0, 'no error of the page: ' + bad.join(' | '));
   console.log('\nall ' + ok + ' passed');
 } finally { await browser.close(); }

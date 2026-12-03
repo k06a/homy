@@ -17,9 +17,9 @@ const PART = process.env.PART || process.argv[2] || '';   // none: both
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } else console.log('✓ ' + m); };
 
 if (!PART || PART === 'unit') {
-  const LSY = 384, LNCY = 24, ctx = vm.createContext({ console, Math, Uint16Array, LSY, LNCY });
-  vm.runInContext(VM_FAST + fs.readFileSync(path.join(SRC, '32_vox.js'), 'utf8') + '\nglobalThis.X = { Vox };', ctx);
-  const { Vox } = ctx.X;
+  const LSY = 384, LNCY = 24, ctx = vm.createContext({ console, Math, Uint16Array, Uint32Array, Int32Array, Map, LSY, LNCY, Core: {}, store: { get: (k, d) => d } });
+  vm.runInContext(VM_FAST + fs.readFileSync(path.join(SRC, '32_cold.js'), 'utf8') + fs.readFileSync(path.join(SRC, '32_vox.js'), 'utf8') + '\nglobalThis.X = { Vox, Cold };', ctx);
+  const { Vox, Cold } = ctx.X;
   let s = 20261203; const rnd = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   // a world of columns −4..3 in both ways: a third of the bricks air, a third one block, a third mixed; some columns missing
   const cols = new Map(), key = (cx, cz) => cx * 4096 + cz;
@@ -72,6 +72,31 @@ if (!PART || PART === 'unit') {
   ok(/lv\.miss = this\.box\(lv\.view\(\), lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
   const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz) {'), land.indexOf('  // ---- one column of the tree'));
   ok(box.length > 50 && !/this\.(?:col|own|gen|look)\(/.test(box), 'Land.box makes no column: it reads the ones there');
+  // 5. a packed column (32_cold.js: a brick kept as minus the handle of its packed words) reads as the same column spread out: a cell,
+  //    the one block of a brick, the top of a place, two bricks compared and a region, for bricks of every size of palette (1, 2, 4,
+  //    16, 256 ids and more than 256: kept as they are); the packed bricks are not spread by any of it
+  {
+    const mk = n => { const a = new Uint16Array(4096); if (n > 256) for (let i = 0; i < 4096; i++) a[i] = 1000 + i % n; else for (let i = 0; i < 4096; i++) a[i] = rnd() < .4 ? 0 : 7 + 31 * ri(0, n - 2 < 0 ? 0 : n - 2); if (n > 1) a[ri(0, 4095)] = 5; return a; };
+    const sizes = [1, 2, 3, 4, 9, 16, 60, 256, 700], raw = [], pk = new Int32Array(LNCY);
+    for (let cy = 0; cy < LNCY; cy++) { const r = cy % 12; if (r === 9) raw.push(0); else if (r === 10) raw.push(321); else if (r === 11) raw.push(mk(1).fill(0)); else raw.push(mk(sizes[r])); }
+    for (let cy = 0; cy < LNCY; cy++) { const a = raw[cy]; pk[cy] = typeof a === 'number' ? a : -Cold.pack(a); }
+    let bad = 0, n = 0; const t = new Uint16Array(4096);
+    for (let cy = 0; cy < LNCY; cy++) { const a = raw[cy]; if (typeof a === 'number') continue; const h = -pk[cy]; Cold.into(h, t); for (let i = 0; i < 4096; i++) { n++; if (Cold.at(h, i) !== a[i] || t[i] !== a[i]) bad++; } }
+    ok(n > 80000 && !bad, 'a cell and a brick read from the packed words are the cells that were packed, for every size of palette (' + n + ' cells, ' + bad + ' differ)');
+    bad = 0; for (let k = 0; k < 20000; k++) { const o = ri(0, 255), y = ri(-3, LSY + 2); if (Vox.at(pk, o, y) !== Vox.at(raw, o, y)) bad++; }
+    for (let k = 0; k < 4000; k++) { const o = ri(0, 255), y = ri(0, LSY + 20); if (Vox.top(pk, o, y) !== Vox.top(raw, o, y)) bad++; }
+    for (let cy = 0; cy < LNCY; cy++) { if (Vox.uni(pk, cy) !== Vox.uni(raw, cy)) bad++; for (let c2 = 0; c2 < LNCY; c2++) if (Vox.same(pk[cy], raw[c2]) !== Vox.same(raw[cy], raw[c2]) || Vox.same(pk[cy], pk[c2]) !== Vox.same(raw[cy], raw[c2]) || Vox.same(raw[c2], pk[cy]) !== Vox.same(raw[c2], raw[cy])) bad++; }
+    ok(!bad, 'a cell, the top of a place, the one block of a brick and two bricks compared answer the same over a packed column and over the same column spread out (' + bad + ' differ)');
+    const A = new Uint16Array(40 * 400 * 40), B = new Uint16Array(A.length); bad = 0;
+    for (let k = 0; k < 30; k++) { const x0 = ri(-20, 10), z0 = ri(-20, 10), y0 = ri(-10, LSY - 30), nx = ri(1, 40), nz = ri(1, 40), ny = ri(1, 60); const m1 = Vox.box((cx, cz) => cx === 0 && cz === 0 ? pk : null, A, x0, y0, z0, nx, ny, nz), m2 = Vox.box((cx, cz) => cx === 0 && cz === 0 ? raw : null, B, x0, y0, z0, nx, ny, nz); if (m1 !== m2) bad++; for (let i = 0; i < nx * ny * nz; i++) if (A[i] !== B[i]) { bad++; break; } }
+    ok(!bad, 'a region read over a packed column is the region read over the same column spread out (' + bad + ' of 30 boxes differ)');
+    ok(pk.every((v, cy) => typeof raw[cy] === 'number' ? v === raw[cy] : v < 0), 'and the packed bricks stayed packed: a read spreads nothing');
+    // a brick of cells is never compared with a number: `cells < 0` turns 4096 ids into a string first (the mesher and the region read
+    // did it for every brick, 27 ms a frame in a tunnel; nothing was wrong but the time). An array that refuses to become a primitive:
+    { const T = Uint16Array.prototype; T[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; let err = '';
+      try { for (let cy = 0; cy < LNCY; cy++) { Vox.at(raw, 5, cy * 16 + 3); Vox.uni(raw, cy); Vox.same(raw[cy], raw[(cy + 1) % LNCY]); Vox.same(pk[cy], raw[cy]); } Vox.top(raw, 9); Vox.box((cx, cz) => cx === 0 && cz === 0 ? raw : null, A, -3, 0, -3, 30, 384, 30); } catch (e) { err = e.message; }
+      delete T[Symbol.toPrimitive]; ok(!err, 'no kernel compares a brick of cells with a number' + (err ? ': ' + err : '')); }
+  }
 }
 if (!PART || PART === 'page') {
   await import('./chrome.mjs');

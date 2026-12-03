@@ -60,6 +60,8 @@ const PAGE = () => {
     run(n, edits) {
       const R = { frames: 0, seen: 0, inside: 0, through: 0, spawn: 0, walls: 0, drops: 0, ms: 0, keepMs: 0, max: 0, ex: [] }, last = this.last, put = new Set(), B = w.B || {};
       const block = B.stone || B.brick || B.wood || 1, K = G.Nav && G.Nav.keep;
+      const N1 = window.WHY && G.Nav && G.Nav.one;   // (WHY=1: what Nav.keep was given and what it made of it, kept on the body)
+      if (N1) G.Nav.one = function (o, pf, fol, dt, fr) { const k = o._k, b = [k && k.f === fr - 1 ? [k.x, k.y, k.z] : null, [o.x, o.y, o.z], o._d | 0, this.bad, this.fix]; N1.call(this, o, pf, fol, dt, fr); b.push([o.x, o.y, o.z], o._d | 0, this.bad - b[3], this.fix - b[4]); o._w = b; };
       let km = 0; if (K) G.Nav.keep = function (dt) { const t = performance.now(); K.call(this, dt); km += performance.now() - t; };
       try {
         for (let f = 0; f < n; f++) {
@@ -82,11 +84,18 @@ const PAGE = () => {
             const P = prof(o), a = last.get(o); seen.add(o); R.seen++;
             const bad = inside(o, P) ? (a ? 'inside' : 'spawn') : a && Math.hypot(o.x - a[0], o.z - a[2]) < 8 && through(a, o, P) ? 'through' : null;
             if (bad) { R[bad]++; if (R.ex.length < 12) R.ex.push(`${bad} ${kind} ${o.name || (o.it && o.it.id) || ''} at ${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}${a ? ' from ' + a.slice(0, 3).map(v => v.toFixed(1)).join(',') : ''} h ${G.Life.h.toFixed(2)}`); }
+            // (WHY=1: what the columns of the step look like, 's' solid from 9 under the feet to 9 over them, and what the body was doing)
+            if (bad && window.WHY && R.ex.length <= 30) { const col = (x, z, y) => { let t = ''; for (let k = -9; k <= 9; k++) t += w.solid(Math.floor(x), Math.round(y) + k, Math.floor(z)) ? 's' : k === 0 ? '_' : '.'; return Math.floor(x) + ',' + Math.floor(z) + ' ' + t; };
+              const st = {}; for (const k in o) { const v = o[k]; if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') st[k] = typeof v === 'number' ? +v.toFixed(2) : v; }
+              if (a) { const y0 = Math.round(a[1]), X0 = Math.floor(o.x), Z0 = Math.floor(o.z), rows = [];   // (the floors around from above: the level one can stand at against the feet, '#' none; 'a' from, 'b' to)
+                for (let dz = -5; dz <= 5; dz++) { let t = ''; for (let dx = -7; dx <= 7; dx++) { const X = X0 + dx, Z = Z0 + dz, f = stand(X, Z, y0, P); t += X === Math.floor(a[0]) && Z === Math.floor(a[2]) ? 'a' : !dx && !dz ? 'b' : f < 0 ? '#' : f === y0 ? '.' : f > y0 ? String(Math.min(9, f - y0)) : 'v'; } rows.push(t); }
+                if (o._w) R.ex.push('   keep ' + JSON.stringify(o._w, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)); R.ex.push('   map (x ' + (X0 - 7) + '.., z ' + (Z0 - 5) + '..): ' + rows.join(' | ')); const ag = o.ag; if (ag && typeof ag === 'object') { const q = {}; for (const k in ag) { const v = ag[k]; if (v == null || typeof v === 'function') continue; q[k] = typeof v === 'number' ? +v.toFixed(2) : typeof v === 'object' ? (Array.isArray(v) ? 'arr' + v.length : 'obj') : v; } R.ex.push('   ag ' + JSON.stringify(q).slice(0, 900)); } }
+              R.ex.push('   ' + (a ? col(a[0], a[2], a[1]) + ' -> ' : '') + col(o.x, o.z, o.y) + ' ' + JSON.stringify(st).slice(0, 700) + (o.path ? ' path ' + JSON.stringify(o.path).slice(0, 300) : '') + (o.steps ? ' steps ' + JSON.stringify(o.steps.slice(0, 2)).slice(0, 300) : '')); }
             last.set(o, [o.x, o.y, o.z, a ? Math.hypot(o.x - a[0], o.z - a[2]) : 0]);
           }
           for (const o of last.keys()) if (!seen.has(o)) last.delete(o);   // not on its feet (sat down, got into a car, went home): seen anew later
         }
-      } finally { if (K) G.Nav.keep = K; for (const k of put) { const [x, y, z] = k.split(',').map(Number); w.set(x, y, z, 0); } }
+      } finally { if (K) G.Nav.keep = K; if (N1) G.Nav.one = N1; for (const k of put) { const [x, y, z] = k.split(',').map(Number); w.set(x, y, z, 0); } }
       R.keepMs = km; return R;
     },
     blast() {   // a charge of dynamite where the walkers are
@@ -109,7 +118,7 @@ for (const seed of SEEDS) {
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, seed);
   await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(6000);
-  await page.evaluate(PAGE);
+  await page.evaluate(PAGE); if (process.env.WHY) await page.evaluate(() => { window.WHY = 1; });
   const s = await page.evaluate(() => { const s = T.town(); return s && { x: s.x, z: s.z, y: s.y, name: s.name }; });
   const places = [['home street', null], ...(s ? [['town ' + s.name, s]] : [])];
   for (const [name, q] of places) for (const h of HOURS) {

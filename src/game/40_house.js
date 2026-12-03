@@ -14,6 +14,7 @@ const GY = 10;   // ground level (top of the grass)
 const HM = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 17, wk: 1, st: 2, ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } };
 const houseM = () => HM, outM = () => HM;
 const LOTTREE_GL = 9;   // lots since this GENV.gl plant their big trees on sites of the lot alone (Poisson-disk from the lot seed): another house leaves them where they are
+const YARD_GL = 10;   // lots since this GENV.gl keep a record of their ways (meta.ways) and nothing set down in the yard stands on one (45_furnish.js yardWay, yardFree)
 // the stairs of a storey fh cells tall: two flights 5 cells wide with a landing at the end ze of the stairwell (12 cells wall to wall across).
 // The first flight climbs n1 steps of one cell, the landing one more, the second flight (n2 steps) the rest; t — the tread of a step in cells.
 // sd — the depth of the stairwell (where the second flight comes out), s1 — where the first flight starts, both counted back from the landing end.
@@ -962,12 +963,18 @@ function buildHouse(plan, P) {
   const res = new Uint8Array(SX * SZ);
   const mark = (x0, z0, x1, z1) => { for (let z = Math.max(0, z0); z <= Math.min(SZ - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(SX - 1, x1); x++) res[z * SX + x] = 1; };
   const isFree = (x0, z0, x1, z1) => { if (x0 < 4 || z0 < 4 || x1 > SX - 5 || z1 > SZ - 5) return false; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (res[z * SX + x]) return false; return true; };
+  // what the lot keeps for a way over its ground (meta.ways, rectangles of cells): the path from the gate to the door, the driveway,
+  // the step of the garden door, the back gate, the ground before the door of an outbuilding. Nothing that is set down in the yard
+  // afterwards stands there (yardWay, yardFree: 45_furnish.js)
+  // (a lot made by an older number has no record: its yard is furnished as it was, tools/gen/golden.mjs)
+  const ways = (P.gl | 0) >= YARD_GL ? [] : null, way = (x0, z0, x1, z1) => { if (ways) ways.push([x0, z0, x1, z1]); };
   const pad = K.pad || 3;
   mark(ox - pad, oz - 7, ox + W + gar + pad, oz + D + pad);
   for (const g of plan.wings || []) mark(ox + g.x0 - 3, oz + g.z0 - 3, ox + g.x1 + 3, oz + g.z1 + 3);
   const px = ox + dr.x + 2;
-  w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz);
-  if (gar) mark(ox + W, 0, ox + W + gar, oz);
+  w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz); way(px - 4, 0, px + 4, oz - 1);
+  if (gar) { mark(ox + W, 0, ox + W + gar, oz); way(ox + W, 0, ox + W + gar, oz - 1); }
+  if (plan.gdoor) way(ox + plan.gdoor.x - 1, oz + D + 1, ox + plan.gdoor.x + 5 + ge, oz + D + 4);
   if (K.gate) {   // a torii over the path
     const red = B(MAT.plain, '#c8372d'), blk = B(MAT.plain, '#2a2624');
     for (const x of [px - 5, px + 4]) w.fill(x, GY, 10, x + 1, GY + 13, 11, red);
@@ -1001,7 +1008,7 @@ function buildHouse(plan, P) {
     }
   }
   const bx = SX >> 1;   // back gate: beyond it, a path to the water or into the forest
-  mark(bx - 3, SZ - 9, bx + 3, SZ - 1);
+  mark(bx - 3, SZ - 9, bx + 3, SZ - 1); way(bx - 3, SZ - 9, bx + 3, SZ - 1);
   // --- a pond: an uneven oval with a shallow edge, pebbles and reeds on the bank, water lilies ---
   let pond = null;
   const mkPond = (cx, cz, rx, rz) => {
@@ -1039,7 +1046,7 @@ function buildHouse(plan, P) {
       for (let z = z0; z <= z1; z += PANE) for (const x of [x0, x1]) w.fill(x, GY + 1, z, x, top, z, fr);
       w.fill(x0 - 3, top + 1, z0 - 4, x1 + 3, top + 1, z1 + 3, slab);
       for (const [a, b, c, d] of [[x0 - 3, z0 - 4, x1 + 3, z0 - 4], [x0 - 3, z1 + 3, x1 + 3, z1 + 3], [x0 - 3, z0 - 4, x0 - 3, z1 + 3], [x1 + 3, z0 - 4, x1 + 3, z1 + 3]]) w.fill(a, top + 1, b, c, top + 1, d, fr);
-      w.fill(dx, GY + 1, z0, dx + odw, GY + OM.dh, z0, 0); xdoors.push([OM.glass, dx, GY + 1, z0, 0]);
+      w.fill(dx, GY + 1, z0, dx + odw, GY + OM.dh, z0, 0); xdoors.push([OM.glass, dx, GY + 1, z0, 0]); way(dx - 1, z0 - 6, dx + odw + 1, z0 - 1);
       w.fill(dx - 1, GY, z0 - 6, dx + odw + 1, GY, z0 - 5, stone);
       mark(x0 - 4, z0 - 7, x1 + 4, z1 + 4); outs.push({ k, x0, z0, x1, z1, h: wh + 1, rh: 1, wm: MAT.glass, wc: '#c4ecfa', rm: MAT.plain, rc: '#f1eee6' }); return;
     }
@@ -1070,7 +1077,7 @@ function buildHouse(plan, P) {
       if (v >= 0 && v <= c) for (let y = yt + 1; y <= yt + h; y++) { pt(a0, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); pt(a1, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); } }
     if (gr) for (let z = z0 + 5; z < z1; z += 5) { w.fill(x0, GY + 1, z, x0, yt, z, frame); w.fill(x1, GY + 1, z, x1, yt, z, frame); }
     // the door and a small porch
-    w.fill(dx, GY + 1, z0, dx + odw, GY + OM.dh, z0, 0); xdoors.push([gr ? OM.glass : OM.door, dx, GY + 1, z0, 0]);
+    w.fill(dx, GY + 1, z0, dx + odw, GY + OM.dh, z0, 0); xdoors.push([gr ? OM.glass : OM.door, dx, GY + 1, z0, 0]); way(dx - 1, z0 - 5, dx + odw + 1, z0 - 1);
     w.fill(dx - 1, GY, z0 - (k === 'hut' ? 4 : 2), (k === 'hut' ? x1 : dx + odw + 1), GY, z0 - 1, k === 'shed' || gr ? stone : plank);
     if (!gr) {   // windows: next to the door, in the back wall and in a side wall
       if (x1 - dx - 5 >= 7) w.fill(dx + 8, GY + 6, z0, Math.min(dx + 12, x1 - 2), GY + 9, z0, glass);
@@ -1214,6 +1221,6 @@ function buildHouse(plan, P) {
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * fh, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
-  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, fh, box, trees, flora, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, fh, box, trees, flora, back: bx, ways: ways || undefined, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }
