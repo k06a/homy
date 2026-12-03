@@ -1400,6 +1400,17 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   509). From gw 101 (`VP_WIDE_GW`) a unit 24 cells wide or more keeps a shallower floor (13 cells at least) and the strip gets its 7.
   A generator that cannot fit everything shrinks what scales (a floor, a yard, a row of seats) and keeps what the place is for. Test:
   `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count).
+- **Nobody is put out of a vehicle; a full one lets nobody in.** Anton (2026-12-03): the game is as peaceful as it can be. Nobody dies;
+  a driver or a passenger whose seat is asked for moves over to a free one, a vehicle with no free place cannot be got into, and on a
+  scooter or a horse the former rider rides on as the second one. It is one law for whoever asks for a seat, the player, another
+  player's device or somebody of the world (`Drive.cede`, `src/game/78_drive.js`): whoever sits there slides to the nearest free seat,
+  else stands up (a bus) or steps back on the deck (a scooter), keeps the seat to come back to (`o.back`) and takes it again when it is
+  free; with no place left the answer is no and nobody moves. Until build 558 the people of a full vehicle got out and stood beside it
+  until the player left it, wherever it had been driven to meanwhile. A vehicle one person has gets a second place where a real one has
+  it (the cab of the combine harvester: the farmer moves over when the player takes the wheel) or a reason why it cannot carry two (a
+  board, a pair of skis, a kayak). Taking is never removing: who wants what another holds makes room within the thing, and where there
+  is no room it stays with the one who has it. Test: `tools/cede.test.mjs` (every vehicle with every number of people aboard: 53
+  vehicles, 651 cases; red before: 382), `tools/machines.test.mjs` part 4, `tools/seats.test.mjs` (the places themselves).
 - **Nobody vanishes before the eyes; a vehicle at the end of its road drives on as a visitor.** Anton (2026-12-02): a motorcyclist who gave
   him a ride vanished the moment he got off. A vehicle of a road between towns (`rdn`, `src/game/74_town.js`) that is seen (`Town.seen`:
   the player rides it or it is within `Sim.r(320)`) and reaches the end of its road at a planned town drives on along the streets to a

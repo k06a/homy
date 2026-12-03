@@ -190,7 +190,7 @@ const Farm = {
   // last one a while after (FARM.pre, FARM.post). That window is all a machine exists for: before and after it the farmer is at home.
   // Near the player the driver works the pedals and the wheel of the one physics of every vehicle (Pilot.go: it never passes through
   // anything, goes round what blocks it) and keeps up with the clock; further away it is placed on the clock (Kin.track), as every
-  // driver of the game is. The player may take the wheel: the driver gets out and waits, and takes the machine back to its way after.
+  // driver of the game is. The player may take the wheel: the driver moves over to the second seat and takes the machine back to its way after.
   plan(bx, bz, op) {
     const key = bx + ':' + bz + ':' + op; if (this.plans.has(key)) return this.plans.get(key);
     const F = FARM, G = this.g, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;

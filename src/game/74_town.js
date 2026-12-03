@@ -26,7 +26,7 @@ const TOWN_VEH = {
   car_bus: { wr: BUS.wr, hip: BUS.hip, floor: BUS.floor, seats: [[20, BUS.D - 18]], stand: [] }, tractor: { wr: 13, hip: 24, seats: [[0, 17], [-18, 19]] },
   // the work vehicles of 79_till.js (build/items/96_work.mjs): the tractor moved back for its implement, the trucks with a bench for two
   tractor_plow: { wr: 13, tl: [TRACTOR_TOOL.tractor_plow.dz / 4, 11, 3, 2.25, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, tl: [TRACTOR_TOOL.tractor_mower.dz / 4, 11, 3, 4, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
-  combine: { wr: 28, hip: 46, seats: [[0, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },   // the combine harvester (build/items/96_town.mjs): one seat in the cab over the feeder; its rear wheels steer (Kin.geo), as they do on a real one: it turns round on a headland
+  combine: { wr: 28, hip: 46, seats: [[4, 104], [-9, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },   // the combine harvester (build/items/96_town.mjs): the driver's seat in the cab over the feeder and a second one beside it (a real cab has one for whoever learns: the farmer moves over when the player takes the wheel, Drive.cede); its rear wheels steer (Kin.geo), as they do on a real one: it turns round on a headland
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
   trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, trailer_boat: { wr: 6, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[6, 45], [-6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]], per: .8, ride: 'gait' }, unicorn: { hip: 28, seats: [[0, 17]], per: .8, ride: 'gait' }, camel: { hip: 37, seats: [[0, 16]], sway: 1, per: 1.2, ride: 'gait' }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]], ride: 'fly' },
   bicycle: { wr: 5.5, gear: .55, hip: 17, seats: [[0, 11], [0, 4]], sh: 9, lean: 1, ride: 'bike' },   // per: seconds per stride of an animal's legs (Drive.stride); gear: crank turns per wheel turn; ride: how its rider sits (63_legs.js)
@@ -1598,8 +1598,6 @@ const Town = {
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       aboard(v, c);
-      // whoever gave their seat to the player waits where they got out
-      if (!pass && c.out) for (const o of c.out) if (o.wp) { if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; } o.inst.legs = 0; o.inst.arms = 0; o.gait = 0; o.x = o.wp[0]; o.y = o.wp[1]; o.z = o.wp[2]; o.yaw = o.wp[3]; one(o); }
       if (!pass && v.empty && c === v && v.route && (v.route.trip || v.route.visit) && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
       if (meOn && Walk.ride === c) meIn(c, v);
     }

@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  566: {
+    ru: ["🪑 Из транспорта никого не высаживают. Кто сидел на месте, которое занял игрок, пересаживается на ближайшее свободное и едет дальше: водитель машины рядом, ездок мотоцикла, велосипеда и коня вторым за спиной, самокатчик на деке сзади. Когда место освободится, каждый возвращается на своё. Раньше из полной машины человек выходил и ждал там, где его оставили",
+      "🙅 В транспорт, где заняты все места, сесть нельзя: никто не двигается, игрок остаётся снаружи",
+      "🌾 В кабине комбайна появилось второе сиденье, руль стоит правее: когда игрок берёт руль, фермер пересаживается и едет рядом",
+      "🧪 Тест cede: закон мест на каждом виде транспорта при любом числе людей (53 вида, 651 случай)"],
+    en: ["🪑 Nobody is put out of a vehicle. Whoever sat on the seat the player takes moves over to the nearest free one and rides along: the driver of a car to the seat beside, the rider of a motorcycle, a bicycle or a horse behind as the second one, the rider of a kick scooter back on the deck. When the seat is free again everybody takes their own. Before, somebody of a full vehicle got out and waited where they were left",
+      "🙅 A vehicle with every place taken cannot be got into: nobody moves, the player stays outside",
+      "🌾 The cab of the combine harvester has a second seat and its wheel stands right of the middle: when the player takes the wheel the farmer moves over and rides beside",
+      "🧪 Test cede: the law of the seats on every vehicle with every number of people aboard (53 vehicles, 651 cases)"],
+  },
   565: {
     ru: ["🏡 Ничто во дворе больше не стоит на пути: участок хранит запись своих дорожек (от калитки к двери, подъезд к гаражу, земля перед садовой дверью и дверями построек, проход задней калитки), и всё, что ставится во двор, спрашивает одно правило. Раньше будка могла встать на дорожку, скамья террасы перед садовой дверью, а стол в задней калитке",
       "🆕 Для новых миров (версия участка 10): дом, созданный раньше, сохраняет свой двор как есть, а будка и в нём не встаёт на мощение",
