@@ -589,21 +589,23 @@ class Land {
   col(cx, cz) {
     const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
     const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { if (Land.fr && !this.sg) this.fgen++; c = this.gen(cx, cz); this.cols.set(k, c); if (this.occs.size) { const o = this.occs.get(k); if (o) { c.occ = o; this.occs.delete(k); } } if (Grass.byCol.size) Grass.got(this, c); }
-    else if (c.z) this.thaw(c);
     c.t = this.tick; return this.lastCol = c;
   }
-  // ---- cold columns (32_cold.js): c.z holds the chunks while c.ch is null, a number for a chunk of one block, minus the handle for a packed one
+  // ---- packed columns (32_cold.js): c.z holds the chunks while c.ch is null, a number for a chunk of one block, minus the handle for a packed one.
+  // Every read goes through the kernels of 32_vox.js, which take the bricks of a column in either form (c.ch || c.z); only a write and the
+  // mesher spread a column out (raw), and cool() packs it again
   freeze(c) { const z = new Int32Array(LNCY); for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy]; z[cy] = typeof a === 'number' ? a : -Cold.pack(a); } c.z = z; c.ch = null; }
-  thaw(c) { const z = c.z, ch = new Array(LNCY); for (let cy = 0; cy < LNCY; cy++) { const v = z[cy]; ch[cy] = v >= 0 ? v : Cold.take(-v); } c.ch = ch; c.z = null; c.t = this.tick; }
+  thaw(c) { const z = c.z, ch = new Array(LNCY); for (let cy = 0; cy < LNCY; cy++) { const v = z[cy]; ch[cy] = v >= 0 ? v : Cold.take(-v); } c.ch = ch; c.z = null; c.t = c.wt = this.tick; }
+  // the column spread out, for who writes its blocks or copies whole bricks of it (the mesher); wt: the frame it was last needed so
+  raw(c) { if (c.z) this.thaw(c); else c.wt = this.tick; return c; }
   cfree(c) { if (c.z) { for (const v of c.z) if (v < 0) Cold.free(-v); c.z = null; } }
-  // pack the columns nobody has touched for COLD.age frames, away from the player (a mesh stays drawn: it does not need
-  // the blocks, only a new mesh of it or of a neighbour thaws the column); above COLD.max the
+  // pack the columns nothing wrote into for COLD.age frames, near the player and far away alike (a read does not need the cells spread
+  // out, a mesh stays drawn without them; a write or a new mesh of the column or of a neighbour spreads them again); above COLD.max the
   // oldest packed columns nobody has edited are dropped (the generator makes them again)
   cool() {
-    const t = this.tick, px = this.px, pz = this.pz, t0 = now(); if (px == null) return; if (this.lastCol) this.lastCol.t = t;   // read again and again through the fast path
+    const t = this.tick, t0 = now(); if (this.px == null) return;
     for (const c of this.cols.values()) {
-      if (c.z || c.todo || c === this.lastCol || t - (c.t || 0) < COLD.age) continue;
-      if (Math.abs(c.cx * 16 + 8 - px) < COLD.near && Math.abs(c.cz * 16 + 8 - pz) < COLD.near) continue;   // around the player (the light window and what walks there): read all the time
+      if (c.z) continue; if (c.wt === undefined) { c.wt = t; continue; } if (t - c.wt < COLD.age) continue;
       this.freeze(c); if (now() - t0 > COLD.ms) break;
     }
     if (Cold.bytes() > COLD.max) {
@@ -618,21 +620,21 @@ class Land {
   // that still do (`bricks`), and the number only goes down.
   box(dst, x0, y0, z0, nx, ny, nz) {
     const cols = this.cols, t = this.tick;
-    return Vox.box((cx, cz) => { const c = cols.get(ckey(cx, cz)); if (!c) return null; if (c.z) this.thaw(c); c.t = t; return c.ch; }, dst, x0, y0, z0, nx, ny, nz);
+    return Vox.box((cx, cz) => { const c = cols.get(ckey(cx, cz)); if (!c) return null; c.t = t; return c.ch || c.z; }, dst, x0, y0, z0, nx, ny, nz);
   }
-  // ---- one column of the tree, for who holds it (c from cols, own or base; a packed one is thawed by its asker): o = (z & 15) << 4 | (x & 15)
-  cell(c, o, y) { return Vox.at(c.ch, o, y); }
+  // ---- one column of the tree, for who holds it (c from cols, own or base; packed or spread out, a read is the same): o = (z & 15) << 4 | (x & 15)
+  cell(c, o, y) { return Vox.at(c.ch || c.z, o, y); }
   // a block put into a cell and nothing more: who writes says what it changed (set does it all: the edit mark, the mesh, the light, the net)
-  poke(c, o, y, id) { Vox.put(c.ch, o, y, id); }
+  poke(c, o, y, id) { Vox.put(this.raw(c).ch, o, y, id); }
   // the one block the brick cy of a column is made of (0: air), or -1 when it holds cells of its own
-  one(c, cy) { return Vox.uni(c.ch, cy); }
-  // a whole brick: as it is kept, read only (a number or 4096 ids; who writes cells asks arr); made of one block; folded back to a
+  one(c, cy) { return Vox.uni(c.ch || c.z, cy); }
+  // a whole brick, read only (a number or 4096 ids: of a packed column a copy made for the asker; who writes cells asks arr); made of one block; folded back to a
   // number when all its cells became one block (the water does both, a chunk at a time)
-  brick(c, cy) { return Vox.brick(c.ch, cy); }
-  fillBrick(c, cy, id) { Vox.fill(c.ch, cy, id); }
-  fold(c, cy) { return Vox.fold(c.ch, cy); }
+  brick(c, cy) { const a = Vox.brick(c.ch || c.z, cy); return typeof a === 'number' && a < 0 ? Cold.peek(-a) : a; }
+  fillBrick(c, cy, id) { Vox.fill(this.raw(c).ch, cy, id); }
+  fold(c, cy) { return Vox.fold(this.raw(c).ch, cy); }
   // the highest cell at o that is not air, from y down (-1: none)
-  topOf(c, o, y) { return Vox.top(c.ch, o, y); }
+  topOf(c, o, y) { return Vox.top(c.ch || c.z, o, y); }
   // ---- the base: the column as the seed makes it, whatever was changed there since (docs/VOXTREE.md, two sources). A few are kept:
   // the builders, the police and a crane ask about the same place again and again. Never put into cols, never edited.
   base(cx, cz) {
@@ -643,12 +645,12 @@ class Land {
   // the block the seed puts in a cell
   baseAt(x, y, z) { return Vox.at(this.base(x >> 4, z >> 4).ch, (z & 15) << 4 | (x & 15), y); }
   // is the brick cy of a column as the seed makes it; back(c, cy): it is so again (the builders finished there): the edit mark goes
-  asBase(c, cy) { return Vox.same(c.ch[cy], this.base(c.cx, c.cz).ch[cy]); }
-  back(c, cy) { const b = this.base(c.cx, c.cz).ch[cy]; c.ch[cy] = typeof b === 'number' ? b : b.slice(); c.mod &= ~(1 << cy); }
+  asBase(c, cy) { return Vox.same((c.ch || c.z)[cy], this.base(c.cx, c.cz).ch[cy]); }
+  back(c, cy) { const b = this.base(c.cx, c.cz).ch[cy]; this.raw(c).ch[cy] = typeof b === 'number' ? b : b.slice(); c.mod &= ~(1 << cy); }
   // the edited bricks of the world, for a save: fn(cx, cz, cy, brick) with the brick as a number or 4096 ids (a packed column is read,
   // not thawed); brickIn: a saved brick put back, marked edited
   edits(fn) { for (const c of this.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) fn(c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]); }
-  brickIn(cx, cz, cy, b) { const col = this.own(cx, cz); col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b); if (!col.mod) this.modMark(cx, cz); col.mod |= 1 << cy; }
+  brickIn(cx, cz, cy, b) { const col = this.raw(this.own(cx, cz)); col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b); if (!col.mod) this.modMark(cx, cz); col.mod |= 1 << cy; }
   inb(x, y, z) { return y >= 0 && y < LSY; }
   // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
   // Columns the player has edited are left as they are
@@ -659,8 +661,8 @@ class Land {
     if (ch && Grass.byCol.size) Grass.got(this, c);
     return ch > 0;
   }
-  get(x, y, z) { if (y < 0 || y >= LSY) return 0; const cx = x >> 4, cz = z >> 4, l = this.lastCol, col = l && l.cx === cx && l.cz === cz ? l : this.look(cx, cz); if (!col) return 0; const c = col.ch[y >> 4]; return typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
-  arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
+  get(x, y, z) { if (y < 0 || y >= LSY) return 0; const cx = x >> 4, cz = z >> 4, l = this.lastCol, col = l && l.cx === cx && l.cz === cz ? l : this.look(cx, cz); if (!col) return 0; const c = (col.ch || col.z)[y >> 4]; return typeof c === 'number' ? c >= 0 ? c : Cold.at(-c, (y & 15) << 8 | (z & 15) << 4 | (x & 15)) : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
+  arr(col, cy) { if (col.z) this.thaw(col); else col.wt = this.tick; let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.own(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
@@ -775,8 +777,8 @@ class Land {
   initOcc() {}
   // what a sound meets in this cell (15_sfx.js): 0 air, material + 1, SFX_FURN furniture. Never generates a column: land that is not there yet is air
   ac(x, y, z) {
-    if (y < 0) return MAT.dirt + 1; if (y >= LSY) return 0; const col = this.cols.get(ckey(x >> 4, z >> 4)); if (!col || col.z) return 0;
-    const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), c = col.ch[y >> 4], id = typeof c === 'number' ? c : c[i]; if (id) return this.pm[id] + 1;
+    if (y < 0) return MAT.dirt + 1; if (y >= LSY) return 0; const col = this.cols.get(ckey(x >> 4, z >> 4)); if (!col) return 0;
+    const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), id = Vox.at(col.ch || col.z, i & 255, y); if (id) return this.pm[id] + 1;
     const o = col.occ && col.occ[y >> 4]; return o && o[i] ? SFX_FURN : 0;
   }
   markAll() {}
@@ -1484,29 +1486,30 @@ class Land {
     col.sv = (col.sv | 0) + 1;   // its blocks changed (set, clear and regen count too): the sea reads them again (Sea.mask: where water may show)
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
-    if (col.z) this.thaw(col);
+    this.raw(col);
     if (col.mj) col.mj[cy] = 0;   // an answer of the worker still on its way is too old now
     if (col.sm) col.sm[cy] = null;   // the faces of its shaped blocks (10_shape.js), made again below
     const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp, drop = () => { this.gdirty.add(ckey(cx >> 1, cz >> 1)); col.mesh[cy] = null; };
     if (!keep) drop();
     if (c === 0) { if (keep) drop(); if (aw) this.fin(col); return; }
     if (typeof c === 'number' && !tr[c]) { // a solid chunk surrounded by solid ones has no faces
-      const s = v => typeof v === 'number' && v !== 0 && !tr[v];
-      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.own(cx - 1, cz).ch[cy]) && s(this.own(cx + 1, cz).ch[cy]) && s(this.own(cx, cz - 1).ch[cy]) && s(this.own(cx, cz + 1).ch[cy])) { if (keep) drop(); if (aw) this.fin(col); return; }
+      const s = v => typeof v === 'number' && v > 0 && !tr[v], nb = (x, z) => { const n = this.own(x, z); return (n.ch || n.z)[cy]; };
+      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(nb(cx - 1, cz)) && s(nb(cx + 1, cz)) && s(nb(cx, cz - 1)) && s(nb(cx, cz + 1))) { if (keep) drop(); if (aw) this.fin(col); return; }
     }
     // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, PADB below, to see the root under the stems) → the usual greedy mesher
     const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
-      const nc = this.own(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
+      const nc = this.own(cx + ox, cz + oz), nb = nc.ch || nc.z, px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
       // (below the three cells the faces and their shading read, only the chunk's own columns matter: a stem looks for its root straight down)
       if (!ox && !oz) for (let py = 0; py < PADB - 3; py++) {
-        const wy = y0 - PADB + py, src = wy < 0 ? bed : nc.ch[wy >> 4], ly = (wy & 15) << 8, o = py * 324 + 19;
+        const wy = y0 - PADB + py, src = wy < 0 ? bed : col.ch[wy >> 4], ly = (wy & 15) << 8, o = py * 324 + 19;
         if (typeof src === 'number') for (let pz = 0; pz < 16; pz++) P.fill(src, o + pz * 18, o + pz * 18 + 16);
         else for (let pz = 0; pz < 16; pz++) P.set(src.subarray(ly | pz << 4, (ly | pz << 4) + 16), o + pz * 18);
       }
       for (let py = PADB - 3; py < PADY; py++) {
-        const wy = y0 - PADB + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
-        if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
+        const wy = y0 - PADB + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nb[wy >> 4], ly = (wy & 15) << 8;
+        if (src < 0) { const h = -src; for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = Cold.at(h, ly | lz | ((px + 15) & 15)); } }   // a packed neighbour stays packed: the few cells of its side are read where they lie
+        else if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
     }

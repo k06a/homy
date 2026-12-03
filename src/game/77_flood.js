@@ -154,8 +154,8 @@ const Flood = {
     this.mute++; try { if (u) { this.cancel(h); if (h.wet) h.wet.undo(w); } else if (h.wet) h.wet.do(w); } finally { this.mute--; }
   },
   // a block of a column that is loaded (water never makes the world generate more land)
-  live(w, x, z) { const c = w.cols.get(ckey(x >> 4, z >> 4)); return !!c && !c.z; },   // loaded and not packed away (32_cold.js)
-  peek(w, x, y, z) { if (y < 0 || y >= LSY) return 0; const c = w.cols.get(ckey(x >> 4, z >> 4)); if (!c || c.z) return 0; return w.cell(c, (z & 15) << 4 | (x & 15), y); },
+  live(w, x, z) { const c = w.cols.get(ckey(x >> 4, z >> 4)); return !!c; },   // loaded
+  peek(w, x, y, z) { if (y < 0 || y >= LSY) return 0; const c = w.cols.get(ckey(x >> 4, z >> 4)); if (!c) return 0; return w.cell(c, (z & 15) << 4 | (x & 15), y); },
   // an opening: one more cell of the breach of a pour that has it (or is about to look for its basin), else a new pour
   open(w, x, y, z, L, f, id, c, wx, wz) {
     if (this.w !== w) { this.ps.length = 0; this.n = 0; this.w = w; }
@@ -263,7 +263,7 @@ const Flood = {
     // the column and the chunk record of the last cell looked at (most neighbours share them)
     let ck = NaN, cc = null, ek = NaN, ee = null, k = 0;
     const run = P.f !== -2;   // the sea is the lowest water there is: nothing it reaches runs off (land not loaded by it is more sea or its shore, a cell of swell is no fall), it fills all below its level
-    const col = (X, Z) => { const q = ckey(X >> 4, Z >> 4); if (q !== ck) { ck = q; const c = w.cols.get(q); cc = c && !c.z ? c : null; } return cc; };
+    const col = (X, Z) => { const q = ckey(X >> 4, Z >> 4); if (q !== ck) { ck = q; cc = w.cols.get(q) || null; } return cc; };
     const ent = (X, Y, Z) => { const q = ckey(X >> 4, Z >> 4) * 32 + (Y >> 4); if (q !== ek) { ek = q; ee = P.reg.get(q) || this.at(P, X >> 4, Y >> 4, Z >> 4); } return ee; };
     for (;;) {
       while (P.bl < P.L && (!B[P.bl] || P.bh[P.bl] >= B[P.bl].length)) { B[P.bl] = null; P.bh[P.bl] = 0; P.bl++; }
@@ -276,7 +276,7 @@ const Flood = {
       }
       const c0 = col(x, z), i0 = (y & 15) << 8 | (z & 15) << 4 | (x & 15); if (!c0) continue;
       if (o !== 3) {   // (3: water this command has let in already, by another pour: the way goes on through it, nothing to take)
-        { const a = w.brick(c0, y >> 4), o2 = c0.occ && c0.occ[y >> 4]; if ((typeof a === 'number' ? a : a[i0]) !== 0 || (o2 && o2[i0])) continue; }   // filled meanwhile, or furniture
+        { const o2 = c0.occ && c0.occ[y >> 4]; if (w.cell(c0, i0 & 255, y) !== 0 || (o2 && o2[i0])) continue; }   // filled meanwhile, or furniture
         const e0 = ent(x, y, z); if (e0.F && e0.F[i0 >> 5] & 1 << (i0 & 31)) continue; (e0.F || (e0.F = new Uint32Array(128)))[i0 >> 5] |= 1 << (i0 & 31);   // (taken already: offered twice)
         P.n++; if (y > P.spill) P.spill = y;
         if (!P.end && ++P.lr >= P.sArea[P.lt]) { P.lr = 0; P.lt--; }   // the lake gives this cell from its top layer
@@ -286,7 +286,7 @@ const Flood = {
         const c = col(X, Z);
         if (!c) { if (run && d && this.sky(P, x, y, z)) this.push(P, X, Y, Z, 1); continue; }   // off the land loaded along the open ground (underground it is a wall)
         const e = ent(X, Y, Z), i = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15), b = 1 << (i & 31); if (e.bits[i >> 5] & b) continue;   // offered already
-        const a = w.brick(c, Y >> 4), u = typeof a === 'number' ? a : a[i];
+        const u = w.cell(c, i & 255, Y);
         if (u === 0) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 0); if (Y < P.bl) P.bl = Y; }   // (a cell where rubble is about to land is on the way all the same, as it is on every device: the writer leaves it to the rubble)
         else if (this.water(w, u)) {
           if (this.ours(P, X, Y, Z) || !this.wide(P, X, Y, Z) && !this.src(P, X, Y, Z)) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 3); if (Y < P.bl) P.bl = Y; }   // let in by another pour of this command (a cave pocket the crater opened, build 457), or a small water on the way (a puddle, what is left of a pocket: no body to run off into): through it, to the empty cells it closed in
@@ -395,7 +395,7 @@ const Flood = {
   // from < 0) take `to`; furniture cells are kept. What changed is or-ed into `done`. The bookkeeping of Land.set (the sea, the grass,
   // the far tiles, the walkers, the meshes around) is done once for the chunk. Returns the cells changed.
   wr(w, cx, cy, cz, M, j0, j1, from, to, done) {
-    const col = w.cols.get(ckey(cx, cz)); if (!col || col.z) return 0;   // gone or packed meanwhile: it stays as it is
+    const col = w.cols.get(ckey(cx, cz)); if (!col) return 0;   // gone meanwhile: it stays as it is
     const occ = col.occ && col.occ[cy], rc = from === 0 && Crash.rc && Crash.rc.size ? Crash.rc : null; let n = 0;   // rc: cells where flying rubble is about to land (78_crash.js): taken
     if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(w, col, cy);   // flattened grass stands up again first (79_grass.js)
     if (j0 === 0 && j1 === 128 && !occ && !rc && w.one(col, cy) >= 0 && (from < 0 ? w.one(col, cy) !== to : w.one(col, cy) === from) && this.full(M)) {
