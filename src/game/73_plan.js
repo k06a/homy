@@ -28,7 +28,7 @@ const Plan = {
     if (!w) D.fill(BIG);
     else {
       const lv = new Int16Array(N), tr = new Int16Array(N).fill(-32768), q = new Int32Array(N); let qh = 0, qt = 0;   // (lv: the height of the car on that column; tr: the height it was last tried from)
-      const body = (X, Z, L) => { for (let Y = L + 1; Y <= L + 4; Y++) if (w.solid(X, Y, Z)) return false; return true; };   // (the cell at L itself: a kerb of one, climbed)
+      const body = (X, Z, L) => Ground.room(w, X, L, Z, 5);   // (the cell at L itself: a kerb of one, climbed)
       const sx = (self ? Math.floor(self.x) : (x0 + x1) >> 1) - x0, sz = (self ? Math.floor(self.z) : (z0 + z1) >> 1) - z0;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const i = sx + a, j = sz + b; if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const k = i * nz + j; lv[k] = y0; tr[k] = y0; q[qt++] = k; if (body(x0 + i, z0 + j, y0)) D[k] = BIG; }   // (under the car: room, whatever it stands in now)
       while (qh < qt) {

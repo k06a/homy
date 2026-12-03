@@ -80,7 +80,7 @@ const Hitch = {
       if (j === 0 && i % 2) continue;
       const a = hl * i / na, px = x + s * a + cs * hw * j, pz = z + cs * a - s * hw * j, g = Ground.drop(px, pz, b.y + HITCH.climb + 1, 72);
       if (g == null || g > b.y + HITCH.climb) return null;
-      const X = Math.floor(px), Z = Math.floor(pz); for (let k = 1; k < top; k++) if (w.solid(X, g + k, Z) && !CRASH_DUST[w.pm[w.get(X, g + k, Z)]]) return null;
+      if (!Ground.clear(w, Math.floor(px), Math.floor(pz), g + 1, g + top, 2)) return null;
       if (i === na) gf = Math.max(gf == null ? -1e9 : gf, g); if (i === -na) gr = Math.max(gr == null ? -1e9 : gr, g);
     }
     return [(gf + gr) / 2, Math.atan2(gr - gf, hl * 2), gf, gr];

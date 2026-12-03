@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  512: {
+    ru: ["🐾 Один шаг для всех, кто ходит: звери, стада, питомцы на поводке, жители на своём участке и птицы на площади спрашивают, куда встанет нога, в одном месте. Чем тела отличаются (шаг вверх, спуск, рост, заходит ли в воду), задано числами",
+      "🦆 Что видно: жители обходят на участке пруд глубже одной клетки; птицы на площади не встают над ямой и в воду фонтана, а цветок на земле им не мешает; мелкий зверь проходит в лаз под уступом",
+      "🕳️ Падение в воронку и выход из неё по уступам (чем глубже яма, тем выше уступ) стали частью того же шага, а не отдельным кодом у зверей",
+      "🧱 Что мешает телу в колонке блоков, тоже спрашивают в одном месте: 18 из 27 написанных вручную циклов ушли туда. Сквозь что тело проходит (листва, то, что крошится), задано данными; мебель мешает всем",
+      "🧪 Новый тест сверяет один шаг с прежними искателями на 60 000 случайных колонок: каждое отличие посчитано и названо. Вторых путей в коде было 72, стало 51"],
+    en: ["🐾 One step for everybody on foot: animals, herds, pets on the leash, residents on their lots and the birds of a square ask where a foot lands in one place. What tells the bodies apart (the step up, the drop, the height, wading or not) is given as numbers",
+      "🦆 What can be seen: residents walk round a pond deeper than a cell on their lot; the birds of a square do not stand over a hole or in the water of a fountain, and a flower on the ground is not in their way; a small animal gets into a gap under a ledge",
+      "🕳️ Falling into a crater and scrambling out of it over ledges (the deeper the pit, the higher the ledge) is a part of the same step now, not code of the animals alone",
+      "🧱 What is in the way of a body in a column of blocks is asked in one place too: 18 of the 27 loops written by hand went there. What a body goes through (foliage, whatever crumbles) is data; furniture is in the way of everybody",
+      "🧪 A new test checks the one step against the old finders on 60 000 random columns: every difference is counted and named. The second ways in the code went from 72 to 51"],
+  },
   511: {
     ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",
       "🕳️ На стенах и сводах пещер растёт светящийся мох: подушками по два блока, пятнами в пару десятков блоков. Он светится сам и мягко дышит, но не заливает пещеру светом: темнота остаётся темнотой",
