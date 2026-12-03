@@ -84,9 +84,12 @@
 // gw 84: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
 //   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); sea caves are
 //   longer; the roof of a lava tube has a skylight. The heights of the land are the same
-// gw 85: no crown hangs without its trunk (31_terrain.js TRUNK_GW): no tree grows where a cave opens to the sky, and no animal digs its
+// gw 85: lit signs (19_neon.js NEON_GW): the sign of a venue that trades in the evening is its pictogram in neon tubes, dark by day and
+//   struck at dusk, by one rule from its opening hours, the culture of its town and its quarter; the trades whose sign always shone
+//   (a pharmacy, a bar) get tubes too
+// gw 86: no crown hangs without its trunk (31_terrain.js TRUNK_GW): no tree grows where a cave opens to the sky, and no animal digs its
 //   cave, den or burrow by the trunk of a tree
-const GENV = { gh: 9, gl: 9, gw: 85 };
+const GENV = { gh: 9, gl: 9, gw: 86 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

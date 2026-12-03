@@ -43,7 +43,7 @@ const CLEAR_GW = 69;
 // not grow where a cave opens to the sky (Land.gen keeps every wild thing out of such a column, _kp = LSY: the trunk went, the crown
 // stayed), and no animal digs its cave, den or burrow by the trunk of a tree (the hollow cut the trunk through). Found by Anton's mountain
 // screenshot of 2026-12-02; tools/gen/land.mjs looks for hanging pieces by the roads that dig deepest
-const TRUNK_GW = 85;
+const TRUNK_GW = 86;
 const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst.js), longer sea caves, skylights of lava tubes
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own

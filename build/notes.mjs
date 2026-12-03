@@ -3,15 +3,39 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  505: {
+  508: {
     ru: ['🌲 Кроны больше не висят в воздухе: дерево не растёт в устье пещеры, а звери не роют пещеру, логово или нору у самого ствола. Раньше нора медведя могла перерезать ствол 19-метровой ели, и вся крона (9065 кубиков) оставалась висеть над землёй',
       '📊 В 25 мирах у самых глубоких выемок и мостов: висящих кубиков 10 631 → 750, из них от деревьев осталось 56 (две срезанные ветки)',
-      '🆕 Для новых миров (версия генератора 85); старые миры не меняются',
+      '🆕 Для новых миров (версия генератора 86); старые миры не меняются',
       '🧪 gen.test land теперь смотрит, не висит ли что-нибудь у дорог, которые копают глубже всего'],
     en: ['🌲 Crowns no longer hang in the air: no tree grows in the mouth of a cave, and no animal digs its cave, den or burrow right by a trunk. A bear\'s cave could cut the trunk of a 19 m spruce and leave its whole crown (9065 blocks) hanging over the ground',
       '📊 In 25 worlds, by the deepest cuttings and the bridges: 10,631 → 750 hanging blocks, of which 56 are of trees (two cut twigs)',
-      '🆕 For new worlds (generator version 85); existing worlds stay as they are',
+      '🆕 For new worlds (generator version 86); existing worlds stay as they are',
       '🧪 gen.test land now looks for anything hanging by the roads that dig deepest'],
+  },
+  507: {
+    ru: ["🌃 Неоновые вывески в городах: после захода солнца вывески кафе, баров, закусочных, кинотеатров, аптек и других заведений зажигаются одна за другой и светят цветными трубками до утра. Днём трубки тусклые, как стекло",
+      "🍸 Светится не всё подряд: вывеску зажигают там, где торгуют вечером (по часам работы заведения), в весёлом квартале и в центре чаще, чем в спальных районах. Современный город вроде Коулуна сияет, старинный город сдержан, в деревне горит пара вывесок",
+      "✨ Вывески живут по-разному: большинство горит ровно, часть мигает, по некоторым бежит огонёк, некоторые зажигаются строка за строкой, а старая трубка иногда моргает. Все игроки видят одну и ту же вывеску в одном и том же состоянии, и после перезагрузки она там же",
+      "💡 Неон идёт через общий свет игры: ползунок «Свечение» и HDR-экран действуют на него так же, как на фонари и фары. Только в новых мирах, старые остаются как были"],
+    en: ["🌃 Neon signs in towns: after sunset the signs of cafés, bars, diners, cinemas, pharmacies and other venues come on one after another and shine in coloured tubes until morning. By day the tubes are dull, like glass",
+      "🍸 Not every sign is lit: a sign lights up where the place trades in the evening (by its opening hours), more often in the leisure quarter and the centre than in housing quarters. A modern city like Kowloon blazes, an old town is restrained, a village has a couple of lit signs",
+      "✨ The signs live in different ways: most burn steady, some flash, a light runs along some, some light up row by row, and an old tube flickers now and then. Every player sees the same sign in the same state, and a reload finds it there",
+      "💡 Neon goes through the one light of the game: the Glow slider and an HDR screen act on it as on lamps and head lights. In new worlds only, old ones stay as they were"],
+  },
+  506: {
+    ru: ["🗺️ После быстрого полёта земля больше не остаётся недорисованной до перезагрузки страницы: когда на лету менялась дальность обзора (её двигает удержание частоты кадров), дальние куски, которые уже были готовы и ждали показа, терялись, а игра считала их запрошенными и больше не просила. Теперь такие куски просятся заново, а план сам находит кусок, который никто не делает",
+      "🌫️ Там, где земля ещё не приехала, больше нет веера полос из точки под игроком и стен до неба: дальний горизонт не рисует то, что ближе его первого кольца, и не красит дыру цветом первой встречной колонки. В дыре видна дымка неба, пока её не закроет земля",
+      "⚡ На новом месте земля появляется от игрока наружу: точные воксели вокруг игрока теперь приходят раньше дальних кусков (на одном рабочем потоке через 1.8 с вместо 3.2 с), а мелкие дальние уровни под лучевым горизонтом считаются дырами и делаются сразу, а не через 3 с после всего остального"],
+    en: ["🗺️ After a fast flight the land no longer stays unfinished until the page is loaded again: when the view distance changed on the way (the frame-rate keeper moves it), the far tiles that were ready and waiting to be shown were lost, while the game took them for asked and never asked again. Now they are asked for again, and the plan itself finds a tile that nobody is making",
+      "🌫️ Where the land has not arrived yet there is no fan of streaks from the point under the player and no walls up to the sky: the far horizon does not draw what is nearer than its first ring and does not paint a hole with the colour of the first column it meets. A hole shows the haze of the sky until the land covers it",
+      "⚡ At a new place the land comes from the player outwards: the exact voxels around the player now come before the far tiles (after 1.8 s instead of 3.2 s on one worker), and the fine far levels under the ray horizon count as holes and are made at once, not 3 s after everything else"],
+  },
+  505: {
+    ru: ["🐈 Кошка, белка или коза, которая лезет к своему месту прыжками, снова не бросает путь на полдороге: после сборки 497 зверь сдавался, если секунду не приближался к следующей точке пути (присел перед прыжком, ждал на полке), и оставался внизу. Теперь путь бросается, только когда его следующая точка оказалась внутри блока (её засыпало обломками) или зверь не продвинулся к ней за 4 секунды",
+      "🧪 Тест поведения животных etho.test снова зелёный на main: он падал целиком с ошибкой Evt is not defined (правило взрыва читает шину событий, которой в заглушках теста не было)"],
+    en: ["🐈 A cat, a squirrel or a goat on its way up by jumps no longer gives the way up half way: since build 497 an animal gave up when it got no nearer to the next point of its way for a second (crouched before a jump, waited on a shelf) and stayed below. A way is now given up only when its next point is inside a block (rubble has shut it) or the animal made no progress to it for 4 seconds",
+      "🧪 The animal behaviour test etho.test is green on main again: all of it failed with Evt is not defined (the blast rule reads the event bus, which the stubs of the test did not have)"],
   },
   504: {
     ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
