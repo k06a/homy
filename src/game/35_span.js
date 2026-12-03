@@ -43,7 +43,7 @@ const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the wh
 // 15 of the 21 destinations round the home of seed 20261129 (tools/homeend.test.mjs; 3 of 18 open ends of home streets in 10 worlds)
 const ABUT_GW = 96;
 // since this world version a span with a point a junction holds keeps its heights: no pontoon there (Span.force r.hd, Span.pick)
-const SP_HELD_GW = 105;
+const SP_HELD_GW = 104;
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
@@ -128,7 +128,7 @@ const Span = {
     { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl, T.gw >= RD_FIT_GW); }   // (over water the deck keeps its height)
     // (a deck stands over its water: where the heights held at the ends leave the road under the level, it is no bridge but a way
     // between banks, see lay)
-    for (let i = 0; i < n; i++) if (wet[i] && (hy[i] > wl[i] + 1 || T.gw < CUT_DRY_GW) || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
+    for (let i = 0; i < n; i++) if (wet[i] && (hy[i] > wl[i] + 1 || T.gw < CUT_DRY_GW) || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false, T.gw >= SP_HELD_GW) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H, T.gw >= SP_HELD_GW); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i];
     if (T.gw >= ABUT_GW) for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
     this.runs(T, r);
@@ -275,12 +275,15 @@ const Span = {
     for (let i = n - 2; i >= 0; i--) if (fr(i)) hy[i] = clamp(hy[i], Math.max(lo[i], hy[i + 1] - SM), Math.min(up[i], hy[i + 1] + SM));
   },
   // inside the ramp of a grade separation the road is an embankment, not a viaduct (unless the land falls away far below)
-  emb(H, i, n, cl) {
-    for (const h of H) { if (h.j.up < 0 || h.j.far) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, n - 1 - d); if (d <= h.k + XG_CLR * 14 / RD_STEP) return true; }   // (far: no ramp, each road at its own height)
+  // (worlds since SP_HELD_GW, lc) and where it meets a track on the level: the two share one bank there. A road 9.6 cells over a hollow was a
+  // bridge at its level crossing, and under its deck the land was cleared across the whole road, the bank of the track with it: a notch 6
+  // cells deep in the track 57 cells from the crossing, under the edge of a motorway's deck (seed 15 at -982,-3097)
+  emb(H, i, n, cl, lc) {
+    for (const h of H) { const l = lc && h.j.lc; if (!l && (h.j.up < 0 || h.j.far)) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, n - 1 - d); if (d <= h.k + (l ? 1 : XG_CLR * 14 / RD_STEP)) return true; }   // (far: no ramp, each road at its own height)
     return false;
   },
   // the upper road of a grade separation is a bridge over the lower one
-force(r, H, held) { const n = r.n, P = n - 1; for (const h of H) if (h.kb) for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (r.closed) d = Math.min(d, P - d); if (d <= h.kb) { r.br[i] = 1; (r.fo || (r.fo = new Uint8Array(n)))[i] = 1; } }
+  force(r, H, held) { const n = r.n, P = n - 1; for (const h of H) if (h.kb) for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (r.closed) d = Math.min(d, P - d); if (d <= h.kb) { r.br[i] = 1; (r.fo || (r.fo = new Uint8Array(n)))[i] = 1; } }
     // (worlds since SP_HELD_GW) the points a junction holds at its height are marked (r.hd), for whoever shapes the road after its heights are
     // settled: a span with such a point keeps the height it has (Span.span)
     if (held) for (const h of H) for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) (r.hd || (r.hd = new Uint8Array(n)))[i] = 1; },

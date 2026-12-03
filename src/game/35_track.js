@@ -68,7 +68,7 @@ const RL_MEET_GW = 104;
 // alone (Rail.rmin). Every part that makes the polygon is held to that one measure: a bend towards cheaper ground pays for a corner it
 // would sharpen under RL_RMIN (Rail.tight), and a corner between a short edge and a long one gets a point on the long edge that makes
 // its legs equal (Rail.ease). The critic of the railways found bends of radius 12 and 24 on a line and 9 on a loop (2026-12-03).
-const RL_TURN_GW = 104, RL_RMIN = 60;
+const RL_TURN_GW = 104, RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes round an airfield this much farther out than a road does (half the widest road, the bed of a double line, a verge of 6): the road round the field takes the nearer border, and the two lay on one line for 274 cells (seed 12 at 3157,3762)
 // (worlds since RL_SIDE_GW) a track may cross a road but does not run along it. A railway between two towns is planned over the same land
 // by the same prices as the road between them, so the two chose the same ground: the track lay in the bed of the road for 544 and 608
 // cells (seed 987654321 at 2467,2820, seed 55 at 2453,2668), crossing it again and again at angles no crossing can be built at. A piece
@@ -201,7 +201,7 @@ const Rail = {
     for (const o of O.concat(OC)) for (let i = 0; i < P.length; i++) {
       const a = P[i], b = P[(i + 1) % P.length], soft = !!o.c; if (!Roads.hits(a[0], a[1], b[0], b[1], o)) continue;
       if (soft) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((o.c.x - a[0]) * dx + (o.c.z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(a[0] + dx * t - o.c.x, a[1] + dz * t - o.c.z) >= o.h) continue; }   // (the ring is a circle: a piece across a corner of its square is clear of it)
-      const m = 260, C = [[o[0] - m, o[1] - m], [o[2] + m, o[1] - m], [o[2] + m, o[3] + m], [o[0] - m, o[3] + m]], ok = (p, q) => !Roads.hits(p[0], p[1], q[0], q[1], o);
+      const m = 260, C = [[o[0] - m, o[1] - m], [o[2] + m, o[1] - m], [o[2] + m, o[3] + m], [o[0] - m, o[3] + m]], SIMPLE = T.gw >= RL_MEET_GW, ok = (p, q) => !Roads.hits(p[0], p[1], q[0], q[1], o) && !(SIMPLE && this.cuts(P, p, q, i));   // (and the plan stays a simple polygon, Rail.cuts)
       let best = null, bl = 1e18;
       for (let c = 0; c < 4; c++) { const p = C[c]; if (ok(a, p) && ok(p, b)) { const l = Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(b[0] - p[0], b[1] - p[1]); if (l < bl) { bl = l; best = [p]; } } }
       if (!best) for (let c = 0; c < 4; c++) for (const e of [1, 3]) { const p = C[c], q = C[(c + e) % 4]; if (ok(a, p) && ok(p, q) && ok(q, b)) { const l = Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(q[0] - p[0], q[1] - p[1]) + Math.hypot(b[0] - q[0], b[1] - q[1]); if (l < bl) { bl = l; best = [p, q]; } } }
@@ -216,7 +216,7 @@ const Rail = {
       // (the point before a: the last one laid, for the first piece the corner before it; the point after b: the next corner, for the last piece the first one laid)
       this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, TURN ? [l ? V[l - 2] : P[np - 1][0], l ? V[l - 1] : P[np - 1][1], i === np - 1 ? V[2] : c[0], i === np - 1 ? V[3] : c[1]] : undefined);
     } } finally { this.av = null; this.rdn = null; }
-    V.push(P[0][0], P[0][1]); V = Air.dodge(T, V, null); if (TURN) V = this.ease(V, 1, new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), AV.length ? (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })), a, b) : null);
+    V.push(P[0][0], P[0][1]); V = TURN ? this.around(T, V) : Air.dodge(T, V, null); if (TURN) V = this.ease(V, 1, new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b));
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
@@ -697,7 +697,9 @@ const Rail = {
       // (the track cannot leave its band: the road crosses it level. Since RL_BAND_GW also over water and off the ground, where the road
       // held at its town's level comes out on a causeway: the track went 24 cells up over it beside a level crossing of the town's ring
       // road two points on, and the station of Österdal 25 points on was not level, seed 99)
-      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= 2 && (T.gw >= RL_BAND_GW || !wet && low(yR)) && !inY) { set(pO, pO); j.lc = 1; return j; } }
+      // (since RL_MEET_GW: whenever the level is nearer than the storey. A double line three cells over the road of an airfield, level all its
+      // length, took the whole storey without the room for it, 21 cells up beside a bridge it passes under: steps of 18.7, 5.9 and 4, seed 12 at 3181,3495)
+      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= (T.gw >= RL_MEET_GW ? Math.max(2, Math.abs(yr - yR) - .01) : 2) && (T.gw >= RL_BAND_GW || !wet && low(yR)) && !inY) { set(pO, pO); j.lc = 1; return j; } }
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
       yo = up ? yR - XG_CLR : yR + XG_CLR;

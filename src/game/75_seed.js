@@ -159,10 +159,10 @@
 //   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
 //   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
 //   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside)
-// gw 105: a railway across the yard of a terminus is asked what a road across it is asked (35_track_net.js LN_XR_GW, Rail.xrail): the yard
+//   A railway across the yard of a terminus is asked what a road across it is asked (35_track_net.js LN_XR_GW, Rail.xrail): the yard
 //   stands where a loop that passes its town can go a storey over or under it, or where none crosses it
 //   And a span of a road with a point a junction holds is no pontoon (35_span.js SP_HELD_GW): the deck came down to the water under a level crossing
-const GENV = { gh: 9, gl: 10, gw: 105 };
+const GENV = { gh: 9, gl: 10, gw: 104 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

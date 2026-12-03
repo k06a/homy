@@ -44,15 +44,39 @@ Object.assign(Rail, {
     const ux = bx - ax, uz = bz - az, vx = cx - bx, vz = cz - bz, d1 = Math.hypot(ux, uz) / 2, d2 = Math.hypot(vx, vz) / 2; if (d1 < 1e-6 || d2 < 1e-6) return 1e9;
     return this.rmin(d1, d2, Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
   },
-  // what a corner a, b, c of a railway's polygon costs that would be laid tighter than RL_RMIN (nothing where a or c is not there)
   // whether a piece of a way drawn anew keeps what the old piece kept: inside the disc of none of D ([{ x, z, R }]: the places the way goes round) does
-  // it come nearer to the middle than the old piece did. old, nw: [x, z, ...]
+  // it come nearer to the middle than the old piece did, and it enters no box of D ([{ b: [x0, z0, x1, z1] }]) the old piece kept out of. old, nw: [x, z, ...]
   kept(D, old, nw) {
     const near = (V, d) => { let m = 1e9; for (let i = 0; i + 3 < V.length; i += 2) { const ax = V[i], az = V[i + 1], dx = V[i + 2] - ax, dz = V[i + 3] - az, l2 = dx * dx + dz * dz, t = l2 ? clamp(((d.x - ax) * dx + (d.z - az) * dz) / l2, 0, 1) : 0; m = Math.min(m, Math.hypot(ax + dx * t - d.x, az + dz * t - d.z)); } return m; };
-    for (const d of D) { const n = near(nw, d); if (n < d.R && n < near(old, d) - 1e-6) return false; }
+    const hit = (V, b) => { for (let i = 0; i + 3 < V.length; i += 2) if (Roads.hits(V[i], V[i + 1], V[i + 2], V[i + 3], b)) return true; return false; };
+    for (const d of D) { if (d.b) { if (hit(nw, d.b) && !hit(old, d.b)) return false; continue; } const n = near(nw, d); if (n < d.R && n < near(old, d) - 1e-6) return false; }
     return true;
   },
+  // the way V ([x, z, ...]) round the airfields in its path (Air.dodge), as far out as a railway goes (RL_AIR), and no point of it laid twice:
+  // the way round ends on the point it leaves by, and a corner with a leg of no length cannot be eased (a bend of radius 21 at the
+  // corner of an airfield, seed 12 at 3917,4218)
+  around(T, V) { V = Air.dodge(T, V, null, RL_AIR); const o = []; for (let i = 0; i < V.length; i += 2) if (!i || Math.hypot(V[i] - o[o.length - 2], V[i + 1] - o[o.length - 1]) >= 1) o.push(V[i], V[i + 1]); return o; },
+  // the airfields by a piece of a way V ([x, z, ...]) for Rail.kept: the rectangles a way goes round (Air.dodge). The way round an airfield
+  // was drawn anew by Rail.ease as any corner is, straight through the corner of the field it had gone round: a double line on the pad of an
+  // airfield, no surface of its own for 238 cells (seed 12 at 3243,3840). The boxes lie two points of the way inside the border the way goes
+  // round by, so that a corner of the way round can still be eased
+  airs(T, V) {
+    const D = [], m = 78 + RL_AIR - 2 * RD_STEP - AIR_SK; if (!Air.ok(T)) return D; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < V.length; i += 2) { x0 = Math.min(x0, V[i]); x1 = Math.max(x1, V[i]); z0 = Math.min(z0, V[i + 1]); z1 = Math.max(z1, V[i + 1]); }
+    for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) { const A = Air.site(T, rx, rz); if (A) D.push({ b: [A.x0 - m, A.z0 - m, A.x1 + m, A.z1 + m] }); }
+    return D;
+  },
+  // what a corner a, b, c of a railway's polygon costs that would be laid tighter than RL_RMIN (nothing where a or c is not there)
   tight(ax, az, bx, bz, cx, cz) { if (ax !== ax || cx !== cx) return 0; const R = this.rcorner(ax, az, bx, bz, cx, cz); return R >= RL_RMIN ? 0 : 1e5 + 2e6 * (1 - R / RL_RMIN); },
+  // whether the piece a→b cuts through a piece of the closed plan P (corners [x, z]), its piece `skip` left out (the one a way round stands
+  // in for). Two pieces that only touch at an end do not cut each other: the orientation test of two segments, both sides strict. A plan
+  // of a loop is a simple polygon, and a way round an obstacle keeps it one: the corner of the obstacle's box nearest by length may lie on
+  // the far side of the plan, and the loop then went round the obstacle and back across itself, level with itself and a few cells off its
+  // own height (seed 2127033232 forest at 6157,5022; seed 15 at 1541,-5807)
+  cuts(P, a, b, skip) {
+    const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0; i < P.length; i++) { if (i === skip) continue; const c = P[i], d = P[(i + 1) % P.length]; if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return true; }
+    return false;
+  },
   // Before the rounding, the corners that would be laid tighter than RL_RMIN are eased the way the alignment of a railway is drawn (a
   // tangent, a curve, a tangent between the points where its straights meet), in three steps that leave the way of the line what it was:
   //  1. points in a row on the shorter edge of such a corner go (the trace round an airport stands every 40 cells: its corners had legs
@@ -86,7 +110,7 @@ Object.assign(Rail, {
         const old = keep && [X(i - 1), Z(i - 1), X(i), Z(i), X(i + 1), Z(i + 1), X(i + 2), Z(i + 2)], may = (x, z) => !keep || keep(old, [old[0], old[1], x, z, old[6], old[7]]);
         if (f1 || f2) { const x = f1 ? X(i) : X(i + 1), z = f1 ? Z(i) : Z(i + 1); if (!may(x, z)) continue; jog = i; jx = x; jz = z; break; }
         const ax = X(i - 1), az = Z(i - 1), ux = X(i) - ax, uz = Z(i) - az, dx = X(i + 2), dz = Z(i + 2), vx = X(i + 1) - dx, vz = Z(i + 1) - dz, den = ux * vz - uz * vx;
-        if (Math.abs(den) >= 1e-6) { const t = ((dx - ax) * vz - (dz - az) * vx) / den, x = ax + ux * t, z = az + uz * t; if (t > 0 && Math.hypot(x - (X(i) + X(i + 1)) / 2, z - (Z(i) + Z(i + 1)) / 2) <= 3 * l + 8 && may(x, z)) { jog = i; jx = x; jz = z; break; } }
+        if (Math.abs(den) >= 1e-6) { const t = ((dx - ax) * vz - (dz - az) * vx) / den, x = ax + ux * t, z = az + uz * t; if (t > 0 && Math.hypot(x - (X(i) + X(i + 1)) / 2, z - (Z(i) + Z(i + 1)) / 2) <= 3 * l + RL_RMIN && may(x, z)) { jog = i; jx = x; jz = z; break; } }   // (+ RL_RMIN: a way leaves the border of an airfield 19 cells past its corner, the edges meet 84 back)
         // (a step aside: the edges before and after the jog run side by side and meet nowhere near. Its two corners move apart along those edges,
         // each as far as the jog is long and half its edge at most, further while that is still too tight: the line crosses over on a slant)
         const l1 = len(i - 1), l3 = len(i + 1);
