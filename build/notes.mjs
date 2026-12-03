@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  528: {
+    ru: ["⚓ Два корабля больше не занимают одну воду. Расписание гавани теперь составляется как одно целое: рейсы одного порта и обоих портов одной линии получают общий период, а отход каждого сдвигается шагами по 10 секунд, пока на всём периоде его корпус не разойдётся с остальными с запасом. Раньше каждый рейс получал расписание сам по себе, и вдали от игрока корпуса проходили друг сквозь друга",
+      "🛟 Вода причала принадлежит кораблю, который там стоит: ни один маршрут и ни один разворот другого корабля над ней не проходит. Раньше пароход линии разворачивался поперёк носа эсминца, стоявшего у причала",
+      "📊 В 7 мирах за 6 часов расписания: раньше корпуса пересекались у 31 пары среди 56 кораблей (на маршрутах, в местах разворота у одного пирса и над кораблём у причала), теперь ни у одной. Ни один рейс не отменён, и каждый корабль стоит у причала не меньше прежнего",
+      "🧪 Новый тест harbour: корпуса всех кораблей каждой гавани секунда за секундой, вода причалов, одно расписание линии из обоих её портов; на прежнем коде он находит 57 нарушений"],
+    en: ["⚓ Two ships no longer take the same water. The timetable of a harbour is now made as one: the voyages of one port, and of both ports of one line, get a common period, and the start of each is moved in steps of 10 seconds until its hull keeps clear of the others, with a margin, over the whole period. Each voyage used to get a timetable of its own, and far from the player hulls went through each other",
+      "🛟 The water of a berth belongs to the ship that lies there: no lane and no turning basin of another ship is laid over it. The steamer of a line used to swing round across the bow of a destroyer lying at its berth",
+      "📊 In 7 worlds over 6 hours of timetable: 31 pairs of ships among 56 had hulls that overlapped (on the lanes, in the turning basins off one pier, and over a ship at its berth); now none. No voyage is cancelled, and every ship lies at its berth at least as long as before",
+      "🧪 A new test, harbour: the hulls of all the ships of every harbour second by second, the water of the berths, one timetable of a line from both of its ports; on the code before it finds 57 faults"],
+  },
   527: {
     ru: ["🚢 Корабль больше не въезжает в мост. Рейс теперь проверяется целиком, корпусом своего корабля, до того как кто-то по нему пойдёт: вода под корпусом и ничего построенного над ней, ни дорожного или железнодорожного моста, ни пирса. Если рейс не проходит проверку с одним кораблём, его получает следующий из списка порта, а если не проходит ни с одним, такого рейса просто нет. Это работает и в мирах, созданных раньше",
       "⚓ В новых мирах (версия мира 93) порт встаёт там, где над пирсом и причалами ничего не построено: от ближайшей к городу точки берега он ищет место вдоль берега в обе стороны. Раньше пирс выходил в море из той же точки, что и мост дороги из города, а у городов с кольцевой дорогой через залив пирс проходил под её мостом",

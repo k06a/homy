@@ -11,6 +11,7 @@
 const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
 const SHIP_LAT = 8;   // cells/s² sideways a hull holds in a bend (its side force is 14: Ships.step)
+const SHIP_SLOT = 10, SHIP_GAP = 10;   // s: the step a timetable is moved by when it is fitted to the others of its harbour; cells of water two hulls keep between them
 TOWN_EMO.ship = '🚢';
 const Ships = {
   w: null, m: new Map(), vg: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
@@ -130,14 +131,62 @@ const Ships = {
       // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
       const B = b[1], P = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), B.sx, B.sz]), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
       const v = this.pace(P, q.v * 5), legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, v, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, v, keep)];
-      return { id: sp.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: sp.ph };
+      return this.timed({ id: sp.id, kind: 'line', q, legs, T: 0, n: sp.n || 2, ends: [A, B], ph: sp.ph }, sp);
     }
     const Pt = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now)
     const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, this.pace(Pt, q.v * 5 * .8), 0)];
-    return { id: sp.id, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: sp.ph };
+    return this.timed({ id: sp.id, kind: 'home', q, legs, T: 0, n: 1, ends: [A], ph: sp.ph }, sp);
   },
-  line(T, ln) { let v = this.vg.get('l' + ln.id); if (!v) { const sp = this.lineSpec(T, ln); v = sp && this.build(T, sp); } return v || null; },
-  home(T, P, sd, ship, V) { let v = this.vg.get('h' + P.key + ':' + sd); if (!v) { const sp = this.homeSpec(T, P, sd, ship, V); v = sp && this.build(T, sp); } return v || null; },
+  // the round trip of a voyage: what its legs take, or the period its harbour's timetable gave it (sp.T, slot below): the ship lies
+  // at its berths that much longer
+  timed(G, sp) {
+    const T0 = G.legs.reduce((s, l) => s + l.T, 0); G.T = T0;
+    if (sp.T > T0) { const D = G.legs.filter(g => g.k === 'dock'), e = (sp.T - T0) / D.length; for (const g of D) g.T += e; G.T = sp.T; }
+    return G;
+  },
+  // the voyages of a port as the game sails them (the facts of its cell, with the timetable of its harbour): for the tools and the tests
+  line(T, ln) { const sp = this.spec(T, ln.A.gx, ln.A.gz).vs.find(v => v.kind === 'line'); return sp ? this.build(T, sp) : null; },
+  home(T, P, sd) { const sp = this.spec(T, P.gx, P.gz).vs.find(v => v.id === 'h' + P.key + ':' + sd); return sp ? this.build(T, sp) : null; },
+  // ---- the timetable of a harbour is made as one ----
+  // Two hulls never take the same water at the same time. A ship at sea follows its timetable, a pure function of the clock, so nobody
+  // can wait for anybody on the day: the waiting is put into the timetables. The voyages that share water (those of one port, and of
+  // the two ports of a line) get periods that divide one common period (each lies longer at its berths for it), and then the start of
+  // each is moved, a step at a time, until over the whole common period none of its hulls comes within SHIP_GAP of a hull already
+  // placed: the line first, then the ships of the ports' own. This is a periodic timetable as railways make them (the periodic event
+  // scheduling problem of Serafini and Ukovich, 1989: events with one period and bounds on their differences), solved the simple way,
+  // by putting the voyages in one after another, and checked whole, with the hulls and not with bounds: a berth window, as a port gives
+  // a liner. A voyage that finds no place is not sailed; a line whose two ships would meet each other has one ship.
+  // sps: the facts of the voyages, the first the most senior. → the facts of those that sail, with their period T and start ph
+  slot(T, sps) {
+    const N = sps.map(sp => this.plan(T, sp)), Tc = Math.max(0, ...N.map(G => G.T)), put = [], out = [];
+    for (let j = 0; j < sps.length; j++) {
+      const sp = Object.assign({}, sps[j]); sp.T = Tc / Math.max(1, Math.floor(Tc / N[j].T + 1e-9));
+      let G = this.plan(T, sp); if (G.n > 1 && !this.apart(G, 0, G, 1, Tc)) { sp.n = 1; G = this.plan(T, sp); }
+      const n = Math.ceil(sp.T / SHIP_SLOT); let ok = false;
+      for (let m = 0; m < n && !ok; m++) { G.ph = (sps[j].ph + m * SHIP_SLOT) % sp.T; ok = put.every(H => this.clear(G, H, Tc)); }
+      if (ok) { sp.ph = G.ph; put.push(G); out.push(sp); }
+    }
+    return out;
+  },
+  clear(G, H, Tc) { for (let i = 0; i < G.n; i++) for (let j = 0; j < H.n; j++) if (!this.apart(G, i, H, j, Tc)) return false; return true; },
+  // do ship i of voyage G and ship j of voyage H keep apart over the clock 0 … Tc: their hulls, SHIP_GAP wider all round, never overlap.
+  // The clock goes on by what the two can close of the water between them, half a second at the least
+  apart(G, i, H, j, Tc) {
+    const a = this._pa || (this._pa = [0, 0, 0, 0, 0, 0]), b = this._pb || (this._pb = [0, 0, 0, 0, 0, 0]), la = G.q.L * 2.5 + SHIP_GAP, wa = G.q.B * 2.5 + SHIP_GAP, lb = H.q.L * 2.5 + SHIP_GAP, wb = H.q.B * 2.5 + SHIP_GAP;
+    const R = Math.hypot(la, wa) + Math.hypot(lb, wb), V = this.fast(G) + this.fast(H);
+    for (let S = 0; S < Tc;) {
+      this.pose(G, i, S, a); this.pose(H, j, S, b); const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz);
+      if (d < R && this.lap(dx, dz, a[2], la, wa, b[2], lb, wb)) return false;
+      S += Math.max(.5, (d - R) / V);
+    }
+    return true;
+  },
+  fast(G) { if (!G.vm) { let v = SHIP_SIDE; for (const g of G.legs) if (g.v > v) v = g.v; G.vm = v + 1; } return G.vm; },
+  // two rectangles (half length l, half width w, heading y; the second (dx, dz) from the first) overlap: no axis of either parts them
+  lap(dx, dz, ya, la, wa, yb, lb, wb) {
+    const sa = Math.sin(ya), ca = Math.cos(ya), sb = Math.sin(yb), cb = Math.cos(yb), c = Math.abs(sa * sb + ca * cb), s = Math.abs(sa * cb - ca * sb);
+    return Math.abs(dx * sa + dz * ca) <= la + lb * c + wb * s && Math.abs(dx * ca - dz * sa) <= wa + lb * s + wb * c && Math.abs(dx * sb + dz * cb) <= lb + la * c + wa * s && Math.abs(dx * cb - dz * sb) <= wb + la * s + wa * c;
+  },
   // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
   // voyages] }. A pure function of the seed, the same on every thread; always at full detail. It is the dear part of the ships: the lanes
   // are tried over the landscape of whole regions (Port.line: the ports of 9 × 9 cells, Port.clear: the ground every 24 cells of a lane)
@@ -145,10 +194,17 @@ const Ships = {
     const q0 = T.q, w0 = WL, vs = []; T.q = 0;
     try {
       const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs };
-      const ln = Port.line(T, P), V = Port.loop(T, P);
-      if (ln) vs.push(this.lineSpec(T, ln));
-      if (V) { vs.push(this.homeSpec(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; vs.push(this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }   // no line: a passenger ship takes people round the bay and back
-      return { gx, gz, P: Port.plain(P), vs: vs.filter(Boolean) };   // (a voyage no ship of its list has room for is not sailed)
+      // the voyages that share its water: its line with the ships of both ports' own, or its own ship and (no line) a passenger ship
+      // that takes people round the bay and back; their timetable is made as one (slot), the same from either port of a line
+      const ln = Port.line(T, P), M = T._vco || (T._vco = new Map()), key = ln ? 'l' + ln.id : 'p' + P.key; let all = M.get(key);
+      if (!all) {
+        all = [];
+        if (ln) { all.push(this.lineSpec(T, ln)); for (const Q of [ln.A, ln.B]) { const V = Port.loop(T, Q); if (V) all.push(this.homeSpec(T, Q, -1, Q.home, V)); } }
+        else { const V = Port.loop(T, P), L = PORT_LINE[P.kind]; if (V) all.push(this.homeSpec(T, P, -1, P.home, V), this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); }
+        all = this.slot(T, all.filter(Boolean)); M.set(key, all);   // (a voyage no ship of its list has room for is not sailed)
+      }
+      for (const sp of all) if (sp.P.some(q => q.key === P.key)) vs.push(sp);
+      return { gx, gz, P: Port.plain(P), vs };
     } finally { T.q = q0; WL = w0; }
   },
   // The passage plan is checked before anybody sails it, as a route is checked on the chart (the route check of an ECDIS, IMO resolution
@@ -163,16 +219,18 @@ const Ships = {
   sound(T, G) {
     if (G.ends.some(b => !b.ok)) return null;
     const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, la = len * .46, o = [0, 0, 0, 0, 0, 0], ST = PORT_STEP, pts = [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [0, hw], [0, -hw], [-len * .3, hw], [-len * .3, -hw]];   // (the points of Hull.free, and the middle of each side)
-    const at = (t, all) => {
+    // (mo: out at sea and swinging round in a basin the hull keeps off the water of every berth too, Port.moor: a ship lying there cannot give way)
+    const ok = (x, z, mo) => Port.open(T, x, z, 1) && !(mo && Port.moor(T, x, z));
+    const at = (t, all, mo) => {
       this.pose(G, 0, t - G.ph, o); const s = Math.sin(o[2]), k = Math.cos(o[2]);
-      if (all) { for (let a = -la; a <= la; a += ST) for (const b of [-hw, 0, hw]) if (!Port.open(T, o[0] + s * a + k * b, o[1] + k * a - s * b, 1)) return false; return true; }
-      for (const [a, b] of pts) if (!Port.open(T, o[0] + s * a + k * b, o[1] + k * a - s * b, 1)) return false; return true;
+      if (all) { for (let a = -la; a <= la; a += ST) for (const b of [-hw, 0, hw]) if (!ok(o[0] + s * a + k * b, o[1] + k * a - s * b, mo)) return false; return true; }
+      for (const [a, b] of pts) if (!ok(o[0] + s * a + k * b, o[1] + k * a - s * b, mo)) return false; return true;
     };
     let t0 = 0;
     for (const g of G.legs) {
-      if (!at(t0 + 1e-3, true)) return null;
-      const D = g.k === 'side' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) * 1.5 : g.k === 'run' || g.k === 'sail' ? g.P.len + 2 * g.acc : 0, n = Math.ceil(D / ST);   // (the way made in equal steps of time: a start and a stop are slower)
-      for (let i = 1; i < n; i++) if (!at(t0 + g.T * i / n, false)) return null;
+      const mo = g.k === 'sail' || g.k === 'turn'; if (!at(t0 + 1e-3, true, mo)) return null;
+      const D = g.k === 'side' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) * 1.5 : g.k === 'run' || g.k === 'sail' ? g.P.len + 2 * g.acc : g.k === 'turn' ? Math.abs(g.d) * la * 1.5 : 0, n = Math.ceil(D / ST);   // (the way made in equal steps of time: a start and a stop are slower; a turn: the way its ends go)
+      for (let i = 1; i < n; i++) if (!at(t0 + g.T * i / n, false, mo)) return null;
       t0 += g.T;
     }
     return G;
