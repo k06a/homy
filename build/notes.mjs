@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  534: {
+    ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
+      "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
+    en: ["🧠 The count of the threads' memory works again: after two changes were merged a thread could not answer how much it holds, so the Memory row showed the page alone and the bound of a thread's caches never acted",
+      "🚶 The walkers' path search keeps one working memory for all towns instead of one with every plan: 7–9 MB less on the page after a flight over a few towns"],
+  },
   533: {
     ru: ["🚢 Корабль больше не въезжает в мост. Рейс теперь проверяется целиком, корпусом своего корабля, до того как кто-то по нему пойдёт: вода под корпусом и ничего построенного над ней, ни дорожного или железнодорожного моста, ни пирса. Если рейс не проходит проверку с одним кораблём, его получает следующий из списка порта, а если не проходит ни с одним, такого рейса просто нет. Это работает и в мирах, созданных раньше",
       "⚓ В новых мирах (версия мира 94) порт встаёт там, где над пирсом и причалами ничего не построено: от ближайшей к городу точки берега он ищет место вдоль берега в обе стороны. Раньше пирс выходил в море из той же точки, что и мост дороги из города, а у городов с кольцевой дорогой через залив пирс проходил под её мостом",
