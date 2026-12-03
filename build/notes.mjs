@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  539: {
+    ru: ["📱 Бенч рендеринга ?perf=gpu теперь верно меряет на iPhone: там у видеокарты нет своего таймера, и раньше в цену каждой части попадала очередь предыдущих кадров, так что даже руки из 148 треугольников «стоили» 60% кадра",
+      "⏳ Бенч пишет, какой вид он сейчас меряет, а отчёт, скопированный до конца прогона, прямо говорит, что он неполный (раньше заканчивался словом null)",
+      "🏔️ В каждом отчёте ?perf видно, сколько вызовов и треугольников земли рисует каждый уровень детализации: точные воксели и кубы от 0.4 м и крупнее"],
+    en: ["📱 The render bench ?perf=gpu now measures an iPhone correctly: its graphics card has no timer of its own, and the queue of the frames before got into the cost of every part, so even the hands of 148 triangles \"cost\" 60% of the frame",
+      "⏳ The bench says which view it is measuring, and a report copied before the run has ended says plainly that it is not whole (it used to end in the word null)",
+      "🏔️ Every ?perf report shows how many draw calls and triangles of the land each level of detail draws: the exact voxels and the cubes of 0.4 m and coarser"],
+  },
   538: {
     ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
       "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
