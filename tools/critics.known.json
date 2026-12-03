@@ -17,9 +17,12 @@
     "rail.stop",
     "reach.cut",
     "road.grade",
-    "road.lost",
-    "way.scrape",
-    "way.wall"
+    "town.empty",
+    "town.grown",
+    "town.step",
+    "town.tree",
+    "way.off",
+    "way.step"
    ]
   },
   "987654321": {

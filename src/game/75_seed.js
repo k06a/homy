@@ -155,7 +155,15 @@
 //   every garden onto it, gates of posts and a leaf in the fences of every plot; sheds, outhouses, bath houses and greenhouses are
 //   buildings with a door, windows and an inside (they were solid boxes), a garden is laid out without one thing in another, and a
 //   shed holds a find or does not by its seed
-const GENV = { gh: 9, gl: 10, gw: 103 };
+// gw 104: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
+//   ground and from where its own slope still reaches its place; the way round an airport does not fold a road that ends on its border;
+//   the deck of a road spans the whole bed of a railway; two roads that leave a greater one at the same place cross at its height;
+//   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
+//   on the level a track that crosses it close by; a road climbs between held heights as its class does; arches and piers keep out of
+//   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
+//   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
+//   the standing train is passed by its loop (35_track.js Rail.heldW)
+const GENV = { gh: 9, gl: 10, gw: 104 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

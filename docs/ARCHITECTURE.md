@@ -871,6 +871,32 @@ fault; ceilings per seed only fall). A tunnel counts as the road's surface where
 begins half a step before its first point.
 
 
+### The network fits what it meets
+
+**Rule.** A maker of ways asks what is already laid before it lays its own, and asks it in a form that needs nothing laid later. A road
+has a *free profile* (`Span.base`): its line over the land and the ground of its two towns, bridged, cut and rounded as the built one
+is, with no junction. The lines of the network are drawn from it: a lesser road leaves a greater one (`Roads.fork`) only where the
+greater lies on the ground and from where its own slope still reaches its place. A railway has its grade line before any junction
+(`Rail.pre0`): the lower road of a grade separation takes the level it meets a track from when one crosses it a few points on
+(`Xplan.lev`, `Rail.meet`). Between held heights a road climbs as its class does. A bridge keeps out of the clear way of the deck it
+crosses and of its own. The road to town is a road of the land (`Terr.mkLink`): it runs from the middle of the home street into the
+ground of its town, and what is placed later (an airfield, the viaduct of a ring) leaves it clear. An airfield stands at the height of
+its town, so only where the land is at that height. A station stands where no road crosses under its standing train
+(`Rail.slide`); a town with no such place is passed by its loop (`Rail.heldW`).
+
+**Why.** The reach critic (`tools/critics/reach.mjs`) drove a car from the home to every place of four river and mountain worlds: 50
+of 86 places were reached. Every cut was a seam between two makers, each right alone: a track that left a road on its bridge, the
+bank of a railway across a road held under a motorway, an arch through its own deck, an airfield across the road to town, a moat of
+two cells between the end of that road and the ground of its town. With the rule, three of the four worlds have every village, town,
+city and station reached (64 of 65 places); the fourth waits for a city to keep its ring off the home street.
+
+**Applies to** every new maker of ways and every place that levels land: ask the free profile of a road and the grade line of a
+track, never a built one, and keep clear of the road to town.
+
+**Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
+ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
+station of a loop with a road under its train), `tools/critics.test.mjs`.
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
