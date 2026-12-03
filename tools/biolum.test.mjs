@@ -58,16 +58,17 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
   let trees = 0, glow = 0, beads = 0, loose = 0, low = 0, tm = 0, south = 0, north = 0, cols = new Set();
   for (const seed of seeds.slice(0, 2)) {
     const L = mk(seed, { biome: 'tropic', site: ['forest'] }), T = L.T, G = L.gfx(), bd = new Set(G.bead);
-    const wood = id => id && !L.soft[id] && !L.plant[id];   // a rigid cell: wood, or the moss on it
+    const wood = id => !!id;   // a cell of the tree: wood, the climber that winds up the trunk, the moss
     const ts = T.smalls(-260, -260, 260, 260, []).filter(t => t.sp && SP[t.sp].f === 'b' && !SP[t.sp].dead && !t.lot); trees += ts.length;
-    for (const t of ts.filter(t => Sp.glows(L, t)).slice(0, 14)) {
+    const gl = ts.filter(t => Sp.glows(L, t)), tall = T.smalls(-600, -600, 600, 600, []).filter(t => t.sp && SP[t.sp].f === 'b' && !SP[t.sp].dead && !t.lot && Sp.glows(L, t)).sort((a, b) => b.H - a.H || a.x - b.x || a.z - b.z).slice(0, 7);   // the first ones and the tallest (thick trunks of several limbs, buttresses)
+    for (const t of tall.concat(gl.filter(t => !tall.includes(t)).slice(0, 7))) {
       glow++; const I = Sp.ids(L, t), gmo = new Set(I.gmo), R = Math.ceil(Sp.reach(t.sp, t.H)), H = t.H; cols.add(Sp.glows(L, t));
       for (let z = t.z - R; z <= t.z + R; z++) for (let x = t.x - R; x <= t.x + R; x++) {
         const g = Math.floor(T.at(x, z));
         for (let y = Math.max(1, t.y - 8); y <= t.y + H + 8; y++) {
           const id = vox(L, x, y, z); if (!id) continue;
           if (bd.has(id)) { beads++; if (!vox(L, x, y + 1, z)) loose++; if (y < g + 3) low++; }
-          else if (gmo.has(id) && Math.abs(x - t.x) < 6 && Math.abs(z - t.z) < 6) { tm++; if (y - t.y > H * (.16 + (t.th || 0) * .3) + 1) { const s = wood(vox(L, x, y, z + 1)), n = wood(vox(L, x, y, z - 1)); if (n && !s) south++; else if (s && !n) north++; } }
+          else if (gmo.has(id) && Math.abs(x - t.x) < 9 && Math.abs(z - t.z) < 9) { tm++; if (y - t.y > Math.max(3, H * .06) + 1) { const s = wood(vox(L, x, y, z + 1)), n = wood(vox(L, x, y, z - 1)); if (n && !s) south++; else if (s && !n) north++; } }
         }
       }
     }

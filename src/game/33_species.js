@@ -162,14 +162,15 @@ const Sp = {
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     // bark: marks of a birch, the orange upper trunk of a pine, a climber that winds up a jungle trunk, moss on the foot of the
     // trunk and on the roots (thick in a thicket, in the swamp and in the jungle; on some trees elsewhere)
-    // (since BIO_GW the moss of a tree that glows (Sp.glows) glows in cushions of two cells, and climbs the north side of its trunk to
-    // two fifths of its height: at night it shows where north is)
+    // (since BIO_GW the moss of a tree that glows (Sp.glows) glows: all round only at the very foot and on the roots (gf), in cushions of
+    // two cells; above that it glows on the north side of the trunk alone, up to two fifths of its height: at night it shows where north is.
+    // The moss of a thicket that covers a trunk to half its height stays the ordinary one on the other sides)
     const gv = this.glows(L, t), gmo = gv ? I.gmo[(gv - 1) % I.gmo.length] : 0;
-    const th = t.th || 0, ms = t.lot ? 0 : H * Math.max(gv ? .14 : 0, th > 0 || t.b === 7 || t.b === 3 ? .16 + th * .3 : (sd >>> 9) % 4 === 0 ? .1 : 0), y0 = t.y, cxv = t.x + .5, czv = t.z + .5;
-    const bark = (x, y, z, qx, qz) => {
+    const th = t.th || 0, ms = t.lot ? 0 : H * Math.max(gv ? .14 : 0, th > 0 || t.b === 7 || t.b === 3 ? .16 + th * .3 : (sd >>> 9) % 4 === 0 ? .1 : 0), y0 = t.y, cxv = t.x + .5, czv = t.z + .5, gf = Math.min(ms, Math.max(3, H * .06));
+    const bark = (x, y, z, qx, qz, up) => {
       const dy = y - y0;
-      if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return gmo && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 7) < .55 ? gmo : I.moss;
-      if (gmo && dy > 1 && dy < H * .4 && qz < -.5 && -qz > Math.abs(qx) * .7 && hash2(x + y * 31, z, sd + 9) < .8 * (1 - dy / (H * .4)) + .12) return gmo;   // (north of the axis of the trunk, the cell south of it is wood: a leaning trunk keeps its moss on the north)
+      if (gmo && dy > 1 && dy < H * .4 && up > .8 && qz < -.5 && -qz > Math.abs(qx) * .7 && hash2(x + y * 31, z, sd + 9) < .8 * (1 - dy / (H * .4)) + .12) return gmo;   // (north of the axis of a limb that stands upright, the cell south of it is wood: a leaning trunk keeps its moss on the north, a buttress or a bough that slants carries none: its north is its underside or its top)
+      if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return gmo && dy < gf && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 7) < .55 ? gmo : I.moss;   // (it glows all round only at the very foot and on the roots)
       if (I.vine && dy > 1 && dy < H * .62 && ((Math.atan2(z + .5 - czv, x + .5 - cxv) + Math.PI + dy * .32) % TAU) < .7) return I.vine;
       if (I.mk && hash2(x * 5 + y, z + y * 3, sd) < .13) return I.mk;
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
