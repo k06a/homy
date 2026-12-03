@@ -128,6 +128,12 @@ const Nav = {
     const j = v && v.p ? 1 : 0, y = Math.floor(b.y + .01), lx = Math.floor(b.x + dx / d * lead), lz = Math.floor(b.z + dz / d * lead), fa = this.loaded(lx, lz) ? this.feet(lx, lz, y, o, j) : y;
     const cx = Math.floor(b.x), cz = Math.floor(b.z), ex = Math.floor(nx), ez = Math.floor(nz), cut = cx !== ex && cz !== ez && !this.free(nx, b.z, b.y, o, j) && !this.free(b.x, nz, b.y, o, j);   // between two blocks that meet at a corner
     if (fa >= 0 && !cut && this.free(nx, nz, b.y, o, j)) { b.x = nx; b.z = nz; b.ny = fa > y + 1 ? fa : -1; if (v) v.bad = 0; return 1; }
+    // on a way that was searched for: its legs run between the middles of cells, so for a body that stands off the middle of its cell
+    // the first leg may be cut by a corner the search went round. It steps to the middle of its cell first (once per leg)
+    if (v && v.p && v.ci !== v.i) {
+      const mx = cx + .5 - b.x, mz = cz + .5 - b.z, md = Math.hypot(mx, mz); if (md <= k) v.ci = v.i;
+      if (md > .05) { const q = Math.min(md, k); b.x += mx / md * q; b.z += mz / md * q; b.nx = mx / md; b.nz = mz / md; return 1; }
+    }
     // something is in the way: look for the way round (not more often than once in a while for one body)
     if (v && v.t > this.t) return v.p && v.bad < 5 ? 0 : -1;
     const p = this.find(b.x, b.y, b.z, tx, tz, o); if (p === undefined) return 0;

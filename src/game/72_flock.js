@@ -95,10 +95,24 @@ const Flock = {
         if (G.to && G.to(c)) { const q = G.to(c); ux += q[0] * 1.5; uz += q[1] * 1.5; sp = Math.max(sp, S.walk * (q[2] || 1)); }   // a pull of its own (the trough, a hand with food)
       }
       const ul = Math.hypot(ux, uz);
-      const tx = ul > 1e-3 ? ux / ul * sp : 0, tz = ul > 1e-3 ? uz / ul * sp : 0, ak = Math.min(1, D * (c.al > .04 ? 6 : 3));
+      let tx = ul > 1e-3 ? ux / ul * sp : 0, tz = ul > 1e-3 ? uz / ul * sp : 0; const ak = Math.min(1, D * (c.al > .04 ? 6 : 3));
+      // what stands in the way is seen and gone round (a tree, a rock, a fence): the heading wanted turns to the nearest free one, to
+      // the side taken a moment ago (no dithering in front of a trunk). Two looks ahead, and only then the looks to the sides
+      if (sp > 0 && ul > 1e-3 && G.pass) {
+        const hx0 = ux / ul, hz0 = uz / ul, free = (dx, dz) => G.pass(c, c.sx + dx * 1.2, c.sz + dz * 1.2) != null && G.pass(c, c.sx + dx * 2.4, c.sz + dz * 2.4) != null;
+        if (free(hx0, hz0)) { if (c.avT > 0 && --c.avT === 0) c.av = 0; }
+        else {
+          const s0 = c.av || (this.h(c, t, 4) < .5 ? 1 : -1); c.avT = 12;
+          look: for (let k = 1; k <= 5; k++) for (const sd of [s0, -s0]) {
+            const an = sd * k * .5, ca = Math.cos(an), sa = Math.sin(an), dx = hx0 * ca - hz0 * sa, dz = hx0 * sa + hz0 * ca;
+            if (free(dx, dz)) { tx = dx * sp; tz = dz * sp; c.av = sd; break look; }
+          }
+        }
+      }
       c.vx += (tx - c.vx) * ak; c.vz += (tz - c.vz) * ak;
     }
-    // move: the world says where the feet can go; along a wall the animal slides, against a corner it turns back
+    // move: the world says where the feet can go; along a wall the animal slides, against a corner it turns back (what it saw
+    // coming it has already turned away from, above)
     for (const c of m) {
       if (c.fix) continue;
       const v = Math.hypot(c.vx, c.vz); if (v < .02) { c.vx = c.vz = 0; continue; }
@@ -120,7 +134,7 @@ const Flock = {
   },
   // ---- the dog (Strömbom et al. 2014, with an outrun) ----
   // D — the dog (x, z, yaw, sx, sz like a member), m — the animals it works (only those f lets through), to — the target point,
-  // S — the species of the flock, pass — as in run, rt — a pen to run round ({ P, in }, see go; wp(s) — where a straggler s should go on its way to the pen). Returns the mode: 'collect', 'drive', or '' when there is nobody to work.
+  // S — the species of the flock, pass — the rules of the place for the dog (see walk), rt — a pen to run round ({ P, in }, see go; wp(s) — where a straggler s should go on its way to the pen). Returns the mode: 'collect', 'drive', or '' when there is nobody to work.
   dog(D, m, to, S, pass, f, rt) {
     const c = this.mid(m, this._c || (this._c = {}), f); if (!c.n) { D.mode = ''; return ''; }
     const N = c.n, ra = S.r, fN = ra * Math.pow(N, 2 / 3) + ra;   // the flock is cohesive while everyone is within fN of the middle
@@ -132,13 +146,26 @@ const Flock = {
     } else {   // drive: behind the flock, on the line from the target through its middle
       const dx = c.x - to.x, dz = c.z - to.z, d = Math.hypot(dx, dz) || 1; px = c.x + dx / d * (ra * Math.sqrt(N) + ra); pz = c.z + dz / d * (ra * Math.sqrt(N) + ra); mode = 'drive';
     }
-    // the outrun: if the straight way to that point crosses the flock, run round it wide, on the side chosen once (no dithering)
+    // a dog that stays out of the pen: a place behind the animals that falls inside the fence (they stand along it) is taken just outside it
+    const keepOut = rt && rt.P && !rt.in;
+    if (keepOut && this.inPen(rt.P, px, pz, -1.5)) {
+      // (from there it can still push them along the fence; where that would push them the wrong way, as with one that is just
+      // coming out through the gate, a good dog waits where it is)
+      const o = this.outPen(rt.P, px, pz, this._op || (this._op = {})), a = mode === 'collect' ? far : c, w = mode === 'collect' ? (rt.wp && rt.wp(far) || c) : to;
+      const ux = a === far ? far.sx - o.x : c.x - o.x, uz = a === far ? far.sz - o.z : c.z - o.z, wx = w.x - (a === far ? far.sx : c.x), wz = w.z - (a === far ? far.sz : c.z);
+      if (ux * wx + uz * wz < -.1 * Math.hypot(ux, uz) * Math.hypot(wx, wz)) { D.ox = D.sx; D.oz = D.sz; D.v = 0; D.od = 0; return D.mode = mode; }
+      px = o.x; pz = o.z;
+    }
+    // the outrun: if the straight way to that point crosses the flock, run round it wide, on the side chosen once and kept until the
+    // dog is round (no dithering: the run starts when the way comes within 6 cells of the animals and goes on until it is 9 clear).
+    // Of the two ways round, not the one through the pen
     const ex = D.sx - c.x, ez = D.sz - c.z, ed = Math.hypot(ex, ez) || 1, sx = px - D.sx, sz = pz - D.sz, sl = Math.hypot(sx, sz) || 1;
     const k = clamp(-(ex * sx + ez * sz) / (sl * sl), 0, 1), cd = Math.hypot(ex + sx * k, ez + sz * k), R = fd + FLOCK_DOG.out;
     let gx = px, gz = pz, run = sl > 30 ? FLOCK_DOG.run : FLOCK_DOG.trot;
-    if (sl > 8 && cd < fd + 6 && (D.ot = (D.ot || 0) + FLOCK_DT) < 12) {
-      const ang = _wrapF(Math.atan2(pz - c.z, px - c.x) - Math.atan2(ez, ex)); if (!D.od) D.od = ang < 0 ? -1 : 1;
-      const a = Math.atan2(ez, ex) + D.od * .6, rr = Math.max(R, Math.min(ed, R + 10)); gx = c.x + Math.cos(a) * rr; gz = c.z + Math.sin(a) * rr; run = FLOCK_DOG.run;
+    if (sl > 8 && cd < fd + (D.od ? 9 : 6) && (D.ot = (D.ot || 0) + FLOCK_DT) < 12) {
+      const a0 = Math.atan2(ez, ex), rr = Math.max(R, Math.min(ed, R + 10)), at = sd => { gx = c.x + Math.cos(a0 + sd * .6) * rr; gz = c.z + Math.sin(a0 + sd * .6) * rr; return !(keepOut && this.inPen(rt.P, gx, gz, -1.5)); };
+      if (!D.od) { D.od = _wrapF(Math.atan2(pz - c.z, px - c.x) - a0) < 0 ? -1 : 1; if (!at(D.od)) D.od = -D.od; }
+      at(D.od); run = FLOCK_DOG.run;
     } else { D.od = 0; if (cd >= fd + 6 || sl <= 8) D.ot = 0; }
     if (nd < ra * FLOCK_DOG.near && !D.od) run = FLOCK_DOG.walk;   // close to an animal: slow, never rush in
     this.go(D, gx, gz, run, pass, rt);   // (round the pen, rt: { P, in })
@@ -151,6 +178,12 @@ const Flock = {
   // a walker hovering high over the land (a free camera, a flight) is out of the animals' world: 3 m and more above the ground
   aloft(T, e) { return !!T && Number.isFinite(e.y) && e.y - T.at(e.x, e.z) > 15; },
   inPen(P, x, z, pad = 0) { const dx = x - P.cx, dz = z - P.cz, v = dx * P.nx + dz * P.nz, u = dx * P.nz - dz * P.nx; return Math.abs(u) < P.hw + .5 - pad && Math.abs(v) < P.hd + .5 - pad; },   // (the middle of the fence line is the border)
+  // the point of the ground just outside the fence of P that is nearest to (x, z)
+  outPen(P, x, z, out) {
+    const dx = x - P.cx, dz = z - P.cz; let v = dx * P.nx + dz * P.nz, u = dx * P.nz - dz * P.nx; const W = P.hw + 2, H = P.hd + 2;
+    if (W - Math.abs(u) < H - Math.abs(v)) u = (u < 0 ? -1 : 1) * W; else v = (v < 0 ? -1 : 1) * H;
+    out.x = P.cx + P.nx * v + P.nz * u; out.z = P.cz + P.nz * v - P.nx * u; return out;
+  },
   // (w — how wide the flock is across the gate: a flock wider than the gate is gathered in front of it first)
   penTo(P, x, z, out, w = 0) {
     const dx = x - P.cx, dz = z - P.cz, v = dx * P.nx + dz * P.nz - P.hd, u = dx * P.nz - dz * P.nx, s = u < 0 ? -1 : 1;
@@ -190,30 +223,27 @@ const Flock = {
       for (const j of [(i + 1) % 4, (i + 3) % 4]) { const e = C[j]; if (cut(e[0], e[1], tu, tv)) continue; const k = d(ua, va, c[0], c[1]) + d(c[0], c[1], e[0], e[1]) + d(e[0], e[1], tu, tv); if (k < best) { best = k; [wu, wv] = at ? e : c; } } }
     return put(wu, wv);
   },
-  // toward, round a pen when one is given (R: { P, in }: may the walker go in)
-  go(D, x, z, sp, pass, R) {
+  // toward, round a pen when one is given (R: { P, in }: may the walker go in; R.pf — the walker's body for Nav)
+  go(D, x, z, sp, may, R) {
     if (R && R.P) { const w = this.around(R.P, D.sx, D.sz, x, z, R.in, this._w || (this._w = {})); if (w) { x = w.x; z = w.z; } }
-    return this.toward(D, x, z, sp, pass);
+    return this.walk(D, x, z, sp, may, R && R.pf || Nav.DOG);
   },
-  // one fixed-tick step of a walker (the dog, a shepherd, a keeper) towards (x, z): slides along walls
-  toward(D, x, z, sp, pass) {
-    D.ox = D.sx; D.oz = D.sz;
-    const dx = x - D.sx, dz = z - D.sz, d = Math.hypot(dx, dz), s = Math.min(d, sp * FLOCK_DT); if (d < .3) { D.v = 0; return 1; }
-    const ns = Math.ceil(s / .8); let done = 0;
+  // one fixed-tick step of a walker (the dog, a shepherd, a keeper) towards (x, z) over the land as it is: straight while the way is
+  // free, and round whatever stands in it (a tree, a fallen trunk, a crown down to the ground, a rock, a step of the land) by the search
+  // every walker of the world uses (Nav.go, 71_nav.js). pf — the body for Nav (its steps up and down, its height);
+  // may(D, x, z) — the rules of the place on top of the land (a pen: the dog stays out of it, nobody through a shut gate)
+  walk(D, x, z, sp, may, pf) {
+    D.ox = D.sx; D.oz = D.sz; if (D.sy == null) D.sy = D.y || 0;
+    const d = Math.hypot(x - D.sx, z - D.sz), s = Math.min(d, sp * FLOCK_DT); if (d < .3) { D.v = 0; return 1; }
+    const b = D.nb || (D.nb = { x: 0, y: 0, z: 0, nv: null, nx: 0, nz: 1, jam: 0 }), ns = Math.ceil(s / .8); let done = 0;
     for (let q = 0; q < ns; q++) {
-      const nx = D.sx + dx / d * s / ns, nz = D.sz + dz / d * s / ns; let y = pass(D, nx, nz);
-      if (y != null) { D.sx = nx; D.sz = nz; D.sy = y; }
-      else if (Math.abs(dx) > .2 && (y = pass(D, nx, D.sz)) != null) { D.sx = nx; D.sy = y; }
-      else if (Math.abs(dz) > .2 && (y = pass(D, D.sx, nz)) != null) { D.sz = nz; D.sy = y; }
-      else {   // a wall straight across: along it, to the side chosen once (turns the other way after a while)
-        const sd = D.sd || (D.sd = 1), px = -dz / d * sd, pz = dx / d * sd, qx = D.sx + px * s / ns, qz = D.sz + pz * s / ns;
-        if ((y = pass(D, qx, qz)) != null) { D.sx = qx; D.sz = qz; D.sy = y; if ((D.sw = (D.sw || 0) + 1) > 120) { D.sd = -sd; D.sw = 0; } }
-        else { D.sd = -sd; break; }
-      }
-      done++;
+      b.x = D.sx; b.z = D.sz; b.y = D.sy;
+      if (Nav.go(b, x, z, s / ns, pf) !== 1 || may && !may(D, b.x, b.z)) break;
+      const X = Math.floor(b.x), Z = Math.floor(b.z), y = Nav.loaded(X, Z) ? Nav.feet(X, Z, Math.floor(D.sy + .01), pf, 1) : -1;
+      D.sx = b.x; D.sz = b.z; if (y >= 0) D.sy = y; done++;
     }
     if (!done) { D.v = 0; D.stk = (D.stk || 0) + 1; return 0; }
-    D.stk = 0; D.v = s / FLOCK_DT * done / ns; D.yaw = _turnF(D.yaw || 0, Math.atan2(dx, dz), FLOCK_DT * 9); return 1;
+    D.stk = 0; D.v = s / FLOCK_DT * done / ns; D.yaw = _turnF(D.yaw || 0, Math.atan2(b.nx, b.nz), FLOCK_DT * 9); return 1;
   },
   // the walkers' smooth place between two ticks (the dog and the people are stepped on the same tick as the flock)
   smooth(D, k, dt) { D.x = lerp(D.ox, D.sx, k); D.z = lerp(D.oz, D.sz, k); D.y += (D.sy - D.y) * Math.min(1, dt * 14); },

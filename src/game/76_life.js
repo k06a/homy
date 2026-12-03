@@ -220,6 +220,7 @@ const Life = {
   },
   buildGrid(f, ms) {
     const w = this.w, t0 = now();
+    if (!w.hasBox(f.gx, f.gz, f.gx + f.gw - 1, f.gz + f.gd - 1)) return;   // its land is not all loaded yet: a grid is read from the blocks, never a reason to make them (32_land.js col)
     if (!f.hh) { const y = Ground.at(f.door.x, f.door.z, LG + 2); if (y == null) return; f.y0 = y; f.hh = new Int16Array(f.gw * f.gd); f.ok = new Uint8Array(f.gw * f.gd); f.prev = new Int32Array(f.gw * f.gd); }
     for (const n = f.gw * f.gd; f.row < n; f.row++) {
       if (!(f.row & 15) && now() - t0 > ms) return;

@@ -44,7 +44,7 @@ const Ships = {
     this.fill(it, m.r);
   },
   fill(it, r) {
-    const o = r.o; o.i16 = new Int16Array(r.buf); o.u8 = new Uint8Array(r.buf);
+    const o = r.o; o.id = it.id; o.i16 = new Int16Array(r.buf); o.u8 = new Uint8Array(r.buf);
     itemLabel(it, r.meta); it.meta = r.meta; it.model = new ItemModel(r.buf, r.nq, o); it.model.own(); it.model.vs = r.veh.vs; it.veh = r.veh; it.j = 0;
   },
   gc() {

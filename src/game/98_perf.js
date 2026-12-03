@@ -14,6 +14,7 @@
 // take at 60 fps; over-budget systems lead the report.
 const PERF_HOOK = /^(tick|update|draw|draw3d|frame|step|work|hear|mind|keep|scene|casters|pick|third|eye|focus|begin|end|sky|main|bind|flyTick|meTick|trim|sample|compose|roads|plans|drawRoads|place|marks|over|under|roof)$/;
 const PERF_LAND = ['update', 'gen', 'meshChunk', 'remesh', 'buildGroup', 'lodPlan', 'lodPlanU', 'lodPump', 'lodOne', 'lodTile', 'lodFeed', 'lodData', 'lightTick', 'populate', 'trim', 'extra', 'modPump', 'gotGen', 'drawPass', 'drawU', 'drawFurn', 'drawTransp', 'raycast', 'cool'];
+const PERF_READ = /^(col|get|solid|occAt|peek|firm|rooted|read|spy|<anonymous>)$/;   // the frames of a read of a block itself (Perf.read)
 // the mean ms a system may take per frame at 60 fps (16.7 ms: about 10 for the CPU, the rest for the browser and the GPU's own queue)
 const PERF_BUDGET = { 'Land.gen': 0, 'Land.lightTick': 1, 'Land.update': 1, 'Land.lodPump': 1, 'Land.meshChunk': 1, 'Walk.update': 1.5, 'Walk.scene': 2.5, 'Walk.casters': .8, 'Shadow.update': .5, 'Town.update': 1, 'Town.draw': 1, 'BigMap.tick': 1, 'gl.upload': .8, '(dark)': .5, '(frame)': 10 };
 const Perf = {
@@ -21,6 +22,7 @@ const Perf = {
   // put the clocks on (once); every label is one slot of the per-frame row
   hook() {
     if (this.hooked) return; this.hooked = true; this.lab = []; this.ix = new Map(); this.miss = [];
+    if (typeof Land !== 'undefined') Land.spy = (L, cx, cz) => this.read(L, cx, cz);
     const G = (typeof window !== 'undefined' && window.G) || globalThis.G || {}, seen = new Set(), P = this;
     const wrap = (o, k, lab) => {
       const f = o[k]; if (typeof f !== 'function' || f.__perf || /^class /.test(Function.prototype.toString.call(f))) return;
@@ -58,10 +60,24 @@ const Perf = {
     }
     this.N = this.lab.length; this.row = new Float64Array(this.N);
   },
+  // A look past the loaded land: inside a frame a read of a column that is not loaded finds nothing and makes nothing (Land.look,
+  // 32_land.js); each such column is written down with who read, the methods on the stack under the read, nearest first. That is where a
+  // system feels for land that is not there yet: no cost, but worth knowing (it may keep what it read). rd: all since watch(), cur.rd:
+  // those of the scenario measured now. A column made inside a frame outside every own scope is the fault (Land.fgen: 'read gens').
+  rd: { n: 0, by: {} },
+  watch() { this.hook(); this.rd = { n: 0, by: {}, st: [] }; return this.rd; },
+  read(L, cx, cz) {
+    if (typeof Walk === 'undefined' || L !== Walk.w) return;
+    const who = (new Error().stack || '').split('\n').slice(1).map(l => { const m = /^\s*at (?:async )?(?:new )?(\S+)(?: \[as (\w+)\])? \(/.exec(l); return m ? m[2] || m[1].replace(/^.*\./, '') : ''; })
+      .filter(n => n.length > 1 && !PERF_READ.test(n)).slice(0, 4).join(' < ') || '?';
+    for (const R of [this.rd, this.cur && this.cur.rd]) if (R) { R.n++; R.by[who] = (R.by[who] || 0) + 1; }
+    if (this.rd.st && this.rd.st.length < 6) this.rd.st.push(new Error().stack);   // (after watch(): the whole stacks of the first few, for whoever has to find the reader)
+  },
   // a measured stretch (a scenario, or the live overlay): rows of per-frame numbers
   begin(name) {
     this.hook(); this.on = true; this.stack.length = 0; this.row.fill(0);
-    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, lt: 0, med: [] };
+    this.fg0 = typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0;
+    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, lt: 0, med: [], rd: { n: 0, by: {} } };
     return this.cur;
   },
   // the start and the end of frame() (99_main.js)
@@ -97,7 +113,7 @@ const Perf = {
       cpu: { mean: r2(mean(c.cpu)), p50: r2(q(c.cpu, .5)), p95: r2(q(c.cpu, .95)), p99: r2(q(c.cpu, .99)), max: r2(q(c.cpu, 1)) },
       gap: { p50: r2(q(c.gap, .5)), p95: r2(q(c.gap, .95)), max: r2(q(c.gap, 1)) },
       draws: Math.round(mean(c.draws)), tris: Math.round(mean(c.tris)), upMB: r2(c.up.reduce((a, b) => a + b, 0) / 1048576 / Math.max(.001, wall / 1000)),
-      gens: c.gens.reduce((a, b) => a + b, 0), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
+      gens: c.gens.reduce((a, b) => a + b, 0), reads: Math.max(0, (typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0) - (this.fg0 || 0)), blind: c.rd.n, blindBy: Object.entries(c.rd.by).sort((a, b) => b[1] - a[1]).slice(0, 8), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
       over, sys, pool, q: typeof Quality !== 'undefined' ? r2(Quality.cur()) : 0, px: typeof Render !== 'undefined' ? [Render.rt.w, Render.rt.h] : [0, 0],
     };
   },
@@ -112,15 +128,18 @@ const Perf = {
   // the land around has been made (or ms passed)
   async settle(ms) { const w = Walk.w; await this.until(() => w._idle, ms || 30000); await this.sleep(500); },
   ground(x, z) { const T = Walk.w.T; return Math.max(T.at(x, z), Math.max(T.pool || 0, WL)); },
+  // into the world of the scenarios, from the start screen (o.seed: another world)
+  async start(o) {
+    if (Game.state === 'walk') return;
+    if (!UIStart.demo) await this.until(() => !!UIStart.demo, 60000);
+    Object.assign(P, PERF_HOME); UIStart.setSeed(o && o.seed || PERF_SEED); this.say('loading the library…');
+    await this.until(() => Lib.done && Lib.loaded >= Lib.total, 240000); await this.sleep(2000); Game.play(); await this.until(() => !!Walk.w, 60000); await this.sleep(3000);
+  },
   // run the scenarios by name; o.sec — seconds to measure each (default: the scenario's own); returns the reports
   async run(names, o) {
     o = o || {}; const out = [];
     names = (names && names.length ? names : Object.keys(PERF_SCEN)).filter(n => PERF_SCEN[n]);
-    if (Game.state !== 'walk') {
-      if (!UIStart.demo) await this.until(() => !!UIStart.demo, 60000);
-      Object.assign(P, PERF_HOME); UIStart.setSeed(o.seed || PERF_SEED); this.say('loading the library…');
-      await this.until(() => Lib.done && Lib.loaded >= Lib.total, 240000); await this.sleep(2000); Game.play(); await this.until(() => !!Walk.w, 60000); await this.sleep(3000);
-    }
+    await this.start(o);
     const W = Walk, home = { x: W.p.x, y: W.p.y, z: W.p.z, yaw: W.p.yaw };
     for (const n of names) {
       const S = PERF_SCEN[n]; this.say(`${n}: setting up…`);
@@ -135,7 +154,7 @@ const Perf = {
     this.put(home.x, home.y, home.z, home.yaw, 0); W.night = false;
     return out;
   },
-  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
+  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens}${r.reads ? ` · READ GENS ${r.reads}` : ''}${r.blind ? ` · blind reads ${r.blind} (${r.blindBy.slice(0, 3).map(e => e[0] + ' ×' + e[1]).join(', ')})` : ''} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
   // ---- on a device: ?perf (live) or ?perf=a,b (scenarios) ----
   out: null, log: [],
   say(t) {

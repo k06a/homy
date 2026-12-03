@@ -794,6 +794,24 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **A worker's job is tested through the worker's own queue**, not only by calling `LodPool.serve`: a comment once swallowed the push
   to the queue and the page waited for far tiles forever while every serve-level test passed. Test: `tools/gen.test.mjs workers`
   (`W.post` / `W.pump` of tools/gen/load.mjs: every job answered, settlements first, columns by urgency, far tiles last).
+- **A read never makes land, and the land itself sees to it.** `Land.col` used to make a missing column on the spot, on the thread
+  that asked: 3 to 30 ms of a frame taken from the player by a lamp looking for a roof, a driver feeling for a wall, a walker asking for
+  the floor ahead. Who reads changes from run to run (a list of fixed readers never ends), so the rule is a property of the land
+  (`32_land.js`, block access), not of its readers:
+  - **inside a frame** of the game (`Land.fr`, set by `frame()`) a read (`get`, `solid`, `occAt`, `raycast`) of a column that is not
+    loaded finds nothing: air, no thing, the end of the ray. Every system sees a loaded column or nothing, and none can make one;
+  - **the land itself makes columns**: its stream, mesher and light (`update`, `remesh`, `lightTick` are own scopes), every write
+    (`put`, `set`, `occPut`: what is put has to be kept) and whoever asks for the column itself (`col`, `own`);
+  - **the player's own body may**: its physics on foot (`Walk.hitTest`) and in a vehicle the player is in (`Drive.phys`) open an own
+    scope (`w.sg`), so the player never falls through land that is late;
+  - **outside a frame** (the game being set up, a tool, a generator test, the console) a read makes the column, as ever.
+
+  A system that has to know that it sees nothing asks `w.has(x, z)` / `w.hasBox(...)` (or reads with `w.peek` / `w.firm`, which say so
+  by their names). One that **keeps** what it reads (a walking grid, a plan) must ask first, or it keeps a picture of nothing
+  (`Life.buildGrid` builds no grid of a lot that is not loaded). `Land.rmiss` counts the looks past the loaded land and `Perf` names
+  who looked (`blind reads` in `?perf` and in a scenario's report): free, but worth knowing. `Land.fgen` counts the columns made
+  inside a frame outside every own scope (a system calling `w.col` directly): the scenarios report it as `read gens`, the perf ratchet
+  gates on it. Test: `tools/readgen.test.mjs` (the rule itself inside a frame and outside one, then the start and the scenarios).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md). A system that looks at the land round an agent it did not load the land
@@ -1072,6 +1090,37 @@ Design and migration: `docs/WORLDGEN.md`.
   completed with undelivered notifications" on the error card (Anton, iPhone, build 461). A callback only asks for a layout in the next
   frame (`requestAnimationFrame`, one at a time). Test: `tools/resize.test.mjs` (every observer callback of the page, watched by a
   MutationObserver, writes nothing to the DOM; the HUD is still laid out after each change of size).
+- **Whatever changes the item of a unit changes it in every look of the unit.** A vehicle with beacons has two looks of itself, swapped
+  several times a second (`c.instA` / `c.instB`: the police car, the fire engine, the works truck). `Dent.bake` gave the dented model to
+  the look worn at that moment only: the other look kept the item before it, the next bake (or the car driving out of the dents' range)
+  freed that item's model, and the beacon swapped to a look whose model was gone: `Mesh.upload(null)` threw in `Shadow.update` and WebGL
+  reported 0x501 and 0x502 (Anton, build 484, after a blast with the police and the fire brigade around). The two looks are made in one
+  place (`Town.looks`) and the item is changed in one place (`Town.wear`, all looks). A model that kept no copy of its vertices and was
+  freed is never uploaded from nothing: whoever still draws it is told once by its name (`ItemModel.mesh`) and draws nothing. Test:
+  `tools/dentlooks.test.mjs` (three vehicles, two bakes, both looks drawn in turns, a freed model drawn on purpose).
+- **Only what runs through `Guard.run` can rest.** The circuit breaker leaves a system out for a while after it failed again and again,
+  and says so. An error reported from outside `run` (the frame's own, a worker's, a promise's) has nothing that would be left out:
+  counting it into the breaker logged a rest of 60 s 149 times in ten seconds while every frame went on failing (Anton, build 484).
+  `Guard.fail` counts and logs any error, and rests only the record it got from `run`. Test: `tools/guard.test.mjs` (unit part 2b).
+- **A number that is not one stops at the first gate, with the name of who brought it.** A height that was NaN in a police car stayed for
+  good (its height follows itself), went on into the rider, the eye, the camera and the listener of the sound, and the browser threw
+  "AudioParam: non-finite" in every frame's draw, 1192 times (Anton, build 484; the report printed the height as 0). Three gates, each
+  told once by name through `Guard.fail` (its stack names the caller that brought the number): `Town.place`, which every vehicle passes
+  every frame (`Town.sane`: back to the last good pose, the springs at rest: one infinite tilt turns the whole spring state into NaN in
+  one step); the start of `Walk.update` for the player (before the walk: its searches for the floor never end at a height that is no
+  number, the page hangs); `Sfx.hear` at the border of the browser's API, which throws (the ears keep their own copy of the last good
+  pose). A gate is not the fix of its cause: the report it makes names the system to fix. Follows from it: a value that follows itself
+  (`y += (target - y) * k`) keeps a NaN for ever, and `x < limit` is false for NaN, so a guard written that way lets it through
+  (`!(x <= limit)` does not). Test: `tools/pose.test.mjs`.
+- **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
+  When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
+  while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
+  nearest road (`Law.restore`). Test: `tools/pose.test.mjs` (part car).
+- **A crash is told until somebody took it, not for ever.** The story of a visit that broke off (`Log.crash`, storage `logc`) headed every
+  report made afterwards: the freeze of build 481 was still the first thing in the reports of 484 and 485, where nothing of it was left
+  (Anton, build 485). It is dropped once it was handed over (Copy or Share of a text that carries it: `Log.sent`; the card that shows it
+  keeps it until the visit ends) and once a visit of a newer build ended well. A crash of the build that is running stays until taken.
+  Test: `tools/log.test.mjs` (4b, 4c).
 
 ## Liquids in the voxel world
 

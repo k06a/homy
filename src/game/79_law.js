@@ -206,7 +206,7 @@ const Law = {
     const seed = (this.R() * 4294967296) >>> 0, R = RNG(seed), c = Town.build(id, x, z, yaw, { R, seed, solo: true, col: '#f4f6f8' }); if (!c) return null;
     const bt = id === 'boat_police', sl = c.inst.slots.map(s => s.slice());
     if (bt) { c.inst.slots[6][0] = '#3a0a0a'; instColors(c.inst); sl[5][0] = '#101a3a'; } else { sl[11][0] = '#101a3a'; sl[12][0] = '#ff2a2a'; }
-    c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl);
+    Town.looks(c, sl);
     Object.assign(c, { mode: 'cop', ghost: !!bt, v: 0, edge: false, dir: 1, empty: false, boat: bt ? 1 : 0 });
     for (let k = 0; k < 2; k++) { const o = Town.sit(c, k, 'a', 1, k ? 0 : 4, null, R); if (!o) continue; o.inst.slots[2][0] = LAW_UNI[0]; o.inst.slots[3][0] = LAW_UNI[1]; instColors(o.inst); o.cop = c; o.blk = 0; o.ph = R() * 9; }
     return c;
@@ -822,6 +822,9 @@ const Law = {
     this.heliTick(dt, p);
     this.airTick(dt, p);
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.lgT > 0 && (c.lgT -= dt) <= 0) this.gone(c); else if (c.lg && c.lg.k === 'leave' && c.lg.l && Math.hypot(c.x - p.x, c.z - p.z) > LAW.gone && c !== this.car) this.drop(c); }
+    // the car that carries the arrested player was destroyed on the way (a charge of theirs by the road, a fire): another one takes them
+    // from where they are, as after a reload (restore). Without it the arrest stood still for good: handcuffed, no car, no cell
+    if ((this.st === 3 || this.st === 5) && this.car && Boom.gone.has(this.car)) { const S = this.sta; this.drop(this.car); this.car = null; this.pend = { s: this.st, sx: S ? S.x : null, sz: S ? S.z : null }; if (this.restore(p)) toast(tr('🚓 Машина разбита: вас забирает другая', '🚓 The car is wrecked: another one takes you'), 3200); return this.ui(); }
     if (this.st === 3 || this.st === 5) { const c = this.car; if (c && Walk.ride !== c.units[0] && !Drive.tr && !this.fade) Drive.enter({ u: c.units[0], n: 2, now: 1 }); }   // nobody gets out on the way
     const U = this.units; U.length = 0; for (const o of this.cops) U.push(o); for (const o of this.ins) U.push(o); if (this.H) for (const o of this.H.sw) U.push(o); for (const o of this.rp) U.push(o);
     if ((this.uiT = (this.uiT || 0) - dt) <= 0) { this.uiT = .25; this.ui(); }
