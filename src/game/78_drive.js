@@ -601,7 +601,7 @@ const Drive = {
     if (!Susp.sample(c, S, G)) {
       // nothing under any wheel: it falls with gravity, slowly in water, and lands on the first solid thing under it
       c.sg = null; c.air = (c.air || 0) + dt; if (c.ghost) return;
-      c.vy = Math.max(-90, (c.vy || 0) - SUSP.g * dt);
+      c.vy = Drop.v(c.vy, dt);
       if (this.wet(c.x, c.y + .5, c.z)) {   // in water it sinks slowly, nose first (the engine is the heavy end), and the air comes out of it in bubbles
         c.vy = Math.max(c.vy, -2.5); c.tilt = (c.tilt || 0) + (.32 - (c.tilt || 0)) * Math.min(1, dt * 1.2); c.tw = 0;
         if (Math.random() < dt * 10) { const top = this.horseSurf(c.x, c.z, c.y); if (top != null) Splash.bubbles(c.x, c.y + 2, c.z, top, 2, 1.5); }
@@ -731,8 +731,8 @@ const Drive = {
     if (swim && !c.swim && Math.abs(c.v) + Math.abs(c.vy || 0) > 6) Splash.at(c.x, surf, c.z, .35 + (Math.abs(c.v) + Math.abs(c.vy || 0)) / 45); c.swim = swim;   // a horse runs or jumps into deep water
     if (swim) { c.v = clamp(c.v, -5, HORSE_SWIM); c.gnd = false; }
     this.jq = Math.max(0, (this.jq || 0) - dt);
-    if (you && !O && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * (c.veh.sway ? CAMEL_JUMP : HORSE_JUMP)); c.gnd = false; this.jq = 0; Sfx.play('step', c); }
-    if (swim) c.vy = (c.vy || 0) + (clamp((surf - HORSE_DRAFT - c.y) * 7, -12, 12) - (c.vy || 0)) * Math.min(1, dt * 5); else c.vy = Math.max(-90, (c.vy || 0) - 62 * dt);
+    if (you && !O && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * GRAV * (c.veh.sway ? CAMEL_JUMP : HORSE_JUMP)); c.gnd = false; this.jq = 0; Sfx.play('step', c); }
+    if (swim) c.vy = (c.vy || 0) + (clamp((surf - HORSE_DRAFT - c.y) * 7, -12, 12) - (c.vy || 0)) * Math.min(1, dt * 5); else c.vy = Drop.v(c.vy, dt);
     c.hv = c.hv || 0;
     // unlike a car it turns on the spot: the steering does not wait for speed (and is not mirrored when it backs up)
     const rate = O ? Kin.drive(c, st, dt) * (c.gnd ? 1 : .5) : -st * 2.3 / (1 + Math.abs(c.v) / 45) * (c.gnd || swim ? 1 : .5), ny = c.yaw + rate * dt;   // a quad bike steers its front wheels (73_kin.js)

@@ -314,7 +314,7 @@ const Boom = {
     const F = this.falls;
     for (let k = F.length - 1; k >= 0; k--) {
       const f = F[k], c = f.c; if (Town.cars.indexOf(c) < 0 || c.mode !== 'park') { F.splice(k, 1); continue; }
-      f.vy += 45 * dt; c.y = Math.max(f.g, c.y - f.vy * dt); Town.place(c, 0);
+      Drop.to(c, f.g, dt); Town.place(c, 0);
       if (c.y <= f.g) { F.splice(k, 1); c.shake = 1; Sfx.play('crash', [c.x, c.y, c.z]); }
     }
   },
@@ -345,7 +345,7 @@ const Boom = {
       const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), L = (c.len || 8) * .35, W2 = (c.wid || 6) * .35; let g = null;
       for (const [u, v] of [[0, 0], [L, W2], [L, -W2], [-L, W2], [-L, -W2]]) { const y = Ground.at(c.x + fx * u + fz * v, c.z + fz * u - fx * v, c.y); if (y != null && (g == null || y > g)) g = y; }
       if (g == null || g > c.y - .3) continue;
-      const y0 = c.y; this.falls.push({ c, g, vy: 0 });
+      const y0 = c.y; this.falls.push({ c, g }); c.vy = 0;
       if (cmd) cmd.ops.push({ do: () => {}, undo: () => { const k = this.falls.findIndex(f => f.c === c); if (k >= 0) this.falls.splice(k, 1); c.y = y0; Town.place(c, 0); } });
     }
     this.up(a.x, a.z, r, .5);
@@ -371,11 +371,10 @@ const Boom = {
   // what stands at (x, z) on the level y of its town (a person, a resident's car): in a column that was edited it goes down into a pit
   // (a crater) falling, and climbs back out of it as its way goes on; elsewhere it simply stands at y
   sink(o, x, z, y, dt) {
-    const w = Walk.w; if (!w || !w.modC || !w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4))) { o.gy = null; return y; }
+    const w = Walk.w; if (!w || !w.modC || !w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4))) { o.sk = null; return y; }
     let g = Town.loaded(x, z) ? Ground.at(x, z, y) : null; g = g == null ? y : Math.min(g, y);
-    if (o.gy == null || dt < 0) { o.gy = g; o.vy = 0; return g; }
-    if (g < o.gy) { o.vy = (o.vy || 0) + 45 * dt; o.gy = Math.max(g, o.gy - o.vy * dt); } else { o.vy = 0; o.gy = Math.min(g, o.gy + dt * 9); }
-    return o.gy;
+    const s = o.sk; if (!s || dt < 0) { o.sk = { y: g, vy: 0 }; return g; }
+    Drop.feet(s, g, dt); return s.y;   // down by the law of falling, back up as feet take a step (71_drop.js)
   },
   // Nothing is lost: every block is thrown out along its own arc and lands as a block around the crater. The push falls off from the
   // centre to the edge of the ball, light and fine things (leaves, glass, cloth) fly farther, stone and brick stay nearer; a block that

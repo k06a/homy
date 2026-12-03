@@ -223,12 +223,24 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   meaning on columns built by hand, that a wall, deep water and a low roof stop every walker alike, and asks the finders that were
   folded in, kept in the test as they were written, the same questions on 60 000 random columns: the differences are counted and each
   one is a choice written down there. `split.room` counts the loops that still look for solid cells by hand.
+- **Gravity is one number, and a body comes down in one way: `GRAV` and `Drop`.** A body that lost its floor used to fall by the
+  rule of whoever moved it: an animal at 22 cells a second, a resident at 24, a walker stepping down at 16, a townsperson and a parked
+  car under a gravity of 45, the player, a rider and a vehicle under 62; over water one came down to it and the next stood in the air.
+  Now the world has one gravity (`GRAV`, `00_util.js`), and whoever brings a body down asks `Drop` (`71_drop.js`) with three things:
+  where the body is (`o.y`), how fast it moves (`o.vy`) and the floor under it. `Drop.under` is what a body with nothing under it
+  comes down to (the first thing below, the water too: nobody hangs in the air), `Drop.to` one step of the fall, `Drop.feet` feet
+  that follow their floor (up a step at one rate for everybody, down by falling), `Drop.v` the speed after a while in the air. The
+  physics that do more than fall (the player, a ball, a board, a rolling car, the suspension) keep their own step and read the same
+  `GRAV`. A number that is gravity on purpose but not the world's says why where it stands (`RP_G`, `KIN_G`: the real 9.81 m/s² of
+  the formulas of rails and of tipping). `tools/drop.test.mjs` checks the meaning (the time and the speed of a fall, the floor at any
+  length of a frame, the water), that a walker, a resident and an animal come down the same height in the same frames, and that no
+  file writes a gravity as a number where it is used; `split.gravity` and `split.sink` count the steps of falling still written apart.
 - **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
   when its reason ends; a short name that another module may already read is a second meaning waiting to be drawn.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
-  inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity). Their numbers live in
+  inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity, heights that come down at a rate of their own). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
   A way that was folded in is listed as `gone` and may not come back under its old name; the file of the shared way is the only one a
   detector does not count. Nor may a test or a screenshot recipe still call it: they reach the game through `G` and short names of its
