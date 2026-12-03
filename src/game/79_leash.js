@@ -123,7 +123,7 @@ const Leash = {
     if (c.go) {
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), k = Math.min(d - .3, c.sp * c.run * dt);
       if (d < .6) c.go = false;
-      else if (k > 0) { const g = Nav.go(c, c.tx, c.tz, k, c.no); if (g > 0) { const fy = Fauna.foot(c, c.x, c.z); if (fy !== null) c.y = fy > c.y ? Math.min(fy, c.y + dt * 14) : Math.max(fy, c.y - dt * 22); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); } else if (g < 0) c.go = false; }
+      else if (k > 0) { const g = Nav.go(c, c.tx, c.tz, k, c.no); if (g > 0) { const fy = Nav.foot(c, c.x, c.z); if (fy !== null) c.y = fy > c.y ? Math.min(fy, c.y + dt * 14) : Math.max(fy, c.y - dt * 22); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); } else if (g < 0) c.go = false; }
     } else if (H && L.m !== 'sniff' && L.m !== 'balk') { const a = Math.atan2(H[0] - c.x, H[2] - c.z); if (L.m === 'sit') c.yaw = _turn(c.yaw, a, dt * 2); }
     // the leash: past its length the excess is shared by the inverse masses (the rope may slant down to a pet below or up to one above)
     let taut = 0;
@@ -158,7 +158,7 @@ const Leash = {
   drag(c, dx, dz) {
     const l = Math.hypot(dx, dz); if (l < 1e-5) return 0;
     const n = Math.max(1, Math.ceil(l / .5)); let got = 0;
-    for (let i = 0; i < n; i++) { const nx = c.x + dx / n, nz = c.z + dz / n, fy = Fauna.foot(c, nx, nz); if (fy === null) break; c.x = nx; c.z = nz; c.y = fy > c.y ? Math.min(fy, c.y + 1.2) : fy; got += l / n; }
+    for (let i = 0; i < n; i++) { const nx = c.x + dx / n, nz = c.z + dz / n, fy = Nav.foot(c, nx, nz); if (fy === null) break; c.x = nx; c.z = nz; c.y = fy > c.y ? Math.min(fy, c.y + 1.2) : fy; got += l / n; }
     if (got > 0) c.nv = null;
     return got;
   },

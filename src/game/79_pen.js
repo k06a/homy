@@ -266,7 +266,7 @@ const Pen = {
   inP(st, c) { return Flock.inPen(st.P, c.sx, c.sz); },
   // where an animal may step: the land (as for any animal), and not through the gate leaf while it is closed
   pass(st, c, x, z) {
-    const y0 = c.y; c.y = c.sy != null ? c.sy : c.y; const y = Fauna.foot(c, x, z); c.y = y0;
+    const y0 = c.y; c.y = c.sy != null ? c.sy : c.y; const y = Nav.foot(c, x, z); c.y = y0;
     if (y == null) return null;
     if (st.ga < .35 && this.cross(st, c.sx, c.sz, x, z)) return null;
     return y;

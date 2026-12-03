@@ -1,5 +1,5 @@
 // One ground for everybody (src/game/71_ground.js, docs/ARCHITECTURE.md "One concept, one way"): node tools/ground.test.mjs
-// Until build 486 eleven modules found the ground each in its own way. This test keeps the one finder honest, without a browser:
+// Until build 493 eleven modules found the ground each in its own way. This test keeps the one finder honest, without a browser:
 //  1. the meaning, on columns built by hand: a floor, a step, a wall, a pit, water (waded, fallen into, passed, stood on), a road ramp,
 //     a cave under a hill, a slab with no room under it, the land where no blocks are made yet;
 //  2. the same answer for everybody: on a road ramp the feet (GROUND.walk), a body rolling over (GROUND.roll) and what is seen from afar
@@ -9,9 +9,10 @@
 //     the top of a ramp where the old one gave its cell (a body rolling over; a look from afar that began in the ramp's own cell).
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 const ROOT = new URL('..', import.meta.url).pathname;
 const ctx = vm.createContext({ console, Math, WL: 40, LG: 60, DRIVE_STEP: 2, CRASH_DUST: Uint8Array.from({ length: 64 }, (_, m) => m === 7 ? 1 : 0), PADB: 3, Walk: { w: null }, Town: { loaded: () => true } });
-vm.runInContext(['10_shape', '71_ground'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') + '\n;globalThis.X = { Ground, GROUND, Shape };', ctx);
+vm.runInContext(VM_FAST + ['10_shape', '71_ground'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') + '\n;globalThis.X = { Ground, GROUND, Shape };', ctx);
 const { Ground, GROUND, Shape } = ctx.X;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } else console.log('✓ ' + m); };
 
@@ -21,10 +22,10 @@ const world = (col, o = {}) => ({
   get: (x, y, z) => { const c = y < 0 ? 1 : col(y, x, z); return c === 3 ? 9 : c; }, solid(x, y, z) { const c = y < 0 ? 1 : col(y, x, z); return c === 1 || c === LEAF; },
   transp: [0, 0, 2, 0, 0, 0, 0, 0, 0, 3], shp: [0, 0, 0, 0, 0, 0, 0, 0, 0, RAMP], nshp: 1, pm: [0, 1, 0, 0, 0, 7, 0, 0, 0, 1],
   T: { q: 3, at: () => o.land ?? 50, deck: () => !!o.deck, dk: o.dk || null, rdr: null },
-  col: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }),
+  look: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }),   // (the column as Ground.sky asks it)
 });
 const on = (col, o) => (ctx.Walk.w = world(col, o));
-vm.runInContext('var LNCY = 16;', ctx);
+ctx.LNCY = 16;
 
 // ---- 1. the meaning ----
 on(y => y < 50 ? 1 : 0);
