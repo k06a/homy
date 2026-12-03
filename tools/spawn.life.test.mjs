@@ -1,0 +1,69 @@
+// Where animals appear in the real game (Spawn.life, src/game/71_spawn.js), in headless Chrome:
+//   node tools/spawn.life.test.mjs   (env SEEDS: worlds; SEC: seconds of world time watched at each place; GAME: the folder of another
+//                                     build to look at, e.g. a checkout of main: its numbers are printed and nothing fails)
+// Several worlds; in each the watcher flies to the house and to four places 260 cells round it, the land loads and the world runs by
+// itself. Every animal is looked at in the very call that makes it (Fauna.make), before it takes a step:
+//  1. one that walks stands on a floor: a hard cell under its feet (not the leaves of a crown), no water over the first cell, the cells
+//     of its body free of blocks, no vehicle there;
+//  2. one that swims is in water;
+//  3. animals do appear (the law does not empty the world).
+// What a track carries (fish of a school, legends, the life of the night) is made with no place and put by its track: not looked at.
+import './chrome.mjs';
+import puppeteer from 'puppeteer-core';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = process.env.GAME || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OTHER = !!process.env.GAME;
+const WORLDS = [[20261129, { site: ['forest'] }], [538604872, { site: ['river', 'forest'] }], [90210, { site: ['lake', 'mount'] }]];
+const pick = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : null, SEC = +(process.env.SEC || 15);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const HOUSE = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1, life: ['pet', 'wild', 'people'] };
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
+const bad = [], tot = { walk: 0, swim: 0, fly: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0 };
+for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
+  page.on('pageerror', e => { bad.push(`${seed}: page error ${e.message}`); });
+  await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
+  await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...HOUSE, ...P }, seed);
+  await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(3000);
+  await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
+  // every animal, in the call that makes it
+  await page.evaluate(() => {
+    const F = G.Fauna, make = F.make, S = window._life = { walk: 0, swim: 0, fly: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0, ex: [] };
+    F.make = function (it, x, y, z, yaw, slots, own) {
+      const c = make.apply(this, arguments); if (own || !y) return c;   // (one the player set, or one of a track: made nowhere, put by its track)
+      const w = G.Walk.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y + .01), wet = (a, b, d) => { const id = w.get(a, b, d); return !!id && w.transp[id] === 2; }, ex = k => { if (S.ex.length < 12) S.ex.push(`${k}: ${it.id} at ${X}, ${Y}, ${Z}`); };
+      if (c.mv === 'fly') { S.fly++; return c; }
+      if (c.mv === 'swim') { S.swim++; if (!wet(X, Math.floor(y), Z)) { S.dry++; ex('a swimmer out of the water'); } return c; }
+      S.walk++;
+      if (!w.solid(X, Y - 1, Z)) { S.air++; ex('no floor under it'); }
+      else if (!G.Ground.hard(w, X, Y - 1, Z, 1)) { S.soft++; ex('on the leaves of a crown'); }
+      if (wet(X, Y + 1, Z)) { S.wet++; ex('in water over the first cell'); }
+      const [hh, r] = G.Occ.size(c); if (G.Occ.foot(x, y, z, hh, r)) { S.wall++; ex('its body in blocks'); }
+      if (G.Occ.onCar(x, y, z, hh)) { S.car++; ex('in a vehicle'); }
+      return c;
+    };
+  });
+  const home = await page.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
+  for (const [dx, dz] of [[0, 0], [260, 0], [0, 260], [-260, 0], [0, -260]]) {
+    const err = await page.evaluate(async (x, z, SEC) => {
+      const W = G.Walk, w = W.w, p = W.p; p.fly = true; p.x = x; p.z = z; p.y = Math.max(w.T.at(Math.floor(x), Math.floor(z)), w.T.wl) + 30; p.vy = 0;
+      const put = () => { p.x = x; p.z = z; p.vy = 0; };
+      for (let t = performance.now(); !w._idle && performance.now() - t < 60000;) { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 0)); }
+      for (let s = 0; s < SEC * 20; s++) { W.update(1 / 20); put(); if (s % 100 === 99) await new Promise(r => setTimeout(r, 0)); }
+      return null;
+    }, home[0] + dx, home[1] + dz, SEC).catch(e => e.message);
+    if (err) bad.push(`${seed}: ${err}`);
+  }
+  const S = await page.evaluate(() => window._life);
+  console.log(`  ${seed} ${JSON.stringify(P.site)}: ${S.walk} that walk, ${S.swim} that swim, ${S.fly} that fly appeared; on a crown ${S.soft}, no floor ${S.air}, in water ${S.wet}, in blocks ${S.wall}, in a vehicle ${S.car}; swimmers out of the water ${S.dry}` + (S.ex.length ? '\n      ' + S.ex.join('\n      ') : ''));
+  for (const k in tot) tot[k] += S[k];
+  if (!OTHER) for (const [k, what] of [['soft', 'on the leaves of a crown'], ['air', 'with no floor under them'], ['wet', 'in water over the first cell'], ['wall', 'with their body in blocks'], ['car', 'in a vehicle'], ['dry', 'swimmers out of the water']])
+    if (S[k]) bad.push(`${seed}: ${S[k]} animals appeared ${what}`);
+  await ctx.close();
+}
+await browser.close();
+if (!OTHER && tot.walk < 10) bad.push(`only ${tot.walk} animals that walk appeared in these worlds: the law empties the world, or the test looks at nothing`);
+const sum = `${tot.walk} that walk, ${tot.swim} that swim, ${tot.fly} that fly; on a crown ${tot.soft}, no floor ${tot.air}, in water ${tot.wet}, in blocks ${tot.wall}, in a vehicle ${tot.car}, swimmers out of the water ${tot.dry}`;
+console.log(bad.length ? 'FAILED:\n  ' + bad.join('\n  ') + '\n' + sum : (OTHER ? 'the other build: ' : 'ok: every animal appears in its medium, on a floor that is free for it: ') + sum);
+process.exit(bad.length ? 1 : 0);
