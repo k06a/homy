@@ -21,6 +21,14 @@ const PORT_ROUND = 260;   // the radius of the turn of a home voyage round its g
 // shore at that very point, and the ring road of a city crosses its bay). Before it a pier went out wherever the water was deep.
 // PORT_BM, PORT_LM: the beam of the widest and the length of the longest ship a pier of each kind serves (cells; SHIP in
 // build/items/72_ships.mjs, tools/voyage.test.mjs holds them to the catalog): a ship lies alongside at the outer end of the pier
+// Since PORT_LEAVE_GW a port stands only where a ship can leave it (Port.leaves): the smallest ship of its own list has room at its
+// berth and in a turning basin off its pier (PORT_SM: its length and beam in cells, the largest over the looks of that ship;
+// tools/idle.test.mjs holds it to the catalog), and a tour of its home ship has water (Port.tour). Before it a pier went out wherever
+// the water beside it was open: into a cove 150 m across no ship could turn in, or behind the bridge of the road along its shore
+// (in 40 worlds 7 ports of 109: a pier for ever without a ship).
+// PORT_TOUR: what a tour of the home ship is tried with, the longest first: [the share of the length drawn for it, the radius of its
+// turn (cells)]. A small bay has a short tour; the first rung is the tour as it always was, so no voyage that sailed has changed
+const PORT_LEAVE_GW = 99, PORT_SM = [[100, 27], [100, 27], [170, 58]], PORT_TOUR = [[1, 260], [.7, 260], [.5, 260], [.5, 180], [.35, 180], [.25, 130]];
 const PORT_OPEN_GW = 94, PORT_ALONG = [0, 360, -360, 720, -720, 1080, -1080], PORT_BM = [90, 140, 180], PORT_LM = [340, 800, 995], PORT_STEP = 12;   // (STEP: no bridge is narrower than what a grid of 12 cells finds: a footbridge with its margin is 21 across)
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
 const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river', 'paddle', 'hover', 'ferry'], ['container', 'tanker', 'bulk', 'lng', 'carrier', 'cruise', 'cruise', 'ferry', 'container']];
@@ -44,27 +52,59 @@ const Port = {
   // MSC.232(82) on ECDIS: a route is checked for the safety contour and for the dangers it crosses; the air draft against the clearance
   // of a bridge, the USCG safety alert on air draft). No deck in the world is as high over the sea as a ship is tall, so every deck counts.
   // (sw: the cells of water asked for: PORT_SW where a lane or a basin is laid out, one under a hull itself, as Hull.wet asks)
+  // While a port is being worked out (Port.find) the ground is the ground without any port; the place it tries is asked as it will be
+  // with that port and the ports that come before it (T._pw, Port.leaves): their basins dredged (Port.pad), their piers in the water,
+  // the water of their berths kept (Port.moor).
   open(T, x, z, sw) {
-    const q0 = T.q, w0 = WL; T.q = 0; const ok = T.at(x, z) < WL0 - (sw || PORT_SW) && !T.dk; T.q = q0; WL = w0; if (!ok) return false;
-    const P = this.at(T, x, z); if (P) { const [u, v] = this.uv(P, x, z); if (Math.abs(u) <= PORT_PW / 2 + 2 && v >= -8 && v <= P.PL + 2) return false; }
-    return true;
+    const q0 = T.q, w0 = WL; T.q = 0; let h = T.at(x, z); const dk = T.dk; T.q = q0; WL = w0; if (dk) return false;
+    if (T._pf) { for (const P of T._pw || []) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1) { if (this.onPier(P, x, z)) return false; h = this.pad(T, P, x, z, h); } }
+    else { const P = this.at(T, x, z); if (P && this.onPier(P, x, z)) return false; }
+    return h < WL0 - (sw || PORT_SW);
   },
+  onPier(P, x, z) { const [u, v] = this.uv(P, x, z); return Math.abs(u) <= PORT_PW / 2 + 2 && v >= -8 && v <= P.PL + 2; },
   // Is (x, z) water a ship lies on at a berth: beside a pier, on either side, as wide and as far in from its end as the biggest ship of
   // its kind of port lies (PORT_BM, PORT_LM: the water kept open for it, Port.spot). A ship at its berth cannot give way, so nobody's
   // way leads over that water: no lane (Port.clear), no hull under way at sea or swinging round in its basin (Ships.sound); a ship
   // comes onto its own berth sideways and leaves it so (the legs beside its own berth are that water's own traffic)
   moor(T, x, z) {
-    const P = this.at(T, x, z); if (!P) return false; const [u, v] = this.uv(P, x, z), a = Math.abs(u);
-    return a > PORT_PW / 2 && a <= PORT_PW / 2 + 3 + PORT_BM[P.kind] && v >= P.PL - PORT_LM[P.kind] - 14 && v <= P.PL - 14 + PORT_STEP;
+    if (T._pf) { for (const P of T._pw || []) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && this.atBerth(P, x, z)) return true; return false; }   // (a port being worked out: Port.leaves)
+    const P = this.at(T, x, z); return !!P && this.atBerth(P, x, z);
   },
+  atBerth(P, x, z) { const [u, v] = this.uv(P, x, z), a = Math.abs(u); return a > PORT_PW / 2 && a <= PORT_PW / 2 + 3 + PORT_BM[P.kind] && v >= P.PL - PORT_LM[P.kind] - 14 && v <= P.PL - 14 + PORT_STEP; },
   find(T, gx, gz) {
     if (Settle.kmax(T, gx, gz) < 0) return null;
     const s = Settle.cell(T, gx, gz).s; if (!s || !(s.sea || s.geo === 'coast')) return null;
     const sh = this.shore(T, s.x, s.z); if (!sh) return null;
     if (!(T.gw >= PORT_OPEN_GW)) return this.spot(T, gx, gz, s, sh, false);
     // the place nearest the town where nothing is built over the port: along the shore, to either side in turn
-    for (const k of PORT_ALONG) { const c = k ? this.shore(T, sh.x - sh.nz * k, sh.z + sh.nx * k) : sh, P = c && this.spot(T, gx, gz, s, c, true); if (P) return P; }
+    // (since PORT_LEAVE_GW: and a ship can leave it, Port.leaves)
+    const E = T.gw >= PORT_LEAVE_GW ? this.elders(T, gx, gz, s) : null;
+    for (const k of PORT_ALONG) { const c = k ? this.shore(T, sh.x - sh.nz * k, sh.z + sh.nx * k) : sh, P = c && this.spot(T, gx, gz, s, c, true); if (P && (!E || this.leaves(T, P, E))) return P; }
     return null;
+  },
+  // The ports that come before the port of a cell: those of the cells within two of it whose place is larger (a city before a town
+  // before a village), and among equals the one a dice of the cell favours. A port is placed in the water of those before it and
+  // never asks about those after it, so the ports of a coast are the same in whatever order they are found; the dice (not the
+  // number of the cell) keeps the chains of "before" short along a long coast.
+  rank(T, gx, gz, s) { return Math.max(0, s.kind) + hash2(gx, gz, T.s + 4723) * .999; },
+  elders(T, gx, gz, s) {
+    const r = this.rank(T, gx, gz, s), out = [];
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dz || Settle.kmax(T, gx + dx, gz + dz) < 0) continue; const q = Settle.cell(T, gx + dx, gz + dz).s; if (!q || !(q.sea || q.geo === 'coast') || !(this.rank(T, gx + dx, gz + dz, q) > r)) continue;
+      const Q = this.site(T, gx + dx, gz + dz); if (Q) out.push(Q);
+    }
+    return out;
+  },
+  // Can a ship leave the port a place would give: the question its voyages ask later (Ships.fit), asked of the place before the pier is
+  // built: the smallest ship of its list lies at its berth, moves off it sideways and swings round in a basin off the pier (Port.room),
+  // and a tour of the home ship has water (Port.tour). Asked of the ground with this port and the ports before it (E: Port.elders;
+  // T._pw, Port.open), so a village does not take a place whose only way out leads over the berths of the city beside it, and the
+  // answer is the same on every thread. The place of a thing is tried with the question its use asks: a port placed by one rule
+  // (open water beside the pier) and sailed by another (a basin, a lane, a hull all the way) stood where nothing could sail.
+  leaves(T, P, E) {
+    const w0 = T._pw; T._pw = [P, ...E];
+    try { const [len, beam] = PORT_SM[P.kind]; return this.room(T, P, this.berth(P, -1, len, beam, T), len, beam) && !!this.tour(T, P); }
+    finally { T._pw = w0; P._sw = null; }   // (the basins found for the question are not kept: the voyages ask again, with every port in the water)
   },
   // the shore by (x, z): Newton steps along the slope of the field of the coasts to a point just off it; { x, z, nx, nz (out to sea) } or null
   shore(T, x, z) {
@@ -269,20 +309,27 @@ const Port = {
     A.ln = B.ln = ln; return ln;
   },
   // the voyage of the home ship: out to a fishing ground (or round the bay) and back: the lane [off, ground, off] or null
-  loop(T, P) {
-    if (P.lp !== undefined) return P.lp; P.lp = null; const [ax, az] = this.off(P), h = hash2(P.gx, P.gz, T.s + 4715);
-    for (let j = 0; j < 6; j++) {
-      const a = (h - .5) * 1.6 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .45, D = 1400 + hash2(P.gx, P.gz, T.s + 4716 + j) * 1600, c = Math.cos(a), s = Math.sin(a);
-      const dx = P.nx * c - P.ux * s, dz = P.nz * c - P.uz * s, fx = ax + dx * D, fz = az + dz * D;
-      if (this.sea(T, fx, fz) < PORT_MIN * 3 || !this.clear(T, ax, az, fx, fz, 120, 0)) continue;
-      // round the ground: a wide turn (half a circle of PORT_ROUND cells to the side, so it comes about heading home: a whole circle ended
+  loop(T, P) { if (P.lp === undefined) { P.lp = null; P.lp = this.tour(T, P); } return P.lp; },
+  // The tour is as long as its water: out from the swing point in one of six directions (the first drawn from the port, the others
+  // fanned to either side of it), round the ground in half a circle, and home. It is tried at the length drawn for it first, then
+  // turning to the other side, then shorter and with a tighter turn (PORT_TOUR), so the trawler of a small bay goes round its bay
+  // and the one of an open coast as far out as it always did. (Before, a tour was 1400 to 3000 cells out or none at all: in 40 worlds
+  // 6 ports of 109 had water for a ship and no voyage.) Pure: the field of the coasts and Port.clear. → the lane or null
+  tour(T, P) {
+    const [ax, az] = this.off(P), h = hash2(P.gx, P.gz, T.s + 4715), out = new Map();
+    for (let n = 0; n < PORT_TOUR.length; n++) for (const sd of [1, -1]) for (let j = 0; j < 6; j++) {
+      const kD = PORT_TOUR[n][0], r = PORT_TOUR[n][1];
+      const a = (h - .5) * 1.6 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .45, D = (1400 + hash2(P.gx, P.gz, T.s + 4716 + j) * 1600) * kD, c = Math.cos(a), s = Math.sin(a);
+      const dx = P.nx * c - P.ux * s, dz = P.nz * c - P.uz * s, fx = ax + dx * D, fz = az + dz * D, key = j + ':' + kD;
+      let ok = out.get(key); if (ok === undefined) { ok = this.sea(T, fx, fz) >= PORT_MIN * 3 && this.clear(T, ax, az, fx, fz, 120, 0); out.set(key, ok); }   // (the way out is the same to either side)
+      if (!ok) continue;
+      // round the ground: a wide turn (half a circle of r cells to the side, so it comes about heading home: a whole circle ended
       // heading out again and turned on the spot there), then home
-      const r = PORT_ROUND, px = dz, pz = -dx, cx = fx + px * r, cz = fz + pz * r, V = [ax, az];
+      const px = dz * sd, pz = -dx * sd, cx = fx + px * r, cz = fz + pz * r, V = [ax, az];
       for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 8; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
       V.push(ax, az);
-      let ok = true; for (let i = 2; i + 3 < V.length && ok; i += 2) ok = this.clear(T, V[i], V[i + 1], V[i + 2], V[i + 3], 0, i + 4 >= V.length ? 120 : 0);   // the turn round the ground and the way home too
-      if (!ok) continue;
-      P.lp = V; return V;
+      ok = true; for (let i = 2; i + 3 < V.length && ok; i += 2) ok = this.clear(T, V[i], V[i + 1], V[i + 2], V[i + 3], 0, i + 4 >= V.length ? 120 : 0);   // the turn round the ground and the way home too
+      if (ok) return V;
     }
     return null;
   },
