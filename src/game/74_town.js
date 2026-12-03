@@ -320,6 +320,7 @@ const Town = {
     Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + (POSE.includes(k) ? c[k] : NaN)).join(', ')} is not a number`));
     c.x = f(c.okx, f(c.x, 0)); c.y = f(c.oky, f(c.y, LG)); c.z = f(c.okz, f(c.z, 0)); c.yaw = f(c.oka, f(c.yaw, 0)); c.v = f(c.v, 0);
     c.tilt = 0; c.jy = 0; c.vy = 0; c.tw = 0; if (c.bank != null) c.bank = 0; if (c.bw != null) c.bw = 0; c.sg = null; c.air = 0;
+    if (c.rl || c.tpd || c.tp) { c.rl = null; c.tpd = 0; c.tp = 0; c.tpw = 0; }   // on its wheels: a tumble carries its speeds in its own record (78_roll.js), which the look above does not open, and would make the same height from them in the next frame
   },
   // Do the pose and the speed of a vehicle hold numbers? Asked twice a frame: where its step begins (Town.update, before any driver reads
   // them: a speed that was not a number went into the place along the way, the way driven and the wheels, and place() at the end of the
@@ -410,14 +411,14 @@ const Town = {
     c.y = Spawn.level(c, c.x, c.z); this.stepCall(c, 0); Spawn.track(c); this.calls.set(q.id, c);   // (its way and the clock of the call are its track: 71_spawn.js)
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
-    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); }, null, Vcls.lim(c));
+    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.cwy = l; c.cwb = Navi.carWay(raw.slice().reverse()); c.cwV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); }, null, Vcls.lim(c));
     return true;
   },
   stepCall(c, dt, p) {
     const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), K = Vcls.get(c); c.ct += dt;
-    const back = c.ct > c.cD, l = c.rl && (back ? c.rb : c.rl), L = l ? l.L : D, V = Math.min(c.rl ? c.rV : 70, K.top);
+    const back = c.ct > c.cD, l = c.cwy && (back ? c.cwb : c.cwy), L = l ? l.L : D, V = Math.min(c.cwy ? c.cwV : 70, K.top);
     if (!!c.cb !== back) { c.cb = back; c.cq = 0; c.cAt = 0; c.cgo = 0; c.cl = null; }   // the way back begins
-    // the way: along the roads (c.rl there, c.rb back); before it is found, straight across the country to the spot (or back from it)
+    // the way: along the roads (c.cwy there, c.cwb back: names of the call alone, c.rl is the tumble of the body, 78_roll.js); before it is found, straight across the country to the spot (or back from it)
     const W = l ? Pilot.navi(l) : back ? (c.wB || (c.wB = { L: D, at: s => [k.x + k.ux * s, k.z + k.uz * s, Math.atan2(k.ux, k.uz)] })) : (c.wG || (c.wG = { L: D, at: s => [k.x + k.ux * (D - s), k.z + k.uz * (D - s), Math.atan2(-k.ux, -k.uz)] }));
     if (c.cl !== W) { if (c.cl) c.cq = Pilot.proj(W, c.x, c.z, c.cq * L / c.cl.L, 60, 60); c.cl = W; }   // the way came while it was on its way: from the point of it nearest to the engine
     // it sets off when it is time to (it keeps the time of arrival: on a longer way faster, as fast as the engine goes) and stops at the end

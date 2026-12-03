@@ -1,25 +1,16 @@
-// The one law of the seats (Drive.cede, src/game/78_drive.js): whoever sat on the seat the player takes moves over and rides along,
-// and a vehicle with no free place lets nobody in. The vehicles of 369.mjs with their crews, the player at the wheel in the third person.
-import S from './369.mjs';
-// who(): where everybody of the player's vehicle sits. one(kind, seed): the first seed from there on that builds this vehicle with one
-// person aboard. full(kind, x, z, yaw, seed): a vehicle with every seat taken, the player beside it asking for the wheel (the answer
-// and who sits where come back).
-const LIB = `window.who = () => { const u = G.Walk.ride; return u ? u.occ.map((o, i) => i + ':' + (o === 'you' ? 'you' : o ? 'x' : '-')).join(' ') + ' deck ' + u.sto.filter(Boolean).length : 'on foot'; };
-window.one = (kind, s) => { for (let i = 0; i < 400; i++, s += 7) { const c = G.Town.build(kind, -4000, -4000, 0, { solo: 1, seed: s }); if (c && c.crew.length === 1 && c.units.length === 1) return s; } return s; };
-window.full = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town, D = G.Drive; G.Fp.on = true; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { D.exit(true); D.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0;
-  for (let j = 0; j < c.veh.seats.length; j++) if (!c.occ[j]) T.sit(c, j, 'a', 1, 0); T.place(c, 0);
-  Object.assign(p, { x: x + 1, y: c.y, z: z + 7, vy: 0, yaw: Math.PI, pitch: -.15, ground: true }); window.HC = c; D.enter({ u: c, n: 0 }); W.update(1e-4);
-  return (W.ride ? 'got in' : 'stayed outside') + ', aboard ' + c.crew.length + ' of ' + c.veh.seats.length; }; 1`.replace(/\n/g, ' ');
-const SIDE = 'cam(Math.PI / 2 + 2.1, -.3)', at = (kind, seed) => `car("${kind}", -40, -13.5, Math.PI / 2, one("${kind}", ${seed}))`;
+// a fire engine on a call drives the way found along the roads, on its wheels (before: from the moment the way was found its body
+// "tumbled" with that way for its record, and the game reported a height that was not a number in every frame)
+import { game, TOWN, LOAD } from './lib.mjs';
+// the same call as tools/pose.test.mjs part call: from the road by the house to a road 220 cells away
+const CALL = `(()=>{ const W = G.Walk, p = W.p, T = G.Town, R = G.Roads, A = R.snap(W.w.T, p.x, p.z, 80); W.night = false; W.dayT = 400; let B = null;
+  for (const [dx, dz] of [[220, 0], [-220, 0], [0, 220], [0, -220]]) { const q = R.snap(W.w.T, p.x + dx, p.z + dz, 80); if (q && Math.hypot(q.x - A.x, q.z - A.z) > 120) { B = q; break; } }
+  const q = G.Fire.callOf({ gx: 9001, gz: 9001, fx: A.x, fz: A.z, x: B.x, z: B.z, a: 0, c0: 0, cA: 14, o: 120 }); T.dispatch(q); window.CE = T.calls.get(q.id); window.A0 = A; return !!CE; })()`.replace(/\n/g, ' ');
+const WAY = 'until:(()=>{ for (let i = 0; i < 15; i++) G.Walk.update(1 / 30); return !!(CE.cl && CE.wG && CE.cl !== CE.wG) })()';
+// 40 cells along its way the engine is held for the picture (its step alone), the player flies ahead of it and looks back at it
+const SEE = `(()=>{ const W = G.Walk, p = W.p, c = CE; for (let i = 0; i < 30 * 40 && Math.hypot(c.x - A0.x, c.z - A0.z) < 40; i++) W.update(1 / 30); G.Town.stepCall = () => {};
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), x = c.x + fx * 62 + fz * 24, z = c.z + fz * 62 - fx * 24; if (!p.fly) W.act('fly');
+  Object.assign(p, { x, z, y: c.y + 15, vy: 0, yaw: Math.atan2(c.x - x, c.z - z), pitch: -.18 }); return [Math.round(c.v), c.tpd || 0, G.Guard.errs.size]; })()`.replace(/\n/g, ' ');
 export default {
-  start: [...S.start, LIB],
-  shots: [
-    { name: 'seat-motorcycle', note: 1, title: 'The player takes the bars of a motorcycle: its rider moves back and rides along as the second one', steps: [at('moto', 500), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-horse', note: 1, title: 'On a horse the former rider sits behind the player', steps: [at('rider', 900), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-kick-scooter', note: 1, title: 'On a kick scooter the former rider steps back on the deck and holds on', steps: [at('kick_scooter', 5), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-car', note: 1, title: 'In a convertible the driver moves over to the seat beside and the player drives', steps: [at('car_cabrio', 77), 'who()', 'cam(Math.PI / 2 + 2.4, -.45, .6)', 'go(1, 0, 0)', 'wait:8000'] },
-    { name: 'seat-full', note: 2, title: 'A sports car with both seats taken: nobody is put out, the player stays outside', steps: ['full("car_sport", -40, -13.5, Math.PI / 2, 900)', 'cam(Math.PI + .5, -.3, .8)', 'wait:8000'] },
-    { name: 'seat-combine', note: 3, title: 'The cab of a combine has a second seat: the farmer moves over and rides along while the player reaps', steps: [at('combine', 3), 'who()', 'cam(Math.PI / 2 + 2.6, -.12, 1.5)', 'go(1, 0, 0)', 'wait:8000'] },
-  ],
+  start: game(TOWN, 20261129),
+  shots: [{ name: 'fire-engine-on-its-call', title: 'A fire engine on a call drives its way along the roads on its wheels', steps: [CALL, WAY, SEE, LOAD, 'wait:6000'] }],
 };

@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  571: {
+  572: {
     ru: ["🧒 Малышей водят за руку. Ребёнка младше десяти лет в сад или школу отводит и забирает тот из семьи, кто в этот час свободен: у кого нет смены, чья смена начинается позже, бабушка или дедушка, старшая сестра или брат. Выходят из дома вместе и идут рядом",
       "🛒 За продуктами ходят вдвоём: в некоторые дни двое из семьи идут в магазин вместе после работы обоих, в один час и рядом, оба с сумками",
       "🧺 Семейные пикники: по выходным часть семей вместо прогулки расстилает клетчатый плед на свободной лужайке парка или на лугу недалеко от дома и сидит вокруг него час-другой. У каждой семьи своя лужайка, а в снежных краях пикников нет",
@@ -15,7 +15,7 @@ export const NOTES = {
       "🧪 The critic lives checks these too: a small child is taken by a free member of the family, a pair is at the shop together, the family of a picnic sits round one blanket at one hour, the blanket lies on grass and not on another blanket",
       "🚗 A resident's car no longer backs out of a car park through somebody's yard: a lane on a very wide street looks for a clear line on both sides of the middle"],
   },
-  570: {
+  571: {
     ru: ["🏥 У зданий появились посты. В больнице работают регистратор, врачи, фельдшер и водитель скорой, медсестра; в полиции дежурный, патрульные и следователь; в пожарной части диспетчер и пожарные; в школе учителя, директор и повар; в детском саду воспитатели и няня. Первый пост стоит там, куда приходит посетитель, остальные по своим местам в здании",
       "📅 Там, где работают без выходных, люди отдыхают по очереди, а последний пост смены подменяет того, кто в отгуле: стойка занята каждый открытый день. Хозяин маленького кафе или трактира отдыхает раз в неделю вместе с заведением. Выходной виден в карточке жителя",
       "📚 У каждого ребёнка есть где учиться. В деревне без школы детей учит дома сельский учитель, а малышей берёт к себе сосед: раньше деревенские дети не учились нигде",
@@ -29,7 +29,7 @@ export const NOTES = {
       "🚓 Patrol officers walk a round of the streets near the station in the middle of the shift. A gardener and a street sweeper with no park and no bench near the house work in their own streets instead of having nothing to do",
       "🧪 The critic lives: in 34 settlements (5420 people, 75 thousand days) every open venue has its first post manned, everybody has a home and a job, every child a place to learn with a teacher there, the days are in order and no week repeats another"],
   },
-  569: {
+  570: {
     ru: ["🪑 Из транспорта никого не высаживают. Кто сидел на месте, которое занял игрок, пересаживается на ближайшее свободное и едет дальше: водитель машины рядом, ездок мотоцикла, велосипеда и коня вторым за спиной, самокатчик на деке сзади. Когда место освободится, каждый возвращается на своё. Раньше из полной машины человек выходил и ждал там, где его оставили",
       "🙅 В транспорт, где заняты все места, сесть нельзя: никто не двигается, игрок остаётся снаружи",
       "🌾 В кабине комбайна появилось второе сиденье, руль стоит правее: когда игрок берёт руль, фермер пересаживается и едет рядом",
@@ -38,6 +38,12 @@ export const NOTES = {
       "🙅 A vehicle with every place taken cannot be got into: nobody moves, the player stays outside",
       "🌾 The cab of the combine harvester has a second seat and its wheel stands right of the middle: when the player takes the wheel the farmer moves over and rides beside",
       "🧪 Test cede: the law of the seats on every vehicle with every number of people aboard (53 vehicles, 651 cases)"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
