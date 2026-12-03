@@ -120,7 +120,10 @@
 //   that the street round its square does not join cross the square (34_weave.js WV_BODY_GW, SQ_THRU_GW, SQP_GW); the road to an estate
 //   goes round its wall to the gate, and the centrepiece of a village stands beside its crossing (34_vill.js VIL_EST_GW, VIL_MID_GW);
 //   a planted tree hangs nothing lower than 4.5 m over a carriageway (34_settle.js ST_CLEAR_GW)
-const GENV = { gh: 9, gl: 9, gw: 95 };
+// gw 96: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
+//   country to the nearest settlement: before, no road reached any station
+//   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
+const GENV = { gh: 9, gl: 9, gw: 96 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

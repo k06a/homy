@@ -967,6 +967,29 @@ driver stays within 1 cell of the plan at even and uneven frame rates. `tools/ra
   level, the train over the joint on the next track), a piece asked alone is the piece asked after its neighbours, the waves hand
   every train on at the same clock, place and speed, two trains are never on one track and a terminus holds one, the driver keeps
   the plan within a cell over several pieces, and no regional railway comes near a trunk line.
+- **Every station has a road** (`Rail.sroad`, `Rail.roads`, worlds since `RL_RD_GW`; the rule of 2026-12-03: everything in the world
+  can be reached by taxi). What stands outside a settlement and serves it gets its road from the generator, never from luck: a
+  station, as an airport before it (`Air.road`). The road starts at the kerb of the forecourt before the hall (`Rail.fore`; beside the
+  platform where there is no hall), leaves it square to the track for `RL_RD_IN` cells at the height of the station, and runs to the
+  station's town, which takes its end over like any road's (`Roads.into`) and runs a street to it. Through the ring road of a city it
+  passes by a roundabout, as every road of that city does. A halt in the country has no town: its road runs on to the nearest
+  settlement, laid over the land as the home street's roads are (`Roads.bend`), and starts on that settlement's side of the
+  tracks (a halt has a platform on either side), so it never comes round over its own platform. **The forecourt is the
+  station's**: the axis of the road ends at the kerb of the bed, and where the round end of a road reaches on over the bed of a
+  railway the bed keeps its cells (`Span.apply`), so no asphalt lies on a platform or in a hall. A car serves a station at that kerb
+  (`Rail.door`): the critic of reach drives there, not to the middle of the platform, from which a hall may stand 160 cells along. It is a road of the one net (`Roads.cand` lists it,
+  junctions, crossings, drivers and the navigator treat it as any road), on the pattern of a real station approach: a forecourt with
+  set-down on the town's side, joined to the nearest street (Network Rail, Design Manual for Medium to Small Stations; Parking and
+  Mobility at Stations). **A generator never reads what is made from itself**: a railway is laid over the roads (halls keep clear of
+  them, yards count their crossings), and a station road is laid from a railway, so while a railway is being made (`Rail.mk`) the
+  roads it is given are the net without station roads, in whatever order the world is asked, and an answer given meanwhile is not
+  kept (`Roads.into`). The line of the road needs only where the station stands (its place and its planned height), never a height
+  made later, and the guard is held by the planner itself (`Rail.make`), whoever asks it. Enforced by `tools/stroad.test.mjs`:
+  every station of several worlds has its road from the forecourt to a settlement that takes it over, square to the track, never
+  across its own station's track, at the station's height, no steeper than its class; the cells of the bed before the kerb are the
+  station's and the cells beyond it the road's; the halts of trunk lines have theirs, drivable by a car; the same roads whether
+  roads or railways are asked first; none in worlds made before the rule. The critics of reach
+  (`tools/critics/reach.mjs`) drive a car to every station.
 
 ### Lives are pure functions of the seed and the clock
 
@@ -1479,7 +1502,7 @@ Design and migration: `docs/WORLDGEN.md`.
 - **A taxi reaches the middle of every settlement: the way of a car is the car's, the square is the walker's.** Anton, 2026-12-03, set
   the order of the work on the generators: the roads and what they serve come first, a taxi must reach every town, and a fault that a
   critic finds is mended where it is made. The critics of the worlds (`tools/critics.test.mjs`) drove a car from the home to every place
-  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Seven rules came out of that, each tested where the thing is made:
+  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Eight rules came out of that, each tested where the thing is made:
   - *The square is the walker's in every net.* A town that grew has a street round its main square, and the square is laid for people;
     but the car nets still counted its paving as a carriageway and joined the ways across it, through the fountain, the trees and the
     stalls. What a car drives on is one rule of the plan, `Settle.drv` (the navigator's net `Navi.tg`, the net of the town's own cars
@@ -1498,6 +1521,13 @@ Design and migration: `docs/WORLDGEN.md`.
     piece of two points, so nothing saw it but at its ends, and a star city with that avenue kept the avenue alone of all the streets
     it had grown. A piece longer than a step is marked along its body, and what hangs together is told from every street within reach
     of a point, not from the nearest one. (`WV_BODY_GW`)
+  - *What is built after the streets of a grown town takes none of their cells.* The supermarket and the car park beside the avenue
+    from the home were placed by the avenue alone and wiped whatever lay in their rectangle: right for a planned town, whose side
+    streets end at the avenue anyway, wrong for a town that grew, whose streets are one net. The corner of a market stood on the
+    middle of the street from a highway into Bjornby (seed 123456), and 46 junctions behind it had no way for a car to the rest of
+    the town. In a town that grew they stand only where no street of its weave runs; where the avenue leaves no such place the town
+    has its markets on free land like every other town. (`AVE_FREE_GW`; the guard is the count of town crossings on the street
+    mask in `tools/navi.test.mjs`, 23 with the fault and none without)
   - *A road that comes to an estate goes round its wall to the gate.* Its lane used to run straight at the middle and end at the wall.
     It now takes the shortest way over land round the rectangle of the wall, set off by the width of a lane (the visibility graph of
     one obstacle: de Berg et al., Computational Geometry, ch. 15), and ends on the street of the gate. (`VIL_EST_GW`)

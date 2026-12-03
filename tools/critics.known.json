@@ -7,10 +7,9 @@
   },
   "20261129": {
    "unreached": 15,
-   "faults": 50,
+   "faults": 45,
    "kinds": [
     "reach.cut",
-    "reach.gap",
     "road.grade",
     "road.lost",
     "way.low",
@@ -20,20 +19,18 @@
    ]
   },
   "987654321": {
-   "unreached": 3,
-   "faults": 22,
+   "unreached": 0,
+   "faults": 18,
    "kinds": [
     "lane.wall",
-    "reach.gap",
     "road.bend",
     "road.clash",
     "road.grade",
-    "sea.bridge",
-    "way.off",
+    "sea.idle",
     "way.steep"
    ]
   }
  },
  "strict": [],
- "gw": 92
+ "gw": 96
 }

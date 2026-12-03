@@ -31,6 +31,8 @@ const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, 
 // planted tree lower than that over a carriageway is left out (but those of its own trunk), and a tree whose trunk would stand on a
 // carriageway is not planted. A carriageway is what a car drives on (Settle.drv) without the paving of squares
 const ST_CLEAR_GW = 95;
+// (worlds since AVE_FREE_GW) the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs
+const AVE_FREE_GW = 96;
 const ST_CLEAR = 23;   // cells: 4.6 m, a bus is 3.2 m
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
@@ -556,6 +558,9 @@ const Settle = {
         const mk = !aveM && t < 50 ? 1 : 0, n = rnd.int(4, 6) + mk, len = n * 12 + 1, z0 = rnd.int(zo + 24, Math.max(zo + 24, zg - 24 - len)), z1 = z0 + len - 1, dep = mk ? 27 + rnd.int(42, 50) : 26;
         if (z1 > zg - 12 || aveStops.some(b => b[1] > z0 - 30 && b[1] < z1 + 30)) continue;
         const x0 = sd > 0 ? c + e : c - e - dep + 1, x1 = x0 + dep - 1, dir = sd > 0 ? 3 : 1; if (!disc(x0 - 2, z0 - 2, Rb) || !disc(x1 + 2, z0 - 2, Rb) || !disc(x0 - 2, z1 + 2, Rb) || !disc(x1 + 2, z1 + 2, Rb)) continue;
+        // (a town that grew, since AVE_FREE_GW: no street of its weave runs here. Its streets are one net, and a piece taken out of one parts it: the corner
+        // of a market stood on the middle of the street from a highway to the town, and 46 junctions behind it had no way for a car to the rest)
+        if (WV && ((L.opt || 0).gw | 0) >= AVE_FREE_GW) { let hit = 0; for (let z = z0 - 3; z <= z1 + 3 && !hit; z++) for (let x = x0 - (sd > 0 ? 0 : 3); x <= x1 + (sd > 0 ? 3 : 0); x++) { const v = m[z * S + x]; if (v === ROAD || v === LINE) { hit = 1; break; } } if (hit) continue; }
         // a side street that ran here ends at the car park now
         for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - (sd > 0 ? 0 : 1); x <= x1 + (sd > 0 ? 1 : 0); x++) m[z * S + x] = 0;
         for (const list of [lamps, benches, stops]) for (let i = list.length - 1; i >= 0; i--) if (list[i][0] >= x0 - 3 && list[i][0] <= x1 + 3 && list[i][1] >= z0 - 3 && list[i][1] <= z1 + 3) list.splice(i, 1);

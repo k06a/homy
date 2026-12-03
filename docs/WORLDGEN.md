@@ -92,6 +92,11 @@ so it is the same whoever asks. A piece reads its two joints and the regions' se
 is built (through, to a terminus, from a terminus) is settled by a question that passes along the corridor one way only. A region's own
 railway reads the trunk pieces that can reach its box (`Rail.trCand`) and keeps clear of them.
 
+Station roads (gw 96, `Rail.sroad`) are read the other way round: a road laid from a railway. A railway is laid over the roads, so
+the two would read each other; the rule is that a railway being made (`Rail.mk`, held by `Rail.make` and by the laying of a trunk
+piece) is given the net without station roads, whoever asked first, and `Roads.into` does not keep an answer given meanwhile. The
+line of a station road needs only where its station stands and the site of its town, so its padding is that of a road of its town.
+
 \* Estimates from today's per-call costs (a reduced height sample costs about 3 µs; a 128 × 128 field is about 16k samples). They are
 targets to measure in each phase, not results.
 
