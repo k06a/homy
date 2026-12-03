@@ -2396,6 +2396,28 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   straight into typed arrays. Test: `tools/boomframe.test.mjs` (the largest charge and power 8; powers 14 and 10 until 2026-12-03: no frame of
   `Boom.update` over the budget, the crater carved within seconds, the same blocks removed as by the one-frame blast, undo in the
   middle of carving finishes the blast and takes it back).
+- **A first build comes in steps too, and whoever needs it at once makes the rest.** A report from a phone (build 566) showed
+  `Folk.update` holding a frame for 881 ms at the start of a visit: the game had been left in a town, and the frame that first asked
+  made the census of the town (`Folk.pop`), its car net and cars, the net its walkers find their ways on (`Folk.nav`) and the days of
+  everybody who drives with the stalls of the day (`Folk.pool`), all at once; in the frames after it every search of a way on foot
+  (`Folk.route`, two a frame) took up to 100 ms in a city. What a system keeps about a place is work like any other. The rule has four
+  parts. (1) One code path: the build is a generator (`Folk.popG`, `Folk.navG`, `Folk.poolG`, `Folk.routeG`) and the call that
+  answers at once (`Folk.pop`, `Folk.nav`, `Folk.pool`) runs the same generator to its end, so built in steps is built at once by
+  construction, not by two functions kept alike. (2) Nobody sees a half: the build writes into its own variables and hands the
+  result over in its last step (`P.folk`, `P.nav`, the record of the day `P.pm`). (3) One build of a thing: a build under way is
+  kept where everybody finds it (`P.pg`, `P.ng`, `P.plg`, `Folk.rq`), and whoever needs the answer before the frames get there (the
+  card of a resident, another system) finishes that one; no second copy is started. (4) The frame gives it time, not a count: the
+  first build gets `FOLK_WARM` ms a frame before the first resident has a body (`Folk.warm` in `Folk.update`), the searches of ways
+  end at an hour (`Folk.due`) and one that is not done goes on in the next frame before another begins; outside a frame (a tool, a
+  card) there is no hour and the answer comes at once. The same for what is known to come: the stalls of tomorrow are made ahead in
+  the last half hour of the evening and their days handed over at midnight (`P.pd`, `Folk.day`). The page's plan of the town itself
+  (`Settle.plan`, 0.1 to 0.8 s, one piece) is not spread: a game resumed in or near a town makes it while the body waits for its
+  ground (`Walk.arriving`, a frame of its own), a town the player comes to later still pays for it in the frame that first asks;
+  the car net (`Urban.net`, up to 31 ms) is one step. Tests: `tools/warm.test.mjs` (no browser: `Folk.update` frame after frame on
+  towns it has not seen, the longest call 26 ms of the reference machine where it was 48 to 151; made at once, in steps, with
+  somebody asking in the middle of every part and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
+  no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in the wait, no
+  `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known

@@ -16,7 +16,7 @@ const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const stubs = () => ({ Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {},
   Sfx: { play() {} }, Mind: { like: () => 1 }, Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true });
-const mkX = () => { const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '79_caravan', '79_circus', '79_fest', '79_icevan'], stubs(), 'X.Folk = Folk; X.Fest = Fest; X.Circus = Circus; X.CIRCUS = CIRCUS; X.Caravan = Caravan; X.CARAVAN = CARAVAN; X.HOUR_S = HOUR_S'); X.Settle.tree = () => {}; return X; };
+const mkX = () => { const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_caravan', '79_circus', '79_fest', '79_icevan'], stubs(), 'X.Folk = Folk; X.Fest = Fest; X.Circus = Circus; X.CIRCUS = CIRCUS; X.Caravan = Caravan; X.CARAVAN = CARAVAN; X.HOUR_S = HOUR_S'); X.Settle.tree = () => {}; return X; };
 const X = mkX(), X2 = mkX();
 const { Folk, Circus, CIRCUS, Caravan, CARAVAN, SM, CULT } = X;
 const setH = (D, h) => { Life.h = h; Life.T = D * 24 + h; };

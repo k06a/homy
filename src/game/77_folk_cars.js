@@ -130,11 +130,18 @@ Object.assign(Folk, {
   // at a time. When the car park of the place is full the next one within reach of the place will do; when all of them are full the
   // round is not driven (P.over counts them): its legs are walked as planned, and the stalls it took before are free again. Up to build
   // 523 such a car went to any car park of the town, however far, and when the town was full two cars stood in one stall.
-  pool(P, D) {
-    P.poolD = D; P.over = 0; P._pg = 1; const tours = [];
+  // The stalls of a day are given out in steps (poolG): the day of every driver first, a driver a step, then the stalls. Whoever needs
+  // them at once makes all the steps (pool); a frame of the game makes them a few ms at a time, before the first resident of the day
+  // gets a body (Folk.warm). The steps keep the days they made: a day somebody made anew meanwhile gets its stalls from the record
+  pool(P, D) { const r = P.plg && P.plg.D === D ? P.plg : (P.plg = { D, g: this.poolG(P, D) }); while (!r.g.next().done); if (P.plg === r) P.plg = null; },
+  *poolG(P, D, ahead) {
+    const tours = [], days = []; let over = 0;
     // (always from the rounds as Folk.carDay made them, also for a day that was given its stalls before: the answer is the same every time)
-    for (const ag of P.own) { let T = null; for (const v of this.day(P, ag, D).V) if (v.cr) { v.car = v.cr; v.dep = v.cr.d1; if (v.car.a || !T) tours.push(T = { ag, L: [], dead: 0 }); T.L.push(v); } }
-    P._pg = 0;
+    for (const ag of P.own) {
+      P._pg = 1; let d; try { d = this.day(P, ag, D); } finally { P._pg = 0; } days.push(d);
+      let T = null; for (const v of d.V) if (v.cr) { v.car = v.cr; v.dep = v.cr.d1; if (v.car.a || !T) tours.push(T = { ag, L: [], dead: 0 }); T.L.push(v); }
+      yield 'days';
+    }
     for (;;) {
       const stays = [], busy = new Map(); let bad = null;
       for (const T of tours) if (!T.dead) { let last = null; for (const v of T.L) { if (last) last.end = v.dep + POOL_SPARE; last = null; if (!v.car.b || v.car.pool) { v.car.pool = 1; v.car.b = null; stays.push(last = { v, ag: T.ag, s: v.dep, end: 99, T }); } } }
@@ -147,18 +154,23 @@ Object.assign(Folk, {
         let L = busy.get(q.id); if (!L) busy.set(q.id, L = []); L.push(st); c.b = q;
       }
       if (!bad) break;
-      bad.dead = 1; P.over++; for (const v of bad.L) { v.dep = v.car.d0; v.car = null; }   // no stall for it: the round is walked, and the stalls are given out again without it
+      bad.dead = 1; over++; for (const v of bad.L) { v.dep = v.car.d0; v.car = null; }   // no stall for it: the round is walked, and the stalls are given out again without it
+      yield 'stalls';
     }
     // (kept for the day: a driver whose day is made anew, after somebody asked about another day, gets the same stalls back without
     // the whole town being gone through again, Folk.pooled)
-    const M = new Map(), PM = P.pm || (P.pm = new Map()); for (const ag of P.own) M.set(ag.i, ag.day.V.map(v => v.cr ? (v.car ? v.car.b : 0) : null));
-    PM.set(D, M); if (PM.size > 8) PM.delete(PM.keys().next().value);   // (a week and a day: whoever goes through a week asks no day twice)
+    const M = new Map(), PM = P.pm || (P.pm = new Map()); P.own.forEach((ag, i) => M.set(ag.i, days[i].V.map(v => v.cr ? (v.car ? v.car.b : 0) : null)));
+    P.poolD = D; P.over = over; PM.set(D, M); if (PM.size > 8) PM.delete(PM.keys().next().value);   // (a week and a day: whoever goes through a week asks no day twice)
+    const keep = ahead ? new Map() : null;
+    P.own.forEach((ag, i) => { if (ag.day === days[i]) return; if (ag.day && ag.day.D === D) this.stalled(ag.day, M.get(ag.i)); else if (keep) keep.set(ag.i, days[i]); });
+    if (keep) P.pd = { D, m: keep };
   },
   // the stalls of a driver's day, as the town gave them out for day D: kept (see above), or given out now
   pooled(P, ag, D) {
-    if (P._pg) return; const M = P.pm && P.pm.get(D), r = M && M.get(ag.i); if (!r) return this.pool(P, D);
-    const V = ag.day.V; for (let k = 0; k < V.length; k++) { const v = V[k]; if (!v.cr) continue; if (r[k] === 0) { v.dep = v.cr.d0; v.car = null; } else { if (!v.car.b) v.car.pool = 1; v.car.b = r[k]; } }
+    if (P._pg) return; let M = P.pm && P.pm.get(D); if (!M) { this.pool(P, D); M = P.pm.get(D); }
+    this.stalled(ag.day, M.get(ag.i));
   },
+  stalled(day, r) { const V = day.V; for (let k = 0; k < V.length; k++) { const v = V[k]; if (!v.cr) continue; if (r[k] === 0) { v.dep = v.cr.d0; v.car = null; } else if (v.car) { if (!v.car.b) v.car.pool = 1; v.car.b = r[k]; } } },
 
   // ---- 4. a driven leg ----
   carTrip(P, ag, day, k) {

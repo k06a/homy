@@ -10,7 +10,7 @@ import path from 'node:path';
 process.env.GW = process.env.GW || String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
-const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
+const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true }, 'X.Folk = Folk; X.HOUR_S = HOUR_S; X.FOLK_DO = FOLK_DO');
 const { Folk, Urban, Settle, HOUR_S } = X;
 Settle.tree = () => {};

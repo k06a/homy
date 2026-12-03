@@ -65,7 +65,7 @@ const SPLIT = {
     seen: 'the way from here to there',
     rule: 'Nav (on foot) and the road graph (on wheels) for everybody; a task only picks the goal',
     shared: ['71_nav.js:find', '73_pilot.js:plan'],
-    apart: ['74_town.js:path — the street graph of town cars, apart from Navi.way', '77_folk.js:route — townsfolk clock paths', '79_law.js:chase — police pursuit steering'],
+    apart: ['74_town.js:path — the street graph of town cars, apart from Navi.way', '77_folk_ways.js:route — townsfolk clock paths', '79_law.js:chase — police pursuit steering'],
   },
   row: {
     seen: 'how a moving thing is sent over the network',
