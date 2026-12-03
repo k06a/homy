@@ -142,6 +142,8 @@ export const WORLDS = [
   { seed: 70, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 99 },
   // GENV gw 100 (every station has a road, 35_track.js RL_RD_GW): a town world, its station roads in the net and in the land
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 100 },
+  // GENV gw 101 (the finish of every building of a settlement, 36_detail.js DETAIL_GW): the same town world with gutters, pipes and chimney pots
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 101 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

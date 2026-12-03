@@ -1932,7 +1932,39 @@ what they make, in worlds nobody has looked at before.
   body on the real blocks), **roads** (every road of the squares as the generator answers: lost, step, wet, clash, grade, bend, trees
   and buildings on it; and as built: a bus along a lane), **sea** (the lanes of the ships: deep water as wide as a hull, no deck or
   causeway across, the piers in deep water). They add to the tests of single rules (`seam`, `xing`, `drive`, `deck`, `water`, `ways`,
-  `navi`, `gen`), which keep their fixed worlds. The nightly workflow `critics` walks many random worlds and keeps their reports.
+  `navi`, `gen`), which keep their fixed worlds. **homes** (every building, storey, room and garden of the settlements of the squares walked by a bot from the streets: see "One finish for every building"). The nightly workflow `critics` walks many random worlds and keeps their reports.
+
+### One finish for every building
+
+Asked for on 2026-12-03: the houses of the world are to be detailed, all of them, by generators and not by hand.
+
+- **What a builder adds once the walls and the roof stand follows from the mass by rules, in one place.** Every building of a
+  settlement is a list of volumes whichever generator made it (the town grammars, the estates, the villages, the building types, the
+  landmarks), and `src/game/36_detail.js` reads only volumes: the roof (`Detail.roof`, the numbers `Settle.vol` draws it by), the
+  party walls, the door. So a gutter, a downpipe, a roof window, a thing on a flat roof, the landing, the canopy and the lamp of a
+  door are never written in a building type: a new type, or a new generator of lots, gets them by being made of volumes. The method
+  is the one of the split grammars for architecture (Müller, Wonka, Haegler, Ulmer, Van Gool, *Procedural Modeling of Buildings*,
+  2006; Wonka et al., *Instant Architecture*, 2003): the mass first, then rules that refine it and ask what else stands there.
+- **A rule is a building rule with its number.** One downpipe per 12 m of eaves; a pipe ends on the ground or on the roof under
+  it, never in the air; a chimney stands on the ridge and ends 1 m over it (a flue near a ridge ends 0.6 m or more above it,
+  Approved Document J); nothing of a finish stands in a doorway, in the two cells before it, on a carriageway or inside another
+  mass (a course is left out where a taller wing or the house next door stands in it).
+- **What a region builds is a row of a table** (`DETAIL_ST`: gutters, canales of an adobe roof, rain chains of a temple roof,
+  what stands on its flat roofs), and the dice of a building are hashes of its own seed: the finish takes nothing from the dice of
+  the plan, so a plan with it has the streets, lots and volumes it had without.
+- **It costs what is near.** The finish of a building is a flat list of boxes made when a column near it is first drawn (7 boxes a
+  building, under 200 bytes; a city of 128 buildings: 24 KB, the drawing of its columns no slower than the run-to-run noise) and
+  the far tiles never ask for it.
+- **A bot walks every home.** The critic `homes` lets the one walker of the towns (`tools/doors.test.mjs` `walkTown`: a body of
+  the player's size on the blocks the game makes) loose from the streets and lists what it never stands on: a building
+  (`home.shut`), a storey (`home.storey`), a room of a storey it reached (`home.room`), a garden (`home.yard`). A generator of
+  houses, rooms or plots is right when that list is empty, and a new one needs no test of its own for being reachable.
+
+Enforced by `tools/detail.test.mjs` (no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
+every box inside its building's bounds; every pipe on the ground or a roof; nothing in another mass or a doorway; every eaves that
+is no party wall has its gutter; every chimney over its ridge; the walker gets into as many buildings, rooms and gardens with the
+finish as without, and reports a room the test walls in; boxes and microseconds per building under their bars) and by the critic
+`homes` of `tools/critics.test.mjs`.
 
 ## Robustness
 

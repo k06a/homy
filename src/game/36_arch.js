@@ -186,6 +186,17 @@ const Arch = {
           bx(f, u - 1, wa, y, u + 1, wb, y + 3, o.wl); bx(f, u, wa, y + 1, u, wa, y + 2, I.glass); bx(f, u - 2, wa - sg, y + 4, u + 2, wb, y + 4, rid);
         }
       }
+      if (rf === 'ef' && o.dorm && T.k >= .7) T.dm = 1;   // (no roof window among the dormers: 36_detail.js)
+      // DETAIL_GW: a chimney stands where a flue comes up, on the ridge a little in from an end wall (the hearth is at the wall between two houses),
+      // its top 1 m over the ridge (a flue within 0.6 m of a ridge ends at least 0.6 m over it: Approved Document J, diagram 17), under a
+      // crown of stone with clay pots; before, a bare shaft at a place the dice chose
+      if (o.chim && T.rt !== 'flat' && typeof Detail !== 'undefined' && Detail.on(L.T)) {
+        const d1 = rnd.int(T.x0 + 3, Math.max(T.x0 + 3, T.x1 - 4)), d2 = rnd.int(T.z0 + 3, Math.max(T.z0 + 3, T.z1 - 4));   // (the two dice of the old rule: the towns stay as they were, with new chimneys)
+        const r = Detail.roof(T), ax = r.ax, alen = ax ? r.lx : r.lz, e = Math.min(alen >> 1, 4 + (d1 + d2) % 5), far = (d1 ^ d2) & 1, a0 = (ax ? T.x0 : T.z0) + (far ? alen - 2 - e : e), c0 = (ax ? r.ez0 : r.ex0) + (((ax ? r.lz : r.lx) + 2 * r.o) >> 1) - 1, hip = T.rt === 'hip';
+        const cx = ax ? a0 : c0, cz = ax ? c0 : a0, pk = hip ? Math.min(T.cap, Math.floor(Math.min(r.lx, r.lz) / 2 * r.k)) : r.ridge, yt = top - r.drop + Math.min(pk, 40) + 5, cid = o.chim === 2 ? I.stone : o.cwl || o.wl, D = Detail.ids(P);
+        box(cx, top - 2, cz, cx + 1, yt - 1, cz + 1, cid); box(cx - 1, yt, cz - 1, cx + 2, yt, cz + 2, I.stone); box(cx, yt + 1, cz, cx, yt + 2, cz, D.pot); if (d1 % 5 < 3) box(cx + 1, yt + 1, cz + 1, cx + 1, yt + 2, cz + 1, D.pot);
+        T.ch = [cx, cz];
+      } else
       if (o.chim && T.rt !== 'flat') { const cx = rnd.int(T.x0 + 3, Math.max(T.x0 + 3, T.x1 - 4)), cz = rnd.int(T.z0 + 3, Math.max(T.z0 + 3, T.z1 - 4)), rise = Math.min(T.x1 - T.x0, T.z1 - T.z0) / 2 * T.k; box(cx, top - 2, cz, cx + 1, Math.round(top + Math.min(rise, 30) + 3), cz + 1, o.chim === 2 ? I.stone : o.cwl || o.wl); }
       return { vols, G, T, top, f };
     };
