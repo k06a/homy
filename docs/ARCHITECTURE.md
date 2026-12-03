@@ -82,6 +82,17 @@ The layers of `src/game`, bottom up:
   - Split a test over ~5 minutes into pieces: `// @parts VAR=a,b,c` in its first lines (one CI job per piece).
   - `// @needs A,B` for a test that needs inputs most runs don't have.
   - Pick test spots by a property (flat dry ground, an empty street), never "the 5th tree" or a generated house: the generator moves them.
+  - The property is the one the check needs, all of it. A scene that asks for "the nearest road into a planned town" has not asked for
+    traffic, and three tests of main went red with the worlds of `SIZE_GW` (build 517) without a defect: towns became fewer, the
+    nearest road into one was now a dirt track from a village (one car in five minutes at its busiest hour, `Town.rdPeak`), and a
+    minute of watching it showed no car to check. `tools/roadin.test.mjs` and `tools/rdfar.test.mjs` take the nearest road *with
+    lanes*, at its peak hour; the check of `rdfar` that needs roads whose heights are a worker's runs where the page has profiled
+    none. A check that found nothing to check fails as "nothing to check", never passes: that line is what told the two apart.
+  - A band on the generator's statistics is the design written as numbers, so it moves with the design and only with it: the shares
+    of villages, towns and cities in `tools/gen/stats.mjs` are those of the central places (`SIZE_GW`: at least half villages and
+    hamlets, 8 to 35 % towns, 3 to 12 % cities, each smaller kind the more numerous), not "a tenth of each" as when every cell
+    rolled its kind alike. What a change of design must not lose is measured apart: `tools/sizes.test.mjs` 8 holds that 95 in 100
+    towns and cities with roads have a road with lanes (178 of 184; the traffic into towns did not thin out).
 - **Tests stay.** A test is never deleted, skipped or loosened to get green; a red test means a regression to fix at the root. If the
   test is wrong (it aimed at geometry the generator legitimately moved), fix the test and say so in the commit.
 - **Generator safety net:** `node tools/gen.test.mjs` (determinism, workers vs main thread, houses, towns, land, roads, statistics over
