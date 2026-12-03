@@ -60,7 +60,7 @@ try {
       if (o.brokeAt) o.maxTilt = Math.max(o.maxTilt, c.tilt || 0);
       if (!o.outAt && o.brokeAt && !G.Walk.ride) { o.outAt = i / 60; o.out = { y: c.y, wet: G.Drive.sunk(c) }; }
       if (o.outAt && i / 60 > o.outAt + 4) break; }
-    const W = G.Walk, n = G.Drive.find(W.p); Object.assign(o, { y: c.y, bottom: G.Drive.bed(c.x, c.z, c.y + 1), top: y0, offered: !!n && n.u === c, hole: cells(), holes: G.Ice.holes.size, wet: W.wet, roof: !W.wet && W.p.y > c.y + 6 && Math.hypot(W.p.x - c.x, W.p.z - c.z) < c.len / 2 });
+    const W = G.Walk, n = G.Drive.find(W.p); Object.assign(o, { y: c.y, bottom: G.Ground.drop(c.x, c.z, c.y + 1, 72), top: y0, offered: !!n && n.u === c, hole: cells(), holes: G.Ice.holes.size, wet: W.wet, roof: !W.wet && W.p.y > c.y + 6 && Math.hypot(W.p.x - c.x, W.p.z - c.z) < c.len / 2 });
     return o;
   });
   console.log(JSON.stringify(mon));

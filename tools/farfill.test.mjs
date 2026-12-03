@@ -2,14 +2,14 @@
 // Reported on build 484 in the world 0155…0180 (Anton, 2026-12-03): after a fast flight the land did not load until the page was loaded
 // again, and a fan of streaks ran from the point under the player where the land should be.
 //   · stall: the frame-rate controller moves the view radius, the ray horizon changes the size of its texture with it and throws the far
-//     tiles that wait to be taken away (Land.rayDrop). In builds 460 to 487 those stayed "asked for" (lpend) for good, never asked again:
+//     tiles that wait to be taken away (Land.rayDrop). In builds 460 to 499 those stayed "asked for" (lpend) for good, never asked again:
 //     a hole until the page is loaded anew. Here: that world, a fast flight with the texture changing size on the way (fastFlight in
 //     tools/shots/lib.mjs), a stop, and then every far tile of the plan must come and nothing may stay asked for; the guard of the plan
 //     (Land.lodLost) must have found nothing. The flight and the wait draw nothing (NODRAW): a software renderer takes a second or two
 //     for a frame, and the land is taken in frame by frame.
 //   · streaks: while the mesh levels are on their way the ray horizon must not paint the hole. From high up, looking down so steeply that
 //     every ray meets the ground nearer than the first ring of the ray, with the mesh levels held back: the ray pass must draw nothing
-//     (the frame with it and without it are the same). Up to build 487 it painted every pixel with the side of the first column of the ring.
+//     (the frame with it and without it are the same). Up to build 499 it painted every pixel with the side of the first column of the ring.
 // URL=file:///…/old.html runs it on another build, LOG=1 prints every step, SHOT=file.png keeps the last picture.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';

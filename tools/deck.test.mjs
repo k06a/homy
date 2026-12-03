@@ -1,6 +1,6 @@
 // Bridge decks without steps (src/game/35_span.js Span.ramp, since SPD_GW), headless: node tools/deck.test.mjs
 // In a world of seed 20261129 every bridge within 2500 cells of the home whose road rises along it is walked along three lines (the middle
-// and both lanes), cell by cell, with the ground a wheel stands on (Town.ground) where the deck is over the land. Before SPD_GW a deck was
+// and both lanes), cell by cell, with the ground a wheel stands on (Ground.at) where the deck is over the land. Before SPD_GW a deck was
 // whole cells: a step of a cell every few cells wherever the road rises (1553 steps of more than half a cell on build 466). Now the deck
 // is a ramp of shaped blocks: the steps left are where the land itself comes up to a low deck and, in a snowy land, the cell of snow on
 // the road where it meets a bare deck (27), never along the climb. And the tracks (class 1) on the land, all along: the grass between
@@ -25,7 +25,7 @@ const PROBE = RAD => {
       for (let f = Math.max(0, sp.i0 - 1); f <= Math.min(r.n - 1.001, sp.i1 + 1); f += 1 / 64) {
         const [px, pz] = Xing.pt(r, f), [tx, tz] = Xing.tan(r, f), x = px - tz * l, z = pz + tx * l, hy = Xing.hy(r, f);
         if (Math.floor(x) === ux && Math.floor(z) === uz) continue; ux = Math.floor(x); uz = Math.floor(z);
-        const g = G.Town.ground(x, z, hy + 2); if (g == null || Math.abs(g - hy) > 2 || g < T.at(x, z) + 1.5) { prev = null; continue; }   // only the deck, over the land
+        const g = G.Ground.at(x, z, hy + 2); if (g == null || Math.abs(g - hy) > 2 || g < T.at(x, z) + 1.5) { prev = null; continue; }   // only the deck, over the land
         cells++; const id = w.get(ux, Math.floor(g), uz); if (id && w.shp && w.shp[id]) shaped++;
         if (prev != null) { const d = Math.abs(g - prev); n++; if (d > .5) st++; if (d > mx) { mx = d; at = [ux, +g.toFixed(2), uz]; } }
         prev = g;
@@ -41,7 +41,7 @@ const PROBE = RAD => {
       const [px, pz] = Xing.pt(r, f), [tx, tz] = Xing.tan(r, f), x = px - tz * l, z = pz + tx * l, hy = Xing.hy(r, f);
       if (Math.floor(x) === ux && Math.floor(z) === uz) continue; ux = Math.floor(x); uz = Math.floor(z);
       if (Math.hypot(x, z) > RAD || (r.spi && r.spi[Math.floor(f)] >= 0)) { prev = null; continue; }   // (not on a bridge: that is above)
-      const g = G.Town.ground(x, z, hy + 2); if (g == null || Math.abs(g - hy) > 1.5) { prev = null; continue; }
+      const g = G.Ground.at(x, z, hy + 2); if (g == null || Math.abs(g - hy) > 1.5) { prev = null; continue; }
       if (prev != null) { const d = Math.abs(g - prev); trk.n++; if (d > .5) { trk.steps++; if (trk.at.length < 8) trk.at.push([ux, +prev.toFixed(2), +g.toFixed(2), uz, l]); } }
       prev = g;
     }

@@ -78,7 +78,7 @@ const Ufo = {
   // the first surface going down from y0 at (x, z): the land, a roof, a crown, the water; where the world is not loaded yet, the landscape
   top(x, z, y0) {
     const w = this.w, T = w.T;
-    if (Fauna.loaded(x, z)) { const X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y0); Y > y0 - 300 && Y > 1; Y--) { const id = w.get(X, Y - 1, Z); if (id && (w.solid(X, Y - 1, Z) || w.transp[id] === 2)) return Y; } }
+    if (Fauna.loaded(x, z)) { const g = Ground.at(x, z, y0, GROUND.hover); if (g != null) return g; }
     return Math.max(T.at(x, z), T.wl);
   },
   // the height of a hover over (x, z): clear of the roofs and crowns of the footprint
@@ -244,7 +244,7 @@ const Ufo = {
       if (W.wait > 0) { W.wait -= dt; c.gait *= .8; continue; }
       if (W.r === undefined) { W.r = Folk.route(P, W.from, ag.hh.pl); if (W.r === undefined) continue; c.say = '🏠 ' + tr('идёт домой после встречи с инопланетянами', 'is walking home after meeting the aliens'); }
       const o = this._o; W.d += 5.2 * dt; Folk.along(W.r, W.d, o, 0, 0); c.x = o.x; c.z = o.z; c.yaw = _turn(c.yaw, o.yaw, dt * 8); c.gait += (1 - c.gait) * Math.min(1, dt * 9);
-      const g = Town.ground(c.x, c.z, c.y); if (g != null) c.y += (g - c.y) * Math.min(1, dt * 12);
+      const g = Ground.at(c.x, c.z, c.y); if (g != null) c.y += (g - c.y) * Math.min(1, dt * 12);
       if (W.d >= W.r.len) { Folk.act.delete(ag.i); this.walk.splice(i, 1); }   // home: indoors for the night
     }
   },

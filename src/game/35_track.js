@@ -49,7 +49,7 @@ const Rail = {
   // ---- level 1 and 2: the loop of a region ----
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    const q0 = T.q, w0 = WL; T.q = 0; const r = this.make(T, rx, rz); T.q = q0; WL = w0; M.set(k, r); return r;
+    const q0 = T.q, w0 = WL; T.q = 0; const r = this.make(T, rx, rz); T.q = q0; WL = w0; if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
   },
   // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
   towns(T, rx, rz) {
@@ -64,6 +64,7 @@ const Rail = {
   make(T, rx, rz) {
     const N = T._rn || Roads.init(T), rc = RL_HRC, TW = this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
     if (!TW) return this.why = 'towns', null;
+    if (T.gw >= LN_GW) { const r = this.mkLine(T, rx, rz, TW); if (r) return r; }   // a line from town to town (35_track_net.js); where none fits (towns too near each other, no room for a yard) the loop
     const B = TW.box, out = new Set(); let W, side = 0, lone = 0;   // side: the first side a loop round one town may try (lone: the next one)
     const hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]]; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);
     if (Air.ok(T)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (cone && ((rx + dx) * AIR_G > B[2] || (rx + dx + 1) * AIR_G < B[0] || (rz + dz) * AIR_G > B[3] || (rz + dz + 1) * AIR_G < B[1])) continue; const A = Air.site(T, rx + dx, rz + dz); if (A) O.push([A.x0 + AIR_SK - 80, A.z0 + AIR_SK - 80, A.x1 - AIR_SK + 80, A.z1 - AIR_SK + 80]); }   // the airports (38_air.js)
@@ -157,8 +158,8 @@ const Rail = {
   // the held heights of loop r before the junctions: its platforms at the levels of their towns, and every settlement the line passes
   // through (a village, a town of the next region) at its level, from its skirt (R + 40) in: { c (index), y, k (half width, points) }
   passes(T, r) {
-    const H = [], px = r.px, pz = r.pz, m = r.n - 1;
-    for (const q of r.st) H.push({ c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 }, q });
+    const H = [], px = r.px, pz = r.pz, m = r.n - 1, U = r.ln && r.yd ? r.yd[0] / RD_STEP : 0;   // (the terminus of a line, 35_track_net.js: its yard level all along, coaches left standing must not roll)
+    for (const q of r.st) H.push(q.term ? { c: q.e ? m - U / 2 : U / 2, y: q.y, k: U / 2 + 2, kb: 0, j: { up: -1 }, q } : { c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 }, q });
     for (let i = 0; i < m; i++) {
       const o = Settle.at(T, px[i], pz[i]); if (!o || Math.hypot(px[i] - o.x, pz[i] - o.z) > o.R + 40) continue;
       let j = i; while (j + 1 < m && Settle.at(T, px[j + 1], pz[j + 1]) === o && Math.hypot(px[j + 1] - o.x, pz[j + 1] - o.z) <= o.R + 40) j++;
@@ -254,7 +255,7 @@ const Rail = {
     return null;
   },
   hfree(T, N, r, q, HL) {
-    const ss = q.i * RD_STEP, pt = (u, a) => { const P0 = (r.n - 1) * RD_STEP; let t = ((ss + u) % P0 + P0) % P0; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1; return [r.px[i] + dx * k - dz / d * a * q.side, r.pz[i] + dz * k + dx / d * a * q.side]; };
+    const ss = q.i * RD_STEP, pt = (u, a) => { const P0 = (r.n - 1) * RD_STEP; let t = r.ln ? clamp(ss + u, 0, P0) : ((ss + u) % P0 + P0) % P0; a += q.off || 0; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1; return [r.px[i] + dx * k - dz / d * a * q.side, r.pz[i] + dz * k + dx / d * a * q.side]; };   // (a: across from the outer track at the platform)
     const lim = RL_PL * RD_STEP - HL - 20;
     for (let n = 0; n <= 20; n++) {
       const hu = (n + 1 >> 1) * (n & 1 ? 16 : -16); if (Math.abs(hu) > lim) continue; const S = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
@@ -276,9 +277,9 @@ const Rail = {
   // the half width of the bed of loop r at its segment i on the side of point (x, z): a station hall widens only its own side
   wAt(r, i, x, z) {
     const w = r.wd[i]; if (!r.ws || !r.ws[i]) return w;
-    return ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1) === r.ws[i] ? w : RL_PW[1] + 1;
+    return ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1) === r.ws[i] ? w : r.wb ? r.wb[i] : RL_PW[1] + 1;
   },
-  wrap(r, i) { const P = r.n - 1; return ((Math.round(i) % P) + P) % P; },
+  wrap(r, i) { if (r.ln) return clamp(Math.round(i), 0, r.n - 1); const P = r.n - 1; return ((Math.round(i) % P) + P) % P; },
   // every loop whose line may pass the rectangle
   cand(T, x0, z0, x1, z1, out) {
     if (!this.ok(T)) return out;
@@ -297,7 +298,7 @@ const Rail = {
   // it passes through. It depends on the loop alone, so every junction on the loop takes its height from it (Rail.junc): the roads come to
   // the track, and the junctions never ask the track for steps it cannot climb.
   pre0(T, r) {
-    if (r.p0) return r.p0;
+    if (r.p0) return r.p0; if (r.ln) return this.pre0L(T, r);   // an open line (35_track_net.js)
     const q0 = T.q, w0 = WL; T.q = 0;
     const n = r.n, m = n - 1, s = RD_CLS[7].sl * RD_STEP, px = r.px, pz = r.pz, g = new Float32Array(n), gn = new Float32Array(n), wl = new Float32Array(n), wet = new Uint8Array(n), hy = new Float32Array(n);
     for (let i = 0; i < m; i++) { const h = T.nat(px[i], pz[i]); gn[i] = h; wl[i] = WL; g[i] = Math.max(WL + 3, h); wet[i] = h < WL - 1 ? 1 : 0; }
@@ -327,7 +328,7 @@ const Rail = {
     const p0 = this.pre0(T, r), N = T._rn || Roads.init(T), H = r.H0.slice(); let any = 0;
     for (const o of this.cand(T, r.x0, r.z0, r.x1, r.z1, [])) if (o !== r) for (const j of Xing.pair(T, N, r, o)) { const me = j.A === r, c = me ? j.iA : j.iB, y = me ? j.yA : j.yB; if (Math.abs(y - this.yat(T, r, c, 1)) > .05) { H.push({ c, y, k: 2, kb: 0, j: { up: -1 } }); any = 1; } }
     if (!any) return r.pre = p0;
-    const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: true }, H, RD_CLS[7].sl * RD_STEP, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[r.n - 1] = hy[0];
+    const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: !r.ln }, H, RD_CLS[7].sl * RD_STEP, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (!r.ln) hy[r.n - 1] = hy[0];
     return r.pre = hy;
   },
   // ---- level 4: the heights of a loop ----
@@ -341,16 +342,16 @@ const Rail = {
     const H = r.H0.slice();
     const XH = Xing.holds(T, N, r); for (const h of XH) H.push(h);
     // a junction that takes the track at its grade line holds it there without a flat piece (the road is the one that levels out)
-    Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
-    const near = i => { for (const q of r.st) { let d = Math.abs(i - q.i); d = Math.min(d, m - d); if (d <= RL_PL + 2) return true; } for (const h of XH) { let d = Math.abs(i - h.c); d = Math.min(d, m - d); if (d <= h.k + 2) return true; } return false; };
+    Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (!r.ln) hy[m] = hy[0];
+    const near = i => { if (r.ln && this.yard(r, i * RD_STEP) >= 0) return true; for (const q of r.st) if (this.dI(r, i, q.i) <= RL_PL + 2) return true; for (const h of XH) if (this.dI(r, i, h.c) <= h.k + 2) return true; return false; };
     for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > RL_TUN) tn[i] = 1; }
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
-    br[m] = br[0]; tn[m] = tn[0];
+    if (!r.ln) { br[m] = br[0]; tn[m] = tn[0]; }
     Span.force(r, H); Span.runs(T, r);
     // a hall stands on the ground: a station whose widened stretch is on a bridge or in a tunnel keeps its bare platform
     if (r.ws) for (const q of r.st) if (q.hall) {
       const c = q.i + Math.round(q.hu / RD_STEP), k = Math.ceil((q.hl + 14) / RD_STEP); let bad = false; for (let d = -k - 1; d <= k + 1 && !bad; d++) { const j = this.wrap(r, c + d); if (br[j] || tn[j]) bad = true; }
-      if (bad) { q.hall = 0; for (let d = -k; d <= k; d++) { const j = this.wrap(r, c + d); r.wd[j] = RL_PW[1] + 1; r.ws[j] = 0; } r.wd[m] = r.wd[0]; r.ws[m] = r.ws[0]; }
+      if (bad) { q.hall = 0; for (let d = -k; d <= k; d++) { const j = this.wrap(r, c + d); r.wd[j] = r.wb ? r.wb[j] : RL_PW[1] + 1; r.ws[j] = 0; } if (!r.ln) { r.wd[m] = r.wd[0]; r.ws[m] = r.ws[0]; } }
     }
     // the level crossings of the loop
     r.xs = []; for (const h of XH) { const j = h.j; if (j.lc) r.xs.push(j); }
@@ -375,18 +376,18 @@ const Rail = {
   // held at the line, and the track had a cliff there (rail.mjs steep steps, seed 4242)
   slack(T, R, i, dir) {
     this.pre0(T, R); const s = RD_CLS[7].sl * RD_STEP, P = R.n - 1, y = this.yat(T, R, i, 1); let lo = -1e9, hi = 1e9;
-    if (T.gw < RL_BAND_GW) { let m = 1e3; for (const h of R.H0) { let d = Math.abs(i - h.c); d = Math.min(d, P - d); m = Math.min(m, Math.max(0, d - h.k) * s); } return m; }
-    for (const h of R.H0) { let d = Math.abs(i - h.c); d = Math.min(d, P - d); const m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
+    if (T.gw < RL_BAND_GW) { let m = 1e3; for (const h of R.H0) { const d = this.dI(R, i, h.c); m = Math.min(m, Math.max(0, d - h.k) * s); } return m; }
+    for (const h of R.H0) { const d = this.dI(R, i, h.c); const m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
     if (T.gw >= RL_TWIN_GW) {   // the other crossings of the loop close by keep the track at its line: each of two may take half the grade between them
       const N = T._rn, ii = this.wrap(R, Math.round(i)), x = R.px[ii], z = R.pz[ii], E = RL_XR * RD_STEP;
       for (const o of Roads.cand(T, N, x - E, z - E, x + E, z + E, [])) if (!o.rail) for (const c of Xplan.xs(T, N, R, o)) {
-        const ir = c.A === R ? c.iA : c.iB; let d = Math.abs(i - ir); d = Math.min(d, P - d); if (d < .5 || d > RL_XR) continue;
+        const ir = c.A === R ? c.iA : c.iB; const d = this.dI(R, i, ir); if (d < .5 || d > RL_XR) continue;
         const m = Math.max(0, d - 8) * s / 2, yo = this.yat(T, R, ir, 1); lo = Math.max(lo, yo - m); hi = Math.min(hi, yo + m);
       }
     }
     return Math.max(0, Math.min(1e3, dir > 0 ? hi - y : y - lo));
   },
-  yat(T, R, i, z) { const p = z ? this.pre0(T, R) : this.pre(T, R), a = Math.floor(i), f = i - a; return p[this.wrap(R, a)] * (1 - f) + p[this.wrap(R, a + 1)] * f; },
+  yat(T, R, i, z) { const p = z ? this.pre0(T, R) : this.pre(T, R), a = Math.floor(i), f = i - a; return p[this.wrap(R, a)] * (1 - f) + p[this.wrap(R, a + 1)] * f; },   // (an open line: wrap clamps)
   junc(X, T, A, B, iA, iB, x, z) {
     const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), yp = Span.gnd(T, x, z), low = y => y - yp <= 8, wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
     const rA = !!A.rail, R = rA ? A : B, O = rA ? B : A, iR = rA ? iA : iB, iO = rA ? iB : iA;
@@ -407,8 +408,8 @@ const Rail = {
       }
     }
     // no level crossing where a train stands at a platform: there the road goes over the track
-    const P = R.n - 1, atSt = R.st && R.st.some(q => { const d = Math.abs(iR - q.i); return Math.min(d, P - d) <= RL_NOX; });
-    const big = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt || this.twin(X, T, R, O, iR, iO, sn);
+    const inY = this.yard(R, iR * RD_STEP) >= 0, atSt = R.st && R.st.some(q => this.dI(R, iR, q.i) <= RL_NOX) || inY;   // (nor in the yard of a terminus, ever)
+    const big = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt || R.tk === 2 || this.twin(X, T, R, O, iR, iO, sn);   // (a double line crosses no road on the level)
     if (!big && Math.abs(yR - fO) <= 14 && Math.abs(pO != null ? pO - yR : rO(yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
       const y = pO != null ? pO : yR; set(y, y); j.lc = 1;
       return j;
@@ -424,7 +425,7 @@ const Rail = {
       // (the track cannot leave its band: the road crosses it level. Since RL_BAND_GW also over water and off the ground, where the road
       // held at its town's level comes out on a causeway: the track went 24 cells up over it beside a level crossing of the town's ring
       // road two points on, and the station of Österdal 25 points on was not level, seed 99)
-      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR) + 2 && Math.abs(pO - yR) <= 2 && (T.gw >= RL_BAND_GW || !wet && low(yR))) { set(pO, pO); j.lc = 1; return j; } }
+      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR) + 2 && Math.abs(pO - yR) <= 2 && (T.gw >= RL_BAND_GW || !wet && low(yR)) && !inY) { set(pO, pO); j.lc = 1; return j; } }
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
       yo = up ? yR - XG_CLR : yR + XG_CLR;
@@ -433,7 +434,7 @@ const Rail = {
         const opt = u => { const o = rO(u ? yR - XG_CLR : yR + XG_CLR), t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o < Math.min(lo, rO(lo)) : t < lo) ? 1e9 : 0) }; };   // (a road held below lo by its interchange close by is no reason to put it over the track: it is that low there anyway)
         const a = opt(1), b = opt(0), m = (up ? a : b).c <= 1 ? (up ? a : b) : a.c < b.c ? a : b;
         if (m.c < 1e9 && m.c <= Math.max(1, this.slack(T, R, iR, m.t - yR))) { up = m.u; yo = m.o; yr = m.t; }
-        else if (Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && low(yR)) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges. The ground of a town is its pad, and in a cutting, with the land above both, they cross level too: else the road went over the track there and left a cliff to the junction it is held at)
+        else if (Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && low(yR) && !inY) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges. The ground of a town is its pad, and in a cutting, with the land above both, they cross level too: else the road went over the track there and left a cliff to the junction it is held at)
         else if (m.c < 1e9) { up = m.u; yo = up ? yR - XG_CLR : yR + XG_CLR; }
       }
     }
@@ -459,15 +460,16 @@ const Rail = {
   },
   // a height y the track can have at point i: within its grade of the platforms of its stations
   reach(R, i, y) {
-    if (!R.rail || !R.st) return y; const s = RD_CLS[7].sl * RD_STEP, P = R.n - 1;
-    for (const q of R.st) { let d = Math.abs(i - q.i); d = Math.min(d, P - d); d -= RL_PL + 2; if (d <= 0) return q.y; y = clamp(y, q.y - d * s, q.y + d * s); }
+    if (!R.rail || !R.st) return y; const s = RD_CLS[7].sl * RD_STEP;
+    for (const q of R.st) { let d = this.dI(R, i, q.i); d -= RL_PL + 2; if (d <= 0) return q.y; y = clamp(y, q.y - d * s, q.y + d * s); }
     return y;
   },
   // ---- Land.gen: what a cell of the track is made of ----
   // the station of loop r at point t (cells along), or null; l: across (signed), on the platform side?
-  station(r, t) { if (!r || !r.st) return null; const P = (r.n - 1) * RD_STEP; for (const q of r.st) { let d = Math.abs(t - q.i * RD_STEP); d = Math.min(d, P - d); if (d <= RL_PL * RD_STEP) return q; } return null; },
+  station(r, t) { if (!r || !r.st) return null; const P = (r.n - 1) * RD_STEP; for (const q of r.st) { let d = Math.abs(t - q.i * RD_STEP); if (!r.ln) d = Math.min(d, P - d); if (d <= RL_PL * RD_STEP) return q; } return null; },
   // 0 ballast · 1 a sleeper · 2 the platform · 3 its edge · 4 bare gravel beside the bed
   surf(r, l, t, x, z) {
+    if (r.ln) return this.surfL(r, l, t);   // a line: its tracks, both platforms of a double line (35_track_net.js)
     const a = Math.abs(l), q = this.station(r, t);
     if (q && l * q.side > 0 && a >= RL_PW[0] && a <= RL_PW[1]) return a < RL_PW[0] + 1 ? 3 : 2;
     if (q && q.hall && l * q.side > RL_PW[1]) return 2;   // the hall and its forecourt
@@ -477,7 +479,7 @@ const Rail = {
   pal(L) {
     if (L._rlP) return L._rlP; const b = (m, c) => L.bid(m, c);
     return L._rlP = { bal: b(MAT.stone, '#7d776f'), bal2: b(MAT.stone, '#948d84'), slp: b(MAT.wood, '#5b4433'), rail: b(MAT.metal, '#c3c7cd'), plat: b(MAT.concrete, '#bdb9b0'), edge: b(MAT.plain, '#e8d24a'),
-      roof: b(MAT.roof, '#5c6670'), tun: b(MAT.concrete, '#8c8a85'), port: b(MAT.stone, '#7a6f62'), post: b(MAT.metal, '#3e4650'), bench: b(MAT.wood, '#8a5a36'), sign: b(MAT.plain, '#2f5fa8'), glow: L.B.glow };
+      buf: b(MAT.metal, '#c8281e'), bufw: b(MAT.plain, '#f4f1ea'), roof: b(MAT.roof, '#5c6670'), tun: b(MAT.concrete, '#8c8a85'), port: b(MAT.stone, '#7a6f62'), post: b(MAT.metal, '#3e4650'), bench: b(MAT.wood, '#8a5a36'), sign: b(MAT.plain, '#2f5fa8'), glow: L.B.glow };
   },
   // the cells of the track: the rails one cell over the bed, the platform, its roof, lamps and a bench (the "made" phase of Land.gen)
   // C(k, i) gives the cell's [class, l, t, road object, height, on the ground]; rl(k, i): the rails under a road (a level crossing)
@@ -486,15 +488,16 @@ const Rail = {
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const c = C(k, i); if (!c) continue; const [l, t, r, h, tun] = c, x = X0 + i, z = Z0 + k, a = Math.abs(l);
       if (tun) {   // a tunnel: the bore through the rock, lined with concrete, a lamp now and then; a stone portal at each end
-        const top = h + RL_BORE, j = Math.floor(t / RD_STEP), m = r.n - 1, end = !r.rtun[this.wrap(r, j - 1)] || !r.rtun[this.wrap(r, j + 2)];
-        put(x, h - 1, z, a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2 ? P.slp : P.bal);
-        if (a <= RL_W) for (let y = h; y < top; y++) put(x, y, z, 0);
-        if (a > RL_W) for (let y = h - 1; y <= top; y++) put(x, y, z, end ? P.port : P.tun); else put(x, top, z, end ? P.port : P.tun);
+        const top = h + RL_BORE, j = Math.floor(t / RD_STEP), m = r.n - 1, end = !r.rtun[this.wrap(r, j - 1)] || !r.rtun[this.wrap(r, j + 2)], W = r.ln ? this.lmax(r, t) + RL_W : RL_W, sl = r.ln ? this.onTie(r, l, t) : a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2;
+        put(x, h - 1, z, sl ? P.slp : P.bal);
+        if (a <= W) for (let y = h; y < top; y++) put(x, y, z, 0);
+        if (a > W) for (let y = h - 1; y <= top; y++) put(x, y, z, end ? P.port : P.tun); else put(x, top, z, end ? P.port : P.tun);
         if (end) for (let y = top + 1; y < top + 4; y++) put(x, y, z, P.port);
-        if (a > RL_W - 1 && a <= RL_W && ((t % 48) + 48) % 48 < 1) put(x, h + 12, z, P.glow);
-        if (Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
+        if (a > W - 1 && a <= W && ((t % 48) + 48) % 48 < 1) put(x, h + 12, z, P.glow);
+        if (r.ln ? this.onRail(r, l, t) : Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
         void m; continue;
       }
+      if (r.ln) { this.drawL(L, P, r, l, t, x, z, h, put); continue; }   // a line (35_track_net.js)
       if (Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
       const q = this.station(r, t); if (!q || l * q.side <= 0 || a < RL_PW[0]) continue;
       const P0 = (r.n - 1) * RD_STEP; let u = t - q.i * RD_STEP; if (u > P0 / 2) u -= P0; if (u < -P0 / 2) u += P0;   // along the platform from its middle
@@ -557,7 +560,8 @@ const Rail = {
   // Trains run round the loop the way its points go. A train stops with its middle at the middle of each platform for RL_DW seconds.
   // tt.seg: the runs between the stops: s0 (where the head stands), D (cells), t0 (when it leaves), tr (the run takes); tt.P the period
   tt(r) {
-    if (r.tt) return r.tt; const L = (r.n - 1) * RD_STEP, seg = [], ns = r.st.length; let t = 0;
+    if (r.tt) return r.tt; if (r.ln) return this.lnTT(r);   // a line: shuttles (35_track_net.js)
+    const L = (r.n - 1) * RD_STEP, seg = [], ns = r.st.length; let t = 0;
     for (let k = 0; k < ns; k++) {
       const s0 = (r.st[k].i * RD_STEP + RL_LEN / 2) % L, s1 = (r.st[(k + 1) % ns].i * RD_STEP + RL_LEN / 2) % L, D = ((s1 - s0) % L + L) % L || L;
       t += RL_DW; seg.push({ s0, D, t0: t, tr: this.runT(D), k }); t += seg[k].tr;
@@ -565,32 +569,32 @@ const Rail = {
     const m = clamp(Math.round(L / 9000), 1, 4);
     return r.tt = { L, seg, P: t, m, ph: hash2(r.rx, r.rz, 515) * t };
   },
-  runT(D) { const sa = RL_V * RL_V / (2 * RL_A); return D >= 2 * sa ? D / RL_V + RL_V / RL_A : 2 * Math.sqrt(D / RL_A); },
-  // how far a run of D cells has come after tau seconds, and the speed
-  runS(D, tau) {
-    const sa = RL_V * RL_V / (2 * RL_A);
-    if (D < 2 * sa) { const tm = Math.sqrt(D / RL_A), vm = RL_A * tm; return tau < tm ? [RL_A * tau * tau / 2, RL_A * tau] : (u => [D - RL_A * u * u / 2, RL_A * u])(Math.max(0, 2 * tm - tau)); }
-    const ta = RL_V / RL_A, tc = (D - 2 * sa) / RL_V;
-    if (tau < ta) return [RL_A * tau * tau / 2, RL_A * tau];
-    if (tau < ta + tc) return [sa + (tau - ta) * RL_V, RL_V];
-    const u = Math.max(0, 2 * ta + tc - tau); return [D - RL_A * u * u / 2, RL_A * u];
+  runT(D, V = RL_V, A = RL_A) { const sa = V * V / (2 * A); return D >= 2 * sa ? D / V + V / A : 2 * Math.sqrt(D / A); },
+  // how far a run of D cells has come after tau seconds, and the speed (V: top speed, A: acceleration and braking; the loops: RL_V, RL_A)
+  runS(D, tau, V = RL_V, A = RL_A) {
+    const sa = V * V / (2 * A);
+    if (D < 2 * sa) { const tm = Math.sqrt(D / A); return tau < tm ? [A * tau * tau / 2, A * tau] : (u => [D - A * u * u / 2, A * u])(Math.max(0, 2 * tm - tau)); }
+    const ta = V / A, tc = (D - 2 * sa) / V;
+    if (tau < ta) return [A * tau * tau / 2, A * tau];
+    if (tau < ta + tc) return [sa + (tau - ta) * V, V];
+    const u = Math.max(0, 2 * ta + tc - tau); return [D - A * u * u / 2, A * u];
   },
-  // the acceleration of a run of D cells after tau seconds (RL_A speeding up, 0 at the top speed, -RL_A braking): what a driver aims at
-  runA(D, tau) {
-    const sa = RL_V * RL_V / (2 * RL_A);
-    if (D < 2 * sa) { const tm = Math.sqrt(D / RL_A); return tau < tm ? RL_A : tau < 2 * tm ? -RL_A : 0; }
-    const ta = RL_V / RL_A, tc = (D - 2 * sa) / RL_V; return tau < ta ? RL_A : tau < ta + tc ? 0 : tau < 2 * ta + tc ? -RL_A : 0;
+  // the acceleration of a run of D cells after tau seconds (A speeding up, 0 at the top speed, -A braking): what a driver aims at
+  runA(D, tau, V = RL_V, A = RL_A) {
+    const sa = V * V / (2 * A);
+    if (D < 2 * sa) { const tm = Math.sqrt(D / A); return tau < tm ? A : tau < 2 * tm ? -A : 0; }
+    const ta = V / A, tc = (D - 2 * sa) / V; return tau < ta ? A : tau < ta + tc ? 0 : tau < 2 * ta + tc ? -A : 0;
   },
   // the inverse: when a run reaches s (0..D)
-  runTo(D, s) {
-    const sa = RL_V * RL_V / (2 * RL_A);
-    if (D < 2 * sa) { const tm = Math.sqrt(D / RL_A); return s <= D / 2 ? Math.sqrt(2 * s / RL_A) : 2 * tm - Math.sqrt(2 * Math.max(0, D - s) / RL_A); }
-    const ta = RL_V / RL_A, tc = (D - 2 * sa) / RL_V;
-    if (s <= sa) return Math.sqrt(2 * s / RL_A); if (s <= D - sa) return ta + (s - sa) / RL_V; return 2 * ta + tc - Math.sqrt(2 * Math.max(0, D - s) / RL_A);
+  runTo(D, s, V = RL_V, A = RL_A) {
+    const sa = V * V / (2 * A);
+    if (D < 2 * sa) { const tm = Math.sqrt(D / A); return s <= D / 2 ? Math.sqrt(2 * s / A) : 2 * tm - Math.sqrt(2 * Math.max(0, D - s) / A); }
+    const ta = V / A, tc = (D - 2 * sa) / V;
+    if (s <= sa) return Math.sqrt(2 * s / A); if (s <= D - sa) return ta + (s - sa) / V; return 2 * ta + tc - Math.sqrt(2 * Math.max(0, D - s) / A);
   },
   // train j of loop r at world clock S: { s (the head along the loop, cells), v, a (its acceleration), k (the station it stands at, or -1), left (s to departure) }
   at(r, j, S) {
-    const tt = this.tt(r); if (!tt.seg.length) return null; let t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P;
+    if (r.ln) return this.lnAt(r, j, S); const tt = this.tt(r); if (!tt.seg.length) return null; let t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P;
     for (const g of tt.seg) {
       if (t < g.t0) return { s: g.s0, v: 0, a: 0, k: g.k, left: g.t0 - t };
       if (t < g.t0 + g.tr) { const [d, v] = this.runS(g.D, t - g.t0); return { s: (g.s0 + d) % tt.L, v, a: this.runA(g.D, t - g.t0), k: -1, left: 0 }; }
@@ -605,7 +609,7 @@ const Rail = {
   },
   // the state of a level crossing at point s of the loop at clock S: { on (the lights flash), k (0 up … 1 the barriers down), t (s until the next train is there) }
   xstate(r, s, S) {
-    const tt = this.tt(r), ta = this.when(r, s), tb = this.when(r, s + RL_LEN + 6); let on = false, k = 0, nx = 1e9;
+    if (r.ln) return this.lnXstate(r, s, S); const tt = this.tt(r), ta = this.when(r, s), tb = this.when(r, s + RL_LEN + 6); let on = false, k = 0, nx = 1e9;
     for (let j = 0; j < tt.m; j++) {
       const t = ((S + tt.ph + j * tt.P / tt.m) % tt.P + tt.P) % tt.P, mod = v => (v % tt.P + tt.P) % tt.P, d1 = mod(ta - t), occ = mod(t - ta) <= mod(tb - ta), d2 = mod(t - tb);
       if (!occ) nx = Math.min(nx, d1);

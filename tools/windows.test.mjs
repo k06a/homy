@@ -22,7 +22,7 @@ for (const c in CAR.body) for (let n = 0; n < 12; n++) { const mk = CAR.make(CAR
 let bad = 0, models = 0, glassy = 0;
 for (const [id, look] of ALL) {
   const def = look || itemDef(id); if (!def) continue; models++;
-  const m = new Model(id, def.meta); def.fn(m); const [W, H, D] = def.meta.size;
+  const m = new Model(id, def.meta); def.fn(m); const [W, H, D] = m.S;
   const gs = new Set(def.meta.slots.map((s, i) => s[2] === 'glass' ? i : -1).filter(i => i >= 0)); if (!gs.size) continue; glassy++;
   const at = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) return 0; for (const p of m.parts) { if (!p.g) continue; const v = m.big ? p.g.get(x, y, z) : p.g[(y * D + z) * W + x]; if (v) return v; } return 0; };
   const glass = v => v && gs.has((v - 1) >> 3);

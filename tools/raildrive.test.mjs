@@ -34,7 +34,7 @@ const even = () => 1 / 60, uneven = seed => { let x = seed >>> 0; return () => {
 for (const seed of [20261129, 7, 4242, 20261202]) {
   const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW }); let n = 0;
   for (let rz = -1; rz <= 1 && n < 3; rz++) for (let rx = -1; rx <= 1 && n < 3; rx++) {
-    const r = RL.loop(T, rx, rz); if (!r || !r.st.length) continue; n++; RL.prof(T, T._rn || X.Roads.init(T), r);   // the grade line (as Rail.near gives it)
+    const r = RL.loop(T, rx, rz); if (!r || !r.st.length || r.ln) continue; n++; RL.prof(T, T._rn || X.Roads.init(T), r);   // the grade line (as Rail.near gives it) (a line: tools/rline.test.mjs)
     for (let k = 0; k + RL.tt(r).L / 50 < RL.tt(r).L; k += 50) steep = Math.max(steep, Math.abs(T_.grade(r, k)));
     for (const [name, dts] of [['60 fps', even], ['uneven frames', uneven(seed ^ rx * 31 ^ rz * 7)]]) {
       const S0 = 1000 + seed % 977, o = run(r, 0, S0, dts), id = `seed ${seed} loop ${rx},${rz} (${r.st.length} stations, ${Math.round(RL.tt(r).L / 5)} m) ${name}`; runs++;

@@ -38,7 +38,7 @@ void main(){
   int k = ${RAYK}, ax = 0; float s = SAT(float(2 << k)*uLodC/dth), sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth);
   int kind = 0, tax = 0, lk = -1; ivec2 lt = ivec2(0); float hs = 0., hy = 0., hp = -1., drop = 1e9; uint w = 0u;
   // A ray that is under the ground when it reaches the first ring has its surface nearer, where the meshes draw. While those meshes are
-  // on their way (a new place, the stop after a fast flight) the pixel is a hole, and the ray must not paint it: up to build 487 it took
+  // on their way (a new place, the stop after a fast flight) the pixel is a hole, and the ray must not paint it: up to build 499 it took
   // the side of the first column it started in, every pixel of one bearing the same one, and the land under the player was a fan of
   // streaks from the point below (Anton, 2026-12-03). So the ray looks three columns back (the fields are kept that far inside the ring):
   // well under the ground there means no picture; above it there, a column it starts inside is a real wall (a cliff at the border).
