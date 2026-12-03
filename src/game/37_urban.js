@@ -32,6 +32,7 @@ const URB_MUST = {
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
 const URB_V = [28, 21, 11, 5];
 const URB_HW = 5;   // half the width of a car (1.8 m) with a hand's breadth to spare, in cells of 20 cm: Urban.hits
+const URB_BACK = 9;   // how far behind the start of its way the tail of a car comes when it backs out of a stall (Urban.lane)
 const URB_FW = [[0, 1], [-1, 0], [0, -1], [1, 0]];   // where the nose of a car in a stall of a car park points, by lot.dir (yaw 0, -90°, 180°, 90°)   // how fast a car goes, cells a second: a broad street, a street, a lane, in and out of a stall
 
 const Urban = {
@@ -297,7 +298,15 @@ const Urban = {
     // a street with something built on it after its lanes were laid out (a kiosk in the middle of a square, build 452: a visitor's car
     // stood against its corner for good): that piece of the lane moves over towards the middle line until the car's body clears it, past
     // the middle when it must (round a kiosk that stands in the right half of a square)
-    if (P) for (let i = 0; i < dir.length; i++) { const d = dir[i]; let best = d[2], bn = 1e9; for (let o = d[2]; o >= -d[2]; o -= 1) { const k = this.hits(P, C[i], C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; } d[2] = best; }
+    // And what stands on the street may leave the kerb side free (a block built over the far half of a very wide street, with its yard
+    // along the middle of the roadway): the nearest clear line is looked for on both sides of the lane, out as far as the kerb lets a
+    // car's body go. The first piece is looked at from where the tail of a car that backs out of its stall onto it comes to (URB_BACK
+    // before its start): a car swung its tail over the corner of a yard that began just behind the first point of its way
+    if (P) for (let i = 0; i < dir.length; i++) {
+      const d = dir[i], p0 = i === 0 && a && !a.kerb ? [C[0][0] - d[0] * URB_BACK, C[0][1] - d[1] * URB_BACK] : C[i], lo = -d[2], hi = Math.max(d[2], C[i][2] - URB_HW); let best = d[2], bn = 1e9;
+      for (let s = 0; bn && (d[2] - s >= lo || d[2] + s <= hi); s++) for (const o of s ? [d[2] - s, d[2] + s] : [d[2]]) { if (o < lo || o > hi) continue; const k = this.hits(P, p0, C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; }
+      d[2] = best;
+    }
     // the lane: every piece moved to its right; at a corner the two moved lines meet
     for (let i = 0; i < n; i++) {
       const p = C[i], d0 = dir[Math.max(0, i - 1)], d1 = dir[Math.min(n - 2, i)];
@@ -315,7 +324,7 @@ const Urban = {
     const out = [], sp = [], add = (x, z, v) => { const k = out.length; if (k && Math.hypot(x - out[k - 2], z - out[k - 1]) < .05) return; out.push(x, z); sp.push(v); };
     const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };
     // (a or b null: the way starts or ends on the street itself, in its lane: the ice-cream van of 79_icevan.js)
-    const vOf = v => v, ax = a ? a.x + .5 : 0, az = a ? a.z + .5 : 0, bx = b ? b.x + .5 : 0, bz = b ? b.z + .5 : 0, d0 = dir[0], dn = dir[n - 2], back = 9;
+    const vOf = v => v, ax = a ? a.x + .5 : 0, az = a ? a.z + .5 : 0, bx = b ? b.x + .5 : 0, bz = b ? b.z + .5 : 0, d0 = dir[0], dn = dir[n - 2], back = URB_BACK;
     // backwards out of the stall, turning the tail against the way to go
     const kf = q => [Math.sin(q.yaw), Math.cos(q.yaw)], fa = !a ? [0, 0] : a.kerb ? kf(a) : URB_FW[a.lot.dir & 3], fb = !b ? [0, 0] : b.kerb ? kf(b) : URB_FW[b.lot.dir & 3], sx0 = ax - fa[0] * 20, sz0 = az - fa[1] * 20, tx0 = bx - fb[0] * 20, tz0 = bz - fb[1] * 20;   // straight out of the stall and straight into it, clear of the cars beside
     let revN = 0;

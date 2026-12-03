@@ -1,6 +1,7 @@
 {
  "audio": 20,
  "ball": 20,
+ "biolum": 95,
  "boom": 82,
  "boomw": 429,
  "camel": 156,
@@ -62,6 +63,7 @@
  "queue": 3,
  "radio": 5,
  "rail": 559,
+ "readgen": 330,
  "relief": 15,
  "roomy": 470,
  "scale": 0,
@@ -90,5 +92,6 @@
  "way": 8,
  "wx": 0,
  "trample": 50,
- "perfgate": 115
+ "perfgate": 115,
+ "water": 125
 }

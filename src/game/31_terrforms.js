@@ -253,11 +253,82 @@ Object.assign(Terr.prototype, {
     this.nat(cx, cz); const wl = this.wl, lp = Math.max(wl, Math.min(w.base - 1, Math.floor(lo))), k = this.link;
     w.lp = lp;
     const ca = Math.cos(a0), sa = Math.sin(a0), g = w === this.home ? null : [Math.floor(w.x / 900) * 900 + 12, Math.floor(w.z / 900) * 900 + 12, Math.floor(w.x / 900) * 900 + 888, Math.floor(w.z / 900) * 900 + 888];
+    w.st = { n: 0, lp };   // (while it is traced: what the trace asks of the world may ask for this stream)
+    const ways = this.gw >= BROOK_GW && Roads.ok(this);
     const S = lp <= wl ? { n: 0, lp } : this.flow(cx + ca * 12, cz + sa * 12, { step: 2, len: 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: ca, dz: sa, pad: 11, lim: g || [w.x - 800, w.z - 800, w.x + 800, w.z + 800],
       ban: (x, z) => (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
-      stop: (x, z, h) => this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) });   // clear of everything levelled, with room for its pond
+      stop: (x, z, h) => this.wstop(x, z, h, ways) });   // clear of everything levelled, with room for its pond (since BROOK_GW of the ways too: a road took the water of a brook that ran into its skirt, and the bed went on dry)
     if (S.n) for (let i = 0; i < S.n; i++) if (S.P[i * 4 + 2] > lp) S.P[i * 4 + 2] = lp;
     S.lp = lp; this.q = q0; WL = w0; return w.st = S;
+  },
+  // where running water stops and gathers in a pond: at lava, a crater lake, the road to town, everything levelled (with room for the
+  // pond), and the earthwork of a way (ways)
+  wstop(x, z, h, ways) {
+    const k = this.link;
+    return this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) || (ways && Roads.reach(this, x, z, 10));
+  },
+  // ---- the outlets of the waters of the top (worlds since OUT_GW) ----
+  // The basin under the cliff has a dry rim where it fades back into the world (Terr.nat), so a lake or a river of the top that the
+  // basin cut is held by a bank at the line where the rise begins. A lake that a bank holds has an outlet: one for every OUT_G cells
+  // of that line, where the water of the top stands deepest against it. The outlet is a notch through the bank a cell under the lake,
+  // and from its end the water runs down the rise as every stream does (Terr.flow, the stream of a waterfall): over the steps of the
+  // rise as rapids, then down the slope of the basin, into its water or a pond the ground holds.
+  // side 0, 1: the rise west and east of the home (its line runs along z, 1700 cells from the middle of the lot), 2: the rise beyond
+  // the edge (along x, 2300 cells behind the cliff edge); i: the piece of that line. null: no outlet there
+  outlet(side, i) {
+    const M = this.outs || (this.outs = new Map()), key = side * 8192 + i + 4096; let o = M.get(key); if (o !== undefined) return o;
+    M.set(key, o = null);   // (while it is traced: what the trace asks of the world may ask for this outlet)
+    const q0 = this.q, w0 = WL, c = this.lx / 2, sg = side === 1 ? 1 : -1; this.q = 0;
+    // a point of the line and the way into the basin from it
+    const at = (u, t) => side < 2 ? [c + sg * (1700 - t), u] : [u, this.cedge(u) + 2300 - t];
+    // where the water of the top stands against the line, the deepest place first (a cell and a half at least; the sea has no outlets)
+    const C = [];
+    for (let j = 0; j < 6; j++) {
+      const u = i * OUT_G + 30 + 20 * j;   // (two outlets are 60 cells apart at least)
+      if (side < 2) { const d0 = u - this.cedge(c + sg * 1700), d1 = u - this.cedge(c + sg * 1100); if (Math.min(d0, d1) < 60 || Math.max(d0, d1) > 1450) continue; }   // the face of the cliff and the corner where two rises meet have no outlets
+      else if (Math.abs(u - c) > 1080) continue;
+      const p = at(u, -6), h = this.nat(p[0], p[1]); if (this.wl === WL0 && !this.sea && h < WL0 - 1.5) C.push([h, u]);
+    }
+    C.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [, bu] of C) {
+      // through the bank: from the water (lw: its last level, the rise lets it down a step or two first) on to where the land lies under
+      // that level; a hill in the way holds the lake by itself (no cut deeper than OUT_CUT)
+      const pre = [], ways = Roads.ok(this); let t = -6, ok = false, dry = false, lw = WL0, open = 0;
+      for (; t < 240; t += 2) {
+        const p = at(bu, t), h = this.nat(p[0], p[1]), wl = this.wl;
+        if (!dry && wl > 0 && h < wl - .5 && wl >= lw - 1) { lw = wl; open = (pre.length >> 1) + 1; } else { dry = true; if (h > lw + OUT_CUT) break; if (h < lw - 1) { ok = true; break; } }
+        if (this.wstop(p[0], p[1], h, ways)) break;   // nothing levelled and no way stands in the bank
+        pre.push(p[0], p[1]);
+      }
+      if (!ok) continue;
+      const p = at(bu, t), S = this.flow(p[0], p[1], { step: 2, len: 760, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: side < 2 ? -sg : 0, dz: side < 2 ? 0 : -1, pad: 11, pre, stop: (x, z, h) => this.wstop(x, z, h, ways) });
+      S.w = OUT_W; S.open = open; for (let k = 0; k < S.n; k++) if (S.P[k * 4 + 2] > lw - 1) S.P[k * 4 + 2] = lw - 1;   // a cell under the lake from the start: the water steps down into the notch
+      if (S.n * 4 > pre.length * 2 + 16 && S.P[(S.n - 1) * 4 + 2] < lw - OUT_DROP) { o = { st: S, x: p[0], z: p[1], side, lw }; break; }   // (not one that found its way back to the water it left, nor one that a hollow under the bank takes at once)
+    }
+    this.q = q0; WL = w0; M.set(key, o); return o;
+  },
+  // the outlets whose stream may reach a point (looked up before the point itself: tracing one asks other points)
+  outsAt(x, z, out) {
+    out.length = 0; if (!this.cliff || this.isl || this.gw < OUT_GW || this.q) return out;
+    const c = this.lx / 2, ax = Math.abs(x - c), R = 780;
+    const see = (side, u) => { for (let i = Math.floor((u - R) / OUT_G); i <= Math.floor((u + R) / OUT_G); i++) { const o = this.outlet(side, i); if (o && x >= o.st.x0 && x <= o.st.x1 && z >= o.st.z0 && z <= o.st.z1) out.push(o); } };
+    if (ax > 1700 - R && ax < 1720) see(x > c ? 1 : 0, z);
+    if (ax < 1080 + R) { const d = z - this.cedge(x); if (d > 2300 - R - 60 && d < 2380) see(2, x); }
+    return out;
+  },
+  // the bed of a stream at a point: a stony bed one or two cells deep along the traced line, the water flush with the ground, stepping
+  // down with the slope; where it ends on dry land, the pond the ground holds. Returns the height (this.pool, this.rk)
+  bed(S, x, z, h) {
+    const i = this.flowAt(S, x, z), P = S.P, w = S.w || 2.6;   // w: half the width of the water (a brook; the outlet of a lake is wider)
+    // (an outlet, past the water it leaves, S.open, and before the water it ends in: its water is its own, this.shut, whatever the water
+    // level of the place, and its banks stand over that level: the stream runs under the level of the rise it comes down)
+    const shut = S.open != null && i >= S.open && !(S.end === 'water' && i >= S.n - 2);
+    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < w) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / (w * w))); this.pool = L; this.rk = 1; if (shut) this.shut = 1; } else if (d < w + 1.6) { let b = Math.floor(this._fm); if (shut && this.wl >= b) b = this.wl + 1; if (h < b) h = b; } }
+    if (S.end !== 'water') {
+      const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
+      if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;
+    }
+    return h;
   },
   // ---- caves ----
   // The caves whose spheres may reach into a rectangle. A cave: { n: [x, y, z, r, …] — spheres along its tunnels, x0..z1 — its box, wet — a grotto
@@ -269,18 +340,22 @@ Object.assign(Terr.prototype, {
       if (l === undefined) { const q = this.q; this.q = 0; l = this.cave(gx, gz); this.q = q; if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
+    if (this.gw >= KARST_GW && this.karsts) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
     return out;
   },
   cave(gx, gz) {
     const G = CAVE_G, s = this.s, H = k => hash2(gx, gz, s + 500 + k), out = [], hx = this.lx / 2, hz = this.lz / 2;
     // a tunnel: from a point, a heading and a pitch, sphere by sphere; it ends where it would come out into a town, a road or the home lot
     const dig = (c, x, y, z, yaw, n, r0, seed, wet, depth) => {
-      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z;
+      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z; const nw = this.gw >= KARST_GW, sk = Math.max(3, Math.floor(n * .4));
       for (let i = 0; i < n; i++) {
         const R = k => hash2(seed + i * 7, k, s + 510), big = !wet && depth === 0 && i === (n >> 1), rr = big ? 13 + R(0) * 8 : r;
-        if (i > 1) { const hs = this.at(x, z); if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
+        if (i > 1) { const hs = this.at(x, z);
+          if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
         const lo = WL0 + (wet ? rr * .55 - 3 : rr * .55 - (big ? 3 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
         c.n.push(x, yy, z, rr); y = yy;
+        // a skylight: the roof of a lava tube fell in, daylight comes down a shaft (the first place past the middle with a roof of rock over it)
+        if (nw && c.hot && !depth && i >= sk && !c.sky && this.at(x, z) > yy + rr + 3) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
         if (x - rr < c.x0) c.x0 = x - rr; if (x + rr > c.x1) c.x1 = x + rr; if (z - rr < c.z0) c.z0 = z - rr; if (z + rr > c.z1) c.z1 = z + rr;
         if (!wet && depth === 0 && i === Math.floor(n * .6) && R(1) < .6) dig(c, x, y, z, yaw + (R(2) < .5 ? 1.1 : -1.1), Math.floor(n * .5), r0 * .9, seed + 977, false, 1);
         yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.35);
@@ -298,7 +373,7 @@ Object.assign(Terr.prototype, {
       }
       if (best) {
         const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
-        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? 3 + Math.floor(H(3) * 4) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
+        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? this.gw >= KARST_GW ? 4 + Math.floor(H(3) * 11) : 3 + Math.floor(H(3) * 4) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
         if (c.n.length >= 12) out.push(c);
       }
     }

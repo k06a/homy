@@ -8,7 +8,7 @@ import assert from 'node:assert';
 import { game, land } from './gen/lib.mjs';
 const W = await game(), G = W, { RARE_LAIR, RARE_GX, ROAD, SLOT } = W;
 const KM = 5000, S = 5 * KM, D = 1.5 * KM;   // 10 × 10 km around the home of each world (the towns of the generator make it a few minutes), 3 × 3 km for the order check
-const worlds = [[1, 'mount', 'meadow', 0], [2, 'forest', 'autumn', W.GENV.gw]];   // gw: an old world, a new one with the odds of the land
+const worlds = [[1, 'mount', 'meadow', W.GFLOOR.gw], [2, 'forest', 'autumn', W.GENV.gw]];   // gw: the oldest world the game still makes (the floor, 75_seed.js GFLOOR) and a new one; both have the odds of the land
 const count = {}, lands = {}; let area = 0, rings = 0;
 for (const [seed, site, biome, gw] of worlds) {
   const mk = () => land(W, { seed, site: [site], biome, gw }).L.T, T = mk(); area += (2 * S / KM) ** 2;
@@ -21,7 +21,7 @@ for (const [seed, site, biome, gw] of worlds) {
     count[l.sp] = (count[l.sp] || 0) + 1;
     // 2. the land at the home
     T.at(l.x, l.z); const q = RARE_LAIR.find(r => r.sp === l.sp);
-    if (q.odd && gw >= 43) { const o = G.Odds.over(T, l.x - 1, l.z - 1, l.x + 1, l.z + 1, []).find(o => o.kind === q.odd && o.x === l.x && o.z === l.z); assert.ok(o, 'seed ' + seed + ': fairies away from a fairy ring of the odds'); rings++; T.at(l.x, l.z); }
+    if (q.odd) { const o = G.Odds.over(T, l.x - 1, l.z - 1, l.x + 1, l.z + 1, []).find(o => o.kind === q.odd && o.x === l.x && o.z === l.z); assert.ok(o, 'seed ' + seed + ': fairies away from a fairy ring of the odds'); rings++; T.at(l.x, l.z); }
     else assert.ok(q.ok(T) && !T.flat && !T.pool && T.at(l.x, l.z) >= G.WL0 + 3, 'seed ' + seed + ': a ' + l.sp + ' home on land that does not fit at ' + l.x + ',' + l.z);
     (lands[l.sp] || (lands[l.sp] = new Set())).add(T.m > .3 ? 'mountain' : T.f > .45 ? 'wood' : 'open');
     // 3. far from the home and the street

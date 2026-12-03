@@ -8,7 +8,7 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 {
   const T = { plain: [.8, 1, .08], brick: [1.1, 1.2, .04], wood: [.6, .9, .12], tile: [1, 1.1, .02], grass: [1, 1.4, .3], stone: [1.2, 1.3, .05], concrete: [1.2, 1.3, .03], metal: [.9, .7, .04], glass: [.3, .45, .04], water: [.15, .9, .2],
     fabric: [.22, 1.1, .6], roof: [.7, 1, .1], dirt: [1, 1.5, .35], sand: [.9, 1.5, .5], leaves: [.05, .14, .45], glow: [.3, .45, .05], marble: [1.2, 1.2, .015], leather: [.3, 1, .4], screen: [.3, .45, .05], siding: [.55, .85, .14],
-    books: [.6, 1.3, .5], flame: [0, 0, 0], checker: [1, 1.1, .02], petal: [.04, .12, .4], biolum: [.05, .14, .45], lava: [1, 1.3, .15] };
+    books: [.6, 1.3, .5], flame: [0, 0, 0], checker: [1, 1.1, .02], petal: [.04, .12, .4], biolum: [.05, .14, .45], lava: [1, 1.3, .15], gmoss: [.3, .5, .3] };
   for (const k in T) SFX_AC.set(T[k], (MAT[k] + 1) * 3);
   SFX_AC.set([.3, .5, .4], SFX_FURN * 3);
 }
@@ -173,7 +173,13 @@ const Sfx = {
   },
   // every frame: where the ears are and where they look (the camera, which is the head in a headset), the room around them, water over them
   hear(cam, w, uw) {
-    const c = this.ctx, L = this.L, e = cam.eye, f = cam.f, u = cam.u; if (this.off) return; L.x = e[0]; L.y = e[1]; L.z = e[2]; L.f = f; L.u = u; if (L.w !== w) { L.w = w; L.a.fill(1); L.d.fill(0); L.rt = L.wet = 0; L.open = 1; } L.ok = 1;
+    const c = this.ctx, L = this.L, e = cam.eye, f = cam.f, u = cam.u; if (this.off) return;
+    // The browser throws on a pose that is not a number, and this runs in the frame's own draw (build 484: a camera without a height
+    // stopped every frame there, 1192 times). The ears keep the last place they had (their own copy of it), the frame goes on, and the
+    // pose is told once by name: the cause is whoever made the camera so
+    const ok = isFinite(e[0] + e[1] + e[2] + f[0] + f[1] + f[2] + u[0] + u[1] + u[2]);
+    if (ok) { L.x = e[0]; L.y = e[1]; L.z = e[2]; const F = L.f, U = L.u; F[0] = f[0]; F[1] = f[1]; F[2] = f[2]; U[0] = u[0]; U[1] = u[1]; U[2] = u[2]; } else Guard.fail('Sfx.hear', new Error('the ears got a pose that is not a number: eye ' + [e[0], e[1], e[2]] + ', forward ' + [f[0], f[1], f[2]] + ', up ' + [u[0], u[1], u[2]]));
+    if (L.w !== w) { L.w = w; L.a.fill(1); L.d.fill(0); L.rt = L.wet = 0; L.open = 1; } L.ok = 1;
     this.probe();
     if (!c || c.state !== 'running') return; this.ears(c);
     if (typeof Voice !== 'undefined') Voice.frame();   // the voices of other players keep their places while the head turns

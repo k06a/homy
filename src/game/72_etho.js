@@ -176,6 +176,9 @@ const Etho = {
       const d = Math.hypot(p.x - c.x, p.z - c.z), dy = Math.abs(p.y - c.y), k = (1 + this.pv / 7) * (dy > 14 ? .4 : 1) * (e.att === 'curious' ? .7 : e.att === 'bold' ? .45 : 1) * vig;
       if (d < e.fid * k * 3) see(d / (e.fid * k), p.x, p.z, p, 'p');
     }
+    // a blast (Anton, build 466: after a blast every inhabitant gets up and disperses): its danger zone (Evt ev.must, twice the reach)
+    // scares every animal in it, the tame ones and the player's own too, as one rule with the people (79_evt.js)
+    for (const ev of Evt.list) if (ev.must && ev.left > 0 && !ev.dead) { const d = Math.hypot(ev.x - c.x, ev.z - c.z); if (d < ev.must * 1.5) see(d / ev.must * .9, ev.x, ev.z, ev, 'blast'); }
     // predators of its kind and whoever runs after it (a dog, a cat that owns this yard)
     const pr = this.predsOf(c.it.id), F = Fauna.list;
     for (let i = 0; i < F.length; i++) {
@@ -257,7 +260,7 @@ const Etho = {
   // ---- flight: each species in its own way ----
   flee(c, th) {
     const e = c.eth, F = Fauna, st = c.em === 'flee', dx = c.x - th.x, dz = c.z - th.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-    let style = e.flee; if (style === 'none') return;
+    let style = th.k === 'blast' ? 'bolt' : e.flee; if (style === 'none') return;   // from a blast everybody simply runs, whatever its ways
     if (style === 'freeze' && th.r < .5) style = 'bolt';
     if (!st && c.em !== 'path') this.call(c, e.alarm, th.x, th.z);
     c.perch = false; c.goHome = false; if (style !== 'curl') c.sq = 0;
@@ -278,11 +281,22 @@ const Etho = {
       case 'hole': if (c.home && FAUNA_HIDE[c.home.kind] && Math.hypot(c.x - c.hx, c.z - c.hz) < 45 && Math.hypot(th.x - c.hx, th.z - c.hz) > 6) { if (!st) F.goHome(c, 2); c.em = 'flee'; c.fT = 3; return; } style = 'bolt'; break;
       case 'bunch': { const L = this.lead(c); if (L !== c && Math.hypot(L.x - c.x, L.z - c.z) < 40) { if (L.em === 'flee' && L.go) { c.tx = L.tx + (_eh(c.nid, 21) - .5) * 8; c.tz = L.tz + (_eh(c.nid, 22) - .5) * 8; } else { this.near(c, L, 3); c.tx += ux * 6; c.tz += uz * 6; } c.go = true; c.run = 1.9; c.em = 'flee'; c.fT = 3; c.nv = null; return; } style = 'bolt'; break; }
     }
+    // out of the danger zone of a blast whatever stands in the way (a fence, the rim of the crater): one that climbs and jumps plans its
+    // way over it, the others try further and further round it (the swerve grows with every stop: ±35°, ±70° … and starts over)
+    let turn = 0;
+    if (th.k === 'blast') {
+      if (c.em === 'path' && c.hp && c.hp.goal === 'away') return;   // on its way over
+      if (st && !c.go) {   // it stopped: something is in the way
+        if (e.agile && this.reach(c, 'away', th)) { c.fk = 0; return; }
+        if (!(this.t - c.fkT < .7)) { c.fk = (c.fk || 0) % 10 + 1; c.fkT = this.t; }   // (each try gets a moment)
+      } else if (!st) c.fk = 0;
+      if (c.fk) turn = ((c.fk + 1) >> 1) * (c.fk & 1 ? .6 : -.6);
+    }
     // bolt, zig and fly: away from it, a zigzagging hare swerves every half second
     if (st && style === 'bolt' && c.go && Math.hypot(c.tx - c.x, c.tz - c.z) > 6) { c.fT = 3; return; }
     if (style === 'zig' && st && c.go) return;   // a leg of the zigzag is run to its end
     if (style === 'zig') c.zs = c.zs > 0 ? -1 : 1;
-    const L = e.fid * 2.2 + 14, sw = style === 'zig' ? c.zs * .75 : (_eh(c.nid, Math.floor(this.t)) - .5) * .5;
+    const L = Math.max(e.fid * 2.2 + 14, th.k === 'blast' ? th.o.must - Math.hypot(th.x - c.x, th.z - c.z) + 16 : 0), sw = style === 'zig' ? c.zs * .75 : turn || (_eh(c.nid, Math.floor(this.t)) - .5) * .5;
     const fx = ux * Math.cos(sw) - uz * Math.sin(sw), fz = uz * Math.cos(sw) + ux * Math.sin(sw);
     c.tx = c.x + fx * (style === 'zig' ? 8 : L); c.tz = c.z + fz * (style === 'zig' ? 8 : L); c.go = true; c.stuck = 0; c.wait = 0; c.nv = null;
     c.run = c.mv === 'fly' ? 1.7 : c.it.id === 'rabbit' || c.it.id === 'deer' || c.it.id === 'horse' ? 2.4 : 2;
@@ -558,6 +572,7 @@ const Etho = {
       if (goal === 'perch') { if (hgt < 2 || dd < 2) continue; const dr = drop(ix, iy, iz); if (dr < 2) continue; s = Math.min(dr, 12) * 1.2 + Math.min(hgt, 16) * .3 - g[n] * .18 + rn * 6 + (ty[n] === 3 ? -6 : 0); }
       else if (goal === 'tree') { if (hgt < 4) continue; s = hgt - g[n] * .1 + rn * 5 + (ty[n] === 3 ? 2 : 0); }
       else if (goal === 'down') { if (hgt > 1 || dd < 2) continue; s = -g[n] * .3 + rn * 4; }
+      else if (goal === 'away') { const X = X0 + ix, Z = Z0 + iz, far = Math.hypot(X - hx, Z - hz) - Math.hypot(c.x - hx, c.z - hz); if (far < 3 || ty[n] === 3) continue; s = far - g[n] * .05; }   // over what is in the way (a fence, the wall of a crater) and on, away from it
       else { if (hgt < 3) continue; const X = X0 + ix, Z = Z0 + iz; s = hgt * 2 + Math.hypot(X - hx, Z - hz) * .4 - g[n] * .15 + (ty[n] === 3 ? 4 : 0); }
       if (s > bs) { bs = s; best = n; }
     }
@@ -573,6 +588,13 @@ const Etho = {
     const h = c.hp; if (!h) { c.em = null; return false; }
     const q = h.p[h.i]; if (!q) { return this.end3(c); }
     const dx = q[0] - c.x, dz = q[2] - c.z, d = Math.hypot(dx, dz), w = Fauna.w;
+    // the way is shut: a block came down on it after it was planned (rubble of a blast), so the next point lies in a block now. The
+    // way is given up and the animal thinks again from where it is. (Up to build 497 the sign was "no nearer to the point for a
+    // second": a cat that waits for a moment on a shelf before a step gave its way up too, and sat on fewer things; tools/etho.test.mjs
+    // climb.) A way shut between two points (the body is kept out of blocks and stands for four seconds) is given up as well
+    if (w.solid(Math.floor(q[0]), Math.floor(q[1]), Math.floor(q[2]))) { c.hp = null; c.em = null; c.cl = 0; return false; }
+    if (h.bi !== h.i) { h.bi = h.i; h.bd = 1e9; h.bt = 0; }
+    { const dq = Math.abs(dx) + Math.abs(dz) + Math.abs(q[1] - c.y); if (dq < h.bd - .02) { h.bd = dq; h.bt = 0; } else if ((h.bt += dt) > 4) { c.hp = null; c.em = null; c.cl = 0; return false; } }
     if (q[3] === 2) {   // a jump: a ballistic arc, longer for a higher or farther one
       const top = Math.max(c.y, q[1]) + 1.2 + Math.abs(q[1] - c.y) * .15;
       c.j = { x0: c.x, y0: c.y, z0: c.z, x1: q[0], y1: q[1], z1: q[2], top, t: 0, T: .26 + Math.sqrt(Math.max(.5, top - Math.min(c.y, q[1]))) * .12 + d * .03 };
