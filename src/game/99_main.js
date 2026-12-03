@@ -255,6 +255,7 @@ function frame() {
   }
 }
 function frameBody() {
+  if (Perf.hold) { lastT = now(); return; }   // a bench draws its own still frames (Perf.gpu, 98_perf.js)
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   if (Perf.on) Perf.fb(t);   // the profiler (98_perf.js): one test per frame while it is off
   if (t - memT > 1000) { memT = t; Lib.trim(t / 1000); }

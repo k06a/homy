@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  527: {
+    ru: ["🎛️ Бенч рендеринга на устройстве: откройте игру с ?perf=gpu, и она измерит, сколько стоит рисование каждой системы на вашей видеокарте. Неподвижный кадр рисуется целиком, без одной системы, без теней и в четверть пикселей, по очереди; разница и есть цена. Две картинки: улица и земля сверху",
+      "🧮 В каждом отчёте ?perf теперь видно, чьи вызовы рисования и треугольники (по системам, проход теней отдельно) и на что уходит память: буферы вершин, световой объём, карты теней, горизонт, колонки, модели",
+      "🗺️ Карта «куда уходит время и память» с вердиктом по каждому горячему месту: что убрать, что вынести из кадра, что перенести на WebAssembly, а что на видеокарту (docs/PERF.md)"],
+    en: ["🎛️ A render bench on the device: open the game with ?perf=gpu and it measures what the drawing of each system costs on your graphics card. A still frame is drawn whole, without one system, without the shadows and at a quarter of the pixels, by turns; the difference is the cost. Two pictures: the street and the land from above",
+      "🧮 Every ?perf report now shows whose the draw calls and triangles are (per system, the shadow pass apart) and where the memory goes: vertex buffers, the light volume, the shadow maps, the horizon, columns, models",
+      "🗺️ A map of where the time and the memory go, with a verdict for every hot spot: what to remove, what to take out of the frame, what to carry to WebAssembly and what to the graphics card (docs/PERF.md)"],
+  },
   526: {
     ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
       "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",

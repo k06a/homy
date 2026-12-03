@@ -1057,6 +1057,19 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
+  the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
+  WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time
+  and the memory go": each hot spot with its share, its thread and its verdict, and the pipeline holds the instruments that made it, so
+  it can be made again on any build and any device: the CPU per system and per function (`tools/perf.mjs`, `PROF=1`), the draw calls
+  and triangles per system (`by` in every report), the cost of each system's drawing on the device's own card (`?perf=gpu`,
+  `Perf.gpu`), the memory by part (`mem` in every report), the generator per column, per far tile and per stage
+  (`tools/genbench.mjs`, `tools/cpuprof.mjs`). The order of the remedies is the order of their reach: work that need not be done
+  (asked again, made at a finer grain than it is shown) is removed first; work that blocks a frame leaves the frame (a worker, a
+  fact asked ahead); a kernel of plain numbers over arrays goes to WebAssembly only when its share and the engine's gain are both
+  measured (V8 gains 1.5–2.5×, Safari 1.05–1.3×: docs/WASM_SPIKE.md); work whose result only the shaders read goes to the card.
+  Test: `tools/perf.test.mjs` (draws go to the innermost system and to the shadow pass apart; the bench finds the known costs of a
+  made-up card; the memory of a report follows the game's count).
 - **The main thread builds only the far tiles a worker cannot**: those the player has edited (`modT`) and those under lava
   (`Land.lodLocal`). Anything that follows from the seed, the street row with the neighbours' houses in their real shape included,
   is a worker's job, because the worker's tile is byte for byte the same. Test: `tools/gen.test.mjs workers` (street tiles at levels 0 and 1).
