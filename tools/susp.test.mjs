@@ -11,10 +11,10 @@ import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), V = process.argv.includes('-v');
 const ctx = vm.createContext({ Math, console });
-vm.runInContext(VM_FAST + fs.readFileSync(path.join(ROOT, 'src/game/00_util.js'), 'utf8').split('\n').filter(l => /^const (clamp|lerp|TAU)\b/.test(l)).join('\n') + '\nvar Town = {}, Kin = {}, DRIVE_STEP = 2;   // (78_drive.js)\n' + fs.readFileSync(path.join(ROOT, 'src/game/78_susp.js'), 'utf8') + '\nglobalThis.X = { Susp, SUSP, Town, Kin };', ctx);
-const { Susp, SUSP, Town, Kin } = ctx.X;
+vm.runInContext(VM_FAST + fs.readFileSync(path.join(ROOT, 'src/game/00_util.js'), 'utf8').split('\n').filter(l => /^const (clamp|lerp|TAU)\b/.test(l)).join('\n') + '\nvar Ground = {}, Kin = {}, DRIVE_STEP = 2;   // (71_ground.js, 73_kin.js, 78_drive.js)\n' + fs.readFileSync(path.join(ROOT, 'src/game/78_susp.js'), 'utf8') + '\nglobalThis.X = { Susp, SUSP, Ground, Kin };', ctx);
+const { Susp, SUSP, Ground, Kin } = ctx.X;
 let H = () => 0;   // the height of the column under (x, z): the ground is the top of it
-Town.ground = (x, z, y) => { const h = H(Math.floor(x), Math.floor(z)); return h > Math.floor(y) + 3 ? null : h < y - 72 ? null : h; };
+Ground.at = (x, z, y) => { const h = H(Math.floor(x), Math.floor(z)); return h > Math.floor(y) + 3 ? null : h < y - 72 ? null : h; };
 Kin.geo = () => ({ wb: 13, af: 6, ar: -7, st: true });   // a saloon of the game (4.5 m long, 2.3 m wide)
 const car = (o = {}) => ({ x: .5, y: 0, z: 0, yaw: 0, v: 0, len: 22.5, wid: 11.5, it: { model: { size: [46, 29, 90] } }, veh: { wr: o.wr || 6 }, ...o });
 const deg = r => r * 180 / Math.PI;

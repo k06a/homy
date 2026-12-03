@@ -109,10 +109,16 @@ try {
   assert.deepEqual(st.up, [0, 1], '↑: gas, whatever the car faces'); assert.deepEqual(st.right, [1, 0], '→: the wheel to the right');
   assert.deepEqual(st.back, [0, -1], '↓: back'); assert.deepEqual(st.brake, [0, -1], '↓ while moving: brake');
   assert.deepEqual(st.dr, [-1, 1], 'a dragon: the input steers it'); assert(Math.abs(st.yaw - 1) < 1e-6 && Math.abs(st.yawK - 1) < 1e-6, 'the gaze stays along its own way, so it does not turn by itself');
-  // a real drive with the arrow keys: the nearest car of the street; ↑ drives along its nose, ↑← turns it left (its yaw grows), ↓ stops it and backs up
-  // (the street fills with cars over time: wait for one rather than drive nothing)
-  await until('G.Town.cars.some(c => c.kind === "car" && c.mode !== "cop" && c.units.length === 1)', 'a car in the street');
-  const drv = await ev(`(() => { const W = G.Walk, p = W.p; p.fly = false; const c = G.Town.cars.filter(c => c.kind === 'car' && c.mode !== 'cop' && c.units.length === 1).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!c) return null; p.x = c.x; p.z = c.z; p.y = c.y; G.Drive.enter({ u: c, n: 0, now: 1 }); const v = W.ride; if (!v) return null; const car = v.car || v; run(1.5);
+  // a real drive with the arrow keys: ↑ drives along the nose, ↑← turns the car left (its yaw grows), ↓ stops it and backs up.
+  // The player's own car on a free place near the house with dry land ahead and to its left as far as this drive can take it. (It was the
+  // nearest car of the street, wherever it stood: by the river the blind drive ended in the water, and since the lake ice of build 463 a
+  // vehicle whose seats go under puts the player out at once, Drive.drown: no ↓ to answer then. Which car was nearest hung on the clock.)
+  const drv = await ev(`(() => { const W = G.Walk, p = W.p; p.fly = false; const T = W.w.T, D = G.Drive;
+    const dry = (x, z, yaw) => { for (let r = 0; r <= 150; r += 6) for (let a = -.3; a <= 1.3; a += .1) if (T.at(x + Math.sin(yaw + a) * r, z + Math.cos(yaw + a) * r) < T.wl + 1) return false; return true; };
+    const c = (() => { for (let r = 10; r < 200; r += 4) for (let k = 0; k < 16; k++) { const a = k / 16 * 2 * Math.PI, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, Math.ceil(T.at(x, z)) + 2); if (y == null) continue;
+      for (let h = 0; h < 8; h++) { const yaw = h / 8 * 2 * Math.PI; if (!dry(x, z, yaw)) continue; const c = D.own('car', null, x, y, z, yaw, 0); if (!c) continue;
+        if (D.worldFree(c, x, z, yaw, 1.4) && [8, 16, 24, 32].every(d => D.worldFree(c, x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, yaw, 3))) { c.y = y; G.Town.place(c, 0); return c; } G.Town.cars.splice(G.Town.cars.indexOf(c), 1); } } return null; })();
+    if (!c) return null; p.x = c.x; p.z = c.z; p.y = c.y; G.Drive.enter({ u: c, n: 0, now: 1 }); const v = W.ride; if (!v) return null; const car = v.car || v; run(1.5);
     const out = {}; let x = car.x, z = car.z, y0 = car.yaw; W.keys = { ArrowUp: true }; run(1.5); const dx = car.x - x, dz = car.z - z; out.fwd = dx * Math.sin(y0) + dz * Math.cos(y0); out.side = Math.abs(dx * Math.cos(y0) - dz * Math.sin(y0));
     y0 = car.yaw; W.keys = { ArrowUp: true, ArrowLeft: true }; run(1); out.left = Math.atan2(Math.sin(car.yaw - y0), Math.cos(car.yaw - y0)); out.vL = car.v;
     W.keys = { ArrowDown: true }; run(4); out.vB = car.v; W.keys = {}; G.Drive.exit && G.Drive.exit(); return out })()`);

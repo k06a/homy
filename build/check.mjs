@@ -15,7 +15,7 @@ const res = dsl.finalize();
 const CH = '0123456789abcdef';
 for (const id of show) {
   const r = res.find(r => r.id === id); if (!r) { console.log('no such item', id); continue; }
-  const [w, h, d] = r.meta.size, get = new Map();
+  const [w, h, d] = r.head.size, get = new Map();
   r.head.parts.filter(p => p.d[0]).forEach((p, pi) => { const c = r.chunks[pi], [pw, ph, pd] = p.d; for (let y = 0; y < ph; y++) for (let z = 0; z < pd; z++) for (let x = 0; x < pw; x++) { const v = c[(y * pd + z) * pw + x]; if (v) get.set(x + p.o[0] | y + p.o[1] << 8 | z + p.o[2] << 16, [v, p.a ? 1 : 0]); } });
   const at = (x, y, z) => get.get(x | y << 8 | z << 16);
   console.log(`\n== ${id} «${r.meta.name}» ${w}x${h}x${d} voxels (${Math.ceil(w / 4)}x${Math.ceil(h / 4)}x${Math.ceil(d / 4)} cells), parts: ${r.head.parts.length}, voxels: ${get.size}, ${r.bytes.length} bytes`);

@@ -22,7 +22,7 @@ const BASE = '(G,U)=>{const B=G.__Q.B, f=B.foot, c=[[B.x0+3,B.z0+3],[B.x1-3,B.z0
 const PASS = '(G,U)=>{const Q=G.__Q, d=Q.d, [x,z]=d.pt(d.mid-.5,-Q.K+1), [bx,bz]=d.pt(d.mid-.5,0); return [x, z, U.F+.2, Math.atan2(bx-x,bz-z), .25]}';
 // the police: a patrol car by the manhole, its crew saw the player go down (seen) or stands far off (unseen)
 const COPS = (dx, see, t = 2.2) => `(()=>{const L=G.Law,W=G.Walk,p=W.p,M=G.__M,U=G.__U; if(W.ride){L.let=1; G.Drive.exit(true); L.let=0;} L.reset(W.w); G.Under.reset(); p.fly=false; p.x=M.x+.5; p.z=M.z+.5; p.y=U.gy+.2; p.vy=0; L.wanted(); L.next=1e9;
-  const c=L.make('car_police',M.x+${dx},M.z,0); c.y=L.ground(c.x,c.z); G.Town.cars.push(c); L.cars.push(c); L.out(c); G.Under.toggle(); for(let i=0;i<60*${t};i++) W.update(1/60); return [G.Under.known, G.Under.inn, L.cops.length].join(' ')})()`;
+  const c=L.make('car_police',M.x+${dx},M.z,0); c.y=G.Ground.road(c.x,c.z); G.Town.cars.push(c); L.cars.push(c); L.out(c); G.Under.toggle(); for(let i=0;i<60*${t};i++) W.update(1/60); return [G.Under.known, G.Under.inn, L.cops.length].join(' ')})()`;
 const RUN = (secs, cond) => `(()=>{const W=G.Walk; for(let i=0;i<60*${secs};i++){ W.update(1/60); if(${cond || 'false'}) break; } return [G.Law.st, G.Law.cops.filter(o=>G.Under.under(o)).length, G.Law.hunters(), G.Walk.p.y.toFixed(1)].join(' ')})()`;
 // the nearest town with service tunnels (a town of wide streets has collectors only)
 const FIND2 = `(()=>{const W=G.Walk,w=W.w,all=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1) all.push(q);} all.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); W.night=false;

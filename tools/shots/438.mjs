@@ -11,15 +11,15 @@ export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, day, 'wait:4000'],
   shots: [
     { name: 'swat-rope', title: 'Caught by the SWAT team: no patrol car, their helicopter pulls the player up on the rope', steps: [
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); W.keys = {}; const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = L.ground(p.x, p.z) + 1; TK(1);
-        L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9; const H = L.copter('orbit'); L.H = H; H.x = p.x + 40; H.z = p.z; H.y = L.ground(p.x, p.z) + 115; H.a = 0; L.swat(H, 0);
-        const o = H.sw.pop(); o.x = p.x + 1; o.z = p.z; o.y = L.ground(o.x, o.z); L.cops.push(o); L.arrest(o); return TK(90, () => !L.inH && p.y - L.ground(p.x, p.z) > 14) })()`.replace(/\n/g, ' '),
+      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); W.keys = {}; const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; TK(1);
+        L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9; const H = L.copter('orbit'); L.H = H; H.x = p.x + 40; H.z = p.z; H.y = G.Ground.road(p.x, p.z) + 115; H.a = 0; L.swat(H, 0);
+        const o = H.sw.pop(); o.x = p.x + 1; o.z = p.z; o.y = G.Ground.road(o.x, o.z); L.cops.push(o); L.arrest(o); return TK(90, () => !L.inH && p.y - G.Ground.road(p.x, p.z) > 14) })()`.replace(/\n/g, ' '),
       '(()=>{ const p = G.Walk.p; return shoot(p.x, p.y + 4, p.z, 40, 2.2, -2) })()', LOAD, 'wait:9000'] },
     { name: 'swat-fly', title: 'On board: the helicopter flies the player over the town to the police station', steps: [
       'back()', '(()=>{ const L = G.Law; return TK(120, () => L.inH && L.H && L.H.k === "go" && L.sta && Math.hypot(L.H.x - L.sta.x, L.H.z - L.sta.z) < 220) })()',
       '(()=>{ const H = G.Law.H; return shoot(H.x, H.y, H.z, 34, H.a + 2.4, 8) })()', LOAD, 'wait:9000'] },
     { name: 'swat-land', title: 'It lands right at the station, and from there it is the cell', steps: [
-      'back()', '(()=>{ const L = G.Law; return TK(240, () => L.H && L.H.k === "land" && L.H.y - L.ground(L.H.x, L.H.z) < 8) })()',
+      'back()', '(()=>{ const L = G.Law; return TK(240, () => L.H && L.H.k === "land" && L.H.y - G.Ground.road(L.H.x, L.H.z) < 8) })()',
       '(()=>{ const H = G.Law.H, S = G.Law.sta; shoot(H.x, H.y, H.z, 14, 2.6, 120); return JSON.stringify([H.pad && H.pad.map(Math.round), Math.round(S.x), Math.round(S.z)]) })()', LOAD, 'wait:9000'] },
     { name: 'jail-cell', title: 'The holding cell is four times the floor it was, and its bars are whole: a barred door in a steel frame', steps: [
       'back()', '(()=>{ return TK(120, () => G.Law.st === 4) })()', 'TK(1)',

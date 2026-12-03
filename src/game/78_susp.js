@@ -44,8 +44,8 @@ const Susp = {
   // middle; null if nothing under the wheel (a void, water, or the wheel inside a wall)
   // (a step higher than a wheel climbs, DRIVE_STEP, is not smoothed into a ramp: it stays a wall that the body runs into, worldFree)
   wheel(x, z, fx, fz, y, fp) {
-    let s = 0, n = 0; const g0 = Town.ground(x, z, y), lim = DRIVE_STEP + .5;
-    for (let k = -fp; k <= fp; k++) { const g = k ? Town.ground(x + fx * k, z + fz * k, y) : g0, q = fp + 1 - Math.abs(k); if (g != null && g < y + 3.5 && (g0 == null || Math.abs(g - g0) <= lim)) { s += g * q; n += q; } }
+    let s = 0, n = 0; const g0 = Ground.at(x, z, y), lim = DRIVE_STEP + .5;
+    for (let k = -fp; k <= fp; k++) { const g = k ? Ground.at(x + fx * k, z + fz * k, y) : g0, q = fp + 1 - Math.abs(k); if (g != null && g < y + 3.5 && (g0 == null || Math.abs(g - g0) <= lim)) { s += g * q; n += q; } }
     return n ? s / n : null;
   },
   // the ground under the four wheels of c (Gs: an array of 4, null where none)

@@ -10,7 +10,7 @@ Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, 
 | Scenarios | `PERF_SCEN` in the same file | `idle`, `night` (lights, traffic), `drive` (216 km/h over the land), `flight` (100 m/s at 120 m), `tunnel` (a lit road tunnel at 90 km/h), `taxi` (a real ride to a town 0.5 km+ away), `map` (big map drag) |
 | On a device | `?perf` / `?perf=drive,night` | live per-system overlay, or the scenarios with a 📋 copy of the full JSON report: real GPUs (Anton's M5 Max, phones) |
 | Headless runner | `tools/perf.mjs` | one build or A/B by turns on one machine; `NODRAW` (default) counts draws without drawing; `PROF=1` adds the top functions of the main thread and the workers |
-| Arithmetic | `tools/perf.lib.mjs` | medians of the turns, comparison with a threshold that grows with the noise, tables |
+| Arithmetic | `tools/perf.lib.mjs` | medians of the turns; a difference counts by its size (tolerance, floor) and only when the turns of the two builds stand apart, eight turns each; a suspicion after two turns gets more turns of its scenario alone; tables |
 | CI | `.github/workflows/perf.yml` | each PR: PR vs main by turns, one updated comment, the check fails on a gating regression (the ratchet); nightly: main, all scenarios, 3 turns + CPU profiles → `history.json` on the `perf-data` branch |
 | Dashboard | `perf/index.html` (Pages: /homy/perf/) | the nights per scenario, the systems over budget |
 | Loop | scheduled task "Homy perf loop" | daily: read the latest night, take the top bottleneck no other thread owns, fix the cause, A/B, merge only objective wins, log it below |

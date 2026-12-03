@@ -128,7 +128,7 @@ const Till = {
   },
   // the top solid cell of a column near y (not water, not a plant); null — none within reach
   top(L, X, Z, y) { for (let Y = Math.floor(y) + 3; Y >= Math.floor(y) - 5; Y--) { const id = L.get(X, Y, Z); if (id && L.transp[id] !== 2 && !L.plant[id] && !L.soft[id]) return Y; } return null; },
-  snowy(L, x, y, z) { const X = Math.floor(x), Z = Math.floor(z), Y = this.top(L, X, Z, y); return Y != null && L.get(X, Y, Z) === L.B.snow; },
+  snowy(L, x, y, z) { const X = Math.floor(x), Z = Math.floor(z), Y = this.top(L, X, Z, y); return Y != null && Shape.base(L, L.get(X, Y, Z)) === L.B.snow; },   // (the snow on a ramp is a shaped block of snow)
   // ---- a record of a tool against its column (called by Grass.show for records of a kind): the first time it finds what it changes and keeps
   // the cells as they were (r.was: Y, id, …), then shows its age; true when the land changed. Done (all back): the record is dropped ----
   show(G, L, c, r, T) {
@@ -150,9 +150,10 @@ const Till = {
         for (let i = 1; i <= (r.c & 31); i++) { const id = at(gy + i); if (id && !L.plant[id]) break; was.push(gy + i, id); }
         if (!was.length) { G.drop(r); return false; }
       } else {   // the snow pushed off: its top cell (on the road, on the ground) and the frost flowers on it
-        if (g !== L.B.snow || !at(gy - 1)) { G.drop(r); return false; }
+        if (Shape.base(L, g) !== L.B.snow || !at(gy - 1)) { G.drop(r); return false; }
         for (let i = 0; i < ids.length; i++) was.push(gy + 1 + i, ids[i]);
         was.push(gy, g);
+        const b = at(gy - 1); if (g !== L.B.snow && L.shp && L.shp[g] && !(L.shp[b]) && Shape.base(L, b) !== L.B.snow) { was.push(gy - 1, b); r.cut = Shape.id(L, b, L.shp[g]); }   // snow on a ramp lies on a whole cell of road: pushed off, the road shows its ramp (Land.gen SHSNOW_GW)
       }
       r.gy = gy; r.was = was; r.ap = 1;
     }
@@ -179,14 +180,14 @@ const Till = {
       done = left <= 0;
     } else {
       const back = H >= TILL.snow;
-      for (let i = 0; i < W.length; i += 2) put.push(W[i], back ? W[i + 1] : W[i] === r.gy ? 0 : W[i] > r.gy ? 0 : W[i + 1]);
+      for (let i = 0; i < W.length; i += 2) put.push(W[i], back ? W[i + 1] : W[i] === r.gy ? 0 : W[i] > r.gy ? 0 : W[i] === r.gy - 1 && r.cut ? r.cut : W[i + 1]);
       done = back;
     }
     // write it where the cell is still what this record or the generator left there (something put in meanwhile is not overwritten)
     let ch = 0, y0 = 1e9, y1 = -1; const mine = new Set([I.ridge, I.groove, L.B.snow, 0]);
     for (let i = 0; i < put.length; i += 2) {
       const Y = put[i], want = put[i + 1], cur = at(Y), orig = W[i + 1]; if (cur === want) continue;
-      if (cur !== orig && !mine.has(cur)) continue;
+      if (cur !== orig && !mine.has(cur) && cur !== r.cut) continue;
       L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = want; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
     }
     if (ch && c.mesh) for (let cz = (r.z - 1) >> 4; cz <= (r.z + 1) >> 4; cz++) for (let cx = (r.x - 1) >> 4; cx <= (r.x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(k * 32 + q); }
@@ -199,7 +200,7 @@ const Till = {
   unshow(L, c, r) {
     const W = r.was; if (!W) return; const o = (r.z & 15) << 4 | (r.x & 15), I = this.pal(L), mine = new Set([I.ridge, I.groove, L.B.snow, 0]);
     let y0 = 1e9, y1 = -1;
-    for (let i = 0; i < W.length; i += 2) { const Y = W[i], a = c.ch[Y >> 4], cur = typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; if (cur === W[i + 1] || !mine.has(cur)) continue; L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = W[i + 1]; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    for (let i = 0; i < W.length; i += 2) { const Y = W[i], a = c.ch[Y >> 4], cur = typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; if (cur === W[i + 1] || !mine.has(cur) && cur !== r.cut) continue; L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = W[i + 1]; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
     if (y1 >= 0 && c.mesh) for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);
   },
   // how long a record of a kind lives at most, world hours (a record of a column not loaded is forgotten after that)

@@ -74,3 +74,10 @@ item('rail_gate', { name: 'Шлагбаум переезда', en: 'Level crossi
     for (let y = 28; y < 64; y++) m.box(4, y, 9, 2, 1, 1, Math.floor((y - 28) / 6) % 2 ? 1 : 0);
   });
 });
+// a block signal beside the track: a post with a head of three lights facing the trains (+x): red at the top, yellow, green at the
+// bottom, each under a hood, on a black plate. Three looks, one light lit each (slots 2 to 4), see Train.sig (src/game/79_train.js)
+item('rail_signal', { name: 'Светофор железной дороги', en: 'Railway signal', cat: 'town', emoji: '🚦', size: [10, 76, 10], slots: [['Столб', '#5b5f66', 'metal'], ['Корпус', '#141518', 'metal'], ['Красный', '#3a1210', 'glow'], ['Жёлтый', '#3a2f10', 'glow'], ['Зелёный', '#0f3218', 'glow']] }, m => {
+  m.box(2, 0, 2, 6, 4, 6, 0); m.box(4, 4, 4, 2, 50, 2, 0); for (let y = 8; y < 50; y += 6) m.box(3, y, 4, 1, 1, 2, 0);   // the foot, the post, the rungs
+  m.box(3, 50, 2, 4, 24, 6, 1); m.box(7, 51, 1, 1, 22, 8, 1);   // the head and its plate
+  [[68, 2], [61, 3], [54, 4]].forEach(([y, sl]) => { m.box(8, y, 3, 1, 4, 4, sl); m.box(8, y + 4, 2, 2, 1, 6, 1); m.box(8, y, 2, 2, 4, 1, 1); m.box(8, y, 7, 2, 4, 1, 1); });   // the lights, each under its hood
+});

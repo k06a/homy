@@ -25,6 +25,7 @@ const RD_CLS = [null, { w: 15, sk: 26, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 2
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js)
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
+const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 const Roads = {
   ok(T) { return this.on && Settle.on; },
@@ -328,9 +329,33 @@ const Roads = {
   },
   // Terr.at, last thing: level the land h to the nearest roads of the list. Sets T.rd, T.rdl, T.rdt, T.rdb.
   apply(T, x, z, bk, h) { return Span.apply(T, x, z, bk, h); },
+  // The cells across a road per cell along it, at the point t (cells) of road r: max(|tx|, |tz|) of its direction, 1 along an axis, 0.71
+  // on the diagonal. Going across the road one row (or column) of cells at a time the lateral offset grows by this much (Roads.surf, m).
+  // (the direction turns smoothly from one segment to the next over the segment, so neighbouring rows never take two different steps)
+  px(r, t) {
+    const g = t / RD_STEP, i = Math.max(0, Math.min(r.n - 2, Math.floor(g))), f = Math.min(1, Math.max(0, g - i)) - .5, j = f < 0 ? i - 1 : i + 1, d = (k, o) => { const dx = r.px[k + 1] - r.px[k], dz = r.pz[k + 1] - r.pz[k], l = Math.hypot(dx, dz) || 1; o[0] = dx / l; o[1] = dz / l; return o; };
+    const a = d(i, _pxA); let x = a[0], z = a[1]; if (j >= 0 && j <= r.n - 2) { const b = d(j, _pxB), w = Math.abs(f); x = x * (1 - w) + b[0] * w; z = z * (1 - w) + b[1] * w; }
+    return Math.max(Math.abs(x), Math.abs(z)) / (Math.hypot(x, z) || 1);
+  },
   // ---- the surface of a road cell: 0 asphalt, 1 a line, 2 the median, 3 bare earth, 4 grass between the ruts (Land.gen, after T.at) ----
-  surf(cls, l, t, x, z) {
+  // m (since SPB_GW, Roads.px): the markings are drawn as lines of pixels. Measured across the road in rows of cells (u = l / m, one row
+  // of cells is one unit of u whatever the direction), each line is a half-open band of a whole number of rows, so every row along the road
+  // holds the same number of line cells: a line on a bend steps evenly, one cell wide, where bands of cells by the true distance were one
+  // cell in some rows and two in others, and the median 9 cells in one row and 11 in the next (a ragged edge, 2026-12-02)
+  surf(cls, l, t, x, z, m) {
     const C = RD_CLS[cls], a = Math.abs(l);
+    if (m && cls !== 5 && cls !== 1) {
+      const u = l / m, W = C.w, E = (W - 1.2) / m, ed = u >= E - 1 && u < E || u >= -E && u < 1 - E;
+      if (ed) return 1;                                                    // the edge lines: one row each
+      if (C.ramp) return 0;
+      if (C.md) {
+        const M = Math.max(1, Math.round(2 * C.md / m)) / 2; if (u >= -M && u < M) return 2;   // the median: the same whole number of rows all along
+        if (u >= M && u < M + 1 || u >= -M - 1 && u < -M) return 1;                           // the lines along it
+        const ln = (W - 2.6 - C.md - 1.4) / C.ln; for (let k = 1; k < C.ln; k++) { const p = (C.md + 1.4 + k * ln) / m; if ((u >= p - .5 && u < p + .5 || u >= -p - .5 && u < .5 - p) && t % 20 < 9) return 1; }   // the lane lines, dashed
+        return 0;
+      }
+      return u >= -1 && u < 1 && t % 20 < 10 ? 1 : 0;                       // the dashed centre line: two rows
+    }
     if (cls === 5) return a < (C.w >= 6 ? 2 : 1.3) || hash2(x, z, 6) < .45 ? 3 : 4;   // (a wider worn strip down the middle, ruts under the wheels of the grown cars)
     if (cls === 1) return (C.w >= 15 ? a > 2.6 && a < 5.4 : a > 1 && a < 3.4) || hash2(x, z, 5) < .35 ? 3 : 4;
     if (a > C.w - 2.6 && a <= C.w - 1.2) return 1;                         // the edge lines
@@ -517,6 +542,8 @@ const Roads = {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; const L = this.feet(T, N, x0, z0, x1, z1, []); T.q = q0; WL = w0; return L;
   },
+  // the heights of one road (its profile is the dear part of a road: some 10 to 20 ms; the cars far away ask a worker for it, 74_town_far.js)
+  hy(T, r) { if (r.hy) return r.hy; const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; this.prof(T, N, r); T.q = q0; WL = w0; return r.hy; },
   list(T, x0, z0, x1, z1, hy) {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0;

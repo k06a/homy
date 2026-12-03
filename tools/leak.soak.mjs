@@ -292,7 +292,7 @@ const SC = {
       p.fly = true; p.x = ROAD.x; p.z = ROAD.z; p.y = w.T.at(p.x, p.z) + 20; await LOAD(15000);
       let B = R.snap(w.T, ROAD.x, ROAD.z, 200); if (!B) return 'lost the road';
       const dir = i % 2 ? 1 : -1, at = k => { const r = B.r, j = Math.max(0, Math.min(r.n - 1, Math.floor(B.i) + k * dir)); return [r.px[j], r.pz[j]]; };
-      const [tx, tz] = at(2), yaw = Math.atan2(tx - B.x, tz - B.z), y = G.Town.ground(B.x, B.z, w.T.at(B.x, B.z) + 4) ?? w.T.at(B.x, B.z) + 1;
+      const [tx, tz] = at(2), yaw = Math.atan2(tx - B.x, tz - B.z), y = G.Ground.at(B.x, B.z, w.T.at(B.x, B.z) + 4) ?? w.T.at(B.x, B.z) + 1;
       const c = D.own('car', null, B.x, y, B.z, yaw, 0); if (!c) return 'no car'; p.fly = false; D.enter({ u: c, n: 0, now: 1 }); RUN(() => !D.tr, 5);
       if (W.ride !== c) return 'not inside';
       let dist = 0, stuck = 0, vm = 0; const t0 = performance.now();
