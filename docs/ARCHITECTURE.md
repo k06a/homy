@@ -813,11 +813,11 @@ crosses and of its own. The road to town is a road of the land (`Terr.mkLink`): 
 ground of its town, and what is placed later (an airfield, the viaduct of a ring) leaves it clear. An airfield stands at the height of
 its town, so only where the land is at that height.
 
-**Why.** The reach critic (`tools/critics/reach.mjs`) drove a car from the home to every place of four river and mountain worlds: 41
-of 85 places were reached. Every cut was a seam between two makers, each right alone: a track that left a road on its bridge, the
+**Why.** The reach critic (`tools/critics/reach.mjs`) drove a car from the home to every place of four river and mountain worlds: 50
+of 86 places were reached. Every cut was a seam between two makers, each right alone: a track that left a road on its bridge, the
 bank of a railway across a road held under a motorway, an arch through its own deck, an airfield across the road to town, a moat of
-two cells between the end of that road and the ground of its town. With the rule, three of the four worlds have every village, town
-and city reached (55 of 65 places; what is left is stations); the fourth waits for a city to keep its ring off the home street.
+two cells between the end of that road and the ground of its town. With the rule, three of the four worlds have every village, town,
+city and station reached (64 of 65 places); the fourth waits for a city to keep its ring off the home street.
 
 **Applies to** every new maker of ways and every place that levels land: ask the free profile of a road and the grade line of a
 track, never a built one, and keep clear of the road to town.

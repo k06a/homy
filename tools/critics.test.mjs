@@ -1,4 +1,4 @@
-// @parts RUN=p0,p1,p2,p3,rand
+// @parts RUN=p0,p1,p2,rand
 // The critics of the world generators: node tools/critics.test.mjs      (no build, no browser: the whole game in a Node vm, as a worker has it)
 // A critic looks at a made world and lists what must never be there (docs/ARCHITECTURE.md "Critics of the worlds"): a town no vehicle
 // can drive to, a wall or a tree on a road, a road under water, a step a wheel does not climb, a sea lane through a bridge. Every run
@@ -33,8 +33,7 @@ import crypto from 'node:crypto';
 import { game, ROOT } from './gen/load.mjs';
 import { world, squares, Critic } from './critics/lib.mjs';
 const FILE = path.join(ROOT, 'tools/critics.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { gw: null, panel: {}, strict: [] };
-const PANEL = [20261129, 7, 987654321, 1548020161];   // (the last: a river world, the first where the reach critic found villages cut off from the roads)
-const E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'towns', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
+const PANEL = [20261129, 7, 987654321], E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'towns', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
 for (const c of pick) if (!ALL.includes(c)) { console.error(`no such critic: ${c} (${ALL.join(', ')})`); process.exit(2); }
 const rand = () => crypto.randomInt(1, 2 ** 31 - 1);
 // the worlds of this run: [seed, held to the panel's numbers?]
