@@ -12,9 +12,9 @@ const pair = (id, P, seed, s) => [85, 86].map(gw => ({ id: `${id}-${gw === 85 ? 
   shots: [{ name: `${s.name}-${gw === 85 ? 'before' : 'after'}`, title: (gw === 85 ? 'Before: ' : 'After: ') + s[gw], steps: s.steps }] }));
 export default {
   scenes: [
-    ...pair('lair', { ...P0, site: ['town', 'river'] }, 1258168502, { name: 'lair-hollow', steps: look(1239, -2141, -.8, -.6, 70, 26, 22),
+    ...pair('lair', { ...P0, site: ['town', 'river'] }, 1258168502, { name: 'lair-hollow', steps: look(1239, -2141, 0, 1, 24, 10, 6),
       85: 'a bear dug its cave through the foot of a spruce 19 m tall: the trunk was cut and 9065 blocks of crown hung in the air', 86: 'no animal digs its cave, den or burrow by the trunk of a tree: the spruce stands on its trunk' }),
-    ...pair('mouth', { ...P0, site: ['town'] }, 3600334687, { name: 'cave-mouth', steps: look(316, -3046, .7, .7, 60, 30, 26),
+    ...pair('mouth', { ...P0, site: ['town'] }, 3600334687, { name: 'cave-mouth', steps: look(316, -3046, -.7, .7, 34, 12, 20),
       85: 'a birch stood in the mouth of a cave: nothing wild is drawn in such a column, so its trunk was gone and the crown hung over the hole', 86: 'no tree grows where a cave opens to the sky' }),
   ],
 };
