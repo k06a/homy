@@ -29,6 +29,7 @@ const solid = (x, z) => { const k = K(Math.floor(x), Math.floor(z)); return W.fe
 const Life = { T: 12, h: 12 };
 const Walk = { p: { x: 1e5, y: 0, z: 1e5 }, runK: 0, ride: null };
 const stubs = {
+  StShare: { on: false, pre: null }, Facts: { kinds: {}, kind(n, make) { this.kinds[n] = make; }, begin() {}, get: () => undefined },   // (32_land.js: the herd of a cell is a fact of the seed, worked out by a worker)
   Life, Walk, Net: { players: new Map(), role: null, live: () => false }, Sfx: { play() {}, animal() {} }, Ent: { reg() {} }, toast() {},
   ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768), _turn: (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return a + Math.max(-k, Math.min(k, d)); },
   Fauna: { list: [], loaded: () => true, water: (x, y, z) => !!W.water && W.water(x, z), make: (it, x, y, z, yaw) => ({ it, x, y, z, yaw, gait: 0, hop: 0, pit: 0, ht: 4 }), on: () => true },
@@ -39,7 +40,7 @@ const stubs = {
   Lib: { byId: {} }, dogSlots: { v: [] }, defSlots: () => stubs.dogSlots.v.map(a => a.slice()), Ppl: { bake: () => ({ hip: 0 }) }, TOWN_COL: { skin: ['#c08a60'], hair: ['#3a2a1e'] },
   PPL: { slots: Array.from({ length: 9 }, () => ['', '', 'plain']) }, TOWN_NAMES: { m: ['Ivan'], f: ['Anna'] }, Splash: { at() {} }, Sea: { h: () => 0, lift: () => 0, fade: () => 0 },
 };
-const X = load(['71_drop', '71_nav', '72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Nav = Nav; X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
+const X = load(['71_drop', '71_nav', '72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Settle = typeof Settle !== "undefined" ? Settle : null; X.Nav = Nav; X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
 const { Flock, FLOCK_SP, Herd, Aqua, Pen, PEN, PEN_KIND, RNG, Nav } = X;
 // the dog and the keeper walk by Nav over the voxels: the fence and the trees stand 8 cells high on flat ground
 Nav.reset({ solid: (x, y, z) => y < 0 || y < 8 && solid(x + .5, z + .5), get: () => 0, transp: [], cols: { get: () => ({ ready: true }) } });
@@ -216,7 +217,7 @@ if (on('herd')) {
   const lib = {}; for (const id of ['horse', 'deer', 'bison', 'reindeer', 'antelope', 'zebra']) lib[id] = { id, state: 2, meta: {} };
   // a road runs along x through every cell of 512 (z = 100, 5 cells either side): no ground of a herd on it or within the spread of the herd
   const onRoad = (z, m) => Math.abs(((z % 512) + 512) % 512 - 100) <= 5 + m; stubs.Ground.drive = (x, z) => onRoad(z, 0); let roadN = 0;
-  stubs.Lib.byId = lib; Herd.w = { T, inf: true }; Herd.cells = new Map();
+  stubs.Lib.byId = lib; Herd.w = { T, inf: true }; Herd.cells = new Map(); if (X.Settle) X.Settle.on = false;   // (the fake generator of this stage has no settlements)
   let n = 0, wet = 0, fast = 0; const kinds = {}, o = [0, 0], p = [0, 0];
   for (let gz = -6; gz < 6; gz++) for (let gx = -6; gx < 6; gx++) {
     const g = Herd.make(gx, gz), g2 = Herd.make(gx, gz); if (!g) continue; n++;
@@ -227,6 +228,22 @@ if (on('herd')) {
       if (t > 0 && Math.hypot(o[0] - p[0], o[1] - p[1]) > X.HERD.v * .05 * 1.6 + .01) fast++; p[0] = o[0]; p[1] = o[1]; }
   }
   check(n > 30 && n < 110, `herds in ${n} of 144 cells`);
+  // the herd of a cell is a fact of the seed: a worker's generator (no models there, no world of the page) gives the same record as the
+  // page's, and the page never asks its own generator: until the answer is there the cell is not known, then it is the same herd
+  { const F = stubs.Facts, byId = stubs.Lib.byId, w = Herd.w; let diff = 0, asked = 0, late = 0, same = 0, m = 0; const at0 = T.at; let own = 0;
+    const want = new Map(); for (let gz = -6; gz < 6; gz++) for (let gx = -6; gx < 6; gx++) want.set(gx + ',' + gz, Herd.make(gx, gz));
+    stubs.Lib.byId = {}; Herd.w = null; const rec = new Map();
+    for (const [k, g] of want) { const [gx, gz] = k.split(',').map(Number), r = F.kinds.herd(T, gx, gz); rec.set(k, JSON.parse(JSON.stringify(r)));
+      if (!!r !== !!g || r && sig([r.X, r.Z, r.n, r.sp, r.T, r.hs, r.grp]) !== sig([g.X, g.Z, g.n, g.sp, g.T, g.hs, g.grp])) diff++; if (r && r.it) diff++; }
+    stubs.Lib.byId = byId; Herd.w = w; Herd.cells = new Map();
+    T.at = function () { own++; return at0.apply(this, arguments); }; const known = new Map(); F.get = (kind, gx, gz) => { asked++; return known.get(gx + ',' + gz); };
+    for (const k of want.keys()) { const [gx, gz] = k.split(',').map(Number); if (Herd.cell(gx, gz) !== undefined) late++; }
+    for (const [k, r] of rec) known.set(k, r);
+    for (const [k, g] of want) { const [gx, gz] = k.split(',').map(Number), c = Herd.cell(gx, gz); if (!g ? c === null : c && c.it === g.it && sig([c.X, c.Z, c.n, c.sp, c.T]) === sig([g.X, g.Z, g.n, g.sp, g.T]) && Array.isArray(c.mem)) same++; m++; }
+    T.at = at0; F.get = () => undefined; Herd.cells = new Map();
+    check(!diff, `${diff} cells where a generator without models gives another herd than the page's`);
+    check(!late && asked >= 144, `${late} cells known before their answer came`); check(same === m, `${m - same} of ${m} cells are another herd after the answer`);
+    check(!own, `the page asked its own generator ${own} times for the cells of herds`); }
   check(!wet, `${wet} moments with the grounds of a herd out in the water`); check(!fast, `${fast} jumps of the grounds`);
   check(!roadN, `${roadN} grounds of herds on a road or within 12 cells of one`);
   check(kinds.antelope || kinds.zebra, 'no savanna herds'); check(kinds.horse || kinds.deer || kinds.bison, 'no meadow herds');

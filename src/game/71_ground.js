@@ -104,9 +104,11 @@ const Ground = {
   // Terr.at flags, the link road, the surface of the home street), so the answer is there before any block is made and is the same on
   // every device. Not a sidewalk, a footpath or the paving of a square: those are for feet. Who lives on legs asks here where not to
   // appear and not to stay (Spawn.life, Fauna.kerb; docs/ARCHITECTURE.md, "A way of vehicles is crossed, never lived on")
-  drive(x, z) {
-    const T = Walk.w && Walk.w.T; if (!T) return false;
-    const s = typeof Settle !== 'undefined' && Settle.on && Settle.at(T, x, z), P = s && s.plan;
+  // (T0: asked of a generator by a thread that is building a record of the seed, Herd.make: only what the generator itself says, never
+  // the plan of a settlement, which one thread has made and another has not)
+  drive(x, z, T0) {
+    const T = T0 || Walk.w && Walk.w.T; if (!T) return false;
+    const s = !T0 && typeof Settle !== 'undefined' && Settle.on && Settle.at(T, x, z), P = s && s.plan;
     if (P && P.m && Settle.way(P, s.kind === 0, Math.round(x), Math.round(z))) return true;
     const q = T.q; T.q = 0; T.at(x, z); T.q = q;
     if (T.rd && T.rd !== 5 || T.lk) return true;

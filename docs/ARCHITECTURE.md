@@ -1706,7 +1706,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
   `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
   fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
-  something of far cells registers a kind; it does not read the far ground in its update. Tests: `tools/shipplan.test.mjs` (on a
+  something of far cells registers a kind; it does not read the far ground in its update. The wild herds were the third system
+  found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
+  all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
+  a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact
+  asks the generator alone, never what one thread has made and another has not: the grounds of a herd keep off a settlement by
+  its disc and off a way by the generator's flags (`Ground.drive` with a generator), not by a plan the asking thread may hold. Tests:
+  `tools/herdstart.test.mjs` (a game resumed in a city: no `Herd.update` over 20 ms, it was 74 on the reference gauge; the page
+  works out no cell of herds; the cells round the player are all known), `tools/herd.test.mjs herd` (a generator without models
+  gives the page's herd, a cell is not known before its answer, the page's generator is not asked), `tools/shipplan.test.mjs` (on a
   walk over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a
   worker's answer is the page's own, field for field; the same voyages without workers), `tools/facts.test.mjs` (a new game in a
   snowy mountain world: no `Walk.update` of the start as long as a freeze, it was 0.75 to 2 s; `Lift.update` looks for no lift
