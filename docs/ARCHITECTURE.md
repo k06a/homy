@@ -1303,7 +1303,8 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
   one of its members away from a bigger group. (Before the rule the appointments were laid into the day in the order they were
   written, each person on their own: 56 of 357 pairs of a sample were at the shop at different hours, 41 of 148 picnics were a
   picnic of one, a child of four among them, and whoever took a child to the nursery left the house 5 to 30 minutes apart from the
-  child, straight from the walk with the dog.) The rules of a household are rows of that one shape:
+  child, straight from the walk with the dog.) The rules of a household are rows of that one shape, in a file of their own
+  (`src/game/77_folk_fam.js`: a part with its own contract does not grow the file of the day, `read.files`):
   - *small children are taken and fetched* (`Folk.escorts`, `FOLK_ESC`): for every weekday, a child younger than ten gets whoever of
     the household is free at that hour, by the shifts of that day: nothing to do then, or a shift that starts after the way from the
     nursery to work; a grown-up without a shift before a grandparent before one who works before a big sister or brother. Nobody

@@ -121,13 +121,13 @@ function check(X, P, s, name) {
 }
 
 // hand-made towns, cities and villages
-{ const X = city.load(['73_navi', '77_folk', '77_folk_cars', '79_mind'], { Roads: { into: () => [], ok: () => false }, RD_CLS: [], ...MORE() }, EXP); X.Settle.tree = () => {};
+{ const X = city.load(['73_navi', '77_folk', '77_folk_cars', '77_folk_fam', '79_mind'], { Roads: { into: () => [], ok: () => false }, RD_CLS: [], ...MORE() }, EXP); X.Settle.tree = () => {};
   const TOWNS = []; for (const style of Object.keys(X.ST_STYLES)) for (const kind of [0, 1, 2]) if (X.ST_STYLES[style].kinds[kind]) X.ST_LAYOUTS[kind].forEach((layout, i) => TOWNS.push({ style, kind, layout, seed: 5 + i * 7 + style.length, link: (i + kind) % 3 === 0 }));
   for (const o of TOWNS.filter((t, i) => i % EVERY === 0)) { const L = city.fakeLand(X, o.link || null), s = city.town(X, L, o); check(X, X.Settle.plan(L, s), s, `${o.style} ${['village', 'town', 'city'][o.kind]} ${o.layout}`); }
   // the tables: every row of FOLK_POST is a venue that exists, and its first post is one person at least everywhere it may stand
   for (const k in X.FOLK_POST) { assert.ok(X.VENUES[k], 'FOLK_POST names a venue that does not exist: ' + k); for (const sk of [0, 1, 2]) assert.ok(X.Folk.posts(k, sk).length >= 1, `${k} has no post in a settlement of kind ${sk}`); } }
 // the villages of whole worlds
-{ const X = doors.load(['77_folk', '77_folk_cars', '79_mind'], MORE(), EXP), SITES = [['town'], ['river'], ['forest'], ['lake']];
+{ const X = doors.load(['77_folk', '77_folk_cars', '77_folk_fam', '79_mind'], MORE(), EXP), SITES = [['town'], ['river'], ['forest'], ['lake']];
   for (const [n, seed] of (process.env.SEEDS || '20261139,7').split(',').map(Number).entries()) {
     const T = new X.Terr(seed, 120, 124, { site: SITES[n % 4], gw: +process.env.GW }), L = doors.fakeLand(X); L.T = T; L.opt = { gw: +process.env.GW };
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) { const s = X.Settle.cell(T, gx, gz).s; if (s && !s.kind) check(X, X.Settle.plan(L, s), s, `seed ${seed} ${s.name}`); }

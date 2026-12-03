@@ -16,7 +16,7 @@
 process.env.GW = process.env.GW || '65'; const GW = +process.env.GW;
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
-const X = load(['77_folk', '77_folk_cars'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },
+const X = load(['77_folk', '77_folk_cars', '77_folk_fam'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true, Mind: { like: () => 1 }, Sim: { r: x => x } },
   'X.SM = SM; X.URB_HW = typeof URB_HW !== "undefined" ? URB_HW : 4.5; X.Folk = Folk; X.FLAT_DESK = FLAT_DESK; X.FOLK_CAR_R = FOLK_CAR_R; X.FOLK_CAP = FOLK_CAP; X.VENUES = VENUES;');
 const { Folk, Urban, Settle, ST_LAYOUTS, VENUES } = X;
