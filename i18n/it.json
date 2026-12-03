@@ -393,6 +393,8 @@
 "page {0} MB": "pagina {0} MB",
 "JS {0} MB": "JS {0} MB",
 "game {0} of {1} MB": "gioco {0} di {1} MB",
+"data {0} MB, threads {1} MB": "dati {0} MB, thread {1} MB",
+"data {0} MB": "dati {0} MB",
 "World": "Mondo",
 "Together": "Insieme",
 "Controls": "Comandi",

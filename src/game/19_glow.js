@@ -14,6 +14,11 @@
 //     13-tap downsamples with a Karis average, tent upsamples) of what is over white, and a tone curve that leaves every value up
 //     to white exactly as it was and turns what is over it into its hue at full strength washed towards white (Glow.sdr).
 // With no float targets (an old GPU) emit() is off (γ exponent 0: L^0 = 1) and the picture is exactly the old one.
+// The light a lamp throws on a surface (the moving lights of 57_beam.js, a flame, the beam of a saucer, the soft light and the glow of
+// glowing plants) is added to the light of the day, so the same adaptation holds for it, texel by texel: seen(day, sky) is how much
+// of it the eye sees, all of it in the dark and none where the daylight of the open sky falls (sky: the share of the sky the texel
+// sees, the R channel of the light volume). A head light inside a tunnel lights the tunnel at noon as at night, and adds nothing to
+// the sunlit snow at its mouth: a lamp never outshines the day. One function, GLSL and JS (Glow.seen), for every such light.
 const GLOW = {
   lum: { 15: 10, 18: 1.6, 21: 5, 24: 3, 25: 4, 27: 4, 28: 2.6 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava, a neon tube, glowing moss and coral
   sun: 16, moon: 2.2, flare: 12, sea: 2.6,              // the disc of the sun, the moon, the core of a lamp point (Flare), the sparkle of a glowing sea (plankton)
@@ -47,6 +52,8 @@ const Glow = {
   lum(m) { return GLOW.lum[m] || 1; },
   expo(day) { return (1 - (1 - GLOW.day) * clamp(day, 0, 1)) * this.k; },
   setK(k) { this.init(); this.k = clamp(+k || 0, 0, 2); store.set('glow', this.k); },
+  // how much of a lamp's light on a surface the eye sees (mirror of seen() in the GLSL): day is Render.day, sky the share of the sky seen there
+  seen(day, sky) { const d = 1 - clamp(day, 0, 1) * clamp(sky, 0, 1); return d * d; },
   // the value multiplier emit() gives a light L (mirror of the GLSL)
   scale(L, day) { return this.ok ? Math.pow(1 + (L - 1) * this.expo(day), 1 / GLOW.gamma) : 1; },
   // the uniforms of emit() for a program that includes GLOW_GLSL
@@ -67,4 +74,5 @@ uniform float uGlowE, uGlowX;   // 1/γ (0: no glow), the eye's adaptation (19_g
 const float LUM[32] = float[32](${GLOW_LUM.map(v => v.toFixed(2)).join(',')});
 const float LUM_SUN = ${GLOW.sun.toFixed(2)}, LUM_MOON = ${GLOW.moon.toFixed(2)}, LUM_FLARE = ${GLOW.flare.toFixed(2)}, LUM_SEA = ${GLOW.sea.toFixed(2)};
 vec3 emit(vec3 c, float L){ return c*pow(1. + (L - 1.)*uGlowX, uGlowE); }
+float seen(float day, float sky){ float d = 1. - clamp(day, 0., 1.)*clamp(sky, 0., 1.); return d*d; }
 `;

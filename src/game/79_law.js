@@ -226,7 +226,7 @@ const Law = {
   // the water line under a boat at (x, z), with the waves
   float(x, z) { Walk.w.T.at(x, z); return WL - .45 + Sea.lift(x, z); },
   // a short drive from where the car is to (x, z) at speed V, across a yard or a field: around houses, trees and deep water (Navi.off)
-  leg(c, k, x, z, V, wet) { const a = [c.x, c.z], b = [x, z], P = Navi.off(Walk.w, a, b, wet); if (!P) return wet ? undefined : this.road(c, k, x, z, V); c.gen = (c.gen || 0) + 1; c.lg = { k, l: Navi.line(P), s: 0, V }; },   // (no way across: along the roads, never straight through)
+  leg(c, k, x, z, V, wet) { const a = [c.x, c.z], b = [x, z], P = Navi.off(Walk.w, a, b, wet, null, wet ? null : Vcls.lim(c)); if (!P) return wet ? undefined : this.road(c, k, x, z, V); c.gen = (c.gen || 0) + 1; c.lg = { k, l: Navi.line(P), s: 0, V }; },   // (no way across: along the roads, never straight through)
   // a drive along the roads: the way is searched first (a few frames; meanwhile the car waits); a car still at the station (c.hid) appears on it,
   // at most `seen` cells before its end; `dash`: it races, so that a way of any length takes at most that many seconds (up to LAW.top)
   // keep: the car drives on along its old way until the new one is found, then joins it at the point of it nearest to where the car is now
@@ -237,7 +237,7 @@ const Law = {
       if (c.lg !== L) { const P = l.pts; let b = 0, bd = 1e9; for (let i = 0; i < Math.min(P.length, 60); i++) { const d = Math.hypot(P[i][0] - c.x, P[i][1] - c.z); if (d < bd) { bd = d; b = i; } } l = Navi.line([[c.x, c.z], ...P.slice(b + 1)]); c.lg = L; }
       L.l = l; if (seen) L.s = Math.max(0, l.L - seen); if (dash) L.V = clamp(l.L / dash, V, LAW.top);
       if (c.hid) { c.hid = 0; const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Ground.road(a.x, a.z); Occ.add(c, 'must'); }
-    });
+    }, null, Vcls.lim(c));
   },
   // a car on its way along its line, driven like every car (Pilot: the pedals and the wheel of the one physics, its class's engine and
   // brakes; a boat by the helm of every vessel through the physics of every hull, Law.helm). It never wants to go faster than the driver of any car takes
@@ -349,7 +349,7 @@ const Law = {
   // stuck in front of something for a while: off the line round it (Navi.off, around houses, trees, deep water and the car or person that
   // stands in the way, c.bo) to a point of the line behind it, and the rest of the line from there. false: no way round now (it waits and tries again)
   detour(c, L) {
-    c.blkT = 0; const l = L.l, P = l.pts, q = Navi.at(l, Math.min(l.L, L.s + 70 + c.len)), o = c.bo, R = Navi.off(Walk.w, [c.x, c.z], [q.x, q.z], 0, o ? [[o.x, o.z, (o.len || 2) / 2 + c.wid / 2 + 3]] : null);
+    c.blkT = 0; const l = L.l, P = l.pts, q = Navi.at(l, Math.min(l.L, L.s + 70 + c.len)), o = c.bo, R = Navi.off(Walk.w, [c.x, c.z], [q.x, q.z], 0, o ? [[o.x, o.z, (o.len || 2) / 2 + c.wid / 2 + 3]] : null, Vcls.lim(c));
     if (!R || Math.hypot(R[R.length - 1][0] - q.x, R[R.length - 1][1] - q.z) > 4) return false;
     c.gen = (c.gen || 0) + 1; c.lg = Object.assign({}, L, { l: Navi.line([...R, ...P.slice(q.i + 1)]), s: 0, done: 0 }); return true;
   },

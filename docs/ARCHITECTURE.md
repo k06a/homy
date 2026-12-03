@@ -286,6 +286,21 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   a page in the background is the phone's own business). (On an iPhone HDR came on and went off half a second later while the switch
   stayed pressed, 2026-12-02: WebKit passes the canvas through the CPU for the copy, a 4 ms guard cut it, and the switch drew the
   wish; a feature that switches itself off was not wanted at all.) Test: `tools/glow.test.mjs` (`PART=slow`).
+- **A lamp never outshines the day: the light it throws on a surface is seen as much as the place is dark.** The lights that are
+  added to the daylight on a surface (the moving lights of `57_beam.js`: head lights, brake lamps, beacons, torches, landing lights;
+  a flame; the beam of a saucer; the soft light and the glow of glowing plants) are weighed by one function, the eye's adaptation at
+  that texel: `seen(day, sky) = (1 − day·sky)²`, GLSL in `GLOW_GLSL` and its twin `Glow.seen` (`19_glow.js`), `day` the brightness of
+  the day and `sky` the share of the sky the texel sees (the R channel of the light volume). In the dark all of the light counts; at
+  noon inside a tunnel or a cellar too; under the open sky at noon none of it, however strong the lamp. No kind of light keeps a day
+  rule of its own, and a new one takes this function. (The lamps that stand still, the G channel of the volume, take the brighter of
+  the lamp and the day and are never a sum.) A lamp's strength is tuned at night against white, so adding it at that strength to a
+  sunlit surface always ends over white. (A report, 2026-12-03: snow at the mouth of a tunnel and a white car on it stood at pure
+  white at nine in the morning with HDR off. Measured in the reproduced scene: one van inside the tunnel with its head lights on, as
+  they should be under a roof, 1.6 times the sun on a white face and reaching 42 m, lit everything in reach outside; without it the
+  same snow under a cloud was (0.35, 0.38, 0.45). Neither the bloom nor the tone curve had a part in it, and the first guesses,
+  made before the measurement, named both.) Test: `tools/lampday.test.mjs` (a strong lamp over a street: lights the road at night,
+  adds nothing at noon in the open, lights the floor of a closed box at noon as at night; by day it adds its night light times
+  `seen`; every such light in the main shader is weighed by it).
 - **A light that switches or moves is a program of the world's clock, and whether a thing is lit is one rule of what it means**
   (`src/game/19_neon.js`; Anton asked for neon signs that shine after sunset, 2026-12-02). A lit sign is a row of the light table
   (`MAT.neon` in `GLOW.lum`) like every light; what it does (steady, flash, chase, spell, an old tube's flicker) is a pure function
@@ -427,16 +442,28 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### What the world mends by itself
 
-- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: the builders should mend only the shared
-  infrastructure, roads, poles, stops and houses, not fill pits on a beach. A cell is theirs when its generated block is not nature's
-  (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds such a thing up: under a road, a
-  street or a lot (`Fix.paved`), or below a built block of the generated column (`Fix.roof`). Nature's ground anywhere else (a pit
-  on a beach, a crater in a meadow) stays as the player left it, and nature's blocks lying there are not carried off; a site whose
-  list comes out empty sends no truck. The player's own lot is never theirs. One predicate says it: `Fix.mends(x, y, z, id)` (and
-  `Fix.clears` for fallen blocks); the work list, the tests and any system that asks what of the shared world was damaged use it,
-  never their own copy (the police judge offences by their own narrower rules: a house wall, a tree set on fire, a car blown up). Test: `tools/fixnat.test.mjs` (the rule on single cells, a
-  pit blown in the wild with a town around it: empty list, no truck, the pit stays; a blast on the road: the road and its bed come
-  back, the wild ground beside it does not).
+- **The builders mend what people built and share, never nature.** The builders mend only roads, houses and the infrastructure
+  (bridges, rails, stations, lamps, poles, stops, fences), never nature: sand, soil, snow, water, plants. A cell is theirs when its
+  generated block is not nature's (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds a
+  built thing up: the bed of a way (`Fix.way`) or the ground below a built block of the generated column (`Fix.roof`). Nature's ground
+  anywhere else (a pit on a beach, a crater in a meadow, the lawn of a neighbour) stays as the player left it, and nature's blocks
+  lying there are not carried off; a site whose list comes out empty sends no truck. The player's own lot is never theirs. One
+  predicate says it: `Fix.mends(x, y, z, id)` (and `Fix.clears` for fallen blocks); the work list, the tests and any system that asks
+  what of the shared world was damaged use it, never their own copy (the police judge offences by their own narrower rules: a house
+  wall, a tree set on fire, a car blown up).
+- **Made or wild is read from a record of the generator, never from a band of coordinates.** Found 2026-12-03: by the sea the builders
+  filled a pit a child dug in the sand beside the house. The rule above was already there, but "a lot" was written as a formula (the
+  whole strip along the home street the neighbours' lots stand in, built on or not), so a beach inside that strip counted as made
+  ground. Whoever asks whether a place is made asks the record that made it: a way is `Terr.at` → `T.rd` (and the home street), a lot
+  is a slot somebody built on (`Terr.built` → `Land.slot`, `Fix.lot`), a built block is `Land.nat`. Land that merely lies between,
+  beside or inside the reach of made things is the wild. A lot by itself is no reason to mend its ground either (only what stands on
+  it is built); it only says a fallen tree or a heap of earth is in somebody's way (`Fix.paved`). The same holds for every system
+  that sorts the world into made and wild (repairs, police, road clearance, spawning): one predicate over records, no second copy
+  of an area formula. Test: `tools/fixnat.test.mjs` (the rule on single cells; a pit blown in the wild with a town around it: empty
+  list, no truck, the pit stays; a blast on the road: the road and its bed come back, the wild ground beside it does not; a seaside
+  world: of tens of thousands of cells of nature's ground beside the house, told apart by the generator's records and not by `Fix`,
+  none is the builders', a neighbour's wall and the ground under it are, an empty slot is not a lot; a pit dug in the sand with the
+  pickaxe closes with an empty list, no truck, and stays).
 
 ### Plants under feet and wheels
 
@@ -781,6 +808,24 @@ with `old`: Street.join, which turns one-way pieces two-way, and the tunnels of 
 land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
 under a new generator number.
 
+**Where no road goes, a way leaves the roads for as little as the land allows.** A driver's way is found on the roads first. A stretch
+the network does not give is never a straight line through whatever is there: it is a gap (Navi.gap), found by the one search over the
+land that every way off the roads uses (Navi.off: a weighted A* on a grid over the terrain function, in slices like the search on the
+roads). The gaps of a way: a town whose streets do not join its two ends (before: straight through its middle and its houses, one
+way in nine); a place a way is banned from (a taxi stuck there) that no other road goes round, or that the search on the graph never
+asked about (Navi.cut); the first and the last stretch between a point and its road, up to NAVI_STUB; a way with no road at all. In
+that search a paved cell (a road, a street, a car park) costs 1, open ground NAVI_OFF times more and more with its slope, so the way
+takes every road that goes its way and leaves it only for what no road joins. Closed: a house, a yard or the water of a town plan,
+a tree, a rock, water deeper than the vehicle fords, and any cell steeper than it climbs, whichever way the slope is crossed. Those two
+limits belong to the class of the vehicle (Vcls.lim, VCLS_OFF), not to the taxi: every caller of Navi.way and Navi.off hands the limits
+of its own car over (the taxi, the police, the fire engine, the works truck), and the navigator of the player in a car takes the same
+gaps. The search reads the land as the seed gives it, so the same way comes out on every device for land nobody has built on; a way
+is still sent to the other players by the one who drives it (Lock), because blocks set by players count where the land is loaded.
+What it cannot reach it does not pretend to: the stretch stays the straight piece it was and the way says so (out.miss).
+Test: `tools/offroad.test.mjs` (lands made by hand: a ridge with and without a pass, slopes per class, a ford, a road the same way,
+a banned circle, slices; the worlds of the game: no town crossed through its middle or through a house, every road to a place banned
+and the way still found, the same way twice). navi.test's ratchet of routes that leave the network inside a grown town went down with it.
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own
@@ -800,25 +845,45 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   the way up is a load it pulls.
 - **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
   so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
-- **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
-  deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
-  and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
-  by letting the hull pass through.
+- **A voyage sweeps only open water: deep, and nothing built over it.** A ship turns in a turning basin off its berth (PIANC: a swing
+  circle of 0.6 of its length plus a margin, `Port.swing`), goes astern onto the berth bow out, and a lane is checked along its whole
+  length and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the
+  generator, never by letting the hull pass through.
 - **The ship of a voyage is one that has room at every berth it uses.** The pier of a village is 76 m and its shore may come round
   beside it: a ship drawn for a voyage by the dice lies alongside, moves sideways off the pier, runs ahead to its turning basin and
-  swings round there, and all of that has to be water under the whole hull (`Port.room`). When the drawn one has no room, the next of
-  its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a village
-  pier and ran aground on the way out of every bay cruise there.
+  swings round there, and all of that has to be open water under the whole hull (`Port.room`). When the drawn one has no room, the next
+  of its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a
+  village pier and ran aground on the way out of every bay cruise there.
 - **A timetable is no faster than the helm can keep in its tightest bend**: the sideways pull v²/r stays within what the hull gives
   (`Ships.pace`, `SHIP_LAT`; the bend is measured over chords, a hull answers its helm in seconds). A hovercraft at 64 cells/s on the
   half circle of a bay cruise slid 19 cells out of its lane.
 - **The test of a plan goes through the path the game takes.** The voyages of the bay cruises were never in `tools/voyage.test.mjs`
   (it built its own list of voyages), so the two defects above and a lost port (the comment rule in Robustness) stood from build 457
   to 2026-12-03. The test asks `Ships.spec` and `Ships.build` now, as the game does.
+- **What is built counts as the land does** (Anton, 2026-12-03: a ship lay at its berth across the roadway of a road bridge). The
+  generator of the ports and voyages read the landscape alone, and the road out of a town leaves the shore for its bridge at the very
+  point the town's pier does. One question now serves every level that puts a ship somewhere, `Port.open`: water deep enough with no
+  deck of a road, a railway or a footpath over it (`Terr.dk`: the deck with the margin its piers, towers and cables stand in) and no
+  pier in it. A port stands where nothing is built over its pier and its berths: from the point of the shore nearest its town it looks
+  along the shore to either side (`Port.find`, worlds since `PORT_OPEN_GW`). The whole rim of a turning circle is open (whatever is
+  built comes into a circle across its rim), and so are the strip of a lane and the room of a berth (`Port.room`). Then **the voyage
+  is checked as a whole, with the hull of its own ship, before anybody sails it** (`Ships.sound`, as a passage plan is checked on the
+  chart: the route check of an ECDIS, IMO MSC.232(82)): the pieces were checked as pieces (a lane as a strip between the ends of two
+  piers), the ship sails from its own turning basin, rounded at the bends and to the right of the ship coming the other way. The check
+  is part of choosing the ship (`Ships.fit`, with the facts a worker works out): a voyage one ship fails is tried with the next of its
+  list, and one that every ship fails is not sailed, in the worlds made before too. And **the physics holds the rule for every hull,
+  whoever made the plan**: a hull lies only where the air over the water is clear to its own height (`Hull.free`, `Hull.air`: the
+  decks of the landscape, and where the blocks are loaded whatever hangs over the water), so a ship stops at a bridge and a kayak
+  goes under any bridge it fits under.
+  Generalisation: *a plan is checked against everything the world puts in its way (the land, what is built over it, the structures
+  of its own kind), and as the thing that will move, not as the pieces it was put together from.*
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every voyage of four seeds, the bay cruises included, keeps the hull over water and the helm within 1.5 % of the length) and
+`tools/voyage.test.mjs` (every voyage the game sails, the bay cruises included, of six seeds and of the world of the find, as it was
+made and as it is made now: the hull over water, under no deck and through no pier, the helm within 1.5 % of the length; no pier under
+a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
+kept open for them) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
@@ -1484,6 +1549,35 @@ Design and migration: `docs/WORLDGEN.md`.
   measured: a generator-only worker script would have saved ~8 MB of a worker's 29–40 MB. Tests: `tools/wcount.test.mjs` (the table of
   devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
   times with an iPhone's profile).
+- **Whatever is kept is weighed, bounded and let go with its world, on every thread.** A phone kills the page for the memory of the
+  whole of it, and the game's budget (`Mem.mb()`: buffers of the graphics card, columns, models, render targets) saw less than half:
+  on a phone's profile the page and its one worker held 130 MB more at the start and 210 MB more after 25 minutes of flights, the far
+  map and a taxi (the caches of the terrain and the roads, the plans and the woven records of the towns, the lots of the street, the
+  kernels, the text of the game), and the pages that died did so at any counted sum. The rules, each with its test in
+  `tools/leak.test.mjs`:
+  - *Weighed.* A module that keeps something whose size grows (a cache, a list, a kernel's memory) has a line in
+    `src/game/97_mem.js` (`Mem.reg`) or is weighed inside one. The same lines run in every worker, which answers with its sum
+    (`LodPool.ask`); `Mem.js` and `Mem.wk` stand in the Memory row of the menu and in a `mem` line of the log once a minute, so a
+    report of a page that died names who was big. They do not steer the quality (the quality gives back only what it draws; a
+    constant in its sum would blunt it): they bound the caches. Part `count` holds the own count within 35% of what the browser says.
+  - *Bounded.* A memo keyed by a place has a size above which it starts over; a memo keyed by a body is a `WeakMap` (a `Map` kept every
+    townsman and vehicle that ever came near a ball); a cache sized in bytes takes the device's class (`Mem.small()`). What follows
+    the land a worker has made has one bound for all of it: over `WK_CAP` MB a worker, the lands are dropped there and told again
+    (`LodPool.renew`), so no cache is left pointing at half of an old land, and an answer about the land as it was told before is
+    dropped by its number (`pid`) instead of being read with the new palette. What is a pure function of the seed and big (the
+    ground record of a settlement, `Vill`/`Weave`: 60-200 KB each) is bounded by what is in use, not by where the player has been:
+    above `ST_KEEP.n` records, one unread for `ST_KEEP.age` seconds and without a built plan is let go and made again, the same, when
+    asked (`Settle.trim`, part `ground` of the test).
+  - *Let go with its world, on every thread.* The rule of `Land.free` (nothing global keeps a land that is gone) holds in a worker too:
+    `drop` there forgets the plans and the flow that point at the land (`LodPool.wfree`, `held()` counts what is left: 0). A
+    WebAssembly memory never shrinks, so an instance lives exactly as long as what it serves: the light kernel is one per volume
+    (`LightW.get`), the lava kernel one per flow, the kernel of the blasts (`BoomCore.kern`) from the first charge to the end of the
+    last job: the box of a strong charge is tens of MB of scratch, and staged in the core that keeps the cold columns it stayed for good.
+  - *The text of the game is ASCII* (`ascii` in `build/build.mjs`): a browser keeps a script's text for the life of the page and of
+    every worker, one byte a character only while all of them are Latin-1.
+  The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
+  the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
+  nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
 
 ### Critics of the worlds
 
@@ -1504,7 +1598,9 @@ what they make, in worlds nobody has looked at before.
 - **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all and the
   kinds seen, as at the last change (one whole per world, as in `tools/drive.known.json`: a change of a generator moves findings
   between kinds while the whole gets no worse). More of either, or a new kind, fails the run; fewer asks for `UPDATE=1` in the same
-  PR, which never raises a number. A kind that the panel and at least twelve random worlds show
+  PR, which never raises a number. The numbers belong to one version of the generators (`gw` in the file): a gate makes other
+  worlds of the same seeds, so after it the two ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
+  the new version (a PR with a gate does that; it is the one time a number may rise, and the diff shows it). A kind that the panel and at least twelve random worlds show
   clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in the random world of any run fails
   that run. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
   thing, fixed there (never by teaching the critic to look away), and the number is lowered in the PR that fixes it.
@@ -1679,6 +1775,22 @@ what they make, in worlds nobody has looked at before.
   to it, and a step that changes no number is not counted. Whatever steps down by itself (a budget, a quality, a rate) names the floor
   under which a step costs and gives nothing, and a test stands at that floor. Test: `tools/mem.test.mjs` (part ladder: a phone whose
   store says six deaths keeps its worker and settles at quality 2 or more inside its budget).
+- **What steps down by itself comes back up by itself.** The budget ladder went down a rung with every death of the page and came up
+  only with a new build: a phone stayed on its lowest rung for as long as nobody shipped (build 525, an iPhone at the bottom with a
+  coarse picture, whatever it had died of). The way up is paid in the same coin as the way down: seconds of play on screen without a
+  death since the level last changed (`st.t`, counted by the heartbeat over any number of visits), `MEM_GOOD` of them give a rung back
+  (`Mem.turn`). A death right after a rung given back doubles the wait (`st.k`, up to `MEM_WAITS` times), a rung that held for its wait
+  halves it again: a device that has no room for its base budget tries it rarely, one that died of something else is back within
+  minutes. An adaptation without a way back is a setting nobody chose; one that comes back at a fixed rate swings for ever, so the
+  wait grows with every failed try. Test: `tools/mem.test.mjs` (part ladder: the rule on plain objects, a start with ten good minutes
+  stored, the good time counted on screen).
+- **A test asserts what the rule promises, not a stronger thing that happened to hold.** The test of the police car asked that the
+  car's place along its way never goes back between two looks. It held in one world; in the next (the trunk lines moved the town) the
+  car backed out of a corner to the start of its way, elsewhere it took a new way (counted from 0), and a car that waited read its
+  place one rounding lower: three honest reasons, one red suite. The rule the test guards says: the numbers of a vehicle stay
+  numbers, told once, and the ride goes on. So the test asks that (`along()`: the place is a number; the car drives 20 cells on within
+  half a minute), and takes whoever drives by instead of asking for kinds of traffic the world may not send there. Before a check
+  goes into a scenario test, name the rule it reads and the honest ways the measured thing may move. Test: `tools/pose.test.mjs` (part car).
 - **Time away is no freeze, whatever order the browser tells it in.** A gap between frames is a freeze only when the page was on the
   screen all the while. The rule used to rest on the browser's word coming first ("visible", then 1.5 s of quiet); a phone's Safari
   runs the first frame back before it says so, and 12.3 s in another app were reported as a freeze of 12753 ms between frames (Anton,

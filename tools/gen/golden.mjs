@@ -136,7 +136,7 @@ export const WORLDS = [
   // the same gw 93 (what rivers leave, RIVF_GW: islands and bars, fords, oxbow lakes): a town by a river
   { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
   // GENV gw 94 (rock standing free, ROCK_GW: hoodoos, fins with arches, tors, erratic boulders): a desert home
-  { seed: 3, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 94 },
+  { seed: 3, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 95 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -393,6 +393,8 @@
 "page {0} MB": "ਪੇਜ {0} MB",
 "JS {0} MB": "JS {0} MB",
 "game {0} of {1} MB": "ਗੇਮ {1} MB ਵਿੱਚੋਂ {0}",
+"data {0} MB, threads {1} MB": "ਡਾਟਾ {0} MB, ਥ੍ਰੈੱਡ {1} MB",
+"data {0} MB": "ਡਾਟਾ {0} MB",
 "World": "ਦੁਨੀਆ",
 "Together": "ਇਕੱਠੇ",
 "Controls": "ਕੰਟਰੋਲ",

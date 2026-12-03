@@ -113,9 +113,12 @@
 //   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
 //   And a lesser crossing of a node of roads is decided inside the heights its two roads can have there (35_span.js XN_HELD_GW): level
 //   where both reach one height, else one over the other with the full room; a corridor of two roads only where the lesser reaches the greater
-// gw 94: rock standing free (31_terrforms.js ROCK_GW): fields of hoodoos and fins with arches in the dry lands, tors of granite in the
+// gw 94: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
+//   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
+//   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
+// gw 95: rock standing free (31_terrforms.js ROCK_GW): fields of hoodoos and fins with arches in the dry lands, tors of granite in the
 //   temperate lands, erratic boulders in the cold
-const GENV = { gh: 9, gl: 9, gw: 94 };
+const GENV = { gh: 9, gl: 9, gw: 95 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

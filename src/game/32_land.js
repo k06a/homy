@@ -54,6 +54,7 @@ const LEAD = { t: 1.2, max: 192, v0: 12, vref: 40, jump: 3000 };   // here, no: 
 // until it has passed. The driver looks for walls and brakes for missing land over its whole stopping distance, far beyond the
 // 3×3 and the exact ring (RIDE). step: cells between the points of the way, side: cells to each side, every: cells moved before the band is renewed.
 const RIDE = { step: 16, side: 16, every: 32, old: 1000 };
+const WK_CAP = { small: 45, big: 110, rest: 120 };   // MB of land a worker may hold before its lands are renewed (LodPool.renew), and the least seconds between two renewals
 const WK_MB = 45;   // what one worker costs, MB (its heap, buffers and thread after the cold scenario, tools/wcost.bench.mjs)
 const LodPool = {
   ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0,
@@ -94,7 +95,7 @@ const LodPool = {
   gen(L, cx, cz, p) {
     let b = null; for (const w of this.ws) if (w.gb < GENW.per && (!b || w.gb < b.gb)) b = w;
     if (!b) return false;
-    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, g: k, cx, cz, T: Farm.T }); L.gpend.set(k, j); b.busy++; b.gb++;
+    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T }); L.gpend.set(k, j); b.busy++; b.gb++;
     b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
     return true;
   },
@@ -144,11 +145,32 @@ const LodPool = {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0; let w = this.ws[0]; for (const x of this.ws) if (x.busy < w.busy) w = x;
     const j = ++this.seq; try { w.postMessage({ t: 'ffk', id: L.pid, j, k, a, b, c, p: 1 }); } catch (e) { return 0; } w.busy++; return j;
   },
+  // every worker is asked what it holds (97_mem.js; the answer comes between two of its jobs): Mem.wk is their sum
+  ask() { if (!this.ok) { Mem.wk = 0; return; } for (const w of this.ws) if (!w.memQ) { w.memQ = 1; try { w.postMessage({ t: 'mem', j: 0 }); } catch (e) {} } },
+  // THE BOUND OF A WORKER. Its caches follow the land it has made (the plans and the woven records of every town in reach of the road
+  // planner, the road net, the terrain caches, the lots): each is bounded or small for one region, and together they grow with the way
+  // travelled (measured on a phone's one worker: 73 MB at the start, 112 MB after 25 minutes of flights, the far map and a taxi). When
+  // what the workers hold for the lands passes WK_CAP MB a worker, the lands are dropped there and told again (drop + use: the page
+  // sends the settlements it knows with the land, so the region is not planned anew): everything of the old land goes at once, so no
+  // cache is left pointing at a half of it. The jobs in flight are asked again by the land (lpend, gpend). No sooner than WK_CAP.rest s
+  // after the last time, so a region that needs more than the cap does not renew for ever.
+  renew() {
+    if (!this.ok || !this.ws.length) return; let n = 0; for (const w of this.ws) n += w.mland || 0;
+    const cap = (Mem.small() ? WK_CAP.small : WK_CAP.big) * 1048576 * this.ws.length, t = now();
+    if (n <= cap || t - (this.renT || 0) < WK_CAP.rest * 1000 || this.jobsHeld()) return;
+    this.renT = t; this.renN = (this.renN || 0) + 1; Log.add('mem', `workers hold ${Math.round(n / 1048576)} MB for the land: renewed`);
+    for (const L of Mem.lands()) if (L.pid) { this.drop(L); this.use(L); }
+    Facts.ask.clear(); Facts.n = {};   // the facts asked of the old land are asked anew (their answers come back for a land that is gone)
+    for (const w of this.ws) w.mland = 0;
+  },
+  // jobs that a drop would lose for good (a gravity region, a ship model): not while one is out
+  jobsHeld() { for (const j of this.jobs.values()) if (!j.L) return true; return Crash.jobs.size > 0; },
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
     if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
+    if (m.mem) { if (m.dbg) w.mdbg = m.dbg; w.mem = m.js + m.cpu; w.mland = m.land; w.mtop = m.top; w.mheld = m.held; w.memQ = 0; let n = 0; for (const o of this.ws) n += o.mem || 0; Mem.wk = n; this.renew(); return; }
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.fact) { w.busy--; Facts.took(m); return; }
@@ -156,7 +178,7 @@ const LodPool = {
     if (m.ffk) { w.busy--; FarmFolk.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) })); this.fail(); return; }
-    if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); J.L.genFeed(); } return; }
+    if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); if (J.pid === J.L.pid) J.L.gotGen(J, m, w); J.L.genFeed(); } return; }   // (pid: an answer about a land told anew since, LodPool.renew, counts colours from another palette)
     w.busy--; w.lb--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j); if (j.late) w.ll--;
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone (the tile stays in lpend until lodPump takes it)
     FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
@@ -169,6 +191,9 @@ const LodPool = {
   // go to the page with the next column (the page maps them onto its own ids). Far tiles hold colours, not ids, so the palette is theirs to share.
   lands: new Map(),
   gland(id) { return this.lands.get(id) || null; },
+  wfree(L) { Settle.forget(L); if (Lava.wk && Lava.wk.T === L.T) { Lava.wk = null; LavaW.free(); } },
+  // the lands this thread still holds through its global lists though the page has dropped them (0 is the rule; tools/leak.test.mjs)
+  held() { const live = new Set(this.lands.values()), old = new Set(); for (const s of Settle.lru) if (s.plan && s.plan.L && !live.has(s.plan.L)) old.add(s.plan.L); if (Lava.wk && ![...live].some(L => L.T === Lava.wk.T)) old.add(Lava.wk.T); return old.size; },
   serve(m) {
     if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
@@ -180,7 +205,11 @@ const LodPool = {
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
       return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T) };
     }
-    if (m.t === 'drop') { this.lands.delete(m.id); return null; }
+    // the land is gone from the page: nothing global of this thread may keep it either (the rule of Land.free). The plans of its towns
+    // hold it (P.L) and the flow of its volcano holds its terrain: without this a worker kept the whole world it had made for as long
+    // as those lists did not turn over (measured on a phone's one worker: +8 MB of heap and +19 MB of buffers per world left)
+    if (m.t === 'drop') { const L = this.lands.get(m.id); this.lands.delete(m.id); if (L) this.wfree(L); return null; }
+    if (m.t === 'mem') { for (const L of this.lands.values()) Settle.trim(L.T, performance.now() / 1000); return { j: m.j, mem: 1, js: Mem.all(), cpu: Mem.cpu, land: (Mem.jsv.terrain || 0) + (Mem.jsv.lots || 0) + (Mem.jsv.plans || 0), top: Mem.top(5), lands: this.lands.size, held: this.held(), dbg: m.dbg ? Mem.dbg() : null }; }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
     if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
     if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null }; }
@@ -188,11 +217,11 @@ const LodPool = {
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fact') { const a = { j: m.j, fact: 1, k: m.k, id: m.id, gx: m.gx, gz: m.gz, r: null }; try { const L = this.gland(m.id); if (L) a.r = Facts.kinds[m.k].make(L.T, m.gx, m.gz); else a.gone = 1; } catch (e) { a.err = String(e && e.stack || e); } return a; }
-    if (m.t === 'ffk') { let v = null; try { const L = this.gland(m.id); if (L) v = FarmFolk.answer(L, m); } catch (e) { v = null; } return { j: m.j, ffk: 1, id: m.id, k: m.k, v }; }   // (a failure: no farmers known there)
+    if (m.t === 'ffk') { let v = null; const L = this.gland(m.id); try { if (L) v = FarmFolk.answer(L, m); } catch (e) { v = null; } return { j: m.j, ffk: 1, id: m.id, k: m.k, v, gone: L ? 0 : 1 }; }   // (a failure: no farmers known there)
     if (m.t === 'rdh') {   // (a failure is an answer with no heights: the page asks no more for that road)
       // (with the islands of its roundabouts, which the lanes go round: both come from the plans of its junctions, Xing.isl1)
       let hy = null, isl = null; try { const L = this.gland(m.id), b = m.b, r = L && Roads.list(L.T, b[0], b[1], b[2], b[3], 0).find(r => r.key === m.key); if (r) { isl = Xing.isl1(L.T, L.T._rn || Roads.init(L.T), r).map(s => Object.assign({}, s)); hy = Float32Array.from(Roads.hy(L.T, r)); } } catch (e) { hy = null; }
-      return { j: m.j, rdh: 1, key: m.key, hy, isl: hy ? isl : null, tr: hy ? [hy.buffer] : [] };
+      return { j: m.j, rdh: 1, key: m.key, hy, isl: hy ? isl : null, tr: hy ? [hy.buffer] : [], gone: this.gland(m.id) ? 0 : 1 };   // gone: the land was dropped meanwhile (asked again, not a road without heights)
     }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)

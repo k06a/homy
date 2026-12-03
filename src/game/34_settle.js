@@ -69,8 +69,13 @@ const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the lev
 const ST_LVL = .45;   // SIZE_GW: a site must have this share of its ground within ST_TOL of its level (the places on less came out with next to no houses)
 const ST_JIT = 2;    // how much the hash of a cell weighs against the land when a centre is chosen (the land counts 0 to 11.5)
 const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of hamlets (the rest are villages)
+// The ground records of settlements (Vill s.vg, Weave s.wv): pure functions of the seed and the cell, 60-200 KB each and 30-160 ms to make.
+// They were kept for every settlement a thread had ever sampled, so a long flight or the far map only added to them (tens of MB an hour on
+// the page and in each worker). Above n records, one that nothing has read for age seconds and that has no built plan is let go: it is
+// made again, the same, if the place is asked once more. Bounded by what is in use now, not by where the player has been.
+const ST_KEEP = { n: 48, age: 90 };
 const Settle = {
-  on: true, stamp: 0, lru: [],
+  on: true, stamp: 0, lru: [], now: 0,
   // SIZE_GW: the orders of the cells of a region (2^ST_ORD cells a side: the R chunk of 30_lv.js), a record made once per world. It reads
   // only the macro field of the sea inside its own region (Terr.geoE, 9 points a cell), never the relief. The centre of a block of an order
   // is the centre of one of its four blocks of the order below (so a centre of an order is a centre of every order below it: the nesting
@@ -120,6 +125,13 @@ const Settle = {
   copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null, fr: null })) : null }; },
   // a land is gone (Land.free: leaving the world, a new start screen preview): the plans of its towns hold it (P.L) with all its
   // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
+  trim(T, now) {
+    this.now = now; const M = T && T._stm; if (!M) return 0; let n = 0, cut = 0;
+    for (const c of M.values()) if (c.s && (c.s.wv || c.s.vg)) n++;
+    if (n <= ST_KEEP.n) return 0;
+    for (const c of M.values()) { const s = c.s; if (!s || !(s.wv || s.vg) || s.plan) continue; if (s.wt === undefined) s.wt = now; else if (now - s.wt > ST_KEEP.age) { s.wv = s.vg = null; s.wt = undefined; cut++; } }
+    return cut;
+  },
   forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
   at(T, x, z) { const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._stl; if (!c || c.gx !== gx || c.gz !== gz) c = T._stl = this.cell(T, gx, gz); return c.s; },
   // settlements whose levelled disc touches the rectangle

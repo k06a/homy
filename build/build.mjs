@@ -81,7 +81,13 @@ async function minify(code) {
   fs.writeFileSync(cf, out);
   return out;
 }
-const js = process.env.MINIFY === '0' ? plain : head + await minify(body) + '\n})();';
+// The game's script is written in ASCII alone: every other character becomes its \uXXXX escape (legal and the same value in a string,
+// a template, a regular expression and a name). A browser keeps the text of a script for as long as the page lives, one byte a
+// character while all of them are Latin-1 and two bytes a character otherwise, and every worker thread keeps a copy of its own: the 1.5%
+// of Cyrillic and emoji in the code doubled 4 MB of text in the page and in each worker (measured in Chromium: 6.6 → 3.6 MB a thread;
+// the file grows by 7 KB gzipped). tools/leak.test.mjs part `ascii` guards it.
+export const ascii = s => s.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+const js = process.env.MINIFY === '0' ? plain : ascii(head + await minify(body) + '\n})();');
 if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag');
 
 // syntax check
