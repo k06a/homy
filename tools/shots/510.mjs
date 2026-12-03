@@ -1,4 +1,4 @@
-// v505: springs and their brooks (31_terrain.js Terr.spring, SPRING_GW): the spring of the next square east of a mountain home (seed 2, T.spring(1, 0)), its brook
+// v510: springs and their brooks (31_terrain.js Terr.spring, SPRING_GW): the spring of the next square east of a mountain home (seed 2, T.spring(1, 0)), its brook
 // stepping down the slope with boulders in the rapids. The camera is put from the spring and the traced line, so the pictures follow
 // the generator. (A first-person camera that looks straight down shows the player's own body: every view here is from the side.)
 import { game, LOAD } from './lib.mjs';

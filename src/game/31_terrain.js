@@ -3,9 +3,14 @@
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
-const SPRING_GW = 85;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
+const SPRING_GW = 87;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
 const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
 const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
+const OUT_GW = 86;   // since OUT_GW a lake of the top that the rim of the basin holds has an outlet (Terr.outlet), and a pad never lowers land under the water of its place
+const OUT_G = 160;   // one outlet of the water of the top at most per OUT_G cells of the line where the rise of the basin begins (Terr.outlet)
+const OUT_CUT = 5;   // the deepest notch an outlet cuts through the bank that holds its lake (cells over the water)
+const OUT_DROP = 8;   // an outlet runs down that many cells at least
+const OUT_W = 4;   // half the width of the water of an outlet (a brook of a waterfall: 2.6)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.
@@ -400,9 +405,9 @@ class Terr {
         // The water level is one field without a jump. Where the basin under the cliff fades back into the world (1400 cells to the
         // sides of the home, 1900 beyond the edge, around an island) it climbs from WLB to WL0 a cell at a time, ahead of the land
         // (all of it by ck = .4, where the land has gone less than half its way down), and the land of that rise stands over it (see
-        // below, after the waters of the place): the basin has a rim all round, a river runs down through it as rapids, a step of
-        // a cell at a time. Before, the level jumped at ck = .5 along a straight line: water and its bed stood there as a wall of 40
-        // cells, behind a thin bank that the waters of the place and of the world cut through
+        // below, after the waters of the place): the basin has a rim all round; the water of the top that the rim holds leaves over
+        // it by its outlets (Terr.outlet: a stream down the rise). Before, the level jumped at ck = .5 along a straight line: water
+        // and its bed stood there as a wall of 40 cells, behind a thin bank that the waters of the place and of the world cut through
         if (even) { wu = (WL0 - WLB) * sstep(0, .4, ck); wl = WL0 - Math.round(wu); }
         else { if (ck > .5) wl = WLB; const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim; }
       }
@@ -648,17 +653,6 @@ class Terr {
     const S = this.stream(w); if (!(S.n >= 12)) return null;   // a spring whose water has nowhere to run does not come out
     return Math.hypot(x - w.x, z - w.z) < 9 || S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9 ? w : null;
   }
-  // the bed of a traced stream at a point: a stony channel one or two cells deep along the line, the water flush with the ground, stepping
-  // down with the slope; where it ends on dry land a pond the ground holds. Returns the height; sets pool and rk.
-  bed(S, x, z, h) {
-    const i = this.flowAt(S, x, z), P = S.P;
-    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < 2.6) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / 6.76)); this.pool = L; this.rk = 1; } else if (d < 4.2) { const b = Math.floor(this._fm); if (h < b) h = b; } }
-    if (S.end !== 'water') {
-      const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
-      if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;
-    }
-    return h;
-  }
   // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
   fallAt(x, z) {
     const h = this.home, gx = Math.floor(x / 900), gz = Math.floor(z / 900);
@@ -711,6 +705,7 @@ class Terr {
     const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
+    const os = this.outsAt(x, z, this._os || (this._os = []));
     const sp = this.springAt(x, z);
     let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
@@ -726,7 +721,7 @@ class Terr {
         if (pd < 11) { h = Math.min(h, lp - 6 + sstep(3, 11, pd) * 5); this.pool = lp; this.rk = 1; }
         else if (pd < 14 && h < lp) { h = lp; this.rk = 1; }
         else if (S.n && !this.q && !(z >= w.z && z < w.z + 56 && dx <= w.half)) {
-          h = this.bed(S, x, z, h);   // the stream
+          h = this.bed(S, x, z, h);   // the stream (Terr.bed); on dry land it ends in a pond the ground holds
         }
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
       if (sp) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, S = sp.st, lp = sp.lp, pd = Math.hypot(x - sp.x, z - sp.z);
@@ -735,6 +730,7 @@ class Terr {
         else if (pd < 6 && h < lp) { h = lp; this.rk = 1; }
         else if (S.n) h = this.bed(S, x, z, h);
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
+      if (os.length) { this.shut = 0; this.wl = wl; for (const o of os) { h = this.bed(o.st, x, z, h); if (this.rk) this.sand = 0; } if (this.shut && this.pool < wl) wl = this.pool; }   // the outlets of the waters of the top (Terr.outlet)
     }
     // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells
     if (this.cl) { this.pool = this.cl; this.rk = 1; }   // the lake of a sleeping volcano
@@ -745,6 +741,7 @@ class Terr {
         if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
     this.wl = wl; WL = wl;   // (the hooks above may have asked other points: the ways below look at the level of this one)
+    const hp = h, fp = this.flat;   // the land as the pads left it, before the ways
     if (rn) h = Roads.apply(this, x, z, rn, h);
     if (ap) h = Air.pad(this, ap, x, z, h);
     if (pt) h = Port.pad(this, pt, x, z, h);
@@ -753,9 +750,14 @@ class Terr {
     // cells higher; a road held low by the village it leaves, across a marsh) is drained: its cells take the level under it, and the
     // inner half of its skirt is a bank (Span.lay). Any other land an earthwork took down, dry by nature, never goes under the water
     // of its place: the bank that held a lake still holds it. Before, such land filled: a wedge of water that ended in a wall at the road
+    // Since OUT_GW "dry" is the land as it lay before the earthwork that took it down, not only as nature had it: a levelled lot that
+    // stood over the shallows of a lake and that the skirt of a railway cutting then lowered used to be half drained (where nature was
+    // a hair over the level) and half flooded (where it was a hair under): water over dry land along a line. A levelled place is drained
+    // only when it is itself what lies under the level (a yard of a way, a pad in a hollow), never because a way's skirt dipped into it
     if (Math.floor(h) < wl && this.gw >= CUT_DRY_GW && !this.pool) {
-      if ((this.rd && this.rd !== 5 || this.lk) && !this.rdb && !this.rtn && !this.tn || this.flat >= .99 && hn >= wl) wl = wl > WLB && h >= WLB ? WLB : 0;
-      else if (hn >= wl) h = Math.min(hn, wl + 1);
+      const way = (this.rd && this.rd !== 5 || this.lk) && !this.rdb && !this.rtn && !this.tn, hd = this.gw >= OUT_GW ? Math.max(hn, hp) : hn;
+      if (way || this.flat >= .99 && hd >= wl && (this.gw < OUT_GW || fp < .99 || hp < wl)) wl = wl > WLB && h >= WLB ? WLB : 0;
+      else if (hd >= wl) h = Math.min(hd, wl + 1);
     }
     this.wl = wl; WL = wl; this.h = h; return h;
   }
