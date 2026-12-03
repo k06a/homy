@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  567: {
+  569: {
     ru: ["🚕 В мирах с реками и горами машина не доезжала до половины деревень: критик проехал от дома до каждого места в четырёх таких мирах и добрался до 50 из 86. Каждый обрыв оказался швом между двумя генераторами, каждый из которых прав в одиночку. Теперь в трёх мирах из четырёх машина доезжает до всех деревень, посёлков, городов и станций (64 из 65 мест); в четвёртом кольцевая города лежит на домашней улице, это правит другая работа",
       "🛣️ Дорога от домашней улицы к городу теперь начинается от середины узкой домашней улицы (поперёк её устья стоял гребень в 15 блоков), входит в землю своего города (у реки между её концом и городом оставался ров в два блока шириной) и идёт ровно под эстакадой кольцевой. Аэродром больше не ложится поперёк этой дороги: раньше терминал мог стоять прямо на проезжей части",
       "🚂 Грунтовка под шоссе и рельсы, которые пересекают её в нескольких шагах: развязка держала грунтовку на земле, переезду назначали мост над путями, до которого дорога не поднималась, и насыпь железной дороги вставала поперёк дороги стеной. Теперь нижняя дорога развязки берёт уровень рельсов, получается переезд, а шоссе проходит над обоими",
@@ -13,7 +13,7 @@ export const NOTES = {
       "⛰️ Между точками, где дорогу держат развязки и города, она поднимается с уклоном своего класса. Раньше грунтовку с уклоном 1 к 6 «смягчали» до 1 к 10 на всём спуске, и остаток высоты она набирала у вершины рывком 1 к 4,5. В 17 мирах слишком крутых отрезков 260 → 159; остались шоссе к горным городам, которым не хватает длины",
       "📊 Критик дорог, 17 миров: дороги в одном коридоре на разных высотах 10 → 7, дороги без покрытия 5 → 1. Переезды и мосты через рельсы не на своей высоте: 11 → 9",
       "🚉 Там, где аэродрома больше нет, железная дорога прокладывает петли, которым он мешал. Станция при этом не встаёт на дорогу и там, где другого места у неё нет: город, у которого любое место платформы оказывается с дорогой под стоящим поездом, петля обходит",
-      "🆕 Для новых миров (версия мира 102); старые миры не меняются",
+      "🆕 Для новых миров (версия мира 103); старые миры не меняются",
       "🧪 Новый тест roadfit: дорога к городу без ступеней и помех, аэродромы на своей земле, развилки на земле, чистый проезд над настилом"],
     en: ["🚕 In worlds with rivers and mountains a car could not reach half of the villages: the critic drove from the home to every place of four such worlds and came to 50 of 86. Every cut was a seam between two generators, each right on its own. Now in three of the four worlds a car reaches every village, town, city and station (64 of 65 places); in the fourth the ring road of a city lies on the home street, which another change mends",
       "🛣️ The road from the home street to its town now starts at the middle of a narrow home street (a ridge 15 blocks high stood across its mouth), runs into the ground of its town (by a river a moat two blocks wide was left between its end and the town) and lies level under the viaduct of a ring road. An airfield no longer lies across this road: the terminal could stand right on the carriageway",
@@ -24,8 +24,28 @@ export const NOTES = {
       "⛰️ Between the points where junctions and towns hold it, a road climbs at the slope of its class. A dirt road at 1 in 6 was \"eased\" to 1 in 10 all the way down and made the rest of the height in one ramp of 1 in 4.5 at the top. In 17 worlds the stretches that are too steep: 260 → 159; what is left is highways to mountain cities that are too short for their climb",
       "📊 The roads critic, 17 worlds: roads in one corridor at different heights 10 → 7, roads with no surface 5 → 1. Crossings and bridges over rails off their decided heights: 11 → 9",
       "🚉 Where an airfield is no longer there, the railway lays the loops it stood in the way of. A station still does not stand on a road, even where it has no other place: a town where every place for its platform has a road under the standing train is passed by its loop",
-      "🆕 For new worlds (world version 102); existing worlds stay as they are",
+      "🆕 For new worlds (world version 103); existing worlds stay as they are",
       "🧪 A new test, roadfit: the road to town without steps or anything in its way, airfields on their land, forks on the ground, a clear way over a deck"],
+  },
+  568: {
+    ru: ["🔧 The saucers take their level from Sim.step"],
+    en: ["🔧 The saucers take their level from Sim.step"],
+  },
+  567: {
+    ru: ["🏠 У каждого здания городов, деревень и посёлков появилась отделка: водосточные желоба вдоль карнизов и трубы по углам до земли, конёк на двускатных крышах, мансардные окна, а на плоских крышах стоят вентиляционные трубы, кондиционеры, тарелки и световые фонари",
+      "🧱 Дымоход теперь стоит на коньке у торцевой стены и поднимается на метр выше конька, сверху каменный оголовок и глиняные колпаки. Раньше это был голый столб в случайном месте крыши",
+      "🚪 У двери жилого дома мощёная площадка, над дверью бывает козырёк, рядом фонарь",
+      "🌍 Отделка зависит от региона: в глинобитных городах из парапетов торчат деревянные водосливы, под углами восточных крыш висят дождевые цепи, у тростниковых крыш тропиков желобов нет",
+      "🤖 Новый критик мира homes: бот ростом с игрока идёт от улицы в каждое здание, на каждый этаж, в каждую комнату и в каждый двор и называет всё, куда не попал",
+      "🌱 Отделка есть в новых мирах (версия мира 102); улицы, участки и сами дома в них те же, что были бы без неё. Миры, созданные раньше, остаются как были",
+      "🧪 Новый тест detail: 798 зданий в 22 поселениях, 763 водосточные трубы стоят на земле или на крыше своего дома, ни одна деталь не попала в дверной проём или в соседний дом; на здание уходит 7 коробок (меньше 200 байт) и 30 микросекунд"],
+    en: ["🏠 Every building of the towns, villages and estates has a finish now: gutters along the eaves and downpipes at the corners down to the ground, a ridge course on gable roofs, roof windows, and on flat roofs vent pipes, air conditioners, dishes and roof lights",
+      "🧱 A chimney stands on the ridge near an end wall and ends a metre over it, under a stone crown with clay pots. It used to be a bare shaft at a random place of the roof",
+      "🚪 The door of a home has a paved landing, sometimes a canopy over it, a lamp beside it",
+      "🌍 The finish follows the region: wooden spouts stand out of the parapets of adobe towns, rain chains hang under the corners of eastern roofs, the thatch of the tropics has no gutters",
+      "🤖 A new critic of the worlds, homes: a bot as tall as the player walks from the street into every building, onto every storey, into every room and every garden, and names whatever it did not reach",
+      "🌱 The finish comes with new worlds (world version 102); their streets, lots and houses are the ones they would have without it. Worlds made earlier stay as they were",
+      "🧪 A new test, detail: 798 buildings in 22 settlements, 763 downpipes stand on the ground or on a roof of their own house, no detail stands in a doorway or in the house next door; a building takes 7 boxes (under 200 bytes) and 30 microseconds"],
   },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",

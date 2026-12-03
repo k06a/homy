@@ -143,7 +143,11 @@
 //   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
 //   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
 //   a garden thing in the back gate
-// gw 102: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
+// gw 102: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
+//   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
+//   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
+//   the ones of gw 101
+// gw 103: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
 //   ground and from where its own slope still reaches its place; the way round an airport does not fold a road that ends on its border;
 //   the deck of a road spans the whole bed of a railway; two roads that leave a greater one at the same place cross at its height;
 //   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
@@ -151,7 +155,7 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-const GENV = { gh: 9, gl: 10, gw: 102 };
+const GENV = { gh: 9, gl: 10, gw: 103 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

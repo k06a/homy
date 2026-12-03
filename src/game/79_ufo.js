@@ -22,6 +22,13 @@
 const UFO = { G: 1400, P: .25, ALT: 40, V: 30, R: 72, BR: 4, BK: .14, IN: 14, OUT: 12, NS: 36, MAX: 3, NEAR: 900 };
 const UFO_BODY = Hover.make({ aH: 80, aV: 160, kd: .5, vV: 300 });   // the saucer's thrust and drag: 160 cells/s at most sideways
 
+// the levels of a saucer (71_sim.js): exact (flown through the physics) within UFO.NEAR of the player, a body on its round at any distance
+// it is kept at; and what each level does to it: plan = on the round with the round's velocity, exact = its pilot flies it there
+const UFO_SIM = [UFO.NEAR, 1e9];
+const UFO_KIT = {
+  plan(s) { Hover.keep(s, UFO_BODY, this.x, this.y, this.z, this.r); },
+  exact(s, t, dt) { this.U.fly(s, this.x, this.y, this.z, this.V, dt, this.r); },
+};
 const Ufo = {
   w: null, cache: new Map(), live: new Map(), calls: [], walk: [], all: 0, hold: 0, me: null, meT: 0, scanT: 0, evT: 0, gid: 0, _o: {}, _q: {}, bm: new Float32Array(4), bmC: new Float32Array(4),
   reset(w) {
@@ -132,9 +139,9 @@ const Ufo = {
       // the round is its plan: near the player the pilot flies it through the physics, far away it sits on it
       const ty = (q.k === 'in' || q.k === 'out' ? this.hov(q.x, q.z) : s.hy) + q.up, q2 = this.at(s.v, Math.min(t + .2, s.v.L - .01), this._q2 || (this._q2 = {})), r = this._r || (this._r = {});
       r.vx = (q2.x - q.x) / .2; r.vz = (q2.z - q.z) / .2; r.vy = (q2.up - q.up) / .2;
-      if (s.new) { s.new = 0; s.hy = this.hov(q.x, q.z); Hover.keep(s, UFO_BODY, q.x, ty, q.z, r); }
-      else if (Math.hypot(s.x - p.x, s.z - p.z) > UFO.NEAR) Hover.keep(s, UFO_BODY, q.x, ty, q.z, r);
-      else this.fly(s, q.x, ty, q.z, q.k === 'in' || q.k === 'out' ? 140 : UFO.V * 2.2, dt, r);
+      if (s.new) { s.new = 0; s.hy = this.hov(q.x, q.z); }
+      const K = UFO_KIT; K.U = this; K.x = q.x; K.y = ty; K.z = q.z; K.r = r; K.V = q.k === 'in' || q.k === 'out' ? 140 : UFO.V * 2.2;
+      Sim.step(s, UFO_SIM, K, t, dt);   // the one law of the levels (71_sim.js)
       if (q.k === 'hover' && q.u > 3 && q.left > 2) bm = 1;   // scanning the ground
       if (q.k === 'hover' && !s.done[q.i] && q.u > 4 && q.left > 16) { s.done[q.i] = 1; if (Math.hypot(s.x - p.x, s.z - p.z) < 700 && Sim.live(s.x, s.z, UFO.R + 30)) this.hunt(s, q.i); }
       if (bm && !s.ab && this.meT <= 0 && this.inBeam(s, p)) this.take(s, { k: 'me' });   // the player walked into the light
