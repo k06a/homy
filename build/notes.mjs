@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  547: {
+    ru: ["🛹 Скейт теперь толкают по-настоящему. Нога встаёт на дорогу рядом с доской и остаётся на своём месте, пока доска катится вперёд; толчок длится, пока нога дотягивается, поэтому чем быстрее едешь, тем он короче и слабее. Скорость набирается толчок за толчком и медленно гаснет на накате. Держи джойстик вперёд, чтобы толкаться раз за разом; наполовину отклонённый джойстик даёт редкие толчки и спокойный ход",
+      "🦵 Райдер поворачивается лицом вперёд, приседает на опорной ноге и ставит толчковую ногу на землю, а на накате снова встаёт поперёк доски. Так же толкаются на самокате, и горожане тоже",
+      "🛹 Лонгборд в каталоге: длинная дека, широко расставленные траки, большие мягкие колёса. Той же ногой он разгоняется примерно на десятую быстрее скейта, катится по инерции в полтора раза дальше и меньше вязнет на траве, зато поворачивает широкой дугой и почти не прыгает",
+      "⛰️ В горку толчков не хватает: пологий подъём (4 %) одолевают все, а круче примерно 10 % доска останавливается и катится назад. Ролики, лыжи и сноуборд толкаются по тому же закону",
+      "🧪 Новый тест kick.test: импульс одного толчка не зависит от частоты кадров, нога не скользит по земле, частота толчков растёт со скоростью (как у скейтеров на беговой дорожке, 30–75 в минуту), предельные скорости и предельный уклон получаются из самого закона"],
+    en: ["🛹 A skateboard is now pushed with a real kick. The foot is planted on the road beside the board and stays on its spot while the board rolls on; a push lasts for as long as the leg reaches, so the faster you go, the shorter and weaker it gets. The speed builds push by push and fades slowly while you coast. Hold the joystick forward to push again and again; with the joystick half way the pushes are fewer and the pace is easy",
+      "🦵 The rider turns to face ahead, sinks on the standing knee and puts the pushing foot on the ground, and stands across the board again to coast. A kick scooter is pushed the same way, by townsfolk too",
+      "🛹 A longboard in the catalog: a long deck, the trucks far apart, big soft wheels. The same leg takes it about a tenth faster than a skateboard, it coasts half as far again and sinks less into a lawn, but it turns in a wide arc and barely hops",
+      "⛰️ Pushes do not take you up a hill: a gentle climb (4 %) everybody makes, and past about 10 % the board stops and rolls back. Roller skates, skis and a snowboard are pushed by the same law",
+      "🧪 A new test, kick.test: the impulse of one push does not depend on the frame rate, the foot does not slip on the ground, the cadence rises with the speed (as with skateboarders on a treadmill, 30–75 a minute), the top speeds and the steepest grade come out of the law itself"],
+  },
   546: {
     ru: ["🐾 Звери появляются по тому же закону, что и машины: место даёт мир в ответ на самого зверя. Пловец оказывается в воде своего места (уровень горного озера не равен уровню моря), летун в воздухе над землёй или водой под ним, остальные на сухом полу, свободном для их тела",
       "🌳 Зверь больше не появляется на кроне дерева или на крыше: из полов своей колонки он берёт ближайший к уровню своего дома, загона или седла, а если такого уровня нет, ближайший к земле. Раньше брался первый пол сверху",
