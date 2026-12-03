@@ -2391,6 +2391,13 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   dozen systems: before a field is added, `grep 'c\.<name>\b'`; a name of the pose (`POSE`) holds a number or nothing. Test:
   `tools/pose.test.mjs` (read without running: no line gives a list, an object or words to a name of the pose; and the list written
   there is told once by its name, nothing made from it).
+  The same again in build 566: `c.rl` was the way of an emergency call along the roads (`Town.dispatch`, build 239) and, since the
+  tumble, the record of a body that went over (`Roll`, `78_roll.js`). From the moment the way of a call was found the fire engine
+  "tumbled" with a way for its record, its height was no number, the gate put it back, and the next frame made it again: one report
+  a frame. The way of a call has its own names (`c.cwy`, `c.cwb`, `c.cwV`). Two rules from it: a record of the body's physics
+  (`c.rl` the tumble, `c.sg` the springs) is made in the files of the body alone, any other file may only take it away (`= null`;
+  read without running, part 7a of the same test); and what the gate puts back is whole (`Town.sane` ends the tumble too: a record
+  inside the vehicle that holds no numbers would make the same pose again, and "told once" would be told every frame).
 - **An adaptation has a bottom where a step still helps.** A page that died without a goodbye starts with a third less memory budget
   (`Mem.lvl`), and the quality gives the memory back. But the quality gives back only the picture and the reach of the land: on a phone
   about 70 MB of textures (light volume, shadow map, horizon), a worker and the columns under the feet stay at any quality. Four deaths
@@ -2509,7 +2516,11 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   pour from, each of its cells is a drop: it falls as a body falls (9.8 m/s², a cell is 20 cm), else steps down aside to one of the 8
   cells around and below (a corner only past an open side), else, standing on water, goes to the lowest empty cell beside that water
   below itself (a stack spreads into a puddle, a pit fills from its floor), else it rests; every move goes strictly down, so it always
-  ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it. A big body keeps
+  ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it (that body is
+  looked through once for the drops of a go, not once for each: `Flood.big`). A tick of the drops has no size of its own: it goes on
+  in the next frame from the same drop when the time of the frame is used up (`Flood.tick(w, end)`, `DRIP.ms`), in the order it
+  began, so the water ends the same whatever the frame times (build 566: one tick took every drop there was, and each drop on the
+  sea looked through 4096 cells of it: a rain of thrown water stopped the page for 8 s; `tools/floodk.test.mjs` part 26). A big body keeps
   the pour (above). Water put by an edit (`Land.set` → `Flood.hang`) is looked at once the whole edit is in; what stood over or beside
   a cell a drop left follows (a few cubes as drops, a body as a pour). A small water on the way of a pour (a puddle, what drops left of
   a pocket) is passable like the pour's own water. The record of a command keeps the net change of each cell (what it held before, what

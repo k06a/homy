@@ -3,11 +3,17 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  569: {
+  570: {
     ru: ["🧠 Память мира: грани ближних кирпичей больше не держатся копией в памяти рядом с видеокартой. Когда меняется один кирпич, его группа собирается прямо на карте: свежие грани загружаются, остальные копируются из старого буфера. В городе строка «колонки» упала с 13.4 до 4.2 МБ, скорость та же",
       "🧪 Тест quads: в памяти не остаётся ни одной записи граней, а карта хранит ровно то, что строит мешер, до правки, после неё и после её отмены"],
     en: ["🧠 Memory of the world: the faces of near bricks are no longer kept as a copy in memory beside the graphics card. When one brick changes its group is put together on the card: the fresh faces are uploaded, the rest are copied from the old buffer. In a town the line of the columns fell from 13.4 to 4.2 MB at the same speed",
       "🧪 The quads test: no record of faces stays in memory, and the card holds exactly what the mesher makes, before an edit, after it and after it is taken back"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
