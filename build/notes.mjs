@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  566: {
+    ru: ["🧠 Память мира: грани ближних кирпичей больше не держатся копией в памяти рядом с видеокартой. Когда меняется один кирпич, его группа собирается прямо на карте: свежие грани загружаются, остальные копируются из старого буфера. В городе строка «колонки» упала с 13.4 до 4.2 МБ, скорость та же",
+      "🧪 Тест quads: в памяти не остаётся ни одной записи граней, а карта хранит ровно то, что строит мешер, до правки, после неё и после её отмены"],
+    en: ["🧠 Memory of the world: the faces of near bricks are no longer kept as a copy in memory beside the graphics card. When one brick changes its group is put together on the card: the fresh faces are uploaded, the rest are copied from the old buffer. In a town the line of the columns fell from 13.4 to 4.2 MB at the same speed",
+      "🧪 The quads test: no record of faces stays in memory, and the card holds exactly what the mesher makes, before an edit, after it and after it is taken back"],
+  },
   565: {
     ru: ["🏡 Ничто во дворе больше не стоит на пути: участок хранит запись своих дорожек (от калитки к двери, подъезд к гаражу, земля перед садовой дверью и дверями построек, проход задней калитки), и всё, что ставится во двор, спрашивает одно правило. Раньше будка могла встать на дорожку, скамья террасы перед садовой дверью, а стол в задней калитке",
       "🆕 Для новых миров (версия участка 10): дом, созданный раньше, сохраняет свой двор как есть, а будка и в нём не встаёт на мощение",
