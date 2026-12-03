@@ -626,6 +626,11 @@ class Land {
   poke(c, o, y, id) { Vox.put(c.ch, o, y, id); }
   // the one block the brick cy of a column is made of (0: air), or -1 when it holds cells of its own
   one(c, cy) { return Vox.uni(c.ch, cy); }
+  // a whole brick: as it is kept, read only (a number or 4096 ids; who writes cells asks arr); made of one block; folded back to a
+  // number when all its cells became one block (the water does both, a chunk at a time)
+  brick(c, cy) { return Vox.brick(c.ch, cy); }
+  fillBrick(c, cy, id) { Vox.fill(c.ch, cy, id); }
+  fold(c, cy) { return Vox.fold(c.ch, cy); }
   // the highest cell at o that is not air, from y down (-1: none)
   topOf(c, o, y) { return Vox.top(c.ch, o, y); }
   // ---- the base: the column as the seed makes it, whatever was changed there since (docs/VOXTREE.md, two sources). A few are kept:

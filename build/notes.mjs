@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  550: {
+    ru: ["🌳 Мир как дерево, шаг 2б: вода, столкновения и взрывы тоже читают и пишут блоки через землю, целыми кусками 16³. Ручных обходов блоков колонки в игре не осталось (28 → 0), и счётчик не даст им появиться снова. На вид ничего не меняется: теперь способ хранения блоков можно менять в одном месте, это открывает сводки по кускам, перенос блоков в память ядра и уровни детализации",
+      "🧪 Тест vox проверяет новые ядра (кусок как он хранится, кусок из одного блока, свёртка куска обратно в число); тесты воды и взрывов проходят как раньше"],
+    en: ["🌳 The world as a tree, step 2b: the water, the crashes and the blasts read and write the blocks through the land too, a whole brick of 16³ at a time. No hand walk of a column's blocks is left in the game (28 → 0), and the count will not let one come back. Nothing changes to the eye: the way the blocks are kept can now change in one place, which opens the summaries of bricks, the blocks in the kernel's memory and the levels of detail",
+      "🧪 The vox test checks the new kernels (a brick as it is kept, a brick of one block, a brick folded back to a number); the tests of the water and the blasts pass as before"],
+  },
   549: {
     ru: ["🌄 Земля, к которой летишь, больше не исчезает перед тем как стать детальной. Дальний мир рисуется уровнями, каждый в своём кольце вокруг игрока, и место на подлёте переходит от грубого уровня к детальному. Раньше грубый тайл отпускался просто по расстоянию, а первый уровень лучевого горизонта вообще не рисовался внутри своего кольца: если детальные тайлы опаздывали, на этом месте было видно небо, и только через секунды появлялась земля. Теперь тайл уходит, только когда то, что его заменяет, уже загружено",
       "🔭 Лучевой горизонт подменяет недостающее: рисуется внутри своего кольца там, где сеток ещё нет, и читает соседний уровень (грубее или детальнее) там, где свой ещё не загружен. Когда всё загружено, картинка та же, что и раньше",
