@@ -9,22 +9,25 @@
    ]
   },
   "20261129": {
-   "unreached": 2,
-   "faults": 48,
+   "unreached": 1,
+   "faults": 43,
    "kinds": [
     "home.shut",
     "rail.grade",
     "rail.stop",
     "reach.cut",
     "road.grade",
-    "road.lost",
-    "way.scrape",
-    "way.wall"
+    "town.empty",
+    "town.grown",
+    "town.step",
+    "town.tree",
+    "way.off",
+    "way.step"
    ]
   },
   "987654321": {
    "unreached": 0,
-   "faults": 30,
+   "faults": 22,
    "kinds": [
     "home.shut",
     "rail.bend",
@@ -57,5 +60,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 102
+ "gw": 103
 }
