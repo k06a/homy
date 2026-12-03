@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  545: {
+    ru: ["🌳 Мир как дерево, шаг 2б: вода, столкновения и взрывы тоже читают и пишут блоки через землю, целыми кусками 16³. Ручных обходов блоков колонки в игре не осталось (28 → 0), и счётчик не даст им появиться снова. На вид ничего не меняется: теперь способ хранения блоков можно менять в одном месте, это открывает сводки по кускам, перенос блоков в память ядра и уровни детализации",
+      "🧪 Тест vox проверяет новые ядра (кусок как он хранится, кусок из одного блока, свёртка куска обратно в число); тесты воды и взрывов проходят как раньше"],
+    en: ["🌳 The world as a tree, step 2b: the water, the crashes and the blasts read and write the blocks through the land too, a whole brick of 16³ at a time. No hand walk of a column's blocks is left in the game (28 → 0), and the count will not let one come back. Nothing changes to the eye: the way the blocks are kept can now change in one place, which opens the summaries of bricks, the blocks in the kernel's memory and the levels of detail",
+      "🧪 The vox test checks the new kernels (a brick as it is kept, a brick of one block, a brick folded back to a number); the tests of the water and the blasts pass as before"],
+  },
   544: {
     ru: ["🧵 Мир теперь строит одна очередь задач со сроками и отменой: у каждой задачи (колонка точных блоков, дальний тайл, сетка чанка) есть момент, к которому она нужна, и первой делается та, чей срок ближе. Срок двигается вместе с игроком, а работа, которая больше никому не нужна, снимается, в том числе уже отданная потоку",
       "🏎️ На скорости сетки строятся от машины вперёд, а не в порядке поступления: раньше на 216 км/ч в очереди стояло около 5000 чанков, и строились те, что остались позади",
