@@ -16,10 +16,23 @@ const BOOM = { fuse: 10, live: 32, gap: .45, top: 14, fly: 20000, big: 1 << 20, 
 const BoomCore = {
   box: null, mt: 0, use: true,   // use = false: the JS twins only (for measuring)
   on() { const x = Core.x; return this.use && Core.on && !!x && !!x.boom_ball; },
+  // THE KERNEL OF THE BLASTS IS ITS OWN INSTANCE of the core, alive while charges and their jobs are. A WebAssembly memory never
+  // shrinks, and the box of a strong charge is tens of MB of scratch: staged in the instance that also keeps the cold columns, it stayed
+  // for the life of the page (measured on a phone's profile: 27 MB → 55 MB of kernels after six charges of power 10). Boom.update lets
+  // it go when the last charge and job are done (free), and everything it took goes with it.
+  k: null,
+  kern() {
+    let k = this.k; if (!k) { k = this.k = { x: new WebAssembly.Instance(Core.mod, {}).exports, buf: null, u8: null, tab: null, land: null, palN: 0 }; this.mt = this.fm = 0; }
+    const m = k.x.memory.buffer; if (m !== k.buf) { k.buf = m; k.u8 = new Uint8Array(m); k.tab = new Uint8Array(m, k.x.tables_ptr(), 7 * 65536); }
+    return k;
+  },
+  tables(L) { const k = this.kern(), n = L.pal.length; if (k.land === L && k.palN === n) return; let o = 0; for (const a of [L.transp, L.soft, L.pr, L.pg, L.pb, L.pm, L.wave]) { k.tab.set(a.subarray(0, n), o); o += 65536; } k.land = L; k.palN = n; },
+  free() { this.k = null; this.box = null; this.mt = this.fm = 0; },
+  bytes() { return this.k ? this.k.x.memory.buffer.byteLength : 0; },
   // stage the chunks over the cells [ax, bx] × [ay, by] × [az, bz] of the land w; cap: cells one charge may take, gN: bytes of a picture
   stage(w, ax, ay, az, bx, by, bz, cap, gN) {
     this.box = null; if (!this.on()) return false;
-    const x = Core.x; Core.tables(w);
+    const x = this.kern().x; this.tables(w);
     const cx0 = ax >> 4, cz0 = az >> 4, cy0 = Math.max(0, ay >> 4), cy1 = Math.min(LNCY - 1, by >> 4), ncx = (bx >> 4) - cx0 + 1, ncz = (bz >> 4) - cz0 + 1, ncy = cy1 - cy0 + 1;
     if (ncy <= 0 || ncx <= 0 || ncz <= 0) return false;
     const n = ncx * ncy * ncz, D = [], O = [], slot = new Int32Array(n), occ = new Int32Array(n).fill(-1);
@@ -33,7 +46,7 @@ const BoomCore = {
     }
     const a8 = v => (v + 7) & ~7, oO = a8(n * 4), oD = a8(oO + n * 4), oQ = oD + D.length * 8192, oB = oQ + O.length * 8192, oR = oB + n * 512, oX = a8(oR + n * 512), oG = oX + cap * 16;
     const base = x.wk_reserve(oG + gN); if (!base) return false;
-    Core.views(); const B = Core.buf;
+    const B = this.kern().buf;
     if (!this.mt) { const S = new Float64Array(B, x.wk_strength(), 64), K = new Uint8Array(B, x.wk_cls(), 64); for (let m = 0; m < 64; m++) { S[m] = CRASH_S[m] || 1.2; K[m] = fallCls(m); } this.mt = 1; }
     new Int32Array(B, base, n).set(slot); new Int32Array(B, base + oO, n).set(occ);
     const d = new Uint16Array(B, base + oD, D.length * 4096); for (let k = 0; k < D.length; k++) d.set(D[k], k << 12);
@@ -47,31 +60,31 @@ const BoomCore = {
   // the number of a cell in the box, or -1
   cell(x, y, z) { const b = this.box, cx = (x >> 4) - b.cx0, cy = (y >> 4) - b.cy0, cz = (z >> 4) - b.cz0; if (cx < 0 || cx >= b.ncx || cy < 0 || cy >= b.ncy || cz < 0 || cz >= b.ncz || y < 0) return -1; return ((cy * b.ncz + cz) * b.ncx + cx) * 4096 + ((y & 15) << 8 | (z & 15) << 4 | (x & 15)); },
   // a block is on its way to this cell (Crash.rc)
-  mark(x, y, z) { const c = this.cell(x, y, z); if (c >= 0) Core.views(), Core.u8[this.box.rsv + (c >> 3)] |= 1 << (c & 7); },
+  mark(x, y, z) { const c = this.cell(x, y, z); if (c >= 0) this.kern().u8[this.box.rsv + (c >> 3)] |= 1 << (c & 7); },
   // a thing blown away leaves its cells (as removeInst does to the land): the copy of the furniture in the box follows
   unocc(w, i) {
-    const b = this.box, me = w.insts.indexOf(i) + 1; if (!me || i.it.meta.walk) return; Core.views(); const B = Core.buf, sl = new Int32Array(B, b.occ, b.ncx * b.ncy * b.ncz), q = new Uint16Array(B, b.oQ);
+    const b = this.box, me = w.insts.indexOf(i) + 1; if (!me || i.it.meta.walk) return; const B = this.kern().buf, sl = new Int32Array(B, b.occ, b.ncx * b.ncy * b.ncz), q = new Uint16Array(B, b.oQ);
     maskCells(i.it, i.r, (a, c, e) => { const x = i.x + a, y = i.y + c, z = i.z + e, k = this.cell(x, y, z); if (k < 0) return; const v = sl[k >> 12]; if (v >= 0 && q[v * 4096 + (k & 4095)] === me) q[v * 4096 + (k & 4095)] = 0; }, i.h);
   },
   // Crash.rest in the box: [x, y, z], null (lost), or Crash.rest itself when the search leaves the box
   rest(w, x, ys, z, roll, h) {
-    Core.views(); const b = this.box, r = Core.x.boom_rest(x, ys, z, roll, h, LSY, b.gone, b.rsv, b.out);
-    const a = r > 0 ? Array.from(new Int32Array(Core.buf, b.out, 3)) : r === 0 ? null : Crash.rest(w, x, ys, z, roll, h);
+    const K = this.kern(), b = this.box, r = K.x.boom_rest(x, ys, z, roll, h, LSY, b.gone, b.rsv, b.out);
+    const a = r > 0 ? Array.from(new Int32Array(this.kern().buf, b.out, 3)) : r === 0 ? null : Crash.rest(w, x, ys, z, roll, h);
     if (Core.verify && r >= 0) { const j = Crash.rest(w, x, ys, z, roll, h); if (!!j !== !!a || (j && (j[0] !== a[0] || j[1] !== a[1] || j[2] !== a[2]))) Core.miss('rest', [x, ys, z, roll, h, a, j]); }
     return a;
   },
   // the box holds the ball of this charge (and the land is the one staged)
   has(w, x, y, z, E) { const b = this.box; return !!b && b.w === w && x - E >= b.ax && x + E <= b.bx && z - E >= b.az && z + E <= b.bz && Math.max(1, y - E) >= b.ay && Math.min(LSY - 1, y + E) <= b.by && (2 * E + 1) ** 3 <= b.cap; },
   // the cells (x, y, z, id, …) a charge at d of reach R with the seed sd takes
-  ball(d, R, sd) { Core.views(); const b = this.box, n = Core.x.boom_ball(d.x, d.y, d.z, R, sd, LSY, b.gone, b.out, b.cap * 4); return new Int32Array(Core.buf, b.out, n * 4).slice(); },
+  ball(d, R, sd) { const K = this.kern(), b = this.box, n = K.x.boom_ball(d.x, d.y, d.z, R, sd, LSY, b.gone, b.out, b.cap * 4); return new Int32Array(this.kern().buf, b.out, n * 4).slice(); },
   // Crash.snap of the region r into a new byte grid → [g, top]
-  snap(r) { Core.views(); const b = this.box, top = Core.x.boom_snap(r.x0, r.y0, r.z0, r.nx, r.nyA, r.nz, r.y1, b.g); return [new Uint8Array(Core.buf, b.g, r.nx * (top + 2) * r.nz).slice(), top]; },
+  snap(r) { const K = this.kern(), b = this.box, top = K.x.boom_snap(r.x0, r.y0, r.z0, r.nx, r.nyA, r.nz, r.y1, b.g); return [new Uint8Array(this.kern().buf, b.g, r.nx * (top + 2) * r.nz).slice(), top]; },
   // Boom.aim for the cells c (x, y, z, id, …) from cell i0 on, in pieces of at most cap cells → Int32Array (ok, x, y, z per cell) and
   // how many cells it holds from i0 (the kernel stops at a cell whose landing is not in the box: Boom.fling aims that one in JS)
   fling(c, i0, cx, cy, cz, R, sd) {
-    const x = Core.x, b = this.box; if (!this.fm) { Core.views(); const D = new Uint8Array(Core.buf, x.wk_fdust(), 64), S = new Float64Array(Core.buf, x.wk_fstr(), 64); for (let m = 0; m < 64; m++) { D[m] = CRASH_DUST[m] ? 1 : 0; S[m] = CRASH_S[m] || 1.5; } this.fm = 1; }
-    Core.tables(b.w); const n = Math.min(b.cap, (c.length >> 2) - i0); Core.views(); const io = new Int32Array(Core.buf, b.out, n * 4); io.set(c.subarray ? c.subarray(i0 * 4, (i0 + n) * 4) : c.slice(i0 * 4, (i0 + n) * 4));
-    const k = x.boom_fling(b.out, n, 0, cx, cy, cz, R, sd, LSY, b.gone, b.rsv); Core.views(); return [new Int32Array(Core.buf, b.out, k * 4).slice(), k, n];
+    const x = this.kern().x, b = this.box; if (!this.fm) { const B = this.kern().buf, D = new Uint8Array(B, x.wk_fdust(), 64), S = new Float64Array(B, x.wk_fstr(), 64); for (let m = 0; m < 64; m++) { D[m] = CRASH_DUST[m] ? 1 : 0; S[m] = CRASH_S[m] || 1.5; } this.fm = 1; }
+    this.tables(b.w); const n = Math.min(b.cap, (c.length >> 2) - i0), io = new Int32Array(this.kern().buf, b.out, n * 4); io.set(c.subarray ? c.subarray(i0 * 4, (i0 + n) * 4) : c.slice(i0 * 4, (i0 + n) * 4));
+    const k = x.boom_fling(b.out, n, 0, cx, cy, cz, R, sd, LSY, b.gone, b.rsv); return [new Int32Array(this.kern().buf, b.out, k * 4).slice(), k, n];
   },
 };
 const Boom = {
@@ -111,7 +124,7 @@ const Boom = {
     if (!Crash.hold) { this.work(BOOM.ms); this.burnTick(dt); this.after(dt); }
     if (!Crash.hold && (this.upT = (this.upT || 0) - dt) <= 0) { this.upT = .5; for (const ev of Evt.list) if (ev.must && ev.left > 0 && !ev.dead) this.up(ev.x, ev.z, ev.must, 0); }
     if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q; for (const p of Q) { p.t -= dt; if (p.t <= 0) this.land(p); else Q[k++] = p; } Q.length = k; }
-    const L = this.list, due = [], till = performance.now() + BOOM.pre; if (!L.length && !this.jobs.length && Walk.w) Walk.w.release(); if (!L.length || Crash.hold) return;
+    const L = this.list, due = [], till = performance.now() + BOOM.pre; if (!L.length && !this.jobs.length) { if (Walk.w) Walk.w.release(); if (BoomCore.k && !Crash.jobs.size && !Crash.bat) BoomCore.free(); } if (!L.length || Crash.hold) return;
     for (let i = L.length - 1; i >= 0; i--) {
       const d = L[i]; d.t -= dt; if (Walk.w && (!d.pre || d.pre.length)) this.pre(Walk.w, d, till);
       if (d.lit > 0 && (d.lit -= dt) <= 0) this.lamp(d, false);

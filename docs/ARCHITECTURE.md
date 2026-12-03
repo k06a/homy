@@ -1376,7 +1376,8 @@ Design and migration: `docs/WORLDGEN.md`.
   - *Let go with its world, on every thread.* The rule of `Land.free` (nothing global keeps a land that is gone) holds in a worker too:
     `drop` there forgets the plans and the flow that point at the land (`LodPool.wfree`, `held()` counts what is left: 0). A
     WebAssembly memory never shrinks, so an instance lives exactly as long as what it serves: the light kernel is one per volume
-    (`LightW.get`), the lava kernel one per flow.
+    (`LightW.get`), the lava kernel one per flow, the kernel of the blasts (`BoomCore.kern`) from the first charge to the end of the
+    last job: the box of a strong charge is tens of MB of scratch, and staged in the core that keeps the cold columns it stayed for good.
   - *The text of the game is ASCII* (`ascii` in `build/build.mjs`): a browser keeps a script's text for the life of the page and of
     every worker, one byte a character only while all of them are Latin-1.
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at

@@ -22,6 +22,8 @@
 // 10. `lists`: memos keyed by a body do not keep the body (Ball.vel), memos keyed by a place are bounded (Art.no).
 // 11. `ground`: the ground records of settlements (Vill, Weave) are let go when unread for ST_KEEP.age s above ST_KEEP.n of them, never
 //     under a built plan, and a record made again is the same record.
+// 12. `blast`: the kernel of the blasts is its own instance: after the last charge and job it is gone, and the memory of the core that
+//     keeps the columns has not grown (a strong charge took tens of MB of scratch there for the life of the page).
 // Limits are measured values plus a margin; a change that needs more must raise them on purpose.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import path from 'node:path';
@@ -90,6 +92,20 @@ try {
     const r = await ev('({ cnt: G.LodPool.cnt, ok: G.LodPool.ok, idle: !!G.Walk.w._idle, pid: G.Walk.w.pid, gbad: G.Walk.w.gbad.size })'), a = await ask();
     check(r.ok && r.cnt > c0 + 4 && r.pid > 0, `renew: the land loads on from the renewed workers (${r.cnt - c0} far tiles since, columns refused ${r.gbad})`);
     check(a.held === 0, `renew: no worker holds the land it had before (${a.held})`); }
+  // blast: a charge of power 9 by the house; the scratch of its box lives in the blasts' own kernel and goes with it
+  { const b0 = await ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, x = Math.round(p.x + 12), z = Math.round(p.z + 9); let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--;
+      const h0 = G.Hist.at, c0 = G.Core.x ? G.Core.x.memory.buffer.byteLength : 0; let peak = 0; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last = 0; const k = G.Boom.list.length;
+      G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); const put = G.Boom.list.length - k, core = G.BoomCore.on();
+      const done = () => !G.Boom.list.length && !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat;
+      for (let s = 0; s < 900 && !done(); s++) { const t = performance.now(); while (performance.now() - t < 150 && !done()) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); peak = Math.max(peak, G.BoomCore.bytes()); } await new Promise(r => setTimeout(r, 40)); }
+      const ended = done(); for (let s = 0; s < 30; s++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
+      W.setMode('walk'); let u = 0; while (G.Hist.at > h0 && G.Hist.undo(w)) u++;
+      return { c0, put, core, ended, peak, c1: G.Core.x ? G.Core.x.memory.buffer.byteLength : 0, k: !!G.BoomCore.k, u }; })()`), b1 = b0;
+    check(b0.ended, 'blast: the charge went off and its jobs ended');
+    check(b0.put === 1, 'blast: a charge was placed');
+    if (b0.core) check(b1.peak > 0, `blast: the box was staged in the blasts' own kernel (${(b1.peak / 1048576).toFixed(1)} MB at its most)`);
+    check(!b1.k, 'blast: the kernel of the blasts is gone after the last charge and job');
+    check(b1.c1 === b0.c0, `blast: the memory of the core that keeps the columns did not grow (${(b0.c0 / 1048576).toFixed(1)} MB → ${(b1.c1 / 1048576).toFixed(1)} MB)`); }
   // lists: a memo keyed by a body lets the body go; a memo keyed by a place has a bound
   { const r = await ev('({ vel: G.Ball.vel instanceof WeakMap, no: G.ART_NO })'), src = fs.readFileSync(path.join(ROOT, 'src/game/79_art.js'), 'utf8');
     check(r.vel, 'lists: the velocities of the bodies near a ball are kept by the bodies themselves (a WeakMap)');

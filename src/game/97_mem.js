@@ -18,7 +18,7 @@ Mem.reg('tiles', () => { let n = MeshW.pool.length * PADN * 2; for (const L of M
 Mem.reg('plans', () => { let n = 0; const seen = new Set(); for (const s of Settle.lru) if (s.plan) n += Mem.weigh(s.plan, 3, 6000, seen); return n; });
 // the kernels: the memory of a WebAssembly instance never shrinks, so each is counted at what it has grown to (the cold columns inside
 // the core are in Land.mem already)
-Mem.reg('core', () => Core.buf ? Math.max(0, Core.buf.byteLength - (Cold.x ? Cold.x.st_used() : 0)) : 0);
+Mem.reg('core', () => (Core.buf ? Math.max(0, Core.buf.byteLength - (Cold.x ? Cold.x.st_used() : 0)) : 0) + (typeof BoomCore !== 'undefined' ? BoomCore.bytes() : 0));
 Mem.reg('lava', () => (LavaW.one && LavaW.one.x ? LavaW.one.x.memory.buffer.byteLength : 0) + Mem.weigh(Lava.wk, 1, 60) + Mem.weigh(Lava.sim, 1, 60) + Mem.weigh(Lava.pic, 1, 60));
 Mem.reg('fall', () => Fall.wx && Fall.wx.memory ? Fall.wx.memory.buffer.byteLength : 0);
 Mem.reg('trees', () => Flora.bytes + Flora.cache.size * 200);
