@@ -862,7 +862,9 @@ const Walk = {
     if (this.ride || Sit.on) return false;   // seated in a vehicle or on a seat: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
+    const sg = w.sg; w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col)
+    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
+    w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);   // cars and everything else that drives along the street; the gate leaves of the pens (79_pen.js)
   },
   // jumping onto a vehicle: in the air the player climbs up to 4 cells (80 cm) of a bonnet, a truck bed or a roof per jump
@@ -943,7 +945,7 @@ const Walk = {
   // The water at the player: the height of its surface, which is the still level plus the wave standing on it here (see 23_sea.js), or null
   // on dry land. `wave` keeps the height of that wave.
   surf(p) {
-    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.get(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };
+    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.peek(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };   // (peek: no water where the land is not loaded yet)
     let Y = Math.floor(p.y + 3), h = Sea.h(p.x, p.z); this.wave = h;
     if (at(Y) === 2) { for (let n = 0; n < 96 && at(Y + 1) === 2; n++) Y++; return Y + 1 + h; }
     if (h <= 0) return null;

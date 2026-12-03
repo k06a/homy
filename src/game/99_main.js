@@ -17,7 +17,7 @@ const Game = {
     // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
-    land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
+    land.code = UIStart.code(); Save.create(land); Walk.enter(land); land.sg++; try { Fauna.starter(lot.meta, PP); } finally { land.sg--; }   // (the pets of a new home are put on its floor at once: the land of the home itself is made for it, 32_land.js col)
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -244,13 +244,13 @@ let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
 // frozen picture). The systems inside are guarded one by one (Guard.arm), so what reaches here is the frame's own skeleton (drawing);
 // Guard times the frame (a freeze names the system that took the time) and beats the watchdog
 function frame() {
-  const t0 = Guard.begin();
+  const t0 = Guard.begin(); Land.fr = 1;   // inside a frame a read never makes land (32_land.js, block access)
   try { frameBody(); }
   catch (e) {
     Guard.fail('frame', e);
     if (VR.session && VR.mode === 'xr') throw e;   // (in a headset nobody reads it: VR.raf leaves the session to show it)
   } finally {
-    VR.raf(frame);   // inside an XR session the frames come from the headset
+    Land.fr = 0; VR.raf(frame);   // inside an XR session the frames come from the headset
     if (Guard.grabQ) Guard.grab(); Guard.end(t0);
   }
 }

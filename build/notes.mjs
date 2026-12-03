@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  502: {
+    ru: ["⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, водитель, щупавший стену впереди, пешеход, спрашивавший про пол перед собой, могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра",
+      "🧱 Теперь это свойство самой земли, а не список исправленных мест: внутри кадра чтение незагруженной колонки у любой системы даёт «ничего» и ничего не строит. Колонки делает только сама земля (поток, сетка, свет, любая запись) и тело игрока, пешком и в машине",
+      "✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь это невозможно по построению",
+      "🔎 ?perf показывает, кто смотрит за край загруженной земли (blind reads), а проверка скорости каждого PR не пропускает колонку, построенную в кадре в обход правила",
+      "🧪 Новый тест readgen.test проверяет само правило внутри кадра и вне его, затем старт, покой, езду, полёт, тоннель и такси"],
+    en: ["⚡ The game no longer stalls for a frame when something looks past the edge of the loaded land. Before, a lamp looking for a roof above it, a driver feeling for a wall ahead, a walker asking for the floor in front could read a block of a column that was not loaded yet, and the column was made on the spot, on the main thread: 3 to 30 ms taken from the frame",
+      "🧱 Now it is a property of the land itself, not a list of fixed places: inside a frame a read of a column that is not loaded finds nothing and makes nothing, whoever reads. Only the land itself (its stream, mesh, light, every write) and the player's own body, on foot and in a vehicle, make columns",
+      "✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now that cannot happen by construction",
+      "🔎 ?perf shows who looks past the loaded land (blind reads), and the speed check of every PR stops a column made inside a frame around the rule",
+      "🧪 New test readgen.test checks the rule itself inside a frame and outside one, then the start, idle, driving, flying, the tunnel and a taxi ride"],
+  },
   501: {
     ru: ["🐕 Пастух и пастушья собака находят дорогу через лес: обходят стволы, поваленные деревья и кусты тем же поиском пути, что и жители, а не упираются в них. В заснеженном лесу, где стадо раньше за 5 минут так и не попадало домой, оно теперь в загоне через 40 секунд",
       "🐑 Овцы и козы сами обходят то, что стоит на пути: собака больше не прижимает их к дереву",
