@@ -1,28 +1,23 @@
-// build 552: the book of finds (src/game/79_finds.js): 📖 in ☰, found by sight, silhouettes for what is not found yet, the place on the big map
-import { game, TOWN } from './lib.mjs';
-// fd(n): n steps of the book's own clock (a software renderer draws a frame a second, the hold of a sight is half a second of the game)
-const LIB = `window.fd = n => { const F = G.Finds; for (let i = 0; i < n; i++) F.tick(.05, G.Walk.p); return F.n + 1; }; 1`;
-const OPEN = `(()=>{ const F = G.Finds; G.Walk.menu(0); document.querySelector('#menu').classList.add('hidden'); F.open(); return 1 })()`;
-// the section with the most finds, the card of one of them open
-const BEST = `(()=>{ const F = G.Finds, s = F.secs.filter(s => s.k !== 'place').sort((a, b) => b.got - a.got)[0]; F.act('fd-sec', { dataset: { k: s.k } }); const k = [...F.got.keys()].find(k => F.by.get(k).sh.sec === s); F.act('fd-k', { dataset: { k } }); return 1 })()`;
-// out of the garden: along the street and to the neighbours, standing a moment in each place
-const WALK = `(()=>{ const W = G.Walk, p = W.p, F = G.Finds, x0 = p.x, z0 = p.z; p.fly = true; for (const [dx, dz] of [[0, -30], [-60, -30], [-60, 10], [60, -30], [0, -120], [0, -260]]) { p.x = x0 + dx; p.z = z0 + dz; for (let i = 0; i < 60; i++) F.tick(.05, p); } p.x = x0; p.z = z0; p.fly = false; return 1 })()`;
+// People and the player appear by the law of the world and the subject (Spawn.life, src/game/71_spawn.js). The pets of a new home
+// are put on its floor at the start of the world: the dog and the chickens of the yard are looked at from the ground the moment the
+// world starts. Their level is asked of the same law as every other body's: the floor of the home nearest to its level, free for them.
+import { game, TOWN, LOAD } from './lib.mjs';
+// the eye, of a few round each pet of the yard, that stands in open air and sees the most of them close by; a pet and an eye with
+// no crown over them come first (a crown between hides the yard)
+const AIM = `(()=>{ const W=G.Walk,p=W.p,w=W.w; W.night=false; W.dayT=300; G.Wx.setMode(1); if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); G.Fp.on=false;
+  const cs=G.Fauna.list.filter(c=>c.own&&c.it.id!=='pet_cat'); if(!cs.length) return 'no pets in the yard';
+  const air=(x,y,z)=>!w.solid(Math.floor(x),Math.floor(y),Math.floor(z));
+  const open=c=>{ const X=Math.floor(c.x),Z=Math.floor(c.z); for(let Y=Math.floor(c.y)+3;Y<c.y+60;Y++) if(w.solid(X,Y,Z)) return false; return true };
+  const sees=(e,c)=>{ const tx=c.x,ty=c.y+2,tz=c.z,n=Math.ceil(Math.hypot(tx-e[0],ty-e[1],tz-e[2])*2); for(let k=0;k<n-3;k++){ const t=k/n; if(!air(e[0]+(tx-e[0])*t,e[1]+(ty-e[1])*t,e[2]+(tz-e[2])*t)) return false; } return true };
+  let e=null,n=0,t=null; for(const c of cs) for(const d of [8,11,6,14]) for(let k=0;k<16;k++) for(const up of [3,5]){ const a=k/16*6.283, q=[c.x+Math.sin(a)*d,c.y+up,c.z+Math.cos(a)*d]; let ok=true; for(let y=-3;y<=1&&ok;y++) ok=air(q[0],q[1]+y,q[2]);
+    if(!ok||!sees(q,c)) continue; const m=cs.filter(o=>Math.hypot(o.x-c.x,o.z-c.z)<14&&sees(q,o)).length+(open(c)?2:0)+(open({x:q[0],y:q[1],z:q[2]})?1:0); if(m>n){ n=m; e=q; t=c; } }
+  if(!e) return 'no open place to look at them from';
+  const near=cs.filter(o=>Math.hypot(o.x-t.x,o.z-t.z)<14), mx=near.reduce((a,c)=>a+c.x,0)/near.length, mz=near.reduce((a,c)=>a+c.z,0)/near.length, my=t.y;
+  const h=Math.hypot(mx-e[0],mz-e[2]); Object.assign(p,{x:e[0],z:e[2],y:e[1]-8,vy:0,yaw:Math.atan2(mx-e[0],mz-e[2]),pitch:Math.atan2(my+1-e[1],h)});
+  return 'aimed at '+near.map(c=>c.it.id).join(', ')+' (score '+n+') of '+cs.length+' in the yard' })()`.replace(/\n/g, ' ');
 export default {
-  scenes: [
-    { id: 'desk', start: [...game(TOWN, 20261129, true), LIB], shots: [
-      { name: 'finds-said', title: 'What the player sees for the first time is a find: one line says the newest by name, how many more, and found against known', note: 1,
-        steps: ['wait:4000', 'fd(1)', 'wait:3000', 'G.Finds.sayT = 0; fd(400)', `document.querySelector('#toast').classList.remove('hidden'); 1`, 'wait:1500'] },   // (the line is gone by the time a software renderer has drawn the frame: shown again)
-      { name: 'finds-menu', title: 'The 📖 tile of the menu opens the book of finds', note: 2, steps: [`(()=>{const W=G.Walk; W.night=false; W.helpOn=false; W.menu(1); return 1})()`, 'wait:3000'] },
-      { name: 'finds-book', title: 'The book: every section of the catalog and the places of the world, found against known', note: 2, steps: [WALK, OPEN, 'wait:3000'] },
-      { name: 'finds-shelf', title: 'A section by shelves: a found kind with its picture, a black silhouette for what is not found yet; the card says when and where it was first seen', note: 3,
-        steps: [BEST, 'wait:6000'] },
-      { name: 'finds-places', title: 'Places are found by standing in them: the forms of the land, the biomes, the odd things of the wild, venues and settlements', note: 4,
-        steps: [`(()=>{ const F = G.Finds; F.act('fd-up'); F.act('fd-sec', { dataset: { k: 'place' } }); const k = [...F.got.keys()].find(k => !F.by.get(k).it); if (k) F.act('fd-k', { dataset: { k } }); return 1 })()`, 'wait:4000'] },
-      { name: 'finds-map', title: '🗺️ on the card opens the big map on the place of the find, with its sign standing there', note: 3,
-        steps: [`(()=>{ G.Finds.act('fd-map'); return 1 })()`, 'wait:12000'] },
-    ] },
-    { id: 'phone', w: 430, h: 860, start: [...game(TOWN, 20261129), LIB], shots: [
-      { name: 'finds-phone', title: 'The book on a phone', note: 2, steps: ['wait:4000', 'fd(400)', OPEN, 'wait:3000'] },
-    ] },
+  start: game({ ...TOWN, site: ['forest'], biome: 'any', town: 1, garden: 2, pets: 1, life: ['pet', 'wild', 'people'] }, 20261129),
+  shots: [
+    { name: 'pets-of-a-new-home', note: 3, title: '🐕 The pets of a new home stand on its floor from the first moment of the world: the dog by the porch or the chickens of the garden, each given its place by the one law of appearing', steps: [AIM, LOAD, 'wait:2500', AIM, 'wait:1500'] },
   ],
 };

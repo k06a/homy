@@ -162,7 +162,8 @@ trains until nobody waits:
 1. **The train**: main's tip, then each waiting PR in the order it was queued (six at most), merged on top of the one before. The files
    that only say "which build is this" are made anew instead of merged: the PR's new release notes get the next free number, its
    screenshot list is renamed to that number, `index.html` and `version.json` are rebuilt. Lists every PR adds a line to are merged by
-   meaning: flat JSON by key (the language packs, `tools/test-times.json`), the `window.G` line of `99_main.js` by name, docs keeping both
+   meaning: flat JSON by key (the language packs, `tools/test-times.json`), the ratchets of `tools/rules/ratchet.json` by key and the
+   lower number, the `window.G` line of `99_main.js` by name, docs keeping both
    sides. Any other conflict is a real one: the PR leaves the queue with the files named.
 2. **The tests**: every test (`tests.yml`: bundle check, 12 shares, about 13 minutes) on the tip of the train, which is exactly the
    state main will have. Failed jobs run once more; a test that passes the second time is written down as flaky.
@@ -320,7 +321,10 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   the level of its home, its pen or the saddle it leaves, and with none the one nearest to the land the generator lays there, so an
   animal stands on the ground under a crown or a roof and not on top of it (each maker used to take the first floor from eight to
   ten cells over the land down). Its *body*: the cells of its height are free over that floor and round it, and no vehicle stands
-  there. Nobody appears in a land that is not made yet. What a track carries (a school of fish, a legend, the life of the night, the
+  there; leaves are no floor and no body is put into them (a low bush), while a crown over its head is free air; a resident with no
+  room at its place by the door of its home is offered a few more places, each a little further out. Nobody appears in a land that is not made yet, and what a maker sets in the
+  world it sets before who appears there: a thing asks cells and not bodies (`World.canPlace`), so the kennel of a new home goes
+  down before its dog. What a track carries (a school of fish, a legend, the life of the night, the
   animals another player's device sends) is put by its track every frame. The test asks the law over a small world of blocks with
   the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. **People and the player ask the same
   law**: a person is a subject with no item of an animal, on foot. A resident stands on the floor at the door of their home, a
@@ -882,6 +886,13 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
   residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
   of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
+  and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
+  where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a
+  two-way road for 76 cells and drifted over the oncoming lane to the far edge before it left. A stretch off the roads that runs along
+  a road hands that run back to the road: its points become the points of the road with the lane of the road (`Navi.onRoad`, asked by
+  `Navi.gap`; the land names the road under a point and the place along it). A stretch that only crosses a road stays as it is.
+  Test: `tools/onroad.test.mjs` (lines that drift across real roads, there and back, and lines straight across).
 - **The driver sits on the left.** In every wheeled vehicle seat 0 is the left one of its row (or in the middle when the row has one
   seat), the steering wheel is in front of it, handlebars are on the middle line, and doors count from the driver's: even ones on the
   left, odd ones on the right. A model's +x is its left. Test: `tools/lhd.test.mjs` (every wheeled vehicle of `TOWN_VEH` and 24 looks
@@ -1010,6 +1021,24 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   onto its own berth sideways and leaves it so.
   Generalisation: *whoever follows a clock cannot give way on the day; the giving way is put into the plans, and the plans that
   share a space are made together and checked together over a whole round of their common period.*
+- **A port stands where a ship can leave it: the place of a thing is tried with the question its use asks** (the critic of the sea,
+  2026-12-03: three ports of one world with a pier and no voyage; in 40 worlds 13 ports of 109). A port was placed by one rule (open
+  water beside the pier and a little beyond its end) and sailed by another (a turning basin, a lane 1400 cells out at least, a hull
+  over water all the way), so a pier went out into a cove 150 m across, or behind the bridge of the road along its shore, and no
+  ship of its list could ever sail from it. Two halves:
+  - *the place* (`Port.leaves`, since `PORT_LEAVE_GW`): a place along the shore is taken only if the smallest ship of the port's own
+    list has room at its berth and in a basin off the pier (`Port.room`) and a tour of the home ship has water (`Port.tour`); else
+    the next place along the shore, else no port. It is asked of the ground with that port and the ports that come before it
+    (`Port.elders`: a city before a town before a village, a dice of the cell among equals; `Port.open` dredges their basins and
+    sees their piers and berths, and no port that comes after), so a town does not take a place whose only way out leads over the
+    berths of the city beside it, and the answer is the same on every thread and in whatever order the ports of a coast are found;
+  - *the use* (`Port.tour`, every world): the tour of a home ship is as long as its water: the length drawn for it first, then
+    turning to the other side, then shorter with a tighter turn (`PORT_TOUR`). The first try is the tour as it always was, so no
+    voyage that sailed has changed, and the piers of the worlds made before that stand in a bay sail too.
+  Generalisation: *a generator that places a thing and a system that uses it ask the world one question, through one function; two
+  rules for one fact drift apart, and what falls between them is a thing that stands and can never work* (the same shape as the
+  pier under a bridge above: there the place did not ask what was built, here it did not ask whether a ship gets out). What the
+  land of an older world keeps (a pier in a cove) is counted, and the count may only go down.
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
@@ -1018,7 +1047,10 @@ made and as it is made now: the hull over water, under no deck and through no pi
 a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
 kept open for them), `tools/harbour.test.mjs` (the ships of seven worlds over six hours of the clock: no two hulls overlap, nobody
 under way is over the water of a berth, the timetable of a line is the same fact from either port, the periods of a harbour divide
-its longest, nobody's stay at a berth is cut, a floor on the count of ships) and
+its longest, nobody's stay at a berth is cut, a floor on the count of ships), `tools/idle.test.mjs` (tours on made water: the open
+coast keeps its tour point for point, a bay gets a shorter one off its shores, a cove none; in eleven places of seven worlds every
+port sails a voyage and the ports are the same in either order of asking, and in the same worlds as made before no tour that
+existed has changed and the idle piers are counted) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
@@ -1100,6 +1132,29 @@ driver stays within 1 cell of the plan at even and uneven frame rates. `tools/ra
   level, the train over the joint on the next track), a piece asked alone is the piece asked after its neighbours, the waves hand
   every train on at the same clock, place and speed, two trains are never on one track and a terminus holds one, the driver keeps
   the plan within a cell over several pieces, and no regional railway comes near a trunk line.
+- **Every station has a road** (`Rail.sroad`, `Rail.roads`, worlds since `RL_RD_GW`; the rule of 2026-12-03: everything in the world
+  can be reached by taxi). What stands outside a settlement and serves it gets its road from the generator, never from luck: a
+  station, as an airport before it (`Air.road`). The road starts at the kerb of the forecourt before the hall (`Rail.fore`; beside the
+  platform where there is no hall), leaves it square to the track for `RL_RD_IN` cells at the height of the station, and runs to the
+  station's town, which takes its end over like any road's (`Roads.into`) and runs a street to it. Through the ring road of a city it
+  passes by a roundabout, as every road of that city does. A halt in the country has no town: its road runs on to the nearest
+  settlement, laid over the land as the home street's roads are (`Roads.bend`), and starts on that settlement's side of the
+  tracks (a halt has a platform on either side), so it never comes round over its own platform. **The forecourt is the
+  station's**: the axis of the road ends at the kerb of the bed, and where the round end of a road reaches on over the bed of a
+  railway the bed keeps its cells (`Span.apply`), so no asphalt lies on a platform or in a hall. A car serves a station at that kerb
+  (`Rail.door`): the critic of reach drives there, not to the middle of the platform, from which a hall may stand 160 cells along. It is a road of the one net (`Roads.cand` lists it,
+  junctions, crossings, drivers and the navigator treat it as any road), on the pattern of a real station approach: a forecourt with
+  set-down on the town's side, joined to the nearest street (Network Rail, Design Manual for Medium to Small Stations; Parking and
+  Mobility at Stations). **A generator never reads what is made from itself**: a railway is laid over the roads (halls keep clear of
+  them, yards count their crossings), and a station road is laid from a railway, so while a railway is being made (`Rail.mk`) the
+  roads it is given are the net without station roads, in whatever order the world is asked, and an answer given meanwhile is not
+  kept (`Roads.into`). The line of the road needs only where the station stands (its place and its planned height), never a height
+  made later, and the guard is held by the planner itself (`Rail.make`), whoever asks it. Enforced by `tools/stroad.test.mjs`:
+  every station of several worlds has its road from the forecourt to a settlement that takes it over, square to the track, never
+  across its own station's track, at the station's height, no steeper than its class; the cells of the bed before the kerb are the
+  station's and the cells beyond it the road's; the halts of trunk lines have theirs, drivable by a car; the same roads whether
+  roads or railways are asked first; none in worlds made before the rule. The critics of reach
+  (`tools/critics/reach.mjs`) drive a car to every station.
 
 ### Lives are pure functions of the seed and the clock
 
@@ -1549,8 +1604,15 @@ player had left. Each of those was a list of its own with its own order and no w
   judged on arrival as before (`gotGen`, `lodPump`).
 - **The frame has one budget for the land's own work**, spent in the order of the deadlines (`JobQ.run`): at least one job a frame, and
   a job that waits for another (a mesh whose neighbour is not there) asks for it, steps aside and comes back.
-- **Nothing in the frame makes a column on the side.** A column a worker may make is never made by the page: one the player is about
-  to stand on takes an urgent hand (`GENW.urg`). A column only the page may make (the lots, a column under lava or fire, every column
+- **The budget is for work that can wait.** A job that is due now (within `LODW.due`: the land the player is about to stand on) may
+  take the frame a bounded time over the budget (`JOB_OVER` budgets, `JobQ.run` `over` / `soon`); a job due later never does. And a
+  backlog never keeps urgent work from being asked: with many chunks waiting to be meshed the plan adds nothing that is due late
+  (`LODW.late`), and still asks for every column due sooner. Measured on one worker at 216 km/h (the gate of CI): without these two
+  the tile under the player was not ready in 20 to 28% of the frames (9 to 21% before the queue), with them in 4 to 13%.
+- **While no exact voxels are wanted** (`Land.noGen`: high over the land, the big map far out) the jobs that would make a column wait.
+- **Nothing in the frame makes a column on the side.** A column a worker may make goes to a worker: one the player is about
+  to stand on takes an urgent hand (`GENW.urg`), and when every hand is taken and the column is near (`GENW.near`) the page is a
+  hand too, as a job `here` of the land's queue within its budget, never on the spot. A column only the page may make (the lots, a column under lava or fire, every column
   on a device without workers) is a job `here` of the land's queue. The mesher makes no column (`Land.jmake`). What still makes a
   column at once is what must: a write, and the player's own body (`Land.col` in an own scope, "a read never makes land" above).
 - **A new kind of world-building work joins this queue**; it does not get a list, a timer or a budget of its own. In the order planned:
@@ -1687,7 +1749,7 @@ Design and migration: `docs/WORLDGEN.md`.
 - **A taxi reaches the middle of every settlement: the way of a car is the car's, the square is the walker's.** Anton, 2026-12-03, set
   the order of the work on the generators: the roads and what they serve come first, a taxi must reach every town, and a fault that a
   critic finds is mended where it is made. The critics of the worlds (`tools/critics.test.mjs`) drove a car from the home to every place
-  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Eight rules came out of that, each tested where the thing is made:
+  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Nine rules came out of that, each tested where the thing is made:
   - *The square is the walker's in every net.* A town that grew has a street round its main square, and the square is laid for people;
     but the car nets still counted its paving as a carriageway and joined the ways across it, through the fountain, the trees and the
     stalls. What a car drives on is one rule of the plan, `Settle.drv` (the navigator's net `Navi.tg`, the net of the town's own cars
@@ -1706,6 +1768,13 @@ Design and migration: `docs/WORLDGEN.md`.
     piece of two points, so nothing saw it but at its ends, and a star city with that avenue kept the avenue alone of all the streets
     it had grown. A piece longer than a step is marked along its body, and what hangs together is told from every street within reach
     of a point, not from the nearest one. (`WV_BODY_GW`)
+  - *What is built after the streets of a grown town takes none of their cells.* The supermarket and the car park beside the avenue
+    from the home were placed by the avenue alone and wiped whatever lay in their rectangle: right for a planned town, whose side
+    streets end at the avenue anyway, wrong for a town that grew, whose streets are one net. The corner of a market stood on the
+    middle of the street from a highway into Bjornby (seed 123456), and 46 junctions behind it had no way for a car to the rest of
+    the town. In a town that grew they stand only where no street of its weave runs; where the avenue leaves no such place the town
+    has its markets on free land like every other town. (`AVE_FREE_GW`; the guard is the count of town crossings on the street
+    mask in `tools/navi.test.mjs`, 23 with the fault and none without)
   - *A road that comes to an estate goes round its wall to the gate.* Its lane used to run straight at the middle and end at the wall.
     It now takes the shortest way over land round the rectangle of the wall, set off by the width of a lane (the visibility graph of
     one obstacle: de Berg et al., Computational Geometry, ch. 15), and ends on the street of the gate. (`VIL_EST_GW`)
@@ -1728,6 +1797,15 @@ Design and migration: `docs/WORLDGEN.md`.
     the street. A trench 15 cells long across the street stopped every car: 15 of the 21 destinations round the home of seed
     20261129, and 3 of 18 open ends of home streets in 10 worlds. (`ABUT_GW`, `Span.prof`; `tools/homeend.test.mjs` drives the
     critics' car body over both ends of every home street on the real blocks)
+  - *The ground of a settlement decides the junctions in its streets.* A settlement paves its streets at one level, and a road is
+    held at that level as far as the skirt of the settlement reaches. A junction of two roads that both lie in those streets (a road
+    and the ring road of its city) takes that level; the heights that hold either road elsewhere give way to it. The junction of a
+    road with the ring of a city of seed 20261129 had been brought 4 cells under the city, into the window left by the same road's
+    junction with the ring of the next city 33 points on: the ring dipped to it on a deck, the road lay 4 cells low for its first 12
+    points, its earthwork cut the land under the paving of the city, and a wall of 4 cells at the edge of the city (3412,1424) cut
+    another city and two villages off. (`XN_PIN_GW`, `Xplan.fit`; `tools/gatelevel.test.mjs`: the place each road hands over to
+    each settlement, `Edge.gates`, lies at the settlement's level: 3 of 470 did not in 10 worlds, the two left are roads taken over
+    a railway beside one town)
   Tests: `tools/clearway.test.mjs` (on the real blocks: along every car edge near the middle of a settlement nothing solid in a car's
   body and no tree lower than the clear height; the worlds before had 1326 such cells in 12 worlds; and the way of a car to the middle
   of a square ends on a street: 10 of 10 ended on the paving before), `tools/roadends.test.mjs` (every
