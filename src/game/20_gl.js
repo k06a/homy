@@ -173,6 +173,7 @@ uniform vec4 uWind;
 uniform vec2 uWindP;
 uniform sampler2D uWx; uniform vec4 uWxO; uniform vec2 uWxE;   // the weather map (25_wx.js): its corner from the eye, 1 / its size, on; the rain over the eye and how much of it is snow
 ${GLOW_GLSL}
+${NEON_GLSL}
 out vec4 o;
 ${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
@@ -376,11 +377,14 @@ void main(){
     em = 1.; vec3 q = floor(tl/3.); float pl = h3(q), heat = .5 + .5*sin(uTime*(.25 + pl*.5) + pl*40.);
     c = mix(vec3(1.,.62,.12), vec3(.62,.1,.03), smoothstep(.3, .8, pl*.55 + heat*.5))*(.86 + .28*h3(tl));
     if (h3(tl + floor(uTime*2.)) > .96) c = vec3(1.,.9,.5);
+  } else if (m == 27) { // a neon tube (19_neon.js): dull glass by day, lit by the program of its block once the sky is dark
+    float nl = neonLit(vRot, floor(vWorld - vWN*.5), uClock, uDay);
+    if (nl > 0.) { em = 1.; c *= nl; } else c = mix(c, vec3(dot(c, vec3(.3,.5,.2))), .45)*.62;
   } else if (m == 24) { // bioluminescent plants: pale by day; at night every plant glows with a slow pulse of its own and brighter specks
     float ph = h3(floor(vWorld/5.) + 2.);
     gw = (.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
     c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
-  } else if (m == 27) { // glowing moss, lichen and coral: a crust in cushions of two texels on rock and bark, which show through between them;
+  } else if (m == 28) { // glowing moss, lichen and coral: a crust in cushions of two texels on rock and bark, which show through between them;
     // in the dark the cushions glow, each breathing slowly on its own
     float cu = h3(floor(t/2.) + 7.), ph = h3(floor(vWorld/7.) + 4.);
     // (a soft light: the crust shines itself and tints the rock between its cushions, it does not light the cave as a glowing plant does)
@@ -440,7 +444,7 @@ void main(){
     // white at most as well, and only what emit() makes of it over that (the one way over white)
     // (the glow is there day and night, the eye sees it where little of the sky's light falls: at night, and by day deep in a cave;
     // lg.r is the share of the sky the texel sees. The sea sparkle of plankton glows in its own blue, 23_sea.js)
-    float dk = 1. - uDay*lg.r; vec3 gp = (m == 9 ? vec3(.3,.82,1.) : vCol)*gw*dk*dk; c = min(c + gp, vec3(1.)) + emit(gp, m == 9 ? LUM_SEA : LUM[m == 27 ? 27 : 24]) - gp;
+    float dk = 1. - uDay*lg.r; vec3 gp = (m == 9 ? vec3(.3,.82,1.) : vCol)*gw*dk*dk; c = min(c + gp, vec3(1.)) + emit(gp, m == 9 ? LUM_SEA : LUM[m == 28 ? 28 : 24]) - gp;
   }
   if (!gl_FrontFacing) {
     if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside

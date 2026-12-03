@@ -2,7 +2,8 @@
 const MAT = {
   plain: 0, brick: 1, wood: 2, tile: 3, grass: 4, stone: 5, concrete: 6, metal: 7, glass: 8, water: 9, fabric: 10, roof: 11,
   dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22, petal: 23, biolum: 24, lava: 25,
-  gmoss: 27,   // glowing moss, lichen and coral: a rigid crust that glows at night (terrain only; 26 is MAT_CLEAR below)
+  neon: 27,   // a tube of a neon sign: dark glass by day, lit after sunset by the program of its block (19_neon.js); 26 is MAT_CLEAR below
+  gmoss: 28,   // glowing moss, lichen and coral: a rigid crust that glows at night (terrain only; 26 is MAT_CLEAR below)
 };
 // the glass of a model (a vehicle window, a cabinet door) is drawn clear: a thin sheet one sees through, a rare glint (20_gl.js). A house window
 // keeps MAT.glass, tinted and streaked like a thick pane. Only the shader sees this id: everything else asks for MAT.glass (62_items.js instColors)

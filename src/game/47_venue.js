@@ -116,7 +116,11 @@ const Venue = {
     const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); F(u, 2, w, u, 2 + R.int(0, 1), w, L.B.stem); F(u, 4, w, u, 4, w, R.pick(L.B.flower)); };
     const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
     const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
-      const two = v.h > v.fh + 4 || v.rt === 'flat', yb = two ? 13 : 10, su = Math.min(b - 1, mid + v.dw + 3), fg = T.f ? L.bid(MAT.glow, T.f) : C.white;
+      const two = v.h > v.fh + 4 || v.rt === 'flat', yb = two ? 13 : 10, su = Math.min(b - 1, mid + v.dw + 3);
+      // since gw NEON_GW a sign is lit by one rule (19_neon.js: the trade's evening hours, the town, the quarter), in tubes that come on
+      // at dusk; the always-lit signs of a few trades (f) are an input of that rule. Older worlds keep theirs
+      const nz = Neon.on(L) ? Neon.sign(T, { seed: sd, town: P.neon || 0, role: P.zones && P.zones[sh.zn] ? P.zones[sh.zn].role : '', top: Math.floor(P.y) + y0 + yb + 7 }) : null;   // top: the world's y of the top row
+      const fg = nz ? L.bid(MAT.neon, Neon.hex(nz.hex, nz.code)) : T.f && !Neon.on(L) ? L.bid(MAT.glow, T.f) : C.white;
       // the board is not hung into the space the cars of a roller coaster sweep (its track runs along the inside of the fence
       // of a funfair, and a shop may face that fence): the door goes without it
       if (typeof Coaster !== 'undefined') { const p = pt(su, -1), q = pt(su, -9), x0 = Math.min(p[0], q[0]), z0 = Math.min(p[1], q[1]), x1 = Math.max(p[0], q[0]), z1 = Math.max(p[1], q[1]);
