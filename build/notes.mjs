@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  516: {
+    ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
+      "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],
+    en: ["🌊 Water in a crater comes to rest sooner and leaves no bubbles: a cell that empties after the water has found its way (a block fell on, rubble moved away) is flooded at once. Since build 468 such a cell went into a list nobody read any more: in a big crater by the sea 95 of 177 such cells were still dry under the water 8 seconds later, and the water was not at rest after a minute and a half. Now the sea is still in under a minute",
+      "🧪 Green again: the floodk, lava, scale and vmfast tests; vmfast is now checked at every merge"],
+  },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",
