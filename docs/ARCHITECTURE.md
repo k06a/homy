@@ -71,6 +71,11 @@ RULES:
 names lies inside its declaration, this document is cut into sections a word finds, and three numbers of
 `tools/rules/ratchet.json` may only go down: `read.files`, `read.units`, `read.lines`.
 
+- **What every thread reads first is one small page.** `docs/BRIEF.md` (under 8 KB) holds the rules of the work, how to run
+  things and the checklist of a pull request, and points at the sections here instead of repeating them; `CLAUDE.md` sends
+  every session to it. A rule that changes is changed here and there in the same PR. `tools/brief.test.mjs`: its size, and
+  that every section and file it names exists.
+
 ## 2. The rules every system follows
 
 1. **The world is the seed.** Terrain, settlements, roads, houses, who lives where and what they do at a given hour are pure functions
