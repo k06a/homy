@@ -218,7 +218,7 @@ const Boom = {
       if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0], Math.max(...C.map(d => BOOM.R(d.n)))); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, Math.min(r.x0 + 1, ax - F), Math.max(0, r.y0 + 1), Math.min(r.z0 + 1, az - F), Math.max(r.x0 + r.nx - 2, bx + F), Math.max(r.y1, by + 3), Math.max(r.z0 + r.nz - 2, bz + F), cap, r.nx * r.nyA * r.nz)); }
       else if (own) BoomCore.stage(w, ax - F, Math.max(1, ay), az - F, bx + F, by + 3, bz + F, cap, 0);   // one charge: the picture for gravity stays in JS, after the furniture it blew away is gone
       // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)
-      let I = null; if (w && C.length > 1) { const m = 2 * Math.max(...C.map(d => BOOM.R(d.n))) + 1; I = w.insts.filter(i => { if (!i || !i.it || !i.it.model) return false; const b = Cmd.ibox(i); return b[3] >= ax - m && b[0] <= bx + m && b[5] >= az - m && b[2] <= bz + m && b[4] >= ay - m && b[1] <= by + m; }); }
+      let I = null; if (w && C.length > 1) { const m = 2 * Math.max(...C.map(d => BOOM.R(d.n))) + 1; I = w.insts.filter(i => { if (!i || !i.it || !i.it.model) return false; const b = Cmd.ibox(i); return b[3] >= ax - m && b[0] <= bx + m && b[5] >= az - m && b[2] <= bz + m && b[4] >= ay - m && b[1] <= by + m; }).sort(this.ord); }
       try { for (const d of C) { try { yield* this.blastG(d, I); } catch (e) { console.error('boom', e); } } } finally { BoomCore.box = null; }
       this.ph = 'flush'; yield; Crash.flush();
     }
@@ -231,7 +231,10 @@ const Boom = {
     this.fx(d, R);
     for (const o of this.list) if (Math.hypot(o.x - d.x, o.y - d.y, o.z - d.z) < R * 1.4) o.t = Math.min(o.t, .1 + .25 * hash2(o.x + o.y * 57, o.z, 3));   // the charges near it go off after it
     if (!w) return;
-    if (!I) I = w.insts;   // the things put into the world that may be near (blasts gives the few round its charges)
+    // the things put into the world that may be near (blasts gives the few round its charges), in the order of their places: never in
+    // the order the world holds them in. An undo puts a thing back at the end of that list and every device made its land in an order
+    // of its own, and the blocks of the things are aimed one after another, each past the cells kept for the ones before
+    if (!I) I = w.insts.filter(i => i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2).sort(this.ord);
     const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), loose = [];
     // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt. A car destroyed by the
     // player's charge (by: that charge; a burning car that goes off carries the charge that lit it) is a crime if somebody saw (79_law.js wreck)
@@ -253,7 +256,7 @@ const Boom = {
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
     for (let k = 0; k < I.length; k++) {
       const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
-      this.parts(i, loose); cmd.ops.push(this.opInst(i)); w.removeInst(i); if (I !== w.insts) I[k] = null;
+      this.parts(i, loose); cmd.ops.push(this.opInst(i)); w.removeInst(i); I[k] = null;
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
     if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
@@ -317,6 +320,7 @@ const Boom = {
   // (Folk, sink) and animals (Nav.foot) find the bottom of a pit by themselves (Ground.at looks down through air).
   // The things that came down are part of the command of the blast: one undo step puts them back where they were.
   aft: [], falls: [],
+  ord(a, b) { return a.x - b.x || a.z - b.z || a.y - b.y || (a.r | 0) - (b.r | 0) || (a.it.id < b.it.id ? -1 : a.it.id > b.it.id ? 1 : 0); },   // things in the order of their places
   near(i, cx, cy, cz) { const b = Cmd.ibox(i); return Math.hypot(clamp(cx, b[0], b[3] + 1) - cx, clamp(cy, b[1], b[4] + 1) - cy, clamp(cz, b[2], b[5] + 1) - cz); },
   // something other than the thing itself at a cell: a block (not water) or another thing
   busy(w, x, y, z, me) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) return true; const o = w.occAt(x, y, z); return o !== 0 && o !== me; },

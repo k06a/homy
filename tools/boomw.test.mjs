@@ -34,6 +34,11 @@ const run = async core => {
     // that is depends on the page (measured: the blasts of two pages differ by 4 cells of 102 600, the ramming by 600 to 5 400)
     // (nor the blast of a car the charges set on fire: it burns for half a minute and goes off in whichever stage that falls into on this
     // page, some 700 cells that made two pages differ by more than the half percent allowed; its command is not one of the charges')
+    // (nor what the charges do to the vehicles and to whoever stands around: a wrecked car is thrown as some 700 blocks of its own in
+    // the command of the charge, and a block never lands inside a body, so the traffic of the page decided up to an eighth of a stage
+    // of three charges, 7 989 cells on one page and 9 036 on the other. At the bang there are no vehicles and nobody is in the way:
+    // tools/boomhang.test.mjs does the same for the blast it repeats)
+    { const bs = B.blastsG; B.blastsG = function* (D) { G.Town.cars.splice(0); yield* bs.call(this, D); }; G.Occ.body = () => null; }
     const own = [], bc = B.cmd, bg = B.blastG; let car = false; B.blastG = function* (d, I) { car = !!d.car; yield* bg.call(this, d, I); }; B.cmd = function (...a) { const c = bc.apply(this, a); if (!car) own.push(c); return c; }; const moved = () => own.reduce((s, c) => s + c.cells, 0);
     const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };

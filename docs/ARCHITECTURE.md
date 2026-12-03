@@ -2286,6 +2286,13 @@ what they make, in worlds nobody has looked at before.
   rubble of the first charges came down in the balls of the last, which took it on a slow device and left it on a fast one (the
   same hundred charges moved 106 000 or 171 000 blocks). The general rule: work spread over frames reads the world it would have
   read in one frame; what it produces itself waits for its end. Test: `tools/boomw.test.mjs` (`laid` is 0 with slow frames).
+- **An order that decides a result comes from the world, never from a container.** A blast breaks the things around it into
+  blocks and aims them one after another, each past the cells kept for the ones before, so the order of the things is part of what
+  the blast does. It was the order the world holds its things in (`w.insts`): an undo puts a thing back into the first free slot,
+  and every device makes its land in an order of its own, so the same blast in the same world wrote another command (the blocks
+  of two things changed places in it). The things round a blast are taken in the order of their places (`Boom.ord`). The general rule:
+  where the turn of a thing can change what comes out, the turn is sorted by what the thing is and where it stands. Test:
+  `tools/boomhang.test.mjs` (the same blast twice, after an undo: the same command, row for row).
 - **A cell kept for a block is let go on every way that block can end.** A landing cell is kept from the aim to the landing
   (`Crash.keep`), and a kept cell holds what lies on it (`Crash.loose`). A block that crumbles on a body, goes into the water or
   comes to rest elsewhere frees its cell (`Crash.free`); it did not, and the stone laid over it hung one cell over the ground for
