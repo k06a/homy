@@ -124,7 +124,7 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
-  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs` and `tools/srclist.test.mjs` (seconds), before any test run and
+  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs` and `tools/vmfast.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
@@ -654,6 +654,10 @@ another across that one's half width (a side street at the kerb of an avenue). P
 as far as the narrower of the two: otherwise a ring of lanes round a square, 33 cells from the middle of a 62-cell avenue, gets a spoke
 to the end of every piece of the avenue, and a way takes the spokes: along the avenue left of its middle, across the square. streets.test
 has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.91 %, limit 1 %).
+The rule is for what drives (Urban.net, Navi.tg), in every world. The plan of a town keeps the reach it was made with (Urban.graph
+with `old`: Street.join, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
+land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
+under a new generator number.
 
 ### A timetable is a plan for an agent, never a script for a body
 

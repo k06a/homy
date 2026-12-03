@@ -35,7 +35,7 @@ const Under = {
     const street = v => v === SM.ROAD || v === SM.LINE || v === SM.PLAZA;
     const G = Urban.keep(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]]), street);
     if (!G.length) return null;
-    const g = Urban.graph(G), U = { F, gy, E: [], N: [], C: [], M: [], B: [], Q: [], idx: new Map(), seed: P.L && P.L.seed | 0, lad: P.ug >= UG_LADDER_GW ? 1 : 0 };
+    const g = Urban.graph(G, null, 1), U = { F, gy, E: [], N: [], C: [], M: [], B: [], Q: [], idx: new Map(), seed: P.L && P.L.seed | 0, lad: P.ug >= UG_LADDER_GW ? 1 : 0 };
     // the tunnels: every edge of the street net clipped to the disc of radius Rc
     const nid = new Map(), node = (k, x, z) => { if (k >= 0 && nid.has(k)) return nid.get(k); const i = U.N.length; U.N.push({ x, z, e: [] }); if (k >= 0) nid.set(k, i); return i; };
     for (const e of g.E) {

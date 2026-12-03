@@ -3,11 +3,17 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  516: {
+  517: {
     ru: ["🚙 Жители больше не срезают через центральную площадь по левой половине проспекта: сеть улиц города не тянет перемычки от кольца у площади к концам кусков проспекта, и машины идут по кольцу и своей полосе",
       "🧪 streets.test: правило перемычек проверяется юнит-тестом, доля точек поездок жителей левее оси улицы 1,03% → 0,91%"],
     en: ["🚙 Residents no longer cut across the central square on the left half of the avenue: the car net of a town draws no spokes from the ring round the square to the ends of the avenue's pieces, and cars go round the ring in their own lane",
       "🧪 streets.test: the rule of the joints has a unit test, the share of the points of the residents' drives left of the middle of a street went from 1.03 % to 0.91 %"],
+  },
+  516: {
+    ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
+      "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],
+    en: ["🌊 Water in a crater comes to rest sooner and leaves no bubbles: a cell that empties after the water has found its way (a block fell on, rubble moved away) is flooded at once. Since build 468 such a cell went into a list nobody read any more: in a big crater by the sea 95 of 177 such cells were still dry under the water 8 seconds later, and the water was not at rest after a minute and a half. Now the sea is still in under a minute",
+      "🧪 Green again: the floodk, lava, scale and vmfast tests; vmfast is now checked at every merge"],
   },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
