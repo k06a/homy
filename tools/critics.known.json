@@ -34,14 +34,12 @@
   }
  },
  "strict": [
-  "lane.edge",
   "lane.hole",
   "lane.scrape",
   "lane.wet",
   "rail.house",
   "rail.throw",
   "rail.tree",
-  "rail.wet",
   "reach.none",
   "reach.throw",
   "road.house",
@@ -56,10 +54,7 @@
   "town.blind",
   "town.grown",
   "town.throw",
-  "town.wet",
-  "way.edge",
-  "way.hole",
-  "way.wet"
+  "way.hole"
  ],
  "gw": 100
 }
