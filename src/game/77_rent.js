@@ -41,7 +41,7 @@ const Rent = {
     const no = this.no || (this.no = new Map()), t = Render.time || 0; if (no.get(id) > t) return null;
     const u = Town.unit('kayak', this.look(seed), P[0], P[1], P[2]); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 13, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: this.w.T.wl - .45, seed, empty: false, rent: id });
-    if (!Occ.add(u, 'fit')) { no.set(id, t + 6); return null; }
+    if (!Spawn.place(u, 'fit')) { no.set(id, t + 6); return null; }
     this.live.set(id, u); return u;
   },
   // the colours of a kayak: a few cheerful hulls, the deck lighter

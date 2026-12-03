@@ -289,7 +289,7 @@ const Ships = {
     Object.assign(u, { id: 'ship', kind: 'ship', mode: 'sea', units: [u], car: u, dir: 1, len: s[2] * vs, wid: s[0] * vs, off: 0, roll: 0, crew: [], occ: [], sto: [], veh: v, hc: v.hc, cw: v.cw, cd: v.cd,
       edge: true, vmax: G.q.v * 5, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, tilt: 0, bank: 0, bp: v.draft / vs, seed: 7919 * i + G.legs.length, empty: false, G, i, far: SHIP_VIS + 600, hv: 0, hornT: 0, leg: -1 });
     this.people(u, RNG(((G.ph * 1000) | 0) ^ (i * 977)));
-    Town.cars.push(u); this.step(u, 0); return u;
+    Spawn.track(u); this.step(u, 0); return u;
   },
   // the open decks: the flat cells (all eight around at the same height), by height; spots where people stand
   decks(u) {

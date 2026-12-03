@@ -470,7 +470,7 @@ const Boom = {
     const was = c.burn; c.dmg = d1;
     { const dn = { dn: [] }; Dent.blast(c, cx, c.y, cz, loss, dn); if (cmd && dn.dn.length) cmd.ops.push({ do: () => Dent.redo(dn), undo: () => Dent.undo(dn) }); }   // pushed in on the side the blast came from (78_dent.js)
     if (wreck) { this.unburn(c); this.drop(c); } else if (d1 >= BOOM.fire && !c.burn) this.ignite(c); this.tint(c);
-    if (cmd) cmd.ops.push({ do: () => { c.dmg = d1; if (wreck) { this.unburn(c); this.drop(c); } this.tint(c); }, undo: () => { c.dmg = d0; if (!was) this.unburn(c); if (wreck && Town.cars.indexOf(c) < 0) { Town.cars.push(c); this.gone.delete(c); } this.tint(c); } });
+    if (cmd) cmd.ops.push({ do: () => { c.dmg = d1; if (wreck) { this.unburn(c); this.drop(c); } this.tint(c); }, undo: () => { c.dmg = d0; if (!was) this.unburn(c); if (wreck && Town.cars.indexOf(c) < 0) { Spawn.track(c); this.gone.delete(c); } this.tint(c); } });
     return wreck;   // destroyed by this blow
   },
   gone: new Set(),

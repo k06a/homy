@@ -34,7 +34,7 @@ const Ferry = {
     // the top speed 1.5 D / T, the hardest pull 6 D / T²), with thrusters at both ends to hold it at the quay
     const T = this.w.T, D = Math.abs(this.xAt(F, 1) - this.xAt(F, 0)), Tc = FERRY_CYC * HOUR_S / 4; T.at(u.x, F.z);
     u.H = Hull.make({ len: FERRY_LEN, wid: u.wid, vmax: 1.5 * D / Tc, acc: 6 * D / (Tc * Tc), draft: Math.max(.3, T.wl - (LG - 5)), turn: .3, side: 6, both: 1 });   // double-ended: it never turns round u.wl = T.wl;
-    Town.cars.push(u); return u;
+    return Spawn.track(u);
   },
   // the two ferrymen and the way between the wheel (at the mainland quay) and the door of their house
   crew(F) {
@@ -129,7 +129,7 @@ const Boat = {
     const P = this.pos || this.home(); if (!P || Math.hypot(p.x - P[0], p.z - P[1]) > 220 || !Fauna.loaded(P[0], P[1]) || (this.waitT = (this.waitT || 0) - dt) > 0) return;
     const u = Town.unit('rowboat', null, P[0], P[1], P[2]); if (!u) return;
     Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 9, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: this.w.T.wl - .45, seed: 2, empty: false });
-    if (!Occ.add(u, 'fit')) { this.waitT = 5; return; }   // afloat and in nothing, or the nearest place that is (else not now: the water may be still loading)
+    if (!Spawn.place(u, 'fit')) { this.waitT = 5; return; }   // afloat and in nothing, or the nearest place that is (else not now: the water may be still loading)
     this.c = u;
     if (this.pend) { this.pend = 0; Drive.enter({ u, n: 0 }); }   // the player was at the oars in the last session
   },
