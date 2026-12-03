@@ -10,7 +10,7 @@
 //   meeting  — what it does when the player comes: hides in the wood, runs, waves, freezes while looked at, vanishes in a puff,
 //              leads away like a marsh light, follows at a distance, dives; this and the displacement it causes are the only state there is
 //   people   — townsfolk who see it react through the event bus (79_evt.js): a monster sends them running and phoning, a wonder draws a crowd
-// The player's own record of the legends met is kept per world (Ent kind 'legends').
+// The legends the player has met are finds like any other: the book of finds keeps them (79_finds.js).
 const LGD = { G: 640, N: 9, P: .42, R: 560, MAX: 4 };
 //   hab — combinations of tags any of which a point must have; no — tags it must not have; k — weight among the legends that fit a haunt
 //   h — hours out [from, to); day — chance per day; y — walk | hop | hover | fly | swim; v — pace, cells/s; p — pause at a stop [s]; n, r — family size and spread
@@ -41,8 +41,8 @@ const LEGENDS = {
 const LG_IDS = Object.keys(LEGENDS);
 
 const Legend = {
-  w: null, cells: new Map(), live: new Map(), seen: {}, scanT: 0, evT: 0, all: 0, _o: {}, _q: [0, 0], ids: {},
-  reset(w) { this.w = w; this.cells = new Map(); this.live = new Map(); this.seen = {}; this.scanT = 1; this.evT = 0; this.ids = {}; },
+  w: null, cells: new Map(), live: new Map(), scanT: 0, evT: 0, all: 0, _o: {}, _q: [0, 0], ids: {},
+  reset(w) { this.w = w; this.cells = new Map(); this.live = new Map(); this.scanT = 1; this.evT = 0; this.ids = {}; },
   clock() { return this.hold != null ? this.hold : Life.T * 60; },   // the clock of the rounds: one second of the walk per second of the game, the same on every device (hold: stopped, for pictures)
   // ---- the generator ----
   // a point: o.t — its tags (s snow, d desert, j jungle, w swamp, m mountain, f forest, g open land, t town, h shore; water: l lake or river, o sea), '' — nobody's land
@@ -241,19 +241,14 @@ const Legend = {
     c.gait += ((mv || a.y === 'fly' ? 1 : 0) - c.gait) * Math.min(1, dt * 8);
     c.at += dt * (stop && a.re === 'freeze' ? 0 : 1);   // frozen: not a hair moves
     c.hop = a.y === 'hop' && mv ? Math.abs(Math.sin(c.at * 9)) * 1.4 : 0;
-    // ---- met: the record of the player's legends
-    if (seen && dp < c.vis * .75) { c.sw += dt; if (c.sw > .8) this.see(c); }
   },
-  see(c) {
-    const id = c.it.id; if (this.seen[id] != null) return; this.seen[id] = Life.T; Save.touch();
-    const n = Object.keys(this.seen).length; toast('📖 ' + (c.it.meta.emoji || '') + ' ' + tr('{0}! Встречено легенд: {1} из {2}', '{0}! Legends met: {1} of {2}', c.it.name, n, LG_IDS.length), 3600);
-  },
+  see(c) { Finds.see(c.it.id, c.x, c.y, c.z); },   // met: a find like any other (79_finds.js keeps the book and says so)
   tap(c, mode) {
     const a = c.lg.a, nm = (c.it.meta.emoji || '🐾') + ' ' + c.it.name;
     this.see(c);
     if (mode === 'del') { if (a.re === 'dive') c.dv = 20; else if (a.puff || a.re === 'vanish') this.vanish(c); else { c.al = 1; c.lk = 0; } toast(tr('{0} — кыш!', '{0} — shoo!', nm)); return; }
     Sfx.animal(c.it.id, c); if (a.re === 'wave' || a.re === 'look' || a.re === 'follow') c.wv = a.re === 'wave' ? 2.5 : 0;
-    toast(nm + ': ' + a.say + ' · 📖 ' + Object.keys(this.seen).length + '/' + LG_IDS.length, 2800);
+    toast(nm + ': ' + a.say + ' · 📖 ' + Finds.count(null, 'legend').join('/'), 2800);
   },
   // for pictures and tests: the haunt of a legend right here, out now (Legend.call('yeti', x, z))
   call(id, x, z) {
@@ -265,4 +260,4 @@ const Legend = {
 };
 
 // 'legends': which legends the player has met in this world and when (the hour of the world clock); the rest follows from the seed and the clock
-Ent.reg('legends', { v: 1, q: { t: 10 }, save: () => Object.keys(Legend.seen).map(sp => ({ sp, t: Legend.seen[sp] })), load(rows) { for (const r of rows) if (LEGENDS[r.sp]) Legend.seen[r.sp] = r.t; } });
+Ent.reg('legends', { v: 1, q: { t: 10 }, save: () => [], load(rows) { for (const r of rows) if (LEGENDS[r.sp]) Finds.old(r.sp, r.t); } });   // saves made before the book of finds kept the legends met here: they go into the book

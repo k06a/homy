@@ -114,13 +114,19 @@ const Kick = {
     const need = q.k > 0 ? (V.st || 0) + hip - q.y * 4 - Math.sqrt(Math.max(1, L * L - dz * dz)) : 0;
     o.up = -Math.max(1.5, Math.min(hip * .42, 1.5 + (need - 1.5) * q.k)); o.lean = .16 * s.f; return o;
   },
-  // the turn of the rider's body on the vehicle: across a board ridden sideways, turned most of the way to face ahead while pushing
-  face(c) { return c.veh && c.veh.side ? Math.PI / 2 * (1 - .7 * (c.kk ? c.kk.f : 0)) : 0; },
-  // the feet of the rider of unit u in the world (F: [right, left], the points of the deck from the model's grip f): the pushing foot
-  // leaves its point for the ground beside the deck. The planted foot keeps its spot on the ground (z runs back as fast as the board goes on)
-  foot(u, F) {
-    const P = this.of(u), s = u.kk; if (!P || !s || !P.ft || !s.st) return;
-    const o = this.pose(s, P, this._o || (this._o = {})), q = F[P.ft], sn = Math.sin(u.yaw), cs = Math.cos(u.yaw), g = u.y + (u.jy || 0);
+  // the turn of the body of rider o on the vehicle c: across a board ridden sideways, turned most of the way to face ahead while pushing.
+  // The stance says to which side (63_side.js): a regular rider stands with the left foot in front, the chest to the right of the way,
+  // and pushes with the right foot; a goofy one is the mirror of that
+  face(c, o) { return c.veh && c.veh.side ? Side.foot(o) * Math.PI / 2 * (1 - .7 * (c.kk ? c.kk.f : 0)) : 0; },
+  // the feet of the rider of unit u in the world (F: [right, left], the points of the deck from the model's grip f, written for a goofy
+  // rider: the left foot, P.ft, behind and pushing). A regular rider (reg) is the mirror: across a board the feet change places, as the
+  // body faces the other side (Kick.face), and the right foot pushes, on the other side of the deck. The pushing foot leaves its point
+  // for the ground beside the deck; planted, it keeps its spot on the ground (z runs back as fast as the board goes on)
+  feet(u, F, reg) {
+    const P = this.of(u), s = u.kk; if (!P) return;
+    if (reg && u.veh && u.veh.side) for (let i = 0; i < 3; i++) { const t = F[0][i]; F[0][i] = F[1][i]; F[1][i] = t; }
+    if (!s || !P.ft || !s.st) return;
+    const o = this.pose(s, P, this._o || (this._o = {})), q = F[reg ? 1 - P.ft : P.ft], sn = Math.sin(u.yaw), cs = Math.cos(u.yaw), g = u.y + (u.jy || 0); if (reg) o.x = -o.x;
     q[0] += (u.x + cs * o.x + sn * o.z - q[0]) * o.k; q[2] += (u.z - sn * o.x + cs * o.z - q[2]) * o.k; q[1] += (g + o.y - q[1]) * o.k;
   },
 };

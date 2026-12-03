@@ -5,7 +5,7 @@ const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 // RD_FIT_GW: worlds since it fit the network to what it meets (35_roads.js, where the rule is told; docs/ARCHITECTURE.md "The network
 // fits what it meets"). Here: the road to town reaches the middle of a home street that is a track and 4 cells into the ground of its
 // town (Terr.at), and lies level across the ring of a city (mkLink)
-const RD_FIT_GW = 101;
+const RD_FIT_GW = 102;
 const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
 const SPRING_GW = 93;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
 const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)

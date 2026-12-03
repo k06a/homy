@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { TOWN } from './shots/lib.mjs';
+import { COST_REF, PAGE_GAUGE } from './cost.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
@@ -31,6 +32,7 @@ const fails = [];
 
 
 // every road end within reach: a planned town with streets and a gate (1), a village (2)
+await page.evaluate(PAGE_GAUGE);   // (the gauge of tools/cost.mjs in the page: gaugeMs)
 const ends = await page.evaluate(() => {
   const W = G.Walk, p = W.p, T = G.Town, w = W.w, A = [], B = [];
   for (const r of G.Roads.list(w.T, p.x - 5000, p.z - 5000, p.x + 5000, p.z + 5000, 1)) if (!r.ring) for (const dir of [0, 1]) {
@@ -48,7 +50,7 @@ if (!ends.town || !ends.vill) { console.log('FAIL: no road into a town with stre
 // there at once (slower than 3 cells a second), last — how many at the end of the watch,
 // gone — those that were taken away within sight (250 cells: well inside what counts as seen), on — those that drove on along the
 // streets, back — those that turned back, park — those that took a stall
-const watch = (which, sec, o) => page.evaluate(async (which, sec, o) => {
+const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
   const W = G.Walk, T = G.Town, p = W.p, E = (which ? EB : EA)[0], P = window.RP = T.rdPath(E.r, E.dir, 0), Q = T.rdQ(P, E.r, E.dir, 0);
   const e = P.n - 60, x = P.x[e] + 14, z = P.z[e] + 14, y = T.hAt(P.x[e], P.z[e], P) + 22, here = () => { p.fly = true; p.x = x; p.z = z; p.y = y; p.vy = 0; };
   W.night = false; W.dayT = 1 / 14 * 1080; here();   // 8:00, the morning peak
@@ -59,21 +61,40 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o) => {
   window.RC = [];
   if (o.make) { const t = G.Wx.clock(), M = P.made || (P.made = new Set()); let j = Math.floor(t / Q.D) - 1;
     for (const m of o.make) { let c = null; for (let k = 0; k < 60 && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, P.n - m.at); if (c && !!m.rig !== c.units.length > 1) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } else if (c) M.add(j); } if (!c) return { err: 'no car made' }; RC.push(c); } }
-  const st = new Map(), out = { stand: 0, row: 0, gone: 0, on: new Set(), back: new Set(), park: new Set(), n: new Set(), ms: 0, legs: 0, why: [], kinds: [] }, was = new Map();
-  const MS = [], roam0 = T.roam, fld0 = T.rmField, lane0 = G.Urban.lane; let nf = 0, nl = 0; out.work = [0, 0]; out.sharp = 0;
+  const st = new Map(), out = { stand: 0, row: 0, gone: 0, jump: 0, dh: 0, on: new Set(), back: new Set(), park: new Set(), n: new Set(), ms: 0, legs: 0, why: [], kinds: [] }, was = new Map(), ws = new Map();
+  if (!T._wall0) { T._wall0 = T.wallAhead; T.wallAhead = function (c, dt, pt) { c._pt = pt; return T._wall0.apply(this, arguments); }; }
+  if (!T._round0) { T._round0 = T.round; T.round = function (c, B, s, dt, off) { const g = c.gb, k = g && g.k; c._gb = g ? { d: +g.d.toFixed(1), wall: g.wall | 0, off: !!off, k: k ? [k.kind, k.mode, Math.round(k.x - c.x), Math.round(k.z - c.z), +(k.v || 0).toFixed(1), k.route ? (k.route.visit ? 'stall' : k.route.rm != null ? 'leg' : 'way') : '-', Math.round(k.rest || 0), k.route && k.route.at ? 'at' : '', !!T.stood(k)] : null } : off ? { off: true } : null; return T._round0.apply(this, arguments); }; }   // (what held a driver up at its last look: told with the one that stood)
+  const GA = [gaugeMs()], MS = [], roam0 = T.roam, fld0 = T.rmField, lane0 = G.Urban.lane; let nf = 0, nl = 0; out.work = [0, 0]; out.sharp = 0;
   if (roam0) { T.rmField = function (...a) { nf++; return fld0.apply(this, a); }; G.Urban.lane = function (...a) { nl++; return lane0.apply(this, a); };
-    T.roam = function (...a) { nf = nl = 0; const t0 = performance.now(), r = roam0.apply(this, a); MS.push(performance.now() - t0); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path)) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
+    // (what a leg costs: the same call three times, the least of the three is the work, the rest is the machine's: a neighbour on the
+    // core, a collection. Told below in ms of the reference machine, by the gauge of tools/cost.mjs taken in this page round the legs)
+    T.roam = function (...a) { nf = nl = 0; let t0 = performance.now(); const r = roam0.apply(this, a); let ms = performance.now() - t0; const wf = nf, wl = nl, no = T.roadNo;
+      for (let i = 0; i < 2; i++) { t0 = performance.now(); roam0.apply(this, a); ms = Math.min(ms, performance.now() - t0); } T.roadNo = no; nf = wf; nl = wl; MS.push(ms); GA.push(gaugeMs(12)); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path)) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
   for (let f = 0; f < 30 * sec; f++) {
     here(); W.update(1 / 30); if (f % 20 === 19) await new Promise(r => setTimeout(r, 4));
     let row = 0; const now = new Set(T.cars);
     for (const [c, q] of was) if (!now.has(c) && q.d < 250 && q.y > -1e8) { out.gone++; out.why.push(['gone', c.kind, Math.round(q.d), q.s, q.what]); }
+    // (a car moves as fast as it drives: a frame that puts it further than that is a jump)
+    for (const [c, q] of was) if (now.has(c) && c.mode === 'route' && c.route && q.d < 400) { const e = Math.hypot(c.x - q.x, c.z - q.z) - Math.max(Math.abs(c.v), Math.abs(q.v)) / 30; if (e > out.jump) { out.jump = e; out.jumpAt = [c.kind, q.what, c.route.rm != null ? 'on' : c.route.back ? 'back' : c.route.visit ? 'park' : 'lane', Math.round(q.s), Math.round(c.route.s)]; } }
     was.clear();
     for (const c of T.cars) {
       if (c.rj == null || !c.route || c.mode !== 'route') continue; const R = c.route, d = Math.hypot(c.x - p.x, c.z - p.z);
-      was.set(c, { d, y: c.y, s: Math.round(R.s), what: R.rm != null ? 'on' : R.back ? 'back' : R.visit ? 'park' : 'lane' });
+      was.set(c, { d, y: c.y, x: c.x, z: c.z, v: c.v, s: Math.round(R.s), what: R.rm != null ? 'on' : R.back ? 'back' : R.visit ? 'park' : 'lane' });
+      // (a street of the town has no walls across it: a car that stands before one saw the wrong ground. Found on build 523: the way of a
+      // street was looked at from the level of the home town, and where the road comes in over a bridge the abutment was a wall)
+      // (and a way is at the height of the ground it runs on: where a car drives, its way says the height the car has)
+      if (R.path.rd && R.path.rd.town && d < 300) { const dh = Math.abs(T.hAt(c.x, c.z, R.path) - c.y); if (dh > out.dh) { out.dh = dh; out.dhAt = [c.kind, Math.round(c.x), Math.round(c.z), +c.y.toFixed(1), T.hAt(c.x, c.z, R.path)]; } }
+      if (R.path.rd && R.path.rd.town && d < 300 && c._gb && c._gb.wall && Math.abs(c.v) < .5) { const t = (ws.get(c) || 0) + 1 / 30; ws.set(c, t); if (t > 3 && !out.wall) { out.wall = [c.kind, Math.round(c.x), Math.round(c.z), +c.y.toFixed(1), Math.round(R.s), c._gb.d];
+        // (what the look ahead saw, step by step: the point of the way, the ground it took, the cell that was in the way)
+        const ww = W.w, hw = c.wid / 2 - .5, tr = []; let y = null; if (c._pt) for (let k = 0; k < 14; k++) { const [x, z, sx, sz, yw] = c._pt(k), X0 = Math.floor(x), Z0 = Math.floor(z); let how = 'given';
+          if (yw != null) y = Math.round(yw); else { const y1 = y == null ? G.Pilot.foot(c, x, z, 1) : y, t2 = G.Ground.cell(ww, X0, Z0, y1 + 2, y1 - 7); how = (y == null ? 'foot ' + y1 : 'from ' + y1) + ' cell ' + t2; y = t2 >= 0 ? t2 : y1; }
+          const hits = [-hw, 0, hw].map(b => { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b), h = G.Ground.hit(ww, X, Z, y + 2, y + 7); return h < 0 ? '-' : `${X},${h},${Z}:${ww.get(X, h, Z)}`; }); tr.push([k, +x.toFixed(1), +z.toFixed(1), y, how, hits.join(' ')].join(' ')); }
+        out.wallTrace = tr; }
+      } else ws.delete(c);
       if (c.rk !== P) continue; out.n.add(c.seed);
       if (R.rm != null) out.on.add(c.seed); if (R.back) out.back.add(c.seed); if (R.visit) out.park.add(c.seed);
-      if (R.path === P && R.s > P.n - 400 && !(R.tb && R.tb.m)) { const t = Math.abs(c.v) < .5 ? (st.get(c) || 0) + 1 / 30 : 0; st.set(c, t); if (t > out.stand) out.stand = t; if (Math.abs(c.v) < 3) row++; } else st.set(c, 0);
+      if (R.path === P && R.s > P.n - 400 && !(R.tb && R.tb.m)) { const t = Math.abs(c.v) < .5 ? (st.get(c) || 0) + 1 / 30 : 0; st.set(c, t); if (t > out.stand) { out.stand = t; if (t > 10) { const sc = q => { const u = {}; for (const k in q) { const v = q[k]; if (typeof v === 'number') u[k] = +v.toFixed(1); else if (typeof v === 'string' || typeof v === 'boolean') u[k] = v; } return u; }; out.who = { left: Math.round(P.n - R.s), row: T.cars.filter(d => d.route && d.route.path === P && d.route.s >= R.s - 1 && d.mode === 'route').sort((a, b) => b.route.s - a.route.s).map(d => ({ kind: d.kind, left: Math.round(P.n - d.route.s), v: +d.v.toFixed(1), rest: +(d.rest || 0).toFixed(0), route: sc(d.route), next: d.route.next ? (d.route.next.rm != null ? 'leg ' + d.route.next.rm : d.route.next.visit ? 'stall' : 'way') : null, stops: d.route.stops.map(q => sc(q)), tb: d.route.tb ? sc(d.route.tb) : null, car: d === c ? null : sc(d) })),
+                head: (() => { const h = T.cars.filter(d => d.route && d.route.path === P && d.mode === 'route').sort((a, b) => b.route.s - a.route.s)[0]; return h && T.cars.filter(d => d !== h && Math.hypot(d.x - h.x, d.z - h.z) < 130).map(d => { const Q = d.route, W = Q && Q.path, i = Q ? Math.floor(Q.s) : 0; return [d.kind, d.mode, Math.round(d.x - h.x), Math.round(d.z - h.z), +(d.v || 0).toFixed(1), Q ? (Q.rm != null ? 'leg' : Q.visit ? 'stall' : Q.back ? 'back' : W === P ? 'lane' : 'other') : '-', Math.abs(d.v || 0) < .3 && Q ? { car: sc(d), route: sc(Q), n: W.n, stops: Q.stops.map(q => sc(q)), at: [+d.x.toFixed(1), +d.z.toFixed(1)], way: Array.from({ length: 12 }, (_, k) => { const j = Math.min(W.n - 1, i + k * 4); return [Math.round(W.x[j] - d.x), Math.round(W.z[j] - d.z)].join(','); }).join(' '), gb: d._gb || null, prof: Array.from({ length: 26 }, (_, k) => { const ww = G.Walk.w, j = Math.max(0, Math.min(W.n - 1, i - 12 + k * 2)), X = Math.floor(W.x[j]), Z = Math.floor(W.z[j]); return [j - i, G.Ground.cell(ww, X, Z, Math.round(d.y) + 14, Math.round(d.y) - 14), Math.round(T.hAt(W.x[j], W.z[j], W) * 10) / 10, ww.T.at(X, Z)].join('/'); }).join(' ') } : null]; }); })(), bodies: (() => { const h = T.cars.filter(d => d.route && d.route.path === P && d.mode === 'route').sort((a, b) => b.route.s - a.route.s)[0], L = []; if (h) for (const o of [...G.Folk.list, ...G.Life.vis, ...G.Fauna.list]) if (Math.hypot(o.x - h.x, o.z - h.z) < 30) L.push([o.name ? 'person' : (o.it && o.it.id) || 'body', Math.round(o.x - h.x), Math.round(o.z - h.z)]); return L.slice(0, 8); })() }; } }   /* (who stood the longest, and what it was at: told when the limit is passed) */ if (Math.abs(c.v) < 3) row++; } else st.set(c, 0);
     }
     if (row > out.row) out.row = row; out.last = row;
     for (const c of RC) { const R = c.route; if (R && R.then) c.how = 'round a loop'; else if (R && R.tb && R.tb.m) c.how = 'forward and back'; if (c.tBack == null && R && R.back && !R.then && R.s > 60) c.tBack = f / 30; }
@@ -81,10 +102,11 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o) => {
   }
   if (roam0) T.roam = roam0;
   out.cars = RC.map(c => ({ kind: c.kind + (c.units.length > 1 ? ' with a ' + (c.units[1].id || c.units[1].kind) : ''), t: c.tBack, how: c.how, s: c.route && Math.round(c.route.s), v: +(+c.v).toFixed(1), dead: !!(c.route && c.route.dead), tb: c.route && c.route.tb ? { f: c.route.tb.f | 0, m: !!c.route.tb.m } : null }));
-  if (roam0) { T.rmField = fld0; G.Urban.lane = lane0; } MS.shift(); MS.sort((a, b) => a - b); out.ms = MS.length ? +MS[MS.length - 1].toFixed(2) : 0; out.p90 = MS.length ? +MS[Math.floor(MS.length * .9)].toFixed(2) : 0; out.med = MS.length ? +MS[MS.length >> 1].toFixed(2) : 0;   // (the first one makes what the plan keeps: the map of what stands on it)
+  GA.push(gaugeMs()); GA.sort((a, b) => a - b); out.gauge = GA[GA.length >> 1]; const ref = v => +(v / out.gauge * REF).toFixed(2);
+  if (roam0) { T.rmField = fld0; G.Urban.lane = lane0; } MS.shift(); MS.sort((a, b) => a - b); out.ms = MS.length ? ref(MS[MS.length - 1]) : 0; out.p90 = MS.length ? ref(MS[Math.floor(MS.length * .9)]) : 0; out.med = MS.length ? ref(MS[MS.length >> 1]) : 0; out.slow = +(out.gauge / REF).toFixed(2);   // (the first one makes what the plan keeps: the map of what stands on it)
   out.dead = T.cars.filter(c => c.rk === P && c.route && c.route.dead).map(c => ({ kind: c.kind, s: Math.round(c.route.s), tb: c.route.tb ? { f: c.route.tb.f | 0, j: !!c.route.tb.j, m: !!c.route.tb.m, why: c.route.tb.why } : null }));
   for (const k of ['on', 'back', 'park', 'n']) out[k] = out[k].size; out.stand = +out.stand.toFixed(1); out.name = E.name; out.no = T.roadNo; return out;
-}, which, sec, o);
+}, which, sec, o, COST_REF);
 
 // 1. a town with every stall taken, three minutes of the morning peak at its gate
 {
@@ -92,19 +114,29 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o) => {
   console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
   if (r.n < 6) fails.push(`1: only ${r.n} cars came down the lane in three minutes of the peak (the sample is too small)`);
   if (r.stand > 25) fails.push(`1: a car stood in the lane at the end of the road for ${r.stand} s (${r.no})`);
+  if (r.dh > 3) fails.push(`1: the way of a car along the streets is ${r.dh.toFixed(1)} cells off the ground the car drives on ${JSON.stringify(r.dhAt)}`);
+  if (r.wall) fails.push(`1: a car stood before a wall across a street of the town ${JSON.stringify(r.wall)}`);
   if (r.row > 4) fails.push(`1: ${r.row} cars stood in a row in the lane at the end of the road`);
   if (r.gone) fails.push(`1: ${r.gone} cars were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
   if (r.on + r.back < r.n - 3) fails.push(`1: of ${r.n} cars only ${r.on} drove on and ${r.back} turned back`);
   // 4. the cost of a leg
   // (the work of a leg has a ceiling by construction, and that is what is held to: a single time in a headless browser is the collector's as often as the game's)
-  console.log(`4. ${r.legs} legs worked out (${r.noleg | 0} with no way on, ${r.sharp} with a turn on the spot), the usual one ${r.med} ms, nine in ten within ${r.p90} ms, the dearest ${r.ms} ms; at most ${r.work[0]} searches over the net and ${r.work[1]} lanes for one; nowhere to go on: ${JSON.stringify(r.dead)}`);
-  if (r.med > 3 || r.p90 > 6) fails.push(`4: a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
+  console.log(`   the longest jump of a car in a frame, over what it drives: ${r.jump.toFixed(2)} cells ${JSON.stringify(r.jumpAt || null)}`);
+  console.log(`4. ${r.legs} legs worked out (${r.noleg | 0} with no way on, ${r.sharp} with a turn on the spot), the usual one ${r.med} ms, nine in ten within ${r.p90} ms, the dearest ${r.ms} ms (of the reference machine: this one is ${r.slow} times slower now); at most ${r.work[0]} searches over the net and ${r.work[1]} lanes for one; nowhere to go on: ${JSON.stringify(r.dead)}`);
+  // (the limits: 1 and 2 ms of the reference machine. They were 3 and 6 on the wall clock of the page, which a loaded runner and the towns
+  // grown since passed with the same work: 1.9 and 9.9 ms on main at build 523 for 0.15 and 0.26 ms of work)
+  if (r.med > 1 || r.p90 > 2) fails.push(`4: a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
   if (r.work[0] > 2 || r.work[1] > 4) fails.push(`4: a leg took ${r.work[0]} searches over the net and ${r.work[1]} lanes (the ceiling is 2 and 4)`);
   if (r.sharp * 5 > r.legs) fails.push(`4: ${r.sharp} of ${r.legs} legs turn round on the spot`);
   // …and with the stalls as they are a car still parks
   const q = await watch(0, 100, { fresh: 1 });
+  console.log(`   the longest jump of a car in a frame, over what it drives: ${q.jump.toFixed(2)} cells ${JSON.stringify(q.jumpAt || null)}`);
   console.log(`   the stalls as they are, 100 s: ${q.n} cars came, ${q.park} took a stall, ${q.on} drove on; the longest in the lane ${q.stand} s`);
-  if (q.stand > 25) fails.push(`1: with the stalls as they are a car stood in the lane for ${q.stand} s (${q.no})`);
+  if (q.stand > 10 && process.env.DBG) console.log('   who stood: ' + JSON.stringify(q.who));
+  if (q.dh > 3) fails.push(`1: the way of a car along the streets is ${q.dh.toFixed(1)} cells off the ground the car drives on ${JSON.stringify(q.dhAt)}`);
+  if (q.wall) fails.push(`1: a car stood before a wall across a street of the town ${JSON.stringify(q.wall)}`);
+  if (q.wallTrace && process.env.DBG) console.log('   the look ahead: ' + JSON.stringify(q.wallTrace, null, 1));
+  if (q.stand > 25) fails.push(`1: with the stalls as they are a car stood in the lane for ${q.stand} s (${q.no}) ${JSON.stringify(q.who)}`);
 }
 
 // 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row

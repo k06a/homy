@@ -142,8 +142,12 @@ export const WORLDS = [
   { seed: 70, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 99 },
   // GENV gw 100 (every station has a road, 35_track.js RL_RD_GW): a town world, its station roads in the net and in the land
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 100 },
-  // GENV gw 101 (the network fits what it meets, 31_terrain.js RD_FIT_GW): a town by a river, its road to town and the roads round the home
-  { seed: 567378838, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 101 },
+  // GENV gl 10 (the lot keeps a record of its ways and nothing of the yard stands on one: 40_house.js YARD_GL, tools/yard.test.mjs):
+  // a cottage with outbuildings and a garage, a villa
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 10, gw: 100 },
+  { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 10, gw: 100 },
+  // GENV gw 102 (the network fits what it meets, 31_terrain.js RD_FIT_GW): a town by a river, its road to town and the roads round the home
+  { seed: 567378838, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 10, gw: 102 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

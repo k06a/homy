@@ -1,24 +1,33 @@
-// v558: the network fits what it meets (31_terrain.js RD_FIT_GW, gw 101), in the worlds made by the generators before (gw 100) and now
-// (gw 101): the two worlds of the reach critic's first run where villages were cut off from the roads (tools/critics.test.mjs, the
-// same options: SEED=1548020161 and SEED=567378838). Each place is shown from the same eye before and after.
-import { READY, LOAD } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
-const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
-const PA = { ...DEF, site: ['river'] }, PB = { ...DEF, site: ['town', 'river'] };
-const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
-  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
-  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
-  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
-const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
-const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
-const A = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 1548020161, gw), shots: [
-  { name: 'field-' + t, note: 2, title: t === 'before' ? 'Before: the airfield of Phrapang lay across the road from the home street to the city' : 'After: the road to Phrapang runs clear to the city, the airfield keeps off it', steps: at(2195, -1330, 170, 2195, -1700, 76) },
-  { name: 'arch-' + t, note: 4, title: t === 'before' ? 'Before: the arch of a deck bridge rose through its own deck' : 'After: the arch stays under its deck', steps: at(-4466, 86, 123, -4430, -36, 109) }] });
-const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PB, 567378838, gw), shots: [
-  { name: 'mouth-' + t, note: 2, title: t === 'before' ? 'Before: a ridge stood across the mouth of the road to town, at a narrow home street' : 'After: the road to town starts at the middle of the home street', steps: at(798, -18, 84, 798, -120, 66) },
-  { name: 'crossing-' + t, note: 3, title: t === 'before' ? 'Before: the bank of a railway across a dirt road under a motorway' : 'After: the dirt road meets the track on the level, the motorway passes over both', steps: at(1712, 1486, 108, 1632, 1588, 70) },
-  { name: 'airfield-' + t, note: 6, title: t === 'before' ? 'Before: the airfield of San Rosa, a city on a plateau, was a table 9 m over the valley' : 'After: no airfield where the land is not at the height of its town', steps: at(-1180, 3120, 160, -700, 3360, 112) }] });
+// the largest charge (50 cells across): the bar at its top and the crater it makes;
+// the undo of a blast with somebody in the crater: a tow truck and animals that came into the crater after the blast stand on the lawn
+// when the undo puts the ground back, not under it
+import { game, TOWN } from './lib.mjs';
+// the land round the eye is drawn before a picture (a headless page draws few frames): a few bounded rounds of the land's own update with
+// time for the workers between them, not a wait for the land to go idle (far columns may still be on their way for minutes)
+const PUMP = `(()=>{ const w = G.Walk.w, p = G.Walk.p, t = performance.now(); do w.update(p.x, p.y, p.z, 200, w.fx, w.fz); while (!w._idle && performance.now() - t < 2500); return 1 })()`;
+const DRAW = [PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP];
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
+window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
+const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(1)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
 export default {
-  scenes: [A('river-before', 100, 'before'), A('river-after', 101, 'after'), B('town-before', 100, 'before'), B('town-after', 101, 'after')],
+  scenes: [
+    { id: 'top',
+      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ window.eye = () => look(52, Y0 + 30, -34, Math.atan2(8 - 52, 8 + 34), -.62); return 1 })()', '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; window.Y0 = gy(8, 8); window.H0 = G.Hist.at; return eye() })()', 'wait:6000', ...DRAW, 'wait:1500'],
+      shots: [
+        { name: 'top-bar', note: 0, title: 'The dynamite bar after twenty presses of ➕: it stops at charge 9, 50 cells across', steps: [`(()=>{ const W = G.Walk; W.setMode('boom'); G.Boom.setPow(1); for (let i = 0; i < 20; i++) W.act('pow+'); eye(); return [G.Boom.pow, G.BOOM.R(G.Boom.pow) * 2] })()`, ...DRAW, 'wait:3000'] },
+        { name: 'top-crater', note: 0, title: 'The crater of the largest charge on the home lawn: 10 metres across, with the house for scale', steps: ['(()=>{ G.Boom.add(8, Y0, 8, G.BOOM.top, .25, true); for (let i = 0; i < 6000 && (G.Boom.list.length || G.Boom.jobs.length || G.Hist.at === H0); i++) run(1 / 60); return [G.Boom.list.length, G.Boom.jobs.length, G.Hist.at] })()', ...steps(8), 'settle()', ...steps(3), '(()=>{ G.Walk.setMode("look"); return eye() })()', ...DRAW, 'wait:6001'] },
+      ] },
+    { id: 'undo',
+      // (the builders would mend the crater meanwhile: this is about the undo)
+      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ window.eye = () => look(34, Y0 + 15, -16, Math.atan2(8 - 34, 8 + 16), -.5); return 1 })()', '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; window.Y0 = gy(8, 8); window.H0 = G.Hist.at; return eye() })()', 'wait:6000', ...DRAW, 'wait:1500',
+        '(()=>{ G.Boom.add(8, Y0, 8, 6, .25, true); for (let i = 0; i < 6000 && (G.Boom.list.length || G.Boom.jobs.length || G.Hist.at === H0); i++) run(1 / 60); return [G.Boom.list.length, G.Boom.jobs.length, G.Hist.at] })()', ...steps(6), 'settle()', ...steps(3)],
+      shots: [
+        { name: 'undo-crater', note: 1, title: 'After a blast of power 6 on the lawn a tow truck has come down into the crater, and a few animals with it', steps: [`(()=>{ const T = G.Town, O = G.Occ, c = T.build('car_tow', 8.5, 8.5, Math.PI / 2, { solo: 1, seed: 3 }); T.cars.push(c); c.y = gy(8, 8); Object.assign(c, { edge: false, mode: 'park', dir: 1, v: 0, empty: true, still: 1 }); O.fit(c, { R: 6, turn: 0 }); G.Drive.settle(c); T.place(c, 0); window.TC = c;
+          let k = 0; for (const q of G.Fauna.list) { if (!q || q.in || q.hide || q.aq || q.ufo || q.mv === 'fly' || q.mv === 'swim') continue; const a = k * 2.1, x = 8 + Math.round(Math.cos(a) * 5), z = 8 + Math.round(Math.sin(a) * 5), to = O.stand(x + .5, gy(x, z), z + .5, 6, q); if (!to) continue; q.x = to[0]; q.y = to[1]; q.z = to[2]; q.vy = 0; q.hp = null; q.go = false; q.nv = null; q.em = null; q.wait = 60; if (++k >= 3) break; }
+          eye(); return [c.x, c.y, c.z, Y0, k] })()`.replace(/\n\s*/g, ' '), ...DRAW, 'wait:6000'] },
+        { name: 'undo-back', note: 1, title: 'The blast is undone: the ground, the hedge and the fence are back, and the truck and the animals are on top of what came back (the tail of the truck rests on the hedge), not under the ground. The truck used to be left under it and broke its way out', steps: ['(()=>{ while (G.Hist.at > H0) G.Build.undoLast(); eye(); return [TC.y, Y0, G.Occ.scan(G.Walk.p, 60).length] })()', ...DRAW, 'wait:6000'] },
+      ] },
+  ],
 };

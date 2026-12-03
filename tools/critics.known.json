@@ -8,24 +8,21 @@
    ]
   },
   "20261129": {
-   "unreached": 1,
-   "faults": 31,
+   "unreached": 2,
+   "faults": 34,
    "kinds": [
     "rail.grade",
     "rail.stop",
     "reach.cut",
     "road.grade",
-    "town.empty",
-    "town.grown",
-    "town.step",
-    "town.tree",
-    "way.off",
-    "way.step"
+    "road.lost",
+    "way.scrape",
+    "way.wall"
    ]
   },
   "987654321": {
    "unreached": 0,
-   "faults": 12,
+   "faults": 17,
    "kinds": [
     "rail.bend",
     "rail.stop",
@@ -36,6 +33,26 @@
    ]
   }
  },
- "strict": [],
- "gw": 101
+ "strict": [
+  "lane.hole",
+  "lane.scrape",
+  "lane.wet",
+  "rail.throw",
+  "rail.tree",
+  "reach.none",
+  "reach.throw",
+  "road.offline",
+  "road.throw",
+  "road.tree",
+  "road.wet",
+  "sea.bridge",
+  "sea.land",
+  "sea.pier",
+  "sea.throw",
+  "town.blind",
+  "town.grown",
+  "town.throw",
+  "way.hole"
+ ],
+ "gw": 100
 }

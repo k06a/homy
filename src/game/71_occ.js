@@ -2,7 +2,7 @@
 // One rule of the physics of bodies for everything that has a place in the world: vehicles and boats, people, animals, the player.
 // A body never shares space with solid blocks or with another body: not when it is made (a spawn, a generator that puts it somewhere),
 // not when it comes back (a reload, a hidden taxi coming into view), not when it is put somewhere (getting out of a vehicle, a mooring),
-// not when it moves. Whatever puts a body somewhere asks here, and nowhere else:
+// not when it moves, not when blocks come where it is (an undo, a redo). Whatever puts a body somewhere asks here, and nowhere else:
 //   Occ.solid(c, x, z, yaw)  — the first solid cell inside vehicle c at that pose (null: none). The same test drives every vehicle each
 //                              frame (Drive.buried), and, with o.fine, every spawn, restore and the invariant scan (all model columns);
 //   Occ.free(c, x, z, yaw)   — no block, no other vehicle, nobody on foot inside it, and its medium under it (a hull on open water);
@@ -12,6 +12,7 @@
 //                              next turn, a generator skips the place) instead of appearing in a rock;
 //   Occ.foot(x, y, z, o)     — the same for a body on foot: its column from the feet to the head is clear (Nav.MAN, Fauna c.no, the player);
 //   Occ.body(X, Y, Z)        — the body in a block cell: a block that lands (rubble, a repair) never lands inside one;
+//   Occ.out(box)           — many blocks came at once (an undo, a redo): every body in the box that is in them now is put out at once;
 //   Occ.scan(p, R)           — every overlap there is now around p: what tools/occ.test.mjs fails on, G.Occ.scan() in the console.
 // Generators keep the rule first: they put things only on space that is free by construction (a mooring is chosen over open water of the
 // whole hull, Terr.moor, and Land.gen keeps that water clear). The runtime checks again with the real blocks: layers, not trust.
@@ -184,8 +185,11 @@ const Occ = {
     Town.cars.push(c); return c;
   },
   // are the blocks under every unit of vehicle c loaded (its whole outline): only then can anything be known about it
-  ready(c) {
-    for (const u of c.units) { const s = Math.sin(u.yaw), k = Math.cos(u.yaw), a = u.len / 2, b = u.wid / 2; for (const [i, j] of [[a, b], [a, -b], [-a, b], [-a, -b], [0, 0]]) if (!Fauna.loaded(u.x + s * i + k * j, u.z + k * i - s * j)) return false; }
+  // (mem: enough that the blocks are in memory, drawn or not: asked where blocks have just been written, which may be a place the eye is
+  // far from or a world that is still loading; the body is in them all the same)
+  ready(c, mem) {
+    const w = Walk.w, ok = mem ? (x, z) => w.cols.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4)) : (x, z) => Fauna.loaded(x, z);
+    for (const u of c.units) { const s = Math.sin(u.yaw), k = Math.cos(u.yaw), a = u.len / 2, b = u.wid / 2; for (const [i, j] of [[a, b], [a, -b], [-a, b], [-a, -b], [0, 0]]) if (!ok(u.x + s * i + k * j, u.z + k * i - s * j)) return false; }
     return true;
   },
   // vehicles let in before their blocks were loaded: once they are, the same question as at the door (from Town.update). One that is in
@@ -259,6 +263,36 @@ const Occ = {
     if (was) { if (!(c.ofT > 0)) { c.ofT = 2; if (this.fit(c, { R: 8, turn: 0 })) c.v = 0; } return; }   // inside before this step too: out to the nearest free pose (deterministic rings; tried again every 2 s)
     c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.y = q[3]; c.tilt = q[4]; c.kt = q[5]; c.v = 0; c.hit = 1; c.wbk = b; this.held++;
     Town.place(c, 0);
+  },
+  // ---- blocks came where bodies are. Whatever puts many blocks at once (an undo or a redo: the ground back into a crater where the
+  // truck of the builders stands, rubble back onto a street where a car has parked since) asks here when it is done: every body within
+  // the box [x0, y0, z0, x1, y1, z1] that is in blocks now is put out at once, each by the rule of its kind, before it takes a step
+  // inside them. A vehicle: onto the ground under its wheels, else straight up (Drive.unstick), else to the nearest free pose (fit);
+  // on foot (people, animals, the player): onto the nearest free floor (rise). Returns how many were moved ----
+  out(b) {
+    const w = Walk.w; if (!w || !b || !(b[0] <= b[3])) return 0; let n = 0;
+    const near = (x, z, r) => x > b[0] - r && x < b[3] + 1 + r && z > b[2] - r && z < b[5] + 1 + r;
+    for (const c of Town.cars) {
+      if (c.mode !== 'you' && !this.guarded(c) || c.hid || !c.units || !near(c.x, c.z, (c.len || 8) / 2 + 2) || !this.ready(c, 1)) continue;
+      if (Net.led && Net.led(c) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) continue;
+      if (!(c.it && c.veh && Drive.unstick(c)) && !this.fit(c, { R: 8, turn: 0 })) continue;
+      if (c.it && c.veh) Drive.settle(c);   // (out of the blocks is not yet on the ground: the wheels go onto it as it lies now)
+      c.v = 0; c.vy = 0; if (typeof Boom !== 'undefined') { const k = Boom.falls.findIndex(f => f.c === c); if (k >= 0) Boom.falls.splice(k, 1); }
+      Town.place(c, 0); n++;
+    }
+    this.walkers(q => { if (near(q.x, q.z, 2) && this.rise(q, 1)) n++; return false; });
+    return n;
+  },
+  // one body on foot that is in blocks stands up on the nearest free floor (stand: the same place on every device) and goes on from there
+  // (a way planned before is void). slack: the part of its width that counts (all of it, or only its own cell: one that runs along a
+  // fence touches it and is not inside it). True if it was moved
+  rise(q, slack) {
+    if (!q || q.hide || q.in || q.mv === 'fly' || q.mv === 'swim' || q.ufo || q !== Walk.p && Net.led && Net.led(q)) return false;
+    const [hh, rr] = this.size(q); if (!this.foot(q.x, q.y, q.z, hh, slack ? rr : .05)) return false;
+    const to = this.stand(q.x, q.y, q.z, 12, q) || this.stand(q.x, q.y + 8, q.z, 12, q); if (!to) return false;
+    q.x = to[0]; q.y = to[1]; q.z = to[2]; if (q.vy) q.vy = 0; if (q.ev) { q.ev.x = to[0]; q.ev.z = to[2]; }
+    if (q.hp) { q.hp = null; if (q.em === 'path') q.em = null; q.go = false; q.nv = null; }
+    return true;
   },
   // ---- every overlap there is now within R of p (only where the blocks are loaded). [{ rule, what, a, b, x, z, at }]; rule is the id of
   // the law that is broken (the probe of a rule registry may use it as is) ----

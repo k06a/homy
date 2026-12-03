@@ -122,21 +122,21 @@ for (const id of ['skateboard', 'longboard', 'kick_scooter']) {
   for (const v of [2, 8, 16, 22]) { const s = Kick.make(); let z0 = null, z1 = null; for (let i = 0; i < 2000 && s.n < 1; i++) { Kick.step(s, P, v, 1, 1 / 240); if (s.st === 1) { if (z0 == null) z0 = s.z; z1 = s.z; } }
     ok(z0 > 0 && z1 < 0 && z0 - z1 <= P.reach + 1e-6 && z0 - z1 > .3, id, 'the stride at', v, 'goes from', z0, 'to', z1, 'reach', P.reach); }
 }
-{ const c = { id: 'skateboard', veh: TOWN_VEH.skateboard }, P = Kick.of(c), s = c.kk = Kick.make();
-  ok(near(Kick.face(c), Math.PI / 2, 1e-9), 'coasting, the rider of a skateboard stands across it', Kick.face(c));
-  for (let i = 0; i < 240; i++) Kick.step(s, P, 10, 1, 1 / 60); ok(Kick.face(c) < .75 && Kick.face(c) > .2, 'pushing, the rider faces ahead (a third of the way across at most):', Kick.face(c).toFixed(2));
-  for (let i = 0; i < 240; i++) Kick.step(s, P, 10, 0, 1 / 60); ok(Kick.face(c) > 1.45, 'coasting again, the rider turns back across the board:', Kick.face(c).toFixed(2));
+{ const c = { id: 'skateboard', veh: TOWN_VEH.skateboard }, P = Kick.of(c), s = c.kk = Kick.make(), GO = { sd: 2 };   // a goofy rider (the left foot pushes); a regular one is the mirror, see side.test.mjs
+  ok(near(Kick.face(c, GO), Math.PI / 2, 1e-9), 'coasting, the rider of a skateboard stands across it', Kick.face(c, GO));
+  for (let i = 0; i < 240; i++) Kick.step(s, P, 10, 1, 1 / 60); ok(Kick.face(c, GO) < .75 && Kick.face(c, GO) > .2, 'pushing, the rider faces ahead (a third of the way across at most):', Kick.face(c, GO).toFixed(2));
+  for (let i = 0; i < 240; i++) Kick.step(s, P, 10, 0, 1 / 60); ok(Kick.face(c, GO) > 1.45, 'coasting again, the rider turns back across the board:', Kick.face(c, GO).toFixed(2));
   ok(Kick.face({ id: 'kick_scooter', veh: TOWN_VEH.kick_scooter, kk: s }) === 0 && Kick.face({ veh: TOWN_VEH.roller_skates }) === 0, 'who rides facing ahead does not turn');
   // the foot in the world: beside the deck on the side the rider faces (the board's left), on the ground, and it stays where it was planted
   const u = { id: 'skateboard', veh: TOWN_VEH.skateboard, x: 100, y: 20, z: 50, yaw: .7, kk: Kick.make() }, F = [[0, 0, 0], [0, 0, 0]], deck = () => { F[0][0] = u.x; F[0][1] = u.y + 1.25; F[0][2] = u.z; F[1][0] = u.x; F[1][1] = u.y + 1.25; F[1][2] = u.z; };
   let p0 = null, drift = 0, side = 0, low = 1e9; const v = 9, dt = 1 / 120;
-  for (let i = 0; i < 600 && u.kk.n < 1; i++) { Kick.step(u.kk, P, v, 1, dt); u.x += Math.sin(u.yaw) * v * dt; u.z += Math.cos(u.yaw) * v * dt; deck(); Kick.foot(u, F);
+  for (let i = 0; i < 600 && u.kk.n < 1; i++) { Kick.step(u.kk, P, v, 1, dt); u.x += Math.sin(u.yaw) * v * dt; u.z += Math.cos(u.yaw) * v * dt; deck(); Kick.feet(u, F, false);
     ok(F[0][0] === u.x && F[0][1] === u.y + 1.25, 'the standing foot left the deck');
     if (u.kk.st === 1) { if (!p0) p0 = [F[1][0], F[1][2]]; drift = Math.max(drift, Math.hypot(F[1][0] - p0[0], F[1][2] - p0[1])); low = Math.min(low, F[1][1] - u.y); side = (F[1][0] - u.x) * Math.cos(u.yaw) - (F[1][2] - u.z) * Math.sin(u.yaw); } }
   ok(p0 && drift < 1e-6, 'the planted foot moves over the ground by', drift);
   ok(near(low, 0, 1e-9), 'the planted foot is', low, 'over the ground');
   ok(near(side, P.out, 1e-6), 'the pushing foot is', side, 'cells to the left of the middle of the board, not', P.out);
-  deck(); Kick.rest(u); Kick.foot(u, F); ok(F[1][1] === u.y + 1.25, 'at rest both feet are on the deck');
+  deck(); Kick.rest(u); Kick.feet(u, F, false); ok(F[1][1] === u.y + 1.25, 'at rest both feet are on the deck');
 }
 
 // ---- 7. a longboard against a skateboard: the wheelbase and the weight ----

@@ -262,6 +262,21 @@ function furnKit(w, R, L, add, S) {
   return { room, lo, hi, gap, rank, atWall, wallAny, mid, lamp, onTop, inFront, diag, corner, table4, deskSet, cen, FR, blind, sunny, noDoor };
 }
 
+// One rule for whatever is set down in a yard (the garden things of furnishWorld, the kennel of the dog: Fauna.starter, 72_fauna.js).
+// yardWay: the footprint (x, z, cw × cd cells, pad cells round it) lies on a way the lot keeps: the path from the gate to the door, the
+// driveway, the ground before a door, the back gate (meta.ways, 40_house.js). Nothing stands there, set by the plan or scattered.
+// yardFree: a thing with no place of its own in the plan stands on the lawn: its footprint and a cell round it lie on the bare ground
+// of the lot with nothing on it, off every way. w: the lot, or the land the lot is stitched into (its blocks by the land's numbers)
+function yardWay(m, x, z, cw, cd, pad) { for (const a of m.ways || []) if (x - pad <= a[2] && x + cw - 1 + pad >= a[0] && z - pad <= a[3] && z + cd - 1 + pad >= a[1]) return true; return false; }
+function yardFree(w, m, y, x, z, cw, cd) {
+  if (yardWay(m, x, z, cw, cd, 1)) return false;
+  const lot = w.lot || w, gid = lot.groundId && (w.lotMap ? w.lotMap[lot.groundId] : lot.groundId);
+  for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) {
+    if (xx < 0 || zz < 0 || xx >= lot.sx || zz >= lot.sz || w.get(xx, y, zz) || (w.occAt ? w.occAt(xx, y, zz) : w.occ[(y * w.sz + zz) * w.sx + xx])) return false;
+    const b = w.get(xx, y - 1, zz); if (!b || (gid ? b !== gid : w.pm[b] !== MAT.grass)) return false;
+  }
+  return true;
+}
 function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
@@ -329,7 +344,7 @@ function furnishWorld(w, P) {
   });
   for (const q of keep) w.occ[q] = 0;
   // --- garden ---
-  const g = (id, x, z, r, y) => add(L(id), x, y == null ? GY : y, z, r || 0);
+  const g = (id, x, z, r, y) => { const it = L(id), d = it && instDims(it, r || 0); return it && !yardWay(m, x, z, d[0], d[2], 0) ? add(it, x, y == null ? GY : y, z, r || 0) : null; };
   if (m.pool) {
     const p = m.pool;
     for (let i = 0; i < 2; i++) g('lounger', p.x0 + 3 + i * 6, p.z1 + 5, 0);
@@ -358,7 +373,7 @@ function furnishWorld(w, P) {
     g('bbq_grill', t.x0 + 30, t.z0 + 1, 0, y); g('planter_box', t.x0 + 38, t.z0 + 1, 0, y);
   }
   // around the lot: whatever the catalog has, wherever it is free (random spots on the grass)
-  const free = (x, z, cw, cd) => { for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) { if (!w.inb(xx, GY, zz) || w.get(xx, GY, zz) || w.occ[(GY * w.sz + zz) * w.sx + xx]) return false; const b = w.get(xx, GY - 1, zz); if (!b || (w.groundId ? b !== w.groundId : w.pm[b] !== MAT.grass)) return false; } return true; };
+  const free = (x, z, cw, cd) => yardFree(w, m, GY, x, z, cw, cd);
   const scatter = (id, back) => {
     const it = L(id); if (!it) return;
     const fit = (x, z, r) => add(it, x, GY, z, r);

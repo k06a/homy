@@ -7,7 +7,7 @@
 // Nothing is random in what the blast does to the world: it follows from the place, the power and the world as it is at that moment.
 // Playing together: the charge itself travels as one message ('dy': place, power, time left) and every device shows it, counts it down
 // and plays the blast; only the device of whoever put it changes the blocks, and those travel like any other edit (81_net.js).
-const BOOM = { fuse: 10, live: 32, gap: .45, top: 14, fly: 20000, big: 1 << 20, R: n => n <= 8 ? 2 + n * 2 : [24, 32, 44, 60, 80, 100][n - 9] || 100, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96, ms: 10, cut: 16384, land: R => Math.ceil(R * 1.1) + Math.max(FALL.r, R) + 2 + 16, pre: 2 };   // seconds, charges at once, seconds between two placements, the strongest power, the most blocks one blast throws (the rest is dust), the most cells of a ball staged in the core; reach in cells by power (8 → 18, 14 → 100); a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts); ms of a frame the work of blasts may take (work), cells × 4 cleared at a time
+const BOOM = { fuse: 10, live: 32, gap: .45, top: 9, fly: 20000, big: 1 << 20, R: n => n < 9 ? 2 + n * 2 : 25, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96, ms: 10, cut: 16384, far: R => Math.ceil(R * 3), land: R => Math.ceil(R * 1.1) + Math.max(Math.max(FALL.r, R) + 2 + 16, BOOM.far(R)), pre: 2 };   // seconds, charges at once, seconds between two placements, the strongest power, the most blocks one blast throws (the rest is dust), the most cells of a ball staged in the core; reach in cells by power (8 → 18, 9 → 25: the largest charge is 50 cells across, 10 m, on every device; tools/boommem.test.mjs); a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts); ms of a frame the work of blasts may take (work), cells × 4 cleared at a time; how far most rubble flies (the box staged in the core reaches that far), the land a blast needs round its charge (its gravity and that box: made before the work, never by it)
 // ---- blasts in the Rust core (wasm/src/world.rs) ----
 // The two loops of a blast that walk every cell of a box run in the core next to a copy of the chunks: the picture of the world for
 // gravity (Crash.snap) and the ball a charge tears out (Boom.scan). Boom.blasts copies the chunks of the box of a frame's charges once
@@ -178,8 +178,10 @@ const Boom = {
       const d0 = D.shift(), C = [d0], E = d => Math.ceil(BOOM.R(d.n) * 1.1); let ax = d0.x - E(d0), bx = d0.x + E(d0), az = d0.z - E(d0), bz = d0.z + E(d0), ay = d0.y - E(d0), by = d0.y + E(d0);
       for (let k = 0; k < D.length;) { const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) <= BOOM.span && Math.max(bz, d.z + e) - Math.min(az, d.z - e) <= BOOM.span) { C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e); } else k++; }
       const cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3)), own = !!w && C.some(d => d.own) && cap <= BOOM.big;   // own: staged in the core; a ball too big for it (power 11 and up) runs on the JS twins
-      if (w) { const N = []; for (const d of C) for (const c of this.box(d)) N.push(c); yield* this.needG(w, N); }
-      const F = Math.ceil(Math.max(...C.map(d => BOOM.R(d.n))) * 3);   // the box reaches as far as most rubble flies (Boom.aim): a landing outside it is worked out in JS
+      const F = BOOM.far(Math.max(...C.map(d => BOOM.R(d.n))));   // the box reaches as far as most rubble flies (Boom.aim): a landing outside it is worked out in JS
+      // (the land of the whole box that is staged, not only of each charge's own reach: staging used to make the columns between the two
+      // itself, all in one step: 30 columns and 80 ms of a frame at the bang of a charge 50 cells across, tools/boomframe.test.mjs)
+      if (w) { const N = []; for (const d of C) for (const c of this.box(d)) N.push(c); for (let cz = (az - F) >> 4; cz <= (bz + F) >> 4; cz++) for (let cx = (ax - F) >> 4; cx <= (bx + F) >> 4; cx++) N.push([cx, cz]); yield* this.needG(w, N); }
       // flattened plants of a tyre track (79_grass.js) stand up again in a chunk the moment it is first cut (Land.clear): here, for the chunks
       // of the balls, before anything looks at them, so the copy in the core, the picture for gravity and the JS twins all see the land the
       // charges cut (else the plants came back under the feet of a ball and of the rubble already aimed at the land without them)
@@ -377,13 +379,7 @@ const Boom = {
   // away. slack: the part of the body's width that counts (after the blast all of it once; while the danger lasts, every half a
   // second, only one whose own cell is solid: one that runs along a fence touches it and is not inside it).
   up(x, z, r, slack) {
-    for (const L of [Town.ppl, Fauna.list]) for (const c of L) {
-      if (!c || c.hide || c.in || c.mv === 'fly' || c.mv === 'swim' || c.ufo || Math.hypot(c.x - x, c.z - z) > r || Net.led && Net.led(c)) continue;
-      const [hh, rr] = Occ.size(c); if (!Occ.foot(c.x, c.y, c.z, hh, slack ? rr : .05)) continue;
-      const to = Occ.stand(c.x, c.y, c.z, 12, c) || Occ.stand(c.x, c.y + 8, c.z, 12, c); if (!to) continue;
-      c.x = to[0]; c.y = to[1]; c.z = to[2]; if (c.ev) { c.ev.x = to[0]; c.ev.z = to[2]; }
-      if (c.hp) { c.hp = null; if (c.em === 'path') c.em = null; c.go = false; c.nv = null; }
-    }
+    for (const L of [Town.ppl, Fauna.list]) for (const c of L) if (c && Math.hypot(c.x - x, c.z - z) <= r) Occ.rise(c, slack);
   },
   // what stands at (x, z) on the level y of its town (a person, a resident's car): in a column that was edited it goes down into a pit
   // (a crater) falling, and climbs back out of it as its way goes on; elsewhere it simply stands at y

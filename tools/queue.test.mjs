@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, combine, setW, waitRun, Stale } from './queue.mjs';
+import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale, logFailed } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 
@@ -49,6 +49,16 @@ let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
   assert.equal(jsonMerge(B, '[1]\n', P), null);
   for (const f of ['i18n/de.json', 'i18n/ja.json', 'tools/test-times.json']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.equal(jsonMerge(t, t, t).text, t, f + ' is a flat list the queue can merge'); }
   pass('flat JSON: keys of both sides, conflicts told, the real packs keep their bytes');
+}
+// ---- 2b. the EXPOSE list of the tests' loader ----
+{
+  const F = (l, tail = 'let SRC = null;') => "import vm from 'node:vm';\nconst EXPOSE = [" + l + "];\n" + tail + "\n";
+  const B = F("'A', 'B',\n  'C', '$D'"), M = F("'Jobs', 'A', 'B', 'M',\n  'C', '$D'"), P = F("'Kick', 'KICK_TC', 'A',\n  'C', '$D'", 'let SRC = null, n = 0;');
+  assert.equal(exposeMerge(B, M, P), F("'Kick', 'KICK_TC', 'Jobs', 'A', 'M',\n  'C', '$D'", 'let SRC = null, n = 0;'), 'the names of both sides, the PR took B away, main keeps its lines');
+  assert.equal(exposeMerge(B, M, F("'A', 'B',\n  'C'")), F("'Jobs', 'A', 'B', 'M',\n  'C'"), 'the last name taken away');
+  assert.equal(exposeMerge(B, F("'A', 'B',\n  'C', '$D'", 'let SRC = 1;'), F("'A', 'B',\n  'C', '$D'", 'let SRC = 2;')), null, 'a real conflict elsewhere in the file stays one');
+  const real = fs.readFileSync(path.join(ROOT, 'tools/gen/load.mjs'), 'utf8'); assert.equal(exposeMerge(real, real, real), real, 'the real loader keeps its bytes');
+  pass('EXPOSE: names of both sides, removals kept, the rest as text');
 }
 // ---- 2a. the ratchets ----
 {
@@ -148,5 +158,15 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
   assert.equal(ended, 1, 'main moved: the run is ended once'); assert.equal(n, 2, 'and nobody waits for it any longer');
   n = 3; assert.equal((await waitRun(run, 1, () => true, () => ended++, async () => {})).conclusion, 'success', 'a run that is over is taken as it is, whatever main did');
   pass('main moves while a train is tested: its run is ended and the wait gives up, so the next train is made on the new main');
+}
+{
+  const ts = '2026-12-03T18:14:31.1234567Z ';
+  const log = [ts + '17 jobs, 4 at once, 1 of them in a browser', ts + '\u2713 odds   38.3 s  578 checks, 0 failed', ts + '\u2717 law:b  124.6 s  exit 1', ts + 'failed: law:b netlaw:relay', ts + '##[error]Process completed with exit code 1.'].join('\n');
+  assert.deepEqual(logFailed(log), { real: true, tests: ['law:b', 'netlaw:relay'] }, 'a share names its failed tests');
+  assert.deepEqual(logFailed(log.replace(/^.*failed: .*\n/m, '')), { real: true, tests: [] }, 'a share cut off at its limit is a log that names no test');
+  const xml = '\ufeff<?xml version="1.0" encoding="utf-8"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:0\nTime:2026-12-03T18:46:29.9661738Z</Message></Error>';
+  assert.deepEqual(logFailed(xml), { real: false, tests: [] }, 'the answer for a log that is not stored yet is no log');
+  assert.equal(logFailed('').real, false, 'nor is an empty answer');
+  pass('logs: a log that cannot be read is told from a share that names no test');
 }
 console.log('queue: ok');

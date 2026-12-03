@@ -109,7 +109,7 @@ try {
       const w = G.Walk.w, F = G.Fix; let h = 0x811c9dc5 | 0, holes = 0, n = 0;
       for (let y = b[4] - 2; y <= b[5] + 2; y++) for (let z = b[2] - 2; z <= b[3] + 2; z++) for (let x = b[0] - 2; x <= b[1] + 2; x++) {
         const u = w.get(x, y, z); h = Math.imul(h ^ u, 16777619); n++;
-        const g = F.gen(x >> 4, z >> 4)[y >> 4], v = typeof g === 'number' ? g : g[(y & 15) << 8 | (z & 15) << 4 | (x & 15)];
+        const v = w.cell(w.base(x >> 4, z >> 4), (z & 15) << 4 | (x & 15), y);   // (the generator's answer for the cell, through the land's doors)
         if (u !== v && F.mends(x, y, z, v) && !w.occAt(x, y, z)) holes++;   // (what the builders mend: Fix.mends)
       }
       return { h: h >>> 0, holes, n };
