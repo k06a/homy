@@ -84,7 +84,9 @@
 // gw 84: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
 //   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); sea caves are
 //   longer; the roof of a lava tube has a skylight. The heights of the land are the same
-const GENV = { gh: 9, gl: 9, gw: 84 };
+// gw 85: no crown hangs without its trunk (31_terrain.js TRUNK_GW): no tree grows where a cave opens to the sky, and no animal digs its
+//   cave, den or burrow by the trunk of a tree
+const GENV = { gh: 9, gl: 9, gw: 85 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

@@ -782,5 +782,17 @@
   "town adobe": "fa783e8d",
   "land in the town": "66053c0b",
   "roads": "80af073f"
+ },
+ "{\"seed\":1258168502,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"snow\",\"relief\":[\"cave\",\"canyon\"],\"gh\":9,\"gl\":9,\"gw\":85}": {
+  "house": "02fc570d",
+  "furniture": "6aabd371",
+  "terrain": "5eadea60",
+  "land at home": "9415bcb4",
+  "land in the wild": "d80b1d51",
+  "far tile level 2": "f8023f3c",
+  "far tile level 5": "4d4015d7",
+  "town euro": "2176883c",
+  "land in the town": "72a0c111",
+  "roads": "24ab3d8b"
  }
 }

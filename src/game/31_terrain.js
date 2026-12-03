@@ -39,6 +39,11 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
 // of a forest road, seen from afar)
 const CLEAR_GW = 69;
+// worlds since TRUNK_GW: no crown is left hanging without its trunk. A tree (a giant, an ordinary one, a young one of the undergrowth) does
+// not grow where a cave opens to the sky (Land.gen keeps every wild thing out of such a column, _kp = LSY: the trunk went, the crown
+// stayed), and no animal digs its cave, den or burrow by the trunk of a tree (the hollow cut the trunk through). Found by Anton's mountain
+// screenshot of 2026-12-02; tools/gen/land.mjs looks for hanging pieces by the roads that dig deepest
+const TRUNK_GW = 85;
 const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst.js), longer sea caves, skylights of lava tubes
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
@@ -743,6 +748,7 @@ class Terr {
     if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
+    if (this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
     return { x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b };
   }
@@ -838,12 +844,22 @@ class Terr {
       let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const v = this.at(x + Math.cos(i * .785) * q.r * .7, z + Math.sin(i * .785) * q.r * .7); lo = Math.min(lo, v); hi = Math.max(hi, v); }
       if (hi - lo > q.st) continue;                                                                        // a ledge or a level spot, not a cliff face
       let shade = false; for (const g of this.giants(x - q.r, z - q.r, x + q.r, z + q.r, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + q.r) shade = true; if (shade) continue;
+      if (this.gw >= TRUNK_GW && q.kind === 'hoard' && this.trunks(x, z, q.r + 2)) continue;   // nor where the hollow of the dragon's cave would cut a tree off its trunk
       this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, Math.floor(h), H);
     }
     return null;
   }
   rareAt(j, q, key, gx, gz, x, z, y, H) {
     return { key, x, z, y, kind: q.kind, sp: q.sp, n: q.n, d: Math.floor(H(30) * 4), top: y, wx: 0, wz: 0, seed: (gx * 73856093) ^ (gz * 19349663) ^ this.s ^ (j + 1) * 83492791, b: this.b, rare: 1, r: q.r };
+  }
+  // (worlds since TRUNK_GW) the trunk of an ordinary tree stands within r of (x, z): a hollow dug there would cut it through
+  trunks(x, z, r) { const q0 = this.q, w0 = WL; let hit = false; for (const t of this.smalls(x - r, z - r, x + r, z + r, [])) if (Math.hypot(t.x - x, t.z - z) < r) { hit = true; break; } this.q = q0; WL = w0; return hit; }
+  // (worlds since TRUNK_GW) a cave opens to the sky within m cells of (x, z), whose ground is h: the sphere of a passage comes within three
+  // cells of the surface there (Land.gen cuts a sphere out to r × 1.14, the jitter of its rim). Asks other points: the state at(x, z) set is gone
+  cavOpen(x, z, h, m) {
+    const q0 = this.q, w0 = WL; let hit = false;
+    for (const c of this.caves(x - m, z - m, x + m, z + m, [])) { const n = c.n; for (let j = 0; j < n.length && !hit; j += 4) { const r = n[j + 3] * 1.14; if (n[j + 1] + r >= h - 3 && Math.hypot(n[j] - x - .5, n[j + 2] - z - .5) < r + m) hit = true; } if (hit) break; }
+    this.q = q0; WL = w0; return hit;
   }
   lair(gx, gz, key) {
     const G = 64, s = this.s, H = k => hash2(gx, gz, s + 300 + k);
@@ -876,6 +892,7 @@ class Terr {
     else if (f > .45 || b === 3 || b === 4 || b === 7 || b === 8) e = pick([['den', 'fox', 2, 3], ['cave', 'bear', 1, 2], ['cave', 'wolf', 2, 1.5], ['hollow', 'squirrel', 2, 3], ['leafpile', 'hedgehog', 1, 2], ['burrow', 'rabbit', 2, 2], ['snag', 'sparrow', 3, 2], ['hive', 'bee', 3, 2], ['bed', 'deer', 2, 2]]);
     else e = pick([['burrow', 'rabbit', 3, 4], ['hive', 'bee', 3, 2], ['leafpile', 'hedgehog', 1, 1.5], ['shed', 'cow', 2, 1.5], ['shed', 'sheep', 3, 1.5], ['shed', 'horse', 2, 1.5], ['shed', 'goat', 2, 1], ['shed', 'pig', 2, 1], ['coop', 'chicken', 3, 2], ['den', 'fox', 1, 1.5], ['snag', 'sparrow', 3, 2], ['bed', 'deer', 2, 1.5]]);
     if (!e) return null;
+    if (this.gw >= TRUNK_GW && (e[0] === 'cave' || e[0] === 'den' || e[0] === 'burrow') && this.trunks(x, z, 16)) return null;   // its hollow would cut a tree off its trunk
     if (this.gw >= FARM_HL_GW && this.onField(x, z, 12)) return null;   // (not on a field: its machines work all of it, 79_farm.js — a den or a leaf pile in the wheat would stop a combine)
     const kind = e[0], hh = kind === 'snag' ? 9 + Math.floor(r2 * 7) : kind === 'eyrie' ? 13 + Math.floor(r2 * 6) : kind === 'rocknest' ? 3 : 0;
     return { key, x, z, y, kind, sp: e[1], n: Math.max(1, e[2] - (r2 < .35 ? 1 : 0)), d: Math.floor(H(5) * 4), top: y + hh, wx, wz, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, b };
@@ -938,7 +955,7 @@ class Terr {
     const fld = this.gw >= FARM_HL_GW && this.onField(x, z, 5);
     const pn = this.gw >= PEN_GW && this.penNear(x, z, this.gw >= PEN_WAY_GW ? 20 : 14);   // no tree in a pen, on the pasture of a fold or on the way between them; further back since gw 83: no crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
-    if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4))) {
+    if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 2))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       const dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       if (r <= dens) {
@@ -977,7 +994,7 @@ class Terr {
       const q0 = this.q, w0 = WL; this.q = 0;
       const pn = this.gw >= PEN_GW && this.penNear(x, z, 6);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
-      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.gw >= FARM_HL_GW && this.onField(x, z, 4))) {
+      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.gw >= FARM_HL_GW && this.onField(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) > .2 ? 1 : .4 : sstep(.3, .5, f), th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
         if (r < (wood > .3 ? .2 * wood + th * .46 : .045)) {
           const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' };

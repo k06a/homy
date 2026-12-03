@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  505: {
+    ru: ['🌲 Кроны больше не висят в воздухе: дерево не растёт в устье пещеры, а звери не роют пещеру, логово или нору у самого ствола. Раньше нора медведя могла перерезать ствол 19-метровой ели, и вся крона (9065 кубиков) оставалась висеть над землёй',
+      '📊 В 25 мирах у самых глубоких выемок и мостов: висящих кубиков 10 631 → 750, из них от деревьев осталось 56 (две срезанные ветки)',
+      '🆕 Для новых миров (версия генератора 85); старые миры не меняются',
+      '🧪 gen.test land теперь смотрит, не висит ли что-нибудь у дорог, которые копают глубже всего'],
+    en: ['🌲 Crowns no longer hang in the air: no tree grows in the mouth of a cave, and no animal digs its cave, den or burrow right by a trunk. A bear\'s cave could cut the trunk of a 19 m spruce and leave its whole crown (9065 blocks) hanging over the ground',
+      '📊 In 25 worlds, by the deepest cuttings and the bridges: 10,631 → 750 hanging blocks, of which 56 are of trees (two cut twigs)',
+      '🆕 For new worlds (generator version 85); existing worlds stay as they are',
+      '🧪 gen.test land now looks for anything hanging by the roads that dig deepest'],
+  },
   504: {
     ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
       "🌋 В своде лавовой трубы бывает световое окно: провал, через который внутрь падает дневной свет",
