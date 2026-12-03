@@ -24,9 +24,10 @@ const RD_CLS = [null, { w: 15, sk: 26, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 2
 // (Anton: tracks and paths 1.5 times wider); fb: the half width of a footbridge deck (35_span.js). Ramps keep theirs (35_span.js).
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class that go through the mountains (tunnels, 35_tunnel.js)
+const RD_VIAT = 1.3, RD_VIA = 1.6;   // the way between two cities over the roads of the towns is a highway only while it is at most this × the straight line
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
-const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
+const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FAR = 6, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -48,6 +49,14 @@ const Roads = {
   // the edge from the settlement of cell (gx, gz) to the one of cell (gx + dx, gz + dz), a later cell in reading order, or null. One object
   // per pair, whoever asks first (own, or ends for one settlement): it reads only the two cells and the cells between them (the free test)
   pair(T, N, gx, gz, dx, dz) {
+    const E = this.base(T, N, gx, gz, dx, dz); if (!E || E.cls) return E;
+    // the class: what the two places are to each other, or greater when the road lies on the way between two cities (Roads.trunk)
+    E.cls = T.gw >= SIZE_GW ? Math.max(E.c0, this.trunk(T, N, E)) : E.c0;
+    // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (more of the big roads)
+    E.tn = hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[E.cls] ? 1 : 0; return E;
+  },
+  // the edge of pair() before its class is known (c0: the class by its two ends alone)
+  base(T, N, gx, gz, dx, dz) {
     const k = this.key(gx, gz), key = 'e' + k + ':' + this.key(gx + dx, gz + dz), M = N.pr || (N.pr = new Map()); let E = M.get(key); if (E !== undefined) return E;
     E = null; M.set(key, null);
     if (Settle.kmax(T, gx, gz) < 0) return E; const a = Settle.cell(T, gx, gz).s; if (!a) return E;
@@ -64,9 +73,48 @@ const Roads = {
     }
     if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
     if (!free) return E;
-    const cls = lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1;
-    // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (more of the big roads)
-    E = { a, b, d, cls, key, r: null, tn: hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[cls] ? 1 : 0 }; M.set(key, E); return E;
+    E = { a, b, d, c0: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, cls: 0, key, r: null, tn: 0 }; M.set(key, E); return E;
+  },
+  // ---- the trunk roads (worlds since SIZE_GW, 34_settle.js). The cities are the centres of blocks of 4 × 4 cells and more, so the next
+  // city is 4-6 cells away and no road of three cells reaches it: 45 highways of a test land became 4. A highway is not a new line across
+  // the land: by the transport rule of the central places (Christaller 1933, K = 4) a lesser centre lies on the way between two greater
+  // ones, and a road grows where the traffic between the cities already goes. Two cities up to RD_FAR cells apart with no city nearer to
+  // both (the same rule that joins neighbours) send their traffic along the shortest way over the roads between the towns; every road
+  // on that way is a highway (class 3; two cities next to each other keep theirs, 3 or 4). The net stays the plane net of the neighbours' roads: a long straight
+  // highway crossed the lesser roads at shallow angles, and two of them ran into a city side by side. ----
+  // the cities (kind 2) of the cells x0..x1, z0..z1
+  cities(T, x0, z0, x1, z1) { const out = []; for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { if (Settle.kmax(T, cx, cz) < 2) continue; const s = Settle.cell(T, cx, cz).s; if (s && s.kind === 2) out.push(s); } return out; },
+  // the way of the traffic between the cities p and q (p before q in reading order): the keys of its roads and its class, or null
+  via(T, N, p, q) {
+    const key = this.key(p.gx, p.gz) + ':' + this.key(q.gx, q.gz), M = N.via || (N.via = new Map()); let V = M.get(key); if (V !== undefined) return V;
+    V = null; M.set(key, null);
+    const F = RD_FAR, d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.max(Math.abs(q.gx - p.gx), Math.abs(q.gz - p.gz)) > F || d > ST_G * (F + .2)) return V;
+    const x0 = Math.min(p.gx, q.gx) - 1, x1 = Math.max(p.gx, q.gx) + 1, z0 = Math.min(p.gz, q.gz) - 1, z1 = Math.max(p.gz, q.gz) + 1;
+    // a city nearer to both than they are to each other: the traffic goes by it (the lens of the two reaches F cells to either side of their line)
+    for (const c of this.cities(T, x0 - F, z0 - F, x1 + F, z1 + F)) if (c !== p && c !== q && Math.max(Math.hypot(c.x - p.x, c.z - p.z), Math.hypot(c.x - q.x, c.z - q.z)) < d) return V;
+    // the places of the box and the roads between them, by the ends alone (Roads.base); the shortest way (Dijkstra, ≤ 64 nodes), a track
+    // between two villages counted RD_VIAT times its length: the traffic keeps to the towns where it can
+    const S = [], id = new Map(), adj = [];
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { if (Settle.kmax(T, cx, cz) < 0) continue; const s = Settle.cell(T, cx, cz).s; if (s) { id.set(s, S.length); S.push(s); adj.push([]); } }
+    for (const s of S) for (let dz = 0; dz <= 3; dz++) for (let dx = dz ? -3 : 1; dx <= 3; dx++) {
+      const e = this.base(T, N, s.gx, s.gz, dx, dz); if (!e || !id.has(e.b)) continue;
+      const i = id.get(e.a), j = id.get(e.b); adj[i].push([j, e]); adj[j].push([i, e]);
+    }
+    const n = S.length, D = new Float64Array(n).fill(1e18), by = new Array(n).fill(null), done = new Uint8Array(n), a = id.get(p), b = id.get(q); D[a] = 0;
+    for (;;) { let u = -1; for (let i = 0; i < n; i++) if (!done[i] && D[i] < 1e18 && (u < 0 || D[i] < D[u])) u = i; if (u < 0 || u === b) break; done[u] = 1; for (const [v, e] of adj[u]) { const w = D[u] + e.d * (e.c0 > 1 ? 1 : RD_VIAT); if (w < D[v]) { D[v] = w; by[v] = [u, e]; } } }
+    if (D[b] >= 1e18 || D[b] > d * RD_VIA) return V;   // no way over land, or one so far round that nobody takes it
+    V = { cls: 3, keys: new Set(), d: 0 }; for (let u = b; by[u]; u = by[u][0]) { V.keys.add(by[u][1].key); V.d += by[u][1].d; }   // d: its length along the straight lines of its roads
+    M.set(key, V); return V;
+  },
+  // the class the traffic between cities gives the road E (0: none goes along it)
+  trunk(T, N, E) {
+    const F = RD_FAR + 1, x0 = Math.max(E.a.gx, E.b.gx) - F, x1 = Math.min(E.a.gx, E.b.gx) + F, z0 = Math.max(E.a.gz, E.b.gz) - F, z1 = Math.min(E.a.gz, E.b.gz) + F, C = this.cities(T, x0, z0, x1, z1); let cls = 0;
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
+      const p = C[i], q = C[j];   // (cities() lists them in reading order)
+      if (Math.min(E.a.gx, E.b.gx) < Math.min(p.gx, q.gx) - 1 || Math.max(E.a.gx, E.b.gx) > Math.max(p.gx, q.gx) + 1 || Math.min(E.a.gz, E.b.gz) < Math.min(p.gz, q.gz) - 1 || Math.max(E.a.gz, E.b.gz) > Math.max(p.gz, q.gz) + 1) continue;
+      const V = this.via(T, N, p, q); if (V && V.keys.has(E.key) && V.cls > cls) cls = V.cls;
+    }
+    return cls;
   },
   // the edges with an end in the settlement s, in the order a scan of own() over the 7×7 cells around it meets them: the edges s owns, and
   // the one edge each earlier cell owns to s. It reads the cells between s and its partners only, not the windows of every cell around
@@ -557,7 +605,7 @@ const Roads = {
     for (const r of loc) { if (r.na === id) out.push({ to: r.nb, len: r.len * W[r.cls - 1], r, rev: 0 }); else if (r.nb === id) out.push({ to: r.na, len: r.len * W[r.cls - 1], r, rev: 1 }); }
     if (id[0] === 'p') { const r = N.pn.get(id); if (r) out.push({ to: r.na, len: r.len * W[4], r, rev: 1 }); }
     if (id[0] === 's') { const k = +id.slice(1), gx = Math.floor(k / 65536) - 32768, gz = k % 65536 - 32768, s = Settle.cell(T, gx, gz).s;
-      if (s) for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) for (const e of this.own(T, N, cx, cz)) if (e.a === s || e.b === s) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); }
+      if (s) for (const e of this.ends(T, N, s)) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); }
       // a walker also takes the footpaths to the neighbours no road joins (they belong to the cell of their first end, the second is in the next row or to the right)
       if (s && foot) for (let cz = gz - 1; cz <= gz; cz++) for (let cx = gx - 1; cx <= gx + 1; cx++) for (const f of this.foot(T, N, cx, cz)) if (f.b && (f.a === s || f.b === s) && !f.no) { const o = f.a === s ? f.b : f.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (f.r ? f.r.len + o.R + s.R : Math.hypot(o.x - s.x, o.z - s.z) * 1.12) * W[4], f, rev: f.a === s ? 0 : 1 }); }
       // a footpath to a hill top or the water that was snapped to: its far end

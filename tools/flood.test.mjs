@@ -44,7 +44,10 @@ try {
   const w1 = await ev(`wet(${x}, ${z}, ${R + 6})`), c = await ev('(() => { const c = G.Hist.list[G.Hist.at - 1]; return [G.Hist.at, c.e, c.wet ? c.wet.length : 0] })()');
   console.log('water cells before', w0, 'after', w1, 'command', c);
   assert.equal(c[0], h0 + 1, 'one step of the history'); assert(c[2] > 20, 'water ran into the crater: ' + c[2]);
-  assert(w1[0] > w0[0] + 20, 'more water than before'); assert(w1[1] <= Math.max(w0[1], wl), `never above the sea: ${w1[1]} vs ${wl}`);
+  assert(w1[0] > w0[0] + 20, 'more water than before');
+  // the sea never rises: no water above its level stands on the sea (what the blast threw may lie above it only as puddles on the ground)
+  const up = await ev(`(() => { const w = G.Walk.w, water = id => id && w.pm[id] === G.MAT.water; let n = 0; for (let z = ${z} - ${R + 6}; z <= ${z} + ${R + 6}; z++) for (let x = ${x} - ${R + 6}; x <= ${x} + ${R + 6}; x++) for (let y = ${wl} + 1; y < 300; y++) { if (!water(w.get(x, y, z))) continue; let d = y; while (d > ${wl} && water(w.get(x, d - 1, z))) d--; if (d <= ${wl}) n++; } return n; })()`);
+  assert.equal(up, 0, `never above the sea: ${up} cells of water stand on it above its level ${wl} (highest water ${w1[1]})`);
   await ev('G.Build.undoLast(); 1'); await ev('run(1)');
   assert.deepEqual(await ev(`wet(${x}, ${z}, ${R + 6})`), w0, 'undo takes the water away'); assert.equal(await ev(`sum(${x}, ${z}, ${R + 6})`), s0, 'undo gives the world back');
   await ev('G.Build.redo(); 1'); await ev('run(1)');

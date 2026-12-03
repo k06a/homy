@@ -392,9 +392,16 @@ const Rail = {
   junc(X, T, A, B, iA, iB, x, z) {
     const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), yp = Span.gnd(T, x, z), low = y => y - yp <= 8, wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
     const rA = !!A.rail, R = rA ? A : B, O = rA ? B : A, iR = rA ? iA : iB, iO = rA ? iB : iA;
-    const pO = O.rail ? null : X.pin(O, iO), nO = pO == null && !O.rail ? X.npin(O, iO) : null, yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
-    const nJ = O.rail ? null : X.jpin(T, O, iO, (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP);   // an interchange on the road close by holds it at its level
-    const rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y, rO = y => rch(nJ, rch(nO, y));
+    // (worlds since XB_GW: what holds the road is asked whole, Xing.band: its towns at any distance, a greater road alongside, its
+    // junctions. A road 27 points from its town was asked to pass 36 cells over the town's level, a storey above a track on an
+    // embankment; a dirt road was given a level crossing 18 cells above the greater road it joins five points on: neither got there)
+    const XB = T.gw >= XB_GW, k0 = O.rail ? 0 : (RD_CLS[O.ring ? 3 : O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP;
+    const pO = O.rail ? null : X.pin(O, iO), nO = pO == null && !O.rail && !XB ? X.npin(O, iO) : null, yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
+    const nJ = O.rail ? null : XB ? (pO == null ? X.band(T, O, iO, k0) : null) : X.jpin(T, O, iO, k0);   // an interchange on the road close by holds it at its level
+    const rch = (n, y) => !n ? y : n.lo != null ? clamp(y, n.lo, n.hi) : clamp(y, n.y - n.d * n.s, n.y + n.d * n.s), rO = y => rch(nJ, rch(nO, y));
+    // (level with the track the road lies flat over the bed only, Xing.hk: a shorter flat than under or on a deck, so it comes nearer. Asked with the
+    // flat of a bridge, a dirt road two points out of the corridor it shares with a greater road had no height but that one's, 3.6 cells over the track)
+    const nL = XB && nJ ? X.band(T, O, iO, (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP) : null, rL = XB ? y => rch(nL, y) : rO;
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // a road that runs in one corridor with a greater road of its settlement (Span.sib) crosses the track as that
@@ -411,8 +418,8 @@ const Rail = {
     // no level crossing where a train stands at a platform: there the road goes over the track
     const inY = this.yard(R, iR * RD_STEP) >= 0, atSt = R.st && R.st.some(q => this.dI(R, iR, q.i) <= RL_NOX) || inY;   // (nor in the yard of a terminus, ever)
     const big = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt || R.tk === 2 || this.twin(X, T, R, O, iR, iO, sn);   // (a double line crosses no road on the level)
-    if (!big && Math.abs(yR - fO) <= 14 && Math.abs(pO != null ? pO - yR : rO(yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
-      const y = pO != null ? pO : yR; set(y, y); j.lc = 1;
+    if (!big && Math.abs(yR - fO) <= 14 && Math.abs(pO != null ? pO - yR : rL(yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
+      const d = rL(yR) - yR, sl = XB && pO == null ? this.slack(T, R, iR, d) : 0, y = pO != null ? pO : yR + clamp(d, -sl, sl); set(y, y); j.lc = 1;   // (towards the height the road reaches, as far as the track's slack lets it come)
       return j;
     }
     // a bridge: the road over the track (motorways, rings, a road high above, a track on the ground), or the track over the road
@@ -432,16 +439,51 @@ const Rail = {
       yo = up ? yR - XG_CLR : yR + XG_CLR;
       if (nO || nJ) {   // a road held close by (a settlement, an interchange): the side it can reach, and if it reaches neither, the track
         // moves to it (within the slack its platforms leave), as it does for a road held at a town's level
-        const opt = u => { const o = rO(u ? yR - XG_CLR : yR + XG_CLR), t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o < Math.min(lo, rO(lo)) : t < lo) ? 1e9 : 0) }; };   // (a road held below lo by its interchange close by is no reason to put it over the track: it is that low there anyway)
+        const opt = u => { let o = rO(u ? yR - XG_CLR : yR + XG_CLR); if (XB && u && o < lo && rO(lo) >= lo - 1e-6) o = lo;   // (a road that would pass under the track below the water's edge passes at the edge, and the track lifts by the rest)
+          const t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o < Math.min(lo, rO(lo)) : t < lo) ? 1e9 : 0) }; };   // (a road held below lo by its interchange close by is no reason to put it over the track: it is that low there anyway)
         const a = opt(1), b = opt(0), m = (up ? a : b).c <= 1 ? (up ? a : b) : a.c < b.c ? a : b;
         if (m.c < 1e9 && m.c <= Math.max(1, this.slack(T, R, iR, m.t - yR))) { up = m.u; yo = m.o; yr = m.t; }
-        else if (Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && low(yR) && !inY) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges. The ground of a town is its pad, and in a cutting, with the land above both, they cross level too: else the road went over the track there and left a cliff to the junction it is held at)
-        else if (m.c < 1e9) { up = m.u; yo = up ? yR - XG_CLR : yR + XG_CLR; }
+        else if (XB && !O.ring && !inY && R.tk !== 2 && yp - yR <= RL_TUN && Math.abs(rL(yR) - yR) <= this.slack(T, R, iR, rL(yR) - yR) + 1.75) { const d = rL(yR) - yR, sl = this.slack(T, R, iR, d), y = yR + clamp(d, -sl, sl); set(y, y); j.lc = 1; return j; }   // (since XB_GW the track comes to the road as far as its slack lets it, on the ground, off it or over water, where the two share a causeway: the road has no other height to be at. The track moves by its true slack and not a cell more, the road takes the last cell or two on a steeper approach: a track with another crossing eight points on has none, and lifted by .8 there it got a flat piece and a step of 5 cells to the next one. Never under the land deeper than a cutting goes: two tunnels do not meet on the level)
+        else if (!XB && Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && low(yR) && !inY) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges. The ground of a town is its pad, and in a cutting, with the land above both, they cross level too: else the road went over the track there and left a cliff to the junction it is held at)
+        else if (m.c < 1e9) { up = m.u; if (XB && up && yR - XG_CLR < lo) up = 0; yo = up ? yR - XG_CLR : yR + XG_CLR; }   // (neither side reached and no level crossing: never an underpass below the water's edge, a road 15 cells under a lake)
       }
     }
     j.ty = XG.FLY; set(yr, yo); j.up = up ? (rA ? 0 : 1) : (rA ? 1 : 0);
     if (Math.max(yr, yo) <= yg + 4) j.ty = XG.UNDER;
     return j;
+  },
+  // (worlds since XB_GW) the crossings of one road with one railway, taken together once each is decided (Xing.pair). A road that
+  // runs along a line crosses it again and again, and each crossing alone was right: a bridge here, a level crossing 14 points on by
+  // the road's town. But the road must get from one to the next within its grade, between the flats each one takes of it (a deck
+  // over an oblique crossing is 25 points long), and it could not: it stayed a storey over the level crossing and came into its
+  // town 37 cells over the streets (towns by rank, seed 123456). Two crossings next to each other along the road that it cannot
+  // join: the bridge of the two becomes a level crossing where one may be (not over water, in a tunnel, in a yard, at a platform, on a double
+  // line, of a main road or a ring, and where the road can come to the track at all, Xing.band); two level crossings a track on a
+  // grade keeps apart come towards each other as far as the track's slack lets them
+  chain(X, T, L) {
+    const rA = !!L[0].A.rail, R = rA ? L[0].A : L[0].B, O = rA ? L[0].B : L[0].A; if (O.rail || O.ring) return;
+    const s = RD_CLS[O.cls].sl * RD_STEP, io = j => rA ? j.iB : j.iA, ir = j => rA ? j.iA : j.iB, yo = j => rA ? j.yB : j.yA, yr = j => rA ? j.yA : j.yB, set = (j, a, b) => { if (rA) { j.yA = a; j.yB = b; } else { j.yA = b; j.yB = a; } };
+    const S = L.filter(j => !j.sg).sort((a, b) => io(a) - io(b)); if (S.length < 2) return;
+    const gap = (a, b) => Math.abs(yo(a) - yo(b)) - Math.max(0, io(b) - io(a) - X.hk(O, a).k - X.hk(O, b).k) * s;   // over 0: what the road lacks between the two
+    const may = j => {
+      const i = ir(j), y = this.yat(T, R, i, 1); if (j.lc || R.tk === 2 || O.cls >= 3 || T.nat(j.x, j.z) < WL - 1 || Span.gnd(T, j.x, j.z) - y > RL_TUN || this.yard(R, i * RD_STEP) >= 0 || R.st && R.st.some(q => this.dI(R, i, q.i) <= RL_NOX)) return false;
+      const B = X.band(T, O, io(j), (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, j.sn) / RD_STEP); return !B || y >= B.lo - 2 && y <= B.hi + 2;
+    };
+    const level = j => { const y = this.yat(T, R, ir(j), 1); j.lc = 1; j.ty = XG.CROSS; j.up = -1; j.rmp = null; j.isl = []; set(j, y, y); };
+    for (let it = 0; it < 3 * S.length; it++) {
+      let ch = 0;
+      for (let q = 0; q + 1 < S.length; q++) {
+        const a = S[q], b = S[q + 1]; if (gap(a, b) <= SP_TOL) continue;
+        const ca = may(a), cb = may(b);
+        if (ca && (a.lc || !cb || b.lc || Math.abs(yo(a) - this.yat(T, R, ir(a), 1)) >= Math.abs(yo(b) - this.yat(T, R, ir(b), 1)))) { level(a); ch = 1; }
+        else if (cb) { level(b); ch = 1; }
+        else if (a.lc && b.lc) {   // both level: the higher comes down, the lower up, each within the slack of the track there
+          const g = gap(a, b), hi = yo(a) > yo(b) ? a : b, lw = hi === a ? b : a, dh = Math.min(g, this.slack(T, R, ir(hi), -1)), dl = Math.min(g - dh, this.slack(T, R, ir(lw), 1));
+          if (dh + dl > .01 && !hi.mv && !lw.mv) { set(hi, yo(hi) - dh, yo(hi) - dh); set(lw, yo(lw) + dl, yo(lw) + dl); hi.mv = lw.mv = 1; ch = 1; }
+        }
+      }
+      if (!ch) break;
+    }
   },
   // (worlds since RL_TWIN_GW) whether another crossing of the same road with the same loop, close along the road, is a grade separation the
   // road could not come down from (or up from) to a level crossing here within its grade: then this one is a bridge as well, on the same side.

@@ -599,7 +599,7 @@ const Life = {
       const k = Math.min(dist - near * .5, Math.min(sp, 2 + dist * 2.2) * dt), r = Town.loaded(d.x, d.z) ? Nav.go(d, d.tx, d.tz, k, Nav.DOG) : (d.x += dx / dist * k, d.z += dz / dist * k, d.nx = dx / dist, d.nz = dz / dist, 1);
       if (r < 0 && !o) { d.tx = d.x; d.tz = d.z; d.wait = 1; }   // no way to that spot: another one
       if (d.nx != null) d.yaw = _turn(d.yaw, Math.atan2(d.nx, d.nz), dt * 9);
-      const g = this.floor(d); if (g != null) d.y = g > d.y ? Math.min(g, d.y + dt * 10) : Math.max(g, d.y - dt * 16);
+      const g = this.floor(d); if (g != null) Drop.feet(d, g, dt);
       d.gait += ((r > 0 ? 1 : 0) - d.gait) * Math.min(1, dt * 9);
     } else { d.gait += (0 - d.gait) * Math.min(1, dt * 9); if (o) d.yaw = _turn(d.yaw, o.yaw, dt * 3); }
   },

@@ -111,6 +111,14 @@ const Port = {
     const h = hash2(gx * 7 + 3, gz * 13 + 5, T.s + 4711), H = PORT_HOME[P.kind]; P.home = { id: H[Math.floor(h * H.length)], n: Math.floor(hash2(gx, gz, T.s + 4712) * 16) };
     return P;
   },
+  // ---- a port as plain data: what one thread worked out and another takes (77_ship.js: a worker works out the ports far from the player) ----
+  plain(P) { return P ? { key: P.key, gx: P.gx, gz: P.gz, name: P.name, kind: P.kind, x: P.x, z: P.z, nx: P.nx, nz: P.nz, ux: P.ux, uz: P.uz, PL: P.PL, vw: P.vw, y: P.y, x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, home: P.home } : null; },
+  // the port of a cell as another thread found it (null: none there) becomes this thread's own answer where it has none yet: the same
+  // function of the seed on every thread, so Terr.at never has to find that port inside a frame. → the port this thread keeps for the cell
+  take(T, gx, gz, p) {
+    const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k); if (P !== undefined) return P;
+    P = p ? Object.assign({ s: null, I: null, ln: undefined }, p) : null; M.set(k, P); return P;
+  },
   // the frame of a pier: u across it (+u its right side looking out to sea), v out to sea from its root on the shore
   uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },
   xz(P, u, v) { return [P.x + u * P.ux + v * P.nx, P.z + u * P.uz + v * P.nz]; },
@@ -219,6 +227,18 @@ const Port = {
       if (ok) { found = v; break; }
     }
     M.set(key, found); return found;
+  },
+  // has a hull len × beam water under all of it on the way a berth gives it (b: Port.berth): lying alongside, moved sideways off the
+  // pier, run ahead to the turning basin, swung round there. The pier of a village is short and its shore may come round beside it, so
+  // not every ship of a list fits every berth (found 2026-12-03: a 57 m catamaran with its stern over the beach at a 76 m pier, aground
+  // on its way out): the ship of a voyage is one that has room at every berth it uses (Ships.fit). Pure: Terr.at alone
+  room(T, P, b, len, beam) {
+    const deep = (u, v) => { const [x, z] = this.xz(P, u, v); return T.at(x, z) < WL0 - PORT_SW; }, hw = beam / 2, hl = len / 2;
+    const [ub, vb] = this.uv(P, b.x, b.z), [uo] = this.uv(P, b.ox, b.oz), ua = Math.min(ub, uo) - hw, uc = Math.max(ub, uo) + hw;
+    const box = (u0, u1, v0, v1) => { const nu = Math.max(1, Math.ceil((u1 - u0) / 16)), nv = Math.max(1, Math.ceil((v1 - v0) / 16)); for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) if (!deep(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv)) return false; return true; };
+    if (!box(ua, uc, vb - hl, vb + hl) || !box(uo - hw, uo + hw, vb - hl, b.vs)) return false;
+    const r = len * .6 + 10; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU; for (const k of [1, .5]) if (!deep(uo + Math.cos(a) * r * k, b.vs + Math.sin(a) * r * k)) return false; }
+    return true;
   },
   // ---- level 3: the sea lanes ----
   // the ports of the cells around (gx, gz) within r cells

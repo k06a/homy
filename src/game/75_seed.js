@@ -99,13 +99,17 @@
 // gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
 //   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
 //   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
-// gw 90: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
-//   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
-//   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
-// gw 91: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): where a lane passes a road over water, the road is a high
-//   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
-//   rise for every ship on the world clock; the ports and their lanes are worked out from the land without the ways
-const GENV = { gh: 9, gl: 9, gw: 91 };
+// gw 90: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
+//   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk); the way of a road into a
+//   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
+// gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+//   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
+// gw 92: a sea port stands clear of the plans of the ways and a way lets the ships of a sea lane through (38_port.js PORT_OPEN_GW,
+//   38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways, where no line of a road, a ring or a railway
+//   crosses its pier and berths; where a lane passes a road over water, the road is a high bridge there (its deck over the air draught
+//   of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves rise for every ship on the world clock; a
+//   railway is lifted over all its lanes or has a span that opens between its trains; a voyage no way lets through stays in port
+const GENV = { gh: 9, gl: 9, gw: 92 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

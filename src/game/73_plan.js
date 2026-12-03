@@ -172,6 +172,20 @@ const Plan = {
   // way and forward until the car is about to touch something (or the heading is right), full lock the other way and back the same, and so
   // on, a little at a time where there is little room. Only the heading gyaw is aimed at: the way on from there is the driver's usual
   // business. Both ways round are tried (the shorter first); the one with fewer moves wins. Returns { P, n } as search does, or null
+  // the way out of a blind alley too narrow to turn in: straight back the way the car came until it is out where it could turn (the car turned
+  // a third of a right angle either way about its rear axle is free there), with the margin of the fine tier. Returns { P, g } as search does
+  // (rear axle poses), or null: no such place within three lengths behind it, or the way back blocked before
+  back(c, room, o = {}) {
+    const g = Kin.geo(c), dk = this.discs(c, o.margin == null ? .85 : o.margin, .6, PLAN_INF), y0 = c.yaw, x0 = c.x + Math.sin(y0) * g.ar, z0 = c.z + Math.cos(y0) * g.ar, sa = Vcls.get(c).sa;
+    if (this.free(room, dk, x0, z0, y0 + .52) || this.free(room, dk, x0, z0, y0 - .52)) return null;   // it can turn where it is: no blind alley
+    // straight back, or with the wheel turned a touch (a car that stands a little askew in the alley straightens as it backs)
+    for (const k of [0, .04, -.04, .08, -.08, .14, -.14]) {
+      const st = k * sa, P = [{ x: x0, z: z0, y: y0, dir: 0, st: 0 }]; let x = x0, z = z0, y = y0;
+      for (let d = 1; d <= 3 * c.len; d++) { y -= Math.tan(st) / g.wb; x -= Math.sin(y); z -= Math.cos(y); if (!this.free(room, dk, x, z, y)) break; P.push({ x, z, y, dir: -1, st });
+        if (d >= c.len / 2 && this.free(room, dk, x, z, y + .52) && this.free(room, dk, x, z, y - .52)) return { P, g: P.length }; }
+    }
+    return null;
+  },
   shuffle(c, gyaw, o = {}) {
     const g = Kin.geo(c), wb = g.wb, yt = o.yt || .15, ST = .25; let sa, tm;
     const r0x = c.x + Math.sin(c.yaw) * g.ar, r0z = c.z + Math.cos(c.yaw) * g.ar;

@@ -28,7 +28,7 @@ try {
   // 1. parity
   const par = await ev(`(() => {
     const w = G.Walk.w, C = G.Cold, map = new Uint16Array(65536), list = [];
-    for (let k = -6; k < 6; k++) for (let i = -6; i < 6; i++) w.col((Math.floor(G.Walk.p.x) >> 4) + i, (Math.floor(G.Walk.p.z) >> 4) + k);   // generated land around
+    for (let k = -8; k < 8; k++) for (let i = -8; i < 8; i++) w.col((Math.floor(G.Walk.p.x) >> 4) + i, (Math.floor(G.Walk.p.z) >> 4) + k);   // generated land around (enough of it by itself: how much the game has loaded by now is not this test's matter)
     for (const c of w.cols.values()) if (c.ch) for (const a of c.ch) if (typeof a !== 'number') list.push(a);
     const mk = f => { const a = new Uint16Array(4096); for (let i = 0; i < 4096; i++) a[i] = f(i); return a; };
     list.push(mk(i => 7), mk(i => i === 5 ? 9 : 7), mk(i => (i % 13) * 1000), mk(i => i % 256), mk(i => i * 7919 % 65536), mk(i => i % 257), mk(i => 65535 - (i & 3)));

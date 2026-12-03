@@ -30,7 +30,7 @@ await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')))
 const until = async (js, what, n = 240) => { for (let i = 0; i < n; i++) { if (await page.evaluate(js).catch(() => false)) return true; await sleep(500); } console.log('timed out: ' + what); return false; };
 await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', '"en"'); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, +(process.env.SEED || 20261129));
-await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(4000);
+await until('!!G.Walk.w && G.Town.ready() && !G.Walk.arr', 'the world'); await sleep(4000);   // (!Walk.arr: the body has its ground, so the plan of the home town, which a frame of the start makes on the page, is made: Walk.arriving; the plans counted below are those the question makes)
 const fails = [];
 
 // the blocks with fields around, the villages of each from the workers, the same from the page

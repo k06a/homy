@@ -46,12 +46,12 @@ const Nav = {
     return y < 0 ? null : y;
   },
   // Nothing at all under the feet of c (the floor went and foot() knows no way down: the bottom is water, or too low for it): the height
-  // it comes down to, whatever is first below, the water too. A body never hangs in the air. null: it stands on something.
-  // (A resident on its plan asks the same of Nav.fall below and stays over water: the two become one with the fall of every body.)
+  // it comes down to (Drop.under: whatever is first below, the water too). A drop of a cell or more leaves the mark of a pit. null: it
+  // stands on something
   sink(c) {
-    const Y = Math.floor(c.y + .01); if (!this.loaded(Math.floor(c.x), Math.floor(c.z))) return null;
-    const g = Ground.at(c.x, c.z, Y, GROUND.sink); if (g == null || g > Y - 1) return null;
-    this.pit(c, Y - g); return g;
+    if (!this.loaded(Math.floor(c.x), Math.floor(c.z))) return null;
+    const g = Drop.under(c.x, c.z, c.y); if (g == null) return null;
+    const d = Math.floor(c.y + .01) - g; if (d >= 1) this.pit(c, d); return g;
   },
   // c went down into a pit d cells deep: until it is out again (NAV_PIT.out cells off the rim: d cells from where it fell) it scrambles
   // up ledges higher than a step, as high as the rim of a round crater that deep is steep (a ball of reach R is a wall √2R high in its
@@ -180,7 +180,7 @@ const Nav = {
   lift(b, g, dt) {
     const j = b.ny > g; if (j) g = b.ny; b.ny = -1;
     const d = g - b.y; if (j && d > 1.5 && !(b.hop > 0)) b.hop = .42;
-    b.y = d > 0 ? Math.min(g, b.y + dt * (b.hop > 0 ? 18 : 10)) : Math.max(g, b.y - dt * 16);
+    Drop.feet(b, g, dt, b.hop > 0 ? DROP.hop : 0);   // up a step or in the jump, down by the law of falling (71_drop.js)
     if (b.hop > 0) { b.hop -= dt; b.jy = b.hop > 0 ? Math.sin((1 - b.hop / .42) * Math.PI) * .9 : 0; }
   },
 
@@ -326,12 +326,9 @@ const Nav = {
     if (fol && (mx || mz || my)) for (const q of [o.bag, o.bike]) if (q && q.on && Math.abs(q.x - tx) < 2 && Math.abs(q.z - tz) < 2) { q.x += mx; q.z += mz; q.y += my; }
     K.x = o.x; K.y = o.y; K.z = o.z; K.f = fr;
   },
-  // nothing under the feet of a kept place K: it comes down (24 cells a second) to the first floor below, within 72 cells; over water or
-  // a bottomless hole it stays where it is
-  fall(K, dt) {
-    const y = Math.floor(K.y + .01); if (this.w.solid(Math.floor(K.x), y - 1, Math.floor(K.z))) return;
-    const g = Ground.at(K.x, K.z, y - 1, GROUND.fall); if (g != null) K.y = Math.max(g, K.y - Math.max(1, dt * 24));
-  },
+  // nothing under the feet of a kept place K (a resident, a townsperson looked after by Nav.keep): it falls there by the law of
+  // every body (Drop), to whatever is first below
+  fall(K, dt) { const g = Drop.under(K.x, K.z, K.y); if (g != null) Drop.to(K, g, dt); else K.vy = 0; },
   // a resident off its plan goes after the place the plan gives (tx, tz) on foot, round whatever is in the way; when it is near and the
   // way to it is free, the plan has it again
   chase(o, pf, tx, tz, ty, dt) {

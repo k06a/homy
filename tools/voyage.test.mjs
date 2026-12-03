@@ -2,7 +2,9 @@
 // Port.open), without a browser: node tools/voyage.test.mjs [seeds]
 // A ship is moved by the one physics of a hull (77_hull.js), which keeps it off land: where the timetable of a voyage puts any part of
 // the hull over land or the shallows, the ship runs aground there and the timetable is broken (found 2026-12-02: a 147 m ferry swung its
-// stern over 14 cm of water turning off its berth). So for every port of a few worlds, every line and home voyage, every leg: the hull
+// stern over 14 cm of water turning off its berth; 2026-12-03: the bay cruises of ports without a line were never asked here, and a 57 m
+// catamaran lay with its stern over the beach of a village pier). So for every port of a few worlds, every voyage the game sails from it
+// (Ships.spec: the line, the home ship, the bay cruise), every leg: the hull
 // at its pose (the six points Hull.free asks: bow, stern, both sides fore and aft) has at least a cell of water under it (Hull.wet).
 // Then each voyage is sailed by the helm through the physics (Helm.follow → Hull.phys, the landscape as the water): the ship never leaves
 // its timetable by more than 12 cells plus 1.5 % of its length (a sharp bend the rudder cannot take would show here).
@@ -23,15 +25,15 @@ const passes = (T, G, d) => { if (!(T.gw >= W.SEAWAY_GW)) return false; const r 
 const over = (T, x, z) => { T.at(x, z); const d = T.dk; return d ? d[0] : null; };   // the lowest deck over a point (a road, a railway, a footpath on a bridge)
 for (const o of WORLDS) {
   const seed = o.seed, T = new W.Terr(seed, o.lx, o.lz, o.opt), hx = Math.floor(T.lx / 2 / W.ST_G), hz = Math.floor(T.lz / 2 / W.ST_G), S = W.Ships, t0 = performance.now(), tag = `seed ${seed} gw ${o.opt.gw}`;
-  S.vg = new Map(); const V = new Set(), Ps = W.Port.around(T, hx, hz, R);
+  S.vg = new Map(); const STAY = new Set(), V = new Set(), Ps = W.Port.around(T, hx, hz, R);
   for (const P of Ps) {
-    np++; const ln = W.Port.line(T, P), L = W.Port.loop(T, P), a = ln && S.line(T, ln), b = L && S.home(T, P, -1, P.home, L); if (a) V.add(a); if (b) V.add(b);
+    np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp)); if (T.gw >= W.PORT_OPEN_GW) for (const G of W.Ships.all(T, P)) if (G.sail === false) STAY.add(G.id);   // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build)
     // the pier: nothing built over it (a port of the worlds since PORT_OPEN_GW stands where its pier and its basin are open)
     if (o.opt.gw >= W.PORT_OPEN_GW) { let hit = null; for (let v = 0; v <= P.PL && !hit; v += 6) for (const u of [-18, -9, 0, 9, 18]) { const [x, z] = W.Port.xz(P, u, v), d = over(T, x, z); if (d) { hit = { v, d }; break; } } if (hit) say(`${tag} ${P.name}: the pier runs under the deck of a ${hit.d.r.rail ? 'railway' : 'road of class ' + hit.d.r.cls} ${(hit.d.y - P.y).toFixed(1)} cells over it, ${hit.v} cells from its root`); }
   }
+  stay += STAY.size;
   if (o.port && !Ps.some(P => P.name === o.port)) say(`${tag}: ${o.port} has no port`);
   for (const G of V) {
-    if (!W.Seaway.sails(T, G)) { stay++; continue; }   // (since SEAWAY_GW a way may cross a lane: the ships of a lane crossed too low stay in port, tools/seaway.test.mjs)
     nv++; const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, hb = G.q.B * 2.5, q = [0, 0, 0, 0, 0, 0]; let worst = null, deck = null, pier = null;
     for (let t = 0; t < G.T; t += .5) {
       S.pose(G, 0, t - G.ph, q); const s = Math.sin(q[2]), k = Math.cos(q[2]);
