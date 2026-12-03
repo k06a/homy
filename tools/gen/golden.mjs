@@ -146,9 +146,11 @@ export const WORLDS = [
   // a cottage with outbuildings and a garage, a villa
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 10, gw: 100 },
   { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 10, gw: 100 },
-  // GENV gw 102 (a door opens onto its street, 34_settle.js FACE_GW; every yard has its gate and garden buildings are buildings,
+  // GENV gw 102 (the finish of every building of a settlement, 36_detail.js DETAIL_GW): the same town world with gutters, pipes and chimney pots
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 102 },
+  // GENV gw 103 (a door opens onto its street, 34_settle.js FACE_GW; every yard has its gate and garden buildings are buildings,
   // 37_estate.js YARD_GW): a town world
-  { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 102 },
+  { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 103 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

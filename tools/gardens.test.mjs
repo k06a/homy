@@ -27,7 +27,7 @@ function look(key, style, kind, seed, R) {
   const L = fakeLand(X, null); L.T.gw = L.opt.gw = GW;
   const s = town(X, L, { style, kind, layout: 'grid', seed, R }), P = X.Settle.plan(L, s); X.Estate.force = null;
   if (!P.est || !P.est.length) return null;
-  const E = walkTown(X, L, s, P, 1).env, { S, ox, oz, YB, HY, gy, vox, ids, stand, PW, UP, DOWN } = E, m = P.m, N = S * S;
+  const E = walkTown(X, L, s, P, null, 1).env, { S, ox, oz, YB, HY, gy, vox, ids, stand, PW, UP, DOWN } = E, m = P.m, N = S * S;
   // the walker from the streets (not from the footpaths)
   const seen = new Uint8Array(N * HY), Q = []; const push = (lx, lz, yy) => { const i = (lz * S + lx) * HY + yy; if (!seen[i]) { seen[i] = 1; Q.push(i); } };
   for (let lz = 0; lz + PW <= S; lz++) for (let lx = 0; lx + PW <= S; lx++) { const v = m[lz * S + lx]; if (v !== SM.ROAD && v !== SM.WALK && v !== SM.LINE && v !== SM.PLAZA) continue; for (let d = 0; d <= 3; d++) if (stand(lx, lz, gy - YB + d)) { push(lx, lz, gy - YB + d); break; } }

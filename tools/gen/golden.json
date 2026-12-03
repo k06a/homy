@@ -991,14 +991,26 @@
   "land in the town": "fae8d095",
   "roads": "da21d2aa"
  },
- "{\"seed\":20261203,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":10,\"gw\":102}": {
+ "{\"seed\":987654321,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":10,\"gw\":102}": {
+  "house": "b41fde4d",
+  "furniture": "d720cb70",
+  "terrain": "bfd91b3a",
+  "land at home": "5556beae",
+  "land in the wild": "411eecc8",
+  "far tile level 2": "76ad65b7",
+  "far tile level 5": "e5bb0704",
+  "town rustic": "0312d025",
+  "land in the town": "7cc9c7e9",
+  "roads": "d03aadbe"
+ },
+ "{\"seed\":20261203,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":10,\"gw\":103}": {
   "house": "0e539c72",
   "furniture": "a38cbd7c",
   "terrain": "6b037623",
   "land at home": "55e93d6a",
   "land in the wild": "de75e9b8",
   "far tile level 2": "2c8cfb84",
-  "far tile level 5": "df13bee1",
+  "far tile level 5": "9b8a424d",
   "town tropic": "e8a6e71d",
   "land in the town": "dead4d19",
   "roads": "9667d8c3"

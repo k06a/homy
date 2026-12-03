@@ -38,7 +38,7 @@ for (const [i, seed] of seeds.entries()) {
   const site = SITES[i % SITES.length], T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
     const s = X.Settle.cell(T, gx, gz).s; if (!s) continue; towns++;
-    const P = X.Settle.plan(L, s), E = walkTown(X, L, s, P, 1).env, { S, ox, oz, YB, HY, gy, vox, ids, stand, PW, UP, DOWN } = E, m = P.m, K = s.kind;
+    const P = X.Settle.plan(L, s), E = walkTown(X, L, s, P, null, 1).env, { S, ox, oz, YB, HY, gy, vox, ids, stand, PW, UP, DOWN } = E, m = P.m, K = s.kind;
     const mk = (x, z) => { const lx = x - ox, lz = z - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
     const foot = (lx, lz, y) => { for (let yy = y + UP; yy >= y - DOWN; yy--) if (stand(lx, lz, yy)) return yy; return -1; };
     const onSt = (lx, lz, noPath) => { for (let a = 0; a < PW; a++) for (let c = 0; c < PW; c++) { const v = m[(lz + c) * S + lx + a]; if (STREET.has(v) && !(noPath && v === SM.PATH)) return true; } return false; };

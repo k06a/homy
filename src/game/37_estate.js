@@ -35,7 +35,7 @@ const EST_IN_GW = 90;   // the lane from a street to the gate of an estate has i
 //    solid boxes;
 //  · a shed holds a find or does not, by its seed (Estate.find, EST_FINDS): a bicycle, a workshop, a drum kit, a telescope …
 //    (the furniture of the room 'shed', 45_furnish.js furnKit, put in by Dwell like the rooms of every house of a town).
-const YARD_GW = 102;
+const YARD_GW = 103;
 const EST_BP = 5, EST_PW = 4, EST_GATE = 4;
 // the finds of a shed: [key, weight, the things]; what is left of 100 is a shed with its garden tools only
 const EST_FINDS = [['bike', 12, ['bicycle', 'bicycle']], ['mower', 8, ['lawn_mower', 'wheelbarrow']], ['work', 8, ['workbench', 'tool_rack']], ['band', 5, ['drum_kit', 'amp', 'mic_stand']], ['art', 5, ['easel', 'pottery_wheel']],

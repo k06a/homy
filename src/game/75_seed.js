@@ -143,7 +143,11 @@
 //   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
 //   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
 //   a garden thing in the back gate
-// gw 102: a door opens onto its street (34_settle.js FACE_GW): a lot of a town turns its front to a way where it sees one (it turned to
+// gw 102: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
+//   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
+//   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
+//   the ones of gw 101
+// gw 103: a door opens onto its street (34_settle.js FACE_GW): a lot of a town turns its front to a way where it sees one (it turned to
 //   whatever was taken in most cells before it: a school yard behind its fence, the wall of a hospital, a car park, water); a lot that
 //   sees none keeps its front open; the door is placed last, on the side that sees furthest; a house no way comes up to gets a footpath
 //   from its doorstep to the street; the beams of a pergola clear a head. A fifth of the doors of a city had a fence or a wall 1.6 m ahead
@@ -151,7 +155,7 @@
 //   every garden onto it, gates of posts and a leaf in the fences of every plot; sheds, outhouses, bath houses and greenhouses are
 //   buildings with a door, windows and an inside (they were solid boxes), a garden is laid out without one thing in another, and a
 //   shed holds a find or does not by its seed
-const GENV = { gh: 9, gl: 10, gw: 102 };
+const GENV = { gh: 9, gl: 10, gw: 103 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

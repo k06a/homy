@@ -16,6 +16,7 @@
  "doors": 1322,
  "doorway": 900,
  "deck": 20,
+ "detail": 240,
  "drive": 177,
  "fall": 1,
  "flood": 20,
@@ -102,8 +103,8 @@
  "arrive": 300,
  "facts": 150,
  "shipplan": 160,
- "critics:p0": 270,
- "critics:p1": 110,
- "critics:p2": 280,
- "critics:rand": 280
+ "critics:p0": 340,
+ "critics:p1": 180,
+ "critics:p2": 350,
+ "critics:rand": 350
 }

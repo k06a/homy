@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  567: {
+  569: {
     ru: ["🚪 Дверь дома выходит на улицу. В городах участок поворачивался фасадом туда, где вокруг больше всего занято: к школьному двору за забором, к стене больницы, к парковке. Теперь участок смотрит на улицу, тротуар, площадь или дорожку, а дверь ставится последней, на ту сторону дома, откуда видно дальше всего. По 12 мирам дверь в забор или стену в 1,6 м была у 13 % домов города и 20 % домов мегаполиса, стало 0,7 и 0,9 %",
       "🥾 К дому, до которого не доходит ни одна улица, от порога протоптана своя дорожка до ближайшей улицы, а перед его фасадом остаётся свободный двор: сосед не строит там стену",
       "🏘️ Между задними дворами таунхаусов теперь проход: между заборами двух рядов 2 м, вдоль края посёлка 1 м, по нему идёт дорожка из плит и с обоих концов ряда выходит к проезду. Из каждого сада на неё ведёт калитка. Раньше в 274 сада из 472 нельзя было попасть вообще",
@@ -12,7 +12,7 @@ export const NOTES = {
       "🎁 В сарае можно что-нибудь найти, а можно и нет: по зерну мира примерно в половине сараев лежит находка. Велосипеды, верстак с инструментом, барабанная установка, мольберт с гончарным кругом, лыжи с доской, пинбол, телескоп, ткацкий станок, изредка сундук с доспехами. В остальных только садовый инвентарь",
       "🌿 Перголу над аллеей парка подняли: под балками 2 м вместо 1,4, под ней теперь можно пройти",
       "🏛️ Клуб, правление и магазин у ворот посёлка стоят у проезда, дверью к нему: по одному с каждой стороны въезда, следующие у поперечного проезда внутри. Раньше второй дом на стороне смотрел дверью в заднюю стену первого. А в кафе под квартирами столики не перекрывают жильцам путь к их лестнице",
-      "🌱 Всё это в новых мирах (версия мира 102); миры, созданные раньше, остаются как были",
+      "🌱 Всё это в новых мирах (версия мира 103); миры, созданные раньше, остаются как были",
       "🧪 Два новых теста: doorway смотрит из каждой двери каждого поселения 12 миров (есть где встать, ничего поперёк пути, дорога до улицы, сторона дома), gardens пускает пешехода с улиц и ждёт его в каждом саду и в каждой садовой постройке всех восьми видов посёлков"],
     en: ["🚪 A front door opens onto its street. In towns a lot turned its front to wherever most of the ground around it was taken: a school yard behind its fence, a hospital wall, a car park. A lot now looks at a street, a pavement, a square or a footpath, and the door is placed last, on the side of the house that sees furthest. Over 12 worlds a fence or a wall stood 1.6 m before the door of 13 % of the houses of towns and 20 % of the houses of cities; now 0.7 and 0.9 %",
       "🥾 A house no street comes up to has a footpath of its own from the doorstep to the nearest street, and the yard before its front stays free: the neighbour builds no wall there",
@@ -22,8 +22,28 @@ export const NOTES = {
       "🎁 A shed may hold a find, or not: by the seed of the world about half of them do. Bicycles, a workbench with tools, a drum kit, an easel with a pottery wheel, skis and a board, a pinball machine, a telescope, a loom, now and then a chest with a suit of armour. The rest hold their garden tools",
       "🌿 The pergola over a park walk is raised: 2 m under its beams, it was 1.4, so one can walk under it now",
       "🏛️ The club, the board and the shop at the gate of an estate stand at a lane, their doors to it: one on each side of the entry, the next ones at the cross lane inside. Before, the second house on a side had its door at the back wall of the first. And in a café under flats the tables no longer shut the residents' way to their stairs",
-      "🌱 All of it is in new worlds (world version 102); worlds made earlier stay as they were",
+      "🌱 All of it is in new worlds (world version 103); worlds made earlier stay as they were",
       "🧪 Two new tests: doorway looks out of every door of every settlement of 12 worlds (a place to stand, nothing across the way, a walk to a street, the side of the house), gardens lets a walker loose from the streets and wants it in every garden and inside every garden building of all eight kinds of estates"],
+  },
+  568: {
+    ru: ["🔧 The saucers take their level from Sim.step"],
+    en: ["🔧 The saucers take their level from Sim.step"],
+  },
+  567: {
+    ru: ["🏠 У каждого здания городов, деревень и посёлков появилась отделка: водосточные желоба вдоль карнизов и трубы по углам до земли, конёк на двускатных крышах, мансардные окна, а на плоских крышах стоят вентиляционные трубы, кондиционеры, тарелки и световые фонари",
+      "🧱 Дымоход теперь стоит на коньке у торцевой стены и поднимается на метр выше конька, сверху каменный оголовок и глиняные колпаки. Раньше это был голый столб в случайном месте крыши",
+      "🚪 У двери жилого дома мощёная площадка, над дверью бывает козырёк, рядом фонарь",
+      "🌍 Отделка зависит от региона: в глинобитных городах из парапетов торчат деревянные водосливы, под углами восточных крыш висят дождевые цепи, у тростниковых крыш тропиков желобов нет",
+      "🤖 Новый критик мира homes: бот ростом с игрока идёт от улицы в каждое здание, на каждый этаж, в каждую комнату и в каждый двор и называет всё, куда не попал",
+      "🌱 Отделка есть в новых мирах (версия мира 102); улицы, участки и сами дома в них те же, что были бы без неё. Миры, созданные раньше, остаются как были",
+      "🧪 Новый тест detail: 798 зданий в 22 поселениях, 763 водосточные трубы стоят на земле или на крыше своего дома, ни одна деталь не попала в дверной проём или в соседний дом; на здание уходит 7 коробок (меньше 200 байт) и 30 микросекунд"],
+    en: ["🏠 Every building of the towns, villages and estates has a finish now: gutters along the eaves and downpipes at the corners down to the ground, a ridge course on gable roofs, roof windows, and on flat roofs vent pipes, air conditioners, dishes and roof lights",
+      "🧱 A chimney stands on the ridge near an end wall and ends a metre over it, under a stone crown with clay pots. It used to be a bare shaft at a random place of the roof",
+      "🚪 The door of a home has a paved landing, sometimes a canopy over it, a lamp beside it",
+      "🌍 The finish follows the region: wooden spouts stand out of the parapets of adobe towns, rain chains hang under the corners of eastern roofs, the thatch of the tropics has no gutters",
+      "🤖 A new critic of the worlds, homes: a bot as tall as the player walks from the street into every building, onto every storey, into every room and every garden, and names whatever it did not reach",
+      "🌱 The finish comes with new worlds (world version 102); their streets, lots and houses are the ones they would have without it. Worlds made earlier stay as they were",
+      "🧪 A new test, detail: 798 buildings in 22 settlements, 763 downpipes stand on the ground or on a roof of their own house, no detail stands in a doorway or in the house next door; a building takes 7 boxes (under 200 bytes) and 30 microseconds"],
   },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
