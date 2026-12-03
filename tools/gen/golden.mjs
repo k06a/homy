@@ -105,10 +105,10 @@ export const WORLDS = [
   // road at a village, 34_vill.js VIL_IN_GW; tools/water.test.mjs): the cliff world of the remark of 2026-12-02 and a cliff over a sea
   { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 82 },
   { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 82 },
-  // GENV gw 83 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
+  // GENV gw 85 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
   // shore whose home stands in a night garden, and a mountain world with caves
-  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 83 },
-  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 83 },
+  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 85 },
+  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 85 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

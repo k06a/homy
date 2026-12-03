@@ -77,10 +77,10 @@
 //   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
 //   waterfall ends in its pond before the earthwork of a way;
 //   every road that ends at a village has a street up to its end (34_vill.js VIL_IN_GW)
-// gw 83: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
+// gw 85: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
 //   beards of lichen, sea anemones, corals and sea pens on the bed of the sea and glowing weed in lakes, night gardens (Terr.glow)
 //   where all of it grows thicker, and waters where plankton blooms (Sea.bloom)
-const GENV = { gh: 9, gl: 9, gw: 83 };
+const GENV = { gh: 9, gl: 9, gw: 85 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
