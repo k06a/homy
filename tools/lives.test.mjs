@@ -25,6 +25,9 @@
 //     or no family of the sample ever has one;
 // 11. a household has more cars than two or than grown-ups, somebody drives two cars or a car of another household, two cars sleep
 //     in one stall, or no household of the sample has a second car (Folk.carPop);
+// 13. a stall of a house (the drive of a plot of an estate, Folk.homeLots) lies off its plot or off the paving of the drive, is open
+//     to others (a visitor, the pool of the day, somebody's stall at work), holds the car of a household that does not live there,
+//     or a household keeps its car in a car park though its own drive is free; or no car of the sample sleeps on a drive;
 // 12. somebody rides along (v.ride) in a car nobody drives on that leg, of another household, at another minute or between other
 //     places than its driver, on the driver's seat or a seat the class of the car does not have (FOLK_SEATS), or two ride on one
 //     seat; or no child and no grown-up of the sample ever rides along (Folk.rides).
@@ -121,6 +124,20 @@ function check(X, P, s, name) {
     for (const hh of P.hh) { const C = hh.cars || [], dr = new Set(); if (!C.length) continue; add('households with a car'); add('cars', C.length); if (C.length > 1) add('households with two cars');
       if (C.length > 2 || C.length > hh.mem.filter(m => m.role === 'a').length) say(`${name}: household ${hh.i} has ${C.length} cars for ${hh.mem.filter(m => m.role === 'a').length} grown-ups`);
       for (const c of C) { if (c.drv.hh !== hh || c.drv.car !== c || dr.has(c.drv)) say(`${name}: a car of household ${hh.i} has no driver of its own`); dr.add(c.drv); if (stalls.has(c.st)) say(`${name}: two cars sleep in one stall (household ${hh.i})`); stalls.add(c.st); } } }
+  // 13. the stalls of the houses (the drive of a plot of an estate)
+  if (P.own && P.hl) {
+    const onPlot = (pt, x, z, m) => x >= pt.x0 - m && x <= pt.x1 + m && z >= pt.z0 - m && z <= pt.z1 + m;
+    for (const lot of P.hl) {
+      const q = lot.stalls[0], pt = lot.home; add('drives'); if (lot.ok) add('drives with a way to the street');
+      if (!onPlot(pt, q.x, q.z, 0)) say(`${name}: a stall of a house lies off its plot (${q.x}, ${q.z})`);
+      if (P.m[(q.z - P.oz) * P.S + q.x - P.ox] !== X.SM.LOT) say(`${name}: a stall of a house is not on the paving of a drive (${q.x}, ${q.z}: ${P.m[(q.z - P.oz) * P.S + q.x - P.ox]})`);
+      if (lot.pool.length || q.vis || q.job) say(`${name}: the drive of a house is open to others (${q.x}, ${q.z})`);
+      if (q.own) { add('cars on their drive'); if (!onPlot(pt, q.own.home.x, q.own.home.z, 2)) say(`${name}: a car on the drive of a plot where its household ${q.own.i} does not live`); }
+    }
+    // (a household with a car whose own drive is free keeps the car there, not in a car park)
+    for (const hh of P.hh) { const C = hh.cars || []; if (!C.length) continue; const mine = P.hl.filter(l => l.ok && onPlot(l.home, hh.home.x, hh.home.z, 2)); if (!mine.length) continue; add('households with a drive and a car');
+      if (!C.some(c => c.st.lot.home) && mine.some(l => !l.stalls[0].own)) say(`${name}: household ${hh.i} keeps its car in a car park though its own drive is free`); }
+  }
   // 12. who rides along
   { const taken = new Set(), same = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.z - q.z) <= 1;
     for (const a of A) for (let D = 0; D < 7; D++) { const Va = DY.get(a.i + ':' + D).V;
@@ -159,6 +176,7 @@ if (!tot.outings) say('no class and no nursery group of the whole sample ever go
 if (!tot.pairs || tot['pairs together'] < tot.pairs * (1 - PAIR_APART)) say(`${tot['pairs together'] || 0} of ${tot.pairs || 0} pairs who go for the groceries together are together`);
 if (!tot.picnics || tot['picnics alone']) say(`${tot.picnics || 0} picnics, ${tot['picnics alone'] || 0} of them of one person`);
 if (!tot['households with two cars']) say('no household of the sample has a second car');
+if (!tot['cars on their drive']) say(`no car of the sample sleeps on the drive of its house (${tot.drives | 0} drives, ${tot['drives with a way to the street'] | 0} with a way to the street)`);
 if (!tot['rides of children'] || !tot['rides of grown-ups']) say(`nobody rides along: ${tot['rides of children'] || 0} rides of children, ${tot['rides of grown-ups'] || 0} of grown-ups`);
 if ((tot['escorts lost'] || 0) > tot['ways of small children'] * .02) say(`${tot['escorts lost']} of ${tot['ways of small children']} ways of small children: whoever should take them does not come`);
 if (!(tot['ways of small children'] - (tot['ways alone'] || 0))) say('no small child of the sample is ever taken to the nursery or the school');

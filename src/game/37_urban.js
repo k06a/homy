@@ -220,7 +220,7 @@ const Urban = {
   // ---- 3. a drive from stall a to stall b ----
   // { p: [x, z, …], L: the length driven at every point, T: the time (seconds) at every point, len, dur, rev: the length of the backing out }; null — no way
   drive(P, a, b) {
-    const net = this.net(P), key = a.id * 4096 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
+    const net = this.net(P), key = a.id * 65536 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
     r = null;
     if (a.g && b.g && a !== b) { const pts = this.way(P, a.g, b.g) || (a.kerb || b.kerb ? this.way(P, a.g, b.g, 1) : null); if (pts) r = this.lane(pts, a, b, P); }   // (a bay in a dead end: turned round)
     if (net.rc.size > 500) net.rc.delete(net.rc.keys().next().value);

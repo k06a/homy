@@ -393,7 +393,7 @@ const Estate = {
         pad(a0 + 1, a0 + gw, gb0, gb1, SM.BLD); pad(a0 + gw + 1, a1 - 1, gb0, gb1, SM.YARD);
         this.fenceB(q, B, a0 + gw + 1, gb0 - 1, a1, gb0 - 1, [mid + 2, mid + 6]);
       }
-      E.plots.push(this.plotRec(q, B, a0, a1, run));
+      E.plots.push(this.plotRec(q, B, a0, a1, run, T.park === 'drive' && mid - a0 >= 14 && b0 >= 24 ? [[(a0 + mid - 1) / 2, b0 / 2], [(mid + 1 + a1) / 2, b0 / 2]] : null));
     }
     // the building: units wall to wall (Arch.kit row: own colours, a door and insides each, one family each)
     const r0 = loc(run.a0, b0, run.a1, b1), r = q.A.gar.W(r0);
@@ -431,9 +431,17 @@ const Estate = {
     } else if (T.park === 'drive') { const p = B(gA0, 0), p2 = B(gA1, g.FS - 2); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.LOT); }
     // the garden behind the house
     this.garden(q, B, a0 + g.SD, g.FS + g.HD + 4, a1 - g.SD, g.PD - 3, run.bi * 7 + run.ci * 3 + (run.sd > 0 ? 1 : 0), hA0, hA1);
-    E.plots.push(this.plotRec(q, B, a0, a1, run));
+    E.plots.push(this.plotRec(q, B, a0, a1, run, dw >= 14 && g.FS >= 24 && T.liv ? [[(gA0 + gA1) / 2, (g.FS - 1) / 2]] : null));
   },
-  plotRec(q, B, a0, a1, run) { const p = B(a0, 0), p2 = B(a1, q.g.PD - 1), w = q.W2(Math.min(p[0], p2[0]), Math.min(p[1], p2[1])), w2 = q.W2(Math.max(p[0], p2[0]), Math.max(p[1], p2[1])); return { x0: Math.min(w[0], w2[0]), z0: Math.min(w[1], w2[1]), x1: Math.max(w[0], w2[0]), z1: Math.max(w[1], w2[1]), dir: run.face }; },
+  // pk: where a car of the household stands on the plot ([a, b] in the frame of the plot: the middle of each half of the pad of a row
+  // unit, of the drive before a garage) → [x, z, the side its street is on (0 north, 1 east, 2 south, 3 west: the car's tail)] of the land.
+  // A record only: nothing is built from it; the residents take these stalls before any car park (Folk.homeLots, 77_folk_cars.js)
+  plotRec(q, B, a0, a1, run, pk) {
+    const p = B(a0, 0), p2 = B(a1, q.g.PD - 1), w = q.W2(Math.min(p[0], p2[0]), Math.min(p[1], p2[1])), w2 = q.W2(Math.max(p[0], p2[0]), Math.max(p[1], p2[1]));
+    const at = (a, b) => { const c = B(a, b); return q.W2(c[0], c[1]); };
+    return { x0: Math.min(w[0], w2[0]), z0: Math.min(w[1], w2[1]), x1: Math.max(w[0], w2[0]), z1: Math.max(w[1], w2[1]), dir: run.face,
+      pk: (pk || []).map(([a, b]) => { const c = at(a, b), o = at(a, b - 6), dx = o[0] - c[0], dz = o[1] - c[1]; return [Math.floor(c[0]), Math.floor(c[1]), Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz < 0 ? 0 : 2]; }) };
+  },
   // a fence of a plot in its own frame (a along the spine, b into the plot); gaps: [from, to] along it
   fenceB(q, B, aA, bA, aB, bB, gap, gap2) {
     const p = B(aA, bA), p2 = B(aB, bB), k = q.T.fe;

@@ -1337,6 +1337,14 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     driver's clock (a car that waits makes its driver late, and whoever rides with them). Who leads never asks who follows (a
     child asks whoever takes it, the second of a pair asks the one with the car), so no day waits for itself. The level of the
     car and of whoever sits in it is `Sim.level` with `FOLK_CAR_R` as data.
+  - *the car by the house* (`Folk.homeLots`): Anton (2026-12-03): garages and parking by the street. **What a generator builds
+    for a purpose, it records with that purpose, and the one who lives by it reads the record**: an estate that paves a drive
+    before a house (the pad of a row unit, the drive before the garage of a detached house) writes where a car stands on it and
+    which side its street is on into the record of the plot (`E.plots[].pk`, `Estate.plotRec`), and the residents take such a
+    stall first: a household whose house stands on the plot keeps its first car there, never in a car park while its own drive is
+    free. The drive of a house is nobody else's: no visitor, no car of the pool of the day, no stall of somebody's work. (Before
+    the rule the paved drives stood empty and the family's car slept in the nearest public car park.) Enforced by
+    `tools/lives.test.mjs` (check 13).
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of

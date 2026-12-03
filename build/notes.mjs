@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  575: {
+    ru: ["🏡 Машина у своего дома. В усадебных кварталах мощёный подъезд перед домом (площадка у секции рядного дома, подъезд к гаражу отдельного дома) теперь принадлежит семье, которая там живёт: её первая машина ночует на своём участке, а не на общей стоянке. Чужие туда не паркуются: ни гости города, ни машины с работы",
+      "🧪 Критик lives проверяет стоянки у домов: место лежит на своём участке и на мощении, занято только своей семьёй, и семья со свободным подъездом не держит машину на общей стоянке"],
+    en: ["🏡 A car by its own house. In estates the paved drive before a house (the pad of a row unit, the drive to the garage of a detached house) now belongs to the household that lives there: its first car sleeps on its own plot, not in a public car park. Nobody else parks there: no visitor of the town, no car from somebody's work",
+      "🧪 The critic lives checks the stalls of the houses: a stall lies on its plot and on the paving, holds only the car of its household, and a household with a free drive does not keep its car in a car park"],
+  },
   574: {
     ru: ["⏱️ Город больше не подвисает, когда игра начинается в нём: перепись жителей, сеть их пеших путей и стоянки машин на день строятся частями, по несколько миллисекунд в кадр, а не целиком в первом кадре (в отчёте с телефона кадр длился 881 мс)",
       "🚶 Поиск пешего пути через большой город продолжается в следующих кадрах: раньше два таких поиска могли занять кадр на 0.1 с каждый",

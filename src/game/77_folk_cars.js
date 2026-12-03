@@ -33,8 +33,9 @@ Object.assign(Folk, {
   carPop(P, s, A, HH) {
     Urban.net(P);
     // the bays along the kerbs are the residents' too (most of a town's cars sleep there, build 443); a few are left to strangers
-    const LOTS = P.lots = P.parking.concat(Urban.kerbs(P));
-    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
+    // (and the stalls of the houses come last in the list, Folk.homeLots: the numbers of the others stay what they are without them)
+    const HL = this.homeLots(P), LOTS = P.lots = P.parking.concat(Urban.kerbs(P), HL);
+    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = lot.home ? 0 : !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
     const free = (lot, x, z) => { let b = null, bd = 1e9; for (const q of lot.stalls) if (!q.vis && !q.own && !q.job) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } return b; };
     for (const hh of HH) { hh.car = null; hh.cars = []; for (const m of hh.mem) m.car = null; }
     const way = (hh, m) => { const sh = m.job.sh; return sh ? Math.hypot(sh.x - hh.home.x, sh.z - hh.home.z) : 0; };
@@ -55,20 +56,34 @@ Object.assign(Folk, {
     // a car: the stall by the home (the nearest car park that is not a shop's and has room: the business quarter and the centre keep half
     // for those who come), its driver, and a stall at work where the car park there has room
     const give = (hh, drv, far) => {
-      let best = null, bd = 220; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.shop) continue; const cap = lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue; const d = Math.hypot(lot.x - hh.home.x, lot.z - hh.home.z); if (d < bd) { bd = d; best = lot; } }
-      const st = best && free(best, hh.home.x, hh.home.z); if (!st) return;
+      // (the drive of the household's own plot first: nobody else parks there, and no walk from a car park)
+      let best = null, bd = 220, own1 = null; for (const lot of HL) if (lot.ok && !lot.stalls[0].own && this.onPlot(lot.home, hh.home)) { own1 = lot; break; }
+      if (!own1) for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.shop || lot.home) continue; const cap = lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue; const d = Math.hypot(lot.x - hh.home.x, lot.z - hh.home.z); if (d < bd) { bd = d; best = lot; } }
+      if (own1) best = own1; const st = best && free(best, hh.home.x, hh.home.z); if (!st) return;
       // (the first car of a household with two or more small children has three rows of seats: they all fit when one of the family takes them)
       const n = hh.cars.length, small = n ? 0 : hh.mem.filter(m => m.role === 'k' && m.age < FOLK_ESC).length;
       const car = { st, drv, hh, seed: (hh.seed ^ 0x0ca75eed ^ Math.imul(n, 0x51ed27)) >>> 0, kind: small > 1 ? 'car_xl' : FOLK_CARS[((hh.seed >>> 5) + n * 5) % FOLK_CARS.length] };
       st.own = hh; best.nOwn++; hh.cars.push(car); if (!n) hh.car = car; drv.car = car; own.push(drv);
       const J = drv.job; if (J.k !== 'staff' || far <= 110) return;
-      let b2 = null, d2 = 170; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.nUse - lot.nOwn - lot.nJob <= (lot.shop ? 2 : 1)) continue; const d = Math.hypot(lot.x - J.sh.x, lot.z - J.sh.z); if (d < d2) { d2 = d; b2 = lot; } }
+      let b2 = null, d2 = 170; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.home || lot.nUse - lot.nOwn - lot.nJob <= (lot.shop ? 2 : 1)) continue; const d = Math.hypot(lot.x - J.sh.x, lot.z - J.sh.z); if (d < d2) { d2 = d; b2 = lot; } }
       const q = b2 && free(b2, J.sh.x, J.sh.z); if (q) { q.job = drv; b2.nJob++; J.st = q; }
     };
     for (const [, hh, drv, far] of L) give(hh, drv, far);
-    for (const lot of LOTS) lot.pool = lot.ok && !lot.ave ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
+    for (const lot of LOTS) lot.pool = lot.ok && !lot.ave && !lot.home ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
     P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null; P.pm = null;
   },
+  // The stalls of the houses: a plot of an estate with a drive (the pad of a row unit, the drive before a garage: plots[].pk of
+  // 37_estate.js) is a car park of one stall for the household that lives on it, entered from its street like any other (Urban.gate).
+  // A plot whose lane is no street of the cars (a path of a garden colony) has none
+  homeLots(P) {
+    if (P.hl) return P.hl; const out = P.hl = [], net = Urban.net(P), FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
+    for (const lot of P.parking) id += lot.stalls.length; id += P.kerb ? P.kerb.length : 0;
+    for (const E of P.est || []) for (const pt of E.plots) for (const [x, z, dir] of pt.pk || []) {
+      const q = { x, z, id: id++, g: Urban.gate(P, net, x + .5, z + .5, FX[dir], FZ[dir]) }, lot = { home: pt, stalls: [q], x, z, ok: q.g ? 1 : 0, dir, pool: [] }; q.lot = lot; out.push(lot);
+    }
+    return out;
+  },
+  onPlot(pt, home) { return home.x >= pt.x0 - 2 && home.x <= pt.x1 + 2 && home.z >= pt.z0 - 2 && home.z <= pt.z1 + 2; },
   // the car park for somebody who drives to a place (null — none near)
   lotOf(P, pl) {
     if (pl._lot !== undefined) return pl._lot; let b = null, bd = CAR_REACH;
