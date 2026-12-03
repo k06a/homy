@@ -105,20 +105,23 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
   GA.push(gaugeMs()); GA.sort((a, b) => a - b); out.gauge = GA[GA.length >> 1]; const ref = v => +(v / out.gauge * REF).toFixed(2);
   if (roam0) { T.rmField = fld0; G.Urban.lane = lane0; } MS.shift(); MS.sort((a, b) => a - b); out.ms = MS.length ? ref(MS[MS.length - 1]) : 0; out.p90 = MS.length ? ref(MS[Math.floor(MS.length * .9)]) : 0; out.med = MS.length ? ref(MS[MS.length >> 1]) : 0; out.slow = +(out.gauge / REF).toFixed(2);   // (the first one makes what the plan keeps: the map of what stands on it)
   out.dead = T.cars.filter(c => c.rk === P && c.route && c.route.dead).map(c => ({ kind: c.kind, s: Math.round(c.route.s), tb: c.route.tb ? { f: c.route.tb.f | 0, j: !!c.route.tb.j, m: !!c.route.tb.m, why: c.route.tb.why } : null }));
+  // still on their way down the lane when the time is up: they came, and have neither driven on nor turned back yet
+  out.way = T.cars.filter(c => c.rk === P && c.route && c.route.path === P && c.route.rm == null && !c.route.back && !out.on.has(c.seed) && !out.back.has(c.seed)).length;
   for (const k of ['on', 'back', 'park', 'n']) out[k] = out[k].size; out.stand = +out.stand.toFixed(1); out.name = E.name; out.no = T.roadNo; return out;
 }, which, sec, o, COST_REF);
 
 // 1. a town with every stall taken, three minutes of the morning peak at its gate
 {
   const r = await watch(0, 180, { full: 1, fresh: 1 });
-  console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
+  console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back, ${r.way} still in the lane when the time was up; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
   if (r.n < 6) fails.push(`1: only ${r.n} cars came down the lane in three minutes of the peak (the sample is too small)`);
   if (r.stand > 25) fails.push(`1: a car stood in the lane at the end of the road for ${r.stand} s (${r.no})`);
   if (r.dh > 3) fails.push(`1: the way of a car along the streets is ${r.dh.toFixed(1)} cells off the ground the car drives on ${JSON.stringify(r.dhAt)}`);
   if (r.wall) fails.push(`1: a car stood before a wall across a street of the town ${JSON.stringify(r.wall)}`);
   if (r.row > 4) fails.push(`1: ${r.row} cars stood in a row in the lane at the end of the road`);
   if (r.gone) fails.push(`1: ${r.gone} cars were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
-  if (r.on + r.back < r.n - 3) fails.push(`1: of ${r.n} cars only ${r.on} drove on and ${r.back} turned back`);
+  // (the bar was "all but three": with 16 cars in three minutes the last four are still in the lane, and the test stood on its own threshold)
+  if (r.on + r.back + r.way < r.n - 1) fails.push(`1: of ${r.n} cars only ${r.on} drove on, ${r.back} turned back and ${r.way} are still in the lane`);
   // 4. the cost of a leg
   // (the work of a leg has a ceiling by construction, and that is what is held to: a single time in a headless browser is the collector's as often as the game's)
   console.log(`   the longest jump of a car in a frame, over what it drives: ${r.jump.toFixed(2)} cells ${JSON.stringify(r.jumpAt || null)}`);
@@ -157,7 +160,7 @@ for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another al
     const again = (c, what) => {
       const a = N.trRow(c, 0), R = c.route, o = { rt: a[9], leg: R.rm, x: c.x, z: c.z }; T.cars.splice(T.cars.indexOf(c), 1); c.rk.made.delete(c.rj);
       const d = T.rdRevive(c.seed >>> 0, a); if (!d || !d.route) return Object.assign(o, { err: 'not made again' });
-      T.placeRoute(d, 0); return Object.assign(o, { same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, back2: !!d.route.back, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d) });
+      T.placeRoute(d, 0); return Object.assign(o, { kind: c.kind, s: +R.s.toFixed(1), s2: +d.route.s.toFixed(1), n: R.path.n, n2: d.route.path.n, v: +(+c.v).toFixed(1), tb: R.tb ? { f: R.tb.f | 0, m: !!R.tb.m, t: +(R.tb.t || 0).toFixed(1) } : null, yaw: +c.yaw.toFixed(2), yaw2: +d.yaw.toFixed(2), same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, back2: !!d.route.back, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d) });
     };
     const b = T.cars.find(c => c.rj != null && c.route && c.route.back); out.back = b ? again(b) : null;
     return out;
@@ -166,7 +169,9 @@ for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another al
     const T = G.Town, N = G.Net, c = T.cars.find(c => c.rj != null && c.route && c.route.rm != null && c.route.s > 30); if (!c) return null;
     const a = N.trRow(c, 0), o = { rt: a[9], leg: c.route.rm, x: c.x, z: c.z }; T.cars.splice(T.cars.indexOf(c), 1); c.rk.made.delete(c.rj);
     const d = T.rdRevive(c.seed >>> 0, a); if (!d || !d.route) return Object.assign(o, { err: 'not made again' });
-    T.placeRoute(d, 0); return Object.assign(o, { same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d), keep: T.rdSame(d, a[9]) });
+    T.placeRoute(d, 0); const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), W = d.route.path, s2 = d.route.s;
+    // (fwd, side: how far ahead of and beside the place it had, by its own heading; s2: where on its new way it starts; turn: how far the way turns there from the heading)
+    return Object.assign(o, { kind: c.kind, len: c.len, v: +(+c.v).toFixed(1), was: c.route.rev || (c.route.path.rv ? 'rv' : ''), fwd: +((d.x - c.x) * fx + (d.z - c.z) * fz).toFixed(1), side: +((d.x - c.x) * fz - (d.z - c.z) * fx).toFixed(1), s2, turn: +(Math.atan2(W.x[Math.min(W.n - 1, s2 + 6)] - W.x[s2], W.z[Math.min(W.n - 1, s2 + 6)] - W.z[s2]) - c.yaw).toFixed(2), same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d), keep: T.rdSame(d, a[9]) });
   }));
   console.log('3. over the net: on along the streets ' + JSON.stringify(on) + ', turned back ' + JSON.stringify(r.back));
   if (!on) fails.push('3: no car on its way along the streets to send');
