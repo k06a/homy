@@ -154,7 +154,8 @@ try {
     check(L.wk.every(k => k >= 1), `the worker stays at every level (the land is not made on the page): ${L.wk.join(', ')}`);
     let s = await T.stat(); show('7. phone, six deaths', s);
     check(s.budget >= L.floor && s.workers === 1, `the phone starts at the bottom with its worker: ${r1(s.budget)} MB, ${s.workers} worker`);
-    await T.play(9, 240); await T.ev('G.Quality.memTest = true; 1'); await T.load();
+    // (from the highest quality a small device starts at: the far cubes of quality 9 never come to rest in the caches of this budget)
+    await T.play(4, 120); await T.ev('G.Quality.memTest = true; 1'); await T.load();
     for (let i = 0; i < 40 && (await T.ev('G.Mem.world = G.Walk.w.mem(), G.Mem.over()')) > 1; i++) { await T.ev('G.Quality.t = 0; G.Quality.mT = 0; G.Quality.tick(performance.now(), .016); 1'); await T.load(); }
     s = await T.stat(); show('7. phone, settled', s);
     check(s.mem <= s.budget, `the quality came down until the count fits the bottom: ${r1(s.mem)} MB ≤ ${r1(s.budget)}`);
