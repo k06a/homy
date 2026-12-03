@@ -120,7 +120,7 @@ function bundle(n, t) {
 // The checks of a few seconds that read the whole source: what merges as text and not as meaning (a name one PR took away and
 // another still uses: build 481 froze in every town with an estate; a generator gate below the floor; a member named twice).
 // A PR is blamed only for a check that passes on the tip before it.
-const STATIC = ['tools/undef.test.mjs', 'tools/members.test.mjs', 'tools/genv.test.mjs', 'tools/dupkeys.test.mjs'], redAt = new Map();
+const STATIC = ['tools/undef.test.mjs', 'tools/members.test.mjs', 'tools/genv.test.mjs', 'tools/dupkeys.test.mjs', 'tools/quotes.test.mjs', 'tools/srclist.test.mjs'], redAt = new Map();
 function statics() {
   const F = new Map(), env = { ...process.env }; for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'QUEUE_TOKEN']) delete env[k];
   for (const f of STATIC) if (fs.existsSync(path.join(W, f))) { const r = sh('node', [f], { env, timeout: 120e3 }); if (r.status !== 0) F.set(f, ((r.stdout || '') + (r.stderr || '')).trim().slice(-1200)); }

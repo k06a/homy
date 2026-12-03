@@ -152,24 +152,32 @@ const Folk = {
     }
     return P.dws = out;
   },
+  // The family of a home from the seed of the home alone: the surname, the dog, and every member with what is theirs by birth (the
+  // seed, sex, name, age, pace, habits). Who lives in which home, and their trades, need the plan of the settlement (pop); who somebody
+  // is does not, so a person can be named from afar by the seed of the home and the place in the family (79_farm_folk.js)
+  kin(hs) {
+    const r = RNG(hs), sur = r.pick(FOLK_NM.sur), roles = this.wp(r, FOLK_HH)[1], used = {}, dog = r.chance(.3) ? { name: r.pick(LIFE_DOGS) } : null, s1 = r.chance(.5) ? 'm' : 'f', mem = [];
+    for (let j = 0; j < roles.length; j++) {
+      const role = roles[j], seed = (hs ^ Math.imul(j + 1, 0x85ebca6b)) >>> 0, q = RNG(seed), sex = role === 'a' && j < 2 ? (j ? (s1 === 'm' ? 'f' : 'm') : s1) : q.chance(.5) ? 'f' : 'm';
+      let name; for (let t = 0; t < 9 && (!name || used[name]); t++) name = q.pick(FOLK_NM[(role === 'a' ? '' : role) + sex]); used[name] = 1;
+      if (role === 'o') name = sex === 'f' ? tr('Бабушка {0}', 'Grandma {0}', name) : tr('Дедушка {0}', 'Grandpa {0}', name);
+      const ag = { seed, role, sex, name, age: role === 'k' ? q.int(4, 16) : role === 'o' ? q.int(63, 86) : q.int(21, 58), sp: FOLK_SP * (role === 'o' ? .7 : role === 'k' ? 1.08 : q.range(.92, 1.1)),
+        soc: q(), go: q(), wake: 7.05 + q() * (role === 'a' ? .5 : .9), ox: q.range(-.45, .45), oz: q.range(-.45, .45), bike: role !== 'o' && q.chance(.25) };
+      ag.full = sexed(sex, tr('{0} {1|-1|}{g:|а}', '{0} {1}', name, sur));
+      mem.push(ag);
+    }
+    return { sur, dog, mem };
+  },
   pop(P, s) {
     if (P.folk) return P.folk;
     const DW = this.dwells(P), homes = [];
     DW.forEach((d, i) => { for (let k = 0; k < d.n; k++) homes.push({ x: d.x, z: d.z, zn: d.hm ? d.hm.zn : d.b.shop.zn, d, fl: d.n > 1 ? k + 1 : 0, di: i }); });   // a flat: the way in of its building, and its number
     const R = RNG((s.seed ^ 0x51f01c) >>> 0), order = R.shuffle(homes.map((h, i) => i)), A = [], HH = [], cap = FOLK_CAP[s.kind], urb = !!P.zones; P.s = s;   // urb: a planned town (37_urban.js)
     for (let n = 0; n < order.length && A.length < cap; n++) {
-      const home = homes[order[n]], hs = (s.seed ^ Math.imul(home.di * 256 + home.fl + 1, 0x9e3779b1)) >>> 0, r = RNG(hs), sur = r.pick(FOLK_NM.sur), roles = this.wp(r, FOLK_HH)[1], used = {};
-      const hh = { i: HH.length, no: home.di + 1, fl: home.fl, home, seed: hs, sur, mem: [], dog: r.chance(.3) ? { name: r.pick(LIFE_DOGS) } : null, sp: 1e9 }, s1 = r.chance(.5) ? 'm' : 'f';
+      const home = homes[order[n]], hs = (s.seed ^ Math.imul(home.di * 256 + home.fl + 1, 0x9e3779b1)) >>> 0, K = this.kin(hs);
+      const hh = { i: HH.length, no: home.di + 1, fl: home.fl, home, seed: hs, sur: K.sur, mem: [], dog: K.dog, sp: 1e9 };
       hh.pl = { x: home.x, z: home.z, home: hh };
-      for (let j = 0; j < roles.length; j++) {
-        const role = roles[j], seed = (hs ^ Math.imul(j + 1, 0x85ebca6b)) >>> 0, q = RNG(seed), sex = role === 'a' && j < 2 ? (j ? (s1 === 'm' ? 'f' : 'm') : s1) : q.chance(.5) ? 'f' : 'm';
-        let name; for (let t = 0; t < 9 && (!name || used[name]); t++) name = q.pick(FOLK_NM[(role === 'a' ? '' : role) + sex]); used[name] = 1;
-        if (role === 'o') name = sex === 'f' ? tr('Бабушка {0}', 'Grandma {0}', name) : tr('Дедушка {0}', 'Grandpa {0}', name);
-        const ag = { i: A.length, hh, seed, role, sex, name, age: role === 'k' ? q.int(4, 16) : role === 'o' ? q.int(63, 86) : q.int(21, 58), sp: FOLK_SP * (role === 'o' ? .7 : role === 'k' ? 1.08 : q.range(.92, 1.1)),
-          soc: q(), go: q(), wake: 7.05 + q() * (role === 'a' ? .5 : .9), ox: q.range(-.45, .45), oz: q.range(-.45, .45), bike: role !== 'o' && q.chance(.25), hob: [], job: null, fr: [], day: null };
-        ag.full = sexed(sex, tr('{0} {1|-1|}{g:|а}', '{0} {1}', name, sur));
-        hh.mem.push(ag); A.push(ag); hh.sp = Math.min(hh.sp, ag.sp);
-      }
+      for (const m of K.mem) { const ag = Object.assign(m, { i: A.length, hh, hob: [], job: null, fr: [], day: null }); hh.mem.push(ag); A.push(ag); hh.sp = Math.min(hh.sp, ag.sp); }
       HH.push(hh);
     }
     // jobs: the staff places of the venues go to the adults who live nearest (two shifts where the venue is open long); the rest take a trade that needs no venue
@@ -587,10 +595,11 @@ const Folk = {
     }
   },
   // where to look for a person who has no body now (at home, or far away): the place they are at or are heading to
-  where(P, ag) { const st = this.state(P, ag, this.dayN(), Life.h); if (st) return [st.x, st.z, 0]; const day = ag.day, p = st === undefined ? day.V[day.k].p : Life.h < day.V[0].dep ? ag.hh.pl : day.V[day.k].p; return [p.x, p.z, 1]; },
+  where(P, ag) { const fk = FarmFolk.busy(P, ag), fa = fk && FarmFolk.at(fk); if (fa) return [fa[0], fa[1], 0]; const st = this.state(P, ag, this.dayN(), Life.h); if (st) return [st.x, st.z, 0]; const day = ag.day, p = st === undefined ? day.V[day.k].p : Life.h < day.V[0].dep ? ag.hh.pl : day.V[day.k].p; return [p.x, p.z, 1]; },
   // what a person is doing now, in words
   say(P, ag) {
     const b = this.act.get(ag.i); if (b && b.re && b.re.tx) return b.re.tx;   // busy with something that happened (79_evt.js)
+    const fk = FarmFolk.busy(P, ag); if (fk) return FarmFolk.say(fk) + ' · ' + this.plName(ag.job.pl || ag.hh.pl);   // at the wheel of a machine of the fields (79_farm_folk.js)
     const D = this.dayN(), h = Life.h, day = this.day(P, ag, D), V = day.V; if (h < V[0].dep) return (h < 6.5 || h > 21 ? '😴 ' + tr('спит', 'is asleep') : '🏡 ' + tr('дома', 'is at home')) + ' · ' + this.plName(ag.hh.pl);
     let k = 0; while (k + 1 < V.length && V[k + 1].dep <= h) k++; const v = V[k], r = v.r, w = v.w, A = k ? V[k - 1].p : ag.hh.pl; if (v.car) { const q = this.carSay(ag, v, h); if (q) return q; } const there = v.car || (h - v.dep) * ((w && w.sp) || day.sp) - ((w && w.lag) || 0) >= (r ? r.len : Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.3), nm = this.plName(v.p);
     if (there) return v.hm ? (h > 21 ? '😴 ' + tr('спит', 'is asleep') : v.tx) + ' · ' + nm : v.tx + (nm ? ' · ' + nm : '');
@@ -663,7 +672,8 @@ const Folk = {
     const P = this.P = Settle.plan(w, s), pop = this.pop(P, s), act = this.act, y = s.y, D = this.D = this.dayN(); this.budget = P.own ? 2 : 1;
     if (P.own) this.carsTick(dt, p, P, D, h, y, pl);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
     this.pp = pl;
-    const born = ag => { const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || this.far(st, p, 0)) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
+    const born = ag => { if (FarmFolk.busy(P, ag) !== null) return;   // (at the wheel of a machine of the fields, or not known yet: 79_farm_folk.js)
+      const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || this.far(st, p, 0)) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
     if (typeof Who !== 'undefined' && Who.ag && Who.P === P && !act.has(Who.ag.i)) born(Who.ag);   // the one the player follows comes first
     if (P.own) for (const [i, c] of this.cb) if (c.resMv && !act.has(i)) born(c.res);   // a car that drives has its driver at the wheel at once, never a moment without
     for (let k = 0, n = Math.min(pop.length, Math.max(Sim.E ? 48 : 24, pop.length >> 5)); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }   // (a big town is looked through within some 30 frames)
@@ -695,5 +705,5 @@ const Folk = {
   open(P, x, z) { const nv = this.nav(P), ix = Math.floor(x - P.ox) >> 1, iz = Math.floor(z - P.oz) >> 1; return ix < 0 || iz < 0 || ix >= nv.W || iz >= nv.W || nv.c[iz * nv.W + ix] > 0; },
   // giving way: the step aside is kept as an offset from the place the day gives (the day itself is a pure function of the clock)
   aside(c, dx, dz) { const x = c.px + dx, z = c.pz + dz; if (x * x + z * z < 12 && Folk.open(Folk.P, c.x + dx, c.z + dz)) { c.px = x; c.pz = z; c.x += dx; c.z += dz; } },
-  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (typeof Who !== 'undefined') Who.open(this.P, c.ag); else toast(`👋 ${c.name} · ${this.say(this.P, c.ag)} · 🕗 ${Life.time()}`, 3200); },
+  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (c.fv) return FarmFolk.tap(c); const P = this.P; if (typeof Who !== 'undefined') Who.open(P, c.ag); else toast(`👋 ${c.name} · ${this.say(P, c.ag)} · 🕗 ${Life.time()}`, 3200); },   // (c.fv: the driver of a machine of the fields, a resident of the village of those fields)
 };

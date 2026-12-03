@@ -199,11 +199,17 @@ const Sea = {
     this.sum = sum || 1;
     const a = this.wv[0], b = this.wv[1]; if (a) { this.sw[0] = a.kx; this.sw[1] = a.kz; this.sw[2] = a.ph; this.sw2[0] = b.kx; this.sw2[1] = b.kz; this.sw2[2] = b.ph; }
   },
+  // The glowing sea: plankton blooms in some waters of a world (since BIO_GW), and there the water lights up at night where it is stirred
+  // (FS_MAIN, uBio: the same field). bio: three phases from the seed and the strength (0: an older world, its sea stays dark).
+  bio: new Float32Array(4),
+  glow(w) { const s = w.seed | 0, B = this.bio; B[0] = hash2(s, 91, 9) * TAU; B[1] = hash2(s, 92, 9) * TAU; B[2] = hash2(s, 93, 9) * TAU; B[3] = w.T && w.T.gw >= BIO_GW ? 1 : 0; },
+  // how much the water blooms at a place, 0..1 (mirror of the shader)
+  bloom(x, z) { const B = this.bio; if (!B[3]) return 0; return sstep(.3, .75, Math.sin(x * .0131 + B[0]) * Math.sin(z * .0117 + B[1]) + .6 * Math.sin((x + z) * .0079 + B[2]) * Math.sin((x - z) * .0093 + B[0] * 1.7)) * B[3]; },
   bind(w) {
     if (this.w === w) return; this.w = w; this.cnr = 0; this.m5.fill(0); this.nsea = 0;
     for (const F of [this, this.F2]) { F.wx.fill(1e9); F.data.fill(0); F.ci = 1e9; F.n = 0; F.dirty = true; }
     const K = this.Mk; K.ml = -1; K.gl = -1; K.on = 0; K.bx.fill(1e9); K.col.fill(null);
-    this.world(w.seed);
+    this.world(w.seed); this.glow(w);
     const B = w.B.sea; for (let i = 0; i < 4; i++) { this.col[i * 3] = w.pr[B[i]] / 255; this.col[i * 3 + 1] = w.pg[B[i]] / 255; this.col[i * 3 + 2] = w.pb[B[i]] / 255; }
   },
   // the depth field around (cx, cz): texels that scrolled into the window are sampled from the terrain, nearest first

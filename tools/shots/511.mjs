@@ -1,18 +1,39 @@
-// v511: what rivers leave (31_terrgeo.js RIVF_GW): an island in mid-stream, a ford, an oxbow lake. The places are those of seed 1 nearest
-// to the home with dry banks all round (found by scanning the natural land the way tools/riverforms.test.mjs does); the oxbow is asked
-// from the generator (T.oxbow of its square). The island and the ford are seen from over the river's own water, along its axis, so no
-// tree stands in the way; the oxbow from above the river side, where the horseshoe opens.
+// more that glows at night: moss in a cave, moss on the north side of trunks, beads of light on lianas, the bed of the sea, the glowing surf
 import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['town', 'river'], biome: 'meadow', town: 1 };
-const CAM = (x, z, dx, dz, up) => `(()=>{ const W=G.Walk,p=W.p; W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const a=[${x + dx},${60 + up},${z + dz},${x},60,${z}]; Object.assign(p,{x:a[0],y:a[1],z:a[2],vy:0,yaw:Math.atan2(a[3]-a[0],a[5]-a[2]),pitch:Math.atan2(a[4]-a[1],Math.hypot(a[3]-a[0],a[5]-a[2]))}); return 1 })()`;
-const SETTLE = [LOAD, 'wait:25000', LOAD, 'wait:10000'];
-const shot = (name, title, cam, note) => ({ name, title, note, steps: [cam, ...SETTLE] });
-export default {
-  scenes: [
-    { id: 'river', start: [...game(P, 1), 'G.Quality.lock = 5; 1'], shots: [
-      shot('island', 'An island in mid-stream: the river goes round it on both sides', CAM(-3112, -144, 101, -82, 40), 1),
-      shot('ford', 'A ford: the whole bed is shallow gravel, a person wades across', CAM(-3040, 200, -69, -98, 46), 2),
-      { name: 'oxbow', title: 'An oxbow lake: the loop a meander left when the river cut it off, a horseshoe on its own flood plain', note: 3, steps: [`(()=>{ const W=G.Walk,p=W.p,o=W.w.T.oxbow(3,3); W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const a=[o.x+150,150,o.z+20,o.x-10,60,o.z]; Object.assign(p,{x:a[0],y:a[1],z:a[2],vy:0,yaw:Math.atan2(a[3]-a[0],a[5]-a[2]),pitch:Math.atan2(a[4]-a[1],Math.hypot(a[3]-a[0],a[5]-a[2]))}); return 1 })()`, ...SETTLE] },
-    ] },
-  ],
-};
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, area: 1, extras: ['furnish'], lot: 2, water: [], outs: [], yard: [], trees: 1, fence: 0, roof: 'any', style: 'any', town: 0, life: ['wild'] };
+// bio.at(h, [x, y, z, yaw, pitch]): the hour and the camera; the finders pick a place by what grows there, not by its coordinates
+const LIB = `window.bio={
+  at(h,c){const W=G.Walk,L=G.Life,p=W.p,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<h&&d<1e5)d++;W.dayT=d;L.T+=h-h0;L.h=h;G.Sky.t=null;p.fly=true;p.x=c[0];p.y=c[1];p.z=c[2];p.yaw=c[3];p.pitch=c[4];p.vy=0;return 1},
+  cave(){const L=G.Walk.w,T=L.T,gm=new Set(L.gfx().moss);let b=null;
+    for(const c of T.caves(-1200,-1200,1200,1200,[]).filter(c=>!c.hot&&!c.wet))for(let j=8;j<c.n.length-8;j+=4){const x=Math.floor(c.n[j]),y=Math.floor(c.n[j+1]),z=Math.floor(c.n[j+2]);if(L.get(x,y,z)||y>T.at(x,z)-8)continue;let n=0;
+      for(let dz=-9;dz<=9;dz+=2)for(let dx=-9;dx<=9;dx+=2)for(let dy=-6;dy<=6;dy++)if(gm.has(L.get(x+dx,y+dy,z+dz)))n++;
+      const s=n-Math.hypot(x,z)*.02;if(!b||s>b.s)b={s,x,y,z,a:Math.atan2(c.n[j+4]-c.n[j],c.n[j+6]-c.n[j+2])}}
+    return [b.x+.5,b.y-3,b.z+.5,b.a,0]},
+  tree(){const L=G.Walk.w,T=L.T;let b=null;
+    for(const t of T.smalls(-300,-300,300,300,[]).filter(t=>t.sp&&G.SP[t.sp].f==='b'&&!G.SP[t.sp].dead&&!t.lot&&G.Sp.glows(L,t))){const s=t.H+(G.SP[t.sp].st?40:0)-Math.hypot(t.x,t.z)*.1;if(!b||s>b.s)b={s,x:t.x,y:t.y,z:t.z,H:t.H}}
+    return b},
+  trunk(){const L=G.Walk.w,T=L.T;let b=null;
+    for(const t of T.smalls(-600,-600,600,600,[]).filter(t=>t.sp&&G.SP[t.sp].f==='b'&&!G.SP[t.sp].dead&&!t.lot&&G.Sp.glows(L,t))){const s=t.H+(G.SP[t.sp].st?0:30)+(T.glow(t.x,t.z)<.15?60:0)-Math.hypot(t.x,t.z)*.05;if(!b||s>b.s)b={s,x:t.x,y:t.y,z:t.z,H:t.H}}
+    return b},
+  sea(){const L=G.Walk.w,T=L.T,cr=new Set(L.gfx().coral);let b=null,sh=null;
+    for(let z=-900;z<=900;z+=16)for(let x=-900;x<=900;x+=16){const h=T.at(x,z);if(!T.sea)continue;const dep=T.wl-h;
+      if(dep>5&&dep<12){let n=0;for(let dz=0;dz<16;dz+=2)for(let dx=0;dx<16;dx+=2)for(let y=Math.floor(h)-2;y<Math.floor(h)+5;y++)if(cr.has(L.get(x+dx,y,z+dz)))n++;const s=n-Math.hypot(x,z)*.01;if(!b||s>b.s)b={s,x,z,wl:T.wl}}
+      if(dep>-1&&dep<2&&G.Sea.bloom(x,z)>.9&&(!sh||Math.hypot(x,z)<Math.hypot(sh.x,sh.z)))sh={x,z,wl:T.wl}}
+    return {b,sh}}};1`;
+const scene = (id, o, seed, shots) => ({ id, w: 1180, h: 820, dpr: 2, start: [...game({ ...P, ...o }, seed), '(()=>{ G.Quality.lock=6; return 1 })()', 'wait:20000', LIB], shots });
+const shot = (name, note, title, js) => ({ name, note, title, steps: [`(()=>{ ${js} })()`, LOAD, 'wait:25000'] });
+export default { scenes: [
+  scene('glow-cave', { site: ['mount'], biome: 'meadow' }, 4242, [
+    shot('glow-cave-moss', 2, 'Glowing moss on the walls and the ceiling of a cave: cushions of light, the dark stays dark', 'return bio.at(23, bio.cave())'),
+    shot('glow-cave-day', 7, 'The same cave at noon: no light of the sky down here, so the moss and the mushrooms glow by day too', 'return bio.at(12, bio.cave())'),
+  ]),
+  scene('glow-jungle', { site: ['forest'], biome: 'tropic' }, 777777, [
+    shot('glow-lianas', 4, 'Beads of light on the lianas of a jungle tree in a night garden', 'const t=bio.tree(); return bio.at(23, [t.x+.5, t.y+3, t.z+14, Math.PI, .3])'),
+    shot('glow-trunk-north', 3, 'A big trunk seen from the north: the glowing moss climbs this side of it', 'const t=bio.trunk(); return bio.at(23, [t.x+.5, t.y+t.H*.22, t.z-13, 0, 0])'),
+    shot('glow-trunk-south', 3, 'The same trunk seen from the south: no moss on this side, the forest shows where north is', 'const t=bio.trunk(); return bio.at(23, [t.x+.5, t.y+t.H*.22, t.z+14, Math.PI, 0])'),
+  ]),
+  scene('glow-sea', { site: ['sea'], biome: 'tropic' }, 777777, [
+    shot('glow-surf', 6, 'The glowing sea: where plankton blooms the surf lights up blue at night', 'const s=bio.sea().sh; return bio.at(23, [s.x, s.wl+7, s.z-16, 0, -.3])'),
+    shot('glow-seabed', 5, 'The bed of the sea at night: anemones, heads of coral and sea pens', 'const b=bio.sea().b; return bio.at(23, [b.x+8, b.wl-2.5, b.z+20, Math.PI, -.25])'),
+  ]),
+] };

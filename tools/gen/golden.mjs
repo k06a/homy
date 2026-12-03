@@ -115,9 +115,13 @@ export const WORLDS = [
   // GENV gw 86 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
   // Terr.outlet; "dry" in Terr.at is the land as it lay before the earthwork that lowered it)
   { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 86 },
-  // GENV gw 87 (springs with brooks, boulders in rapids: 31_terrain.js SPRING_GW): a mountain home
-  { seed: 2, type: 'any', site: ['mount', 'town'], biome: 'meadow', gh: 9, gl: 9, gw: 87 },
-  // GENV gw 88 (what rivers leave: islands, fords, oxbow lakes; 31_terrgeo.js RIVF_GW): a home by a river
+  // GENV gw 87 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
+  // shore whose home stands in a night garden, and a mountain world with caves
+  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 87 },
+  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 87 },
+  // GENV gw 88 (springs with brooks, boulders in rapids: 31_terrain.js SPRING_GW): a mountain home
+  { seed: 2, type: 'any', site: ['mount', 'town'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
+  // the same gw 88 (what rivers leave, RIVF_GW: islands and bars, fords, oxbow lakes): a town by a river
   { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
 ];
 export function layers(W, spec) {

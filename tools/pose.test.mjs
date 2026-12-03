@@ -1,7 +1,7 @@
 // A pose that is not a number goes nowhere (Town.place, Walk.update, Sfx.hear), and an arrest never stands still without its car:
 // node tools/pose.test.mjs
 // @parts PART=foot,car
-// Anton, build 484: in a police car the game reported "Failed to set the 'value' property on 'AudioParam': non-finite" 1192 times, once in
+// Anton, build 484: in a police car the game reported `Failed to set the 'value' property on 'AudioParam': non-finite` 1192 times, once in
 // every frame's draw: the height of the camera was not a number (the report printed it as 0), and nothing ever gave it one again.
 // 1. the ears: a camera that is not a number does not throw, the ears stay where they were, it is told once by name;
 // 2. the arrested player in the police car: the car's height (then its tilt, then its speed) is made not a number: the next frame it is

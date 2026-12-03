@@ -139,11 +139,11 @@ const Flora = {
       const z0 = Math.max(Z0, Math.floor(Math.min(az, bz) - rm)), z1 = Math.min(Z1, Math.floor(Math.max(az, bz) + rm));
       if (x0 > x1 || z0 > z1) continue;
       const y0 = Math.floor(Math.min(ay, by) - rm), y1 = Math.floor(Math.max(ay, by) + rm);
-      const dx = bx - ax, dy = by - ay, dz = bz - az, ll = dx * dx + dy * dy + dz * dz || 1;
+      const dx = bx - ax, dy = by - ay, dz = bz - az, ll = dx * dx + dy * dy + dz * dz || 1, up = dy * dy / ll;
       for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const px = x + .5 - ax, py = y + .5 - ay, pz = z + .5 - az, u = clamp((px * dx + py * dy + pz * dz) / ll, 0, 1);
         const qx = px - dx * u, qy = py - dy * u, qz = pz - dz * u, rr = ra + (rb - ra) * u;
-        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z) : bark);
+        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z, qx, qz, up) : bark);   // (qx, qz: where the cell lies from the axis of its limb; up: how upright the limb stands)
       }
       if (tie && Math.min(ra, rb) < .87) {   // steps of at most half a cell along every axis: the cells form an unbroken (26-connected) line
         const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) * 2) || 1;
