@@ -27,13 +27,14 @@ const Leash = {
   reset() { this.c = null; this.near = null; this.lab = ''; this.want = 0; this.T = []; this.ropes.clear(); this.ah = null; this.stuck = 0; },
   pet(c) { return c && c.it ? LEASH_PET[c.it.id] : null; },
   nm(c) { return (c.it.meta.emoji || '🐾') + ' ' + c.it.name; },
-  // the hand of a body that holds a leash (the arms pose 6 of 76_life.js): beside the hip, a little ahead
-  hand(o, out) { const cs = Math.cos(o.yaw), sn = Math.sin(o.yaw); out[0] = o.x + cs * 1.3 + sn * .9; out[1] = o.y + (o.ht || PH) * .47; out[2] = o.z - sn * 1.3 + cs * .9; return out; },
+  // the hand of a body that holds a leash (the arms pose 6 of 76_life.js): beside the hip, a little ahead; the hand that does not lead
+  // (63_side.js: the leading one stays free for a tool), on every screen and in every view
+  hand(o, out) { const cs = Math.cos(o.yaw), sn = Math.sin(o.yaw), hs = 1.3 * Side.off(o); out[0] = o.x + cs * hs + sn * .9; out[1] = o.y + (o.ht || PH) * .47; out[2] = o.z - sn * hs + cs * .9; return out; },
   // the collar: in front of the middle of the body, at the neck (a nose down to the ground takes it down too)
   collar(c, K, out) { const f = K ? K.cf : 1.4, s = Math.sin(c.yaw), co = Math.cos(c.yaw), n = c.nod || c.tilt || 0; out[0] = c.x + s * f; out[1] = c.y + (c.hop || 0) + c.ht * (K ? K.cy : .72) + n * f * .6; out[2] = c.z + co * f; return out; },
   // who holds the leash of c: the player's own body, or another player's (81_net.js)
   holder(c) {
-    if (c === this.c) { const me = Walk.me, p = Walk.p, o = this._me || (this._me = { x: 0, y: 0, z: 0, yaw: 0, ht: PH }); o.x = p.x; o.y = p.y; o.z = p.z; o.yaw = me ? me.yaw : p.yaw; return o; }   // (the body is put where the player is only when a frame is drawn)
+    if (c === this.c) { const me = Walk.me, p = Walk.p, o = this._me || (this._me = { x: 0, y: 0, z: 0, yaw: 0, ht: PH }); o.x = p.x; o.y = p.y; o.z = p.z; o.yaw = me ? me.yaw : p.yaw; o.me = true; return o; }   // (the body is put where the player is only when a frame is drawn)
     const pl = Net.players && Net.players.get(c.lh); return pl && pl.c && pl.e ? pl.c : null;
   },
   // ---- trails: one point per cell a body walked. Whoever follows a trail goes only where that body could go: round the corner of a fence,

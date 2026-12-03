@@ -1,8 +1,8 @@
 // After a blast nothing hangs in the air within twice its reach: node tools/boomhang.test.mjs
 // Build 466: everything within the reach of a blast and twice as far out falls under gravity. Build 461 left ~17 000 cubes of a power-14 crater's rim touching the rock at an edge or a corner
 // only (a hash per cell made the edge of the ball a sponge, the gravity kernel let edges and corners hold, earth was an anchor and the
-// kernel looked only 40 cells round the ball), and rubble landed on roofs the collapse then took away. Checks, for charges of power 6,
-// 10 and 14 on the lawn and power 10 at a house wall:
+// kernel looked only 40 cells round the ball), and rubble landed on roofs the collapse then took away. Checks, for charges of power 6
+// and the largest one (BOOM.top) on the lawn and the largest one at a house wall:
 // 1. no block (any material but water) within twice the reach that a chain of blocks sharing faces joined to the ground before the blast
 //    is left without one after it (the ground: the floor of the world and the sides of the box; whatever hung on nothing before, a leaf a
 //    tree touches at a corner, counts as it stood); things put into the world count as blocks;
@@ -47,6 +47,11 @@ try {
       return { S, ids, x0, y0, z0, nx, nz };
     };
     window.sum = (x, y, z, r) => { let s = 0, n = 0; for (let Y = Math.max(0, y - r); Y <= Math.min(383, y + r + 60); Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) { const id = w.get(X, Y, Z); if (id) { n++; s = (s + id * ((X * 73856093) ^ (Y * 19349663) ^ (Z * 83492791))) | 0; } } return n + ':' + s; };
+    // for the message of a failed undo: the steps of the history, and for the first cells that differ every row any command holds of them
+    window.why = list => { const H = G.Hist, o = { at: H.at, steps: H.list.map((c, i) => c.e + (c.rec ? ' ' + c.rec.length : '') + (c === BC ? ' (the blast)' : '') + (c.on === false ? ' off' : '')), fix: G.Fix && [G.Fix.on, (G.Fix.jobs || G.Fix.list || []).length], rows: {} };
+      for (const l of list.slice(0, 4)) { const [X, Y, Z] = l.split(' ')[0].split(',').map(Number), r = o.rows[l.split(' ')[0]] = [];
+        H.list.forEach((c, ci) => { const R = c.rec; if (!R || !R.x) return; for (let i = 0; i < R.length; i++) if (R.x(i) === X && R.y(i) === Y && R.z(i) === Z) r.push('step ' + ci + ' row ' + i + ' of ' + R.length + ': ' + R.was(i) + '>' + R.to(i)); }); r.push('now ' + w.get(X, Y, Z) + ', in S0 ' + S0.get(X + ',' + Y + ',' + Z)); }
+      return JSON.stringify(o, null, 1); };
     // the cells that differ between two pictures of the box (for the message of a failed undo)
     window.snap = (x, y, z, r) => { const m = new Map(); for (let Y = Math.max(0, y - r); Y <= Math.min(383, y + r + 60); Y++) for (let Z = z - r; Z <= z + r; Z++) for (let X = x - r; X <= x + r; X++) { const id = w.get(X, Y, Z); if (id) m.set(X + ',' + Y + ',' + Z, id); } return m; };
     window.diff = (a, b) => { const o = [], P = id => id ? JSON.stringify(w.pal[id]) : 'air'; let n = 0; for (const [k, v] of a) if (b.get(k) !== v) { n++; if (o.length < 12) o.push(k + ' ' + P(v) + ' > ' + P(b.get(k))); } for (const [k, v] of b) if (!a.has(k)) { n++; if (o.length < 12) o.push(k + ' air > ' + P(v)); } return [n, o]; };
@@ -65,23 +70,25 @@ try {
     await ev('G.Crash.settle(); 1');
     return ev(`(() => { const w = G.Walk.w, a = H0, b = HANG(${x}, ${y}, ${z}, ${2 * R}, a), ex = [], M = {}; let n = 0;
       for (let i = 0; i < b.S.length; i++) if (b.S[i] === 1 && a.S[i] === 2) { n++; const X = i % b.nx + b.x0, Z = Math.floor(i / b.nx) % b.nz + b.z0, Y = Math.floor(i / (b.nx * b.nz)) + b.y0, id = b.ids[i], m = id ? w.pal[id][0] : 'thing'; M[m] = (M[m] || 0) + 1; if (ex.length < 6) ex.push([X, Y, Z, m]); }
-      const c = G.Hist.list.slice(0, G.Hist.at).reverse().find(c => c.e === '🧨'), R = c.rec; window.BC = c; window.RA0 = window.RA1; window.RA1 = []; for (let i = 0; i < R.length; i++) RA1.push(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); window.RW0 = window.RW1; window.RW1 = new Set(); for (let i = 0; i < R.length; i++) RW1.add(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); let h = R.length; for (let i = 0; i < R.length; i++) h = (Math.imul(h, 31) + (R.x(i) * 73856093 ^ R.y(i) * 19349663 ^ R.z(i) * 83492791 ^ R.was(i) << 8 ^ R.to(i))) | 0;
+      const c = G.Hist.list.slice(0, G.Hist.at).reverse().find(c => c.e === '🧨'); if (!c) throw new Error('the blast is not a step of the history: ' + JSON.stringify({ at: G.Hist.at, cells: G.Hist.cells, steps: G.Hist.list.map(c => c.e + ' ' + c.cells), jobs: G.Boom.jobs.length, charges: G.Boom.list.length }));
+      const R = c.rec; window.BC = c; window.RA0 = window.RA1; window.RA1 = []; for (let i = 0; i < R.length; i++) RA1.push(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); window.RW0 = window.RW1; window.RW1 = new Set(); for (let i = 0; i < R.length; i++) RW1.add(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); let h = R.length; for (let i = 0; i < R.length; i++) h = (Math.imul(h, 31) + (R.x(i) * 73856093 ^ R.y(i) * 19349663 ^ R.z(i) * 83492791 ^ R.was(i) << 8 ^ R.to(i))) | 0;
       return [n, M, ex, c.e, R.length, h]; })()`);
   };
   const WZ = await ev('wall(78, 23)');
-  for (const [x, z, n] of (process.env.ONLY ? [[8, 8, 10]] : [[8, 8, 10], [8, 8, 6], [78, WZ - 1, 10], [8, 8, 14]].filter((c, i) => !process.env.CASE || process.env.CASE.includes(i)))) {
+  const TOP = await ev('G.BOOM.top');   // the largest charge (50 cells across since 2026-12-03; the cases were powers 10, 6, 10 and 14 before)
+  for (const [x, z, n, first] of (process.env.ONLY ? [[8, 8, TOP, 1]] : [[8, 8, TOP, 1], [8, 8, 6], [78, WZ - 1, TOP], [8, 8, TOP]].filter((c, i) => !process.env.CASE || process.env.CASE.includes(i)))) {
     const y = await ev(`gy(${x}, ${z})`), R = await ev(`G.BOOM.R(${n})`), before = await ev(`sum(${x}, ${y}, ${z}, ${2 * R})`), t0 = Date.now();
     // (the same world: the street lives on between the two blasts, the inhabitants run from the first one and stand elsewhere at the
     // second, other cars are parked at the kerb; a piece never lands inside a body, 71_occ.js, and the bits of a wrecked car are thrown
     // with the rest. So for the blast that is repeated there are no cars at the moment it goes off and nobody stands in the way)
-    const twice = n === 10 && x === 8; if (twice) await ev('window.OB = G.Occ.body; G.Occ.body = () => null; window.BG = G.Boom.blastsG; window.TC = []; G.Boom.blastsG = function* (D) { TC.push(...G.Town.cars.splice(0)); yield* BG.call(this, D); }; 1');
+    const twice = !!first; if (twice) await ev('window.OB = G.Occ.body; G.Occ.body = () => null; window.BG = G.Boom.blastsG; window.TC = []; G.Boom.blastsG = function* (D) { TC.push(...G.Town.cars.splice(0)); yield* BG.call(this, D); }; 1');
     await ev(`window.S0 = snap(${x}, ${y}, ${z}, ${2 * R}); 1`);
     const [k, M, ex, , len, h] = await blast(x, y, z, n, R);
     console.log(`power ${n} (reach ${R}) at ${x},${y},${z}: ${len} changes in the command, ${k} blocks left hanging ${JSON.stringify(M)} ${JSON.stringify(ex)} (${Date.now() - t0} ms)`);
         if (!process.env.ONLY) assert.equal(k, 0, `power ${n}: nothing hangs within twice the reach`);
     pass(`power ${n} at ${x},${z}: nothing hangs within ${2 * R} cells`);
     await ev('while (G.Hist.at > G.Hist.list.indexOf(BC)) G.Build.undoLast(); 1');   // (a driver may have rammed the rim of the crater since: that goes first)
-    { const d = await ev(`diff(S0, snap(${x}, ${y}, ${z}, ${2 * R}))`); if (d[0]) console.log(`after the undo ${d[0]} cells differ:`, d[1]); }
+    { const d = await ev(`diff(S0, snap(${x}, ${y}, ${z}, ${2 * R}))`); if (d[0]) console.log(`after the undo ${d[0]} cells differ:`, d[1], await ev(`why(${JSON.stringify(d[1])})`)); }
     assert.equal(await ev(`sum(${x}, ${y}, ${z}, ${2 * R})`), before, `power ${n}: one undo gives the world back`);
     pass(`power ${n}: one undo gives back the world within twice the reach`);
     if (twice) {   // again on the same world (the first blast of the test: nothing else has broken anything yet): the same command

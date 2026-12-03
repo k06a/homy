@@ -17,6 +17,11 @@
 const FOLK_CARS = ['car', 'car', 'car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_xl', 'car_tri'];
 const FOLK_BRD = 1.5;   // seconds to get in or out of the car: the still seconds at each end of a drive (Urban.at2 holds the car 1.5 s)
 const LOT_YAW = [0, -Math.PI / 2, Math.PI, Math.PI / 2];   // a car in a stall stands nose in
+const CAR_TOL = .25;     // hours a driven leg may come in after its hour: a driver who cannot leave any earlier is a quarter of an hour late at most
+const CAR_HOME = 1.2;     // the last way home by car may take this much longer than on foot (the car has to come home), and so may the way to one's own stall at work
+const CAR_NIGHT = 23.4;   // and is over by this hour: every car sleeps in its own stall
+const CAR_REACH = 150;    // cells from a place to the car park one leaves the car in for it (Folk.lotOf, Folk.pool)
+const POOL_SPARE = .4;    // hours a pool stall is kept after its car was to leave (a driver who runs late)
 Object.assign(Folk, {
   cb: new Map(), h0: null,
   // ---- 1. who has a car ----
@@ -45,11 +50,11 @@ Object.assign(Folk, {
       const q = b2 && free(b2, J.sh.x, J.sh.z); if (q) { q.job = drv; b2.nJob++; J.st = q; }
     }
     for (const lot of LOTS) lot.pool = lot.ok && !lot.ave ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
-    P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null;
+    P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null; P.pm = null;
   },
   // the car park for somebody who drives to a place (null — none near)
   lotOf(P, pl) {
-    if (pl._lot !== undefined) return pl._lot; let b = null, bd = 150;
+    if (pl._lot !== undefined) return pl._lot; let b = null, bd = CAR_REACH;
     for (const lot of P.pools) { const d = Math.hypot(lot.x - pl.x, lot.z - pl.z); if (d < bd) { bd = d; b = lot; } }
     return pl._lot = b;
   },
@@ -57,21 +62,37 @@ Object.assign(Folk, {
   stallPl(q) { if (q.pl) return q.pl; /* (a kerb bay has its own: Urban.kerbs) */ const hz = q.lot.dir & 1 ? 0 : 1; return q.pl = { x: q.x + .5 + (hz ? 5.5 : 0), z: q.z + .5 + (hz ? 0 : 5.5), snap: 1, nm: '🅿️' }; },
 
   // ---- 2. which legs of the day are driven ----
-  carDay(P, ag, V) {
+  // The day was laid out on foot (Folk.day: every visit has the walk to it in its hours), so on foot it always works. The car may only make
+  // it quicker: a leg is driven when it fits the hours the plan gave it (Folk.carLate), and a round that could not bring the car home in
+  // time is not begun (undo: its legs are walked, as planned). Up to build 523 the way home and the way to one's own stall at work were
+  // driven whatever they took: somebody whose car stood 750 cells behind walked back for it and came home three hours late, the stall
+  // was held past its hours and the next car found it taken.
+  carDay(P, ag, V, tt) {
     const hh = ag.hh, hs = hh.car.st, J = ag.job, home = hh.pl, trip = []; let cl = hs, pv = null;   // cl: the stall (or the car park) the car stands in; pv: the visit it was driven to
+    const undo = () => { for (let i = 0; i < trip.length; i += 2) { trip[i].car = trip[i].cr = null; trip[i].dep = trip[i + 1]; } trip.length = 0; cl = hs; pv = null; };
     for (let k = 0; k < V.length; k++) {
       const v = V[k], A = k ? V[k - 1].p : home, B = v.p; if (A === B || v.w) continue;   // a walk with the dog, a run, a family walk: on foot
-      const tg = B === home ? hs : J.st && B.sh === J.sh ? J.st : null, lot = tg ? tg.lot : this.lotOf(P, B), out = cl !== hs, dAB = Math.hypot(A.x - B.x, A.z - B.z);
+      const out = cl !== hs, dAB = Math.hypot(A.x - B.x, A.z - B.z);
+      // (a place round the corner from home: the car goes into its own stall, and the round is over)
+      const tg = B === home || out && Math.hypot(hs.x - B.x, hs.z - B.z) < CAR_REACH ? hs : J.st && B.sh === J.sh ? J.st : null, lot = tg ? tg.lot : this.lotOf(P, B);
       if (!out && (A !== home || !lot || lot === hs.lot || dAB < 130)) continue;                    // the car is at home and so is the driver, and the place is not round the corner
       if (out && tg !== hs && (!lot || lot === (cl.lot || cl) || Math.hypot(cl.x - B.x, cl.z - B.z) < 90)) continue;   // the car is out and near enough to the next place: on foot (the way home is always driven)
-      const est = this.carEst(P, ag, A, cl, tg || lot, B), walk = dAB * 1.4 / ag.sp + .04;
-      if (tg !== hs && tg !== J.st && est > walk * 1.2) continue;                                   // much slower than on foot (to one's own stall at work one drives anyway)
+      const est = this.carEst(P, ag, A, cl, tg || lot, B);
+      if (this.carLate(v, est, tt(A, B)) > (tg === J.st ? CAR_HOME : CAR_TOL)) { if (B === home) undo(); continue; }          // it does not fit: on foot; and the way home that does not fit means the car should not have gone
       if (!out) trip.length = 0; trip.push(v, v.dep);
-      v.car = { a: pv ? null : hs, pv, b: tg, lot };
-      if (v.s != null && !v.hm) v.dep = Math.max(v.dep, v.s - est * 1.1 - .03);   // the car is faster than the walk the plan counted with: leave later
+      v.cr = v.car = { a: pv ? null : hs, pv, b: tg, lot, d0: v.dep, d1: 0, est };   // (d0: when one would leave on foot, d1: by car; v.cr: the leg as planned here, Folk.pool starts from it)
+      if (v.s != null && !v.hm) v.dep = Math.max(v.e0, v.s - est * 1.1 - .03);   // leave in time for the drive: later than on foot when the car is quicker, earlier when the way to it and from it takes longer
+      v.car.d1 = v.dep;
       if (tg === hs) { cl = hs; pv = null; } else { cl = tg || lot; pv = v; }
     }
-    if (cl !== hs) for (let i = 0; i < trip.length; i += 2) { trip[i].car = null; trip[i].dep = trip[i + 1]; }   // the day ends away from home without a way to drive back (the last way is a walk with the dog): the car stays at home
+    if (cl !== hs) undo();   // the day ends away from home without a way to drive back (the last way is a walk with the dog): the car stays at home
+  },
+  // how much later than the plan allows a leg comes in when it takes `est` hours (game hours; walk: what the plan counted for it on foot).
+  // A visit begins at its hour, or when the walk of the plan would have got there (an early shift far away is late on foot too). At home in
+  // the middle of the day one has to be back in time to leave again; at night CAR_HOME later than on foot, and before CAR_NIGHT.
+  carLate(v, est, walk) {
+    if (!v.hm) return Math.max(v.e0, v.s - est * 1.1 - .03) + est - Math.max(v.s, v.dep + walk);   // (one may leave earlier for the car, as early as the visit before ends)
+    return v.dep + est - (v.t < 90 ? Math.max(v.s, v.t - .08) : Math.min(CAR_NIGHT, Math.max(v.s, v.dep + walk) + CAR_HOME));
   },
   // how long a driven leg takes, roughly (game hours): for planning. a, b: a stall, or a car park (one of its stalls will do)
   carEst(P, ag, A, a, b, B) {
@@ -82,23 +103,43 @@ Object.assign(Folk, {
   carMax(ag, v, A) { const c = v.car, a = c.a || c.pv.car.b || c.pv.car.lot, b = c.b || c.lot; return ((Math.hypot(A.x - a.x, A.z - a.z) + Math.hypot(v.p.x - b.x, v.p.z - b.z)) * 2.6 + 30) / ag.sp + ((Math.abs(a.x - b.x) + Math.abs(a.z - b.z)) * 2.2 / URB_V[2] + 40) / HOUR_S; },
 
   // ---- 3. the pool stalls of the day ----
+  // Every stay has its hours: from the leg that brings the car to the leg that takes it away (and POOL_SPARE more). A stall holds one car
+  // at a time. When the car park of the place is full the next one within reach of the place will do; when all of them are full the
+  // round is not driven (P.over counts them): its legs are walked as planned, and the stalls it took before are free again. Up to build
+  // 523 such a car went to any car park of the town, however far, and when the town was full two cars stood in one stall.
   pool(P, D) {
-    P.poolD = D; P.over = 0; const stays = [], busy = new Map();
-    for (const ag of P.own) { let last = null; for (const v of this.day(P, ag, D).V) if (v.car) { if (last) last.end = v.dep + .4; last = null; if (!v.car.b || v.car.pool) { v.car.pool = 1; v.car.b = null; stays.push(last = { v, ag, s: v.dep, end: 99 }); } } }
-    stays.sort((a, b) => a.s - b.s || a.ag.i - b.ag.i);
-    const take = (lot, t) => { for (const q of lot.pool) if (!(busy.get(q.id) > t)) return q; return null; };
-    for (const st of stays) {
-      const c = st.v.car, B = st.v.p; let q = take(c.lot, st.s);
-      if (!q) { let bd = 1e9; for (const lot of P.pools) { const d = Math.hypot(lot.x - B.x, lot.z - B.z); if (lot !== c.lot && d < bd) { const f = take(lot, st.s); if (f) { bd = d; q = f; } } } }
-      if (!q) { q = c.lot.pool[st.ag.i % c.lot.pool.length]; P.over++; }   // the whole neighbourhood is full: two cars share a stall (rare; counted for the tests)
-      busy.set(q.id, st.end); c.b = q;
+    P.poolD = D; P.over = 0; P._pg = 1; const tours = [];
+    // (always from the rounds as Folk.carDay made them, also for a day that was given its stalls before: the answer is the same every time)
+    for (const ag of P.own) { let T = null; for (const v of this.day(P, ag, D).V) if (v.cr) { v.car = v.cr; v.dep = v.cr.d1; if (v.car.a || !T) tours.push(T = { ag, L: [], dead: 0 }); T.L.push(v); } }
+    P._pg = 0;
+    for (;;) {
+      const stays = [], busy = new Map(); let bad = null;
+      for (const T of tours) if (!T.dead) { let last = null; for (const v of T.L) { if (last) last.end = v.dep + POOL_SPARE; last = null; if (!v.car.b || v.car.pool) { v.car.pool = 1; v.car.b = null; stays.push(last = { v, ag: T.ag, s: v.dep, end: 99, T }); } } }
+      stays.sort((a, b) => a.s - b.s || a.ag.i - b.ag.i);
+      const take = (lot, st) => { for (const q of lot.pool) { const L = busy.get(q.id); if (!L || !L.some(x => x.s < st.end && x.end > st.s)) return q; } return null; };
+      for (const st of stays) {
+        const c = st.v.car, B = st.v.p; let q = take(c.lot, st);
+        if (!q) { let bd = CAR_REACH; for (const lot of P.pools) { const d = Math.hypot(lot.x - B.x, lot.z - B.z); if (lot !== c.lot && d < bd) { const f = take(lot, st); if (f) { bd = d; q = f; } } } }
+        if (!q) { bad = st.T; break; }
+        let L = busy.get(q.id); if (!L) busy.set(q.id, L = []); L.push(st); c.b = q;
+      }
+      if (!bad) break;
+      bad.dead = 1; P.over++; for (const v of bad.L) { v.dep = v.car.d0; v.car = null; }   // no stall for it: the round is walked, and the stalls are given out again without it
     }
+    // (kept for the day: a driver whose day is made anew, after somebody asked about another day, gets the same stalls back without
+    // the whole town being gone through again, Folk.pooled)
+    const M = new Map(), PM = P.pm || (P.pm = new Map()); for (const ag of P.own) M.set(ag.i, ag.day.V.map(v => v.cr ? (v.car ? v.car.b : 0) : null));
+    PM.set(D, M); if (PM.size > 8) PM.delete(PM.keys().next().value);   // (a week and a day: whoever goes through a week asks no day twice)
+  },
+  // the stalls of a driver's day, as the town gave them out for day D: kept (see above), or given out now
+  pooled(P, ag, D) {
+    if (P._pg) return; const M = P.pm && P.pm.get(D), r = M && M.get(ag.i); if (!r) return this.pool(P, D);
+    const V = ag.day.V; for (let k = 0; k < V.length; k++) { const v = V[k]; if (!v.cr) continue; if (r[k] === 0) { v.dep = v.cr.d0; v.car = null; } else { if (!v.car.b) v.car.pool = 1; v.car.b = r[k]; } }
   },
 
   // ---- 4. a driven leg ----
   carTrip(P, ag, day, k) {
     const V = day.V, v = V[k], c = v.car, A = k ? V[k - 1].p : ag.hh.pl;
-    if (!c.b || (!c.a && !c.pv.car.b)) this.pool(P, day.D);
     const a = c.a || c.pv.car.b, b = c.b, pa = this.stallPl(a), pb = this.stallPl(b);
     const r1 = c.r1 || (c.r1 = this.route(P, A, pa)); if (!r1) return undefined;
     const r3 = c.r3 || (c.r3 = this.route(P, pb, v.p)); if (!r3) return undefined;
@@ -125,7 +166,6 @@ Object.assign(Folk, {
     const park = q => { o.x = q.x + .5; o.z = q.z + .5; o.yaw = q.kerb ? q.yaw : LOT_YAW[q.lot.dir & 3]; o.mv = 0; o.rev = false; return o; };
     for (let j = V.length - 1; j >= 0; j--) {   // the last driven leg that has begun (a driver who runs late has not left yet: look at the leg before)
       const c = V[j].car; if (!c || V[j].dep > h) continue;
-      if (!c.b || (!c.a && !c.pv.car.b)) this.pool(P, D);
       const a = c.a || c.pv.car.b, b = c.b;
       if (p && (Math.min(a.x, b.x) - this.cR > p.x || Math.max(a.x, b.x) + this.cR < p.x || Math.min(a.z, b.z) - this.cR > p.z || Math.max(a.z, b.z) + this.cR < p.z)) return null;
       const ed = this.left(P, ag, day, j); if (ed === undefined) return undefined;

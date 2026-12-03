@@ -64,21 +64,29 @@ const Cmd = {
 };
 
 const Hist = {
-  list: [], at: 0, cells: 0, MAX: 300, MAXC: 400000,   // at most 300 steps and 400 000 changed cells (about 4 MB) are remembered
+  // at most 300 steps and 400 000 changed cells (about 4 MB) are remembered. The newest KEEP steps stay whatever they weigh, up to HARD
+  // cells in all (16 MB): the budget takes the older ones (as an image editor keeps a least number of undo levels over its undo memory).
+  // A blast of the top power is 1.4 million cells: alone it stayed, but the next step, be it four blocks of a fence that a car bumped
+  // after the blast, pushed it out and the blast could not be taken back
+  list: [], at: 0, cells: 0, MAX: 300, MAXC: 400000, KEEP: 8, HARD: 1600000,
   reset() { this.list = []; this.at = 0; this.cells = 0; if (typeof Flood !== "undefined") Flood.reset(); },
   // a command that has just been done: everything that was undone before it is forgotten, the oldest steps leave when the budget is over
   push(c) {
     for (let i = this.at; i < this.list.length; i++) this.cells -= this.list[i].cells;
     const prev = this.list[this.at - 1]; if (prev && prev.rec && prev.rec.pack) prev.rec.pack();
     this.list.length = this.at; this.list.push(c); this.at++; this.cells += c.cells;
-    while (this.list.length > 1 && (this.list.length > this.MAX || this.cells > this.MAXC)) { this.cells -= this.list.shift().cells; this.at--; }
+    while (this.list.length > 1 && (this.list.length > this.MAX || this.cells > (this.list.length > this.KEEP ? this.MAXC : this.HARD))) { this.cells -= this.list.shift().cells; this.at--; }
   },
   exec(w, c) { Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } this.push(c); },
   // c.wet: the water that ran into what the command opened (Flood); it goes first and comes back last. Undo and redo wake no water
   // Playing together the other devices ran their own water for this command (c.nk, 77_flood.js): one 'fu' message tells them to take it
   // back before the blocks come back, or to bring it back after them (Net.fu sends the blocks waiting first)
-  undo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (!this.at) return null; const c = this.list[--this.at]; Flood.mute++; try { Flood.cancel(c); if (c.wet) c.wet.undo(w); if (c.nk) Net.fu(c.nk, 1); c.undo(w); } finally { Flood.mute--; } return c; },
-  redo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (this.at >= this.list.length) return null; const c = this.list[this.at++]; Flood.mute++; try { c.do(w); if (c.wet) c.wet.do(w); if (c.nk) Net.fu(c.nk, 0); } finally { Flood.mute--; } return c; },
+  undo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (!this.at) return null; const c = this.list[--this.at]; Flood.mute++; try { Flood.cancel(c); if (c.wet) c.wet.undo(w); if (c.nk) Net.fu(c.nk, 1); c.undo(w); } finally { Flood.mute--; } this.out(c); return c; },
+  redo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (this.at >= this.list.length) return null; const c = this.list[this.at++]; Flood.mute++; try { c.do(w); if (c.wet) c.wet.do(w); if (c.nk) Net.fu(c.nk, 0); } finally { Flood.mute--; } this.out(c); return c; },
+  // the blocks of a whole command came at once: whoever stands where they came is put out of them before taking a step inside (71_occ.js).
+  // (The undo of a blast puts the ground back into its crater, and the truck that had come for the wreck was left under the ground: next
+  // frame it broke its way out: a crash, which is a step of the history of its own, and a new step cuts off the blast that was taken back)
+  out(c) { if (c.box && typeof Occ !== 'undefined' && typeof Town !== 'undefined') Occ.out(c.box); },
   // the world as it was after k commands
   go(w, k) { k = Math.max(0, Math.min(this.list.length, k | 0)); while (this.at > k) this.undo(w); while (this.at < k) this.redo(w); },
 };

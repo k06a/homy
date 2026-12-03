@@ -15,6 +15,7 @@
 //      (build/notes.mjs), its screenshot list is renamed to that number (tools/shots/<n>.mjs), index.html and version.json are rebuilt.
 //      Lists that every PR adds a line to are merged by meaning: flat JSON files by key (language packs, tools/test-times.json), the
 //      ratchets (tools/rules/ratchet.json) by key and the lower number, the
+//      EXPOSE list of tools/gen/load.mjs by name, the
 //      window.G line of 99_main.js by name, docs (*.md) keeping both sides. Any other conflict is a real one: the PR leaves the queue
 //      with the list of files, its thread merges main and queues it again;
 //   2. the tests: the whole suite (tests.yml) on the tip of the train, failed jobs run once more (a test that passes the second time is
@@ -122,6 +123,20 @@ export function gMerge(Bt, Mt, Pt) {
   const add = p.filter(x => !b.includes(x) && !m.includes(x)), del = b.filter(x => !p.includes(x));
   return t.replace(G_HOLE, () => 'window.G = { ' + [...add, ...m.filter(x => !del.includes(x))].join(', ') + ', dbg: ');
 }
+// tools/gen/load.mjs: what the tests may see of the game is one list, `const EXPOSE = ['A', 'B', …];`, and a PR with a new module adds
+// its names there: two PRs always collide on it (three times in the trains of 2026-12-03). Merged as a set like the G line: the PR's
+// new names first, main's list as it is written, without what the PR took away; the rest of the file as text.
+const X_RE = /^const EXPOSE = \[([^\]]*)\];$/m, X_HOLE = 'const EXPOSE = [@@X@@];';
+export function exposeMerge(Bt, Mt, Pt) {
+  const names = t => { const m = X_RE.exec(t); return m ? m[1].match(/'[^']+'/g) || [] : null; }, b = names(Bt), m = names(Mt), p = names(Pt);
+  if (!b || !m || !p) return null;
+  const hole = t => t.replace(X_RE, () => X_HOLE), t = mergeFile(hole(Bt), hole(Mt), hole(Pt));
+  if (t == null) return null;
+  const add = p.filter(x => !b.includes(x) && !m.includes(x)), del = b.filter(x => !p.includes(x));
+  let list = X_RE.exec(Mt)[1];
+  for (const x of del) { const q = x.replace(/[$]/g, '\\$&'); list = list.replace(new RegExp(q + ',\\s*'), '').replace(new RegExp(',\\s*' + q + '$'), ''); }
+  return t.replace(X_HOLE, () => 'const EXPOSE = [' + add.map(x => x + ', ').join('') + list + '];');
+}
 
 // ---------- one PR on top of the train ----------
 const RELEASE = f => f === 'index.html' || f === 'version.json' || f === 'build/notes.mjs' || /^tools\/shots\/\d+\.mjs$/.test(f);
@@ -161,6 +176,7 @@ export async function combine(cur, pr, { build = true, fix = null } = {}) {
     const B = show(base, f), M = show(cur, f), P = show(pr.head, f); let t = null;
     if (M != null && P != null) {
       if (f === 'src/game/99_main.js' && B != null) t = gMerge(B, M, P);
+      else if (f === 'tools/gen/load.mjs' && B != null) t = exposeMerge(B, M, P);
       else if (f === 'tools/rules/ratchet.json') t = ratchetMerge(B, M, P);
       else if (f.endsWith('.json')) { const r = jsonMerge(B, M, P, f === 'tools/test-times.json' ? 'theirs' : ''); if (r && r.text) t = r.text; }
       else if (f.endsWith('.md')) t = mergeFile(B ?? '', M, P, true);
