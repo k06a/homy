@@ -1,19 +1,21 @@
-// Settlements of every size (worlds since GENV.gw SIZE_GW, src/game/34_settle.js): a hamlet, a village, a town and a city of one world from
-// the same height, and the big map with the highways between the neighbouring cities (Roads.trunk)
+// One step for everybody on foot (src/game/71_nav.js Nav.feet / Nav.foot / Nav.sink). A pit six cells deep is dug under a cow and a
+// sheep on a levelled meadow by the house: the floor fell away under them, the one step finder takes them to the bottom, and they stand there on
+// their feet. Falling into a pit was code of the animals alone (Fauna.foot); now it is the step every walker asks.
 import { game, TOWN, LOAD } from './lib.mjs';
-// PL(kind): the nearest place of that kind to the home ('hamlet', 'village', 'town', 'city'); SKY(d, h, a): the camera d cells from its
-// middle in the direction a, h cells above it, looking at the middle
-const LIB = `window.PL = (kind) => { const W = G.Walk, w = W.w, p = W.p, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); let s = null; for (let gz = -9; gz <= 9; gz++) for (let gx = -9; gx <= 9; gx++) { if (G.Settle.kmax(w.T, hx + gx, hz + gz) < 0) continue; const q = G.Settle.cell(w.T, hx + gx, hz + gz).s; if (!q) continue; const k = q.ham ? 'hamlet' : ['village', 'town', 'city'][q.kind]; if (k !== kind) continue; if (!s || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(s.x - p.x, s.z - p.z)) s = q; } G.__s = s; if (!s) return 'none'; const P = G.Settle.plan(w, s); return kind + ' ' + s.name + ' R ' + s.R + ' buildings ' + P.bld.length; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, cx = s.wv ? s.wv.cx : s.x, cz = s.wv ? s.wv.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); return SETH(10.5) })()`;
-const scene = (id, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots });
-const sky = (kind, name, title, d, h, a, note) => ({ name, title, note, steps: [`PL('${kind}')`, `SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads where two tracks meet, no church and no shop', 150, 330, .6, 2),
-    sky('village', 'size-village', 'A village from the same height: a dozen houses at a fork of lanes', 150, 330, .6, 1)]),
-  scene('big', [sky('town', 'size-town', 'A town from the same height: its square and the first streets round it', 150, 330, .6, 1),
-    sky('city', 'size-city', 'A city from the same height: it runs out of the picture', 150, 330, .6, 1)]),
-  scene('map', [{ name: 'size-map', title: 'The big map round a city: its ring and the highway (orange) to the neighbouring city, ordinary roads (white) to the towns', note: 3, steps: ["PL('city')", 'SKY(150, 330, .6)', 'size:1180,820', '(()=>{ G.BigMap.open(); G.BigMap.zoom(64, null, null, true); return 1 })()', 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] }]),
-] };
+const PIT = `(()=>{ const W=G.Walk,p=W.p,w=W.w,T=w.T,F=G.Fauna,L=G.Lib.byId; W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); if(window._pit) return 'kept';
+  const why={}, no=k=>{ why[k]=(why[k]||0)+1; return null; };
+  const flat=(x,z)=>{ const g=G.Ground.at(x+.5,z+.5,T.at(x,z)+4); if(g==null) return no('ground'); if(g<T.wl+2) return no('low'); for(let a=-9;a<=9;a+=3) for(let b=-9;b<=9;b+=3){ if(!G.Town.loaded(x+a,z+b)) return no('unloaded'); const h=G.Ground.at(x+a+.5,z+b+.5,g+4); if(h==null||Math.abs(h-g)>2) return no('slope'); if(T.road(x+a,z+b)) return no('road'); if(w.pm[w.get(x+a,Math.floor(h)-1,z+b)]!==G.MAT.grass) return no('not grass'); if(!G.Ground.clear(w,x+a,z+b,Math.floor(h)+1,Math.floor(h)+14)) return no('roof'); } return Math.floor(g); };
+  let S=null; for(let r=24;r<300&&!S;r+=6) for(let k=0;k<32&&!S;k++){ const a=k*Math.PI/16, x=Math.floor(p.x+Math.sin(a)*r), z=Math.floor(p.z+Math.cos(a)*r), g=flat(x,z); if(g!=null) S=[x,g,z]; }
+  if(!S) return 'no flat place '+JSON.stringify(why);
+  const [x,g,z]=S, soil=w.get(x,g-1,z), D=6;
+  for(let X=x-9;X<=x+9;X++) for(let Z=z-9;Z<=z+9;Z++){ for(let Y=g-3;Y<g;Y++) if(!w.solid(X,Y,Z)) w.set(X,Y,Z,soil); for(let Y=g;Y<g+14;Y++) if(w.get(X,Y,Z)) w.set(X,Y,Z,0); }
+  for(let X=x-7;X<=x+7;X++) for(let Z=z-5;Z<=z+5;Z++) for(let Y=g-D;Y<g;Y++) w.set(X,Y,Z,0);
+  const c=F.make(L.cow,x-3.5,g,z+1.5,2.4,null,true), s=F.make(L.sheep,x+3.5,g,z-1.5,-2.2,null,true); for(const q of [c,s]){ q.hx=q.x; q.hz=q.z; q.wait=1e9; }
+  window._pit={x,g,z,c,s,D}; return S.join(' ')+' depth '+D })()`.replace(/\n/g, ' ');
+const AIM = `(()=>{ const p=G.Walk.p,q=window._pit; if(!q) return 'no pit'; Object.assign(p,{x:q.x+.5,z:q.z-13.5,y:q.g+13,vy:0,yaw:0,pitch:-.98}); return [q.c.y,q.s.y,q.c.pit||0,q.c.ldg||0].join(' ') })()`;
+export default {
+  start: game(TOWN, 20261139),
+  shots: [
+    { name: 'pit-upright', note: 1, title: 'One step for everybody on foot: the ground was dug away under a cow and a sheep; they went down to the bottom of the pit and stand there on their feet. The fall is a part of the step every walker asks now', steps: [LOAD, 'wait:8000', PIT, AIM, 'wait:6000', LOAD, AIM, 'wait:4000'] },
+  ],
+};

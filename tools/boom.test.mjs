@@ -5,7 +5,7 @@
 // 4. cars: a near blast sets a car on fire, a passer-by calls the fire brigade, it comes and repairs it; a close strong blast wrecks a car into
 //    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture;
 // 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Ground.at, Boom.sink,
-//    Fauna.foot) and they climb back out; a table over a crater comes down into it, a parked car too (a small one on flat ground, its wheels
+//    Nav.foot) and they climb back out; a table over a crater comes down into it, a parked car too (a small one on flat ground, its wheels
 //    within the mouth of the crater: Boom.pass), and one undo step puts them back.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
@@ -98,12 +98,12 @@ try {
       for (let Y = y - 8; Y < y; Y++) for (let Z = z - 3; Z <= z + 3; Z++) for (let X = x - 3; X <= x + 3; X++) { keep.push([X, Y, Z, w.get(X, Y, Z)]); w.set(X, Y, Z, 0); }
       const g = G.Ground.at(x + .5, z + .5, y), o = {}, a = G.Boom.sink(o, x + .5, z + .5, y, -1);
       let b = y; for (let i = 0; i < 120; i++) b = G.Boom.sink(o, x + 4.5, z + .5, y, 1 / 60);   // walking on, out of the pit
-      const c = { y, ht: 1 }, f = G.Fauna.foot(c, x + .5, z + .5);
+      const c = { y, no: { up: 1, dn: 3, hh: 1 } }, f = G.Nav.foot(c, x + .5, z + .5);
       const col = w.cols.get(G.ckey(x >> 4, z >> 4)), why = [G.Town.loaded(x + .5, z + .5), !!col && col.ready, col && col.todo, !!col && !!col.z, w.modC.has(G.ckey(x >> 4, z >> 4))];
       for (const [X, Y, Z, id] of keep) w.set(X, Y, Z, id);
       return [y, g, a, b, f, c.ldg, why]; })()`);
     assert(r[1] === r[0] - 8 && r[2] === r[1], 'the bottom of the pit is found: ' + r); assert.equal(r[3], r[0], 'and the way out climbs back: ' + r);
-    assert(r[4] === r[1] && r[5] > 1, 'an animal goes down too and may scramble up ledges: ' + r);
+    assert(r[4] === r[1] && r[5] > 1, 'an animal goes down too and may scramble up ledges (Nav.foot, c.ldg): ' + r);
     // the car of the crater: a small one (13 cells long: its wheels stand well within the mouth of a crater of power 6 eleven cells down,
     // about 17 cells across) on flat open ground away from the other cars and the table, found by looking, not at a place of the lot
     // (a car longer than the mouth, or one end on higher ground, rests on the rim: Boom.pass lets a parked car down onto the highest ground under its wheels)

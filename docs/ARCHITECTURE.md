@@ -209,8 +209,26 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   under a slab with no room. A new body that stands on something adds a row to `GROUND` at most. `tools/ground.test.mjs` checks the
   meaning on columns built by hand and asks the finders that were folded in, kept in the test as they were written, the same questions on
   60 000 random columns: a refactor of the ground may not change an answer by accident.
+- **On foot there is one step: `Nav.feet`, with the body as data.** Where the feet of a walker land in a column is asked of
+  `Nav.feet(X, Z, y, o)` and of nothing else: the search for a way, the walking grid of a home lot, animals, herds, pets on the leash
+  and the birds of a square. The body is a row of numbers (`up` and `dn`, the step it takes up and down; `hh`, its height; `wade`, the
+  water it walks through), never code of its own: `Nav.MAN`, `Nav.DOG`, `Nav.LOT`, the `c.no` of a creature, the bird of a square.
+  `Nav.foot(c, x, z)` is the step of one walker: the same question, plus the floor that fell away under it (down to the bottom of the
+  pit, out again over ledges as high as itself until it is back at the height it fell from). So a rule about walking is written once: a
+  pond deeper than a cell is no way for a fox, a resident or a pigeon alike. A new kind of walker adds a profile, not a finder.
+- **What is in the way of a body is asked in one place: `Ground.hit / clear / room`.** A body in the blocks is the question of the
+  ground asked upwards, so the look up a column lives next to the look down it. What the body goes through is data (`soft`: nothing,
+  foliage, whatever crumbles), and furniture is in the way of everybody. `Occ` (a vehicle at a pose, a body on foot), the search for a
+  way, a seat, a trailer that is dragged, a board, a repair truck and a saucer's beam all ask it. `tools/foot.test.mjs` checks the
+  meaning on columns built by hand, that a wall, deep water and a low roof stop every walker alike, and asks the finders that were
+  folded in, kept in the test as they were written, the same questions on 60 000 random columns: the differences are counted and each
+  one is a choice written down there. `split.room` counts the loops that still look for solid cells by hand.
+- **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
+  its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
+  else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
+  when its reason ends; a short name that another module may already read is a second meaning waiting to be drawn.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
-  inline ones (loops that walk down a column of blocks, places that integrate gravity). Their numbers live in
+  inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
   A way that was folded in is listed as `gone` and may not come back under its old name; the file of the shared way is the only one a
   detector does not count. Nor may a test or a screenshot recipe still call it: they reach the game through `G` and short names of its
@@ -589,6 +607,47 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct
   into Königsstadt with the traffic queued behind (seed 20261129, release shots of build 452). Test: `tools/climb.test.mjs` (each kind of
   the road traffic climbs the steepest stretch of a road into a town without standing; a wall of blocks across it still stops a lorry).
+### One side of the road
+
+The world drives on the right, everywhere and for everybody: there is no left-hand world and no setting for one. One convention means
+one geometry of lanes, junctions, stops, doors and wheels to keep right; a second one would double every one of them.
+
+- **Every way a driver follows lies on the right of its carriageway.** The lanes of the home street (`TOWN_LANE`), of the roads
+  (`Town.rdPath`), of the town streets (`Urban.lane`, `Street.lane`) and of the navigator (`Navi.lane`) are all offsets to the right of
+  the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
+  residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
+  of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **The driver sits on the left.** In every wheeled vehicle seat 0 is the left one of its row (or in the middle when the row has one
+  seat), the steering wheel is in front of it, handlebars are on the middle line, and doors count from the driver's: even ones on the
+  left, odd ones on the right. A model's +x is its left. Test: `tools/lhd.test.mjs` (every wheeled vehicle of `TOWN_VEH` and 24 looks
+  of every class of the car generator, from the models as the build draws them).
+- **A driver leaves its side for one thing only: to go round what stands in its lane for good, and only through a free lane.**
+  `Town.round` (`74_town_round.js`) is one decision for every driver of a lane or a route (`stepCar`, `stepRoute`):
+  - what stands for good (`Town.stood`): a wall built across the lane, a parked or empty car, one at a stop of its route, one that waits
+    for a passenger. A queue, a red light and a person crossing are waited for;
+  - which side: the other lane first (the left), the kerb side only when the left has no room for the body (`Town.avFits`: the ground,
+    everything built, every standing vehicle, the edge of the asphalt, with a trailer in a line behind);
+  - when (`Town.avClear`): the gap rule of a passing manoeuvre on a two-lane road. Nobody may be coming within the way of the move, plus
+    the way they cover in the time it takes (with a margin), plus a clearance; nobody may be passing from behind on that side. This is
+    the d2 + d3 + d4 of the AASHTO passing sight distance, and the rule SUMO uses for opposite-direction driving;
+  - how: the lane moved sideways by an S-curve no tighter than the car turns, followed with the same wheel and pedals as any way
+    (`Pilot.drive`); a driver stops a turn-out short of the thing (`Town.roundGap`) so that it has room to pull out, and with the lane
+    free it never stops at all;
+  - hardly out and somebody would be met after all: back in behind. Further out the move is finished, and whoever comes the other way
+    keeps off its whole line up to where the car is back in its lane (`Town.avClaim`), not nose to nose in the middle of it;
+  - no way round on either side (a wall right across the road): the driver waits and honks as before, and an angry one still rams it.
+  Test: `tools/round.test.mjs` (a wall across one lane and a parked car in the live stream of the street, both directions; a car on a
+  route; the decision with somebody coming, far off, and gone by; a wall right across the road; nobody touches anything, nothing is
+  rammed, the other lane keeps flowing).
+
+
+**A way through a town keeps to its net.** The navigator (Navi.town0) crosses a town along the net of its streets, which knows the lanes and the
+one-way pieces. The street mask (Navi.streets) is only a bridge: it finds the stretch from an end the net does not reach to the nearest
+point of the net, never the whole crossing while the net reaches both ends. A crossing on the mask cuts the bends and has no side.
+navi.test counts the crossings on the mask over 200 cells (a ratchet: 485 before the rule, 57 known, where the two ends lie on parts
+of the net that are not joined). keepright.test measures the ways of the navigator against the asphalt as built: a street piece counts
+where the plan has asphalt out to its lanes on both sides of its line, and a roundabout with the mouths around it is nobody's side.
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own
@@ -1119,7 +1178,17 @@ Design and migration: `docs/WORLDGEN.md`.
     step; after every plan type has drawn its streets, a lane winds from the nearest street to each road end that none reaches (Porto
     Sole, seed 20261139: a car left the road and crossed 110 cells of open ground to the nearest street).
   - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
-    (`Span.fx`, `Span.apply`, `Roads.walk`).
+    (`Span.fx`, `Span.apply`, `Roads.walk`). *Room is a structure, not a difference of two numbers* (`FP_ROOM_GW`, gw 89): a footpath
+    keeps its own height at a road or a railway only where the upper of the two is on a deck or the lower one in a tunnel there
+    (`Span.over`, `Span.bore`); two lines that both lie on the ground cross on each other however far apart their profiles are, and the
+    footpath is held at the line across its whole bed (a footpath 16 cells under a railway embankment cut a trench through it, seed
+    31337 by the cliff and the sea at -2826,1599; found by `tools/seam.test.mjs` as two ports at one place of a border).
+  - *A place that levels the land holds the road that enters it, and stands where that road can reach* (`Air.find`, `Air.held`,
+    `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 89): the field of an airport stands at the height of its town (it could stand up to 14
+    cells over or under it, further than the road between them can climb in its length), and its road is pinned at that height as far
+    as the pad of the field reaches. Before, the profile of the road knew nothing of the pad: `Air.pad` levelled the land after the
+    road was laid and cut it down (27 of 57 airport roads of six worlds were built off their profile, 11.9 cells at most; at a border
+    the road stood at 120 over a column of 109.9, seed 20261129 at -1600,4107).
   - *A crossing never moves a track beyond its band, however it is decided* (`Rail.junc`): a road held at its town's level that the
     track can neither go over nor under within `Rail.slack` crosses it level, over water too (the track went 24 cells up over a road
     out of Österdal beside a level crossing of the town's ring road, and the station was not level).
@@ -1205,7 +1274,7 @@ Design and migration: `docs/WORLDGEN.md`.
   waits there (`Life.flee`), every animal (wild, tame, the player's own) sees it as the worst threat (`Etho.danger`, kind `blast`) and
   runs beyond it whatever its usual flight (no freezing, curling up or bluffing), and whoever the blast left inside rubble stands up on
   the nearest free floor (`Boom.pass` → `Occ.stand`). An animal with nothing under its feet falls to whatever is below (never hangs
-  over a fresh crater) and scrambles out of the pit up ledges as high as the rim of a crater that deep (`Fauna.inPit`, `c.ldg`; a field
+  over a fresh crater) and scrambles out of the pit up ledges as high as the rim of a crater that deep (`Nav.sink`, `Nav.pit`, `c.ldg`; a field
   of a body means one thing: the ledge used to be written into `c.pit`, the pitch of the body in the picture, and every animal that
   fell into a crater was drawn on its back for good). Whatever is in the way is a part of the rule, not an excuse: a walker stopped
   by a fence tries round it in wider and wider turns (`c.fk`), a climber plans a way to any stand farther from the blast (planner goal
