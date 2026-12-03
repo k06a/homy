@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  538: {
+  539: {
     ru: ["🌉 Дорога, которая продолжает улицу у дома, начинается с земли, а не с моста. Раньше там, где под концом улицы мокрая низина, мост начинался с первой же точки дороги и его выемка врезалась в улицу: поперёк проезда лежала канава глубиной 60 см, и машина из дома не могла доехать до большинства городов. Теперь мост встаёт на устой: настил начинается за концом улицы",
       "🚕 В мире по умолчанию такси из дома доезжает до 15 из 21 места (было 6)",
       "🌳 Уличные деревья подрезаны снизу над всей шириной проезда, а не только вдали от ствола: ни листва, ни сучья не висят ниже 4,5 м над дорогой, стоянкой и сельской улицей. Дерево, ствол которого встал бы вплотную к проезду, не сажают",
@@ -14,6 +14,12 @@ export const NOTES = {
       "🌳 Street trees are limbed up over the whole width of a way, not only away from the trunk: neither leaves nor boughs hang lower than 4.5 m over a road, a car park or a village lane. A tree whose trunk would stand right at the way is not planted",
       "🌱 Road ends and street trees change in new worlds (world version 96)",
       "🧪 New test homeend.test (a car's body on the real blocks at both ends of the street of the home: 3 ditches at 18 ends in 10 worlds before, none now); clearway.test now goes round the crowns of every planted tree within 80 m of the middle of a settlement (993 cells with leaves under the clear height before, none now)"],
+  },
+  538: {
+    ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
+      "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
+    en: ["🧠 The count of the threads' memory works again: after two changes were merged a thread could not answer how much it holds, so the Memory row showed the page alone and the bound of a thread's caches never acted",
+      "🚶 The walkers' path search keeps one working memory for all towns instead of one with every plan: 7–9 MB less on the page after a flight over a few towns"],
   },
   537: {
     ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",
