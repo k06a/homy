@@ -1513,8 +1513,15 @@ player had left. Each of those was a list of its own with its own order and no w
   judged on arrival as before (`gotGen`, `lodPump`).
 - **The frame has one budget for the land's own work**, spent in the order of the deadlines (`JobQ.run`): at least one job a frame, and
   a job that waits for another (a mesh whose neighbour is not there) asks for it, steps aside and comes back.
-- **Nothing in the frame makes a column on the side.** A column a worker may make is never made by the page: one the player is about
-  to stand on takes an urgent hand (`GENW.urg`). A column only the page may make (the lots, a column under lava or fire, every column
+- **The budget is for work that can wait.** A job that is due now (within `LODW.due`: the land the player is about to stand on) may
+  take the frame a bounded time over the budget (`JOB_OVER` budgets, `JobQ.run` `over` / `soon`); a job due later never does. And a
+  backlog never keeps urgent work from being asked: with many chunks waiting to be meshed the plan adds nothing that is due late
+  (`LODW.late`), and still asks for every column due sooner. Measured on one worker at 216 km/h (the gate of CI): without these two
+  the tile under the player was not ready in 20 to 28% of the frames (9 to 21% before the queue), with them in 4 to 13%.
+- **While no exact voxels are wanted** (`Land.noGen`: high over the land, the big map far out) the jobs that would make a column wait.
+- **Nothing in the frame makes a column on the side.** A column a worker may make goes to a worker: one the player is about
+  to stand on takes an urgent hand (`GENW.urg`), and when every hand is taken and the column is near (`GENW.near`) the page is a
+  hand too, as a job `here` of the land's queue within its budget, never on the spot. A column only the page may make (the lots, a column under lava or fire, every column
   on a device without workers) is a job `here` of the land's queue. The mesher makes no column (`Land.jmake`). What still makes a
   column at once is what must: a write, and the player's own body (`Land.col` in an own scope, "a read never makes land" above).
 - **A new kind of world-building work joins this queue**; it does not get a list, a timer or a budget of its own. In the order planned:
