@@ -14,6 +14,7 @@
 //      that only say "which build is this" are made anew instead of merged: the PR's new release notes get the next free number
 //      (build/notes.mjs), its screenshot list is renamed to that number (tools/shots/<n>.mjs), index.html and version.json are rebuilt.
 //      Lists that every PR adds a line to are merged by meaning: flat JSON files by key (language packs, tools/test-times.json), the
+//      ratchets (tools/rules/ratchet.json) by key and the lower number, the
 //      window.G line of 99_main.js by name, docs (*.md) keeping both sides. Any other conflict is a real one: the PR leaves the queue
 //      with the list of files, its thread merges main and queues it again;
 //   2. the tests: the whole suite (tests.yml) on the tip of the train, failed jobs run once more (a test that passes the second time is
@@ -83,6 +84,24 @@ export function jsonMerge(Bt, Mt, Pt, prefer) {
   }
   return { text: ser(out) };
 }
+// tools/rules/ratchet.json: numbers that may only go down, one line per family (movers.*, split.*, read.*). Two PRs that each lower a
+// number always collide on its line. Per key: the side that changed it against the base; where both did, the lower (a ratchet never
+// goes up, and the test that owns the number says so if the two together reach lower still). A key one side added is kept.
+// → the text | null (not such a file, or a side raised a number: that is for a reader)
+export function ratchetMerge(Bt, Mt, Pt) {
+  let B, M, P; try { B = Bt == null ? {} : JSON.parse(Bt); M = JSON.parse(Mt); P = JSON.parse(Pt); } catch (e) { return null; }
+  if ([B, M, P].some(o => !o || typeof o !== 'object' || Array.isArray(o) || Object.values(o).some(v => typeof v !== 'number'))) return null;
+  const out = {};
+  for (const k of [...Object.keys(M), ...Object.keys(P).filter(k => !(k in M))]) {
+    const b = B[k], m = M[k], p = P[k];
+    if ((b != null && m != null && m > b) || (b != null && p != null && p > b)) return null;
+    if (m == null) { if (b == null) out[k] = p; }                 // new in the PR (taken away on main: stays away)
+    else if (p == null) { if (b == null) out[k] = m; }            // new on main (taken away in the PR: goes)
+    else out[k] = Math.min(m, p);
+  }
+  const fam = new Map(); for (const k of Object.keys(out)) { const f = k.split('.')[0]; if (!fam.has(f)) fam.set(f, []); fam.get(f).push(JSON.stringify(k) + ': ' + out[k]); }
+  return '{ ' + [...fam.values()].map(l => l.join(', ')).join(',\n  ') + ' }\n';
+}
 // git merge-file on three texts → the merged text, or null on a conflict (union: both sides' lines are kept instead)
 export function mergeFile(Bt, Mt, Pt, union) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'homy-mf-')), f = n => path.join(d, n);
@@ -142,6 +161,7 @@ export async function combine(cur, pr, { build = true, fix = null } = {}) {
     const B = show(base, f), M = show(cur, f), P = show(pr.head, f); let t = null;
     if (M != null && P != null) {
       if (f === 'src/game/99_main.js' && B != null) t = gMerge(B, M, P);
+      else if (f === 'tools/rules/ratchet.json') t = ratchetMerge(B, M, P);
       else if (f.endsWith('.json')) { const r = jsonMerge(B, M, P, f === 'tools/test-times.json' ? 'theirs' : ''); if (r && r.text) t = r.text; }
       else if (f.endsWith('.md')) t = mergeFile(B ?? '', M, P, true);
     }
