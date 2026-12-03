@@ -49,7 +49,13 @@ const Rail = {
   // ---- level 1 and 2: the loop of a region ----
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    const q0 = T.q, w0 = WL; T.q = 0; let r = this.make(T, rx, rz); if (r && T.gw >= TR_GW && this.trClash(T, r)) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); r = null; } T.q = q0; WL = w0;   // (a trunk line passes here: its towns have it, 35_track_trunk.js)
+    const q0 = T.q, w0 = WL; T.q = 0; let r = this.make(T, rx, rz);
+    if (r && T.gw >= TR_GW && this.trClash(T, r)) {   // a trunk line passes here (35_track_trunk.js): the towns it passes have it, the others keep a railway of their own if one fits clear of it
+      const TW = this.towns(T, rx, rz), S = TW.S.filter(s => !this.trBy(T, s)); r = S.length && S.length < TW.S.length ? this.make(T, rx, rz, { S, box: TW.box }) : null;
+      if (r && this.trClash(T, r)) r = null;
+      if (!r) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); }
+    }
+    T.q = q0; WL = w0;
     if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
   },
   // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
@@ -62,8 +68,8 @@ const Rail = {
     }
     const R = S.length ? { S, box: [x0 - RL_REACH, z0 - RL_REACH, x1 + RL_REACH, z1 + RL_REACH] } : null; M.set(k, R); return R;
   },
-  make(T, rx, rz) {
-    const N = T._rn || Roads.init(T), rc = RL_HRC, TW = this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
+  make(T, rx, rz, TW0) {   // (TW0: the towns to join, where not all of the region's: Rail.loop beside a trunk line)
+    const N = T._rn || Roads.init(T), rc = RL_HRC, TW = TW0 || this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
     if (!TW) return this.why = 'towns', null;
     if (T.gw >= LN_GW) { const r = this.mkLine(T, rx, rz, TW); if (r) return r; }   // a line from town to town (35_track_net.js); where none fits (towns too near each other, no room for a yard) the loop
     const B = TW.box, out = new Set(); let W, side = 0, lone = 0;   // side: the first side a loop round one town may try (lone: the next one)

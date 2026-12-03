@@ -29,7 +29,7 @@ const TR_JX = .1, TR_JD = [0, -320, 320, -640, 640], TR_ZC = .1, TR_ZA = 2000, T
 const TR_M = 3400, TR_ML = 2400, TR_W = 8;   // how far aside of its joints a piece may go, how far aside a town may lie to get a station; the joints each way whose land the height of a joint follows
 const TR_DX = RL_G * (1 - TR_JX) - 1280;   // two joints are at least this far apart along x
 const TR_VR = 30, TR_H = 300, TR_VJ = 40, TR_VLO = 24, TR_VMIN = 8, TR_VY = 40, TR_YC = 20;   // the wave of the timetable (cells a second along x), its headway (s), the speed over a joint, the slowest a train cruises before it waits longer at its station instead, the slowest at all; the time a terminus stays clear between two trains (s)
-const TR_NEAR = 150;   // a region's own railway that comes this near a trunk line is not built: the trunk line serves its towns
+const TR_NEAR = 150, TR_BY = 500;   // a region's own railway that comes this near a trunk line is not built: the trunk line serves its towns
 const TR_RING = s => s.R + (s.kind === 2 ? RD_RING + RL_HRC : 0) + RL_OFF;   // (Rail.mkLine: a town with its ring road and the room for a station)
 Object.assign(Rail, {
   // ---- the joints ----
@@ -170,6 +170,12 @@ Object.assign(Rail, {
     return out;
   },
   // does the railway r of a region come near a trunk line?
+  // does a trunk line pass town s: a station of it there, or its track within TR_BY cells of the town's edge
+  trBy(T, s) {
+    const D = TR_RING(s) + TR_BY;
+    for (const p of this.trCand(T, s.x - D, s.z - D, s.x + D, s.z + D, [])) { if (p.st.some(q => q.s === s)) return true; for (let j = 0; j < p.n; j += 2) if (Math.hypot(p.px[j] - s.x, p.pz[j] - s.z) < D) return true; }
+    return false;
+  },
   trClash(T, r) {
     const D = TR_NEAR;
     for (const p of this.trCand(T, r.x0 - D, r.z0 - D, r.x1 + D, r.z1 + D, [])) for (let i = 0; i < r.n; i++) {
