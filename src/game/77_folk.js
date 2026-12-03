@@ -311,8 +311,13 @@ const Folk = {
   },
 
   // ---- 3. the arbiter: one person's day out of everybody's wishes ----
-  day(P, ag, D) {
-    if (ag.day && ag.day.D === D) return ag.day;
+  // the hour a person is home by: the end of the day the arbiter plans (a late wish, a jog after dark, moves it for that one day)
+  eve(role) { return role === 'k' ? 19.6 : role === 'o' ? 19.4 : 20.6; },
+  // The appointments of a person's day that are settled before the games of the town: work, the meetings with friends, a day out by train,
+  // the family walk; each a function of the seed and the day. The arbiter (day) places them first. F: those of them that find their place
+  // in the day, by the arbiter's own rule for a fixed thing (it starts when the one before it has ended, and ends by the next one)
+  appts(P, ag, D) {
+    if (ag.ap && ag.ap.D === D) return ag.ap;
     const wd = ((D % 7) + 7) % 7, we = wd > 4, hh = ag.hh, home = hh.pl, W = [], kid = ag.role === 'k';
     const js = ag.job.sh, far = js && Math.hypot(js.x - home.x, js.z - home.z) > 190 && this.works(ag, wd);   // a long way to work or school: by bicycle, whoever it is
     const drv = hh.car && hh.car.drv === ag, bk = !(drv && ag.job.st) && (far || ag.bike && !we && this.R(ag.seed, 90, D)() < .6), sp = ag.sp * (bk ? 2.1 : 1), tt = (a, b, v) => a === b ? 0 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / (v || sp) + .04;
@@ -328,6 +333,15 @@ const Folk = {
         if (pl) { W.push({ fx: 1, p: pl, s, d, e: '👨‍👩‍👧', tx: '👨‍👩‍👧 ' + tr('гуляет всей семьёй', 'is out with the family'), w, hb: 1 }); if (p2) W.push({ fx: 1, p: p2, s: s + d + tt(pl, p2, hh.sp) + .05, d: R.range(.35, .55), e: VENUES[p2.sh.kind].e, tx: VENUES[p2.sh.kind].e + ' ' + tr('с семьёй', 'with the family'), sit: 1, w }); }
       }
     }
+    const eve = this.eve(ag.role), F = []; for (const w of W) if (w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s + .01)) F.push(w);
+    return ag.ap = { D, wd, we, kid, tot, drv, bk, sp, tt, W, F };
+  },
+  // is the person free from hour s to hour t of day D for one more fixed thing (a game of the town, 79_sport.js)? The answer the arbiter
+  // gives such a wish: whoever is invited to a game comes to it
+  free(P, ag, D, s, t) { if (t > this.eve(ag.role) + .01) return false; for (const f of this.appts(P, ag, D).F) if (f.s + f.d > s + .01 && t > f.s + .01) return false; return true; },
+  day(P, ag, D) {
+    if (ag.day && ag.day.D === D) return ag.day;
+    const ap = this.appts(P, ag, D), { wd, we, kid, tot, drv, bk, sp, tt } = ap, hh = ag.hh, home = hh.pl, W = ap.W.slice();
     if (!tot && typeof Sport !== 'undefined') Sport.wish(P, ag, D, W);   // the games of the day: football in the yard, badminton in the meadow… (79_sport.js)
     let n = 0;
     for (const id in FOLK_DO) {
@@ -344,7 +358,7 @@ const Folk = {
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
     let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - tt(home, w.p) - .05));   // an early shift gets one out of bed earlier
-    const B = [{ t: up, p: home }, { s: W.some(w => w.id && (FOLK_DO[w.id] || 0).late) ? 22.9 : kid ? 19.6 : ag.role === 'o' ? 19.4 : 20.6, p: home }]; let extra = 2 + (ag.go * 4 | 0);   // (a run after dark: home later)
+    const B = [{ t: up, p: home }, { s: W.some(w => w.id && (FOLK_DO[w.id] || 0).late) ? 22.9 : this.eve(ag.role), p: home }]; let extra = 2 + (ag.go * 4 | 0);   // (a run after dark: home later)
     W.forEach((w, i) => w.o = i); W.sort((a, b) => (b.fx | 0) - (a.fx | 0) || (b.pri || 0) - (a.pri || 0) || a.o - b.o);
     for (const w of W) {
       if (!w.fx && w.pri < 5 && extra <= 0) continue;

@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  488: {
+    ru: ["⚾ На игру в городе теперь приходят все, кого позвали. Приглашение получает только тот, у кого на это время нет работы, встречи с другом или семейной прогулки и кто успеет домой к своему часу. Раньше из 4137 приглашённых приходили 3359, на каждую пятую игру собиралось меньше игроков, чем ей нужно, а бейсбол с одним питчером без отбивающего падал с ошибкой",
+      "🌙 Игры больше не назначаются на время, когда всем их игрокам уже пора домой: детская игра кончается к 19:36, взрослая к 20:36. Игра, на которую пришло меньше людей, чем ей нужно, не начинается: пришедшие ждут на своих местах",
+      "🪢 Перетягивание каната умещается на своей лужайке: полные команды на короткой лужайке выходили за её край, теперь они стоят плотнее и тянут канат на меньшее расстояние",
+      "🚗 Машина, которая выезжает задом со стоянки, больше не заносит корму на двор соседнего дома: полоса ищет свободную линию по обе стороны от себя, в том числе ближе к бордюру, и учитывает место, куда приходит корма",
+      "🧪 Тесты после пола версий генератора: библиотеки тестов отказываются строить мир, которого игра больше не делает, а тесты редких существ, жителей, ярмарки и спорта снова зелёные"],
+    en: ["⚾ Everybody invited to a game of the town now comes. An invitation goes only to somebody who has no work, no meeting with a friend and no family walk at that hour and who gets home in time. Of 4137 invitations 3359 were kept before, every fifth game had fewer players than it needs, and baseball with its pitcher alone and no batter threw an error",
+      "🌙 Games are no longer set for hours when all of their players have to be home: a kids' game ends by 19:36, a grown-ups' game by 20:36. A game that fewer came to than it needs does not start: those who came wait at their places",
+      "🪢 A tug of war fits its lawn: full teams on a short lawn went over its end, now they stand closer and pull the rope a shorter way",
+      "🚗 A car that backs out of its stall no longer swings its tail over the yard of the house next to it: the lane looks for a clear line on both sides of itself, nearer the kerb too, and counts the place its tail comes to",
+      "🧪 Tests after the generator version floor: the test libraries refuse to build a world the game no longer makes, and the tests of rare creatures, residents, the fair and sports are green again"],
+  },
   487: {
     ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
     en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],

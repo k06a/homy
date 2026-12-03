@@ -8,7 +8,12 @@
 //   · the kerb bays are stalls of the residents: a car leaves one forwards and comes into one from behind, nose with the traffic;
 //   · the rush hour has cars on the move (the root of "no drivers": a city had 14 to 22 cars for 60 households, 2 to 5 on the move);
 //   · a driver keeps a body as far as the car does (Folk.far): no car is seen driving with nobody at the wheel;
-process.env.GW = String((await import('./genv.mjs')).GW);
+// Towns of planned streets (worlds of gw 65), as tools/streets.test.mjs: the fake land of city.mjs is for those (docs/ARCHITECTURE.md,
+// the generator version floor). The towns were built with gw 49 until the floor deleted its rules; with a number the game still makes,
+// a town with a road in has its wide avenue, and the lanes check below found one place (town euro): a block stands on the far half of
+// a street 38 cells wide, its yard along the middle of the roadway, and a resident's car that backed out of its stall swung its tail
+// over the corner of that yard, 12 of 35418 points (Urban.lane now looks on both sides of the lane and from where the tail comes to)
+process.env.GW = process.env.GW || '65'; const GW = +process.env.GW;
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const X = load(['77_folk', '77_folk_cars'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },
@@ -23,7 +28,7 @@ const TOWNS = [['euro', 1, 0], ['brick', 2, 0], ['modern', 2, 0], ['asian', 2, 1
 const T = { lanePts: 0, laneHits: 0, towns: 0, flats: 0, hh: 0, people: 0, cars: 0, kerbCars: 0, peak: 0, peakOf: 0, tall: 0, shopFlats: 0, desks: 0 };
 for (const o of TOWNS) {
   const id = `${o.style} ${o.kind} ${o.layout} ${o.seed}`;
-  const { P, s } = mk(o, 49), A = Folk.pop(P, s), DW = P.dws;
+  const { P, s } = mk(o, GW), A = Folk.pop(P, s), DW = P.dws;
   // every way in to flats has its households, and no more people than flats allow
   const flats = DW.reduce((a, d) => a + d.n, 0);
   if (P.hh.length !== flats && A.length < X.FOLK_CAP[s.kind] - 6) fail(`${id}: ${flats} flats but ${P.hh.length} households`);
@@ -35,7 +40,7 @@ for (const o of TOWNS) {
   // offices give work by their floors
   for (const sh of P.shops) if (sh.wa && !sh.v.y0) { const n = A.filter(a => a.job.sh === sh).length; T.desks += n; if (n < 1) fail(`${id}: an office with nobody at work`); }
   // the census is a function of the seed
-  const B = Folk.pop(mk(o, 49).P, s), sig = L => L.map(a => a.seed + ':' + (a.job.sh ? a.job.sh.x * 7 + a.job.sh.z : a.job.k) + ':' + (a.hh.car ? a.hh.car.st.id : '-')).join();
+  const B = Folk.pop(mk(o, GW).P, s), sig = L => L.map(a => a.seed + ':' + (a.job.sh ? a.job.sh.x * 7 + a.job.sh.z : a.job.k) + ':' + (a.hh.car ? a.hh.car.st.id : '-')).join();
   if (sig(A) !== sig(B)) fail(`${id}: the census is not deterministic`);
   // cars: kerb bays hold residents' cars; drives from and to a bay go forwards with the traffic
   const own = P.own, kerb = own.filter(a => a.hh.car.st.kerb);

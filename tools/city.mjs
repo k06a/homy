@@ -10,6 +10,7 @@ import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GENV_GW = +/GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1];   // the current generator version
+const GFLOOR_GW = +/GFLOOR = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1];   // the oldest world the game still makes
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 export function load(extra = [], more = {}, expose = '') {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, structuredClone, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
@@ -28,9 +29,12 @@ export function fakeLand(X, link) {
   return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124 }, sleaf: t => B.leaf[t.k % 4] };
 }
 export function town(X, L, o) {
+  // a town below the generator version floor does not exist any more (75_seed.js GFLOOR): the rules below the floor are the current ones
+  // and the rules above it would be off, a town no player can have (folk.test built its towns with gw 49 and never met a wide avenue)
+  if ((L.opt.gw | 0) < GFLOOR_GW) throw new Error(`tools/city.mjs: a town of gw ${L.opt.gw | 0} is below the generator version floor (gw ${GFLOOR_GW}): no build makes it`);
   const st = X.ST_STYLES[o.style], kind = o.kind, R = o.R || Math.round([190, 300, 460][kind] * (kind ? 1.2 * 1.12 : 1.1)), seed = o.seed | 0;   // towns wider for their wider streets (Settle.site)
   const s = { gx: 0, gz: 0, x: 2000, z: 2000, y: 70, R, kind, b: o.b == null ? 0 : o.b, style: o.style, cu: o.cu || null, layout: o.layout, seed, wall: !!o.wall, name: 'Test', plan: null };
-  if (L.T.link === true) L.T.link = { s, x: s.x, z0: 0, z1: s.z + R, pr: 0, w: 12, sg: 1, hs: 0 };
+  if (L.T.link === true) L.T.link = { s, x: s.x, z0: 0, z1: s.z + R, pr: 0, w: 20, sg: 1, hs: 0 };
   X.Settle.at = () => s; X.Settle.lru = [];
   return s;
 }
