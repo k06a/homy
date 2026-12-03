@@ -349,7 +349,7 @@ const Boom = {
         maskCells(i.it, i.r, (x, y, z) => {
           const X = i.x + x, Y = i.y + y - 1, Z = i.z + z, id = w.get(X, Y, Z); if (!id || w.transp[id] === 2 || w.occAt(X, Y, Z) === me) return;
           let L = Y - 1; while (L > 0 && Y - L < 90 && !this.busy(w, X, L, Z, 0)) L--; if (Y - L >= 90) return;
-          Flood.cur = cmd; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; } cmd.rec.push(X, Y, Z, id, 0); if (L + 1 < Y) { const o = w.get(X, L + 1, Z); w.set(X, L + 1, Z, id); cmd.rec.push(X, L + 1, Z, o, id); }
+          Flood.cur = cmd; Bear.mute++; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; Bear.mute--; } cmd.rec.push(X, Y, Z, id, 0); if (L + 1 < Y) { const o = w.get(X, L + 1, Z); w.set(X, L + 1, Z, id); cmd.rec.push(X, L + 1, Z, o, id); }
         }, i.h);
         const d = this.fallBy(w, i, Math.max(1, Math.ceil(e.h.b / 4))); if (!d) continue;
         const n = Object.assign({}, i, { y: i.y - d, M: M4.create() }); instMatrix(n.M, n.it, n.x, n.y, n.z, n.r, n.vo, n.h);

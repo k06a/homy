@@ -670,6 +670,7 @@ class Land {
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
+    if (o && o !== id && this.transp[o] !== 2 && (!id || this.transp[id] === 2)) Bear.lost(this, x, y, z, o);   // and what it held may come down (78_bear.js)
     else if (this.pm[id] === MAT.water) Flood.hang(this, x, y, z);   // and water put over a hole falls
     if (Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
@@ -681,13 +682,14 @@ class Land {
   // cell of the same edit takes away); later: the caller tells it, when its hole is cleared in several goes (Flood.holed)
   clear(cells, later) {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
-    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
+    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty, gv = Bear.hears(this); let lc = null, lk = 0;
     for (let i = 0; i < cells.length; i += 4) {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.own(x >> 4, z >> 4)), cy = y >> 4;
       if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
       const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
       if (this._icf && this._icf[o]) Ice.on(this, x, y, z, o, 0);
+      if (gv && o && this.transp[o] !== 2) Bear.note(x, y, z, o);   // what it held may come down (78_bear.js)
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
       if (net) Net.blk(x, y, z, 0);

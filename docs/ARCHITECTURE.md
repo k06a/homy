@@ -1953,6 +1953,38 @@ what they make, in worlds nobody has looked at before.
   nothing, a corbel holds, a leaf on a corner goes with its crown), `tools/boomhang.test.mjs` (blasts of power 6, 10 and 14 by houses
   and trees: no solid block within 2R is cut off from the ground; undo brings the world back exactly; the same blast twice gives the same
   world).
+- **Gravity acts on the loss of support, never on its absence, and the world itself tells it of every loss.** Anton asked
+  (2026-12-03) that bridges fall when their piers are destroyed, that gravity act in the whole world, and that the player still may
+  put blocks into the air. One law answers the three: a block that was joined to the ground before a change and is not after it
+  falls with what it carried; a block put into the air never lost anything and stands; a platform in the air that got a post falls
+  when the post goes; a block taken out of what stands in the air takes nothing along (the kernel: a cell taken that held on to
+  nothing brings nothing down). The door is one and nobody calls it: `Land.set` and `Land.clear` tell `Bear.lost`
+  (`src/game/78_bear.js`) that a cell which held something has become empty, at the place where they tell the water
+  (`Flood.near`). Before, only a blow asked gravity (a crash, a blast: `Crash.note`), so a pier taken away by the pickaxe left its
+  bridge in the air. Not a loss: a step of the history taken back or done again (it carries what it brought down), an edit come
+  over the net (the device that made it worked the fall out), the builders' own blocks, the fall itself, a blow that took its
+  picture before it struck. A system that removes blocks gets gravity by writing through `Land`; one that must not be heard says
+  so at the door (`Bear.mute`), never by a path of its own. Tests: `tools/bridge.test.mjs` (a real viaduct: the pickaxe cuts a
+  pier, the deck it carried comes down; blocks in the air stand), `tools/fall.test.mjs`.
+- **Whatever a change brings down belongs to the command that made the change.** Every block command is one kind of thing, a diff
+  that may grow after it was done (`Cmd.diff`: the pickaxe, a crash, a blast, the crane). The fall and where it lands are added to
+  it, so one undo step brings back the pier and the bridge, and a redo takes them again without asking gravity twice. A question
+  not answered when its command is taken back is owed and asked when the command is done again (`Bear.again`). What the world
+  takes by itself, with nobody's command, becomes a step of its own only when something comes down for it.
+- **A question costs what it asks: the picture grows only while its answer leans on its edge.** A tap of the pickaxe looks at a
+  few thousand cells (`BEAR.r`), not at the region of a blast. The edge of a picture is an anchor of its own kind (254) and the
+  kernel says whether its answer leans on it (`Fall.lean`): a block whose cheapest way ends at the ground has its real cost in any
+  larger picture, one whose way ends at the edge may not. An answer that leans is no answer: nothing of it comes down, the
+  picture doubles (up to `BEAR.top`, within the land in memory: gravity never makes land), so a cut pier looks as far as the next
+  piers. An answer that leans on no edge is the answer of the whole world: `tools/fall.test.mjs` holds that on a viaduct, a
+  house, a tree and 240 cuts of random worlds, both twins (JS, Rust) agreeing on every picture. The ground of a picture is two
+  cells under the lowest cell taken: what hangs lower than the cut is not asked yet (a known limit).
+- **A heap is settled until nothing moves.** Rubble is laid where it was to land when the blow struck; what it was to land on may
+  come down a moment later. `Crash.firm` lets down what lies on nothing, and a piece that lay on one that just went down has
+  nothing under it only after that, so the look is repeated while anything moved (a layer a frame; all at once when the world is
+  written, `Crash.settle`). The report (2026-12-03): after a blast, scattered stones sometimes stopped in the air; one look let
+  down only the bottom layer of a heap thrown onto a roof that then fell (15 stones left 13 to 15 cells over the ground). The
+  general rule: a pass that changes what the next pass would find is run to its fixed point. Test: `tools/rubble.test.mjs`.
 - **After a blast every inhabitant gets up and leaves its danger zone, by one rule.** Anton asked (2026-12-02) that after a blast
   every inhabitant get back on its feet and disperse. A blast is an event with a danger zone (`Evt` `ev.must`, twice the reach + 4 cells): every
   person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and
