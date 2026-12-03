@@ -814,25 +814,45 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   the way up is a load it pulls.
 - **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
   so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
-- **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
-  deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
-  and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
-  by letting the hull pass through.
+- **A voyage sweeps only open water: deep, and nothing built over it.** A ship turns in a turning basin off its berth (PIANC: a swing
+  circle of 0.6 of its length plus a margin, `Port.swing`), goes astern onto the berth bow out, and a lane is checked along its whole
+  length and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the
+  generator, never by letting the hull pass through.
 - **The ship of a voyage is one that has room at every berth it uses.** The pier of a village is 76 m and its shore may come round
   beside it: a ship drawn for a voyage by the dice lies alongside, moves sideways off the pier, runs ahead to its turning basin and
-  swings round there, and all of that has to be water under the whole hull (`Port.room`). When the drawn one has no room, the next of
-  its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a village
-  pier and ran aground on the way out of every bay cruise there.
+  swings round there, and all of that has to be open water under the whole hull (`Port.room`). When the drawn one has no room, the next
+  of its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a
+  village pier and ran aground on the way out of every bay cruise there.
 - **A timetable is no faster than the helm can keep in its tightest bend**: the sideways pull v²/r stays within what the hull gives
   (`Ships.pace`, `SHIP_LAT`; the bend is measured over chords, a hull answers its helm in seconds). A hovercraft at 64 cells/s on the
   half circle of a bay cruise slid 19 cells out of its lane.
 - **The test of a plan goes through the path the game takes.** The voyages of the bay cruises were never in `tools/voyage.test.mjs`
   (it built its own list of voyages), so the two defects above and a lost port (the comment rule in Robustness) stood from build 457
   to 2026-12-03. The test asks `Ships.spec` and `Ships.build` now, as the game does.
+- **What is built counts as the land does** (Anton, 2026-12-03: a ship lay at its berth across the roadway of a road bridge). The
+  generator of the ports and voyages read the landscape alone, and the road out of a town leaves the shore for its bridge at the very
+  point the town's pier does. One question now serves every level that puts a ship somewhere, `Port.open`: water deep enough with no
+  deck of a road, a railway or a footpath over it (`Terr.dk`: the deck with the margin its piers, towers and cables stand in) and no
+  pier in it. A port stands where nothing is built over its pier and its berths: from the point of the shore nearest its town it looks
+  along the shore to either side (`Port.find`, worlds since `PORT_OPEN_GW`). The whole rim of a turning circle is open (whatever is
+  built comes into a circle across its rim), and so are the strip of a lane and the room of a berth (`Port.room`). Then **the voyage
+  is checked as a whole, with the hull of its own ship, before anybody sails it** (`Ships.sound`, as a passage plan is checked on the
+  chart: the route check of an ECDIS, IMO MSC.232(82)): the pieces were checked as pieces (a lane as a strip between the ends of two
+  piers), the ship sails from its own turning basin, rounded at the bends and to the right of the ship coming the other way. The check
+  is part of choosing the ship (`Ships.fit`, with the facts a worker works out): a voyage one ship fails is tried with the next of its
+  list, and one that every ship fails is not sailed, in the worlds made before too. And **the physics holds the rule for every hull,
+  whoever made the plan**: a hull lies only where the air over the water is clear to its own height (`Hull.free`, `Hull.air`: the
+  decks of the landscape, and where the blocks are loaded whatever hangs over the water), so a ship stops at a bridge and a kayak
+  goes under any bridge it fits under.
+  Generalisation: *a plan is checked against everything the world puts in its way (the land, what is built over it, the structures
+  of its own kind), and as the thing that will move, not as the pieces it was put together from.*
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every voyage of four seeds, the bay cruises included, keeps the hull over water and the helm within 1.5 % of the length) and
+`tools/voyage.test.mjs` (every voyage the game sails, the bay cruises included, of six seeds and of the world of the find, as it was
+made and as it is made now: the hull over water, under no deck and through no pier, the helm within 1.5 % of the length; no pier under
+a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
+kept open for them) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
