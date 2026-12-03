@@ -87,8 +87,9 @@ const Fauna = {
     // asks the world as it is made, so nothing of the home is put down where somebody already stands
     const sx = Math.floor(m.spawn.x), kn = L('pet_dog') && Lib.byId.dog_house, w = this.w; let den = null;
     if (kn && kn.state === 2) for (let t = 0; t < 40 && !den; t++) {
-      const x = sx + 1 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14);
-      if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); den = [x + 2.5, z - 2]; Save.touch(); }
+      const x = sx - 12 + Math.floor(Math.random() * 29), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14), d = instDims(kn, 2);
+      // (on the lawn, off the path to the door and off the driveway: the one rule of what is set down in a yard, 45_furnish.js)
+      if (y != null && y === GY + ly && yardFree(w, m, y, x, z, d[0], d[2]) && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); den = [x + 2.5, z - 2]; Save.touch(); }
     }
     put('pet_dog', sx + 5, 8, sx + 12, 20);
     { const dog = den && this.list.find(c => c.it.id === 'pet_dog'); if (dog) { dog.hx = den[0]; dog.hz = den[1]; dog.den = 1; } }
