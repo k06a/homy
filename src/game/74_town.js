@@ -1289,7 +1289,8 @@ const Town = {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdTraffic)
     const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.r(320) && e.y < LG + 260;   // e: where the cars are made, the player or the middle of the big map (Sim.E)
-    if (this.pend) { const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1)))); }   // (links of the hitch: 78_hitch.js)
+    // (a machine of the fields among them comes back with its farmer: the rows wait until it is known who that is, a few seconds at most: 79_farm_folk.js)
+    if (this.pend && !(now() - (this.pendT || (this.pendT = now())) < 8000 && this.pend.some(r => r.fk && !FarmFolk.readyKey(r.fk)))) { const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; this.pendT = 0; Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1)))); }   // (links of the hitch: 78_hitch.js)
     Occ.tick();   // vehicles let in before their land had loaded: checked now that it has (71_occ.js)
     this.cross.length = 0;
     // neighbours live their own lives (see Life); here is the list of those who can be seen

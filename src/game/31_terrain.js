@@ -45,14 +45,16 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a forest road, seen from afar)
 const CLEAR_GW = 69;
 const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst.js), longer sea caves, skylights of lava tubes
+// More that glows at night (since BIO_GW): moss on cave walls and trunks, lianas, the bed of the sea (32_land.js, 33_species.js), the glowing sea (23_sea.js)
+const BIO_GW = 87;
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
-// since GENV.gw 75 (QUAY_GW) the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
+// since QUAY_GW the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
 // circle of QUAY_L cells (the rear axle of the bus turns no tighter than Kin.rmin ≈ 41.6) and leaves it on a bend of the same radius into the lane
 // back (Terr.rdc.L, .bx, .D). The paving reaches QUAY_SW past the circle, where the front corner of the bus swings out (its reach from the rear axle
 // and half its width: √((46 + 7)² + 48²) − 46 ≈ 25), and QUAY_W inside the bend; it stops at the edge of the street by the houses, where the bus
 // still drives straight. tools/quay.test.mjs checks the radius and that no body reaches over the quay. Before, the circle was 28 and the bend 14:
 // a bus could not follow them, drove wide, and its nose hung over the water
-const QUAY_GW = 87, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
+const QUAY_GW = 88, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
@@ -339,6 +341,10 @@ class Terr {
   // is the street a bridge at x (over the water around the island)
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
   // is (x, z) clear of every road and footpath by pad cells (always, in worlds before CLEAR_GW): where a wild thing may stand
+  // Night gardens (since BIO_GW): lands where living things glow more than elsewhere. There the moss on the trunks glows, lianas and beards
+  // of lichen carry beads of light, the caves below are mossy and the bed of the water is a garden. One field of the seed: 0 outside,
+  // up to 1 in the middle of a garden (about a fifth of the land), so the glowing kinds are found together and a place is known by them.
+  glow(x, z) { return this.gw >= BIO_GW ? sstep(.6, .72, vnoise(x / 170, z / 170, this.s + 779)) : 0; }
   clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true); }
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street

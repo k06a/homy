@@ -1,61 +1,30 @@
-// Build 510 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
-// a car waved down that stands (81_net.js trFix). Each scene in its own world.
+// The farmers of the village at the wheel of the machines of the fields (79_farm_folk.js; the scene of tools/farmfolk.test.mjs):
+// a machine at work with its farmer, the word he gives on a tap, and his card in the village while he is out in the field
 import { game, TOWN } from './lib.mjs';
-import { lib } from '../escape.lib.mjs';
-const cam0 = `W.night = false; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');`, cam = `const W = G.Walk, p = W.p; ${cam0}`;   // (cam0: where W and p are already there)
-// the camera at (x, z), h above the ground there, looking along yaw, pitched down; the land around is made first
-const at = (x, z, h, yaw, pitch) => `${cam} Object.assign(p, { x: ${x}, z: ${z}, y: G.Ground.at(${x}, ${z}, 90) + ${h}, vy: 0, yaw: ${yaw}, pitch: ${pitch} }); const PITCH = ${pitch}; for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = PITCH; }`;
-// a bus put on the line of the ferry world some way before the turning place, driven by the physics until it is k cells of its
-// path short of P.loop (where the line, out of the loop, comes back to its start), then everything stops and the camera looks down on it (the town runs again for the next shot)
-// the player over the turning place first, and time for the land there to be made (in workers, between the frames of the page): before
-// it is, a car there is placed on its way, not driven
-const BUS0 = `(()=>{ const w = G.Walk.w, rc = w.T.rdc, W = G.Walk, p = W.p; G.Law.harm = () => false; if (G.Town.u0) G.Town.update = G.Town.u0; else G.Town.u0 = G.Town.update;
-  ${cam0} Object.assign(p, { x: rc.x, z: rc.z, y: G.Ground.at(rc.x, rc.z, 90) + 40 || 120, vy: 0 }); return 1 })()`.replace(/\n/g, ' ');
-const BUS = (k, h) => `(()=>{ const w = G.Walk.w, rc = w.T.rdc, P = G.Town.net().bus, W = G.Walk, p = W.p;
-  G.Town.cars.splice(0); let s0 = P.loop; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) > rc.R) s0--; while (s0 > 10 && Math.hypot(P.x[s0] - rc.x, P.z[s0] - rc.z) < rc.R + 40) s0--;
-  const c = G.Town.addRoute('car_bus', P, Math.max(10, s0 - 40), [], { solo: true, seed: 11 }); let f = 0;
-  for (; f < 30 * 120 && G.Town.cars.indexOf(c) >= 0 && c.route && c.route.s < P.loop - ${k}; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  G.Town.update = () => {}; c.v = 0;
-  Object.assign(p, { x: rc.x + rc.side * 20, z: rc.z - 30, y: G.Ground.at(rc.x, rc.z, 90) + ${h}, vy: 0, yaw: Math.PI, pitch: -1.45 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.45; }
-  return f + ' ' + (c.phy ? 'phy ' : 'placed ') + Math.round(c.x - rc.x) + ',' + Math.round(c.z - rc.z) + ' ' + [c.mode, (c.edgeT || 0).toFixed(1), (+c.v).toFixed(1), c.wq ? (c.wq.sp != null ? 'animal' : 'person') : '-', c.route && Math.round(c.route.s), P.loop].join(' ') })()`.replace(/\n/g, ' ');
-// the taxi called to the player: frames until it stands at the kerb, then the camera behind and above the player
-const TAXI = `(()=>{ const W = G.Walk, w = W.w, p = W.p; G.Law.harm = () => false; ${cam0} p.fly = false;
-  Object.assign(p, { x: 40, z: -2, y: G.Ground.at(40, -2, 90) + 1, vy: 0 }); G.Taxi.call(p.x + 600, p.z); let f = 0;
-  for (; f < 30 * 400 && G.Taxi.st !== 2; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  const c = G.Taxi.car; G.Town.update = () => {}; if (!c) return 'no taxi';
-  Object.assign(p, { x: c.x - Math.sin(c.yaw) * 40 + 10, z: c.z + 22, y: c.y + 22, vy: 0, yaw: Math.atan2(c.x - (c.x - Math.sin(c.yaw) * 40 + 10), c.z - (c.z + 22)), pitch: -.45 }); if (!p.fly) W.act('fly');
-  for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.45; }
-  return G.Taxi.st + ' ' + f })()`.replace(/\n/g, ' ');
-// a car of the street waved down: it pulls up and waits with all four indicators flashing
-const HAIL = `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = G.Town; G.Law.harm = () => false; let c = null, f = 0;
-  for (; f < 30 * 120 && !c; f++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); c = T.cars.find(c => c.mode === 'lane' && c.v > 3 && !c.empty && c.kind.slice(0, 3) === 'car' && Math.abs(c.x - p.x) < 50 && (c.x - p.x) * c.dir < -20) || null; }
-  if (!c) return 'nothing came'; T.tap(c.units[0]);
-  for (let i = 0; i < 30 * 5; i++) { W.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
-  T.update = () => {}; ${cam0} Object.assign(p, { x: c.x - c.dir * 26, z: c.z + 20, y: c.y + 14, vy: 0, yaw: Math.atan2(c.dir * 26, -20), pitch: -.35 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.35; }
-  return Math.round(c.v * 10) / 10 + ' ' + c.kind })()`.replace(/\n/g, ' ');
-// the escape course on its floor high above the town: the run stopped at t seconds, the camera straight above the bus moved by (x, z)
-const ESCL = `(${lib.toString()})(); G.Town.update = () => {}; 1`;
-const OVER = (name, t, x, z, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${x}, z: c.z + ${z}, y: ESC.y0 + ${h}, vy: 0, yaw: 0, pitch: -1.5 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -1.5; } return r.t + ' ' + r.how })()`;
-// the same course seen from the side: the camera level with the vehicle, d cells to its right, looking at it
-const SIDE = (name, t, d, h) => `(()=>{ const r = ESC.run('${name}', 'new', { stop: ${t} }); ${cam} const c = ESC.it; Object.assign(p, { x: c.x + ${d}, z: c.z, y: c.y + ${h}, vy: 0, yaw: -Math.PI / 2, pitch: -.12 }); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.pitch = -.12; } return r.out + ' ' + (c.z - ESC.oz).toFixed(0) + ' y ' + (c.y - ESC.y0).toFixed(1) })()`;
-const S = (P, seed) => [...game(P, seed), `(()=>{ G.Quality.lock = 7; return 1 })()`, 'wait:8000'];
+// the blocks with fields around the home, each asked for its village
+const blocks = `(()=>{const W=G.Walk,T=W.w.T,p=W.p,F=G.Farm,L=window.FL=[]; for(let bz=Math.floor((p.z-3000)/336);bz<=Math.floor((p.z+3000)/336);bz++) for(let bx=Math.floor((p.x-3000)/256);bx<=Math.floor((p.x+3000)/256);bx++){ let any=false; for(let j=0;j<12&&!any;j++) any=!!F.fieldT(T,bx*4+(j&3),bz*3+(j>>2)); if(any) L.push([bx,bz]); } return L.length})()`;
+const known = `until:(()=>{let n=0; for(const b of FL) if(G.FarmFolk.of(b[0],b[1])===undefined) n++; return !n})()`;
+// a machine of operation op with a farmer, at work on a morning; the clock held at that hour, the camera by the machine
+const pick = op => `(()=>{const W=G.Walk,p=W.p,T=W.w.T,F=G.Farm,FF=G.FarmFolk,C=[];
+  window.hourAt=t=>{const L=G.Life,h=t%24; L.T=t; L.h=h; F.T=t; W.dayT=h>=7&&h<21?(h-7)/14*1080:1080+((h-21+24)%24)/10*360; G.Sky.t=null;};
+  for(const b of FL){ const V=FF.of(b[0],b[1]); if(!V) continue; for(const o of [${op},0,1,3,2]){ const M=F.plan(b[0],b[1],o),f=M&&FF.row(V,b[0],b[1],o); if(f) C.push({bx:b[0],bz:b[1],op:o,M,V,f,d:(o===${op}?0:1e4)+Math.hypot(b[0]*256+128-V.x,b[1]*336+168-V.z)}); } }
+  C.sort((a,b)=>a.d-b.d);
+  for(const b of C) for(let d=60;d<60+G.FARM.L;d+=.004){ const h=d*24%24; if(h<9.6||h>10.4||Math.floor(d)%7===6) continue; const q=F.sOf(b.M,d*24); if(!q||!q.on) continue;
+    window.FX={b,V:b.V,f:b.f,T:d*24,key:'farm:'+b.bx+':'+b.bz+':'+b.op+':'+q.n,s:FF.stl(b.V)}; return FX.key+' '+FX.s.name; }
+  return 0})()`;
+// the camera dist cells from the machine (where the clock has it, or the vehicle once it is made), up cells over it, on the side of its nose
+const cam = (dist, up, pitch) => `(()=>{const W=G.Walk,p=W.p,F=G.Farm,c=F.cars.get(FX.key),q=F.sOf(FX.b.M,FX.T),a=c?[c.x,c.z,c.yaw]:FX.b.M.W.at(q.s); hourAt(FX.T); G.Wx.hold=0; G.Wx.setMode(1); W.night=false;
+  const y=a[2]+.75, x=a[0]+Math.sin(y)*${dist}, z=a[1]+Math.cos(y)*${dist}; p.fly=true; p.x=x; p.z=z; p.y=(c?c.y:W.w.T.at(Math.floor(a[0]),Math.floor(a[1])))+${up}; p.vy=0; p.yaw=Math.atan2(a[0]-x,a[1]-z); p.pitch=${pitch}; return c?1:0})()`;
+const made = (dist, up, pitch) => `until:(()=>{ ${cam(dist, up, pitch)}; return !!G.Farm.cars.get(FX.key) })()`;
+const tap = `(()=>{const c=G.Farm.cars.get(FX.key),o=c&&(c.crew||[]).find(o=>o&&o.ag); if(!o) return 0; G.Town.tap(o); const t=document.querySelector('#toast'); G.toast(t?t.textContent:'',60000); return o.name})()`;   // (the word stays for the picture)
+// in the village, by the field of his trade: the card of the farmer who is at the wheel
+const card = `(()=>{const W=G.Walk,p=W.p,s=FX.s,P=G.Settle.plan(W.w,s),ag=P.folk[FX.f[0]],at=ag.job.pl||s; window.FA={P,ag,x:at.x+8,z:at.z+8}; hourAt(FX.T); p.fly=true; p.x=FA.x; p.z=FA.z; p.x=at.x-26; p.z=at.z-26; p.y=W.w.T.at(Math.floor(at.x),Math.floor(at.z))+34; p.vy=0; p.yaw=Math.PI/4; p.pitch=-.75; return ag.full})()`;   // (from above, looking down at the field of his trade)
+const open = `(()=>{ hourAt(FX.T); if(G.Folk.P!==FA.P) return 0; G.Who.open(FA.P,FA.ag); G.Who.draw(); return G.FarmFolk.busy(FA.P,FA.ag)||'free' })()`;
 export default {
-  scenes: [
-    { id: 'quay', start: S({ ...TOWN, site: ['island'], biome: 'meadow', ferry: 1 }, 3), shots: [
-      { name: 'quay-loop', note: 5, title: '🐢 The bus goes round the ferry loop at the pace its lock allows, on its path, the paving reaching where its nose swings, the quay edge clear', steps: [BUS0, 'wait:20000', BUS(240, 150), 'wait:20000'] },
-      { name: 'quay-bend', note: 4, title: '⛴️ Out of the loop on a curve of the same radius, back into the lane towards town', steps: [BUS0, 'wait:5000', BUS(90, 150), 'wait:20000'] },
-    ] },
-    { id: 'taxi', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'taxi-kerb', note: 1, title: '🚕 The taxi came the way any car drives, on the same physics, and waits at the kerb: a back seat or the front passenger seat, never the wheel', steps: [TAXI, 'wait:20000'] },
-    ] },
-    { id: 'hail', start: S({ ...TOWN, site: ['town'] }, 20261129), shots: [
-      { name: 'hail-stop', note: 8, title: '✋ A car waved down pulls up and stands, hazard lights on (with a friend in the world too: an old speed from the network no longer gets it rolling)', steps: [HAIL, 'wait:20000'] },
-    ] },
-    { id: 'alley', start: [...S({ ...TOWN, site: ['town'] }, 20261129), ESCL], shots: [
-      { name: 'stairs-bus', note: 9, title: '🪜 A bus on a road of one-block steps, 1 in 5: it drives up at the pace of the road, no driver takes the steps for a wall', steps: [SIDE('stairs_car_bus', 5.2, 70, 14), 'wait:20000'] },
-      { name: 'stairs-car', note: 9, title: 'A car coming down the same steps on the far side', steps: [SIDE('stairs', 10.5, 45, 8), 'wait:20000'] },
-      { name: 'alley-back', note: 3, title: '🔄 A bus nose first in a blind alley with no room to turn: it backs out the way it came, as a driver does', steps: [OVER('deadend_car_bus', 24, 0, 25, 115), 'wait:20000'] },
-      { name: 'alley-turn', note: 3, title: 'Then it turns round in the street across the mouth, forward and back, its body kept clear of the walls by the swing about the rear axle', steps: [OVER('deadend_car_bus', 38, 15, 5, 115), 'wait:20000'] },
-    ] },
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), blocks, known, pick(1)],
+  shots: [
+    { name: 'farmer-wheel', note: 1, title: 'A tractor ploughing its field: at the wheel a farmer of the nearest village, the same person on every visit and for every player', steps: [cam(26, 9, -.2), 'wait:8000', made(26, 9, -.2), 'wait:6000', cam(26, 9, -.2), 'wait:3000'] },
+    { name: 'farmer-tap', note: 2, title: 'A tap on the driver: who he is, what he is doing and which village he is from', steps: [cam(13, 6, -.18), 'wait:4000', cam(13, 6, -.18), 'wait:1500', tap, 'wait:600'] },
+    { name: 'farmer-card', note: 2, title: 'His card in the village at that hour: he is out ploughing, no second body of him walks there', steps: [`(()=>{G.toast('',1); return 1})()`, card, 'wait:12000', card, 'wait:6000', open, 'wait:1500', open, 'wait:500'] },
   ],
 };

@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  510: {
+  512: {
     ru: ['🚕 Такси теперь обычная машина: та же физика и тот же водитель, что у всех. Оно объезжает, тормозит перед людьми и машинами, может помяться в аварии и ездит по маршруту целиком, без прыжков. Отличие одно: за руль такси сесть нельзя, только на заднее или переднее пассажирское место',
       '🌊 Ни один водитель больше не въезжает в воду и не съезжает с обрыва: автобус, такси, машины жителей смотрят на свой тормозной путь, и если там вода или край, тормозят. Простоял так полторы секунды: выбирается манёвром вперёд-назад к дороге дальше',
       '🔄 Водители точнее манёврируют: при развороте учитывают, как кузов заносит вбок вокруг задней оси, и больше не царапают стены и соседние машины. Из глухого переулка, где не развернуться, выезжают сначала задом, как живой водитель, и только потом разворачиваются; автобус больше не думает над этим полминуты. Такси, застрявшее поперёк в кустах, выбирается тем же манёвром',
@@ -24,6 +24,32 @@ export const NOTES = {
       '✋ Playing together: a car a friend waved down now stops at the world owner\'s too, even when the friend\'s device lags. An old speed from the network no longer gets it rolling again. A new test, hail.test',
       '🪜 Vehicles drive a road of one-block steps (the decks of old bridges, rough ground): the taxi, the bus, vans and cars no longer take such a stair for a wall and look for a way round. The driver measured the height of the road ahead from the middle of the car instead of the ground under its bumper, and checked the place ahead with the body tilted as it is now, while putting a long vehicle behind itself. New runs on the drivers\' course: a stair of 1 in 5 and a single step for five kinds of vehicle',
       '🛠 Fixed: a dented van could break a frame (the dent wiped a whole door), and a taxi on the physics got an empty height through a field it shared with the body roll'],
+  },
+  511: {
+    ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",
+      "🕳️ На стенах и сводах пещер растёт светящийся мох: подушками по два блока, пятнами в пару десятков блоков. Он светится сам и мягко дышит, но не заливает пещеру светом: темнота остаётся темнотой",
+      "🌳 Мох на стволах тоже светится и поднимается по северной стороне дерева: ночью в лесу по нему видно, где север",
+      "🌿 На лианах и свисающих прядях деревьев висят бусины света: на кончике и через каждые шесть блоков, они качаются вместе с прядью. В джунглях светятся два дерева из пяти, на болоте каждое третье, в ночном саду все",
+      "🪸 Дно моря: актинии с качающимися щупальцами, головы кораллов и морские перья. На дне озёр растёт светящаяся трава",
+      "✨ Светящееся море: там, где цветёт планктон, вода ночью вспыхивает голубым всюду, где её тревожат: пена прибоя, гребни волн, круги от пловца и лодки; тут и там искры вспыхивают сами",
+      "☀️ Свечение видно там, куда не доходит свет неба: ночью, а днём в глубине пещеры. Раньше светящиеся грибы в пещерах днём были тусклыми",
+      "💾 Миры, созданные раньше, не меняются"],
+    en: ["🌌 Much more of what lives glows at night in new worlds, and it grows together: there are night gardens now, places where the moss on the trunks, the lianas, the caves below and the bed of the water all glow. Every place has a colour of its own, so a place is known by its glow",
+      "🕳️ Glowing moss grows on the walls and ceilings of caves: in cushions two blocks across, in patches a couple of dozen blocks wide. It shines itself and breathes softly, but does not flood the cave with light: the dark stays dark",
+      "🌳 The moss on tree trunks glows too, and it climbs the north side of the tree: at night in the forest it shows where north is",
+      "🌿 Beads of light hang on lianas and on the hanging strands of trees: at the tip and every sixth block, swaying with the strand. In the jungle two trees in five glow, in the swamp one in three, in a night garden all of them",
+      "🪸 The bed of the sea: anemones with swaying tentacles, heads of coral and sea pens. Glowing weed grows on the beds of lakes",
+      "✨ The glowing sea: where plankton blooms, the water lights up blue at night wherever it is stirred: the foam of the surf, the crests of the waves, the rings round a swimmer and a boat; here and there a spark flashes on its own",
+      "☀️ The glow shows wherever the light of the sky does not reach: at night, and by day deep in a cave. Before, the glowing mushrooms of caves were dull by day",
+      "💾 Worlds made before do not change"],
+  },
+  510: {
+    ru: ["🚜 За рулём комбайнов, тракторов и косилок теперь фермеры ближайшей деревни: тот же человек с тем же именем и лицом, что живёт в деревне. Один и тот же фермер ведёт один и тот же комбайн при каждом визите и у каждого игрока в мире",
+      "👋 Тап по водителю в поле: кто он, что делает и из какой он деревни. В деревне его в это время нет, в его карточке написано, что он пашет, сеет, косит или убирает урожай, а камера «Следовать» уходит к машине",
+      "🌾 У каждого блока полей свои два фермера: один на комбайне, плуге и косилке, второй на сеялке, так что никто не оказывается за двумя рулями сразу. Дальние поля, на которые фермеров деревни не хватает, обрабатывает наёмный водитель без имени"],
+    en: ["🚜 Combines, tractors and mowers are now driven by the farmers of the nearest village: the same person with the same name and face who lives there. The same farmer drives the same combine on every visit and for every player of the world",
+      "👋 Tap the driver in the field: who he is, what he is doing and which village he is from. He is not in the village meanwhile, his card says he is ploughing, sowing, mowing or harvesting, and the Follow camera goes to the machine",
+      "🌾 Every block of fields has two farmers of its own: one for the combine, the plough and the mower, one for the seeder, so nobody is at two wheels at once. Fields too far out for the village's farmers are worked by a hired driver with no name"],
   },
   509: {
     ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",
