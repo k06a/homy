@@ -1521,9 +1521,19 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   memory). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
   (`Land.rayIn` → `uIn`; the depth test hides it wherever a mesh is), and where a field of one level is not loaded the ray reads the
   level above or below (`FS_RAY`). With everything loaded none of this draws a pixel: `rayIn` is 1 and every texel is its own level's.
+  (4) The rings themselves move: the size of a cell on the screen changes with the binoculars, the window and the frame-rate
+  controller, and then every place passes to another level at once. Up to build 557 two things were thrown away on the way and built
+  again: every tile of the ray horizon whenever its texture changed its side (the land past the mesh levels blank for the seconds 500
+  tiles take), and every tile of a level over the new top one (measured in the same world, the binoculars on: 11,866 of 12,726 watched
+  points lost their picture; off again: 7,062). A change of how a thing is kept is not a reason to make it again: the tiles of the ray
+  horizon move to their places in the new texture (`RayFar.resize`; a tile is made the same for every side, its place and the two bits
+  of its turn are written where it is put, `RayFar.up`), and a tile over the top level goes when the top level draws its place
+  (`Land.lodAbove`; the ray reads any coarser level where its own is not loaded).
   A new level, layer or stand-in joins this rule by being counted in `Land.covered` / `lodOver`; no drop rule may look at the distance
   alone. Test: `tools/handover.test.mjs` (a flight with a level made late and with the workers at work: no watched point loses its
-  picture; the picture with the stand-in against the final one; nothing is kept once the finer tiles are there).
+  picture; the picture with the stand-in against the final one; nothing is kept once the finer tiles are there; the far levels
+  handing over to the exact voxels, in a low flight and down from high up; the binoculars and back; the picture when the ray horizon's
+  texture changes its side).
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another

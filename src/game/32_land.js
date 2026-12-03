@@ -1750,8 +1750,9 @@ class Land {
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant, k) { return this.lodTile(this.lodData(tx, tz, size, step, quant, this.rayK(k)), k); }
   // is level k drawn by the ray (see 33_ray.js): then its tiles are fields of columns, not meshes
-  rayK(k) { return this.inf && !this.opt.hole && !this.lodU && RayFar.on && k >= RAYK && Walk.w === this ? RayFar.ts : 0; }   // the big map (lodU) looks straight down at one level: meshes there
-  // the far tiles of the levels the ray may take are dropped (the switch was turned): they come back in the other kind
+  rayK(k) { return this.inf && !this.opt.hole && !this.lodU && RayFar.on && k >= RAYK && Walk.w === this ? 1 : 0; }   // the big map (lodU) looks straight down at one level: meshes there
+  // the far tiles of the levels the ray may take are dropped (the switch was turned, or the ray failed): they come back in the other kind.
+  // (Not when the ray's texture changes its side: since build 558 the tiles move, RayFar.resize.)
   // (the finished tiles that wait to be taken go too, of every level, and stop being asked for: lodPump is what lets a tile out of lpend,
   // and builds 460 to 502 emptied the list here without it. The frame-rate controller moves the view radius, the ray horizon changes the
   // size of its texture with it, and every tile that waited at that moment stayed "asked for" for good: after a fast flight the land
@@ -1800,6 +1801,16 @@ class Land {
   // mesh tile (it owns every quarter the finer level has not built), or the first field of the ray horizon (drawn inside its ring
   // where the meshes are missing, rayIn); of a field: the field of the next level (the ray reads one level up or down, FS_RAY).
   lodOver(k, l, top) { const s = LODT * (2 << k), f = !!this.rayK(k), to = f ? k + 1 : this.rayK(RAYK) ? RAYK : top; let tx = Math.round(l.x0 / s), tz = Math.round(l.z0 / s); for (let j = k + 1; j <= Math.min(to, top); j++) { tx >>= 1; tz >>= 1; if (this.lods[j].has(ckey(tx, tz))) return true; } return k >= top; }
+  // and may a tile of a level over the top one go (the rings grew, the binoculars: the top level reaches the edge of the view now): when
+  // the top level draws all of its place that the top level is wanted at (the ray reads one level up where its own is not loaded, FS_RAY).
+  // Up to build 557 such a tile went at once, and the land past the old ring of the new top level was blank until its tiles were made.
+  lodAbove(k, l, top) { if (top < RAYK || !l.f) return true; const s = LODT * (2 << k); return this.lodTopHas(k, Math.round(l.x0 / s), Math.round(l.z0 / s), top); }
+  lodTopHas(k, tx, tz, top) {
+    if (k > top) return this.lodTopHas(k - 1, 2 * tx, 2 * tz, top) && this.lodTopHas(k - 1, 2 * tx + 1, 2 * tz, top) && this.lodTopHas(k - 1, 2 * tx, 2 * tz + 1, top) && this.lodTopHas(k - 1, 2 * tx + 1, 2 * tz + 1, top);
+    if (this.lods[k].has(ckey(tx, tz))) return true;
+    const s = LODT * (2 << k), x0 = tx * s, z0 = tz * s, px = this.px, pz = this.pz;   // (not wanted there: past the view, or nearer than its ring with the finer levels there)
+    return Math.hypot(Math.max(x0 - px, 0, px - x0 - s), Math.max(z0 - pz, 0, pz - z0 - s)) > this.farR() * 1.08 || Math.hypot(Math.max(px - x0, x0 + s - px), Math.max(pz - z0, z0 + s - pz)) < this.lodR(k) * .92 && this.covered(k - 1, 2 * tx, 2 * tz) && this.covered(k - 1, 2 * tx + 1, 2 * tz) && this.covered(k - 1, 2 * tx, 2 * tz + 1) && this.covered(k - 1, 2 * tx + 1, 2 * tz + 1);
+  }
   // How far inside its ring the first level of the ray horizon must be drawn (a share of the ring's inner radius, 1: not at all): from
   // the nearest of its tiles that the mesh levels do not cover yet. The meshes drawn before it hide it wherever they are (the depth
   // test), so the field shows only through their holes. Looked at a few times a second while far tiles are on their way.
@@ -2006,7 +2017,7 @@ class Land {
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // a tall tree is drawn in cubes on the near levels, a low one is too small for a box
       const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {
-      const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = ((tx >> fld) & 1) | ((tz >> fld) & 1) << 1;   // fld is the wrap of the texture in tiles, as a shift
+      const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = 0;   // (which turn of the texture the tile is of: written where the tile is put, RayFar.up)
       for (let q = 0; q < n * n; q++) {
         this._fill(fi[q], u8, 0); o[q] = (clamp(ft[q], 0, 511) | par << 9 | 1 << 11 | (u8[8] >> 2) << 13 | (u8[9] >> 1) << 19 | (u8[10] >> 2) << 26) >>> 0;
         if (!fc || !fct[q]) continue;
@@ -2076,7 +2087,7 @@ class Land {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
       // (a tile of the other kind: the map was closed, or the ray failed; nearer than its ring: once the finer levels draw its place, Land.lodPast)
-      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 && (dn(l.x0, l.z0) > rout * 2.6 + size || this.lodOver(k, l, top)) || df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l) || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }
+      for (const [key, l] of m) if (k > top && this.lodAbove(k, l, top) || k <= top && dn(l.x0, l.z0) > rout * 1.3 + size * .5 && (dn(l.x0, l.z0) > rout * 2.6 + size || this.lodOver(k, l, top)) || k <= top && df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l) || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }
       if (k > top) continue;
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
