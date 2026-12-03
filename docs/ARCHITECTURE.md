@@ -1676,8 +1676,8 @@ Design and migration: `docs/WORLDGEN.md`.
     junction with the ring of the next city 33 points on: the ring dipped to it on a deck, the road lay 4 cells low for its first 12
     points, its earthwork cut the land under the paving of the city, and a wall of 4 cells at the edge of the city (3412,1424) cut
     another city and two villages off. (`XN_PIN_GW`, `Xplan.fit`; `tools/gatelevel.test.mjs`: the place each road hands over to
-    each settlement, `Edge.gates`, lies at the settlement's level: 2 of 470 did not in 10 worlds, the one left is a road taken over
-    a railway beside a town)
+    each settlement, `Edge.gates`, lies at the settlement's level: 3 of 470 did not in 10 worlds, the two left are roads taken over
+    a railway beside one town)
   Tests: `tools/clearway.test.mjs` (on the real blocks: along every car edge near the middle of a settlement nothing solid in a car's
   body and no tree lower than the clear height; the worlds before had 1326 such cells in 12 worlds; and the way of a car to the middle
   of a square ends on a street: 10 of 10 ended on the paving before), `tools/roadends.test.mjs` (every

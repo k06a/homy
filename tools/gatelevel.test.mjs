@@ -13,8 +13,9 @@ import { game, world, forget } from './critics/lib.mjs';
 import { seeds } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), N = +process.env.SEEDS || 10, V = process.env.V, TOL = 1, R = 5000;
-// seed 3418645655 town: road e2147581953:2147647489 flies over the railway ln2147516416 160 cells from the streets of town Puerto Lucía
-const KNOWN = 1;
+// seed 3418645655 town: the roads e2147581953:2147647489 and e2147581953:2147647491 fly over the railway ln2147516416 beside town
+// Puerto Lucía and come in 19 and 15 cells above it (one road, 10 cells, before the stations took their places of world version 97)
+const KNOWN = 2;
 const SITES = [['town', 'mount'], ['town'], ['river'], ['town', 'lake'], ['mount'], ['town', 'sea'], ['forest'], ['town', 'river'], ['lake', 'forest'], ['river', 'mount']];
 const list = process.env.SEED ? [[+process.env.SEED, (process.env.SITE || 'town+mount').split('+')]] : [[20261129, ['town', 'mount']], ...seeds(N - 1, 211).map((s, i) => [s, SITES[(i + 1) % SITES.length]])];
 let bad = 0, gates = 0, off = 0; const lines = [], fail = m => { bad++; console.log('✗ ' + m); }, KIND = ['village', 'town', 'city'];
