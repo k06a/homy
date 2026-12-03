@@ -9,8 +9,8 @@
 //  2. a car that drives the road from end to end by the level under its wheels (as every driver does: Ground.road(x, z, its own level))
 //     never leaves it by more than 3 cells (a step of a wheel): over a bridge it stays on the deck, in a tunnel in the bore;
 //  3. the rules before, kept here, are counted next to it. Until build 517: the land of the column, which under a deck is the river and
-//     over a bore the mountain (a taxi that crossed a bridge whose blocks were not made yet came down to the water under it). Builds 518
-//     to 523: the land, or a deck of the road of the column no higher than a climb from the level (the bores, and a deck over another
+//     over a bore the mountain (a taxi that crossed a bridge whose blocks were not made yet came down to the water under it). From build
+//     518 until this law: the land, or a deck of the road of the column no higher than a climb from the level (the bores, and a deck over another
 //     road, were still missed).
 // And the door:
 //  4. Spawn alone opens it: Occ.add and Town.cars.push are called from 71_spawn.js (and 71_occ.js itself) only; who makes vehicles asks
@@ -46,7 +46,7 @@ for (const seed of SEEDS) {
       const [x, z, hy, yaw] = at(i, t), k = laid(r, x, z); if (!k) { st.isle++; continue; }
       st.pts++; if (k === 2) st.deck++; if (k === 3) st.bore++;
       const old = Ground.land(x, z); if (Math.abs(old - hy) > 3) { if (k === 2) st.oldDeck++; if (k === 3) st.oldBore++; }
-      { let dk = -1e9; if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) dk = Math.max(dk, Math.ceil(e.y)); if (Math.abs((dk <= hy + 3 ? Math.max(old, dk) : old) - hy) > 3) st.mid++; }   // (the rule of builds 518 to 523)
+      { let dk = -1e9; if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) dk = Math.max(dk, Math.ceil(e.y)); if (Math.abs((dk <= hy + 3 ? Math.max(old, dk) : old) - hy) > 3) st.mid++; }   // (the rule from build 518 until this law)
       const a = Ground.road(x, z, hy), b = Ground.road(x, z, null, 0, { r }), c = Ground.road(x, z, null, 0, { yaw });
       // (on the land the level of a road is the land the generator lays for it. Where that is not its profile the world disagrees with
       // itself: a seam of the generator, counted and shown here, and the business of the tests of the roads: grade, seam)

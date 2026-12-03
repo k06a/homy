@@ -1,5 +1,5 @@
 // ---------- one way into the world: where a subject appears follows from the world and from the subject ----------
-// One concept, one way (docs/ARCHITECTURE.md). Until build 518 whoever made a vehicle also chose where it stands: one took the height of
+// One concept, one way (docs/ARCHITECTURE.md). Before this file whoever made a vehicle also chose where it stands: one took the height of
 // the column with no level (a car of a way that crosses a river got the river), one wrote the level of the home street, one asked the
 // land of the generator, and six pushed their vehicle into the street past the door that keeps bodies out of each other (Occ.add). A
 // taxi that stood in the water under the bridge it was driving over was the visible end of it.
