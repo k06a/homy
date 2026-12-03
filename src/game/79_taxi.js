@@ -155,7 +155,7 @@ const Taxi = {
     // (Drive.shove below: it moves over and drives back to its lane by itself)
     if (blk === 'car' && c.v < 2) c.pt = (c.pt || 0) + dt; else if (blk !== 'car' && blk !== 'land') c.pt = 0;
     if (c.pt > 3) { lim = Math.min(TAXI.push, A({ off: c.lo || 0, cars: false })); blk = c.blk; be = c.be; }
-    if (c.pt > 9 && c.bo) { const q = c.bo; c.bw = [Math.floor(q.x), 0, Math.floor(q.z)]; blk = 'wall'; }   // it would not move even when nudged (a bus, a lorry): as a wall
+    if (c.pt > 9 && c.bo) { const q = c.bo; c.blkAt = [Math.floor(q.x), 0, Math.floor(q.z)]; blk = 'wall'; }   // it would not move even when nudged (a bus, a lorry): as a wall
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
     // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
     if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
@@ -188,7 +188,7 @@ const Taxi = {
     if (L.bk != null && (L.s <= L.bk + .3 || c.stk > 9)) L.bk = null;
     if (blk === 'wall' && !R && c.stk > 2.5 && rest >= 80 && L.k !== 'leave' && L.bk == null) {
       if (be < 5 && !L.bk0 && L.s > 10) { L.bk0 = 1; L.bk = L.s - 8; }   // nose to the wall: back up a little first, for room to turn
-      const bw = c.bw || [c.x, 0, c.z], key = Math.round(bw[0] / 16) + ',' + Math.round(bw[2] / 16);
+      const bw = c.blkAt || [c.x, 0, c.z], key = Math.round(bw[0] / 16) + ',' + Math.round(bw[2] / 16);
       if (L.bk != null) { /* backing up first */ } else if (!(L.tried || (L.tried = {}))[key]) { L.tried[key] = 1; if (this.detour(c, L, be)) return Town.place(c, dt); }
       if (L.bk == null && (L.rr || 0) < TAXI.rr && !L.rq && c.stk > 5) { this.reroute(c, L, bw); return Town.place(c, dt); }
     }
@@ -225,7 +225,7 @@ const Taxi = {
       const q = c.lq, d = c.v * dt, sx = Math.sin(q[2]) * d, sz = Math.cos(q[2]) * d;
       if (Math.abs(d) > 1e-4 && !this.core(c, q[0] + sx, q[1] + sz, q[2], q[5], q[6])) { const k = q[3] && { ...q[3] }; if (k) { k.fx += sx; k.rx += sx; k.fz += sz; k.rz += sz; } c.x = q[0] + sx; c.z = q[1] + sz; c.yaw = q[2]; c.kt = k; c.y = q[5]; c.tilt = q[6]; }
       else {
-      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hit = 1; c.bw = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }
+      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hit = 1; c.blkAt = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }
     }
     // never over the player on foot either: Town.ahead looks along the way from the front of the car on, so somebody beside a car that turns
     // onto its way (a rider just let out by the door, while the taxi pulls away into the lane they stand in) is swept by the body itself. A

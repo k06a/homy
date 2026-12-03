@@ -125,6 +125,8 @@ const Cars = {
   },
 };
 
+// the numbers of a vehicle that every reader of it trusts: its pose and how it moves (Town.whole, Town.sane)
+const POSE = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'];
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset(); Slip.reset(); Occ.reset(); RdFar.reset(w);
@@ -313,19 +315,23 @@ const Town = {
   // error keeps the stack of the caller). Build 484: a police car with the player in it had a height that was not a number, and kept it
   // for good (its height follows itself), the camera and the ears with it: the ears threw in every frame
   sane(c) {
-    const bad = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'].filter(k => c[k] != null && c[k] - c[k] !== 0);
-    Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + c[k]).join(', ')} is not a number`));
-    const f = (v, d) => v - v === 0 ? v : d;
+    const bad = POSE.filter(k => c[k] != null && c[k] - c[k] !== 0), f = (v, d) => v - v === 0 ? v : d;
+    for (const k in c) if (c[k] !== c[k] && !bad.includes(k)) { bad.push(k); c[k] = 0; }   // what was already made from it: the way driven, the wheels, the place along the way
+    Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + (POSE.includes(k) ? c[k] : NaN)).join(', ')} is not a number`));
     c.x = f(c.okx, f(c.x, 0)); c.y = f(c.oky, f(c.y, LG)); c.z = f(c.okz, f(c.z, 0)); c.yaw = f(c.oka, f(c.yaw, 0)); c.v = f(c.v, 0);
     c.tilt = 0; c.jy = 0; c.vy = 0; c.tw = 0; if (c.bank != null) c.bank = 0; if (c.bw != null) c.bw = 0; c.sg = null; c.air = 0;
   },
+  // Do the pose and the speed of a vehicle hold numbers? Asked twice a frame: where its step begins (Town.update, before any driver reads
+  // them: a speed that was not a number went into the place along the way, the way driven and the wheels, and place() at the end of the
+  // step saw only the pose made from them, every frame anew), and where it ends (place(): what the step itself made).
+  whole(c) { let s = 0; for (const k of POSE) { const v = c[k]; if (v != null) s += v; } if (s - s === 0) return true; this.sane(c); return false; },
   vacate(u, o) { if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null; if (o.st != null && u.sto[o.st] === o) u.sto[o.st] = null; o.seat = o.st = null; },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   // the front wheels show where the front axle goes (Kin.wheels, 73_kin.js), and the wheel in the hands of a driver of the traffic with them
   place(c, dt) {
     // A pose that is not a number goes no further than here (every vehicle passes this place every frame, and its riders, its camera and
-    // its sounds take their places from it): sane()
-    { const s = c.x + c.y + c.z + c.yaw + (c.tilt || 0) + (c.bank || 0) + (c.jy || 0); if (s - s !== 0) this.sane(c); else { c.okx = c.x; c.oky = c.y; c.okz = c.z; c.oka = c.yaw; } }
+    // its sounds take their places from it): whole(), sane()
+    if (this.whole(c)) { c.okx = c.x; c.oky = c.y; c.okz = c.z; c.oka = c.yaw; }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
       u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
@@ -1311,7 +1317,8 @@ const Town = {
     Ships.update(dt, p);   // the ships of the sea lines (77_ship.js)
     w.veh = 1;   // for the wheels a small mushroom is no wall: they knock it down (Land.solid, Grass.knock)
     try {
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode !== 'ferry' && c.mode !== 'air' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'sea' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; this.whole(c);   // its step begins with numbers (whole())
+      if (c.mode !== 'ferry' && c.mode !== 'air' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'sea' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
       if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'rail') Train.step(c, dt, p); else if (c.mode === 'coast') Coaster.step(c, dt, p); else if (c.mode === 'lift') Lift.step(c, dt, p); else if (c.mode === 'air') Plane.step(c, dt); else if (c.mode === 'sea') Ships.step(c, dt); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode === 'cop') Law.drive(c, dt, p); else if (c.mode === 'taxi') Taxi.drive(c, dt); else if (c.mode === 'fix') { /* the works truck: Fix.update moves it */ } else if (c.mode === 'farm') Farm.drive(c, dt, p); else if (c.mode === 'tow' && Hitch.held(c)) { /* on a winch cable: Hitch.tick drags it */ } else if (c.mode === 'hook') { /* it hangs on the hook of a crane: 79_arm.js moves it */ } else if (c.mode !== 'route') { if (!(c.still && c.empty)) Drive.step(c, dt, p); } else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) { if (c.route.shop) { c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); } else if (!this.rdIn(c)) this.cars.splice(i, 1); } }
     } finally { w.veh = 0; }
     Hitch.tick(dt);   // the winch cables drag what hangs on them (78_hitch.js)

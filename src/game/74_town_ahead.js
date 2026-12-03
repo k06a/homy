@@ -35,12 +35,12 @@ Town.ahead1 = function (c, l, s, o = {}) {
     // a wall across the way: the ground rises by more than DRIVE_STEP at once (under the middle of the car), or solid blocks at body height over it across the inner part of the car (leaves and petals are no wall: a car brushes through a bough; a railing or a kerb at the edge of a narrow bridge is not in the way: lane cars pass there too); only where blocks are made
     if (lim > 1e8 && made(x, z)) {
       const f = Ground.road(x, z, gy + 1);   // (looks from DRIVE_STEP + 1 up down: a bough or a lamp arm overhead is no ground)
-      if (f - gy > DRIVE_STEP) { hit(e, 0, 'wall'); c.bw = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
+      if (f - gy > DRIVE_STEP) { hit(e, 0, 'wall'); c.blkAt = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
       else {
         gy = f; const cw = AHEAD.core * hw, n = Math.max(1, Math.ceil(cw / .7));   // across: points under .7 apart; along: a cell apart (the step is 2: one more row between)
         wl: for (let de = 0; de < AHEAD.step; de++) {
           const b = de ? Navi.at(l, s + hl + e + de) : a, mx = Math.cos(b.yaw), mz = -Math.sin(b.yaw), bx = b.x + mx * off, bz = b.z + mz * off;
-          for (let j = -n; j <= n; j++) { const X = Math.floor(bx + mx * cw * j / n), Z = Math.floor(bz + mz * cw * j / n); const h = made(X, Z) && AHEAD.lv.find(h => { const Y = Math.floor(gy + h), id = w.get(X, Y, Z); return w.solid(X, Y, Z) && !(id && CRASH_S[w.pm[id]] < .2); }); if (h) { hit(e + de, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break wl; } }
+          for (let j = -n; j <= n; j++) { const X = Math.floor(bx + mx * cw * j / n), Z = Math.floor(bz + mz * cw * j / n); const h = made(X, Z) && AHEAD.lv.find(h => { const Y = Math.floor(gy + h), id = w.get(X, Y, Z); return w.solid(X, Y, Z) && !(id && CRASH_S[w.pm[id]] < .2); }); if (h) { hit(e + de, 0, 'wall'); c.blkAt = [X, Math.floor(gy + h), Z]; break wl; } }
         }
       }
     }
@@ -53,6 +53,6 @@ Town.ahead1 = function (c, l, s, o = {}) {
   // round one standing; only one crossing the way is waited for. (Pilot.life names who it waits for in c.wq; c.lq is the taxi's own pose of the frame, 79_taxi.js)
   const N = Pilot.navi(l), W = off ? { L: N.L, at: t => { const q = N.at(t); return [q[0] + Math.cos(q[2]) * off, q[1] - Math.sin(q[2]) * off, q[2]]; } } : N;
   const lv = Pilot.life(c, W, s, false, o.nome ? Walk.p : null);
-  if (lv < lim) { const q = c.wq, vx = q ? q.vx || 0 : 0, vz = q ? q.vz || 0 : 0, a = q && N.at(s), still = !!q && (Math.hypot(vx, vz) < .3 || Math.abs(vx * Math.cos(a[2]) - vz * Math.sin(a[2])) < .35); lim = lv; c.blk = still ? 'wall' : 'life'; c.bo = null; c.be = q ? Math.max(0, Math.hypot(q.x - c.x, q.z - c.z) - hl) : 0; if (still) c.bw = [Math.floor(q.x), Math.round(q.y), Math.floor(q.z), 'life']; }
+  if (lv < lim) { const q = c.wq, vx = q ? q.vx || 0 : 0, vz = q ? q.vz || 0 : 0, a = q && N.at(s), still = !!q && (Math.hypot(vx, vz) < .3 || Math.abs(vx * Math.cos(a[2]) - vz * Math.sin(a[2])) < .35); lim = lv; c.blk = still ? 'wall' : 'life'; c.bo = null; c.be = q ? Math.max(0, Math.hypot(q.x - c.x, q.z - c.z) - hl) : 0; if (still) c.blkAt = [Math.floor(q.x), Math.round(q.y), Math.floor(q.z), 'life']; }
   return lim;
 };

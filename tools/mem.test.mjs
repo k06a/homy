@@ -10,9 +10,14 @@
 // The counts come from the page itself: every bufferData / deleteBuffer of the WebGL context is recorded before the game
 // starts, so a buffer the game forgot to count or to free shows up here.
 // Limits are the measured values plus about a quarter; a change that needs more must raise them on purpose.
-// @parts ONLY=computer,phone
+// 7. the ladder of the budget (Anton, build 516: four reports of an iPhone in six minutes, each visit ended without a goodbye and took a
+//    third of the budget: 260 → 169 → 110 → 90 MB; from 110 on the quality stood at 0, the picture was 189×342, the worker was gone,
+//    and the page died as before): the ladder has a bottom where the quality still has something to give. A phone whose store says
+//    six deaths starts at the bottom, keeps its worker, and its quality settles inside the budget at 2 or more.
+// @parts ONLY=computer,phone,ladder
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -34,7 +39,8 @@ const browser = await puppeteer.launch({
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // counts every buffer of the WebGL context and every worker; phone: look like an iPhone (no navigator.deviceMemory there)
-const HOOK = phone => {
+const HOOK = (phone, mem) => {
+  if (mem) try { localStorage.setItem('hsh.mem', JSON.stringify(mem)); } catch (e) {}   // what the last visits left: the level of the ladder
   const M = window.__M = { buf: 0, nbuf: 0, workers: 0 };
   const C = WebGL2RenderingContext.prototype, sz = new WeakMap(), bound = {};
   const bb = C.bindBuffer; C.bindBuffer = function (t, b) { bound[t] = b; return bb.call(this, t, b); };
@@ -43,12 +49,12 @@ const HOOK = phone => {
   const W = window.Worker; window.Worker = function (u, o) { M.workers++; return new W(u, o); };
   if (phone) Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => undefined });
 };
-async function open(phone) {
+async function open(phone, mem = null) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errs = [];   // a context of its own: no saved worlds from the other part of the test
   page.on('pageerror', e => errs.push(e.message));
   if (phone) await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
   await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
-  await page.evaluateOnNewDocument(HOOK, phone);
+  await page.evaluateOnNewDocument(HOOK, phone, mem);
   await page.goto('file://' + path.join(ROOT, 'index.html'));
   const ev = js => page.evaluate(js);
   const until = async (js, what) => { let err = ''; for (let i = 0; i < 400; i++) { if (await ev(js).catch(e => { err = e.message; return false; })) return; if (err && i > 20) break; await sleep(500); } throw new Error('timed out: ' + what + (err ? ' (' + err.slice(0, 600) + ')' : '')); };
@@ -72,7 +78,7 @@ let fail = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.log('  ✗ ' + msg); } else console.log('  ✓ ' + msg); };
 
 try {
-  if (ONLY !== 'phone') { // ----- a computer (the test machine reports its memory): the start screen, the world, the flight, entering again -----
+  if (!ONLY || ONLY === 'computer') { // ----- a computer (the test machine reports its memory): the start screen, the world, the flight, entering again -----
     const T = await open(false);
     let s = await T.stat(); show('1. start screen', s);
     check(s.buf <= LIMIT.startBuf, `vertex buffers on the start screen: ${r1(s.buf)} MB ≤ ${LIMIT.startBuf}`);
@@ -120,7 +126,7 @@ try {
     check(!T.errs.length, 'no errors on the page' + (T.errs.length ? ': ' + T.errs.slice(0, 3).join(' | ') : ''));
     await T.page.close();
   }
-  if (ONLY !== 'computer') { // ----- a phone -----
+  if (!ONLY || ONLY === 'phone') { // ----- a phone -----
     const T = await open(true);
     let s = await T.stat(); show('2. phone, start screen', s);
     check(s.budget <= LIMIT.phoneFit, `the budget of a phone: ${r1(s.budget)} MB`);
@@ -134,6 +140,25 @@ try {
     check(s.mem <= s.budget, `the quality came down until the count fits: ${r1(s.mem)} MB ≤ ${r1(s.budget)} at quality ${r1(s.q)}` + (over ? '' : ' (it fitted from the start)'));
     check(s.q >= LIMIT.phoneQ, `and the phone still gets quality ${r1(s.q)} ≥ ${LIMIT.phoneQ}`);
     check(s.shadow <= 1024, `small shadow maps on a phone: ${s.shadow}`);
+    check(!T.errs.length, 'no errors on the page' + (T.errs.length ? ': ' + T.errs.slice(0, 3).join(' | ') : ''));
+    await T.page.close();
+  }
+  if (!ONLY || ONLY === 'ladder') { // ----- 7. a phone at the bottom of the ladder -----
+    const n = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).n, T = await open(true, { lvl: 6, n });
+    const L = await T.ev(`(() => { const M = G.Mem, at = b => [0, 1, 2, 3, 4, 5, 6].map(k => Math.round(M.at(b, k))); return { floor: Math.min(...at(260)), phone: at(260), pad: at(420), pc: at(2048), low: at(140), top: M.top, rungs: [M.rungs(260), M.rungs(420), M.rungs(2048), M.rungs(140)], lvl: M.lvl, wk: [0, 1, 2, 3, 4, 5, 6].map(k => G.LodPool.count(4, M.at(260, k))) }; })()`);
+    console.log('7. the ladder'.padEnd(26), JSON.stringify(L));
+    check(L.floor >= 165 && L.phone[0] === 260 && L.phone[1] === 169, `a phone's budget by deaths never goes under the bottom: ${L.phone.join(', ')} MB`);
+    check(L.pad.every((v, i) => !i || v <= L.pad[i - 1]) && L.pc.every((v, i) => !i || v <= L.pc[i - 1]) && Math.min(...L.pad, ...L.pc) >= L.floor, `nor a tablet's or a computer's: ${L.pad.join(', ')} · ${L.pc.join(', ')}`);
+    check(L.low.every(v => v === 140) && L.rungs[3] === 0, `a device whose budget is under the bottom from the start keeps it: ${L.low[0]} MB, ${L.rungs[3]} rungs`);
+    check(L.lvl === L.top && L.top === L.rungs[0] && L.top <= 2, `a level stored deeper is brought up to the deepest rung: ${L.lvl} of ${L.top}`);
+    check(L.wk.every(k => k >= 1), `the worker stays at every level (the land is not made on the page): ${L.wk.join(', ')}`);
+    let s = await T.stat(); show('7. phone, six deaths', s);
+    check(s.budget >= L.floor && s.workers === 1, `the phone starts at the bottom with its worker: ${r1(s.budget)} MB, ${s.workers} worker`);
+    await T.play(9, 240); await T.ev('G.Quality.memTest = true; 1'); await T.load();
+    for (let i = 0; i < 40 && (await T.ev('G.Mem.world = G.Walk.w.mem(), G.Mem.over()')) > 1; i++) { await T.ev('G.Quality.t = 0; G.Quality.mT = 0; G.Quality.tick(performance.now(), .016); 1'); await T.load(); }
+    s = await T.stat(); show('7. phone, settled', s);
+    check(s.mem <= s.budget, `the quality came down until the count fits the bottom: ${r1(s.mem)} MB ≤ ${r1(s.budget)}`);
+    check(s.q >= LIMIT.phoneQ, `and there is a picture left: quality ${r1(s.q)} ≥ ${LIMIT.phoneQ}`);
     check(!T.errs.length, 'no errors on the page' + (T.errs.length ? ': ' + T.errs.slice(0, 3).join(' | ') : ''));
     await T.page.close();
   }
