@@ -816,5 +816,17 @@
   "town rustic": "3aed0aa3",
   "land in the town": "f0d21dd8",
   "roads": "a5dec1dc"
+ },
+ "{\"seed\":1,\"type\":\"any\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":88}": {
+  "house": "0417acd9",
+  "furniture": "00ed71bb",
+  "terrain": "7380c7a6",
+  "land at home": "465d526c",
+  "land in the wild": "1bd7a575",
+  "far tile level 2": "f41d6632",
+  "far tile level 5": "24687d34",
+  "town euro": "622e4147",
+  "land in the town": "e2554d6f",
+  "roads": "d5e30751"
  }
 }

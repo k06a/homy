@@ -117,6 +117,8 @@ export const WORLDS = [
   { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 86 },
   // GENV gw 87 (springs with brooks, boulders in rapids: 31_terrain.js SPRING_GW): a mountain home
   { seed: 2, type: 'any', site: ['mount', 'town'], biome: 'meadow', gh: 9, gl: 9, gw: 87 },
+  // GENV gw 88 (what rivers leave: islands, fords, oxbow lakes; 31_terrgeo.js RIVF_GW): a home by a river
+  { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

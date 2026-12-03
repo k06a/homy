@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  511: {
+    ru: ["🏝️ На широких реках появились острова и песчаные отмели посреди русла: река обходит их с двух сторон",
+      "🚶 Броды: местами всё русло мелкое и галечное, реку можно перейти вброд",
+      "🌙 Старицы: на равнине рядом с рекой лежат озёра-подковы, петли, которые река когда-то отрезала от себя. Каждая на своём куске ровной поймы и открыта к реке",
+      "🌍 Появляется в новых мирах; ширина, течение и уровень рек те же, мосты и причалы стоят как стояли"],
+    en: ["🏝️ Wide rivers have islands and bars of sand in mid-stream: the river goes round them on both sides",
+      "🚶 Fords: in places the whole bed is shallow gravel and a person can wade across",
+      "🌙 Oxbow lakes: on the plains beside a river lie horseshoe lakes, the loops the river once cut off. Each lies on its own piece of level flood plain and opens towards the river",
+      "🌍 In new worlds; the width, the current and the level of rivers are the same, bridges and quays stand as they stood"],
+  },
   510: {
     ru: ["⛲ Родники на склонах гор и холмов: вода выходит из-под земли в каменную чашу и бежит вниз собственным ручьём до озера, реки или пруда в низине",
       "🪨 Пороги: там, где бегущая вода ступенями идёт вниз, в русле стоят валуны с макушками над водой. Правило общее для всех ручьёв, и у водопадов тоже",

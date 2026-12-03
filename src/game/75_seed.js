@@ -94,7 +94,7 @@
 // gw 87: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
 //   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
 // gw 88: what rivers leave (31_terrgeo.js RIVF_GW): an island or a bar of sand in mid-stream where the river is wide, fords where the
-//   whole bed is shallow gravel, oxbow lakes on the plains beside the river; not in estuaries
+//   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
 const GENV = { gh: 9, gl: 9, gw: 88 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

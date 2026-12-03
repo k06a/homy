@@ -575,6 +575,32 @@ stream): give `Terr.stream` a place and a level.
 and no water cell has a lower dry neighbour); `tools/spring.test.mjs` (in voxels of real worlds: water in the basin and along the line,
 no standing water with air beside and under it, no brook over levelled ground, boulders in the rapids).
 
+
+### What a river leaves: a rule over the bed, never over the water
+
+**Rule.** A form a river makes in its bed or beside it (an island, a bar, a ford, an oxbow lake) is a height rule in the cross-section of
+the river. It only moves ground: inside the bed it only raises it, outside it only digs, and it never touches the water level, the axis
+or the width of the river, so everything that reads those (bridges, the current, quays, towns at rivers) keeps working, and the water
+finds the new ground by itself. A river stays a river: an island leaves a channel on each side. Not in estuaries, where ships turn.
+
+A form has the shape of the process that made it, not the shape of the field it is drawn with. An oxbow is the loop a meander left
+when the river cut it off: a horseshoe open to the river, as wide as the river, sealed from it by a plug of dry ground, on a piece of
+level flood plain of its own (the valley side ends at it in a bluff). A band at a constant distance from the bank was tried first and
+read as a ditch. A form also yields to the forms that have their own ground: no oxbow where a volcano, a sinkhole or a rift reaches,
+none on a table land, none in the mountains; a loop is either whole or absent.
+
+**How.** `Terr.geo` (`src/game/31_terrgeo.js`, worlds since the gate `RIVF_GW`). Islands and fords are patches of a slow noise along the
+river; oxbows come from a sparse grid (`Terr.oxbow`: a few candidates a square, the river asked at the centre with all its octaves, so
+every scale of the world has the same lakes).
+
+**Applies to** every further river form (a gravel point bar on the inside of a bend, a levee, a braided reach): the same cross-section,
+another patch or another cell of the grid.
+
+**Test.** `tools/riverforms.test.mjs`: the natural land with the rule against the same land without it, point by point over three
+worlds (raise only inside the bed, dig only outside and only within reach of an oxbow, nothing in an estuary, a channel beside every
+island, islands low, fords and oxbows shallow), every oxbow is a horseshoe (water along the loop, a dry plug by the bank, never a part
+of one), and all three kinds occur.
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
