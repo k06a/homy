@@ -101,6 +101,11 @@ for (const [f, [n, who]] of Object.entries(manOf)) { const m = (code(f).match(/\
 const manBy = { '77_folk.js:place': 'a track: the hour of the day is their pose every frame (Folk.state)', '79_law.js:swat': 'a track: the rope of the helicopter carries them down',
   '70_walk.js:enter': 'a place: the player is where they were left, or at the door the plan of the home gives' };
 for (const k of Object.keys(manBy)) { const [f, n] = k.split(':'); if (!new RegExp(`^\\s*${n}\\s*\\([^)\\n]*\\)\\s*\\{`, 'm').test(code(f))) say(`${k} is named as ${manBy[k]} and does not exist any more: take it out of the list`); }
+// what a maker sets in the world it sets before who appears there: a body asks the world as it is made, and a thing never asks who
+// stands in its place (World.canPlace knows cells, not bodies). The kennel of a new home goes down before its dog
+{ const s = code('72_fauna.js'), a = s.indexOf('  starter(m, P) {'), t = a < 0 ? '' : s.slice(a, s.indexOf('\n  },', a)), k = t.indexOf('addInst('), d = t.indexOf("put('pet_dog'");
+  if (k < 0 || d < 0) say('Fauna.starter no longer sets a kennel and a dog as this rule knows them: look at the order again and rewrite it');
+  else if (k > d) say('Fauna.starter sets the kennel after the dog: it may come down on the dog (the thing first, then who appears by Spawn.life)'); }
 // nobody on foot takes the level they appear at from the ground by hand any more where they did
 for (const [f, re, who] of [['76_life.js', /settle\(a\) \{[^\n]*\n[^\n]*Ground\.at\(/, 'a resident'], ['81_net.js', /spawnFor\(w\) \{[\s\S]{0,900}?Ground\.(?:at|under)\(/, 'a player who joins'], ['79_law.js', /Drive\.board\([^;\n]*Ground\.road\(/, 'an officer out of the car'], ['79_fix.js', /Drive\.board\([^;\n]*Ground\.road\(/, 'a crew out of its truck']])
   if (re.test(code(f))) say(`${f}: ${who} takes the level from the ground by hand again: Spawn.life (71_spawn.js)`);

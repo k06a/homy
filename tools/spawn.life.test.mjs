@@ -37,6 +37,9 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   const pets = await page.evaluate(() => window._pets);
   console.log(`  ${seed}: the pets of the new home: ${pets.map(q => q.id + (q.ok ? '' : ' (out of its medium at ' + q.at + ')')).join(', ') || 'none'}`);
   if (!OTHER) { if (!pets.length) bad.push(`${seed}: a new home with pets has none`); for (const q of pets) if (!q.ok) bad.push(`${seed}: the pet ${q.id} of the new home is out of its medium at ${q.at}`); }
+  // and once the home is made none of them is inside a thing of it (a kennel set down after the dog)
+  const stuck = await page.evaluate(() => { const w = G.Walk.w; return G.Fauna.list.filter(c => c.own && c.it.meta.animal.move !== 'swim' && w.solid(Math.floor(c.x), Math.floor(c.y + .01), Math.floor(c.z))).map(c => c.it.id + ' at ' + [c.x, c.y, c.z].map(Math.floor).join(', ')); });
+  if (!OTHER) for (const q of stuck) bad.push(`${seed}: the pet ${q} of the new home is inside a thing of the home`);
   // every animal, in the call that makes it
   await page.evaluate(() => {
     G.Fauna.adopt = window._adopt;   // (the wrap of the start is taken off: what the player sets later is their own place)
