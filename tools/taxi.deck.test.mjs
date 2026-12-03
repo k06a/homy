@@ -8,6 +8,9 @@
 //  1. far from the player (blocks not made): Ground.road at the deck height gives the deck, not the water;
 //  2. near the player (blocks made): Ground.road with room for a car on the deck gives the deck, and one put down on the water
 //     under it (a car that sank there before) the deck too: no car stands on the water.
+//  3. a viaduct over another road (the road "that is there" for Terr.at is the one below): from the height of the deck the ground is
+//     the deck, from the road below it is the road below. A taxi crossing the valley of the home on the highway (seed 20261139, the
+//     road to the town under it at 1305,1817) was put down on the lower road there and spent the ride among the piers.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
@@ -42,6 +45,16 @@ const decks = await page.evaluate(() => {
   }
   return out.slice(0, 12);
 });
+// 3. the places where a deck passes over another road (not made or made: the heights the generator knows)
+const stack = await page.evaluate(() => {
+  const T = G.Walk.w.T, p = G.Walk.p, out = [];
+  for (const [dx, dz] of [[0, 0], [-2000, 0], [2000, 0], [0, -2000], [0, 2000]]) { const x0 = p.x + dx - 1000, z0 = p.z + dz - 1000;
+    for (const r of G.Roads.list(T, x0, z0, x0 + 2000, z0 + 2000, 1)) { if (!r.hy || r.ring) continue;
+      for (let i = 0; i < r.n; i++) { const x = r.px[i], z = r.pz[i], y = Math.ceil(r.hy[i]), land = T.at(x, z);
+        if (y - land > 12 && T.rdr && T.rdr !== r && T.dk && T.dk.some(e => e.r === r && Math.abs(e.y - r.hy[i]) < 1.5) && !out.some(o => Math.hypot(o.x - x, o.z - z) < 40))
+          out.push({ x: Math.round(x), z: Math.round(z), y, land: Math.ceil(land), made: G.Town.loaded(x, z), on: G.Ground.road(x, z, y), on1: G.Ground.road(x, z, y + 1), low: G.Ground.road(x, z, Math.ceil(land)) }); } } }
+  return out.slice(0, 12);
+});
 console.log('bridges found:', decks.length, JSON.stringify(decks.slice(0, 4)));
 if (!decks.length) { console.log('FAIL no road bridge over water around the home of this world'); await browser.close(); process.exit(1); }
 let bad = 0;
@@ -52,6 +65,9 @@ for (const d of far) {
   const ok = d.g >= d.y - 1 && d.g1 >= d.y - 1; if (!ok) bad++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} not made  ${Math.round(d.x)},${Math.round(d.z)} deck ${d.y} land ${d.land}: ground from the deck ${d.g}, from a cell over it ${d.g1}`);
 }
+for (const d of stack) { const ok = d.on >= d.y - 1 && d.on1 >= d.y - 1 && d.low <= d.land + 3; if (!ok) bad++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} over a road ${d.x},${d.z} deck ${d.y}, the road under it ${d.land}${d.made ? ' (made)' : ''}: ground from the deck ${d.on}, from a cell over it ${d.on1}, from the road below ${d.low}`); }
+console.log(stack.length ? `places where a deck passes over another road: ${stack.length}` : 'no deck over another road around the home of this world (part 3 not checked)');
 // 2. made: over at each bridge in turn, the blocks made, a taxi's height put at the water under the deck
 for (const d of decks.slice(0, 4)) {
   await page.evaluate(d => { const p = G.Walk.p; if (!p.fly) G.Walk.act('fly'); Object.assign(p, { x: d.x + 30, z: d.z, y: d.y + 30, vy: 0 }); }, d);

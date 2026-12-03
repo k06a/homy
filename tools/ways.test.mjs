@@ -1,4 +1,4 @@
-// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,ring,vill,foot,air,square
+// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,ring,vill,foot,air,square,stop
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
@@ -25,12 +25,16 @@
 //   square — Urban.stands / Urban.bypass: a square is paved and furnished: no way of a car (the net of the town's traffic, the net and the
 //           ways of the navigator) runs over a cell of a square where a market stall, a fountain, a bench or a tree leaves a car no room,
 //           and streets that met only on the square are joined round it (a taxi drove into a stall on the main square of Elgby)
+//   stop   — Taxi.stop: where the way of a taxi to a person ends. Never on the piece from the road to the person's own place (the walk),
+//           and never round a bend that doubles back within its last cells when the person is a few steps from where the bend begins
+//           (in the world of that report the taxi called to a street by the square drove on past the person, across the street and
+//           round, and stood before a kerb for good)
 //   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 import vm from 'node:vm';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
-  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '73_navi', '73_kin', '79_taxi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Lock: { reg() {} }, Ent: { reg() {} } },
+  'const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }; X.Taxi = Taxi; X.TAXI = TAXI; X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
   'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
@@ -316,6 +320,48 @@ if (part('square')) {
     }
   }
   if (!fails) ok(`${n} towns: no car net and no way of a car through what stands on a square (before the rule: in ${old} of them)`);
+  Navi.full = full;
+}
+// Where the way of a taxi to a person ends (Taxi.stop, 79_taxi.js). The navigator's way ends with a piece from the road to the person's own
+// place; the car keeps to the road, and it does not drive a bend that turns back on itself within the last cells of the way to save the
+// person a few steps. Persons stand by the kerbs of the streets of real towns, either side, and the taxi comes from four sides.
+if (part('stop')) {
+  const { Navi, Taxi, TAXI } = X, full = Navi.full; Navi.full = 1;
+  const mk = (seed, o, gw = GW) => { const T = new X.Terr(seed, 120, 124, { ...o, gw }); T.at(0, 0); const w = fakeLand(X, null); w.T = T; w.opt = { gw }; w.inf = 1; return w; };
+  const way = (w, a, b) => { const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); let n = 0; while (!Navi.step(w, J, 1e9)) if (++n > 1e5) throw new Error('no end'); const raw = J.out.pts; return [Navi.carWay(raw), raw]; };   // (the way along the roads and streets, as the game hands it over where both ends are on them: no piece over open land, Navi.ends)
+  // how far the line turns away from the direction it had `tail` cells before its end (radians, the most over those cells; the direction
+  // over steps of 3 cells: a rounded corner of a line is made of pieces far shorter than a cell)
+  const bend = (l, tail) => { const P = l.pts, C = l.cum, at = s => { let i = 0; while (i < P.length - 2 && C[i + 1] < s) i++; const d = C[i + 1] - C[i], f = d > 0 ? Math.min(1, Math.max(0, (s - C[i]) / d)) : 0; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
+    const s0 = Math.max(0, l.L - tail), hd = s => { const a = at(s), b = at(Math.min(l.L, s + 3)); return Math.atan2(b[0] - a[0], b[1] - a[1]); }; if (l.L - s0 < 6) return 0;
+    const h0 = hd(s0); let m = 0; for (let q = s0 + 3; q < l.L - 1; q += 3) { let d = Math.abs(hd(q) - h0) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; m = Math.max(m, d); } return m; };
+  const look = (w, p, from) => { const R = { n: 0, hop: 0, back: 0, far: 0, was: 0, at: null };
+    for (const a of from) { const [l, raw] = way(w, a, p); if (l.L < 60) continue; const hop = raw[raw.length - 1][2] == null, s = Taxi.stop(l, raw, p[0], p[1]), e = s.pts[s.pts.length - 1]; R.n++;
+      if (bend(Navi.line(l.pts.slice(0, hop ? -1 : l.pts.length)), TAXI.tail) > TAXI.bend) R.was++;   // (the road part of the navigator's own line)
+      if (hop && s.L > l.L - .01 && l.L - l.cum[l.cum.length - 2] > 1) { R.hop++; R.at = R.at || p; }   // the walk is driven
+      if (bend(s, TAXI.tail) > TAXI.bend + .2) { R.back++; R.at = R.at || p; }
+      if (Math.hypot(e[0] - p[0], e[1] - p[1]) > 60) { R.far++; R.at = R.at || p; } }
+    return R; };
+  // the person of the report: on the main street east of the square of Elgby, nearer to its middle than the lane of the car runs
+  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89), p = [-3533, 786], from = [[-3900, 1000], [-3700, 700], [-3400, 900], [-3600, 1000]], R = look(w, p, from);
+    // the old rule of the lane (the right of the direction between the two neighbours of a point, whatever they are) and the old end of
+    // the taxi's way (the nearest point of the whole line): the hook at the end of the way, driven to its tip
+    const lane = Navi.lane, stop = Taxi.stop; let old = 0;
+    Navi.lane = P => { if (P.length < 3) return P; const out = [P[0]]; for (let i = 1; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dz = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dz) || 1, o = P[i][2] || 0; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); } out.push(P[P.length - 1]); return out; };
+    try { for (const a of from) { const [l] = way(w, a, p); if (bend(l, TAXI.tail + 12) > TAXI.bend) old++; } } finally { Navi.lane = lane; Taxi.stop = stop; }
+    if (R.hop || R.back || R.was) fail(`Elgby, the person of the report at -3533,786: ${R.was} of ${R.n} ways of the navigator double back at their end, ${R.hop} ways of the taxi end on the walk across the street, ${R.back} double back within their last ${TAXI.tail} cells`);
+    else if (!old) fail('Elgby, the person of the report: the old rule of the lane no longer makes a hook at the end of the way (the old fault is not shown: find another place for this check)');
+    else ok(`Elgby, the person of the report: with the old rule of the lane ${old} of ${R.n} ways doubled back at their end (a hook a lane wide), now none, and the taxi's way ends on the road`); }
+  // persons by the kerbs of whole towns
+  const towns = [];
+  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89); towns.push([w, Settle.at(w.T, -3722, 920)]); }
+  { const w = mk(20261139, { site: ['town'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s]); } }
+  let n = 0, was = 0, hop = 0, back = 0, far = 0, pn = 0, at = null;
+  for (const [w, s] of towns) { const P = Settle.plan(w, s), G2 = P && Navi.tg(P, s.kind); if (!G2) continue;
+    const E = G2.E.filter(e => e.cc !== Infinity && e.len > 30), from = [0, 1, 2, 3].map(k => [s.x + Math.cos(k * Math.PI / 2 + .4) * (s.R + 150), s.z + Math.sin(k * Math.PI / 2 + .4) * (s.R + 150)]);
+    for (let k = 0; k < 16 && E.length; k++) { const e = E[(k * 7919) % E.length], A = G2.N[e.a], B = G2.N[e.b], t = .2 + .6 * ((k * 37) % 10) / 10, dx = (B.x - A.x) / e.len, dz = (B.z - A.z) / e.len, o = (k % 2 ? 1 : -1) * (2 + k % 5);
+      const R = look(w, [A.x + (B.x - A.x) * t + dz * o, A.z + (B.z - A.z) * t - dx * o], from); pn++; n += R.n; was += R.was; hop += R.hop; back += R.back; far += R.far; at = at || (R.at && [s.name, ...R.at.map(Math.round)]); } }
+  if (hop || back || far) fail(`${hop} of ${n} ways of a taxi to ${pn} persons by the kerbs of ${towns.length} towns end on the walk to the person, ${back} double back within their last ${TAXI.tail} cells, ${far} end more than 60 cells from the person (first: ${at})`);
+  else ok(`${n} ways of a taxi to ${pn} persons by the kerbs of ${towns.length} towns end on the road, without a bend back at the end and within 60 cells of the person (the navigator's own ways doubled back at the end in ${was} of them)`);
   Navi.full = full;
 }
 console.log(fails ? `${fails} FAILED` : 'ok'); process.exit(fails ? 1 : 0);

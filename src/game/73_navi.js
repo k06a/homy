@@ -354,10 +354,18 @@ const Navi = {
   back(l) { return this.line(l.pts.slice().reverse()); },
   // keep right: every point but the two ends moves to the right of the way by its third number (the lane of its road or street; none: not
   // on a road). A car that goes +x keeps to +z, as on the home street (its +x lane is the one nearer the houses) and on the roads (Town.rdPath)
+  // Which way is "the right" at a point: across the direction of the road there, taken between the points of the road about NAVI_DIR cells
+  // before it and after it. Never from a neighbour that is off the roads (the place of the person at the end of the way: with the
+  // direction taken to it, the last point of the road moved along the street instead of across it), and not from a neighbour a cell away
+  // (the short pieces of street at a junction: each sent its point to its own side). Both made a hook at the end of the way of a car, a
+  // lane's width across: a taxi called to a street drove on past the person, round the hook, and stood before a kerb for good
   lane(P) {
-    if (P.length < 3) return P; const out = [P[0]];
-    for (let i = 1; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dz = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dz) || 1, o = P[i][2] || 0; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); }
-    out.push(P[P.length - 1]); return out;
+    if (P.length < 3) return P; const out = [P[0]], n = P.length, on = i => i > 0 && i < n - 1 && P[i][2] != null, far = (i, j) => Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]) >= NAVI_DIR;
+    for (let i = 1; i < n - 1; i++) { const o = P[i][2] || 0; if (!o) { out.push([P[i][0], P[i][1]]); continue; }
+      let a = i, b = i; while (on(a - 1) && !far(i, a)) a--; while (on(b + 1) && !far(i, b)) b++;
+      if (a === b) { a = i - 1; b = i + 1; }   // (a point of the roads with none beside it: as it was)
+      const dx = P[b][0] - P[a][0], dz = P[b][1] - P[a][1], d = Math.hypot(dx, dz) || 1; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); }
+    out.push(P[n - 1]); return out;
   },
   // (For a line that did not come from Navi.way, whose ways have their stretches off the roads already, Navi.gap.)
   // the pieces of the way off the roads (from the start to the first road, from the last road to the end, or all of it where there are no
@@ -525,4 +533,4 @@ const NAVI_STUB = 600;   // an end of a way this far from its road at most is dr
 const NAVI_BANM = 16;   // how far before and after a banned circle a way leaves the road to go round it (cells)
 const NAVI_RIM = 1.6;   // the cell at the edge of a road is this many times dearer than one inside it
 const NAVI_OFF = 4, NAVI_EPS = 3, NAVI_OFFN = 60000;   // open ground is this many times dearer than a road · the weight of the heuristic of the search off the roads · the cells it opens at most
-const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];
+const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_DIR = 6, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];

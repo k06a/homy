@@ -86,8 +86,12 @@ const Ground = {
   // are not hard)
   road(x, z, y, room) {
     const w = Walk.w, T = w.T; let h = this.land(x, z), dk = T.deck(x, z, 0) ? LG : -1e9;
-    if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) dk = Math.max(dk, Math.ceil(e.y));
+    // (with a height: every deck within a climb of it, whatever road "is there": a road that passes under a viaduct is the road of that
+    // place for Terr.at, and a car crossing on the viaduct, 20 cells over it, was put down on the road below at that very place)
+    let dn = -1e9;
+    if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1) { const Y = Math.ceil(e.y); if (!T.rdr || e.r === T.rdr) dk = Math.max(dk, Y); if (y != null && Y <= y + 3) dn = Math.max(dn, Y); }
     if (y == null || dk <= y + 3) h = Math.max(h, dk);
+    h = Math.max(h, dn);
     if (!Town.loaded(x, z)) return h;
     const s = Math.max(y != null ? y : h, h - 1), f = this.at(x, z, s, GROUND.fly); let g = f != null && f > s - 60 ? f : h;
     if (g <= Math.ceil(WL) && dk > g) g = dk;   // (no car stands on the water, or under it: on a road with a deck over the water it is the deck)
