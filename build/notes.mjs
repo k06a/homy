@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  569: {
+  570: {
     ru: ["🛹 Скейтборды, лонгборды и сноуборды стоят у стен магазинов: на торце, с небольшим наклоном к стене, рядом с дверью. На участках они по-прежнему лежат, и лонгборд теперь тоже",
       "📦 Любую вещь каталога можно встретить в мире. Раньше каждое место называло свои вещи поимённо, и 417 из 1182 вещей каталога не стояли нигде. Теперь полка каталога называет места, где её вещи бывают (комнаты по назначению, двор, магазин своего вида, стена у его входа), а каждое такое место берёт с полок несколько вещей по своему зерну",
       "🏠 В комнатах домов кроме обычной обстановки появляются вещи с подходящих полок: картина или часы на стене, лампа под потолком, мелочь на столе, кресло или сундук у стены. Во дворе: садовая мебель, очаги, игровые снаряды, лодка, тележка",
@@ -18,6 +18,12 @@ export const NOTES = {
       "🧨 Dynamite stays a tool of the player and does not lie about the world",
       "🌱 For new worlds (lot version 11, world version 103): a home and a world made earlier stay as they were",
       "🧪 A new test, found: every shelf of the catalog names its places or the law that sets it out; each of the 690 things of such shelves fits at least one place; a sample of 240 lots and 200 shops meets more than 95% of them; nothing stands on a way of a yard or in the way in of a shop"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],

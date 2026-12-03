@@ -21,6 +21,7 @@
 // 23. water never hangs in the air: a block of water put over a hole falls as one body and keeps its volume, runs over a ledge, stays on flat ground;
 // 25. water thrown by a blast is water like any other: come down on the sea it is taken in and the sea stays at its level, a drop on its
 //     way is no water for a hole to fill from, the record keeps one net change a cell (redo gives the same world as the first time);
+// 26. a rain of thrown water on the sea: every frame of the drops stays in its budget, the sea takes all of it in and is as it was;
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -370,6 +371,33 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   w = sea(); h0 = snap(w); c = blast(w, [[60, 44, 30], [70, 47, 30]], [[70, 43, 30, S], [70, 42, 30, S]]); run([1 / 60]);
   assert.equal(w.get(60, 44, 30), W, 'on the ground it lies as a puddle'); assert.equal(w.get(70, 42, 30), W, 'over a hole it falls to its bottom'); assert.equal(w.count(W, 32, 96, 30, 50, 0, 64), 2, 'two cubes stay two cubes'); both(w, c, h0, 'water on land');
   console.log('thrown water: ok');
+}
+{ // 26. a rain of thrown water on the sea (Anton, build 566: `Flood.tick 8118 ms`, the page stood for 8 seconds; then 746 ms). Each
+  // drop come down on water looked through that water for a lower place by itself (up to DRIP.bfs cells, the same sea again for
+  // every drop), and one tick took all the drops there were, however long that lasted. A frame of the drops has a budget like a
+  // frame of a pour: the worst frame stays under it, the sea takes every drop in and is as it was, and the end is the same whatever
+  // the frame times
+  const sea = () => { const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0); return w; };
+  const rain = []; for (let z = 1; z < 63; z++) for (let x = 1; x < 31; x++) { if ((x + z) & 1) rain.push([x, 40, z]); if ((x * 7 + z * 3) % 5 === 0) rain.push([x, 43 + (x + z) % 3 * 2, z]); }
+  const pour = dts => { const w = sea(), h0 = w.hash(), c = { cells: rain.length, do: w => rain.forEach(([x, y, z]) => w.set(x, y, z, W)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length;
+    let worst = 0, sum = 0, t = 0, i = 0; while (Flood.busy() && t < 120) { const dt = dts[i++ % dts.length], a = performance.now(); Flood.update(dt); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); t += dt; }
+    return { w, h0, worst, sum, t }; };
+  const A = pour([1 / 60]); assert(!Flood.busy(), 'the rain comes to rest'); assert.equal(A.w.count(W, 0, 96, 40, 50, 0, 64), 0, 'the sea takes every drop in'); assert.equal(A.w.hash(), A.h0, 'the sea is as it was');
+  const B = pour([1 / 20, 1 / 144, 1 / 30]); assert.equal(B.w.hash(), B.h0, 'whatever the frame times');
+  console.log('rain on the sea:', { drops: rain.length, game_s: +A.t.toFixed(2), work_ms: Math.round(A.sum), worst_ms: +A.worst.toFixed(1), worst2_ms: +B.worst.toFixed(1) });
+  assert(A.worst < 60 && B.worst < 60, 'a frame of work: ' + A.worst.toFixed(1) + ' ms, ' + B.worst.toFixed(1) + ' ms (' + rain.length + ' drops)');
+  // the same rain over a hollow in dry land (20 × 4 × 20 cells): a puddle is no body too big to look through, every drop standing
+  // on it looks for its lower place. The tick goes on over as many frames as it needs: no frame over its budget, not a drop lost,
+  // the hollow filled from its floor, and the same water whatever the frame times (the order of the drops is the order of the tick)
+  const land = dts => { const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(40, 60, 40, 44, 20, 40, 0);
+    const R = []; for (let z = 16; z < 44; z++) for (let x = 36; x < 64; x++) if ((x + z) & 1) for (let k = 0; k < 3; k++) R.push([x, 46 + k * 2 + (x * 3 + z) % 2, z]);
+    const c = { cells: R.length, do: w => R.forEach(([x, y, z]) => w.set(x, y, z, W)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length;
+    let worst = 0, t = 0, i = 0, frames = 0; while (Flood.busy() && t < 240) { const dt = dts[i++ % dts.length], a = performance.now(); Flood.update(dt); worst = Math.max(worst, performance.now() - a); t += dt; frames++; }
+    return { w, n: R.length, worst, t, frames, wet: w.count(W, 0, 96, 30, 60, 0, 64), floor: w.count(W, 40, 60, 40, 41, 20, 40), hash: w.hash() }; };
+  const C = land([1 / 60]), D = land([1 / 20, 1 / 144, 1 / 30]);
+  console.log('rain on a hollow:', { drops: C.n, game_s: +C.t.toFixed(2), frames: C.frames, worst_ms: +C.worst.toFixed(1), worst2_ms: +D.worst.toFixed(1), floor: C.floor });
+  assert(!Flood.busy(), 'the rain on the land comes to rest'); assert.equal(C.wet, C.n, 'not a drop is lost or made'); assert.equal(C.floor, 400, 'the hollow fills from its floor');
+  assert.equal(D.hash, C.hash, 'the same water whatever the frame times'); assert(C.worst < 60 && D.worst < 60, 'a frame of work: ' + C.worst.toFixed(1) + ' ms, ' + D.worst.toFixed(1) + ' ms');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);
