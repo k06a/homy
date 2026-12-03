@@ -119,6 +119,8 @@ export const WORLDS = [
   // shore whose home stands in a night garden, and a mountain world with caves
   { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 87 },
   { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 87 },
+  // GENV gw 88 (no crown hangs without its trunk: no tree at a cave mouth, no animal's hollow by a trunk; 31_terrain.js TRUNK_GW)
+  { seed: 1258168502, type: 'cottage', site: ['town', 'river'], biome: 'snow', relief: ['cave', 'canyon'], gh: 9, gl: 9, gw: 88 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
