@@ -256,6 +256,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   of a drive), police officers and builders all use it; what differs is only who decides when. A taxi gives the free back seat nearest
   the player, so the door that opens is the one on their side. `tools/board.test.mjs` checks the geometry, the door and the taxi seat on
   a car turned four ways, and that no file takes a person out of a vehicle without it.
+- **Nobody is put into a seat in view: to the way in first, then the place.** Whoever is seen getting into a vehicle goes to its way in
+  with their body, and the vehicle waits for them. The officers of the car that takes an arrested player walk to the doors of their seats
+  and get in by them (`Law.backTick`), and the car sets off when they are in (`Law.dep`; whoever is not back in half a minute comes on
+  board unseen, so it never waits for ever); `Law.board` seats nobody. To the way in of a big vehicle the player is led along points by
+  one walk, `Walk.lead(G, pace, dt)`: up the gangway of a ship (`Ships.board`), through the hall, up the stairs and along the aisle of a
+  plane to the row (`Plane.lead`), then the seat by `Drive.enter`; the height follows the leg, the eyes look ahead, and Walk moves nobody
+  who is led (`Walk.leader`). A new vehicle with a way in of its own gives its points to `Walk.lead` and never walks the player itself.
+  Still apart (`split.enter`): bus passengers and coaster riders appear in a seat, train passengers walk to a coach by a path of their
+  own, the prisoner of a helicopter is winched up by a rule of its own, a player on another device is placed. `tools/board.test.mjs`
+  walks `Walk.lead` over two ways (pace, leg, height, heading, the end) and fails on a file that leads the player without it and on
+  an arrest that seats the officers; `LAW=d node tools/law.test.mjs` watches the arrest in the built game.
 - **The ground is asked in one place: `Ground` (`71_ground.js`).** The height a foot, a paw or a wheel stands on is found by
   `Ground.at(x, z, y, o)` and nowhere else; no module walks down a column of blocks by itself. Who asks says what it needs as data, never
   as code: `GROUND.walk` (a floor within a step or two, or the bottom of a pit; the default), `GROUND.sink`, `GROUND.roll`, `GROUND.fly`,
