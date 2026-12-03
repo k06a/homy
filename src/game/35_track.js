@@ -468,6 +468,14 @@ const Rail = {
     }
     return Math.max(0, Math.min(1e3, dir > 0 ? hi - y : y - lo));
   },
+  // the half width of the bed of track R under road O that crosses it at iR: the widest of the pieces the road lies over. The bed as the
+  // line was laid (a double line, the fan of a yard, the platforms: r.wb), not the halls: a hall is taken away again when the track
+  // is profiled (Rail.prof), after its junctions are known
+  bedW(R, iR, O, sn) {
+    const e = RD_CLS[O.ring ? 3 : O.cls].w / Math.max(.42, sn) / RD_STEP; let w = RL_W;
+    for (let i = Math.floor(iR - e); i <= Math.floor(iR + e); i++) { const j = this.wrap(R, i); if (R.wb) w = Math.max(w, R.wb[j]); else if (R.st && R.st.some(q => this.dI(R, j, q.i) <= RL_PL + 1)) w = Math.max(w, RL_PW[1] + 1); }
+    return w;
+  },
   yat(T, R, i, z) { const p = z ? this.pre0(T, R) : this.pre(T, R), a = Math.floor(i), f = i - a; return p[this.wrap(R, a)] * (1 - f) + p[this.wrap(R, a + 1)] * f; },   // (an open line: wrap clamps)
   junc(X, T, A, B, iA, iB, x, z) {
     const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), yp = Span.gnd(T, x, z), low = y => y - yp <= 8, wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
@@ -483,6 +491,7 @@ const Rail = {
     // flat of a bridge, a dirt road two points out of the corridor it shares with a greater road had no height but that one's, 3.6 cells over the track)
     const nL = XB && nJ ? X.band(T, O, iO, (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP) : null, rL = XB ? y => rch(nL, y) : rO;
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
+    if (T.gw >= RD_FIT_GW && !O.rail) j.wb = this.bedW(R, iR, O, sn);
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // a road that runs in one corridor with a greater road of its settlement (Span.sib) crosses the track as that
     // one does, at its heights: decided one by one, the two of a corridor went one over the track and one under it, a storey apart side by side
@@ -531,6 +540,32 @@ const Rail = {
     j.ty = XG.FLY; set(yr, yo); j.up = up ? (rA ? 0 : 1) : (rA ? 1 : 0);
     if (Math.max(yr, yo) <= yg + 4) j.ty = XG.UNDER;
     return j;
+  },
+  // (worlds since RD_FIT_GW) whether road O (index io) and loop R (index ir) would cross on the level if their heights agreed, as Rail.junc
+  // decides it: a small road, an angle over 17°, a single line, no platform or yard, dry land, the track's own grade line (Rail.pre0, which
+  // no junction moves) within 14 cells of the road's land
+  level(X, T, R, ir, O, io) {
+    if (O.rail || O.ring || O.cls >= 3 || R.tk === 2) return false;
+    const ta = X.tan(O, io), tb = X.tan(R, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]); if (sn < .3) return false;
+    if (R.st && R.st.some(q => this.dI(R, ir, q.i) <= RL_NOX) || this.yard(R, ir * RD_STEP) >= 0) return false;
+    const w0 = WL, [x, z] = X.pt(O, io), wet = T.nat(x, z) < WL - 1; WL = w0;
+    return !wet && Math.abs(this.yat(T, R, ir, 1) - X.free(T, O, io)) <= 14;
+  },
+  // (worlds since RD_FIT_GW) the level nearest to y from which road O, held level k points either side of its index iO by a junction with
+  // another road (the lower road of a grade separation, Xplan.lev), still comes to the tracks that cross it close by on the level
+  // (Rail.level): within its slope over the points left between that hold and the flat of the crossing. No such level (two tracks a
+  // storey apart): y
+  meet(X, T, O, iO, k, y) {
+    if (O.rail || O.ring || O.cls >= 3 || !this.ok(T)) return y;
+    const N = T._rn, s = RD_CLS[O.cls].sl * RD_STEP, [x, z] = X.pt(O, iO), E = (k + 14 / s + 6) * RD_STEP; let lo = -1e9, hi = 1e9;
+    for (const R of this.cand(T, x - E, z - E, x + E, z + E, [])) for (const c of Xplan.xs(T, N, O, R)) {
+      const io = c.A === O ? c.iA : c.iB, ir = c.A === O ? c.iB : c.iA; if (!this.level(X, T, R, ir, O, io)) continue;
+      const ta = X.tan(O, io), tb = X.tan(R, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]);
+      const yR = this.yat(T, R, ir, 1), kl = (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP, m = Math.max(0, Math.abs(io - iO) - k - kl) * s;
+      if (Math.abs(yR - y) <= m + 1.75) continue;   // (it comes to the track from y: Rail.junc lets the road take the last cell or two)
+      lo = Math.max(lo, yR - m); hi = Math.min(hi, yR + m);
+    }
+    return lo > hi ? y : clamp(y, lo, hi);
   },
   // (worlds since XB_GW) the crossings of one road with one railway, taken together once each is decided (Xing.pair). A road that
   // runs along a line crosses it again and again, and each crossing alone was right: a bridge here, a level crossing 14 points on by

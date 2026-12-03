@@ -127,7 +127,14 @@
 //   levels next to it within the grade, where no road crosses under the standing train and where the land is near the level of the town; before,
 //   the roads were asked second and only up to the first one. A highway its town holds at its level keeps the station the run of a track's
 //   climb away (a town with no such place is left out of the loop), and a loop passes a city it has no station at outside its ring
-const GENV = { gh: 9, gl: 9, gw: 97 };
+// gw 98: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
+//   ground and from where its own slope still reaches its place; the way round an airport does not fold a road that ends on its border;
+//   the deck of a road spans the whole bed of a railway; two roads that leave a greater one at the same place cross at its height;
+//   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
+//   on the level a track that crosses it close by; a road climbs between held heights as its class does; arches and piers keep out of
+//   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
+//   it, and an airfield stands only where the land is at the height of its town
+const GENV = { gh: 9, gl: 9, gw: 98 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
