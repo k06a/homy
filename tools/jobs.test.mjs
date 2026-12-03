@@ -54,6 +54,11 @@ const ok = (c, m) => R.ok(c, m);
   n = B.run(100, j => { log.push(j.key); if (j.key === 1 && wait) return 5; }, clock);
   ok(n === 2 && log.join() === '1,2,3' && B.size === 1 && B.get(1).due === 5, `a job that waits was tried once (${log}), did not stop the two behind it (${n} made) and is due again at ${B.get(1) && B.get(1).due}`);
   wait = false; n = B.run(100, j => { log.push(j.key); }, clock); ok(n === 1 && !B.size, 'the job that waited is made on a later call');
+  { // a job that waits is counted once, when it is made: neither as made nor as late while it waits
+    const C = new JobQ(); let w = 3; C.put(1, 2, null, 1, 1);
+    for (let i = 0; i < 4; i++) C.run(1, () => w-- > 0 ? 0 : undefined, clock, 6);
+    ok(C.st.run === 1 && C.st.late === 1 && C.st.wait === 5, 'a job that waited three calls is counted made and late once (' + C.st.run + ', ' + C.st.late + ', ' + C.st.wait + ')');
+  }
   const E = new JobQ(); for (let i = 0; i < 400; i++) E.put(i, i); let tries = 0; n = E.run(1e9, () => { tries++; return 1e6; }, clock);
   ok(n === 0 && tries < 400 && E.size === 400, `a queue where everything waits is left after ${tries} tries with all ${E.size} jobs in it`);
   // no starving: a job due late, asked at time 0, against urgent jobs that keep coming (each due .5 s after it is asked)

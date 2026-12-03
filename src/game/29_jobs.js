@@ -66,9 +66,7 @@ class JobQ {
   peek() { return this.h[0] || null; }
   // the job due first leaves the queue to be made (t: the clock, for the counts)
   take(t) {
-    const j = this.h[0]; if (!j) return null; this.rm(j); this.st.run++;
-    if (t != null) { if (t > j.due) this.st.late++; if (j.t) this.st.wait += Math.max(0, t - j.t); }
-    return j;
+    const j = this.h[0]; if (!j) return null; this.rm(j); this.count(j, t, 1); return j;
   }
   // Make jobs in the order they are due for `ms` milliseconds (clock(): milliseconds), at least one. make(job) → falsy: done; a number:
   // it could not be made yet and is due again at that time (seconds), not sooner than the next call of run. → how many were made.
@@ -76,12 +74,14 @@ class JobQ {
     const t0 = clock(), back = []; let n = 0;
     while (this.h.length && (!n || clock() - t0 < ms)) {
       const j = this.take(t), r = make(j);
-      if (typeof r === 'number') { this.st.run--; back.push(j, r); } else n++;
+      if (typeof r === 'number') { this.count(j, t, -1); back.push(j, r); } else n++;   // (not made: it is counted when it is)
       if (back.length > 128) break;   // (everything at the front waits for something else: the rest is for the next call)
     }
     for (let i = 0; i < back.length; i += 2) { const j = back[i], o = this.by.get(j.key); if (o) { o.w |= j.w; continue; } j.due = back[i + 1]; j.i = this.h.length; this.h.push(j); this.by.set(j.key, j); this.up(j.i); }   // (asked anew meanwhile: that one stands)
     return n;
   }
+  // the counts of a job made at the time t (s: 1; -1 takes them back for a job that turned out to wait)
+  count(j, t, s) { const st = this.st; st.run += s; if (t != null) { if (t > j.due) st.late += s; if (j.t) st.wait += s * Math.max(0, t - j.t); } }
   clear() { this.h.length = 0; this.by.clear(); }
   // ---- the heap: h[0] is due first; earlier asked first among equals ----
   less(a, b) { return a.due < b.due || (a.due === b.due && a.q < b.q); }
