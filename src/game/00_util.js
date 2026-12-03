@@ -174,6 +174,14 @@ function toast(msg, ms) {
 //   smaller budget: `lvl` counts such deaths and each one takes 35% off. A new build of the game forgives one of them;
 // - Quality reads `over()` every second and lowers the one quality number while the sum is above the budget, and the
 //   catalog and the world free what they do not show (Lib.trim, Land.update).
+const MEM_BASE = { page: 20, worker: 17 };   // MB a thread holds besides the parts of 97_mem.js (see there)
+// The bottom of the budget, MB. A page that died starts lighter (Mem.lvl), and the quality is what gives the memory back: the picture
+// and how far the land is made. What no quality gives back stands under it: the light volume 31 MB, the shadow map 10, the horizon 7 to
+// 28, a worker with its copy of the game 45, the columns under the feet. Measured on a phone (tools/mem.test.mjs, part ladder): at 165 MB
+// the quality still settles at 2 or more with its worker; at 110 and 90 MB (the old third and fourth rungs) it fell to 0 and stayed
+// there, the worker was gone, every column was made on the page, and the page died as before. A rung under the bottom takes the picture
+// and gives nothing.
+const MEM_FLOOR = 165, MEM_STEP = .65, MEM_GOOD = 600, MEM_WAITS = 6;
 const Mem = {
   gpu: 0, cpu: 0, tex: 0, world: 0, lvl: 0,   // world — the voxel columns of the world the player is in (Land.mem, refreshed once a second)
   died: false, budget: 1024, phone: false,
@@ -186,22 +194,44 @@ const Mem = {
     // "I am alive" is written in two places: for this tab alone (it survives the reload the browser does after it has killed
     // the page) and for all tabs with the time (a tab closed after the crash; a fresh time means another tab of the game is open)
     const tab = { get() { try { return sessionStorage.getItem('hsh.run'); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem('hsh.run', v) : sessionStorage.removeItem('hsh.run'); } catch (e) {} } };
-    const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
-    if (st.n !== BUILD.n) { st.lvl = Math.max(0, st.lvl - 1); st.n = BUILD.n; }
+    const st = this.st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
+    // The ladder has a bottom where a step still helps (MEM_FLOOR), and no rung under it: this.top is the deepest level of this device.
+    // A level stored deeper (by a build without the bottom) is brought up to it. What this start makes of the stored level: turn().
+    const top = this.top = this.rungs(base);
     this.gone = !!run;   // (Log keeps the story of such a visit, tests included)
-    if (run && !navigator.webdriver) { st.lvl = Math.min(6, st.lvl + 1); this.died = true; }   // the last visit ended without a goodbye
+    this.died = !!run && !navigator.webdriver;   // the last visit ended without a goodbye
+    this.turn(st, top, this.died, BUILD.n);
     this.lvl = st.lvl; store.set('mem', st); store.del('run'); tab.set(null); this.tab = tab;
-    this.budget = Math.max(90, base * Math.pow(.65, this.lvl));
+    this.budget = this.at(base, this.lvl);
     // "I am alive" while the page is on screen; taken away on every ordinary way out
     const beat = () => { if (!document.hidden && !this.bye) { store.set('run', Date.now()); tab.set('1'); } };
-    setInterval(beat, 3000); beat();
-    const out = () => { store.del('run'); tab.set(null); };
+    // ... and every beat on screen is 3 s of play without a death: the time that gives a level back (turn()), kept once in 30 s and on the way out
+    let nb = 0; setInterval(() => { beat(); if (!document.hidden && !this.bye && this.owes(st)) { st.t = (st.t || 0) + 3; if (++nb % 10 === 0) store.set('mem', st); } }, 3000); beat();
+    const out = () => { store.del('run'); tab.set(null); if (this.owes(st)) store.set('mem', st); };
     addEventListener('pagehide', () => { this.bye = true; out(); }); addEventListener('beforeunload', () => { this.bye = true; out(); });
     addEventListener('pageshow', () => { this.bye = false; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) out(); else beat(); });
   },
+  // The budget of a device (base, MB) after lvl deaths: a third less a death, down to MEM_FLOOR and no further (a device whose base is
+  // under it keeps its base). rungs(): the deepest level that still changes the number.
+  at(base, lvl) { return Math.max(Math.min(base, MEM_FLOOR), base * Math.pow(MEM_STEP, lvl)); },
+  rungs(base) { let n = 0; while (n < 6 && this.at(base, n) > Math.min(base, MEM_FLOOR)) n++; return n; },
+  // The way back up. What a start makes of the stored state st = { lvl, n: the build, t: seconds of play on screen with no death since the
+  // level last changed (over any number of visits), up: the last change gave a level back, k: how many times the wait was doubled }:
+  // a death takes a level; a new build gives one back; wait(st) seconds of play without a death give one back too. A death that follows
+  // a level given back doubles the wait (up to MEM_WAITS times), a level that held for its wait halves it again: a device that has no room
+  // for its base budget tries it rarely, a device that died of something else is back at it within minutes of play.
+  wait(st) { return MEM_GOOD * Math.pow(2, clamp(st.k || 0, 0, MEM_WAITS)); },
+  owes(st) { return st.lvl > 0 || !!st.up || st.k > 0; },   // is there anything the time counts towards
+  turn(st, top, died, n) {
+    st.lvl = Math.min(st.lvl || 0, top); st.t = st.t || 0; st.k = st.k || 0; const was = st.up;
+    if (st.n !== n) { if (st.lvl > 0) { st.lvl--; st.up = 1; st.t = 0; } st.n = n; }
+    if (died) { st.lvl = Math.min(top, st.lvl + 1); if (was) st.k = Math.min(MEM_WAITS, st.k + 1); st.up = 0; st.t = 0; }
+    else if (st.t >= this.wait(st)) { if (st.up) st.k = Math.max(0, st.k - 1); if (st.lvl > 0) { st.lvl--; st.up = 1; } else st.up = 0; st.t = 0; }
+    return st;
+  },
   // a death the page saw coming (the graphics context is lost): counted here, so the next start is lighter
-  fail() { const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(6, st.lvl + 1); st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
+  fail() { const st = this.st || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(this.top, st.lvl + 1); if (st.up) st.k = Math.min(MEM_WAITS, (st.k || 0) + 1); st.up = 0; st.t = 0; st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
   // textures of a fixed purpose (render targets, shadow maps): each reports its size under a name
   texs: {}, setTex(k, n) { this.tex += n - (this.texs[k] || 0); this.texs[k] = n; },
   mb() { return (this.gpu + this.cpu + this.tex + this.world) / 1048576; },
@@ -217,6 +247,66 @@ const Mem = {
   },
   over() { return this.mb() / this.budget; },
   small() { return this.budget < 400; },
+  // ---- what JavaScript itself holds: the part of the page's memory the sum above leaves out ----
+  // mb() is what the quality can give back (the picture, the reach of the land). The plans of the towns, the caches of the terrain and
+  // the roads, the lots of the street, the kernels and, most of all, the worker threads (each a second copy of the game with caches of
+  // its own) are memory too, and a phone kills the page for them just the same: measured on a phone's profile, 130 MB at the start and
+  // 210 MB after 25 minutes of travel that mb() never saw. No browser but Chromium tells a page its heap, and none tells it of a worker,
+  // so this is a count of our own: every module that keeps something says what it weighs (reg, 97_mem.js), a worker answers with its
+  // own sum when asked (LodPool.ask), and tools/leak.test.mjs holds the count against what the browser says. js and wk do not steer the
+  // quality (a constant in the sum would only blunt over()); they bound the caches (LodPool.renew), stand in the Memory row of the menu
+  // and go into the log, so a report of a page that died names who was big.
+  parts: [], jsv: {}, js: 0, jsN: 0, wk: 0, wks: [],
+  reg(name, fn, every = 0) { this.parts.push([name, fn, every * 1000, -1e9]); },   // every: a part that walks much is weighed no more often than that, seconds
+  // the log keeps the whole picture once a minute and whenever it has grown by a tenth: the last such line of a page that died says
+  // what it held (the game's sum of its budget, JavaScript by part, the workers)
+  note(t) {
+    const all = this.mb() + (this.js + this.wk) / 1048576; if (t - (this.noteT || 0) < 60000 && all < (this.noteV || 0) * 1.1) return; this.noteT = t; this.noteV = all;
+    Log.add('mem', `game ${Math.round(this.mb())}/${Math.round(this.budget)} js ${Math.round(this.js / 1048576)} (${this.heavy(4).join(', ')}) workers ${Math.round(this.wk / 1048576)}${typeof LodPool !== 'undefined' && LodPool.ws ? ' ×' + LodPool.ws.length + (LodPool.ws[0] && LodPool.ws[0].mtop ? ' (' + LodPool.ws[0].mtop.slice(0, 3).join(', ') + ')' : '') : ''}`);
+  },
+  // one part a call (the page: one a frame, so no frame pays for the whole count; a worker counts all of them when it is asked)
+  step(force) { const P = this.parts; if (!P.length) return; const p = P[this.jsN++ % P.length], k = p[0], t = now(); if (!force && t - p[3] < p[2]) return; p[3] = t; let v = 0; try { v = +p[1]() || 0; } catch (e) { v = 0; } this.js += v - (this.jsv[k] || 0); this.jsv[k] = v; },
+  all() { for (let i = 0; i < this.parts.length; i++) this.step(true); return this.js; },
+  // for a test or a hunt: the terrain's count key by key, KB (the biggest)
+  dbg() { const o = []; for (const L of this.lands()) for (const k of Object.keys(L.T)) { const v = Math.round(this.est({ [k]: L.T[k] }, 3) / 1024); if (v > 200) o.push([k, v]); } return o.sort((a, b) => b[1] - a[1]).slice(0, 14).map(e => e.join(' ')).join(', '); },
+  heavy(n) { return Object.entries(this.jsv).filter(e => e[1] >= 524288).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0] + ' ' + Math.round(e[1] / 1048576)); },
+  // What a thing weighs, bytes: the buffers of the typed arrays reachable from it within `depth` steps (each buffer once) and an
+  // estimate of the objects on the way (a header and 8 bytes a field or an element). At most `max` things are looked at, and a land,
+  // a terrain or a dense world met on the way (`mbig` on their prototypes) is somebody else's to count.
+  weigh(o, depth = 3, max = 2000, seen) {
+    if (!seen) seen = new Set(); let n = 0; const st = [o, depth];
+    while (st.length && max-- > 0) {
+      const d = st.pop(), v = st.pop(); if (v === null || typeof v !== 'object') continue;
+      if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) { const b = v.buffer || v; if (!seen.has(b)) { seen.add(b); n += b.byteLength; } continue; }
+      if (seen.has(v) || (v.mbig === true && v !== o)) continue; seen.add(v);
+      if (v instanceof Map) { n += 48 + v.size * 40; if (d > 0) for (const x of v.values()) { if (x !== null && typeof x === 'object') st.push(x, d - 1); } }
+      else if (v instanceof Set) { n += 48 + v.size * 24; if (d > 0) for (const x of v) { if (x !== null && typeof x === 'object') st.push(x, d - 1); } }
+      else if (Array.isArray(v)) { n += 16 + v.length * 8; if (d > 0) for (let i = 0; i < v.length; i++) { const x = v[i]; if (x !== null && typeof x === 'object') st.push(x, d - 1); } }
+      else {
+        if (v.buffer instanceof ArrayBuffer) { if (!seen.has(v.buffer)) { seen.add(v.buffer); n += v.buffer.byteLength; } continue; }   // a WebAssembly.Memory
+        let ks; try { ks = Object.keys(v); } catch (e) { continue; } n += 24 + ks.length * 8;
+        if (d > 0) for (let i = 0; i < ks.length; i++) { const ds = Object.getOwnPropertyDescriptor(v, ks[i]), x = ds && ds.value; if (x !== null && typeof x === 'object') st.push(x, d - 1); else if (typeof x === 'string') n += x.length; }
+      }
+    }
+    return n;
+  },
+  // The caches a module hangs on itself (the terrain: forty maps that grow with the land seen), weighed without walking them: for
+  // every map, set and array of the object its size × the average weight of a dozen entries taken evenly, typed arrays as they are,
+  // a plain object of such (the road net) the same way one step down. skip: the keys counted elsewhere.
+  est(o, depth = 3, skip, lvl = 0) {
+    let n = 0; if (!o) return 0;
+    for (const k of Object.keys(o)) {
+      if (skip && skip.includes(k)) continue; const v = o[k]; if (v === null || typeof v !== 'object' || v.mbig === true) continue;
+      if (ArrayBuffer.isView(v)) { n += v.byteLength; continue; }
+      const map = v instanceof Map, set = v instanceof Set, arr = Array.isArray(v), sz = map || set ? v.size : arr ? v.length : -1;
+      if (sz < 0) { if (lvl < 1 && Object.getPrototypeOf(v) === Object.prototype) n += this.est(v, depth, null, lvl + 1); continue; }
+      n += 48 + sz * (map ? 40 : set ? 24 : 8); if (!sz) continue;
+      const every = Math.max(1, Math.floor(sz / 12)); let i = 0, w = 0, m = 0;
+      for (const x of (map ? v.values() : v)) { if (i++ % every === 0 && m < 12) { m++; if (x !== null && typeof x === 'object') w += this.weigh(x, depth, 300); else if (typeof x === 'string') w += x.length; } }
+      n += sz * w / m;
+    }
+    return n;
+  },
 };
 Mem.init();
 Log.init();

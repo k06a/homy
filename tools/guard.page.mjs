@@ -112,6 +112,17 @@ export async function page(pass) {
     assert.match(rep2, /--- freezes: \d+ ---[\s\S]*Lamps\.tick[\s\S]*watchdog/, 'the report lists both freezes');
     pass('a slow system and a hung main thread are both caught and named');
 
+    // ----- 8b. time away is no freeze -----
+    // Anton, build 523: the game was left for 12.3 s (another app) and the report counted them as a freeze of 12753 ms between frames,
+    // written a moment before the page was shown: on a phone the first frame back runs before the browser says so, so the quiet time after
+    // a change of visibility had not begun. The same order here: hidden, 9 s without a frame, a frame, then "visible".
+    const aw = await pg.evaluate(() => { const Gd = G.Guard, cnt = () => Gd.frz.reduce((a, f) => a + (f.n || 1), 0), hid = v => Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }), vis = () => document.dispatchEvent(new Event('visibilitychange'));
+      let n = cnt(), t = performance.now(); Gd.visT = t - 60000; Gd.fT = t - 9000; Gd.fMs = 16; Gd.begin(); const ctl = cnt() - n;   // on screen all the while: a freeze
+      hid(true); vis(); n = cnt(); t = performance.now(); Gd.visT = t - 9000; Gd.fT = t - 9000; Gd.fMs = 16; hid(false); Gd.begin(); const away = cnt() - n;
+      vis(); delete document.hidden; return { ctl, away, hid: Gd.hid }; });
+    assert.equal(aw.ctl, 1, 'a gap of 9 s between frames with the page on screen is a freeze'); assert.equal(aw.away, 0, 'the same gap spent away from the screen is none: ' + JSON.stringify(aw));
+    pass('time away from the screen is no freeze, whichever comes first on the way back: the frame or the word of the browser');
+
     // ----- 9. a hang that never ended -----
     await pg.evaluate(() => new Promise(res => { const q = indexedDB.open('hsh-guard', 1); q.onsuccess = () => { const t = q.result.transaction('k', 'readwrite'); t.objectStore('k').put({ at: Date.now(), since: Date.now() - 5000, c: 'walk @1,2,3 net host 1' }, 'stall'); t.oncomplete = res; }; }));
     await sleep(2500);

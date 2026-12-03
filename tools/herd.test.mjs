@@ -32,6 +32,7 @@ const stubs = {
   Life, Walk, Net: { players: new Map(), role: null, live: () => false }, Sfx: { play() {}, animal() {} }, Ent: { reg() {} }, toast() {},
   ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768), _turn: (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return a + Math.max(-k, Math.min(k, d)); },
   Fauna: { list: [], loaded: () => true, water: (x, y, z) => !!W.water && W.water(x, z), make: (it, x, y, z, yaw) => ({ it, x, y, z, yaw, gait: 0, hop: 0, pit: 0, ht: 4 }), on: () => true },
+  Spawn: { life: () => 0 },   // (where an animal of a pen appears is the business of tools/spawn.test.mjs: here the floor is flat)
   Ground: { at: (x, z) => solid(x, z) ? null : 0, drop: () => 0,   // (cell and room as in 71_ground.js: Nav asks them over the world it was given; the step of the flock is Nav.foot itself)
     cell(w, X, Z, top, bot, room) { for (let Y = top; Y >= bot; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z) && (!room || this.room(w, X, Y, Z, room))) return Y; return -1; },
     room(w, X, Y, Z, hh) { for (let k = 1; k < hh; k++) if (w.solid(X, Y + k, Z)) return false; return true; } }, Town: { cars: [], make: () => ({}) }, Sim: { r: r => r, live: () => true, eye: p => p }, PW: .8, PH: 8.6,

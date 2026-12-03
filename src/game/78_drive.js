@@ -9,7 +9,7 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_crane', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'combine', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_crane', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'combine', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'longboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
@@ -99,7 +99,7 @@ const Drive = {
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
     if (n.pl) return `<button class="btn go" data-act="ride">${n.n ? e + tr(' Сесть пассажиром', ' Ride as a passenger') : e + tr(' За руль', ' Drive')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : id === 'skateboard' ? tr('🛹 Встать на скейт', '🛹 Get on the skateboard') : id === 'roller_skates' ? tr('🛼 Надеть ролики', '🛼 Put on the roller skates') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : id === 'skateboard' ? tr('🛹 Встать на скейт', '🛹 Get on the skateboard') : id === 'longboard' ? tr('🛹 Встать на лонгборд', '🛹 Get on the longboard') : id === 'roller_skates' ? tr('🛼 Надеть ролики', '🛼 Put on the roller skates') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -194,7 +194,7 @@ const Drive = {
     else if (c.kind === 'lift') toast(tr('🚠 Кресло подхватило тебя, рама опустилась. Наверху оно само высадит на площадку', '🚠 The chair scooped you up and the bar came down. At the top it sets you down on the platform by itself'), 3600);
     else if (c.kind === 'coaster') toast(tr('🎢 Рама опустилась, держись крепче! Поезд сам поедет на подъём', '🎢 The lap bar is down, hold on tight! The train sets off up the lift by itself'), 3600);
     else if (seat === 0 && u === c && u.id === 'kayak') { c.mode = 'you'; toast(tr('🛶 Тяни джойстик, куда грести. Река сама несёт каяк по течению: против течения грести тяжелее', '🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder'), 4200); }
-    else if (seat === 0 && u === c && c.veh.glide) { c.mode = 'you'; c.air = false; c.gr = null; c.vy = 0; c.gy = null; toast(c.id === 'ski_pair' ? tr('🎿 На снегу лыжи скользят сами, склон разгоняет. Тяни джойстик, куда ехать: резкая дуга гасит скорость, на ходу назад — плуг. ⤴️ прыжок', '🎿 On snow the skis glide by themselves and the slope speeds you up. Pull the joystick where to go: a sharp turn sheds speed, pulled back while moving it is the snowplough. ⤴️ jumps') : c.id === 'snowboard' ? tr('🏂 На снегу доска скользит сама, склон разгоняет. Тяни джойстик, куда ехать: дуга на канте, резкая гасит скорость, на ходу назад — тормоз. ⤴️ прыжок', '🏂 On snow the board glides by itself and the slope speeds you up. Pull the joystick where to go: carve on the edge, a sharp turn sheds speed, pulled back while moving it brakes. ⤴️ jumps') : c.id === 'skateboard' ? tr('🛹 Тяни джойстик, куда ехать, на ходу назад — тормоз. ⤴️ олли: прыгни на перила или край бордюра, и скейт поедет по нему', '🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it') : tr('🛼 Тяни джойстик, куда катиться, на ходу назад — тормоз. ⤴️ прыжок: на перилах ролики скользят', '🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind'), 4200); }
+    else if (seat === 0 && u === c && c.veh.glide) { c.mode = 'you'; c.air = false; c.gr = null; c.vy = 0; c.gy = null; toast(c.id === 'ski_pair' ? tr('🎿 На снегу лыжи скользят сами, склон разгоняет. Тяни джойстик, куда ехать: резкая дуга гасит скорость, на ходу назад — плуг. ⤴️ прыжок', '🎿 On snow the skis glide by themselves and the slope speeds you up. Pull the joystick where to go: a sharp turn sheds speed, pulled back while moving it is the snowplough. ⤴️ jumps') : c.id === 'snowboard' ? tr('🏂 На снегу доска скользит сама, склон разгоняет. Тяни джойстик, куда ехать: дуга на канте, резкая гасит скорость, на ходу назад — тормоз. ⤴️ прыжок', '🏂 On snow the board glides by itself and the slope speeds you up. Pull the joystick where to go: carve on the edge, a sharp turn sheds speed, pulled back while moving it brakes. ⤴️ jumps') : c.id === 'longboard' ? tr('🛹 Держи джойстик вперёд: нога толкает раз за разом, отпусти и катись. В гору толчков не хватит. На ходу назад — тормоз', '🛹 Hold the joystick forward: the leg pushes again and again; let go and coast. Pushes will not take you up a steep hill. Pulled back while rolling, it brakes') : c.id === 'skateboard' ? tr('🛹 Тяни джойстик, куда ехать, на ходу назад — тормоз. ⤴️ олли: прыгни на перила или край бордюра, и скейт поедет по нему', '🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it') : tr('🛼 Тяни джойстик, куда катиться, на ходу назад — тормоз. ⤴️ прыжок: на перилах ролики скользят', '🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind'), 4200); }
     else if (seat === 0 && u === c && c.kind === 'camel') { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐪 Верблюд опустился на колени, чтобы ты сел. Джойстик правит, ⤴️ прыжок через низкую стенку. Разгоняется не спеша и идёт иноходью, покачиваясь', '🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway'), 4200); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Тяни джойстик, куда ехать: чем дальше, тем быстрее. Назад на ходу — тормоз, с места — задний ход', '🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses'), 3200); }
@@ -297,7 +297,7 @@ const Drive = {
   own(id, slots, x, y, z, yaw, vo) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
-    return Occ.add(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
+    return Spawn.place(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
   },
   // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
   mount(b) {
@@ -307,7 +307,7 @@ const Drive = {
   },
   // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
   release(c) {
-    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Ground.at(c.x, c.z, c.y + 1);
+    const y = Spawn.life(c.it, c.x, c.z, { y: c.y, body: 0 }), b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo);   // (the floor under the saddle; the place is its own already: 71_spawn.js)
     Object.assign(b, { x: c.x, y: y == null ? c.y : y, z: c.z, yaw: c.yaw, go: false, wait: 2.5, stuck: 0 }); b.tx = b.x; b.ty = b.y; b.tz = b.z;
     if (b.own) { b.hx = b.x; b.hy = b.y; b.hz = b.z; }   // a settled one now lives around the new spot
     if (Fauna.list.indexOf(b) < 0) Fauna.list.push(b);
@@ -676,9 +676,11 @@ const Drive = {
     const N = K.nos, k = Walk.keys, on = !!(N && c.mode === 'you' && Walk.ride && Walk.ride.car === c && Walk.seat === 0 && (k.nitro || k.Space) && thr > .05 && c.v > 1 && c.nq > .02);
     if (N) { c.nq = c.nq == null ? 1 : clamp(c.nq + (on ? -dt / N[2] : dt / N[3]), 0, 1); if (on && !c.nos) Sfx.play('swish', c); c.nos = on; this.nosBar(c); }
     const top = K.top * (on ? N[1] : 1), f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2, acc = K.acc * (on ? 1 + N[0] : 1);
+    // a kick scooter is pushed with a foot, push after push (Kick, 78_glide.js): the leg adds kd in this step, the wheels lose a little all the time
+    const kp = KICK_VEH[c.id], kd = kp ? Kick.step(c.kk || (c.kk = Kick.make()), kp, c.v, Math.max(0, thr), dt) : 0; if (kp) c.kq = 1;
     if (c.v > top) c.v = Math.max(top, c.v - (thr < -.05 ? K.brk : 14) * dt);   // above the top (after the nitro): the drag takes it back gently
     else {   // the brake pedal pressed as far as the stick is pulled (a key: all the way); it stops the car, it does not pull it the other way in the same moment
-      if (thr > .05) c.v = c.v < 0 ? Math.min(0, c.v + K.brk * Math.min(1, thr) * dt) : c.v + acc * f * thr * dt;
+      if (thr > .05) c.v = c.v < 0 ? Math.min(0, c.v + K.brk * Math.min(1, thr) * dt) : kp ? Math.max(0, c.v + kd - 1.2 * dt) : c.v + acc * f * thr * dt;
       else if (thr < -.05) c.v = c.v > 0 ? Math.max(0, c.v - K.brk * Math.min(1, -thr) * dt) : c.v - K.acc * .6 * f * -thr * dt;
       else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
       c.v = clamp(c.v, -K.top * .3, top);
@@ -883,7 +885,7 @@ const Drive = {
   dragon(x, y, z, yaw, sl) {
     const u = Town.unit('dragon', sl ? sl === 1 ? null : sl : this.dr.sl ? JSON.parse(this.dr.sl) : null, x, z, yaw); if (!u) return null; u.bp = 20; u.bank = 0;
     Object.assign(u, { y, units: [u], car: u, kind: 'dragon', edge: false, vmax: 40, v: 0, vy: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'pet', pet: 'come', petT: 80 + Math.random() * 50, tilt: 0, gait: 1, dir: 1, seed: 1 });
-    Town.cars.push(u); return u;
+    return Spawn.track(u);
   },
   wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   // an open spot near the player, level with them: [x, y, z]

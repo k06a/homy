@@ -86,9 +86,9 @@ const WORLDS = [
   // the reported world: the road to the port town and the railway meet on a causeway in the bay, in the lane itself: neither can open there, the ships of that port stay
   { name: 'report', code: '01ef797c292000461c0800101289410403000000000000000000000092249b0180', want: { low: 1, stay: 2, sail: 2 } },
   { name: 'road', spec: { seed: 149, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { open: 1, sail: 2 } },   // a road held down by its town over a lane: a bascule span
-  { name: 'rails', spec: { seed: 145, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 2 } },   // a railway held down by its station: spans that open, the ships timed between the trains
-  { name: 'viaduct', spec: { seed: 158, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { rail: 1, sail: 1 } },   // a railway that climbs: a high bridge
-  { name: 'critic', spec: { seed: 987654321, site: ['mount'], town: 2, furnish: false }, want: { high: 1, sail: 1, stay: 1 } },   // found by the critics of the worlds (a home voyage under a deck 7 cells over the water): one railway is high now, the voyage under the other stays in port
+  { name: 'rails', spec: { seed: 9, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 2 } },   // a railway held down by its station: spans that open, the ships timed between the trains
+  { name: 'viaduct', spec: { seed: 145, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { rail: 1, sail: 1 } },   // a railway that climbs: a high bridge
+  { name: 'critic', spec: { seed: 987654321, site: ['mount'], town: 2, furnish: false }, want: { sail: 1 } },   // found by the critics of the worlds (a home voyage under a railway deck 7 cells over the water): the port now stands clear of the plans of the ways and its ships sail in the open
 ].filter(w => !process.env.WORLDS || process.env.WORLDS.split(',').includes(w.name));
 const specOf = w => { if (!w.code) return Object.assign({ gw: W.GENV.gw }, w.spec); const r = W.Seed.dec(w.code); return Object.assign({}, r.P, { seed: r.seed, gh: W.GENV.gh, gl: W.GENV.gl, gw: W.GENV.gw }); };
 const solid = (L, x, y, z) => { const id = vox(L, x, y, z); return !!id && L.pm[id] !== W.MAT.water; };

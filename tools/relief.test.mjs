@@ -6,17 +6,18 @@
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
+import { GW } from './genv.mjs';
 import { fileURLToPath } from 'node:url';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/game/');
 const read = f => fs.readFileSync(dir + f, 'utf8');
 const pre = 'const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, tr = (ru, en) => en, IN_WORKER = true;' +
-  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }, Roads = { on: false }, PORT_GW = 1e9;' +
+  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }, Roads = { on: false, ok: () => false }, PORT_GW = 1e9;' +
   'const NUL = new Proxy({}, { get: (t, k) => k === "on" ? false : () => null }), Port = NUL, Air = NUL;';   // no towns, roads, ports or airports: the land alone (as tools/lava.test.mjs)
 const G = new Function(pre + read('31_terrain.js') + read('31_terrforms.js') + read('31_terrgeo.js') + '; return { Terr, RELIEF, FORM_G, CAVE_G, CAVE_R, LG, WL0, LSY, hash2 };')();
-const { Terr, RELIEF, LG, WL0, LSY } = G, mk = (seed, relief, site) => new Terr(seed, 150, 200, { site: site || ['town'], biome: 'meadow', town: 1, relief });
+const { Terr, RELIEF, LG, WL0, LSY } = G, mk = (seed, relief, site) => new Terr(seed, 150, 200, { site: site || ['town'], biome: 'meadow', town: 1, relief, gw: GW });   // the current rules (springs, the even water level, …)
 const pts = (n, R, s) => { const o = []; for (let i = 0; i < n; i++) o.push([Math.round((G.hash2(i, 1, s) - .5) * 2 * R), Math.round((G.hash2(i, 2, s) - .5) * 2 * R)]); return o; };
 const sig = (T, P) => P.map(([x, z]) => [T.at(x, z).toFixed(3), T.lf, T.wl, T.rk, T.pool, T.lq.toFixed(3)].join(':')).join('|');
-let cones = 0, awake = 0, sinks = 0, rifts = 0, table = 0, caves = 0, grots = 0, streams = 0, joined = 0, ponds = 0, wet = 0, lavas = 0, quench = 0;
+let cones = 0, awake = 0, sinks = 0, rifts = 0, table = 0, caves = 0, grots = 0, streams = 0, springs = 0, joined = 0, ponds = 0, wet = 0, lavas = 0, quench = 0;
 for (let seed = 1; seed <= 12; seed++) {
   // 1. determinism: another order of questions, another scale asked first
   const P = pts(400, 6000, seed), A = mk(seed, RELIEF), B = mk(seed, RELIEF.slice());
@@ -48,7 +49,7 @@ for (let seed = 1; seed <= 12; seed++) {
     for (let i = 0; i < c.n.length; i += 4) { assert.ok(c.n[i + 1] - c.n[i + 3] * .55 >= 1 && c.n[i + 1] + c.n[i + 3] < LSY, 'a cave leaves the world'); assert.ok(Math.hypot(c.n[i] - 75, c.n[i + 2] - 100) > 120, 'a cave under the home'); } }
   // 6. liquids run downhill (Terr.flow): the stream of every waterfall and the lava flows of the volcano are the same whatever was asked
   // first, a flow never climbs, running water is held by the ground on every side, and lava that met water stands on black stone
-  { const fl = T2 => { const o = [T2.home]; for (let gz = -3; gz < 3; gz++) for (let gx = -3; gx < 3; gx++) { const w = T2.fall(gx, gz, false); if (w) o.push(w); } return o; };
+  { const fl = T2 => { const o = [T2.home]; for (let gz = -3; gz < 3; gz++) for (let gx = -3; gx < 3; gx++) { const w = T2.fall(gx, gz, false); if (w) o.push(w); const sp = T2.spring(gx, gz); if (sp && T2.stream(sp).n >= 12) { o.push(sp); if (T2 === A) springs++; } } return o; };   // (springs: the same stream, laid when it has a run)
     const FA = fl(A), FB = fl(B); assert.equal(FA.length, FB.length);
     FA.forEach((w, i) => { const S = A.stream(w), S2 = B.stream(FB[i]); assert.ok(w.x === FB[i].x && w.lp === FB[i].lp && S.n === S2.n && (!S.n || (S.end === S2.end && S.P.join() === S2.P.join())), 'seed ' + seed + ': a stream depends on what was asked first');
       streams++; if (!S.n) return; if (S.end === 'water') joined++; else ponds++;
@@ -63,4 +64,5 @@ for (let seed = 1; seed <= 12; seed++) {
       if (F.dr) { quench++; const y = A.at(Math.round(F.dx), Math.round(F.dz)); assert.ok(y > F.wl && A.lf === 4, 'seed ' + seed + ': no black stone where lava met the water'); } } }
 }
 assert.ok(cones > 20 && awake > 8 && awake < cones && sinks > 60 && rifts > 60 && table > 400 && caves > 100, 'the seed makes too few landforms: ' + JSON.stringify({ cones, awake, sinks, rifts, table, caves, grots }));
-console.log('relief: ok,', JSON.stringify({ volcanoes: cones, awake, sinkholes: sinks, rifts, tablePoints: table, caves, grottos: grots, streams, joined, ponds, wetCells: wet, lavaFlows: lavas, metWater: quench }), 'in 12 worlds');
+assert.ok(springs >= 12, 'too few springs with a brook in 12 worlds: ' + springs);
+console.log('relief: ok,', JSON.stringify({ volcanoes: cones, awake, sinkholes: sinks, rifts, tablePoints: table, caves, grottos: grots, streams, springs, joined, ponds, wetCells: wet, lavaFlows: lavas, metWater: quench }), 'in 12 worlds');

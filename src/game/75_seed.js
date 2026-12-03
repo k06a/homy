@@ -104,15 +104,35 @@
 //   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
 // gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
 //   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
-// gw 92: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
+// gw 92: trunk lines (35_track_trunk.js, TR_GW): a railway corridor in every band of three rows of regions that never ends, laid in
+//   pieces from joint to joint (a joint: a place and a height from the seed alone), its trains timed as two waves along it; the towns
+//   of a region that a trunk line passes are left to it, the others keep a railway of their own clear of it
+// gw 93: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
+//   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
+//   Also what rivers leave (31_terrgeo.js RIVF_GW): an island or a bar of sand in mid-stream where the river is wide, fords where the
+//   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
+//   And a lesser crossing of a node of roads is decided inside the heights its two roads can have there (35_span.js XN_HELD_GW): level
+//   where both reach one height, else one over the other with the full room; a corridor of two roads only where the lesser reaches the greater
+// gw 94: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
 //   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
 //   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
-// gw 93: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
+// gw 95: a taxi reaches the middle of every settlement: a star city keeps the streets it grew beside the avenue from the home, and the ways
+//   that the street round its square does not join cross the square (34_weave.js WV_BODY_GW, SQ_THRU_GW, SQP_GW); the road to an estate
+//   goes round its wall to the gate, and the centrepiece of a village stands beside its crossing (34_vill.js VIL_EST_GW, VIL_MID_GW);
+//   a planted tree hangs nothing lower than 4.5 m over a carriageway (34_settle.js ST_CLEAR_GW)
+// gw 96: a street tree is limbed up: nothing of it is lower than 4.5 m over a way at any distance from its trunk, and its trunk keeps off
+//   the way (34_settle.js ST_LIMB_GW); a bridge lands on an abutment: the held end point of a road stands on the ground of what it
+//   joins, so the road that runs on from the home street no longer cuts a trench across it (35_span.js ABUT_GW)
+// gw 97: a station's place along its line by its grade, the roads and the land at once (35_track.js RL_OVER_GW): where its platform reaches the
+//   levels next to it within the grade, where no road crosses under the standing train and where the land is near the level of the town; before,
+//   the roads were asked second and only up to the first one. A highway its town holds at its level keeps the station the run of a track's
+//   climb away (a town with no such place is left out of the loop), and a loop passes a city it has no station at outside its ring
+// gw 98: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
 //   where no line of a road, a ring or a railway crosses its pier and berths; where a lane passes a road over water, the road is a high
 //   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
 //   rise for every ship on the world clock; a railway is lifted over all its lanes or has a span that opens between its trains; a voyage
 //   no way lets through stays in port
-const GENV = { gh: 9, gl: 9, gw: 93 };
+const GENV = { gh: 9, gl: 9, gw: 98 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

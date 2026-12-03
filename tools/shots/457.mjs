@@ -6,12 +6,15 @@ import { game, TOWN, LOAD, view } from './lib.mjs';
 const LIB = `{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
 window.run = secs => { const W = G.Walk; for (let i = 0; i < 60 * secs; i++) W.update(1 / 60); return 1; };
 window.goLine = () => { const W = G.Walk, T = W.w.T, p = W.p, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); const L = G.Port.around(T, hx, hz, 10).filter(P => G.Port.line(T, P)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (!L.length) return 'no line';
-  const P = L[0]; p.fly = true; p.x = P.x; p.z = P.z; p.y = 200; p.vy = 0; for (let i = 0; i < 600 && !G.Ships.list.some(v => v.kind === 'line'); i++) { for (let k = 0; k < 30; k++) W.update(1 / 60); p.x = P.x; p.z = P.z; } return P.name; };
-window.legAt = (end, k, frac, back) => { const S = G.Ships, V = S.list.find(v => v.kind === 'line'); if (!V) return 'no line'; const st = []; let t = 0; for (const g of V.legs) { st.push(t); t += g.T; }
+  const P = window.GP = L[0]; p.fly = true; p.x = P.x; p.z = P.z; p.y = 200; p.vy = 0; return P.name; };
+/* the voyages of a port are facts a worker works out (Ships.spec): they come between the frames, so the wait for them is a step of its own, never a loop inside one */
+window.lineUp = () => { const W = G.Walk, p = W.p; for (let k = 0; k < 30; k++) { W.update(1 / 60); p.x = GP.x; p.z = GP.z; p.y = 200; p.vy = 0; } return G.Ships.list.some(v => v.kind === 'line' && v.ends.some(b => b.P && b.P.key === GP.key)); };
+window.legAt = (end, k, frac, back) => { const S = G.Ships, V = S.list.find(v => v.kind === 'line' && v.ends.some(b => b.P && b.P.key === GP.key)); if (!V) return 'no line'; const st = []; let t = 0; for (const g of V.legs) { st.push(t); t += g.T; }
   const D = V.legs.map((g, j) => j).filter(j => V.legs[j].k === 'dock'), j = D[end % D.length]; let i = j;
   for (let n = 0; n < 6; n++) { i = back ? (i - 1 + V.legs.length) % V.legs.length : (i + 1) % V.legs.length; if (V.legs[i].k === k) break; }
   const want = st[i] + V.legs[i].T * frac, off = ((want - G.Wx.clock() - V.ph) % V.T + V.T) % V.T; S.clock = () => G.Wx.clock() + off; window.LV = V; window.LB = V.legs[j].b; return k + ' ' + Math.round(V.legs[i].T) + ' s'; };
 window.baked = () => { if (!window.LV) return true; run(.1); return !!G.Ships.it(LV.q.id, LV.q.n); };   /* the model of the ship bakes in a worker: wait between the steps */
+window.afloat = () => { if (!window.LV) return true; const p = G.Walk.p; p.fly = true; p.x = LB.x; p.z = LB.z; p.y = 200; p.vy = 0; run(.1); return G.Town.cars.some(q => q.kind === 'ship' && q.G === LV); };   /* and the ship itself is made a moment after its model */
 window.ride = (d, h, a, secs) => { if (!window.LV) return 'no line'; const W = G.Walk, p = W.p, B = LB; if (W.tp) W.act('tp'); p.fly = true; W.night = false; let c = G.Town.cars.find(q => q.kind === 'ship' && q.G === LV) || null;
   if (c) G.Ships.step(c, 0);   /* the clock was moved: the ship is seated on its plan (a step of no time), then its helm sails it from there */
   for (let i = 0; i < 60 * (secs + 3); i++) { c = c || G.Town.cars.find(q => q.kind === 'ship' && q.G === LV); const x = c ? c.x : B.x, z = c ? c.z : B.z, y = (c ? c.yaw : B.yaw) + a;
@@ -28,9 +31,10 @@ const UFO = `(()=>{ const W=G.Walk,p=W.p,U=G.Ufo; W.dayT=1080+.05/10*360; W._nig
 // land of a thousand columns, and its pieces come from the workers only between the frames: LOAD holds the page 8 s at a time, so right
 // after a ride it got a dozen columns per try and never ended; with frames the same land is there in two minutes), then the clock is put
 // back to the moment and the ship sails the last seconds under its helm before the picture is taken.
-const shipAt = (leg, ride) => [leg, 'until:baked()', leg, ride, 'until:G.Walk.w._idle', LOAD, 'wait:10000', leg, ride, 'wait:1500'];
+const land = ['until:(()=>{ run(.5); return G.Walk.w._idle })()', LOAD, 'wait:10000'];
+const shipAt = (leg, ride) => [leg, 'until:baked()', 'until:afloat()', leg, ride, ...land, leg, ride, ...land, leg, ride, 'wait:1500'];
 export default { scenes: [
-  { id: 'sea', start: [...game({ ...TOWN, site: ['town'] }, 8, true), LIB, Q, 'wait:8000', 'goLine()'], shots: [
+  { id: 'sea', start: [...game({ ...TOWN, site: ['town'] }, 8, true), LIB, Q, 'wait:8000', 'goLine()', 'until:lineUp()'], shots: [
     { name: 'ship-basin', note: 2, title: 'Off its port the ship of the line turns round in the turning basin, clear of the shore, before it sails for the other port', steps: shipAt('legAt(0, "turn", -.2, false)', 'ride(220, 120, 2.4, 1)') },
     { name: 'ship-astern', note: 2, title: 'At the other end it comes onto the berth stern first, bow out, under its helm through the same hull physics', steps: shipAt('legAt(1, "run", .75, true)', 'ride(240, 110, 2.6, 1)') },
   ] },

@@ -107,7 +107,7 @@ const Seaway = {
   // The crossings of a railway on its finished grade line (Rail.prof, before its bridges are cut into spans): high where the line came
   // out high enough (Seaway.lift), else a bascule span where the deck lies level over the water and no station or junction is in the
   // way (near): a railway that cannot climb to a high bridge beside its station opens for the ships, as the railways of harbours do
-  // (the trains keep their timetable: the ships are timed between them, Seaway.tune). Sets r.nv; the spans come from Span.runs
+  // (the trains keep their timetable: the ships are timed between them, Seaway.free). Sets r.nv; the spans come from Span.runs
   rail(T, r, near) {
     if (!(T.gw >= SEAWAY_GW)) return; const NX = this.cross(T, this.box(r), i => !!r.wet[i], i => r.wl[i]); if (!NX.length) return;
     const hy = r.hy, n = r.n, N = SEAWAY, cs = Math.cos(N.ang);
@@ -125,24 +125,23 @@ const Seaway = {
     }
     r.nv = NX;
   },
-  // The ships are timed between the trains. A railway span that opens (RX: such spans of one line on the lanes of voyage G) must be
+  // The ships are timed between the trains. A railway span that opens (RX: such spans of one line on the lanes of a voyage) must be
   // level whenever a train is due, and the trains run by their own timetable, the same every P / m seconds at any point of the line
-  // (Rail.tt). So the round of the voyage is made a whole number of those headways (its ships wait a little longer at the berth: for
-  // every ship of the voyage, T / n apart, the trains then stand the same at every round), and its phase is moved to the first second at
-  // which no train is at a span or due there from the first light of the signals to the last move of the leaves. False where there is
-  // no such second (the ships of that voyage stay in port). Real bridges are worked the same way: openings are fitted between the trains
-  tune(T, G, RX) {
-    const r = RX[0].r; if (RX.some(X => X.r !== r)) return false; const tt = Rail.tt(r), Hd = tt.P / tt.m, N = SEAWAY; if (!(Hd > 0)) return false;
-    const T1 = Math.ceil(G.T / (G.n * Hd) - 1e-9) * G.n * Hd, D = G.legs.filter(g => g.k === 'dock'); if (!D.length) return false;
-    for (const g of D) g.T += (T1 - G.T) / D.length; G.T = T1;
-    const pre = N.warn + N.gate + N.clear + N.rise + N.lead, post = N.tail + N.rise + N.gate, ph0 = G.ph, S0 = [];
-    for (const X of RX) { if (X.wn) X.wn.delete(G); const sp = X.sp, s0 = (sp ? sp.i0 : X.j0) * RD_STEP, s1 = (sp ? sp.i1 : X.j1) * RD_STEP; for (const [ta, tb] of this.win(X, G)) S0.push([ta - pre - 2, tb + post + 2, s0, (s0 + s1) / 2, s1]); }
-    for (let d = 0; d < Hd; d += 1) {
-      let ok = true;
-      for (const [a, b, s0, sc, s1] of S0) { for (let t = a; t <= b && ok; t += 1.5) for (const s of [s0, sc, s1]) { const q = Rail.xstate(r, s, t - ph0 - d); if (q.on || q.t < 6) { ok = false; break; } } if (!ok) break; }
-      if (ok) { G.ph = ph0 + d; G.tn = { T: T1, ph: G.ph }; return true; }   // (tn: what the facts of the voyage carry to the page, Ships.spec → Ships.voy)
+  // (Rail.tt). So the trains are one more bound of the periodic timetable of the harbour (Ships.slot, made again once the ways are
+  // known, Ships.final): the round of every voyage through such a span is a whole number of those headways (beat: its ships lie a
+  // little longer at the berth; for every ship of the voyage, T / n apart, the trains then stand the same at every round), and its
+  // start is one at which no train is at a span or due there from the first light of the signals to the last move of the leaves
+  // (free). Real bridges are worked the same way: openings are fitted between the trains.
+  // the headway of the line of spans RX; 0: spans of more than one line (such a voyage is not timed, and stays in port)
+  beat(RX) { const r = RX[0].r; if (RX.some(X => X.r !== r)) return 0; const tt = Rail.tt(r), Hd = tt.P / tt.m; return Hd > 0 ? Hd : 0; },
+  // are the trains clear of the spans RX whenever a ship of voyage G passes them, its period and its start as they stand
+  free(G, RX) {
+    const r = RX[0].r, N = SEAWAY, pre = N.warn + N.gate + N.clear + N.rise + N.lead, post = N.tail + N.rise + N.gate;
+    for (const X of RX) {
+      const sp = X.sp, s0 = (sp ? sp.i0 : X.j0) * RD_STEP, s1 = (sp ? sp.i1 : X.j1) * RD_STEP;
+      for (const [ta, tb] of this.wins(X, G)) for (let t = ta - pre - 2; t <= tb + post + 2; t += 1.5) for (const s of [s0, (s0 + s1) / 2, s1]) { const q = Rail.xstate(r, s, t - G.ph); if (q.on || q.t < 6) return false; }
     }
-    return false;
+    return true;
   },
   // the bounds of a line of points (a road keeps its own)
   box(r) { if (r.x0 === undefined) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); } r.x0 = x0; r.z0 = z0; r.x1 = x1; r.z1 = z1; } return r; },
@@ -162,10 +161,10 @@ const Seaway = {
     } finally { T.q = q0; WL = w0; }
     return r.sw = L;
   },
-  // does voyage G sail: true when no way crosses its lanes too low. ms: the time to spend on it now (the ways along a long lane are many:
+  // do the ways let voyage G through: true when no way crosses its lanes too low. ms: the time to spend on it now (the ways along a long lane are many:
   // the page asks in slices, null: not known yet); without ms the whole answer at once
-  sails(T, G, ms) {
-    if (G.sail !== undefined) return G.sail; if (!this.ok(T)) return G.sail = true;
+  ways(T, G, ms) {
+    if (G.way !== undefined) return G.way; if (!this.ok(T)) return G.way = true;
     const J = G.sj || (G.sj = { tiles: this.tiles(G), i: 0, low: null }), t0 = ms == null ? 0 : now();
     while (J.i < J.tiles.length) {
       const [x0, z0, x1, z1] = J.tiles[J.i++];
@@ -185,8 +184,13 @@ const Seaway = {
       }
       T.q = q0; WL = w0; if (J.dry) J.low = J.dry;
     }
-    if (!J.low && J.rx && !this.tune(T, G, J.rx)) J.low = J.rx[0];   // (a railway span that opens: the voyage is timed between its trains)
-    G.low = J.low; G.sj = null; return G.sail = !J.low;
+    G.low = J.low; G.rx = J.low ? null : J.rx || null; G.sj = null; return G.way = !J.low;   // (rx: the railway spans that open for it)
+  },
+  // does voyage G sail: every way over its lanes lets it through (ways), and the timetable of its harbour, made again with the trains
+  // of the railway spans that open for its ships, has a place for it (Ships.final). ms as above
+  sails(T, G, ms) {
+    if (G.sail !== undefined) return G.sail; if (!this.ok(T)) return G.sail = true;
+    const f = Ships.final(T, G, ms); return f == null ? null : G.sail = f;
   },
   // the land along the strips of a voyage in squares of 640 cells (each asked for its ways once)
   tiles(G) {
@@ -200,12 +204,12 @@ const Seaway = {
   // ---- the timetable of a bascule span ----
   // when a ship of voyage G is at crossing X: the stretches [from, to] of the voyage's own time (0 … G.T) while the middle of a hull is
   // within half its length and the half length of the span (X.hl) of the middle of the span, and a little more
-  win(X, G) {
-    const M = X.wn || (X.wn = new Map()); let W = M.get(G); if (W) return W; W = [];
-    const D = G.q.L * 2.5 + (X.hl || 60) + 30, o = [0, 0, 0, 0, 0, 0]; let a = -1;
+  win(X, G) { const M = X.wn || (X.wn = new Map()); let W = M.get(G); if (!W) M.set(G, W = this.wins(X, G)); return W; },
+  wins(X, G) {
+    const W = [], D = G.q.L * 2.5 + (X.hl || 60) + 30, o = [0, 0, 0, 0, 0, 0]; let a = -1;
     for (let t = 0; t <= G.T; t++) { Ships.pose(G, 0, t - G.ph, o); const inn = t < G.T && Math.hypot(o[0] - X.x, o[1] - X.z) < D; if (inn && a < 0) a = t; else if (!inn && a >= 0) { W.push([a, t]); a = -1; } }
     if (a >= 0) W.push([a, G.T]);   // (still there when the round ends: the window goes on into the next round, open() joins the two)
-    M.set(G, W); return W;
+    return W;
   },
   // the span at clock S (Wx.clock): { on (the lights), k (the gates: 0 up … 1 down), a (the leaves: 0 level … 1 open) }. Every ship
   // of every voyage through it opens it: the lights SEAWAY.warn before the gates move, the leaves up SEAWAY.lead before the hull is there

@@ -38,6 +38,7 @@
  "hud:zoom": 59,
  "hut": 130,
  "i18n": 4,
+ "jobs": 20,
  "lamps": 780,
  "lava": 99,
  "law": 230,
@@ -58,6 +59,7 @@
  "netlaw:direct": 204,
  "netlaw:relay": 324,
  "pax": 653,
+ "offroad": 60,
  "pilot": 713,
  "place": 23,
  "queue": 3,
@@ -96,5 +98,9 @@
  "water": 125,
  "arrive": 300,
  "facts": 150,
- "shipplan": 160
+ "shipplan": 160,
+ "critics:p0": 160,
+ "critics:p1": 100,
+ "critics:p2": 175,
+ "critics:rand": 175
 }

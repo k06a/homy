@@ -9,14 +9,14 @@ import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 import { GW as GENV_GW } from './genv.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', '38_seaway', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', ...(NAVI ? [] : ['73_navi']), '79_farm', '79_pen'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false } },   // (the fields and the pens: the trees of the terrain keep off them, T.smalls, which a way off the roads asks)
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.ROAD = ROAD;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
 // The routes are checked in the worlds the game makes now (GENV of tools/genv.mjs); GW=<n> shows an older world.
 const GW = +(process.env.GW || GENV_GW);
 const NAVI_PED = +(process.env.PED ?? 0);   // samples of a car's way that may lie on what is the walker's
-const DRV = new Set([SM.ROAD, SM.LINE, SM.LOT, SM.PLAZA]), OKF = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK, SM.LOT, SM.PARK]);   // a walker may cross a park and a square
+const DRV = new Set([SM.ROAD, SM.LINE, SM.LOT]), OKF = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK, SM.LOT, SM.PARK]);   // a walker may cross a park and a square; a square is the walker's alone (a car goes round it)
 
 function world(seed, site) {
   const T = new X.Terr(seed, 120, 124, { site, gw: GW }); T.at(0, 0);
@@ -25,7 +25,7 @@ function world(seed, site) {
 }
 // is (x, z) on a road, a footpath or a street: 1; 2 — only on what is the walker's (a footpath, a path of a park, a sidewalk, a park), for a
 // car; 0 — off the network. A car on the deck of a bridge is on the road there, whatever passes under it (T.dk: a footpath under a road bridge). A car takes the roads of the network (not class 5, the footpaths), the home street and the road to town, the
-// asphalt of a plan (streets, markings, car parks, squares) and the dirt streets of a village.
+// asphalt of a plan (streets, markings, car parks) and the dirt streets of a village; the paving of a square is the walker's.
 function on(w, x, z, car) {
   const T = w.T; let ped = false;
   for (const s of Settle.over(T, x - 3, z - 3, x + 3, z + 3, [])) {
@@ -90,13 +90,15 @@ const fail = m => { fails++; console.log('FAIL', m); };
 // street yet, and a route crosses the bare plan to the nearest one; those routes are counted here until the streets of the towns meet
 // every road (the towns' own rule and test, tools/weave.test.mjs). More of them, or a larger share of samples, fails the run; fewer
 // are welcome: lower the numbers. TOWNS=0 shows every one as a failure.
-const TOWNS = process.env.TOWNS === '0' ? null : { routes: 218, off: .0241 }; let known = 0, offT = 0;
+// (218 and 2.41 % before a car's way crossed a town whose streets do not join along its streets and the ground between them, Navi.gap:
+// it went through the middle)
+const TOWNS = process.env.TOWNS === '0' ? null : { routes: 2, off: .0006 }; let known = 0, offT = 0;   // (218 routes and 2.41 % before the streets of a grown town met every road: WV_BODY_GW, VIL_EST_GW, Settle.offSq)
 const townFail = m => { if (TOWNS) { known++; console.log('town ', m); } else fail(m); };
 // A town is crossed along its net (its lanes, its one-way pieces): the street mask finds only the stretch from an end the net does not reach
 // to the net. A whole crossing on the mask cut the bends of the streets and lay left of their middle (seed 20261140, the town at -2120,-565).
-// Counted: the searches on the mask of a car's way over more than MASK_FAR cells, straight from end to end. 485 before, 57 known now (the two
-// ends lie on parts of the net that are not joined): a ratchet, it may only go down.
-const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 57); let maskFar = 0, maskAt = ''; const maskBy = new Map();   // (by town: MASKV=1 lists them)
+// Counted: the searches on the mask of a car's way over more than MASK_FAR cells, straight from end to end. 485 at first, 57 while the two
+// ends lay on parts of the net that were not joined, none since the streets of a grown town hang together (WV_BODY_GW, SQ_THRU_GW).
+const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 0); let maskFar = 0, maskAt = ''; const maskBy = new Map();   // (by town: MASKV=1 lists them)
 { const st = Navi.streets; Navi.streets = function (w, s, p, q, car) { const r = st.call(this, w, s, p, q, car); if (r && car && Math.hypot(q[0] - p[0], q[1] - p[1]) > MASK_FAR) { maskFar++; maskBy.set(s.name, (maskBy.get(s.name) || 0) + 1); maskAt = maskAt || `${s.name} ${p.slice(0, 2).map(Math.round)} → ${q.slice(0, 2).map(Math.round)}`; } return r; }; }
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
 for (const [seed, site] of cases) {
@@ -123,7 +125,7 @@ for (const [seed, site] of cases) {
       offT += c.badT; const bo = c.bad - c.badT, po = c.ped - c.pedT;   // outside the grown towns: strict
       if (car) { cars += c.n; peds += c.ped; if (c.ped) pedR++; if (c.ped > NAVI_PED) (po > NAVI_PED ? fail : townFail)(`seed ${seed} car: ${Q[i].what} → ${Q[j].what}: ${c.ped} of ${c.n} samples on footpaths, paths of parks or sidewalks (${po} outside the grown towns, first at ${c.wp}), ${Math.round(R.len)} long`); }
       if (share > .03 && c.bad > 3) (c.n && bo / c.n > .03 && bo > 3 ? fail : townFail)(`seed ${seed} ${car ? 'car' : 'foot'}: ${Q[i].what} → ${Q[j].what}: ${c.bad} of ${c.n} samples off the roads and streets (first at ${c.worst}), ${Math.round(R.len)} long`);
-      if (process.env.V) console.log(i + ',' + j, car ? 'car' : 'foot', Q[i].what, '→', Q[j].what, Math.round(R.len), c.bad + '/' + c.n, c.worst, car ? 'ped ' + c.ped + ' ' + c.wp : '');
+      if (process.env.V) console.log(i + ',' + j, a + ' > ' + b, car ? 'car' : 'foot', Q[i].what, '→', Q[j].what, Math.round(R.len), c.bad + '/' + c.n, c.worst, car ? 'ped ' + c.ped + ' ' + c.wp : '');
       if (cmd === 'draw' && N <= 12) { const dir = process.argv[3] || '.'; fs.mkdirSync(dir, { recursive: true }); draw(w, R, path.join(dir, `route-${N}.ppm`)); }
     }
   }

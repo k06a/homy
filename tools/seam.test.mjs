@@ -80,7 +80,7 @@ for (const w of WORLDS) {
     // a deck over the point; the floor of a tunnel under it) and the water standing in it (Land.gen floors the ground: water where floor(h) < level)
     const col = (a, u) => { const x = ax ? u : a, z = ax ? a : u, h = T.at(x, z), sf = [h]; if (T.dk) for (const e of T.dk) sf.push(e.y); if (T.rdb) sf.push(T.rdb); if (T.tn) sf.push(T.tn); if (T.rtn) sf.push(T.rtn);
       const pl = T.pool && Math.floor(h) < T.pool;
-      return { h, rd: T.rd, id: T.rd ? String(T.rdr.key) : '', sf, ws: pl ? T.pool : Math.floor(h) < T.wl ? T.wl : -1, pl, fl: T.flat, lk: T.lk }; };
+      return { h, rd: T.rd, id: T.rd ? String(T.rdr.key) : '', sf, ws: pl ? T.pool : Math.floor(h) < T.wl ? T.wl : -1, pl, run: pl && T.run, fl: T.flat, lk: T.lk }; };
     const cov = new Uint8Array(G), wet = new Int16Array(G).fill(-1);
     for (const p of e.ports) for (let t = Math.max(0, p.t0 - 1); t <= Math.min(G - 1, p.t1 + 1); t++) cov[t] = 1;
     for (const s of e.wet) for (let t = Math.max(0, s.t0 - 1); t <= Math.min(G - 1, s.t1 + 1); t++) wet[t] = s.y;
@@ -95,7 +95,9 @@ for (const w of WORLDS) {
       // water: one level on both sides, no wall of water above a lower neighbour, none where the natural land is dry
       const wall = a.ws >= 0 && b.ws < 0 && b.h < a.ws - 1.5 || b.ws >= 0 && a.ws < 0 && a.h < b.ws - 1.5;
       once('wall', wall, () => `${at}: water stands as a wall at ${here(t)}: level ${Math.max(a.ws, b.ws)} beside dry ground at ${Math.round(a.ws >= 0 ? b.h : a.h)}`);
-      once('lvl', a.ws >= 0 && b.ws >= 0 && Math.abs(a.ws - b.ws) > 1, () => `${at}: the water on the two sides stands at ${a.ws} and ${b.ws} at ${here(t)}`);
+      // (running water on both sides, T.run, is one stream stepping down its slope: a cascade, whose falling sheet tools/spring.test.mjs
+      // holds to the rule of no water beside air. Both sides read the one traced line, so there is nothing for them to disagree on)
+      once('lvl', a.ws >= 0 && b.ws >= 0 && Math.abs(a.ws - b.ws) > 1 && !(a.run && b.run), () => `${at}: the water on the two sides stands at ${a.ws} and ${b.ws} at ${here(t)}`);
       // (a pool of a waterfall, its brook, a pond: laid by Terr.at, not in the record yet; held to one level on both sides above)
       once('new', (a.ws >= 0 && !a.pl || b.ws >= 0 && !b.pl) && wet[t] < 0, () => `${at}: water (level ${Math.max(a.ws, b.ws)}) at ${here(t)} where the natural land of the border is dry (ground ${a.h.toFixed(2)}/${b.h.toFixed(2)}, levelled ${+a.fl.toFixed(2)}/${+b.fl.toFixed(2)}${a.rd || b.rd ? ', on a road' : ''}${a.lk || b.lk ? ', on the road to town' : ''})`);
     }

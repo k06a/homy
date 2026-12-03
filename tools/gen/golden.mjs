@@ -129,8 +129,16 @@ export const WORLDS = [
   { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 90 },
   // GENV gw 91 (the turning place at a ferry quay as big as a bus needs: a loop of 46 cells and the bend back into the lane, 31_terrain.js QUAY_GW)
   { seed: 3, type: 'cottage', site: ['island'], biome: 'meadow', ferry: 1, gh: 9, gl: 9, gw: 91 },
-  // GENV gw 93 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
-  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
+  // GENV gw 92 (trunk lines, 35_track_trunk.js TR_GW): a town world, its roads and railway near the home
+  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 92 },
+  // GENV gw 93 (springs with brooks, boulders in rapids: 31_terrain.js SPRING_GW): a mountain home
+  { seed: 2, type: 'any', site: ['mount', 'town'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
+  // the same gw 93 (what rivers leave, RIVF_GW: islands and bars, fords, oxbow lakes): a town by a river
+  { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
+  // GENV gw 97 (a station's place along its line by its grade, the roads and the land at once, 35_track.js RL_OVER_GW): a town with a railway
+  { seed: 4, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 97 },
+  // GENV gw 98 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
+  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 98 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

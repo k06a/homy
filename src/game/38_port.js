@@ -13,7 +13,7 @@
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
 const PORT_SW = 2, PORT_LW = 90;   // cells of water a lane and a turning basin keep under a hull at least; half the width of a lane
-const PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
+const PORT_NONE = [], PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
 const PORT_ROUND = 260;   // the radius of the turn of a home voyage round its ground (cells)
 // Since PORT_OPEN_GW a port stands where nothing is built over its pier and over the berths along both its sides: the point of the shore
@@ -21,7 +21,7 @@ const PORT_ROUND = 260;   // the radius of the turn of a home voyage round its g
 // shore at that very point, and the ring road of a city crosses its bay). Before it a pier went out wherever the water was deep.
 // PORT_BM, PORT_LM: the beam of the widest and the length of the longest ship a pier of each kind serves (cells; SHIP in
 // build/items/72_ships.mjs, tools/voyage.test.mjs holds them to the catalog): a ship lies alongside at the outer end of the pier
-const PORT_OPEN_GW = 92, PORT_ALONG = [0, 360, -360, 720, -720, 1080, -1080], PORT_BM = [90, 140, 180], PORT_LM = [340, 800, 995], PORT_STEP = 12;   // (STEP: no bridge is narrower than what a grid of 12 cells finds: a footbridge with its margin is 21 across)
+const PORT_OPEN_GW = 94, PORT_ALONG = [0, 360, -360, 720, -720, 1080, -1080], PORT_BM = [90, 140, 180], PORT_LM = [340, 800, 995], PORT_STEP = 12;   // (STEP: no bridge is narrower than what a grid of 12 cells finds: a footbridge with its margin is 21 across)
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
 const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river', 'paddle', 'hover', 'ferry'], ['container', 'tanker', 'bulk', 'lng', 'carrier', 'cruise', 'cruise', 'ferry', 'container']];
 const PORT_HOME = [['trawler', 'yacht', 'trawler', 'hover', 'yacht', 'tug'], ['trawler', 'tug', 'research', 'superyacht', 'tallship', 'barge', 'yacht', 'icebreaker'], ['tug', 'research', 'destroyer', 'icebreaker', 'superyacht', 'tallship', 'barge', 'trawler']];
@@ -51,8 +51,16 @@ const Port = {
     // (since SEAWAY_GW the water of ships is laid out on the land without ways, Port.h: the ways come after and let the ships through,
     // 38_seaway.js; what a way still bars is found on the finished way, Seaway.sails)
     const q0 = T.q, w0 = WL; T.q = 0; const ok = this.h(T, x, z) < WL0 - (sw || PORT_SW) && !T.dk; T.q = q0; WL = w0; if (!ok) return false;
-    const P = this.at(T, x, z); if (P) { const [u, v] = this.uv(P, x, z); if (Math.abs(u) <= PORT_PW / 2 + 2 && v >= -8 && v <= P.PL + 2) return false; }
+    for (const P of this.over(T, x, z)) { const [u, v] = this.uv(P, x, z); if (Math.abs(u) <= PORT_PW / 2 + 2 && v >= -8 && v <= P.PL + 2) return false; }
     return true;
+  },
+  // Is (x, z) water a ship lies on at a berth: beside a pier, on either side, as wide and as far in from its end as the biggest ship of
+  // its kind of port lies (PORT_BM, PORT_LM: the water kept open for it, Port.spot). A ship at its berth cannot give way, so nobody's
+  // way leads over that water: no lane (Port.clear), no hull under way at sea or swinging round in its basin (Ships.sound); a ship
+  // comes onto its own berth sideways and leaves it so (the legs beside its own berth are that water's own traffic)
+  moor(T, x, z) {
+    for (const P of this.over(T, x, z)) { const [u, v] = this.uv(P, x, z), a = Math.abs(u); if (a > PORT_PW / 2 && a <= PORT_PW / 2 + 3 + PORT_BM[P.kind] && v >= P.PL - PORT_LM[P.kind] - 14 && v <= P.PL - 14 + PORT_STEP) return true; }
+    return false;
   },
   find(T, gx, gz) {
     if (Settle.kmax(T, gx, gz) < 0) return null;
@@ -129,6 +137,12 @@ const Port = {
   uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },
   xz(P, u, v) { return [P.x + u * P.ux + v * P.nx, P.z + u * P.uz + v * P.nz]; },
   yaw(P, du, dv) { return Math.atan2(du * P.ux + dv * P.nx, du * P.uz + dv * P.nz); },
+  // every port whose basin holds (x, z): the towns of one bay may stand so near each other that their basins overlap, and the pier and the
+  // berths of each are in the way of the other's ships (up to SEAWAY_GW only the first was asked: a hull went through the neighbour's pier)
+  over(T, x, z) {
+    const P = this.at(T, x, z); if (!P) return PORT_NONE; if (!(T.gw >= SEAWAY_GW)) return [P];
+    const L = T._prl.L; if (L.length < 2) return L; return L.filter(Q => x >= Q.x0 && x <= Q.x1 && z >= Q.z0 && z <= Q.z1);
+  },
   // the ports whose basin (with the pier) may hold a point of settlement cell (gx, gz): the ports of the cells around it
   near(T, gx, gz) {
     const M = T._prn || (T._prn = new Map()), k = this.key(gx, gz); let L = M.get(k); if (L) return L; L = [];   // (not kept while a port is being worked out: it is missing from the list)
@@ -252,7 +266,7 @@ const Port = {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 60));
     for (let i = 0; i <= n; i++) { const t = i / n, d = t * L; if (d < e0 || L - d < e1) continue; if (this.sea(T, ax + (bx - ax) * t, az + (bz - az) * t) < PORT_MIN) return false; }
     const m = Math.max(2, Math.ceil(L / PORT_STEP)), px = L ? -(bz - az) / L : 0, pz = L ? (bx - ax) / L : 0;
-    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!this.open(T, x + px * k, z + pz * k)) return false; }
+    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!this.open(T, x + px * k, z + pz * k) || this.moor(T, x + px * k, z + pz * k)) return false; }
     return true;
   },
   // a lane between two swing points: straight, or with one bend to the side (round a headland, an island); [x, z, …] or null

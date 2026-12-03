@@ -24,39 +24,45 @@ const FIX = {
 const FIX_COL = { vest: '#f07a1a', legs: '#2c3a52', hat: '#f6c516', boots: '#4a3626' };
 const FIX_PUT = { on: true, det: 1 }, FIX_TAKE = { on: false };   // the flying cubes (Crash.list): one lands as a block (on every device by itself: det), the other only flies
 const Fix = {
-  sites: [], units: [], gc: new Map(), rc: new Map(), bkc: [], cmds: new WeakMap(), looks: new Map(), n: 0, on: 1, later: [], got: new Map(), pf: 0,
+  sites: [], units: [], rc: new Map(), bkc: [], cmds: new WeakMap(), looks: new Map(), n: 0, on: 1, later: [], got: new Map(), pf: 0,
   deb: new Set(),   // debris (Crash.ck keys): the blocks a crash put down, here (rec) or on another device (its edits carry a mark, 81_net.js)
   reset(w) {
     for (const s of this.sites) this.unbody(s);
-    this.sites = []; this.units = []; this.gc.clear(); this.rc.clear(); this.bkc = []; this.cmds = new WeakMap(); this.n = 0; this.w = w; this.deb.clear(); this.later = []; this.got.clear();
+    this.sites = []; this.units = []; this.rc.clear(); this.bkc = []; this.cmds = new WeakMap(); this.n = 0; this.w = w; this.deb.clear(); this.later = []; this.got.clear();
   },
   debAdd(k) { const D = this.deb; D.add(k); if (D.size > FIX.debs) D.delete(D.values().next().value); },
   debIn(x, y, z) { this.debAdd(Crash.ck(x, y, z)); },
-  // ---- what counts: a road, a street of the home, a town; never the player's own lot ----
+  // ---- the made layer: what people made is told from nature's by records of the generator, never by a band of coordinates (found
+  // 2026-12-03: the builders filled a pit dug in the beach beside the house, because the whole strip the neighbours' lots stand in counted
+  // as lots). Three records say "made": a way (the home street, a road, a track, a railway: Terr.at → T.rd), a lot somebody built on
+  // (Terr.built → Land.slot) and a block that is not nature's (Land.nat). Everything else is the wild, whatever stands next to it ----
   own(x, z) { return Law.own(x, z); },
+  way(T, x, z) { if (!T.noRoad && z >= ROAD.side0 - 4 && z < 0) return true; T.at(x, z); return T.rd > 0; },
+  lot(T, x, z) { if (T.noRoad || z < 0 || z >= SLOT) return false; const i = Math.floor(x / SLOT); if (!i || !T.built(i)) return false; const s = Walk.w.slot(i); return x >= s.x0 && x < s.x0 + s.sx; },
+  // where damage is looked at at all (the work list decides what of it is the builders'): a way, a neighbour's lot, a settlement
   zone(T, x, z) {
     if (this.own(x, z)) return 0;
     const s = Settle.on ? Settle.at(T, x, z) : null; if (s && Math.hypot(x - s.x, z - s.z) < s.R) return 1;
-    if (!T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return 1;
-    T.at(x, z); return T.rd > 0 ? 1 : 0;
+    return this.way(T, x, z) || this.lot(T, x, z) ? 1 : 0;
   },
   // a tree's block (bark, leaves, petals, moss on the bark: Land.nat 2) and anything nature made (the ground, rocks, water, plants)
   plant(id) { const w = Walk.w, m = w.pm[id]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum || !!(w.nat && w.nat[id] === 2); },
   wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
-  // the ground of a road, of the home street or of a lot (the player's own one too): a tree lying on it is in the way
-  paved(T, x, z) { if (this.own(x, z) || !T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return true; T.at(x, z); return T.rd > 0; },
-  // ---- what the builders mend (Anton, 2026-12-02: only the shared infrastructure, roads, poles, stops, houses, not pits on a beach): what
-  // people built (a block that is not nature's, Land.nat) and the ground that holds it up: under a road, a street or a lot, or under a built
-  // block of the generated column (a house, a pole, a stop). The ground anywhere else is nature's: a pit dug on a beach or in a meadow stays.
-  // The one place that says it: the work list (prep), the tests and whoever asks what counts as damage to the shared world ----
-  mends(x, y, z, v) { if (!v || this.own(x, z) || this.plant(v)) return false; return !this.wild(v) || this.paved(Walk.w.T, x, z) || y < this.roof(x, z); },
-  // a fallen block that is in the way: anything built; the ground's own blocks only on a road, a street, a lot or among built things
+  // ground people use (a way, a lot, the player's own one too): a fallen tree or a heap of earth lying on it is in the way
+  paved(T, x, z) { return this.own(x, z) || this.way(T, x, z) || this.lot(T, x, z); },
+  // ---- what the builders mend: only what people built (roads, houses, the infrastructure: bridges, rails, stations, lamps, fences), never
+  // nature (sand, soil, snow, water, plants). A cell is theirs when its generated block is not nature's, or when it is the ground that holds
+  // a built thing up: the bed of a way, or the ground below a built block of the generated column (a wall, a pole, a fence). A lot is no
+  // reason by itself: the lawn or the beach of a neighbour is nature's, only what stands on it is built. The one place that says it: the
+  // work list (prep), the tests and whoever asks what counts as damage to the shared world ----
+  mends(x, y, z, v) { if (!v || this.own(x, z) || this.plant(v)) return false; return !this.wild(v) || this.way(Walk.w.T, x, z) || y < this.roof(x, z); },
+  // a fallen block that is in the way: anything built; the ground's own blocks only on a way, a lot or among built things
   clears(x, z, u) { return !this.own(x, z) && (!this.wild(u) || this.paved(Walk.w.T, x, z) || this.roof(x, z) >= 0); },
   // the highest block people built in the generated column (x, z); -1: nature's only
   roof(x, z) {
     const k = x * 65536 + z, R = this.rc; let r = R.get(k); if (r !== undefined) return r;
-    const g = this.gen(x >> 4, z >> 4), i0 = (z & 15) << 4 | (x & 15); r = -1;
-    for (let cy = g.length - 1; cy >= 0 && r < 0; cy--) { const b = g[cy]; if (typeof b === 'number') { if (b && !this.wild(b)) r = cy * 16 + 15; continue; } for (let y = 15; y >= 0; y--) { const v = b[y << 8 | i0]; if (v && !this.wild(v)) { r = cy * 16 + y; break; } } }
+    const w = Walk.w, g = w.base(x >> 4, z >> 4), i0 = (z & 15) << 4 | (x & 15); r = -1;
+    for (let y = w.topOf(g, i0, LSY - 1); y >= 0; y = w.topOf(g, i0, y - 1)) if (!this.wild(w.cell(g, i0, y))) { r = y; break; }
     if (R.size > 65536) R.clear(); R.set(k, r); return r;
   },
   // ---- the damage: rec = the changes (x, y, z, was, now) of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
@@ -131,8 +137,8 @@ const Fix = {
     // the bends of the way near the stand (to the middle of the road and back to the kerb) are left out: it pulls over in one smooth line
     const cut = l => Lock.way(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12), .25);   // (only the corners travel)
     const both = () => { if (got.rt && got.rb && this.sites.indexOf(s) >= 0 && s.lk) Lock.ev(s.lk, 'way', got); };
-    Navi.way(w, a, b, l => { got.rt = cut(l); both(); });
-    Navi.way(w, b, a, l => { got.rb = cut(l); both(); });
+    Navi.way(w, a, b, l => { got.rt = cut(l); both(); }, null, Vcls.lim('truck'));
+    Navi.way(w, b, a, l => { got.rb = cut(l); both(); }, null, Vcls.lim('truck'));
   },
   // which way the parked truck faces: along the road it came by
   pyaw(s) { const pk = this.park(s), P = s.rt && s.rt.pts, n = P ? P.length : 0; if (n >= 3) return Math.atan2(P[n - 2][0] - P[n - 3][0], P[n - 2][1] - P[n - 3][1]); return Math.atan2(-pk.ux, -pk.uz); },
@@ -143,22 +149,17 @@ const Fix = {
     return true;
   },
   // ---- the list of work: the difference between the world and the generator inside the site, one column a frame ----
-  gen(cx, cz) {
-    const k = ckey(cx, cz); let g = this.gc.get(k); if (g) return g;
-    if (this.gc.size > 12) this.gc.delete(this.gc.keys().next().value);
-    g = Walk.w.gen(cx, cz).ch; this.gc.set(k, g); return g;
-  },
   prep(s) {
     const w = Walk.w;
     if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [], pl: [], bb: [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1] }; s.job = null; }
     const P = s.P, [bx0, bx1, bz0, bz1, by0, by1] = P.bb, D = this.deb;   // (the debris: the same on every device, so the list is too)
     while (P.i < P.cols.length) {
       const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
-      const g = this.gen(cx, cz), X0 = Math.max(bx0, cx * 16), X1 = Math.min(bx1, cx * 16 + 15), Z0 = Math.max(bz0, cz * 16), Z1 = Math.min(bz1, cz * 16 + 15);
+      const g = w.base(cx, cz), X0 = Math.max(bx0, cx * 16), X1 = Math.min(bx1, cx * 16 + 15), Z0 = Math.max(bz0, cz * 16), Z1 = Math.min(bz1, cz * 16 + 15);
       for (let cy = Math.max(0, by0 - 2) >> 4; cy <= Math.min(LNCY - 1, (by1 + 2) >> 4); cy++) {
-        if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
+        if (!(col.mod >> cy & 1)) continue;
         for (let y = Math.max(cy * 16, by0 - 2); y <= Math.min(cy * 16 + 15, by1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
-          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v && !(u && this.plant(u) && D.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
+          const i = (z & 15) << 4 | (x & 15), u = w.cell(col, i, y), v = w.cell(g, i, y); if (u === v && !(u && this.plant(u) && D.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
           if (!own && this.mends(x, y, z, v)) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in; a tree is not grown back, nor nature's ground)
           else if (u && D.has(Crash.ck(x, y, z))) { if (this.plant(u)) P.pl.push(x, y, z, u); else if (this.clears(x, z, u)) P.out.push(x, y, z, u, 0); }   // a fallen tree: below, as a whole
         }
@@ -342,7 +343,7 @@ const Fix = {
     const seed = (s.id * 2654435761) >>> 0, c = Town.build('car_works', x, z, yaw, { R: RNG(seed), seed, solo: true, col: '#f2b21b' }); if (!c) return null;
     if (c.inst.slots.length > 12) { const sl = c.inst.slots.map(q => q.slice()); sl[11][0] = '#5a3a08'; sl[12][0] = '#5a3a08'; Town.looks(c, sl); }
     Object.assign(c, { mode: 'fix', ghost: true, v: 0, edge: false, dir: 1, empty: false, fix: s });
-    c.y = Ground.road(x, z); Town.place(c, 0); return Occ.add(c, 'must');
+    return Spawn.way(c, 'must');
   },
   body(s, p) {
     const pk = this.park(s);
@@ -497,11 +498,9 @@ const Fix = {
     const w = Walk.w, Q = s.td || (s.td = { cx: s.x0 >> 4, cz: s.z0 >> 4 });
     while (Q.cz <= s.z1 >> 4) {
       const cx = Q.cx, cz = Q.cz; if (++Q.cx > s.x1 >> 4) { Q.cx = s.x0 >> 4; Q.cz++; }
-      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col); const g = this.gen(cx, cz);
+      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
       for (let cy = 0; cy < LNCY; cy++) {
-        if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy]; let same = a === b;
-        if (!same && typeof a !== 'number') { same = true; if (typeof b === 'number') { for (let i = 0; i < 4096; i++) if (a[i] !== b) { same = false; break; } } else for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } }
-        if (same) { col.ch[cy] = typeof b === 'number' ? b : b.slice(); col.mod &= ~(1 << cy); }
+        if (col.mod >> cy & 1 && w.asBase(col, cy)) w.back(col, cy);
       }
       Save.touch(); return false;
     }

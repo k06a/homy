@@ -29,7 +29,7 @@ const VEH = {};
     'moto', 'golf', 'moped', 'tow', 'dump', 'circus');   // (the second row: kinds of the street, Town.build)
   put('wheels', 'solo', 'bicycle', 'kick_scooter', 'escooter', 'bike', 'scoot');
   put('wheels', 'towed', 'trailer_horse', 'trailer_boat', 'caravan', 'camper', 'cart_hay', 'wagon');
-  put('board', 'solo', 'skateboard', 'roller_skates');
+  put('board', 'solo', 'skateboard', 'longboard', 'roller_skates');
   put('board', '', 'ski_pair', 'snowboard');
   put('board', 'apart', 'ski');   // skis and snowboards on the rack of a lift (77_lift.js): not in the rows of the street
   put('legs', 'steed solo', 'horse', 'unicorn', 'camel', 'rider');   // (dry only under a rider: Drive.steed)
@@ -67,7 +67,7 @@ const MOVE_AGENT = { wheels: ['pilot'], board: ['pilot'], legs: ['life', 'etho']
 // owner: the thread that brings it onto the pipeline.
 const MOVERS = [
   { id: 'player', what: 'whatever the player drives, rides or flies', body: '*', phys: 'drive', agent: 'player', src: ['78_drive.js', '78_glide.js', '78_hitch.js'], mode: 'you' },
-  { id: 'traffic', what: 'cars, bikes, riders and wagons of the street', body: 'wheels', phys: 'drive', agent: 'pilot', src: ['74_town.js', '71_occ.js'], mode: 'lane', note: 'every car enters the street through Occ.add (only where it fits)' },
+  { id: 'traffic', what: 'cars, bikes, riders and wagons of the street', body: 'wheels', phys: 'drive', agent: 'pilot', src: ['74_town.js', '71_occ.js', '71_spawn.js'], mode: 'lane', note: 'every car enters the street through Occ.add (only where it fits)' },
   { id: 'routes', what: 'buses, trips to shops and car parks, the circus caravan, the ice-cream van', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'a line, an errand, a pitch', src: ['74_town.js', '79_caravan.js', '79_icevan.js'], mode: 'route', note: 'in a car park it squeezes out between the neighbours kinematically (Town.stepRoute inLot)' },
   { id: 'calls', what: 'the fire engine and the other calls', body: 'wheels', phys: 'drive', agent: 'pilot', task: 'to the call with the siren on', src: ['74_town.js'], mode: 'call' },
   { id: 'parked', what: 'parked and abandoned vehicles, wrecks', body: 'wheels', phys: 'drive', agent: 'none', src: ['74_town.js', '78_drive.js', '79_boom.js', '77_lift.js'], mode: 'park', idle: 1, note: 'standing still: nothing to drive' },

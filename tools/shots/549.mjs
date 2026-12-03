@@ -1,6 +1,6 @@
-// Build 525: a way lets the ships through (src/game/38_seaway.js, src/game/35_span.js Span.basc, src/game/79_bascule.js). A road over a
+// Build 549: a way lets the ships through (src/game/38_seaway.js, src/game/35_span.js Span.basc, src/game/79_bascule.js). A road over a
 // sea lane as a bascule bridge (seed 149): level with the traffic on it, then open for the ship of the lane, the cars waiting at the
-// gates. A railway span that opens between the trains (seed 145), and a railway held high over the masts (seed 158). The spans are
+// gates. A railway span that opens between the trains (seed 9), and a railway held high over the masts (seed 145). The spans are
 // found on the page when the pictures are taken (Seaway.spans, Seaway.state): the worlds move on with the generator. The clock of the
 // world is run forward to the moment asked for (the span is a function of the clock), never set aside.
 import { game, TOWN, LOAD } from './lib.mjs';
@@ -28,10 +28,10 @@ export default { scenes: [
     { name: 'bascule-open', note: 2, title: 'The same bridge open for the ship of the lane: the lights and the gates first, the leaves up behind the closed gates, the cars waiting before them', steps: ['at(1)', 'look(-260, 230, 110)', ...land, 'look(-260, 230, 110)', 'seen()', 'wait:1500'] },
     { name: 'bascule-gates', note: 5, title: 'At the gates of the open bridge: everything that drives stops before the same closed strip, as before a level crossing', steps: ['look(-330, 30, 40)', ...land, 'look(-330, 30, 40)', 'seen()', 'wait:1500'] },
   ] },
-  { id: 'rails', start: [...world(145), 'pick("open", true)', ...land], shots: [
+  { id: 'rails', start: [...world(9), 'pick("open", true)', ...land], shots: [
     { name: 'railway-span-open', note: 3, title: 'A railway over a sea lane beside its station cannot climb, so its span opens: the ship passes between two trains, its timetable fitted to the timetable of the line', steps: ['at(1)', 'look(-240, 260, 120)', ...land, 'look(-240, 260, 120)', 'seen()', 'wait:1500'] },
   ] },
-  { id: 'viaduct', start: [...world(158), 'pick("high", true)', ...land], shots: [
+  { id: 'viaduct', start: [...world(145), 'pick("high", true)', ...land], shots: [
     { name: 'railway-high', note: 3, title: 'Where the line is free to climb, the railway crosses the lane on a high bridge: its deck over the masts of the tallest ship of the lane, no pier in the lane', steps: ['look(-420, 420, 60)', ...land, 'look(-420, 420, 60)', 'wait:1500'] },
   ] },
 ] };
