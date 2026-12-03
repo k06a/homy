@@ -7,27 +7,25 @@
 const SKI_GW = 63, SKI_G = 896;
 const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
-  // the lifts whose line or stations reach into [x0, x1] × [z0, z1].
-  // miss (an array): the caller is a system of the frame and must not plan a cell here (a cell reads the land over 900 cells and whatever
-  // that needs: the roads and the towns of a fresh region, 0.1…2 s). The cells nobody has made yet are listed in it as [gx, gz, key] and
-  // left out of the answer; the caller asks the workers for them (GenStore.ask, 32_land.js) and comes again.
-  lifts(x0, z0, x1, z1, out, miss) {
+  // the lifts whose line or stations reach into [x0, x1] × [z0, z1]. of(gx, gz): the lift of a cell as far as the asker knows it (the
+  // page inside a frame: Lift.of, the fact a worker works out); without it the generator's own (liftOf)
+  lifts(x0, z0, x1, z1, out, of) {
     if (this.gw < SKI_GW) return out;
-    const G = SKI_G, R = 420, C = this.skc || (this.skc = new Map());
+    const G = SKI_G, R = 420;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
-      const key = (gx + 32768) * 65536 + gz + 32768; let r = C.get(key);
-      if (r === undefined) { if (miss) { miss.push([gx, gz, key]); continue; } r = this.liftCell(gx, gz, key); }
+      const r = of ? of(gx, gz) : this.liftOf(gx, gz);
       if (r && Math.max(r.x, r.x2) + 30 >= x0 && Math.min(r.x, r.x2) - 30 <= x1 && Math.max(r.z, r.z2) + 30 >= z0 && Math.min(r.z, r.z2) - 30 <= z1) out.push(r);
     }
     return out;
   },
-  // the lift of one cell of the grid, made and kept: a record of plain data (GenStore shares it between the threads under 'lift')
-  liftCell(gx, gz, key) {
-    const C = this.skc || (this.skc = new Map()); let r = C.get(key); if (r !== undefined) return r;
-    const q = this.q, w0 = WL; this.q = 0; try { r = this.lift(gx, gz, key); } finally { this.q = q; WL = w0; }
-    if (C.size > 2000) C.clear(); C.set(key, r); if (typeof GenStore !== 'undefined') GenStore.made(this, 'lift', key, r);
+  // the lift of a cell of the grid (null: none), worked out once; liftPut: an answer worked out on another thread
+  liftKey(gx, gz) { return (gx + 32768) * 65536 + gz + 32768; },
+  liftOf(gx, gz) {
+    const C = this.skc || (this.skc = new Map()), key = this.liftKey(gx, gz); let r = C.get(key);
+    if (r === undefined) { const q = this.q, w0 = WL; this.q = 0; try { r = this.lift(gx, gz, key); } finally { this.q = q; WL = w0; } if (C.size > 2000) C.clear(); C.set(key, r); }
     return r;
   },
+  liftPut(gx, gz, r) { const C = this.skc || (this.skc = new Map()); if (C.size > 2000) C.clear(); C.set(this.liftKey(gx, gz), r); },
   // snow underfoot at a point (after at()): the snow lands, or a mountain above the line where its snow stays
   snowy(x, z) { const h = this.at(x, z); return h > WL + 2 && !this.rd && !this.flat && !this.pool && !this.sea && (this.b === 1 || this.m > .22 && h > LG + 236); },
   // A lift in one cell of the grid: a few bottom points tried, from each the eight headings; the line climbs 18%…48% on average over
@@ -107,6 +105,8 @@ Object.assign(Terr.prototype, {
     return { x: bx, z: bz, x2, z2, dx, dz, D, y0, y1, S, P, key, seed: (gx * 83492791) ^ (gz * 19349663) ^ s, gx, gz };
   },
 });
+// the lift of a cell is a fact of the seed (Facts, 32_land.js): the page's own generator learns a worker's answer too
+Facts.kind('lift', (T, gx, gz) => T.liftOf(gx, gz), (T, gx, gz, r) => T.liftPut(gx, gz, r), (T, gx, gz) => T.skc ? T.skc.get(T.liftKey(gx, gz)) : undefined);
 // the cable of a lift at u along the line (between the bull wheels): the height of the straight piece between its supports
 const liftCable = (r, u) => { const S = r.S; let i = 0; while (i < S.length - 2 && u > S[i + 1][0]) i++; const [ua, ya] = S[i], [ub, yb] = S[i + 1]; return ya + (yb - ya) * clamp((u - ua) / (ub - ua), 0, 1); };
 

@@ -19,8 +19,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 import { GW } from './genv.mjs';   // the current generator version
+import { meter } from './cost.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PART = process.env.ETHO;
 let fails = 0, checks = 0;
@@ -68,13 +70,13 @@ function load() {
     ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
   });
   ctx.globalThis = ctx;
-  const files = ['00_util', '08_mats', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];   // (the materials: an animal that browses knows leaves by their material)
+  const files = ['00_util', '08_mats', '10_shape', '71_ground', '71_drop', '71_nav', '72_etho', '72_fauna'];   // (the materials: an animal that browses knows leaves by their material)
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Nav.foot that takes an animal to the bottom of a
   // pit it says "none", as this test's stand-in for Town.ground always did: these scenes have no craters. (With the real answer an animal
   // that a scene leaves in the air between two plans is taken down at once; falling becomes one law for every body in the next step of the
   // refactor, docs/ARCHITECTURE.md "One concept, one way".)
-  vm.runInContext('let WL = 36; const RARE_LAIR = [{ sp: "dragon" }, { sp: "unicorn" }, { sp: "fairy" }];\n' + code + '\n;{ const at = Ground.at.bind(Ground); Ground.at = (x, z, y, o) => o ? at(x, z, y, o) : null; } globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
+  vm.runInContext(VM_FAST + 'let WL = 36; const RARE_LAIR = [{ sp: "dragon" }, { sp: "unicorn" }, { sp: "fairy" }];\n' + code + '\n;{ const at = Ground.at.bind(Ground); Ground.at = (x, z, y, o) => o ? at(x, z, y, o) : null; } globalThis.X = { Etho, Fauna, Nav, ETHO, ETHO_CALL, setWL: v => { WL = v; } };', ctx);
   ctx.X.ctx = ctx; ctx.X.sounds = sounds;
   return ctx.X;
 }
@@ -228,7 +230,8 @@ if (want('climb')) {
     for (let k = 0; k < 6; k++) { S3.Etho.reach(g, 'perch'); S3.Etho.left = 1; S3.run(5, () => { top = Math.max(top, g.y - G); if (g.j) jm = Math.max(jm, g.j.y1 - g.j.y0); }); }
     ok(top >= 8 && jm <= 6, 'a goat climbs the rock steps', { top, jm }); }
   // the time a search takes
-  { const t0 = performance.now(); let n = 0; for (let k = 0; k < 40; k++) { S.Etho.left = 1; c.x = -3.5 + (k % 5); c.z = -3.5; c.y = G; c.j = null; c.cl = 0; if (S.Etho.reach(c, 'perch')) n++; } const ms = (performance.now() - t0) / 40;
+  // (as work, not by the wall clock: tools/cost.mjs, ms of the reference machine)
+  { const CM = meter(); let n = 0; for (let k = 0; k < 40; k++) { S.Etho.left = 1; c.x = -3.5 + (k % 5); c.z = -3.5; c.y = G; c.j = null; c.cl = 0; if (CM.run(() => S.Etho.reach(c, 'perch'))) n++; } const ms = CM.ms() / 40;
     ok(ms < 6 && n > 30, 'a 3D search takes a few milliseconds', { ms: +ms.toFixed(2), n }); console.log('  reach: ' + ms.toFixed(2) + ' ms per search'); }
 }
 

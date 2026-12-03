@@ -2,7 +2,9 @@
 // browser: node tools/voyage.test.mjs [seeds]
 // A ship is moved by the one physics of a hull (77_hull.js), which keeps it off land: where the timetable of a voyage puts any part of
 // the hull over land or the shallows, the ship runs aground there and the timetable is broken (found 2026-12-02: a 147 m ferry swung its
-// stern over 14 cm of water turning off its berth). So for every port of a few worlds, every line and home voyage, every leg: the hull
+// stern over 14 cm of water turning off its berth; 2026-12-03: the bay cruises of ports without a line were never asked here, and a 57 m
+// catamaran lay with its stern over the beach of a village pier). So for every port of a few worlds, every voyage the game sails from it
+// (Ships.spec: the line, the home ship, the bay cruise), every leg: the hull
 // at its pose (the six points Hull.free asks: bow, stern, both sides fore and aft) has at least a cell of water under it (Hull.wet).
 // Then each voyage is sailed by the helm through the physics (Helm.follow → Hull.phys, the landscape as the water): the ship never leaves
 // its timetable by more than 12 cells plus 1.5 % of its length (a sharp bend the rudder cannot take would show here).
@@ -12,7 +14,8 @@ let bad = 0, nv = 0, np = 0, mx = 0; const say = t => { bad++; if (bad < 40) con
 for (const seed of SEEDS) {
   const T = new W.Terr(seed, 120, 124, { site: ['town'], gw: GW }), hx = Math.floor(T.lx / 2 / W.ST_G), hz = Math.floor(T.lz / 2 / W.ST_G), S = W.Ships, t0 = performance.now();
   S.vg = new Map(); const V = new Set();
-  for (const P of W.Port.around(T, hx, hz, R)) { np++; const ln = W.Port.line(T, P), L = W.Port.loop(T, P); if (ln) V.add(S.line(T, ln)); if (L) V.add(S.home(T, P, -1, P.home, L)); }
+  // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build, the bay cruise of a port without a line included)
+  for (const P of W.Port.around(T, hx, hz, R)) { np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp)); }
   for (const G of V) {
     nv++; const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, o = [0, 0, 0, 0, 0, 0]; let worst = null;
     for (let t = 0; t < G.T; t += .5) {

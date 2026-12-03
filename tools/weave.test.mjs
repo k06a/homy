@@ -6,7 +6,8 @@
 //   3. deterministic: the same record twice and from a fresh world; plain data
 //   4. streets stay on the town's land (not over water, inside R), every street is joined to the network
 //   5. the traditions are what they say: a planned grid is ordered, a medina has dead ends and no order, a star has its avenues
-//   6. cost: the record of a city in well under the old plan's time
+//   6. cost: the record of a city in well under the old plan's time. Measured as work, not by the wall clock (tools/cost.mjs: processor
+//      time in units of a gauge): the limit of 150 ms was missed on a loaded runner of the merge queue (173 ms) by a record that takes 74
 // Anton (2026-12-02, City Bonnieux): more roads than cars, far too many streets for so small a town. Towns to the measure
 // of real small towns (WVS_GW; run with GW=<WVS_GW − 1> to see the old generator fail 7 and 8):
 //   7. asphalt (roadway and lines) is at most a quarter of the town's ground on average (it was 31 %; a small historic town is 15-25 %)
@@ -15,18 +16,24 @@
 //      range of the group, dead ends no more than in any of the 100 cities, planned towns more four-way and of a higher degree than grown ones
 //  10. every road that comes in reaches a street of its town (seed 20261129 at WEAVE_GW: 13 of 31 roads stopped 130-544 cells short, so the
 //      cars of Urban.gate found no street and dead-ended; run with GW=<WVS_GW − 1> to see it)
+//  11. every street lies on the ground its town levels (the field of Vill.d; the plan of the town draws a street only there). At WVS_GW
+//      the way of a road that comes in could run along the very edge of the town, past where its ground ends: the plan left those pieces
+//      out, so the road in was cut off from the streets (seed 20261139 Millworth: 437 cells of such street, Manahana 125; the navigator
+//      then crossed the town over the street mask, tools/navi.test.mjs). Run with GW=<WV_RIM_GW − 1> to see how much
 //   node tools/weave.test.mjs            (about 2 min; FULL=1 every culture × kind × 3 seeds)
 import { load as loadCity, fakeLand, town } from './city.mjs';
 import { load as loadWorld } from './roads.mjs';
 import { towns } from './weave.mjs';
 import { stats, roundness, fromSegs, graph, phiFloor } from './weave.lib.mjs';
 import { REAL, range } from './weave.real.mjs';
+import { meter } from './cost.mjs';
 import fs from 'node:fs';
 
 const SRC = fs.readFileSync(new URL('../src/game/34_weave.js', import.meta.url), 'utf8');
-const WGW = +SRC.match(/WEAVE_GW = (\d+)/)[1], SGW = +SRC.match(/WVS_GW = (\d+)/)[1];   // the gates, read from the source
+const WGW = +SRC.match(/WEAVE_GW = (\d+)/)[1], SGW = +SRC.match(/WVS_GW = (\d+)/)[1], RGW = +(SRC.match(/WV_RIM_GW = (\d+)/) || [0, 1e9])[1];   // the gates, read from the source
+const RIM_TOL = 1;   // (cells: the field is sampled on a grid)
 
-const GW = +(process.env.GW || Math.max(WGW, SGW)), FULL = !!process.env.FULL;
+const GW = +(process.env.GW || Math.max(WGW, SGW, RGW < 1e9 ? RGW : 0)), FULL = !!process.env.FULL;
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = (c, m) => { if (!c) fail(m); };
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }, mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
@@ -87,11 +94,11 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) **
 
 if (GW >= WGW) {
   // ---- 3, 4, 6: the record on real land ----
-  const X = loadWorld(); let n = 0, tt = 0, ends = 0, short = 0; const seeds = FULL ? [20261129, 20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261129, 20261139, 20261201];
+  const X = loadWorld(); let n = 0, ends = 0, short = 0, rimOff = 0; const CM = meter(); const seeds = FULL ? [20261129, 20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261129, 20261139, 20261201];
   for (const seed of seeds) {
     const { T, out } = towns(X, seed, GW, 3), { T: T2, out: out2 } = towns(X, seed, GW, 3);
     for (let i = 0; i < out.length; i++) {
-      const s = out[i], t0 = performance.now(), V = X.Weave.make(T, s); tt += performance.now() - t0; n++;
+      const s = out[i], V = CM.run(() => X.Weave.make(T, s)); n++;
       const V2 = X.Weave.make(T2, out2[i]), id = `${seed} ${s.gx},${s.gz} ${s.cu} k${s.kind} ${V.tr.core}+${V.tr.ext}`;
       ok(JSON.stringify(V.st) === JSON.stringify(V2.st) && V.G.D.length === V2.G.D.length && V.G.D.every((v, k) => v === V2.G.D[k]), `3: ${id}: not the same record from a fresh world`);
       delete s.wv; const V3 = X.Weave.make(T, s); ok(JSON.stringify(V3.st) === JSON.stringify(V.st), `3: ${id}: not the same record twice`);
@@ -108,9 +115,13 @@ if (GW >= WGW) {
       const comp = new Set(V.st.map((_, i) => f(i))).size; ok(comp === 1, `4: ${id}: the streets fall into ${comp} separate networks`);
       // 10: the roads in end on a street
       for (const e of X.Roads.into(T, s)) { let bd = 1e9; for (const g of seg) bd = Math.min(bd, dseg(e.x, e.z, g)); ends++; if (bd > 20) { short++; fail(`10: ${id}: a road (class ${e.cls}) ends ${bd.toFixed(0)} cells short of the town's streets`); } }
+      // 11: every street lies on the ground of its town
+      { let off = 0, worst = 0; for (const g of seg) { const l = Math.hypot(g[2] - g[0], g[3] - g[1]), d = X.Vill.d(V, (g[0] + g[2]) / 2, (g[1] + g[3]) / 2); if (d > RIM_TOL) { off += l; worst = Math.max(worst, d); } }
+        rimOff += off; if (off > (GW >= RGW ? 0 : 1e9)) fail(`11: ${id}: ${off.toFixed(0)} cells of street lie off the ground of the town (up to ${worst.toFixed(1)} cells beyond it)`); }
     }
   }
-  console.log(`records: ${n} towns on real land, ${(tt / n).toFixed(0)} ms each · ${ends} roads in, ${short} short of a street`);
+  const tt = CM.ms();   // (ms of the reference machine: tools/cost.mjs)
+  console.log(`records: ${n} towns on real land, ${(tt / n).toFixed(0)} ms each (${(CM.raw() / n).toFixed(0)} ms of this processor, ${CM.slow().toFixed(2)} times the reference machine) · ${ends} roads in, ${short} short of a street · ${rimOff.toFixed(0)} cells of street off the ground of their town`);
   ok(tt / n < 150, `6: a town's record takes ${(tt / n).toFixed(0)} ms (must be < 150)`);
 
   // ---- 5: the traditions (flat land, a city) ----

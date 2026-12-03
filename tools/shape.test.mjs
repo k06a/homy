@@ -4,11 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const core = fs.readFileSync(path.join(ROOT, 'src/game/09_core.js'), 'utf8').match(/const PADB = (\d+), PADY = 16 \+ PADB \+ 1/), PADB = +core[1], PADY = 16 + PADB + 1;   // the padded chunk copy (09_core.js)
 const ctx = vm.createContext({ Math, console, PADB, PADY });
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/game/10_shape.js'), 'utf8') + '\n;globalThis.X = { Shape, SHC };', ctx);
+vm.runInContext(VM_FAST + fs.readFileSync(path.join(ROOT, 'src/game/10_shape.js'), 'utf8') + '\n;globalThis.X = { Shape, SHC };', ctx);
 const { Shape, SHC } = ctx.X;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;

@@ -5,7 +5,7 @@
 const HIDE = toast => `(()=>{const s=document.createElement('style'); s.textContent='${toast ? '' : '#toast,'}#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 // the catalog library has streamed in: Create works from here on
 // build everything in view at the current quality without waiting for frames (a software renderer draws one in seconds)
-export const LOAD = `until:(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); w.fogR=G.Quality.view(); for(;!w._idle&&performance.now()-t<8000;) w.update(p.x,p.y,p.z,200,w.fx,w.fz); return w._idle})()`;
+export const LOAD = `until:(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); w.fogR=G.Quality.view(); do w.update(p.x,p.y,p.z,200,w.fx,w.fz); while (!w._idle&&performance.now()-t<8000); return w._idle})()`;
 export const READY = 'until:G.Lib.done && G.Lib.loaded >= G.Lib.total';
 // a new game with the given start-screen parameters and seed, standing in the house; toast: keep the game messages visible
 export const game = (P, seed, toast) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE(toast)];

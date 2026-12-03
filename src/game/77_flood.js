@@ -45,13 +45,28 @@ class Wet {
     const e = { cx, cy, cz, a, b, bits: new Uint32Array(128) }; l.push(e); this.cs.push(e); return e;
   }
   pack() {}
+  // The cells in mask D of chunk (cx, cy, cz) went from a to b: the one way into the record. A cell is in one entry, with what it
+  // held before the command and what it holds now. A cell another entry had brought to `a` is taken out of that one and written
+  // with its first id (nothing when it is back at what it was): thrown water came down in the crater, the sea took the drop in
+  // (80 → 0) and then filled its place (0 → 83); as two entries, redo left the cell dry or wet by the order they were made in
+  add(cx, cy, cz, a, b, D) {
+    const l = this.m.get(ckey(cx, cz) * 32 + cy), pc = m => { let c = 0; for (; m; m &= m - 1) c++; return c; };
+    if (l) for (let q = 0, L = l.length; q < L; q++) {
+      const e = l[q]; if (e.b !== a) continue; let t = null;
+      for (let j = 0; j < 128; j++) {
+        const ov = e.bits[j] & D[j]; if (!ov) continue; e.bits[j] &= ~ov; D[j] &= ~ov; const c = pc(ov); this.n -= c;
+        if (e.a !== b) { (t || (t = this.ent(cx, cy, cz, e.a, b))).bits[j] |= ov; this.n += c; }
+      }
+    }
+    let e = null; for (let j = 0; j < 128; j++) if (D[j]) { (e || (e = this.ent(cx, cy, cz, a, b))).bits[j] |= D[j]; this.n += pc(D[j]); }
+  }
   do(w) { for (const e of this.cs) Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.a, e.b, null); }
   undo(w) { for (let i = this.cs.length - 1; i >= 0; i--) { const e = this.cs[i]; Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.b, e.a, null); } }
   rows() { const o = []; for (const e of this.cs) o.push([e.cx, e.cy, e.cz, e.a, e.b, Flood.pop(e.bits)]); return o; }   // for tests
 }
 
 const Flood = {
-  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, dm: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
+  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, dm: new Uint32Array(128), dn: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
   ext: new Map(), xw: null, seq: Date.now() % 1e9, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
   reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; this.hq = []; this.dr = []; this.dk.clear(); this.dt = 0; },
   busy() { return this.ps.length > 0 || this.hq.length > 0 || this.dr.length > 0 || this.rq.length > 0 && !(Crash.rc && Crash.rc.size); },
@@ -68,8 +83,8 @@ const Flood = {
     if (this.mute || w !== Walk.w || !w.inf) return;
     for (let k = 0; k < 5; k++) {
       const dx = k === 1 ? 1 : k === 2 ? -1 : 0, dz = k === 3 ? 1 : k === 4 ? -1 : 0, dy = k ? 0 : 1, X = x + dx, Y = y + dy, Z = z + dz, id = this.peek(w, X, Y, Z);
-      if (!this.water(w, id)) continue;
-      const f = this.fam(w, id); let t = Y; while (t < Y + FLOOD.up && this.same(w, f, this.peek(w, X, t + 1, Z))) t++;   // the surface of that water: everything below it fills
+      if (!this.water(w, id) || this.dk.has(this.key(X, Y, Z))) continue;   // (a drop on its way is no water to run in from: it has not come to rest, and one crossing the sea would raise the sea by its own height)
+      const f = this.fam(w, id); let t = Y; while (t < Y + FLOOD.up && this.same(w, f, this.peek(w, X, t + 1, Z)) && !this.dk.has(this.key(X, t + 1, Z))) t++;   // the surface of that water: everything below it fills
       if (y > t) continue;
       const cc = c === undefined ? this.who() : c;
       // the regime goes by the size of that water: a few cubes are no source to pour from, they move as drops (5.) and keep their number
@@ -85,10 +100,24 @@ const Flood = {
     // an opening of its own (else a cell opened next to the rising water mid-pour stayed an air bubble under it)
     for (const P of this.ps) { if (P.st < 1 || y >= P.L) continue; for (let k = 0; k < 6; k++) if (this.has(P, x + (k === 0) - (k === 1), y + (k === 2) - (k === 3), z + (k === 4) - (k === 5))) { (P.late || (P.late = [])).push(x, y, z); return; } }
   },
+  // many cells have become empty at once (Land.clear; x, y, z, id, … from i0 to i1): the water beside the hole runs in. Looked at
+  // when all of the hole is there, so a cell that held water itself, or stood between water, is no opening unless water still
+  // stands beside it; a cell the water has reached meanwhile is none either
+  holed(w, cells, i0, i1) { if (this.mute || w !== Walk.w || !w.inf) return; for (let i = i0; i < i1; i += 4) if (this.peek(w, cells[i], cells[i + 1], cells[i + 2]) === 0) this.near(w, cells[i], cells[i + 1], cells[i + 2]); },
   // a cell of water was put (Land.set: a block of water built, painted, or come over the net): water never hangs in the air. In the next
   // update, once the whole edit is in, a cell with an empty one under it, or with an empty one beside it and under that, becomes a drop
   // (5. below); the cells over it follow as it leaves (a block of water put cell by cell falls as one body)
-  hang(w, x, y, z) { if (this.mute || w !== Walk.w || !w.inf) return; this.hq.push(x, y, z, this.who()); },
+  hang(w, x, y, z) {
+    if (this.mute || w !== Walk.w || !w.inf) return;
+    // put on water with a side open, it stands above the level of the water under it (water thrown by a blast that came down where
+    // the sea had run back, a cube built on a lake): a drop at once, on every device the cell comes to, so the water under it takes
+    // it in or lets it run off (5.), and it is never a step on the surface of the sea for a pour to rise to
+    if (this.water(w, this.peek(w, x, y - 1, z))) for (let k = 0; k < 4; k++) {
+      const X = x + (k === 0) - (k === 1), Z = z + (k === 2) - (k === 3);
+      if (this.dk.has(this.key(X, y, Z)) || this.peek(w, X, y, Z) === 0 && !w.occAt(X, y, Z) && this.live(w, X, Z)) return this.drip(x, y, z, this.who());
+    }
+    this.hq.push(x, y, z, this.who());
+  },
   fall(w) {
     const q = this.hq; this.hq = []; if (!w || !w.inf) return;
     const free = (X, Y, Z) => Y > 0 && this.live(w, X, Z) && this.peek(w, X, Y, Z) === 0 && !w.occAt(X, Y, Z);
@@ -132,7 +161,7 @@ const Flood = {
     if (this.w !== w) { this.ps.length = 0; this.n = 0; this.w = w; }
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const P = this.ps[i]; if (P.f !== f || P.L !== L || P.c !== c) continue;
-      if (P.st <= 1 || !P.bh) { P.seeds.push(x, y, z); P.A++; return P; }   // its way has not started (invade makes the queue and takes the seeds first)
+      if (P.st <= 1 || P.st === 2 && !P.bh) { P.seeds.push(x, y, z); P.A++; return P; }   // its way has not started (invade makes the queue and takes the seeds first; once the way is found the queue is gone again, and a seed would never be read)
       if (P.st === 2) { P.A++; this.push(P, x, y, z, 2); return P; }   // still finding its way: it goes from here too (even if it was offered when still solid)
       if (this.has(P, x, y, z)) { P.A++; (P.late || (P.late = [])).push(x, y, z); return P; }   // offered once, maybe while a block stood there: looked at again at the end (build 457: dry cells under the water where a falling block had been)
     }
@@ -342,7 +371,7 @@ const Flood = {
     this.wp = P;
     for (const [k, m] of M) {
       const cy = k % 32, c2 = Math.floor(k / 32), cx = Math.floor(c2 / 65536) - 32768, cz = c2 % 65536 - 32768;
-      const r = rec ? rec.ent(cx, cy, cz, 0, P.id) : null, n = this.wr(w, cx, cy, cz, m, 0, 128, 0, P.id, r ? r.bits : null); if (r) rec.n += n;
+      const D = rec ? this.dn.fill(0) : null; if (this.wr(w, cx, cy, cz, m, 0, 128, 0, P.id, D) && D) rec.add(cx, cy, cz, 0, P.id, D);
     }
     this.wp = null;
     if (!P.end) {   // the lake gives what ran in (and, when the water runs off somewhere, what ran on)
@@ -360,7 +389,7 @@ const Flood = {
       const x = C[i], z = C[i + 1], b = Math.max(C[i + 2], y0); if (b >= y1) continue;
       for (let y = b; y < y1; y++) { const id = this.peek(w, x, y, z); if (!this.same(w, P.f, id)) continue; const k = (ckey(x >> 4, z >> 4) * 32 + (y >> 4)) + ':' + id; let m = M.get(k); if (!m) M.set(k, m = { cx: x >> 4, cy: y >> 4, cz: z >> 4, id, bits: new Uint32Array(128) }); const j = (y & 15) << 8 | (z & 15) << 4 | (x & 15); m.bits[j >> 5] |= 1 << (j & 31); }
     }
-    for (const m of M.values()) { const r = rec ? rec.ent(m.cx, m.cy, m.cz, m.id, 0) : null, n = this.wr(w, m.cx, m.cy, m.cz, m.bits, 0, 128, m.id, 0, r ? r.bits : null); if (r) rec.n += n; }
+    for (const m of M.values()) { const D = rec ? this.dn.fill(0) : null; if (this.wr(w, m.cx, m.cy, m.cz, m.bits, 0, 128, m.id, 0, D) && D) rec.add(m.cx, m.cy, m.cz, m.id, 0, D); }
   },
   // The one writer of the flood: the cells of chunk (cx, cy, cz) in mask M, words [j0, j1), that hold `from` (any but `to` when
   // from < 0) take `to`; furniture cells are kept. What changed is or-ed into `done`. The bookkeeping of Land.set (the sea, the grass,
@@ -440,7 +469,7 @@ const Flood = {
     }
     for (const [k, m] of M) {
       const cy = k % 32, c2 = Math.floor(k / 32), cx = Math.floor(c2 / 65536) - 32768, cz = c2 % 65536 - 32768;
-      const r = rec ? rec.ent(cx, cy, cz, P.id, 0) : null, n = this.wr(w, cx, cy, cz, m, 0, 128, P.id, 0, r ? r.bits : null); if (r) rec.n += n;
+      const D = rec ? this.dn.fill(0) : null; if (this.wr(w, cx, cy, cz, m, 0, 128, P.id, 0, D) && D) rec.add(cx, cy, cz, P.id, 0, D);
     }
     this.cost(P);
     return !P.fn;
@@ -468,11 +497,7 @@ const Flood = {
     const r = c ? c.wet || (c.wet = new Wet()) : null, cx = x >> 4, cy = y >> 4, cz = z >> 4, i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), j = i >> 5, b = 1 << (i & 31), M = this.dm;
     M[j] = b; const wp = this.wp; this.wp = { c };
     const n = this.wr(w, cx, cy, cz, M, 0, 128, from, to, null); this.wp = wp; M[j] = 0; if (!n) return false;   // (the whole mask: a chunk all air again is one number again)
-    if (r) {
-      let o = from; const l = r.m.get(ckey(cx, cz) * 32 + cy);
-      if (l) for (const e of l) if (e.b === from && e.bits[j] & b) { o = e.a; e.bits[j] &= ~b; r.n--; break; }
-      if (o !== to) { r.ent(cx, cy, cz, o, to).bits[j] |= b; r.n++; }
-    }
+    if (r) { M[j] = b; r.add(cx, cy, cz, from, to, M); M[j] = 0; }
     return true;
   },
   free(w, x, y, z) { return y > 0 && y < LSY && this.live(w, x, z) && this.peek(w, x, y, z) === 0 && !w.occAt(x, y, z) && !(Crash.rc && Crash.rc.size && Crash.rc.has(this.key(x, y, z))); },

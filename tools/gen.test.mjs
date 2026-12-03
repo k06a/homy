@@ -1,10 +1,9 @@
 // The world generator under test: node tools/gen.test.mjs [part ...]      (no build and no browser: the game runs in a Node vm, as in a worker)
-// @parts GEN=determinism,workers,townfast,genstore,house,critic,town,land,roads,stats,golden,moor,clear,drove
+// @parts GEN=determinism,workers,townfast,house,critic,town,land,roads,stats,golden,moor,clear,drove
 // The parts (each in tools/gen/<part>.mjs; GEN=<part> or the arguments pick some, nothing picks all):
 //   determinism — one seed, one world: again in a fresh copy of the game, asked in another order, after another world was made
 //   workers     — a far tile built by the worker protocol equals the one of the main thread; the Rust mesher equals the JS one byte for byte
 //   townfast    — the faster town planner (resat, the basements' tunnel lookup) plans the same towns as the old code
-//   genstore    — records a system of the frame asks of the workers (the ski lifts): nothing planned in a frame, the same records and columns
 //   house       — every house type: every room and door can be walked to, furniture is not in walls or in itself, nothing hangs
 //   critic      — the plan critic skips tries that cannot win, and the same house plans win as when it grades every try
 //   town        — every town style and size: buildings do not overlap or stand on streets, doors face a way out, residents walk outside walls
@@ -19,7 +18,7 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { game, Report } from './gen/lib.mjs';
-const ALL = ['determinism', 'workers', 'townfast', 'genstore', 'house', 'critic', 'town', 'land', 'roads', 'stats', 'golden', 'moor', 'clear', 'drove'];
+const ALL = ['determinism', 'workers', 'townfast', 'house', 'critic', 'town', 'land', 'roads', 'stats', 'golden', 'moor', 'clear', 'drove'];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.GEN ? process.env.GEN.split(',') : ALL;
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gen');
 let ok = true;
