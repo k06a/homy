@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  552: {
+    ru: ["🚶 Люди и игрок появляются по тому же закону, что машины и звери: место даёт мир в ответ на самого человека. Житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, а не на пути рядом, гость сети на свободный пол рядом с хозяином, игрок на пол камеры",
+      "🚓 Полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен. Пожарных на горизонте держит земля генератора, пока её блоки не готовы",
+      "🦆 Питомцы нового дома появляются на его полу, а утка на своём пруду: воду, о которой генератор не знает, закон находит по блокам. Никто больше не появляется внутри низкого куста: листва не пол и не место для тела, а крона над головой остаётся свободным воздухом. Будка у крыльца ставится раньше собаки и больше не может опуститься на неё",
+      "🧪 Критик spawn.test спрашивает закон уже в 39 местах маленького мира из блоков и не пропускает известное место, которое снова берёт уровень у земли само. Проверка в живой игре смотрит питомцев каждого нового дома",
+      "📋 Мест, где кто-то появлялся по правилу своего создателя, не осталось (было 18). Новый счётчик считает, сколько раз модули ещё спрашивают пол у блоков сами: 61, и это число может только уменьшаться"],
+    en: ["🚶 People and the player appear by the same law as vehicles and animals: the world gives the place as its answer to the person. A resident stands on the floor at the door of their home, a passenger on the platform of their station and not on the rails beside it, a player who joins on a free floor near the host, the player on the floor of the cell",
+      "🚓 An officer and a repair worker step out of their car onto the level of its road, even where the bridge under it is not built yet. A fire crew on the horizon stands on the land of the generator until its blocks are made",
+      "🦆 The pets of a new home appear on its floor, and a duck on its pond: water the generator knows nothing of is found by the blocks. Nobody appears inside a low bush any more: leaves are no floor and no place for a body, while a crown overhead stays free air. The kennel by the porch is set down before the dog and can no longer come down on it",
+      "🧪 The critic spawn.test now asks the law at 39 places of a small world of blocks and fails on a known place that takes its level from the ground by itself again. The check in the live game looks at the pets of every new home",
+      "📋 No place is left where somebody appeared by the rule of whoever made them (there were 18). A new counter counts how often modules still ask the blocks for a floor by themselves: 61, and it can only go down"],
+  },
   551: {
     ru: ["🚶 Люди и игрок спрашивают тот же закон: житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, гость сети на свободный пол рядом с хозяином, игрок на пол камеры; полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен",
       "🦆 Питомцы нового дома появляются на его полу, а утка на своём пруду: воду, о которой генератор не знает, закон находит по блокам",
