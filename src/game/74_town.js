@@ -28,7 +28,7 @@ const TOWN_VEH = {
   tractor_plow: { wr: 13, tl: [TRACTOR_TOOL.tractor_plow.dz / 4, 11, 3, 2.25, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, tl: [TRACTOR_TOOL.tractor_mower.dz / 4, 11, 3, 4, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
   combine: { wr: 28, hip: 46, seats: [[0, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },   // the combine harvester (build/items/96_town.mjs): one seat in the cab over the feeder; its rear wheels steer (Kin.geo), as they do on a real one: it turns round on a headland
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
-  trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, trailer_boat: { wr: 6, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]], per: .8, ride: 'gait' }, unicorn: { hip: 28, seats: [[0, 17]], per: .8, ride: 'gait' }, camel: { hip: 37, seats: [[0, 16]], sway: 1, per: 1.2, ride: 'gait' }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]], ride: 'fly' },
+  trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, trailer_boat: { wr: 6, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[6, 45], [-6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]], per: .8, ride: 'gait' }, unicorn: { hip: 28, seats: [[0, 17]], per: .8, ride: 'gait' }, camel: { hip: 37, seats: [[0, 16]], sway: 1, per: 1.2, ride: 'gait' }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]], ride: 'fly' },
   bicycle: { wr: 5.5, gear: .55, hip: 17, seats: [[0, 11], [0, 4]], sh: 9, lean: 1, ride: 'bike' },   // per: seconds per stride of an animal's legs (Drive.stride); gear: crank turns per wheel turn; ride: how its rider sits (63_legs.js)
 };
 for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
@@ -340,14 +340,26 @@ const Town = {
     const rc = this.w.T.rdc; if (rc && c.dir === rc.side && (c.x - rc.x) * rc.side > -10) { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return; }
     const front = c.x + c.dir * (c.len / 2 + c.head), lane = c.z;
     // the nearest obstacle ahead: r — distance from the front bumper, b — how far before it to stop
-    let gap = 1e9, why = null;
-    const obst = (r, b, w) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; } };
+    // out of its lane only to go round what stands in it for good, through the other lane (Town.round, 74_town_round.js)
+    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], B = Pilot.ray(lz, c.dir); this.round(c, B, c.x * c.dir, dt);
+    const sh = c.loS != null, W = sh ? this.avWay(c, B) : B;
+    let gap = 1e9, why = null, gk = null, gd = 0; const rg = this.roundGap(c);
+    const obst = (r, b, w, k) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; gk = k || null; gd = r; } };
     for (const k of this.cars) {
       if (k === c) continue;
-      if (k.mode === 'lane') { if (k.dir === c.dir && (!k.edge === !c.edge || Math.abs(k.z - c.z) < (k.wid + c.wid) / 2 + .3)) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5 + Math.max(0, c.v - k.v) * .5 + c.v * .3, null); }   // (more room at speed, and more still when closing in; a cyclist at the edge counts too when a wide vehicle leaves no room to pass)
+      if (k.mode === 'lane') {
+        if (k.dir === c.dir) { if (!k.edge === !c.edge || Math.abs(k.z - c.z) < (k.wid + c.wid) / 2 + .3) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5 + Math.max(0, c.v - k.v) * .5 + c.v * .3, null, k); }
+        // one of the two is out of its lane, going round something: whoever comes the other way in the same strip of the road is in the way
+        // (the one that is out looks along its own line, which leaves that strip again; both reckon with the way the other still rolls)
+        else if (sh) { const d = this.avHit(c, W, c.x * c.dir, k); if (d != null) obst(d, 5 + Math.max(0, k.v) * c.v / 30 + c.v * .3, null); }
+        else if (k.loS != null && Math.abs(k.z - c.z) < (k.wid + c.wid) / 2 + .5) obst((k.x - front) * c.dir - k.len / 2 - k.head, 5 + Math.max(0, k.v) * c.v / 30 + c.v * .3, null);
+      }   // (more room at speed, and more still when closing in; a cyclist at the edge counts too when a wide vehicle leaves no room to pass)
       // a vehicle that left its lane (the player drives it, or its driver is on the way back) and stands across this one
-      else for (const u of k.units) if (Math.abs(u.y - c.y) < 8 && Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
+      else if (sh) { if (Math.abs(k.y - c.y) < 8) { const d = this.avHit(c, W, c.x * c.dir, k); if (d != null) obst(d, 4, k.mode === 'you' ? 'you' : null, k); } }   // (out of its lane: along its own line)
+      else for (const u of k.units) if (Math.abs(u.y - c.y) < 8 && Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), rg && this.stood(k) ? Math.max(4, rg) : 4, k.mode === 'you' ? 'you' : null, k);
     }
+    // somebody coming the other way is out of its lane, round something: its whole line up to where it is back is taken (Town.avClaim)
+    if (!sh) for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Math.abs(k.y - c.y) < 8) { const C = this.avClaim(k); if (C) for (const q of C) if (Math.abs(q[1] - lane) < (k.wid + c.wid) / 2 + .5) { const r = (q[0] - front) * c.dir; if (r > -1.5) obst(r, 4 + c.v * .3, null); } }
     // people and animals on the road, or about to step onto it: everybody stops in front of them, in both lanes
     for (const n of this.road) if (Math.abs(n.y - c.y) < 6) obst((n.x - front) * c.dir, n.no ? 6 : 7, n.no ? n : null);
     // somebody waits at the kerb to cross: whoever can still stop gently lets them go first
@@ -357,15 +369,17 @@ const Town = {
     // the traffic light at the junction with the road to town
     const N = this._net; if (N) { const d = (N.kx - c.dir * (N.k.w + 5.5) - front) * c.dir, g = this.sigState(0); if (d > -2 && d < 90 && (g === 0 || g === 1 && d > c.v * c.v / 50)) obst(Math.max(d, 0), .3, null); }
     // something built across the lane (blocks the player put on the road): stop in front of it; a driver kept there long enough rams it (ram)
-    const wd = this.wallAhead(c, dt, k => [front + c.dir * k, lane, 0, 1]); if (!c.ram) obst(wd, 3, 'wall');
+    const sf = c.x * c.dir + c.len / 2 + c.head, wd = this.wallAhead(c, dt, sh ? k => { const a = W.at(sf + k); return [a[0], a[1], 0, 1]; } : k => [front + c.dir * k, lane, 0, 1]); if (!c.ram) obst(wd, Math.max(3, rg), 'wall');
+    c.gb = why === 'wall' ? { d: wd, wall: 1 } : gk ? { d: gd, k: gk } : null;   // (what holds it up: Town.round looks at it at the next step)
     let vt = gap <= 0 ? 0 : Math.min(this.lim(c, TOWN_VL * (this.w.T.hw && !c.edge ? 1.45 : 1)), Math.sqrt(2 * 30 * gap));
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + c.dir * Math.max(c.v, 0) * dt, c.z); if (r != null) { if (r) { c.x += c.dir * c.v * dt; c.dist += c.v * dt; } this.place(c, dt); return; } }
     if (this.hailed(c, dt, p)) vt = 0;
     if (rc && c.dir === rc.side) vt = Math.min(vt, 8 + Math.sqrt(60 * Math.max(0, -(c.x - rc.x) * rc.side - 10)));   // slowly into the turning circle
     // the driver keeps to the middle of the lane with the wheel and to vt with the pedals (73_pilot.js); far away the car slides along the lane
-    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir];
-    if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, Pilot.ray(lz, c.dir), c.x * c.dir));
-    if (Pilot.drive(c, Pilot.ray(lz, c.dir), c.x * c.dir, vt, dt, PILOT_TR) == null) {
+    if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, W, c.x * c.dir));
+    if (c.pvm) vt = Math.min(vt, c.pvm);   // (round it at an easy pace)
+    if (c.pyb === 1) vt = -Math.min(5, Math.max(0, this.behind(c) - 1.5) * 2);   // too close to turn out: a little back first
+    if (Pilot.drive(c, W, c.x * c.dir, vt, dt, sh ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR) == null) {
       Pilot.speed(c, vt, dt, PILOT_TR); c.x += c.dir * c.v * dt; c.dist += c.v * dt;
       if (dt) { c.z += (lz - c.z) * Math.min(1, dt * 2); c.yaw = _turn(c.yaw, c.dir * Math.PI / 2, dt * 2); } this.place(c, dt);
     }
@@ -1164,14 +1178,16 @@ const Town = {
     lim = Math.min(lim, Train.stop(c, P, front));   // a level crossing with its lights on (79_train.js)
     // on a track with no lanes the car keeps to the middle and moves over to the right for one coming the other way (pass): its line is
     // the path moved by c.lo, for the wheel and for what is ahead
-    const lo = P.one ? this.pass(c, P, R.s, dt) : 0, W = P.one ? this.loWay(c, P) : Pilot.arr(P);
-    // whoever is on the path ahead: vehicles (a row of discs each), people, dogs and the player
-    const hw = c.wid / 2 + .3, s0 = Math.min(P.n - 1, front | 0); let gap = 1e9;
-    const probe = (x, z, r, who) => {
-      if (Math.abs(x - c.x) > 110 || Math.abs(z - c.z) > 110) return; const q = (hw + r) * (hw + r);
-      for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), a = P.one ? W.at(j) : null, dx = (a ? a[0] : P.x[j]) - x, dz = (a ? a[1] : P.z[j]) - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
-    };
     const inLot = P.rv && R.s > P.rv[0] - 50 && R.s < P.rv[1] + 4;   // in a car park the neighbours stand a hand's breadth from the way in
+    // on a road with lanes it leaves its lane only to go round what stands in it for good, through the other lane (Town.round, 74_town_round.js)
+    const B = Pilot.arr(P); if (P.one) this.pass(c, P, R.s, dt); else this.round(c, B, R.s, dt, inLot || st && st.s - R.s < (c.gb ? c.gb.d : 0) + 70);   // (not past its own stop)
+    const sh = P.one || c.loS != null, W = P.one ? this.loWay(c, P) : sh ? this.avWay(c, B) : B;
+    // whoever is on the path ahead: vehicles (a row of discs each), people, dogs and the player
+    const hw = c.wid / 2 + .3, s0 = Math.min(P.n - 1, front | 0); let gap = 1e9, gk = null;
+    const probe = (x, z, r, who, k) => {
+      if (Math.abs(x - c.x) > 110 || Math.abs(z - c.z) > 110) return; const q = (hw + r) * (hw + r);
+      for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), a = sh ? W.at(j) : null, dx = (a ? a[0] : P.x[j]) - x, dz = (a ? a[1] : P.z[j]) - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; gk = k || null; return; } }
+    };
     // the one coming the other way while the two pass: its body as it stands against this one's as it rolls along its line (discs round
     // either would see a corner of a car still turning over as a wall, and the two would wait for each other for good)
     const k0 = P.one && c.pk0, me = k0 && { len: c.units[0].len + 1, wid: c.units[0].wid + .6 };   // (half a hand's breadth round it)
@@ -1180,14 +1196,16 @@ const Town = {
       if (c.phold < gap) { gap = c.phold; why = null; }   // (the other backs up or moves over: wait well short of it)
       for (let d = 0; d < 60 && d < gap; d += 1.5) { const q = B0.at(R.s + d), o = this.loOf(c, R.s + d), x = q[0] - Math.cos(q[2]) * o, z = q[1] + Math.sin(q[2]) * o; if (k0.units.some(u => Drive.rects(me, x, z, q[2], u))) { gap = Math.max(0, d - 1); why = null; break; } }
     }
-    for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
+    for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); } }
+    for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Math.abs(k.y - c.y) < 8) { const C = this.avClaim(k); if (C) for (const q of C) probe(q[0], q[1], k.wid / 2, null); }   // (the line of one that is out of its lane the other way: Town.avClaim)
     // people and animals: where they are, and where they will be in a moment (so the vehicle brakes for somebody who is stepping onto the road)
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     // a gap to what is ahead that grows with the speed (about two thirds of a second): a driver never closes up at speed
-    const hd = 3 + Math.max(0, c.v) * .65; if (gap - hd < lim) lim = Math.max(0, gap - hd); else why = null;
-    const wd = this.wallAhead(c, dt, k => { const j = Math.min(P.n - 2, s0 + k), dx = P.x[j + 1] - P.x[j], dz = P.z[j + 1] - P.z[j], l = Math.hypot(dx, dz) || 1; return [P.x[j], P.z[j], -dz / l, dx / l, this.hAt(P.x[j], P.z[j], P)]; });
-    if (!c.ram && wd - 3 < lim) { lim = Math.max(0, wd - 3); why = 'wall'; }
+    const rg = P.one ? 0 : this.roundGap(c), hd = Math.max(3 + Math.max(0, c.v) * .65, gk && rg && this.stood(gk) ? rg : 0); if (gap - hd < lim) lim = Math.max(0, gap - hd); else { why = null; gk = null; }
+    const wd = this.wallAhead(c, dt, k => { const j = Math.min(P.n - 2, s0 + k); if (sh && !P.one) { const a = W.at(j); return [a[0], a[1], -Math.cos(a[2]), Math.sin(a[2]), this.hAt(P.x[j], P.z[j], P)]; } const dx = P.x[j + 1] - P.x[j], dz = P.z[j + 1] - P.z[j], l = Math.hypot(dx, dz) || 1; return [P.x[j], P.z[j], -dz / l, dx / l, this.hAt(P.x[j], P.z[j], P)]; });
+    if (!c.ram && wd - Math.max(3, rg) < lim) { lim = Math.max(0, wd - Math.max(3, rg)); why = 'wall'; gk = null; }
+    c.gb = why === 'wall' ? { d: wd, wall: 1 } : gk ? { d: gap, k: gk } : null;   // (what holds it up: Town.round looks at it at the next step)
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
     // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf); on a road between towns a long straight
     // ahead lets the driver go a fifth over the limit, as far as the car and the driver's own pace allow
@@ -1204,8 +1222,8 @@ const Town = {
     // squeezes out between the neighbours, the car goes along its path at the speed the same pedals give
     if (c.phy && vt > 0) vt = Math.min(vt, Pilot.life(c, W, R.s));   // people and animals: let them go, behind them only (73_pilot.js)
     if (c.pvm) vt = Math.min(vt, c.pvm);   // (pulling over at an easy pace, pass)
-    if ((c.pyb === 1 || c.pyb === 2) && !stand) vt = -Math.min(5, Math.sqrt(24 * Math.max(0, R.s - 4)));   // giving way: backing up to where the two can pass (pass)
-    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, P.one && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR);
+    if ((c.pyb === 1 || c.pyb === 2) && !stand) vt = -Math.min(5, Math.sqrt(24 * Math.max(0, R.s - 4)), P.one ? 5 : Math.max(0, this.behind(c) - 1.5) * 2);   // giving way: backing up to where the two can pass (pass)
+    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, sh && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
     // the end of a road between towns, at the edge of the town it leads to: a vehicle seen there drives on into the town as a visitor
