@@ -8,8 +8,8 @@
    ]
   },
   "20261129": {
-   "unreached": 15,
-   "faults": 54,
+   "unreached": 6,
+   "faults": 39,
    "kinds": [
     "rail.grade",
     "rail.stop",
@@ -17,7 +17,6 @@
     "reach.gap",
     "road.grade",
     "road.lost",
-    "way.low",
     "way.scrape",
     "way.step",
     "way.wall"
@@ -44,5 +43,5 @@
   }
  },
  "strict": [],
- "gw": 95
+ "gw": 96
 }
