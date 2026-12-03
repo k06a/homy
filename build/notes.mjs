@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  507: {
+    ru: ["🌃 Неоновые вывески в городах: после захода солнца вывески кафе, баров, закусочных, кинотеатров, аптек и других заведений зажигаются одна за другой и светят цветными трубками до утра. Днём трубки тусклые, как стекло",
+      "🍸 Светится не всё подряд: вывеску зажигают там, где торгуют вечером (по часам работы заведения), в весёлом квартале и в центре чаще, чем в спальных районах. Современный город вроде Коулуна сияет, старинный город сдержан, в деревне горит пара вывесок",
+      "✨ Вывески живут по-разному: большинство горит ровно, часть мигает, по некоторым бежит огонёк, некоторые зажигаются строка за строкой, а старая трубка иногда моргает. Все игроки видят одну и ту же вывеску в одном и том же состоянии, и после перезагрузки она там же",
+      "💡 Неон идёт через общий свет игры: ползунок «Свечение» и HDR-экран действуют на него так же, как на фонари и фары. Только в новых мирах, старые остаются как были"],
+    en: ["🌃 Neon signs in towns: after sunset the signs of cafés, bars, diners, cinemas, pharmacies and other venues come on one after another and shine in coloured tubes until morning. By day the tubes are dull, like glass",
+      "🍸 Not every sign is lit: a sign lights up where the place trades in the evening (by its opening hours), more often in the leisure quarter and the centre than in housing quarters. A modern city like Kowloon blazes, an old town is restrained, a village has a couple of lit signs",
+      "✨ The signs live in different ways: most burn steady, some flash, a light runs along some, some light up row by row, and an old tube flickers now and then. Every player sees the same sign in the same state, and a reload finds it there",
+      "💡 Neon goes through the one light of the game: the Glow slider and an HDR screen act on it as on lamps and head lights. In new worlds only, old ones stay as they were"],
+  },
   506: {
     ru: ["🗺️ После быстрого полёта земля больше не остаётся недорисованной до перезагрузки страницы: когда на лету менялась дальность обзора (её двигает удержание частоты кадров), дальние куски, которые уже были готовы и ждали показа, терялись, а игра считала их запрошенными и больше не просила. Теперь такие куски просятся заново, а план сам находит кусок, который никто не делает",
       "🌫️ Там, где земля ещё не приехала, больше нет веера полос из точки под игроком и стен до неба: дальний горизонт не рисует то, что ближе его первого кольца, и не красит дыру цветом первой встречной колонки. В дыре видна дымка неба, пока её не закроет земля",
