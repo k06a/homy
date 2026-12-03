@@ -324,20 +324,31 @@ const Drive = {
     }
     return false;
   },
-  // the height and the tilt of the body of c at another pose (x, z, yaw) as its wheels would hold it there: the ground under the middle of
-  // each axle (Susp.wheel, from the plane of the body now carried on). A look ahead with the body as it stands now (its height, its tilt)
-  // took the ground a bus is about to drive onto for a wall or a drop wherever the slope changes under it: at the foot and at the top of a
-  // flight of steps or of a ramp the nose of a long body ran into the ground or stood over air. [y, tilt]; as now where a wheel finds none
+  // the height, the tilt and the roll of the body of c at another pose (x, z, yaw) as its wheels would hold it there: the ground under each
+  // wheel (Susp.wheel, from the plane of the body now carried on), the middle of each axle for the height and the tilt, the fall across the
+  // axles for the roll. A look ahead with the body as it stands now (its height, its tilt) took the ground a bus is about to drive onto for
+  // a wall or a drop wherever the slope changes under it: at the foot and at the top of a flight of steps or of a ramp the nose of a long
+  // body ran into the ground or stood over air. Across as well: on a field that twists, the ground under the sides of a wide machine is a
+  // cell or two higher or lower a few cells on, and with the roll of now one end of a header was in the ground there (a combine stopped
+  // before nothing on its own field and went round it). [y, tilt, bank] (one array, for the caller to read at once); as now where a wheel
+  // finds no ground
   poise(c, x, z, yaw) {
-    if (typeof Susp === 'undefined' || !c.it || !c.it.model) return [c.y, c.tilt || 0];
-    const S = Susp.geo(c), af = S.A[0], ar = S.A[2], t = Math.tan(c.tilt || 0), fx = Math.sin(yaw), fz = Math.cos(yaw), al = (x - c.x) * Math.sin(c.yaw) + (z - c.z) * Math.cos(c.yaw);
-    if (af - ar < .5) return [c.y, c.tilt || 0];
-    const yf = Susp.wheel(x + fx * af, z + fz * af, fx, fz, c.y - t * (af + al) + 1, S.fp), yr = Susp.wheel(x + fx * ar, z + fz * ar, fx, fz, c.y - t * (ar + al) + 1, S.fp);
-    if (yf == null || yr == null) return [c.y, c.tilt || 0];
-    return [yr + (yf - yr) * -ar / (af - ar), Math.atan((yr - yf) / (af - ar))];
+    const o = this._po || (this._po = [0, 0, 0]), g = this._pg || (this._pg = [0, 0, 0, 0]); o[0] = c.y; o[1] = c.tilt || 0; o[2] = c.bank || 0;
+    if (typeof Susp === 'undefined' || !c.it || !c.it.model) return o;
+    const S = Susp.geo(c), af = S.A[0], ar = S.A[2]; if (af - ar < .5) return o;
+    const t = Math.tan(o[1]), r = S.lean ? 0 : Math.tan(clamp(o[2], -1.2, 1.2)), fx = Math.sin(yaw), fz = Math.cos(yaw), al = (x - c.x) * Math.sin(c.yaw) + (z - c.z) * Math.cos(c.yaw);
+    for (let i = 0; i < 4; i++) {
+      const a = S.A[i], b = S.B[i]; if (S.lean && (i & 1)) { g[i] = g[i - 1]; continue; }
+      const h = Susp.wheel(x + fx * a + fz * b, z + fz * a - fx * b, fx, fz, c.y - t * (a + al) + r * b + 1, S.fp); if (h == null) return o;
+      g[i] = h;
+    }
+    const yf = (g[0] + g[1]) / 2, yr = (g[2] + g[3]) / 2, bw = (S.B[1] - S.B[0] + S.B[3] - S.B[2]) / 2;
+    o[0] = yr + (yf - yr) * -ar / (af - ar); o[1] = Math.atan((yr - yf) / (af - ar));
+    if (!S.lean && !(c.tp > 0) && bw > .5) o[2] = Math.atan((g[1] - g[0] + g[3] - g[2]) / 2 / bw);
+    return o;
   },
   // f() with the body of c put at a pose as its wheels would hold it there (poise)
-  poised(c, x, z, yaw, f) { const y0 = c.y, t0 = c.tilt, q = this.poise(c, x, z, yaw); c.y = q[0]; c.tilt = q[1]; try { return f(); } finally { c.y = y0; c.tilt = t0; } },
+  poised(c, x, z, yaw, f) { const y0 = c.y, t0 = c.tilt, b0 = c.bank, q = this.poise(c, x, z, yaw); c.y = q[0]; c.tilt = q[1]; c.bank = q[2]; try { return f(); } finally { c.y = y0; c.tilt = t0; c.bank = b0; } },
   // ---- is there room for the vehicle at this pose ----
   // World: under a grid of points of every unit the ground is near the wheels and the space above it is empty. Other vehicles: rectangles.
   // Living things: nobody gets run over. Whatever already overlaps at the current pose does not count, so nothing ever gets stuck for good.
