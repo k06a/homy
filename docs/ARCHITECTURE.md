@@ -171,6 +171,9 @@ trains until nobody waits:
    writes on each PR which build it became.
    **Red**: the failing tests are run on each step of the train; the first PR that turns them red leaves the queue with their names,
    the others go round again.
+   **A failure without a name blames nobody.** A PR leaves the queue only for tests its share of the run names. A log GitHub has not
+   stored yet (it answers with an XML error) is asked for again, and a share cut off at its time limit names no test: with one PR in
+   the train the round ends for a person to look (`logFailed`, `tools/queue.test.mjs` part "logs").
 
 So a thread **never merges main to get a build number, never renumbers, never waits for a run of its branch, and never merges with the
 API itself**. Write the notes under the number that is next when you write them, name the screenshot list after it, and queue the PR:

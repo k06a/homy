@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  566: {
+  567: {
     ru: ["🌉 Мосты рушатся, когда разрушены их опоры. Гравитация теперь действует во всём мире: что потеряло опору от кирки, взрыва, удара машины или любого другого действия, падает. Срубленная опора виадука роняет пролёт (6686 блоков в тесте), срубленный ствол роняет крону",
       "🧱 Строить в воздухе по-прежнему можно: гравитация отвечает на потерю опоры, а не на её отсутствие. Блок, поставленный в воздух, стоит; блок, вынутый из парящей постройки, ничего за собой не тянет; парящая площадка, которой поставили столб, упадёт, когда столб уберут",
       "↩️ Всё, что упало вслед за действием, входит в тот же шаг истории: одна отмена возвращает и опору, и мост",
@@ -18,6 +18,12 @@ export const NOTES = {
       "⏱️ A blast does the same on a fast and on a slow device: while the charges of one salvo work, their rubble is not laid. On slow frames the same hundred charges used to move half as many blocks again",
       "🧩 The same blast in the same world gives the same result, after an undo and on a second device too: the things round a charge break into blocks in the order of their places in the world, not in the order the world holds them in (an undo changed that order)",
       "🧪 More tests: bridge.test (a viaduct: pier, span, undo, redo), rubble.test (the rubble of four blasts, one among bodies), new scenes of fall.test (240 random cuts: the growing picture answers as the whole world does), boomw.test with slow frames (the copy of the world in the blast core follows the world)"],
+  },
+  566: {
+    ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
+      "🧪 Очередь слияний больше никого не винит за сбой без имени теста: ответ «лог ещё не сохранён» она читала как «тесты красные из-за этого PR»"],
+    en: ["👥 In a shared world the shadows are drawn whole again: the body of another player on foot cut the shadow pass short every frame, and the shadows of cars and people after it went missing",
+      "🧪 The merge queue no longer blames anybody for a failure without a test's name: it read the answer that a log is not stored yet as tests turned red by the PR"],
   },
   565: {
     ru: ["🏡 Ничто во дворе больше не стоит на пути: участок хранит запись своих дорожек (от калитки к двери, подъезд к гаражу, земля перед садовой дверью и дверями построек, проход задней калитки), и всё, что ставится во двор, спрашивает одно правило. Раньше будка могла встать на дорожку, скамья террасы перед садовой дверью, а стол в задней калитке",
