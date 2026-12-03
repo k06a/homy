@@ -98,8 +98,8 @@
  "arrive": 300,
  "facts": 150,
  "shipplan": 160,
- "critics:p0": 130,
- "critics:p1": 70,
- "critics:p2": 140,
- "critics:rand": 140
+ "critics:p0": 160,
+ "critics:p1": 100,
+ "critics:p2": 175,
+ "critics:rand": 175
 }
