@@ -1122,7 +1122,17 @@ Design and migration: `docs/WORLDGEN.md`.
     step; after every plan type has drawn its streets, a lane winds from the nearest street to each road end that none reaches (Porto
     Sole, seed 20261139: a car left the road and crossed 110 cells of open ground to the nearest street).
   - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
-    (`Span.fx`, `Span.apply`, `Roads.walk`).
+    (`Span.fx`, `Span.apply`, `Roads.walk`). *Room is a structure, not a difference of two numbers* (`FP_ROOM_GW`, gw 89): a footpath
+    keeps its own height at a road or a railway only where the upper of the two is on a deck or the lower one in a tunnel there
+    (`Span.over`, `Span.bore`); two lines that both lie on the ground cross on each other however far apart their profiles are, and the
+    footpath is held at the line across its whole bed (a footpath 16 cells under a railway embankment cut a trench through it, seed
+    31337 by the cliff and the sea at -2826,1599; found by `tools/seam.test.mjs` as two ports at one place of a border).
+  - *A place that levels the land holds the road that enters it, and stands where that road can reach* (`Air.find`, `Air.held`,
+    `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 89): the field of an airport stands at the height of its town (it could stand up to 14
+    cells over or under it, further than the road between them can climb in its length), and its road is pinned at that height as far
+    as the pad of the field reaches. Before, the profile of the road knew nothing of the pad: `Air.pad` levelled the land after the
+    road was laid and cut it down (27 of 57 airport roads of six worlds were built off their profile, 11.9 cells at most; at a border
+    the road stood at 120 over a column of 109.9, seed 20261129 at -1600,4107).
   - *A crossing never moves a track beyond its band, however it is decided* (`Rail.junc`): a road held at its town's level that the
     track can neither go over nor under within `Rail.slack` crosses it level, over water too (the track went 24 cells up over a road
     out of Österdal beside a level crossing of the town's ring road, and the station was not level).
