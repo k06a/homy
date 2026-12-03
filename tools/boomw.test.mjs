@@ -32,7 +32,9 @@ const run = async core => {
     // what the charges moved is the sum over their own commands (Boom.cmd), not everything in the history: the drivers held up by the rubble
     // on the street ram their way through it (Town.ram, a command of the history per crash) for as long as a stage lasts, and how long
     // that is depends on the page (measured: the blasts of two pages differ by 4 cells of 102 600, the ramming by 600 to 5 400)
-    const own = [], bc = B.cmd; B.cmd = function (...a) { const c = bc.apply(this, a); own.push(c); return c; }; const moved = () => own.reduce((s, c) => s + c.cells, 0);
+    // (nor the blast of a car the charges set on fire: it burns for half a minute and goes off in whichever stage that falls into on this
+    // page, some 700 cells that made two pages differ by more than the half percent allowed; its command is not one of the charges')
+    const own = [], bc = B.cmd, bg = B.blastG; let car = false; B.blastG = function* (d, I) { car = !!d.car; yield* bg.call(this, d, I); }; B.cmd = function (...a) { const c = bc.apply(this, a); if (!car) own.push(c); return c; }; const moved = () => own.reduce((s, c) => s + c.cells, 0);
     const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
