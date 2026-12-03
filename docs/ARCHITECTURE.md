@@ -270,9 +270,19 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its heading is given the level of the road with no block made, and a drive from end to end never leaves it; the rules before are
   kept in the test and counted next to it (the land alone missed nine deck points in ten and every bore). It also fails on any file
   but `71_spawn.js` that opens the door or pushes into the street, and on a level of a driver taken from the land under it.
-  `tools/taxi.bridge.test.mjs` drives a taxi over a bridge whose blocks are withheld. Who walks, crawls or swims, and the player, still
-  appear by the rule of whoever makes them: `split.spawn` lists those places and `split.bare` counts the ways asked of a column with
-  nothing known about who asks; both go down as they are brought under the same law.
+  `tools/taxi.bridge.test.mjs` drives a taxi over a bridge whose blocks are withheld.
+  **Somebody alive is asked the same three questions** (`Spawn.life`, which gives the maker of an animal its level, or no level and
+  then nobody is made). Its *medium* is how it moves: a swimmer is in the water of its own place (the surface over its column: the
+  level of a mountain lake is not the level of the sea, and not the level of whichever column was asked last), a flyer in the air over
+  the land or the water under it, the rest on a dry floor. *What it belongs to* decides which floor of a column: the one nearest to
+  the level of its home, its pen or the saddle it leaves, and with none the one nearest to the land the generator lays there, so an
+  animal stands on the ground under a crown or a roof and not on top of it (each maker used to take the first floor from eight to
+  ten cells over the land down). Its *body*: the cells of its height are free over that floor and round it, and no vehicle stands
+  there. Nobody appears in a land that is not made yet. What a track carries (a school of fish, a legend, the life of the night, the
+  animals another player's device sends) is put by its track every frame. The test asks the law over a small world of blocks with
+  the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. People and the player still appear by the
+  rule of whoever makes them: `split.spawn` lists those places and `split.bare` counts the ways asked of a column with nothing
+  known about who asks; both go down as they are brought under the same law.
 - **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it

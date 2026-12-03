@@ -307,7 +307,7 @@ const Drive = {
   },
   // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
   release(c) {
-    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Ground.at(c.x, c.z, c.y + 1);
+    const y = Spawn.life(c.it, c.x, c.z, { y: c.y, body: 0 }), b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo);   // (the floor under the saddle; the place is its own already: 71_spawn.js)
     Object.assign(b, { x: c.x, y: y == null ? c.y : y, z: c.z, yaw: c.yaw, go: false, wait: 2.5, stuck: 0 }); b.tx = b.x; b.ty = b.y; b.tz = b.z;
     if (b.own) { b.hx = b.x; b.hy = b.y; b.hz = b.z; }   // a settled one now lives around the new spot
     if (Fauna.list.indexOf(b) < 0) Fauna.list.push(b);

@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  538: {
+    ru: ["🐾 Звери появляются по тому же закону, что и машины: место даёт мир в ответ на самого зверя. Пловец оказывается в воде своего места (уровень горного озера не равен уровню моря), летун в воздухе над землёй или водой под ним, остальные на сухом полу, свободном для их тела",
+      "🌳 Зверь больше не появляется на кроне дерева или на крыше: из полов своей колонки он берёт ближайший к уровню своего дома, загона или седла, а если такого уровня нет, ближайший к земле. Раньше брался первый пол сверху",
+      "🚗 Зверь не появляется внутри стены, в машине, в воде глубже одной клетки и там, где земля ещё не построена. Так теперь у логов, пришлых зверей, стад, загонов с пастухом и собакой и у зверя, с которого слезли",
+      "🧪 Критик spawn.test спрашивает закон в маленьком мире из блоков (море, горное озеро, крона, крыша, нора под холмом, стена, машина, яма) и не пропускает того, кто создаёт зверя в обход закона",
+      "📋 По правилам своих создателей пока появляются люди и игрок: таких мест осталось 11 из 18"],
+    en: ["🐾 Animals appear by the same law as vehicles: the world gives the place as its answer to the animal itself. A swimmer is in the water of its own place (the level of a mountain lake is not the level of the sea), a flyer in the air over the land or the water under it, the rest on a dry floor that is free for their body",
+      "🌳 An animal no longer appears on the crown of a tree or on a roof: of the floors of its column it takes the one nearest to the level of its home, its pen or its saddle, and with no such level the one nearest to the land. The first floor from above used to be taken",
+      "🚗 An animal does not appear inside a wall, in a car, in water more than a cell deep, or where the land is not built yet. This now holds for lairs, animals that wander in, herds, pens with their keeper and dog, and a mount one gets off",
+      "🧪 The critic spawn.test asks the law over a small world of blocks (a sea, a mountain lake, a crown, a roof, a burrow under a hill, a wall, a car, a pit) and lets nobody make an animal round the law",
+      "📋 People and the player still appear by the rules of whoever makes them: 11 such places are left of 18"],
+  },
   537: {
     ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",
       "🏘️ Большой город с проспектом от дома больше не теряет свои улицы. Раньше от такого города-звезды оставался один проспект, и все дороги к нему упирались в пустую землю",
