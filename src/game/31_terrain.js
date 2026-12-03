@@ -3,6 +3,7 @@
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
+const SPRING_GW = 85;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
 const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
 const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
@@ -625,6 +626,39 @@ class Terr {
     const gx = Math.floor(x / 900), gz = Math.floor(z / 900), w = this.fall(gx, gz, false);
     return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
   }
+  // A spring: ground water comes out on a slope and runs down as a brook (the same traced stream as under a waterfall, Terr.stream).
+  // One per 900 × 900 square at most (the squares of the waterfalls: a brook stays inside its square), on high ground with a real drop
+  // below it; of a few candidate spots the one over the steepest drop wins.
+  spring(gx, gz) {
+    const key = 's' + gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
+    const q = this.q; this.q = 0; let x = 0, z = 0, best = 5, hb = 0;
+    if (hash2(gx, gz, this.s + 931) < .55) for (let i = 0; i < 5; i++) {
+      const cx = Math.round((gx + .2 + hash2(gx, gz, this.s + 932 + i * 7) * .6) * 900), cz = Math.round((gz + .2 + hash2(gx, gz, this.s + 933 + i * 7) * .6) * 900);
+      const h = this.nat(cx, cz); if (h < this.wl + 24 || this.vo || this.lf || this.cl || this.dry || this.flatAt(cx, cz) > 0 || dRect(cx, cz, 0, 0, this.lx, this.lz) < 260) continue;
+      let lo = h; for (let a = 0; a < 8; a++) lo = Math.min(lo, this.nat(cx + Math.cos(a * TAU / 8) * 30, cz + Math.sin(a * TAU / 8) * 30));
+      if (h - lo > best) { best = h - lo; x = cx; z = cz; hb = h; }
+    }
+    this.q = q; w = best > 5 ? { x, z, base: Math.round(hb), spring: 1 } : null;
+    const f = w && this.fall(gx, gz, false), hm = this.home; if (f && Math.hypot(f.x - x, f.z - z) < 160 || w && hm && Math.hypot(hm.x - x, hm.z - z) < 260) w = null;   // a waterfall keeps its valley
+    this.falls.set(key, w); return w;
+  }
+  springAt(x, z) {
+    if (this.q || this.gw < SPRING_GW) return null;
+    const w = this.spring(Math.floor(x / 900), Math.floor(z / 900)); if (!w) return null;
+    const S = this.stream(w); if (!(S.n >= 12)) return null;   // a spring whose water has nowhere to run does not come out
+    return Math.hypot(x - w.x, z - w.z) < 9 || S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9 ? w : null;
+  }
+  // the bed of a traced stream at a point: a stony channel one or two cells deep along the line, the water flush with the ground, stepping
+  // down with the slope; where it ends on dry land a pond the ground holds. Returns the height; sets pool and rk.
+  bed(S, x, z, h) {
+    const i = this.flowAt(S, x, z), P = S.P;
+    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < 2.6) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / 6.76)); this.pool = L; this.rk = 1; } else if (d < 4.2) { const b = Math.floor(this._fm); if (h < b) h = b; } }
+    if (S.end !== 'water') {
+      const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
+      if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;
+    }
+    return h;
+  }
   // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
   fallAt(x, z) {
     const h = this.home, gx = Math.floor(x / 900), gz = Math.floor(z / 900);
@@ -677,6 +711,7 @@ class Terr {
     const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
+    const sp = this.springAt(x, z);
     let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
@@ -691,14 +726,14 @@ class Terr {
         if (pd < 11) { h = Math.min(h, lp - 6 + sstep(3, 11, pd) * 5); this.pool = lp; this.rk = 1; }
         else if (pd < 14 && h < lp) { h = lp; this.rk = 1; }
         else if (S.n && !this.q && !(z >= w.z && z < w.z + 56 && dx <= w.half)) {
-          // the stream: a stony bed one or two cells deep along the traced line, the water flush with the ground, stepping down with the slope
-          const i = this.flowAt(S, x, z), P = S.P;
-          if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < 2.6) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / 6.76)); this.pool = L; this.rk = 1; } else if (d < 4.2) { const b = Math.floor(this._fm); if (h < b) h = b; } }
-          if (S.end !== 'water') {   // on dry land it ends in a pond the ground holds
-            const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
-            if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;
-          }
+          h = this.bed(S, x, z, h);   // the stream
         }
+        this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
+      if (sp) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, S = sp.st, lp = sp.lp, pd = Math.hypot(x - sp.x, z - sp.z);
+        // the spring: a small basin of stones the water wells up in, its rim never under the water; then the brook
+        if (pd < 4) { h = Math.min(h, lp - 2 + sstep(1, 4, pd)); this.pool = lp; this.rk = 1; }
+        else if (pd < 6 && h < lp) { h = lp; this.rk = 1; }
+        else if (S.n) h = this.bed(S, x, z, h);
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
     }
     // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells

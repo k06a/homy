@@ -535,6 +535,27 @@ away from the home, one network; on the voxels of the land a walk from the mouth
 a lake holds water, no cave water has air under or beside it; the heights are the same after the systems are made; arches are sea caves,
 skylights reach the surface.
 
+
+### Running water: one traced stream, whatever its source
+
+**Rule.** Water that runs over the land is one mechanism: a line traced once down the slope (`Terr.flow`), a stony bed along it with the
+water flush with the ground, a pond where it ends on dry land (`Terr.stream`, `Terr.bed`). Sources differ only in where the water comes
+from: the plunge pool of a waterfall, the basin of a spring. A new source is a place and a level, never a second kind of stream. What the
+water looks like comes from the slope of its bed, not from its source (after Peytavie et al. 2019, "Procedural Riverscapes": the type of a
+channel follows its slope): a calm reach where the level holds, boulders where it steps down a cell at a time, a curtain of falling water
+where it drops two cells or more, however far (a brook that goes over a cliff is a waterfall).
+
+**How.** `Terr.spring` (worlds since the gate `SPRING_GW`): at most one per 900 × 900 square, the candidate over the steepest drop on high
+ground, away from the home, from levelled ground and from the waterfall of its square; a spring whose water has no run does not come out.
+The boulders and the curtains are local rules of `Land.gen` over the pool levels of neighbouring columns, so they hold for every stream.
+
+**Applies to** every further source or sink of running water (the spring at the mouth of a cave system, a brook out of a tarn, a glacier
+stream): give `Terr.stream` a place and a level.
+
+**Tests.** `tools/relief.test.mjs` part 6 (every stream, of a waterfall or a spring, is the same whatever was asked first, never climbs,
+and no water cell has a lower dry neighbour); `tools/spring.test.mjs` (in voxels of real worlds: water in the basin and along the line,
+no standing water with air beside and under it, no brook over levelled ground, boulders in the rapids).
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step

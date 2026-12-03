@@ -37,8 +37,8 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 |---|---|---|
 | Rivers, tributaries, estuaries | ✅ gw 29, 49 | field isoline |
 | Waterfall with a plunge pool and a stream | ✅ v173 | traced liquid |
-| Springs and mountain brooks with cascades and steps | ⬜ 2 | traced liquid |
-| Rapids: boulders, white water, a fast current | ⬜ 2 | Peytavie et al. 2019 (channel type by slope) |
+| Springs and mountain brooks with cascades and steps, a brook over a cliff as a waterfall | ✅ `SPRING_GW` | traced liquid |
+| Rapids: boulders where running water steps down | 🟡 `SPRING_GW` (brooks and streams; white water, a fast current and rapids of rivers: batch 2b) | Peytavie et al. 2019 (channel type by slope) |
 | Gorge, river islands and bars, oxbow lakes, deltas, fords | ⬜ 2 | height rule along the river |
 | Rivers with levels (a fall along the course, real waterfalls on rivers) | ⬜ river tree of WORLDGEN phase 7 | not this plan |
 

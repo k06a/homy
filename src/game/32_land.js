@@ -1167,8 +1167,16 @@ class Land {
     // --- cascades: where running water steps down by two cells or more, it falls as a curtain onto the lower water ---
     if (pmax) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
       const q = k * 18 + i, L = _pl[q]; if (!L) continue;
-      const up = Math.max(_pl[q - 1], _pl[q + 1], _pl[q - 18], _pl[q + 18]); if (up < L + 2 || up > L + 60) continue;
+      const up = Math.max(_pl[q - 1], _pl[q + 1], _pl[q - 18], _pl[q + 18]); if (up < L + 2 || up > L + (T.gw >= SPRING_GW ? 200 : 60)) continue;   // (a brook of a spring may go over a cliff: a waterfall of its own)
       for (let y = L; y < up; y++) put(X0 + i - 1, y, Z0 + k - 1, B.water, true);
+    }
+    // --- rapids: where running water steps down by one cell the bed is steep (the channel types of Peytavie et al. 2019, "Procedural
+    // Riverscapes": by the slope a calm reach, a rapid with boulders, a cascade), and boulders stand in it, their heads out of the water ---
+    if (pmax && T.gw >= SPRING_GW) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
+      const q = k * 18 + i, L = _pl[q]; if (!L || L <= WL0) continue;
+      const a = _pl[q - 1], b = _pl[q + 1], c = _pl[q - 18], d = _pl[q + 18]; if (!(a && Math.abs(a - L) === 1 || b && Math.abs(b - L) === 1 || c && Math.abs(c - L) === 1 || d && Math.abs(d - L) === 1)) continue;
+      const x = X0 + i - 1, z = Z0 + k - 1, r = hash2(x, z, this.T.s + 941); if (r > .16) continue;
+      for (let y = L - 3; y <= L - (r < .05 ? 0 : 1); y++) put(x, y, z, r < .09 ? B.stone : B.rock, true);
     }
     Settle.draw(this, X0, Z0, put);   // streets and buildings of towns and villages
     Air.draw(this, X0, Z0, put);   // an airport (38_air.js)

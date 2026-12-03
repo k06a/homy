@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  505: {
+    ru: ["⛲ Родники на склонах гор и холмов: вода выходит из-под земли в каменную чашу и бежит вниз собственным ручьём до озера, реки или пруда в низине",
+      "🪨 Пороги: там, где бегущая вода ступенями идёт вниз, в русле стоят валуны с макушками над водой. Правило общее для всех ручьёв, и у водопадов тоже",
+      "🏞️ Ручей, дошедший до обрыва, падает с него водопадом любой высоты",
+      "🌍 Появляется в новых мирах; старые миры не меняются"],
+    en: ["⛲ Springs on the slopes of mountains and hills: water comes out of the ground into a basin of stones and runs down as a brook of its own to a lake, a river or a pond in a hollow",
+      "🪨 Rapids: where running water steps down, boulders stand in the bed with their heads out of the water. One rule for every stream, those of waterfalls too",
+      "🏞️ A brook that reaches a cliff goes over it as a waterfall of any height",
+      "🌍 In new worlds; old worlds do not change"],
+  },
   504: {
     ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
       "🌋 В своде лавовой трубы бывает световое окно: провал, через который внутрь падает дневной свет",

@@ -782,5 +782,17 @@
   "town adobe": "fa783e8d",
   "land in the town": "66053c0b",
   "roads": "80af073f"
+ },
+ "{\"seed\":2,\"type\":\"any\",\"site\":[\"mount\",\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":85}": {
+  "house": "0064ddaa",
+  "furniture": "e45f55f6",
+  "terrain": "b7dd6a37",
+  "land at home": "429a768a",
+  "land in the wild": "ae1e83b2",
+  "far tile level 2": "682d85b8",
+  "far tile level 5": "5d6d605e",
+  "town rustic": "3aed0aa3",
+  "land in the town": "f0d21dd8",
+  "roads": "a5dec1dc"
  }
 }

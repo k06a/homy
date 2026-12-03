@@ -248,15 +248,15 @@ Object.assign(Terr.prototype, {
   stream(w) {
     if (w.st) return w.st;
     const q0 = this.q, w0 = WL; this.q = 0;
-    const cx = w.x, cz = w.z - 11; let lo = 1e9, a0 = 0;
-    for (let i = 0; i < 20; i++) { const a = i * TAU / 20, sa = Math.sin(a); if (sa * 13 > 9) continue; const h = this.nat(cx + Math.cos(a) * 13, cz + sa * 13); if (h < lo) { lo = h; a0 = a; } }
+    const sp = w.spring, cx = w.x, cz = sp ? w.z : w.z - 11, rr = sp ? 5 : 13; let lo = 1e9, a0 = 0;   // (a spring: a small basin right at its place)
+    for (let i = 0; i < 20; i++) { const a = i * TAU / 20, sa = Math.sin(a); if (!sp && sa * 13 > 9) continue; const h = this.nat(cx + Math.cos(a) * rr, cz + sa * rr); if (h < lo) { lo = h; a0 = a; } }
     this.nat(cx, cz); const wl = this.wl, lp = Math.max(wl, Math.min(w.base - 1, Math.floor(lo))), k = this.link;
     w.lp = lp;
     const ca = Math.cos(a0), sa = Math.sin(a0), g = w === this.home ? null : [Math.floor(w.x / 900) * 900 + 12, Math.floor(w.z / 900) * 900 + 12, Math.floor(w.x / 900) * 900 + 888, Math.floor(w.z / 900) * 900 + 888];
     w.st = { n: 0, lp };   // (while it is traced: what the trace asks of the world may ask for this stream)
     const ways = this.gw >= BROOK_GW && Roads.ok(this);
-    const S = lp <= wl ? { n: 0, lp } : this.flow(cx + ca * 12, cz + sa * 12, { step: 2, len: 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: ca, dz: sa, pad: 11, lim: g || [w.x - 800, w.z - 800, w.x + 800, w.z + 800],
-      ban: (x, z) => (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
+    const S = lp <= wl ? { n: 0, lp } : this.flow(cx + ca * (rr - 1), cz + sa * (rr - 1), { step: 2, len: sp ? 760 : 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: ca, dz: sa, pad: 11, lim: g || [w.x - 800, w.z - 800, w.x + 800, w.z + 800],
+      ban: (x, z) => sp ? Math.hypot(x - cx, z - cz) < 4 : (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
       stop: (x, z, h) => this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) || (ways && Roads.reach(this, x, z, 10)) });   // clear of everything levelled, with room for its pond (since BROOK_GW of the ways too: a road took the water of a brook that ran into its skirt, and the bed went on dry)
     if (S.n) for (let i = 0; i < S.n; i++) if (S.P[i * 4 + 2] > lp) S.P[i * 4 + 2] = lp;
     S.lp = lp; this.q = q0; WL = w0; return w.st = S;

@@ -84,7 +84,9 @@
 // gw 84: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
 //   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); sea caves are
 //   longer; the roof of a lava tube has a skylight. The heights of the land are the same
-const GENV = { gh: 9, gl: 9, gw: 84 };
+// gw 85: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
+//   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
+const GENV = { gh: 9, gl: 9, gw: 85 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
