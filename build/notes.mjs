@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  516: {
+    ru: ["🚙 Жители больше не срезают через центральную площадь по левой половине проспекта: сеть улиц города не тянет перемычки от кольца у площади к концам кусков проспекта, и машины идут по кольцу и своей полосе",
+      "🧪 streets.test: правило перемычек проверяется юнит-тестом, доля точек поездок жителей левее оси улицы 1,03% → 0,91%"],
+    en: ["🚙 Residents no longer cut across the central square on the left half of the avenue: the car net of a town draws no spokes from the ring round the square to the ends of the avenue's pieces, and cars go round the ring in their own lane",
+      "🧪 streets.test: the rule of the joints has a unit test, the share of the points of the residents' drives left of the middle of a street went from 1.03 % to 0.91 %"],
+  },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",

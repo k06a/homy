@@ -57,6 +57,14 @@ for (const o of list) {
   const pick = k => { const g = P.sg[(k * 31) % P.sg.length]; return [g[0] + P.ox + (g[2] - g[0]) / 2, g[1] + P.oz + (g[3] - g[1]) / 2]; };
   for (let k = 0; k < 12; k++) { const a = pick(k), b = pick(k + 5), J = { a, b, car: true }, q = Navi.town0(L, Object.assign({}, { plan: P, x: P.ox + (P.S >> 1), z: P.oz + (P.S >> 1), R: (P.S >> 1) }), a, b, J); if (!q || q.length < 3) continue; const ln = Navi.lane(q); judge(P, ln.slice(1, -1), 1); }
 }
+// the joints of the car net (Urban.graph): the end of a piece beside the body of another is joined to it across that one's half width (a T
+// junction at the kerb of an avenue); past the end of the other only as far as the narrower of the two reaches. A lane that ends 31 cells
+// behind the end of an avenue gets no spoke to it: such spokes ran along the avenue left of its middle
+{ const av = [0, 0, 100, 0, 31], side = [50, 60, 50, 28, 7], behind = [-30, 40, -30, 8, 7], near = [-6, 30, -6, 4, 7], g = Urban.graph([av, side, behind, near]);
+  const at = (x, z) => g.N.findIndex(q => Math.hypot(q.x - x, q.z - z) < 3.3), joined = (a, b) => a >= 0 && b >= 0 && g.E.some(e => e.a === a && e.b === b || e.a === b && e.b === a);
+  if (!joined(at(50, 28), at(50, 0))) fail('a street that ends at the kerb of an avenue is not joined to it');
+  if (joined(at(-30, 8), at(0, 0))) fail('a lane that ends 31 cells behind the end of an avenue is joined to that end');
+  if (!joined(at(-6, 4), at(0, 0))) fail('a lane that ends just behind the end of an avenue (within its own half width) is not joined to it'); }
 // villages: every street two cars wide; the navigator keeps right there too
 const CW = 11.5;   // a car with its mirrors, cells
 const V = { n: 0, w: 0, narrow: 0, homes: 0 };
