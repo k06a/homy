@@ -1522,6 +1522,40 @@ what they make, in worlds nobody has looked at before.
   pose). A gate is not the fix of its cause: the report it makes names the system to fix. Follows from it: a value that follows itself
   (`y += (target - y) * k`) keeps a NaN for ever, and `x < limit` is false for NaN, so a guard written that way lets it through
   (`!(x <= limit)` does not). Test: `tools/pose.test.mjs`.
+- **A gate stands before the first reader, not only after the last writer.** `Town.place` is the last thing a vehicle's step does, so a
+  speed that was not a number was read by the whole step first: the driver of the police car lost its physics (`Pilot.near` asked for
+  land at a place that was no number), the plain path added the speed to the place along the way (`lg.s`), which stayed NaN for good and
+  compared as arrived (`s < L` is false: the ride ended), the way driven and the wheels took it too, and the gate at the end saw only the
+  pose made from all that: back to the last good one and a report with the wrong names (x, y, z, yaw, not v), every frame anew (the whole
+  suite on main, build 509: pose:car said it 32 times). So the same question is asked twice a frame (`Town.whole`, the list `POSE`): where
+  the step of every vehicle begins in `Town.update`, before any driver, and where it ends in `place()` (what the step itself made). The
+  report names the number that was none, once; `Town.sane` also zeroes what is already NaN in the vehicle beside its pose. A check at the
+  end of a step guards the readers after it; the readers inside the step need it at the start. Test: `tools/pose.test.mjs` (part car:
+  nothing in the vehicle is NaN afterwards, told once, the place along the way goes on; the same for every kind of vehicle about).
+- **One name on a shared object has one meaning.** Where the number in that car came from: `c.bw` was the rate of the body's roll for
+  the springs (`Susp`, `Roll`, `Drive`) and, since the taxi's look ahead and `Occ.keep`, the block that stopped the car: a list. A
+  driver's car on the physics that was held at a block read that list as its roll rate, and one step later its roll, height and speed
+  were no numbers (the police car of build 484, and every report of `Town.place` since); the taxi read the springs' number as its block,
+  so the place it banned for the way round was nowhere. The block has its own name (`c.wbk`). A vehicle is one object written by a
+  dozen systems: before a field is added, `grep 'c\.<name>\b'`; a name of the pose (`POSE`) holds a number or nothing. Test:
+  `tools/pose.test.mjs` (read without running: no line gives a list, an object or words to a name of the pose; and the list written
+  there is told once by its name, nothing made from it).
+- **An adaptation has a bottom where a step still helps.** A page that died without a goodbye starts with a third less memory budget
+  (`Mem.lvl`), and the quality gives the memory back. But the quality gives back only the picture and the reach of the land: on a phone
+  about 70 MB of textures (light volume, shadow map, horizon), a worker and the columns under the feet stay at any quality. Four deaths
+  in six minutes (Anton, build 516, an iPhone) took the budget 260 → 169 → 110 → 90 MB: from 110 on the quality stood at 0 with a
+  picture of 189×342, `LodPool.count` gave no worker (every column made on the page), and the page died as before, because what killed
+  it was not in the count. So the ladder ends at `MEM_FLOOR` (`Mem.at`, `Mem.rungs`, `Mem.top`), a level stored deeper is brought up
+  to it, and a step that changes no number is not counted. Whatever steps down by itself (a budget, a quality, a rate) names the floor
+  under which a step costs and gives nothing, and a test stands at that floor. Test: `tools/mem.test.mjs` (part ladder: a phone whose
+  store says six deaths keeps its worker and settles at quality 2 or more inside its budget).
+- **Time away is no freeze, whatever order the browser tells it in.** A gap between frames is a freeze only when the page was on the
+  screen all the while. The rule used to rest on the browser's word coming first ("visible", then 1.5 s of quiet); a phone's Safari
+  runs the first frame back before it says so, and 12.3 s in another app were reported as a freeze of 12753 ms between frames (Anton,
+  build 523). The page remembers that it left (`Guard.hid`, set at "hidden" and at pagehide), and the first frame back starts the
+  quiet time itself (`Guard.begin`). What a report says about the page's own time must not depend on the order of two events of the
+  browser. Test: `tools/guard.test.mjs` (page part 8b: hidden, 9 s without a frame, a frame, then "visible": no freeze; the same gap on
+  the screen: a freeze).
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the

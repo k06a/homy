@@ -104,6 +104,7 @@ const Guard = {
   // ---- frames: freezes and the beat of the watchdog ----
   begin() {
     const t = now(); this.slow.length = 0; this.stack.length = 0;
+    if (this.hid && !document.hidden) { this.hid = false; this.visT = t; }   // the first frame after time away (dog())
     // a gap between frames that no frame explains: something outside the frames (an event, a timer, a load) held the thread
     if (this.fT && !document.hidden && t - this.visT > 1500) { const gap = t - this.fT - this.fMs; if (gap > Math.max(GUARD.freeze, GUARD.rel * this.fAvg) * 2) this.froze(gap, 'between frames' + (Log.lines.length ? ' (after: ' + this.lastUi() + ')' : '')); }
     this.fT = t; return t;
@@ -144,12 +145,15 @@ const Guard = {
 const db=f=>{try{const q=indexedDB.open('hsh-guard',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{try{f(q.result.transaction('k','readwrite').objectStore('k'))}catch(e){}}}catch(e){}};
 onmessage=e=>{const m=e.data,n=Date.now();if(m.h!=null)hid=m.h;if(m.c!=null)c=m.c;if(st){postMessage({stall:n-t,c});st=0;db(s=>s.delete('stall'))}t=n};
 setInterval(()=>{const n=Date.now();if(t&&!hid&&!st&&n-t>${GUARD.stall}){st=1;db(s=>s.put({at:n,since:t,c},'stall'))}},1000);`;
+    // Time away is no freeze. The page left the screen (this.hid) and no frame ran: the first frame back starts the quiet time itself
+    // (begin()), since a phone's Safari runs that frame before it says "visible" (Anton, build 523: 12.3 s in another app were
+    // reported as a freeze of 12753 ms between frames, written a moment before "shown")
+    document.addEventListener('visibilitychange', () => { this.visT = now(); if (document.hidden) this.hid = true; const w = this.wd; if (w) try { w.postMessage({ h: document.hidden }); } catch (e) {} });
+    addEventListener('pagehide', () => { this.hid = true; const w = this.wd; if (w) try { w.postMessage({ h: true }); } catch (e) {} });
     try {
       const w = this.wd = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       w.onmessage = e => { const m = e.data; if (m && m.stall) this.froze(m.stall, 'the main thread stood (watchdog), last: ' + m.c); };   // (besides the frame's own record: this one also went to IndexedDB while it stood)
       w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.wd = null; };
-      document.addEventListener('visibilitychange', () => { this.visT = now(); try { w.postMessage({ h: document.hidden }); } catch (e) {} });
-      addEventListener('pagehide', () => { try { w.postMessage({ h: true }); } catch (e) {} });
     } catch (e) { this.wd = null; }
   },
   beat() { if (this.wd) try { this.wd.postMessage({ c: this.where() }); } catch (e) {} },
