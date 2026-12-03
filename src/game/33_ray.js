@@ -155,7 +155,7 @@ const RayFar = {
   },
   // Another side of the texture (the size of a cell on the screen changed: the frame-rate controller moved the view radius, the
   // binoculars, the window): THE TILES MOVE to their places in the new texture (a tile's place is its coordinates modulo the side, so
-  // every place changes; each tile keeps the 4 or 8 KB it was made of for that). Up to build 551 the texture was dropped and every
+  // every place changes; each tile keeps the 4 or 8 KB it was made of for that). Up to build 557 the texture was dropped and every
   // tile of the ray horizon was asked for again: all the land past the mesh levels went blank for the seconds the workers needed (500
   // tiles and more), every time the size moved over a limit. Now nothing is built again and nothing leaves the picture. Two tiles
   // one turn of a smaller texture apart cannot both stay: the nearer one does (as put() lets the new one push the old one out).

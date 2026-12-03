@@ -1,19 +1,23 @@
-// Build 552: the far land stays when the rings of detail move (src/game/33_ray.js RayFar.resize / up, src/game/32_land.js
-// Land.lodAbove). The world of the report by its code, from the air. The texture of the ray horizon is made to change its side the
-// way the binoculars and the frame-rate controller make it (tools/handover.test.mjs part 8 does the same), and the picture is taken
-// in the very next frame: the land past the mesh levels is still there, its tiles moved into the new texture. Up to build 551 that
-// frame showed sky and water in its place, and the tiles came back over the next seconds. The second picture: through the binoculars.
-import { byCode, NODRAW, DRAW } from './lib.mjs';
-const CODE = '014a961f120001411c780030a2098b0cc3080004000000000000000092c48b0180';
-const LIB = `{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
-window.FLY = { y: 190 };
-{ const W = G.Walk, f = W.update; W.update = function (dt) { const p = W.p; p.y = FLY.y; p.vy = 0; return f.apply(this, arguments); }; }
-window.eye = () => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); W.night = false; W.dayT = 300; G.Wx.mode = 1; G.Wx.dirty = true; G.Fp.on = false; G.Quality.lock = 5; p.yaw = Math.PI / 2; p.pitch = -.2; return 1; };
-window.settled = () => { const w = G.Walk.w; return !w.ltodo.length && !w.lloc.length && !w.lpend.size && !w.lready.length && !!w._idle; };
-window.side = () => { const R = G.RayFar, to = R.rs === 512 ? 1024 : 512; R.need0 = R.need0 || R.need; R.need = () => to; G.frame(performance.now()); return R.rs; }; 1`.replace(/\n/g, ' ');
-export default { scenes: [
-  { id: 'side', start: [...byCode(CODE, true), LIB, 'eye()', NODRAW, 'wait:3000', 'until:settled()', DRAW, 'wait:4000'], shots: [
-    { name: 'horizon-stays-when-its-texture-changes', note: 2, title: 'The frame right after the texture of the ray horizon changed its side (what the frame-rate controller and the binoculars cause): the far land is all there, its tiles moved into the new texture. Up to build 551 this frame showed sky and water past the near levels, and the land came back seconds later', steps: ['side()'] },
-    { name: 'through-the-binoculars', note: 1, title: 'The same view through the binoculars: every ring of detail three times wider, the far land drawn all the way while the finer tiles come', steps: ['G.RayFar.need = G.RayFar.need0; G.Walk.setZoom(-1); 1', 'wait:5000'] },
-  ] },
-] };
+// People and the player appear by the law of the world and the subject (Spawn.life, src/game/71_spawn.js). The pets of a new home
+// are put on its floor at the start of the world: the dog and the chickens of the yard are looked at from the ground the moment the
+// world starts. Their level is asked of the same law as every other body's: the floor of the home nearest to its level, free for them.
+import { game, TOWN, LOAD } from './lib.mjs';
+// the eye, of a few round each pet of the yard, that stands in open air and sees the most of them close by; a pet and an eye with
+// no crown over them come first (a crown between hides the yard)
+const AIM = `(()=>{ const W=G.Walk,p=W.p,w=W.w; W.night=false; W.dayT=300; G.Wx.setMode(1); if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); G.Fp.on=false;
+  const cs=G.Fauna.list.filter(c=>c.own&&c.it.id!=='pet_cat'); if(!cs.length) return 'no pets in the yard';
+  const air=(x,y,z)=>!w.solid(Math.floor(x),Math.floor(y),Math.floor(z));
+  const open=c=>{ const X=Math.floor(c.x),Z=Math.floor(c.z); for(let Y=Math.floor(c.y)+3;Y<c.y+60;Y++) if(w.solid(X,Y,Z)) return false; return true };
+  const sees=(e,c)=>{ const tx=c.x,ty=c.y+2,tz=c.z,n=Math.ceil(Math.hypot(tx-e[0],ty-e[1],tz-e[2])*2); for(let k=0;k<n-3;k++){ const t=k/n; if(!air(e[0]+(tx-e[0])*t,e[1]+(ty-e[1])*t,e[2]+(tz-e[2])*t)) return false; } return true };
+  let e=null,n=0,t=null; for(const c of cs) for(const d of [8,11,6,14]) for(let k=0;k<16;k++) for(const up of [3,5]){ const a=k/16*6.283, q=[c.x+Math.sin(a)*d,c.y+up,c.z+Math.cos(a)*d]; let ok=true; for(let y=-3;y<=1&&ok;y++) ok=air(q[0],q[1]+y,q[2]);
+    if(!ok||!sees(q,c)) continue; const m=cs.filter(o=>Math.hypot(o.x-c.x,o.z-c.z)<14&&sees(q,o)).length+(open(c)?2:0)+(open({x:q[0],y:q[1],z:q[2]})?1:0); if(m>n){ n=m; e=q; t=c; } }
+  if(!e) return 'no open place to look at them from';
+  const near=cs.filter(o=>Math.hypot(o.x-t.x,o.z-t.z)<14), mx=near.reduce((a,c)=>a+c.x,0)/near.length, mz=near.reduce((a,c)=>a+c.z,0)/near.length, my=t.y;
+  const h=Math.hypot(mx-e[0],mz-e[2]); Object.assign(p,{x:e[0],z:e[2],y:e[1]-8,vy:0,yaw:Math.atan2(mx-e[0],mz-e[2]),pitch:Math.atan2(my+1-e[1],h)});
+  return 'aimed at '+near.map(c=>c.it.id).join(', ')+' (score '+n+') of '+cs.length+' in the yard' })()`.replace(/\n/g, ' ');
+export default {
+  start: game({ ...TOWN, site: ['forest'], biome: 'any', town: 1, garden: 2, pets: 1, life: ['pet', 'wild', 'people'] }, 20261129),
+  shots: [
+    { name: 'pets-of-a-new-home', note: 3, title: '🐕 The pets of a new home stand on its floor from the first moment of the world: the dog by the porch or the chickens of the garden, each given its place by the one law of appearing', steps: [AIM, LOAD, 'wait:2500', AIM, 'wait:1500'] },
+  ],
+};

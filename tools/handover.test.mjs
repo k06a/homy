@@ -22,7 +22,7 @@
 //    every tile until its exact voxels are all built and their meshes are in the groups (COV asks the group, not the column).
 // 7. the binoculars (🔭) and back to the eyes: the size of a cell on the screen changes, so every ring grows about three times and
 //    shrinks again, and each place passes to another level at once: no point loses its picture either way. (Reported on build 548: the
-//    change from the far view to the near one wiped the land first. Up to build 551: 11,866 of 12,726 points lost on the way out, 7,062
+//    change from the far view to the near one wiped the land first. Up to build 557 (measured on 551): 11,866 of 12,726 points lost on the way out, 7,062
 //    on the way back: the texture of the ray horizon changed its side and every tile of it was thrown away and asked for again,
 //    RayFar.resize; the levels over the new top one went at once, Land.lodAbove);
 // 8. the picture itself when that texture changes its side: the next frame is the same picture (0.1% of the pixels differ much;
@@ -61,7 +61,7 @@ const LIB = `window.COV = (x, z) => { const w = G.Walk.w, L = w.lods, RK = G.Ray
     let kd = RK; while (kd < top && d > w.lodR(kd + 1)) kd++;   /* the level of the ray horizon whose ring the place is in */
     if (has(kd)) return 1; if (!nw) return 0;
     if (kd > RK && has(kd - 1)) return 1;   /* the finer tiles of a place left behind */
-    for (let j = kd + 1; j <= (up ? 7 : Math.min(top, kd + 1)); j++) if (has(j)) return 1;   /* a coarser tile kept in its place (up to build 551: of the next level only, and none over the top level) */
+    for (let j = kd + 1; j <= (up ? 7 : Math.min(top, kd + 1)); j++) if (has(j)) return 1;   /* a coarser tile kept in its place (up to build 557: of the next level only, and none over the top level) */
     return 0; };
   window.dif = (A, B) => { const a = A.px, b = B.px, n = A.w * A.h; let d = 0; for (let q = 0; q < n; q++) { const i = q * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 120) d++; } return +(d / n).toFixed(4); };
   window.WHY = (x, z) => { const w = G.Walk.w, tx = Math.floor(x / 64), tz = Math.floor(z / 64), c = w.cols.get(G.ckey(Math.floor(x / 16), Math.floor(z / 16))); let cs = ''; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const q = w.cols.get(G.ckey(tx * 4 + i, tz * 4 + k)); cs += !q ? '-' : q.ready ? (q.mesh ? 'R' : 'r') : q.todo ? 't' : q.mesh ? 'm' : '.'; } return (w.noX ? 'X' : '') + (w.fineReady(tx, tz) ? 'fine' : 'part') + ' ' + cs + (w.groups.has(G.ckey(Math.floor(x / 32), Math.floor(z / 32))) ? ' group' : ' nogroup') + ' col ' + (c ? (c.ready ? 'ready' : 'not') + (c.mesh ? '+mesh' : '') : 'none') + ' L ' + w.lods.slice(0, 4).map((m, k) => m.has(G.ckey(Math.floor(x / (64 << k)), Math.floor(z / (64 << k)))) ? k : '_').join(''); };
