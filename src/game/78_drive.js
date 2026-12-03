@@ -86,8 +86,8 @@ const Drive = {
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
       if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || Veh.has(i.id, 'steed') || Veh.has(i.id, 'towed')) continue;
-      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6 || this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) continue;   // (a car left on the bottom of a lake is not driven again)
-      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
+      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
+      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3 && !this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) { bd = r; best = { inst: i, n: 0 }; }   // (a car left on the bottom of a lake is not driven again; the water is looked at for the one within reach only)
     }
     return best;
   },
@@ -561,7 +561,13 @@ const Drive = {
   // wheels and the turn about the rear axle (Kin.drive), the body against the blocks (glide: it slides along a wall or breaks through it by
   // ½·m·v², Crash.hit), against vehicles, people and animals (shove: they are pushed aside), and the wheels on the ground (both axles; off
   // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
+  // The vehicle the player is in (at the wheel, or carried: a taxi, a bus) is the player's own body: its physics makes the land it runs
+  // onto, as the player's feet do (Land.look, 32_land.js); every other vehicle finds a loaded column or nothing
   phys(c, thr, st, dt) {
+    const w = Walk.w; if (!w || !(c.mode === 'you' || Walk.ride && Walk.ride.car === c)) return this.physIn(c, thr, st, dt);
+    const sg = w.sg; w.sg = 1; try { return this.physIn(c, thr, st, dt); } finally { w.sg = sg; }
+  },
+  physIn(c, thr, st, dt) {
     const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05, sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
     // under water above the hubs the wheels grip nothing: the pedals and the wheel do nothing, the water holds it back
     if (sub) { thr = 0; st = 0; c.v *= Math.exp(-2.5 * dt); c.nq = 0; }

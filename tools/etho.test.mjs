@@ -58,6 +58,7 @@ function load() {
     console, Math: M, performance, navigator: { languages: ['en'], language: 'en', userAgent: '', platform: '' }, tr: (ru, en) => en, loc: s => s, setTimeout, BUILD: { n: 0 },
     Life: { T: 24 * 2 + 12, h: 12 }, Walk: { night: false, ride: null, p: null },
     Net: { nearest: (c, p) => p, led: () => false, pk: 0, mute: 0 },
+    Evt: { list: [] },   // the events of the world (a blast has a danger zone the animals run out of: Etho.danger); these stages have none
     Town: { cars: [], hit: () => false, ground: () => null, ppl: [] },
     Sim: { live: () => true, r: x => x, R: 170, eye: p => p, E: 0 },
     Sfx: { from: (at, r, fn) => { sounds.push(at && at.it ? at.it.id : '?'); }, play() {}, animal(id) { sounds.push(id); }, splash() {}, tone() {}, noise() {} },
@@ -67,7 +68,7 @@ function load() {
     ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
   });
   ctx.globalThis = ctx;
-  const files = ['00_util', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];
+  const files = ['00_util', '08_mats', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];   // (the materials: an animal that browses knows leaves by their material)
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Fauna.foot that takes an animal to the bottom of a
   // pit it says "none", as this test's stand-in for Town.ground always did: these scenes have no craters. (With the real answer an animal

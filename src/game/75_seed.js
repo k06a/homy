@@ -67,7 +67,27 @@
 //   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
 //   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
 //   lines go round every town and village on the shortest way (visibility graph of discs)
-const GENV = { gh: 9, gl: 9, gw: 80 };
+// gw 81: the bed of a railway keeps the width of the segment a point is nearest to (35_span.js SPW_GW): the land beside the ends of a
+//   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
+//   across the platform)
+// gw 82: the water of the world is what the land holds (31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; 35_span.js): the water level of
+//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it, so a river
+//   leaves the basin as rapids (it jumped along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
+//   a way under the water level of its place is drained and runs between banks, the land an earthwork takes down never goes under the
+//   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
+//   waterfall ends in its pond before the earthwork of a way;
+//   every road that ends at a village has a street up to its end (34_vill.js VIL_IN_GW)
+// gw 83: the drove way of a fold (79_pen.js PEN_WAY_GW): from the gate to the pasture the land stays open (no tree, bush, rock, fallen
+//   trunk or low plant on the way, the trees further back from the fence) and the way is trodden bare; a pasture only where the way to
+//   it can be walked; the posts, hay and trough of a pen stand on the ground (their lowest cell was dropped before); no pen, pasture or
+//   drove way on a field of the farms
+// gw 84: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
+//   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); sea caves are
+//   longer; the roof of a lava tube has a skylight. The heights of the land are the same
+// gw 85: lit signs (19_neon.js NEON_GW): the sign of a venue that trades in the evening is its pictogram in neon tubes, dark by day and
+//   struck at dusk, by one rule from its opening hours, the culture of its town and its quarter; the trades whose sign always shone
+//   (a pharmacy, a bar) get tubes too
+const GENV = { gh: 9, gl: 9, gw: 85 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

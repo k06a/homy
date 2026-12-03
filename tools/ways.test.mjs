@@ -1,4 +1,4 @@
-// @parts PART=ends,slack,cliff,band,twin,moves,isls,vill,foot
+// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,vill,foot
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
@@ -10,8 +10,9 @@
 //   twin  — Rail.twin: a road that crosses a loop twice close by crosses it the same way at both (the level crossing at -3535,-4706)
 //   moves — Rail.reachW: every platform level, a station stands where its platform reaches the held stretches next to it (East Plaza);
 //           a town no place brings within reach is left out of the loop
+//   ends  — Rail.make: the search for a loop ends (a town alone that its line could not serve made it go on for ever, seed 20261146)
 //   isls  — Xing.isls: the islands of a road's roundabouts do not depend on whether the road was profiled before; no way crosses one
-//   vill  — Vill.grow: the streets of a village are one net, and a footpath that comes in ends on it
+//   vill  — Vill.grow: the streets of a village are one net, and a footpath or a road that comes in ends on it
 //   foot  — Span.fx / Roads.walk: a footpath crosses a road on it when their heights are close, never runs under a deck with no room, and
 //           goes round the islands of the roundabouts
 //   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
@@ -20,7 +21,7 @@ import { GW } from './genv.mjs';
 import vm from 'node:vm';
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan;' +
-  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
+  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
@@ -161,9 +162,28 @@ if (part('isls')) {
     on ? fail(`seed 20261140 ${car ? 'car' : 'foot'}: ${on} points of the way on the island at 1467,-612`) : ok(`seed 20261140 ${car ? 'car' : 'foot'}: the way goes round the island at 1467,-612`);
   }
 }
-// the streets of a village: one net (pieces that touch, Vill.grow's own test of touching); a footpath that comes in ends on a street
+// the search for a loop ends: a pass of Rail.make leaves a town out or turns a one-town line to its next side, so a region of at most 6
+// towns asks Rail.reachW a few times. A town alone whose line met a village out of its reach was left out, and the search went on with
+// no town and the same line for ever: the world of seed 20261146 (region 0,-1, Gordane) never came up
+if (part('passes')) {
+  const rw = Rail.reachW, mk = Rail.make; let n = 0, most = 0, loops = 0, regs = 0, hang = 0;   // n: asked by the loop being made (one loop may ask for another)
+  Rail.reachW = function (...a) { if (++n > 12) throw new Error('no end'); return rw.apply(this, a); };
+  Rail.make = function (...a) { const n0 = n; n = 0; try { return mk.apply(this, a); } finally { most = Math.max(most, n); n = n0; } };
+  for (const seed of [20261146, 20261129, 4242, 99]) {
+    try {
+      const T = world(seed, ['town']);
+      for (let rz = -2; rz <= 2; rz++) for (let rx = -2; rx <= 2; rx++) { regs++; if (Rail.loop(T, rx, rz)) loops++; }
+      if (seed === 20261146) { const r = Rail.loop(T, 0, -1); r && r.st && r.st.length === 1 ? ok(`the town alone of seed ${seed} has its line round its next side (${r.st[0].name})`) : fail(`the town alone of seed ${seed} has no line (${Rail.why})`); }
+    } catch (e) { if (e.message !== 'no end') throw e; hang++; console.log('  the search does not end', seed); }
+  }
+  Rail.reachW = rw; Rail.make = mk;
+  hang ? fail(`${hang} worlds: the search for a railway loop does not end`) : ok(`${regs} regions, ${loops} loops: the search ends (Rail.reachW asked ${most} times at most)`);
+}
+// the streets of a village: one net (pieces that touch, Vill.grow's own test of touching); a footpath that comes in ends on a street,
+// and a road that ends at the village has a street up to its very end (before VIL_IN_GW an arm sent to a road could stop short of it)
 if (part('vill')) {
-  let vs = 0, split = 0, ft = 0, loose = 0;
+  let vs = 0, split = 0, ft = 0, loose = 0, rd = 0, bare = 0;
+  const short = (T, s, V) => { let n = 0; for (const e of Roads.into(T, s)) { rd++; let d = 1e9; for (const q of V.st) for (let k = 0; k < q.p.length; k += 2) d = Math.min(d, Math.hypot(q.p[k] - e.x, q.p[k + 1] - e.z)); if (d > 3) { n++; if (T.gw >= C.VIL_IN_GW) console.log('  road ends with no street', T.seed, s.name, Math.round(e.x), Math.round(e.z), Math.round(d)); } } return n; };
   for (const seed of [20261140, 20261129, 20261139, 7, 123456, 99, 4242, 777]) {
     const T = world(seed, ['town']), w = fakeLand(X, null); w.T = T; w.opt = { gw: GW }; w.inf = 1;
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
@@ -172,10 +192,14 @@ if (part('vill')) {
       for (const q of st) for (const o of st) if (o.i > q.i && f(o.i) !== f(q.i)) { let t = false; for (let k = 0; k < q.p.length && !t; k += 2) for (let m = 0; m < o.p.length; m += 2) if (Math.hypot(q.p[k] - o.p[m], q.p[k + 1] - o.p[m + 1]) < q.w + o.w + 8) { t = true; break; } if (t) up[f(o.i)] = f(q.i); }
       const c = new Set(st.map(q => f(q.i))); if (c.size > 1) { split++; console.log('  village in pieces', seed, s.name, c.size); }
       for (const e of Roads.feetInto(T, s)) { if (Math.hypot(e.x - s.x, e.z - s.z) > s.R + 40) continue; ft++; let d = 1e9; for (const q of st) for (let k = 0; k < q.p.length; k += 2) d = Math.min(d, Math.hypot(q.p[k] - e.x, q.p[k + 1] - e.z)); if (d > 24) { loose++; console.log('  footpath ends off the streets', seed, s.name, Math.round(e.x), Math.round(e.z), Math.round(d)); } }
+      bare += short(T, s, V);
     }
   }
   split ? fail(`${split} of ${vs} villages with streets in pieces`) : ok(`${vs} villages: one street net each`);
   loose ? fail(`${loose} of ${ft} footpaths into a village end off its streets`) : ok(`${ft} footpaths into villages end on a street`);
+  bare ? fail(`${bare} of ${rd} roads that end at a village have no street to their end`) : ok(`${rd} roads that end at a village: a street up to the end of each`);
+  { const T = world(20261139, ['town'], C.VIL_IN_GW - 1), s = Settle.cell(T, 1, 1).s, n = s && s.kind === 0 ? short(T, s, Vill.make(T, s)) : -1;   // Porto Sole: the arm towards Costa Bianco's road stopped 110 cells short
+    n > 0 ? ok(`the check: before VIL_IN_GW ${n} road of ${s.name} ended with no street`) : fail(`the check finds no bare road end in the old world (${n})`); }
 }
 // footpaths and roads: a footpath meets a road at its height or passes with room; never on an island
 if (part('foot')) {

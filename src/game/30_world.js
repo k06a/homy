@@ -39,12 +39,17 @@ class World {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
       this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0; this.soft[id] = this.plant[id] ? 16 : mat === MAT.leaves ? 2 : 0; this.shroom[id] = SHROOM_BLK.has(k) ? 1 : mat === MAT.biolum ? 2 : 0;   // soft: 2 leaves, 16 a low plant (the wind byte of its vertices: 2..5 and 16..19, see quadsToVerts)
+      // '#rrggbb~n': the program of a light (19_neon.js). It goes where the kinds of water and the run of lava go: the land's table of the
+      // byte every mesher (JS, the Rust core, the mesh workers) hands to the shader with a face
+      const tl = hex.indexOf('~'); if (tl > 0 && this.wave) this.wave[id] = +hex.slice(tl + 1) & 255;
       const sl = hex.indexOf('/'); if (sl > 0 && this.shp) { this.shp[id] = +hex.slice(sl + 1) || 0; if (this.shp[id]) { this.transp[id] = 3; this.nshp++; } }   // '#rrggbb/c': a shaped block (10_shape.js)
     }
     return id;
   }
   inb(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz; }
   get(x, y, z) { return this.inb(x, y, z) ? this.blk[(y * this.sz + z) * this.sx + x] : 0; }
+  // (a lot is all there at once; the endless land answers these for its loaded columns only: 32_land.js col)
+  has(x, z) { return true; } hasBox(x0, z0, x1, z1) { return true; } peek(x, y, z) { return this.get(x, y, z); } firm(x, y, z) { return this.solid(x, y, z); }
   put(x, y, z, id) { if (this.inb(x, y, z)) this.blk[(y * this.sz + z) * this.sx + x] = id; }
   // fill (inclusive), without marking chunks: for generation
   fill(x0, y0, z0, x1, y1, z1, id) {

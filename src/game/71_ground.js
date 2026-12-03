@@ -49,7 +49,7 @@ const Ground = {
   },
   drop(x, z, y, n) { const Y = this.cell(Walk.w, Math.floor(x), Math.floor(z), Math.floor(y), Math.max(1, Math.floor(y - n) + 1)); return Y < 0 ? null : Y; },
   top(x, z, y, n) { const Y = this.roof(Walk.w, Math.floor(x), Math.floor(z), Math.floor(y) - 1, Math.max(0, Math.floor(y - n))); return Y < 0 ? null : Y; },
-  sky(X, Z) { const w = Walk.w, ch = w.col(X >> 4, Z >> 4).ch; for (let cy = LNCY - 1; cy >= 0; cy--) if (ch[cy] !== 0) { const r = this.roof(w, X, Z, cy * 16 + 15, cy * 16); if (r >= 0) return r; } return -1; },
+  sky(X, Z) { const w = Walk.w, c = w.look(X >> 4, Z >> 4); if (!c) return -1; const ch = c.ch; for (let cy = LNCY - 1; cy >= 0; cy--) if (ch[cy] !== 0) { const r = this.roof(w, X, Z, cy * 16 + 15, cy * 16); if (r >= 0) return r; } return -1; },
   // ---- where the blocks are not made yet ----
   // The land is asked at full detail (T.q 0): the far tiles leave a coarser T.q behind, and at a coarse step the road network and its
   // decks are not looked up at all

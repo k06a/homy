@@ -98,6 +98,20 @@ export const WORLDS = [
   // build 488: GENV gw 80 (railway lines from town to town with termini, double track and block signals: 35_track_net.js LN_GW; tools/rline.test.mjs)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 80 },
   { seed: 123456, type: 'any', site: ['town', 'forest'], biome: 'autumn', gh: 9, gl: 9, gw: 80 },
+  // GENV gw 81 (the bed of a railway keeps the width of the segment a point is nearest to, 35_span.js SPW_GW: the land beside the ends of
+  // a station hall is level again; tools/bed.test.mjs): the world whose border showed it to tools/seam.test.mjs
+  { seed: 5, type: 'cottage', site: ['town', 'lake'], biome: 'meadow', gh: 9, gl: 9, gw: 81 },
+  // GENV gw 82 (the water of the world is what the land holds: 31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; a street to the end of every
+  // road at a village, 34_vill.js VIL_IN_GW; tools/water.test.mjs): the cliff world of the remark of 2026-12-02 and a cliff over a sea
+  { seed: 7919914, type: 'any', site: ['cliff', 'mount'], biome: 'desert', relief: ['cave'], gh: 9, gl: 9, gw: 82 },
+  { seed: 7, type: 'cottage', site: ['cliff', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 82 },
+  // GENV gw 83 (the drove way of a fold: the way from the gate to the pasture is kept open and trodden, 79_pen.js)
+  { seed: 3575991462, type: 'cottage', site: ['forest'], biome: 'snow', gh: 9, gl: 9, gw: 83 },
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
+  // GENV gw 84 (the underground, KARST_GW: deep cave systems, skylights of lava tubes): a mountain home with caves and a volcano
+  { seed: 4, type: 'any', site: ['mount', 'town'], biome: 'meadow', relief: ['cave', 'volcano'], gh: 9, gl: 9, gw: 84 },
+  // GENV gw 85 (lit signs in neon tubes by one rule: 19_neon.js NEON_GW, 47_venue.js sign)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 85 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

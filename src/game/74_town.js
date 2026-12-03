@@ -309,10 +309,23 @@ const Town = {
     const st = u.veh.stand[k], deck = u.veh.floor == null; this.vacate(u, o); o.inst.legs = 0; o.inst.arms = deck ? 4 : 0;
     o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = (deck ? u.veh.st : u.veh.floor) / 4; o.ry = st[2] * Math.PI / 2; u.sto[k] = o; o.st = k;
   },
+  // The vehicle goes back to the last pose it had that was one, its springs at rest, and whoever placed it so is told once by name (the
+  // error keeps the stack of the caller). Build 484: a police car with the player in it had a height that was not a number, and kept it
+  // for good (its height follows itself), the camera and the ears with it: the ears threw in every frame
+  sane(c) {
+    const bad = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'].filter(k => c[k] != null && c[k] - c[k] !== 0);
+    Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + c[k]).join(', ')} is not a number`));
+    const f = (v, d) => v - v === 0 ? v : d;
+    c.x = f(c.okx, f(c.x, 0)); c.y = f(c.oky, f(c.y, LG)); c.z = f(c.okz, f(c.z, 0)); c.yaw = f(c.oka, f(c.yaw, 0)); c.v = f(c.v, 0);
+    c.tilt = 0; c.jy = 0; c.vy = 0; c.tw = 0; if (c.bank != null) c.bank = 0; if (c.bw != null) c.bw = 0; c.sg = null; c.air = 0;
+  },
   vacate(u, o) { if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null; if (o.st != null && u.sto[o.st] === o) u.sto[o.st] = null; o.seat = o.st = null; },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   // the front wheels show where the front axle goes (Kin.wheels, 73_kin.js), and the wheel in the hands of a driver of the traffic with them
   place(c, dt) {
+    // A pose that is not a number goes no further than here (every vehicle passes this place every frame, and its riders, its camera and
+    // its sounds take their places from it): sane()
+    { const s = c.x + c.y + c.z + c.yaw + (c.tilt || 0) + (c.bank || 0) + (c.jy || 0); if (s - s !== 0) this.sane(c); else { c.okx = c.x; c.oky = c.y; c.okz = c.z; c.oka = c.yaw; } }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
       u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
@@ -372,6 +385,10 @@ const Town = {
     }
     this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
   },
+  // A unit with two looks of itself (the beacons of the police, the fire engine, the works truck: swapped several times a second). Both are
+  // made here and nowhere else, so that whatever changes the unit's item (Dent.bake) finds every look of it: wear()
+  looks(c, sl) { c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl); return c; },
+  wear(u, it) { u.it = it; if (u.inst) u.inst.it = it; if (u.instA) u.instA.it = it; if (u.instB) u.instB.it = it; },
   // ---- emergency calls ----
   // Town.dispatch(call) takes over the vehicle of a call made elsewhere (Fire.callOf): { id, kind, from, to, curb: { x, z, ux, uz }, t0, tArrive, tDone, tBack }
   // in hours of the world clock. The engine leaves `from`, stands at `curb` from tArrive to tDone and drives back; calls: id → its vehicle.
@@ -382,7 +399,7 @@ const Town = {
     const seed = (hash2(q.to.x | 0, q.to.z | 0, 71) * 4294967296) >>> 0, c = this.build('car_fire', q.from.x, q.from.z, 0, { R: RNG(seed), seed, solo: true, col: '#c8281e' }); if (!c) return false;
     const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
     Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, cq: 0, v: 0, edge: false, dir: 1 });
-    const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
+    const sl = defSlots(c.it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; this.looks(c, sl);
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
@@ -811,15 +828,28 @@ const Town = {
   // the limit of the road × its driver, a fifth more on a long open stretch, the pace of the bend: stepRoute), kept every 8 points
   rdAt(P, J, tau) {
     if (tau < 0) return -1;
-    const k = .92 + J.dv * .16, key = Math.round(J.top / 3) * 16 + Math.round(J.dv * 4), M = P.tt || (P.tt = new Map()); let T = M.get(key);
+    const T = this.rdTab(P, J); let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= tau) lo = m; else hi = m; }
+    return hi >= T.length - 1 ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[hi] - T[lo]) || 1);
+  },
+  // the table of a lane for a driver and a top pace: the time to every eighth point of it (made once, kept on the lane). Cars of nearly
+  // one pace share a table, so it is made from the rounded pace and driver, the key itself, never from the car that asked first: with that
+  // car's own driver in it, where a car was depended on who had been asked about before it (up to 4 % of the way it had driven, tens of
+  // cells far down a lane, and another place on another device)
+  rdTab(P, J) {
+    const dq = Math.round(J.dv * 4), k = .92 + dq / 4 * .16, key = Math.round(J.top / 3) * 16 + dq, M = P.tt || (P.tt = new Map()); let T = M.get(key);
     if (!T) {
       const n = P.n, vl = P.vl || TOWN_VL, top = Math.round(J.top / 3) * 3, w = Math.round(60 + Math.min(vl * 1.2, 60) * 2.5);
       if (!P.op) { P.op = new Uint8Array(n); let bad = 1e9; for (let i = n - 1; i >= 0; i--) { if (P.vm[i] < 55) bad = i; P.op[i] = P.rd && bad - i > w ? 1 : 0; } }
       T = new Float32Array((n >> 3) + 2); let a = 0; for (let i = 0; i < n; i++) { if (!(i & 7)) T[i >> 3] = a; a += 1 / Math.max(.5, Math.min(top, k * vl * (P.op[i] ? 1.2 : 1), P.vm[i])); }
       T[(n >> 3) + 1] = 1e9; if (!(n & 7)) T[n >> 3] = a; M.set(key, T);
     }
-    let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= tau) lo = m; else hi = m; }
-    return hi >= T.length - 1 ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[hi] - T[lo]) || 1);
+    return T;
+  },
+  // the same place for one who asks about the same car again and again as it drives on (the far look of the stream, RdFar): the search
+  // goes on from where it stood last time (o.lo) instead of starting over; T the car's table (rdTab), tau ≥ 0
+  rdGo(P, T, tau, o) {
+    let lo = o.lo | 0; if (T[lo] > tau) lo = 0; const m = T.length - 2; while (lo < m && T[lo + 1] <= tau) lo++; o.lo = lo;
+    return lo >= m ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[lo + 1] - T[lo]) || 1);
   },
   rdMake(P, Q, j, s) {
     const J = this.rdCar(Q, j), c = this.addRoute(J.kind, P, clamp(s, 0, P.n - 2), [], { solo: true, seed: J.seed }); if (!c) return null;

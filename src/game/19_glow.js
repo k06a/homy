@@ -15,7 +15,7 @@
 //     to white exactly as it was and turns what is over it into its hue at full strength washed towards white (Glow.sdr).
 // With no float targets (an old GPU) emit() is off (γ exponent 0: L^0 = 1) and the picture is exactly the old one.
 const GLOW = {
-  lum: { 15: 10, 18: 1.6, 21: 5, 24: 3, 25: 4 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava
+  lum: { 15: 10, 18: 1.6, 21: 5, 24: 3, 25: 4, 27: 4 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava, a neon tube
   sun: 16, moon: 2.2, flare: 12,                        // the disc of the sun, the moon, the core of a lamp point (Flare)
   day: .25,         // how much of its excess over white a light keeps for an eye in daylight
   gamma: 2.2,
@@ -25,7 +25,10 @@ const GLOW = {
   bloom: 1, bloomHdr: .25,   // the bloom on an ordinary screen and on an HDR one (there the light itself is bright; a little glare stays)
   thr: 1.5, knee: .5,        // the bloom takes what is over white, with a soft knee that starts at white (thr − knee = 1): nothing up to white blooms
   mips: 5,
-  hdrMs: 4,        // the HDR hand-over may take this much of the main thread per frame (an average), or it is switched off
+  hdrLost: 20,     // s after HDR came on within which a lost picture (or a lost WebGPU device) is put down to it
+  hdrMs: 4, hdrShare: .2,   // what the HDR hand-over should take of the main thread per frame at most (an average): ms, or this share of the
+                            // frame of the rate to hold if that is more. Over it the other way of handing over is tried and the cheaper kept;
+                            // HDR itself is never switched off for speed (20_hdr.js)
   ks: [0, .25, .5, .75, 1, 1.5, 2],   // the stops of the ✨ Glow slider (☰ → Screen and sound): how much of its excess over white a light keeps
 };
 const Glow = {
@@ -47,7 +50,7 @@ const Glow = {
   // the value multiplier emit() gives a light L (mirror of the GLSL)
   scale(L, day) { return this.ok ? Math.pow(1 + (L - 1) * this.expo(day), 1 / GLOW.gamma) : 1; },
   // the uniforms of emit() for a program that includes GLOW_GLSL
-  uni(u, day) { this.init(); if (u.uGlowE) gl.uniform1f(u.uGlowE, this.ok ? 1 / GLOW.gamma : 0); if (u.uGlowX) gl.uniform1f(u.uGlowX, this.expo(day)); },
+  uni(u, day) { this.init(); if (u.uGlowE) gl.uniform1f(u.uGlowE, this.ok ? 1 / GLOW.gamma : 0); if (u.uGlowX) gl.uniform1f(u.uGlowX, this.expo(day)); if (u.uClock) gl.uniform1f(u.uClock, Neon.clock()); },
   // SDR tone curve (mirror of tone() in FS_POST): values up to white stay; over white the hue at full strength, washed towards white
   sdr(c) {
     const pk = Math.max(c[0], c[1], c[2]); if (pk <= 1) return c.slice();
