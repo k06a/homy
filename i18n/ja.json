@@ -1649,6 +1649,7 @@
 "{0} station": "{0}駅",
 "has gone by train to {0}": "電車で{0}へ出かけた",
 "The train stands at {0}, the doors are open: get in!": "列車は{0}に停車中、ドアが開いています：どうぞ乗ってください！",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "列車は終わりのない幹線を、町から町へと走っています。次の駅：{0}",
 "The train runs on the line {0}. Next station: {1}": "列車は{0}線を走っています。次の駅：{1}",
 "The train runs round the loop {0}. Next station: {1}": "列車は環状線{0}を走ります。次の駅：{1}",
 "is looking at strange lights in the sky": "空の不思議な光を見ている",

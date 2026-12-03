@@ -770,6 +770,31 @@ crossed, a vehicle's height of room wherever a road crosses a yard, a continuous
 track, and every station served both ways. Every signal shows red and clears, and no train passes a red signal (lines and loops). The
 driver stays within 1 cell of the plan at even and uneven frame rates. `tools/rail.mjs test` runs its loop checks on lines too, and
 `tools/ways.test.mjs` holds lines to the rules of the one net (the band of a track, twin crossings, level platforms).
+- **A trunk line never ends where a region does** (`src/game/35_track_trunk.js`, worlds since `TR_GW`; the rule of 2026-12-02: besides
+  the lines of a region there are railways that pass town after town and go on beyond the horizon). An endless line is made of finite
+  pieces that never ask each other for anything. A corridor runs west to east in every band of `TR_K` rows of regions and is cut at
+  joints, one near every border of two columns: a joint is a place and a height that depend on the seed, the band and its number
+  alone, so the two pieces that meet there agree without asking (the layers of LayerProcGen, Rune Skovbo Johansen; Boris the Brave,
+  "Infinite Modifying in Blocks"). A piece is an open double line (`Rail.lay`) from joint to joint, straight and level for `TR_E` cells
+  at each joint; the towns near its way get a station. A train that reaches over a joint stands on the next piece's own track
+  (`Train.pt`), and `Train.hand` passes it on without moving it.
+- **A trunk line ends only at a terminus, and which pieces exist is settled one way along the corridor** (`Rail.trPiece`). A piece
+  that cannot go through (the sea, no way) ends at its last town with a terminus like any other, or at a halt in the country where it
+  has no town. A piece that cannot end a line where it must is not built, and the piece before ends the line instead. The question
+  passes along the corridor one way only, as far as pieces fail, so every piece gets the same answer in whatever order the world is
+  made.
+- **The timetable of a trunk line is two waves** (Wikipedia "Clock-face scheduling", "Symmetry minute"). A train passes the joint at
+  `x` every `TR_H` seconds: eastbound at `φ⁺ + x / TR_VR`, westbound at `φ⁻ − x / TR_VR`, at `TR_VJ`. Every piece fits its run to the
+  two times it is given: the cruise speed, then the dwell at its stations. A terminus keeps a yard limit (`TR_VY`, the speed of a
+  1:7 turnout) and is clear `TR_YC` seconds before the next train comes; a piece whose plan does not fit gives up a station, then is
+  not built.
+- **A region's own railway stays clear of a trunk line.** The towns a trunk line passes (`Rail.trBy`) are left to it. The other towns
+  of the region are joined again by a line or a loop that keeps `TR_NEAR` cells clear of it (`Rail.trClash`); where none fits, the
+  region is left to the trunk line.
+  Enforced by `tools/rtrunk.test.mjs` over the corridors of three worlds: the pieces fit at their joints (place, height, straight,
+  level, the train over the joint on the next track), a piece asked alone is the piece asked after its neighbours, the waves hand
+  every train on at the same clock, place and speed, two trains are never on one track and a terminus holds one, the driver keeps
+  the plan within a cell over several pieces, and no regional railway comes near a trunk line.
 
 ### Lives are pure functions of the seed and the clock
 

@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  526: {
+    ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
+      "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",
+      "🏘️ Города, мимо которых магистраль не проходит, сохраняют свою линию или кольцо: местная дорога строится в стороне от магистрали и не пересекает её",
+      "🌱 Магистрали есть в новых мирах (версия мира 92); миры, созданные раньше, остаются как были",
+      "🧪 Тесты: rtrunk (стыки кусков магистрали, расписание-волна, передача поезда между кусками, вождение); пересечения дорог и путей (railx) и линии городов в стороне (rline) проверены на той же раскладке"],
+    en: ["🚆 Trunk lines that never end: in new worlds double-track railways run through the towns and go on. A train calls at a station, leaves beyond the horizon and runs on from town to town. A trunk line ends only where the land does: there stands an ordinary terminus where the loco runs round its train",
+      "🕰️ A timetable like a real clock-face line: a train every 5 minutes each way, at the same minute at every station. Trains of the two ways pass on the two tracks, and the next train comes into a terminus only after the one before has cleared it",
+      "🏘️ The towns a trunk line does not pass keep a line or a loop of their own: the local railway is built clear of the trunk line and does not cross it",
+      "🌱 Trunk lines are in new worlds (world version 92); worlds made earlier stay as they were",
+      "🧪 Tests: rtrunk (the joints of the pieces of a trunk line, the wave of its timetable, a train handed from piece to piece, the drive); the crossings of roads and railways (railx) and the lines of the towns aside (rline) are checked on the same layout"],
+  },
   525: {
     ru: ["📱 iPhone больше не скатывается в мутную картинку после нескольких падений страницы. Каждая смерть страницы отнимала треть бюджета памяти: 260 → 169 → 110 → 90 МБ, а около 70 МБ текстур не зависят от качества. С третьего шага качество стояло на нуле (картинка 189×342), воркер земли отключался, и вся земля строилась на странице. Теперь у лестницы есть дно 165 МБ: качество там держится на 2 и выше, воркер остаётся, а уровень, сохранённый глубже, подтягивается к дну при первом запуске",
       "🚓 Машина с водителем, которую остановил блок, больше не теряет числа: одно и то же поле хранило скорость крена для подвески и блок, в который машина упёрлась. Отсюда были машины с высотой «не число» и такси, которое не находило объезд. Теперь у блока своё поле",
