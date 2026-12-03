@@ -269,6 +269,16 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   a page in the background is the phone's own business). (On an iPhone HDR came on and went off half a second later while the switch
   stayed pressed, 2026-12-02: WebKit passes the canvas through the CPU for the copy, a 4 ms guard cut it, and the switch drew the
   wish; a feature that switches itself off was not wanted at all.) Test: `tools/glow.test.mjs` (`PART=slow`).
+- **A light that switches or moves is a program of the world's clock, and whether a thing is lit is one rule of what it means**
+  (`src/game/19_neon.js`; Anton asked for neon signs that shine after sunset, 2026-12-02). A lit sign is a row of the light table
+  (`MAT.neon` in `GLOW.lum`) like every light; what it does (steady, flash, chase, spell, an old tube's flicker) is a pure function
+  of the weather's clock (`Wind.t`), the cell of the tube and the darkness of the sky, written once as `Neon.lit` with its GLSL twin
+  generated from the same table, so every device and every reload shows the same sign in the same state. No timer, no per-sign state,
+  no frame counter. Which signs are lit is one rule from data the world already has (`Neon.p`: the venue's opening hours, the street
+  furniture of the town's culture, the quarter), not a list of lit trades: a trade flag that used to light a sign (`VENUES.f`) is an
+  input of that rule. A block tells the shader its program through the palette (`'#rrggbb~n'`), in the one per-block byte every mesher
+  already carries (`Land.wave`: JS, the Rust core, the mesh workers), never in a table only one of them knows. Test: `tools/neon.test.mjs` (`rule`: the order of quarters, cultures and hours, the share of lit signs, every
+  program's law and its seam at the wrap of the clock, old worlds untouched; `page`: the shader against `Neon.lit`).
 
 ### Controls
 
