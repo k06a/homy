@@ -48,8 +48,10 @@ const CLEAR_GW = 69;
 // not grow where a cave opens to the sky (Land.gen keeps every wild thing out of such a column, _kp = LSY: the trunk went, the crown
 // stayed), and no animal digs its cave, den or burrow by the trunk of a tree (the hollow cut the trunk through). Found by Anton's mountain
 // screenshot of 2026-12-02; tools/gen/land.mjs looks for hanging pieces by the roads that dig deepest
-const TRUNK_GW = 87;
+const TRUNK_GW = 88;
 const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst.js), longer sea caves, skylights of lava tubes
+// More that glows at night (since BIO_GW): moss on cave walls and trunks, lianas, the bed of the sea (32_land.js, 33_species.js), the glowing sea (23_sea.js)
+const BIO_GW = 87;
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
@@ -337,6 +339,10 @@ class Terr {
   // is the street a bridge at x (over the water around the island)
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
   // is (x, z) clear of every road and footpath by pad cells (always, in worlds before CLEAR_GW): where a wild thing may stand
+  // Night gardens (since BIO_GW): lands where living things glow more than elsewhere. There the moss on the trunks glows, lianas and beards
+  // of lichen carry beads of light, the caves below are mossy and the bed of the water is a garden. One field of the seed: 0 outside,
+  // up to 1 in the middle of a garden (about a fifth of the land), so the glowing kinds are found together and a place is known by them.
+  glow(x, z) { return this.gw >= BIO_GW ? sstep(.6, .72, vnoise(x / 170, z / 170, this.s + 779)) : 0; }
   clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true); }
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street

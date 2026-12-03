@@ -28,7 +28,7 @@ const FARM_G0 = { A: 0, S1: FARM.S1, LEN: FARM.LEN, H: FARM.H, cut: 0 }, FARM_G1
 const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
 const Farm = {
   T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: false, g: FARM_G0, seen: new Set(), said: '', chk: 0, n: 0,
-  reset(w) { this.w = w; if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
+  reset(w) { this.w = w; FarmFolk.reset(); if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
   geo(T) { this.hl = T.gw >= FARM_HL_GW; this.g = this.hl ? FARM_G1 : FARM_G0; },
   // the plot of cell (x, z) into o: its grid place and its corner (inside the balk)
   plot(x, z, o) { const gz = Math.floor(z / 112), sh = (gz & 1) * 32, gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
@@ -170,9 +170,11 @@ const Farm = {
   // is the plot a field (Terr.crop at its middle, on dry land), and of what kind: 0 none
   field(gx, gz) {
     const key = ckey(gx, gz); let k = this.fields.get(key); if (k !== undefined) return k;
-    const T = this.w.T, q = T.q, wl0 = WL, sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57; T.q = 0; const h = T.at(x, z); k = h >= T.wl + 1 && !T.pool && !T.rk ? T.crop(x, z, T.b, T.m, T.f) : 0; T.q = q; WL = wl0;   // Terr.crop does not look at the water: a plot under a lake is no field
+    k = this.fieldT(this.w.T, gx, gz);
     if (this.fields.size > 20000) this.fields.clear(); this.fields.set(key, k); return k;
   },
+  // …of the world alone (a worker asks it too: FarmFolk.find)
+  fieldT(T, gx, gz) { const q = T.q, wl0 = WL, sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57; T.q = 0; const h = T.at(x, z), k = h >= T.wl + 1 && !T.pool && !T.rk ? T.crop(x, z, T.b, T.m, T.f) : 0; T.q = q; WL = wl0; return k; },   // Terr.crop does not look at the water: a plot under a lake is no field
   // which of 16 sample cells of a column are fields (a bit each), worked out once per column
   mask(cx, cz) {
     const T = this.w.T, q = T.q, wl0 = WL; let m = 0; T.q = 0;
@@ -295,7 +297,9 @@ const Farm = {
         const P = this.plan(bx, bz, op); if (!P) continue; const q = this.sOf(P, T); if (!q) continue;
         const key = 'farm:' + bx + ':' + bz + ':' + op + ':' + q.n; want.add(key); if (this.cars.has(key)) continue;
         let c = Town.cars.find(c => c.fk === key); if (c) { c.fp = P; this.cars.set(key, c); continue; }
+        const who = FarmFolk.ready(bx, bz);   // (who drives it is asked for at once, while its land may still be loading: the farmers of the village of these fields, 79_farm_folk.js)
         const a = P.W.at(q.s); if (Math.hypot(a[0] - p.x, a[1] - p.z) > R || !Town.loaded(a[0], a[1])) continue;
+        if (!who) continue;   // not known yet: no machine rather than one with somebody else at the wheel
         c = this.make(key, P, q); if (c) this.cars.set(key, c);
       }
     // gone: out of its window or out of reach, and nobody is looking (a machine the player rides or left somewhere is theirs to leave)

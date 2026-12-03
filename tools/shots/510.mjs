@@ -1,20 +1,30 @@
-// v510: no crown hangs without its trunk (31_terrain.js TRUNK_GW, gw 87). Two places of two worlds made by the generators before (gw 86)
-// and now (gw 87): a spruce whose trunk a bear's cave had cut through, a birch that stood in the mouth of a cave.
-import { READY, LOAD, TOWN } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-const P0 = { ...TOWN, biome: 'any', furnish: 0, relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'] };
-const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
-  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
-  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000'];
-// the eye D cells off (x, z) towards (ax, az), E cells over its ground, looking at the point H cells over the ground of (x, z)
-const look = (x, z, ax, az, D, E, H) => [`(()=>{ const T = G.Walk.w.T, y = T.at(${x}, ${z}); return camAt(${x} + ${ax} * ${D}, ${z} + ${az} * ${D}, y + ${E}, ${x}, ${z}, y + ${H}); })()`, LOAD, 'wait:20000', LOAD, 'wait:6000'];
-const pair = (id, P, seed, s) => [86, 87].map(gw => ({ id: `${id}-${gw === 86 ? 'before' : 'after'}`, w: 1280, h: 720, dpr: 1, start: start(P, seed, gw),
-  shots: [{ name: `${s.name}-${gw === 86 ? 'before' : 'after'}`, title: (gw === 86 ? 'Before: ' : 'After: ') + s[gw], steps: s.steps }] }));
+// The farmers of the village at the wheel of the machines of the fields (79_farm_folk.js; the scene of tools/farmfolk.test.mjs):
+// a machine at work with its farmer, the word he gives on a tap, and his card in the village while he is out in the field
+import { game, TOWN } from './lib.mjs';
+// the blocks with fields around the home, each asked for its village
+const blocks = `(()=>{const W=G.Walk,T=W.w.T,p=W.p,F=G.Farm,L=window.FL=[]; for(let bz=Math.floor((p.z-3000)/336);bz<=Math.floor((p.z+3000)/336);bz++) for(let bx=Math.floor((p.x-3000)/256);bx<=Math.floor((p.x+3000)/256);bx++){ let any=false; for(let j=0;j<12&&!any;j++) any=!!F.fieldT(T,bx*4+(j&3),bz*3+(j>>2)); if(any) L.push([bx,bz]); } return L.length})()`;
+const known = `until:(()=>{let n=0; for(const b of FL) if(G.FarmFolk.of(b[0],b[1])===undefined) n++; return !n})()`;
+// a machine of operation op with a farmer, at work on a morning; the clock held at that hour, the camera by the machine
+const pick = op => `(()=>{const W=G.Walk,p=W.p,T=W.w.T,F=G.Farm,FF=G.FarmFolk,C=[];
+  window.hourAt=t=>{const L=G.Life,h=t%24; L.T=t; L.h=h; F.T=t; W.dayT=h>=7&&h<21?(h-7)/14*1080:1080+((h-21+24)%24)/10*360; G.Sky.t=null;};
+  for(const b of FL){ const V=FF.of(b[0],b[1]); if(!V) continue; for(const o of [${op},0,1,3,2]){ const M=F.plan(b[0],b[1],o),f=M&&FF.row(V,b[0],b[1],o); if(f) C.push({bx:b[0],bz:b[1],op:o,M,V,f,d:(o===${op}?0:1e4)+Math.hypot(b[0]*256+128-V.x,b[1]*336+168-V.z)}); } }
+  C.sort((a,b)=>a.d-b.d);
+  for(const b of C) for(let d=60;d<60+G.FARM.L;d+=.004){ const h=d*24%24; if(h<9.6||h>10.4||Math.floor(d)%7===6) continue; const q=F.sOf(b.M,d*24); if(!q||!q.on) continue;
+    window.FX={b,V:b.V,f:b.f,T:d*24,key:'farm:'+b.bx+':'+b.bz+':'+b.op+':'+q.n,s:FF.stl(b.V)}; return FX.key+' '+FX.s.name; }
+  return 0})()`;
+// the camera dist cells from the machine (where the clock has it, or the vehicle once it is made), up cells over it, on the side of its nose
+const cam = (dist, up, pitch) => `(()=>{const W=G.Walk,p=W.p,F=G.Farm,c=F.cars.get(FX.key),q=F.sOf(FX.b.M,FX.T),a=c?[c.x,c.z,c.yaw]:FX.b.M.W.at(q.s); hourAt(FX.T); G.Wx.hold=0; G.Wx.setMode(1); W.night=false;
+  const y=a[2]+.75, x=a[0]+Math.sin(y)*${dist}, z=a[1]+Math.cos(y)*${dist}; p.fly=true; p.x=x; p.z=z; p.y=(c?c.y:W.w.T.at(Math.floor(a[0]),Math.floor(a[1])))+${up}; p.vy=0; p.yaw=Math.atan2(a[0]-x,a[1]-z); p.pitch=${pitch}; return c?1:0})()`;
+const made = (dist, up, pitch) => `until:(()=>{ ${cam(dist, up, pitch)}; return !!G.Farm.cars.get(FX.key) })()`;
+const tap = `(()=>{const c=G.Farm.cars.get(FX.key),o=c&&(c.crew||[]).find(o=>o&&o.ag); if(!o) return 0; G.Town.tap(o); const t=document.querySelector('#toast'); G.toast(t?t.textContent:'',60000); return o.name})()`;   // (the word stays for the picture)
+// in the village, by the field of his trade: the card of the farmer who is at the wheel
+const card = `(()=>{const W=G.Walk,p=W.p,s=FX.s,P=G.Settle.plan(W.w,s),ag=P.folk[FX.f[0]],at=ag.job.pl||s; window.FA={P,ag,x:at.x+8,z:at.z+8}; hourAt(FX.T); p.fly=true; p.x=FA.x; p.z=FA.z; p.x=at.x-26; p.z=at.z-26; p.y=W.w.T.at(Math.floor(at.x),Math.floor(at.z))+34; p.vy=0; p.yaw=Math.PI/4; p.pitch=-.75; return ag.full})()`;   // (from above, looking down at the field of his trade)
+const open = `(()=>{ hourAt(FX.T); if(G.Folk.P!==FA.P) return 0; G.Who.open(FA.P,FA.ag); G.Who.draw(); return G.FarmFolk.busy(FA.P,FA.ag)||'free' })()`;
 export default {
-  scenes: [
-    ...pair('lair', { ...P0, site: ['town', 'river'] }, 1258168502, { name: 'lair-hollow', steps: look(1239, -2141, 0, 1, 24, 10, 6),
-      86: 'a bear dug its cave through the foot of a spruce 19 m tall: the trunk was cut and 9065 blocks of crown hung in the air', 87: 'no animal digs its cave, den or burrow by the trunk of a tree: the spruce stands on its trunk' }),
-    ...pair('mouth', { ...P0, site: ['town'] }, 3600334687, { name: 'cave-mouth', steps: look(316, -3046, -.7, .7, 34, 12, 20),
-      86: 'a birch stood in the mouth of a cave: nothing wild is drawn in such a column, so its trunk was gone and the crown hung over the hole', 87: 'no tree grows where a cave opens to the sky' }),
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), blocks, known, pick(1)],
+  shots: [
+    { name: 'farmer-wheel', note: 1, title: 'A tractor ploughing its field: at the wheel a farmer of the nearest village, the same person on every visit and for every player', steps: [cam(26, 9, -.2), 'wait:8000', made(26, 9, -.2), 'wait:6000', cam(26, 9, -.2), 'wait:3000'] },
+    { name: 'farmer-tap', note: 2, title: 'A tap on the driver: who he is, what he is doing and which village he is from', steps: [cam(13, 6, -.18), 'wait:4000', cam(13, 6, -.18), 'wait:1500', tap, 'wait:600'] },
+    { name: 'farmer-card', note: 2, title: 'His card in the village at that hour: he is out ploughing, no second body of him walks there', steps: [`(()=>{G.toast('',1); return 1})()`, card, 'wait:12000', card, 'wait:6000', open, 'wait:1500', open, 'wait:500'] },
   ],
 };

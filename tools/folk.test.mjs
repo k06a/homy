@@ -42,6 +42,9 @@ for (const o of TOWNS) {
   // the census is a function of the seed
   const B = Folk.pop(mk(o, GW).P, s), sig = L => L.map(a => a.seed + ':' + (a.job.sh ? a.job.sh.x * 7 + a.job.sh.z : a.job.k) + ':' + (a.hh.car ? a.hh.car.st.id : '-')).join();
   if (sig(A) !== sig(B)) fail(`${id}: the census is not deterministic`);
+  // who somebody is follows from the seed of the home and the place in the family alone (Folk.kin: a farmer at the wheel of a machine
+  // of the fields is named from afar by those two numbers, with no plan of the village: 79_farm_folk.js)
+  for (const a of A) { const K = Folk.kin(a.hh.seed), m = K.mem[a.hh.mem.indexOf(a)]; if (!m || K.sur !== a.hh.sur || K.mem.length !== a.hh.mem.length || ['seed', 'role', 'sex', 'name', 'full', 'age', 'sp', 'soc', 'go', 'wake', 'ox', 'oz', 'bike'].some(k => m[k] !== a[k])) fail(`${id}: ${a.full} of home ${a.hh.no} is not who the seed of the home gives`); }
   // cars: kerb bays hold residents' cars; drives from and to a bay go forwards with the traffic
   const own = P.own, kerb = own.filter(a => a.hh.car.st.kerb);
   T.cars += own.length; T.kerbCars += kerb.length; T.flats += flats; T.hh += P.hh.length; T.people += A.length; T.towns++;
