@@ -149,7 +149,8 @@
 //   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
 //   on the level a track that crosses it close by; a road climbs between held heights as its class does; arches and piers keep out of
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
-//   it, and an airfield stands only where the land is at the height of its town
+//   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
+//   the standing train is passed by its loop (35_track.js Rail.heldW)
 const GENV = { gh: 9, gl: 10, gw: 102 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

@@ -870,7 +870,8 @@ greater lies on the ground and from where its own slope still reaches its place.
 (`Xplan.lev`, `Rail.meet`). Between held heights a road climbs as its class does. A bridge keeps out of the clear way of the deck it
 crosses and of its own. The road to town is a road of the land (`Terr.mkLink`): it runs from the middle of the home street into the
 ground of its town, and what is placed later (an airfield, the viaduct of a ring) leaves it clear. An airfield stands at the height of
-its town, so only where the land is at that height.
+its town, so only where the land is at that height. A station stands where no road crosses under its standing train
+(`Rail.slide`); a town with no such place is passed by its loop (`Rail.heldW`).
 
 **Why.** The reach critic (`tools/critics/reach.mjs`) drove a car from the home to every place of four river and mountain worlds: 50
 of 86 places were reached. Every cut was a seam between two makers, each right alone: a track that left a road on its bridge, the
@@ -882,7 +883,8 @@ city and station reached (64 of 65 places); the fourth waits for a city to keep 
 track, never a built one, and keep clear of the road to town.
 
 **Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
-ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/critics.test.mjs`.
+ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
+station of a loop with a road under its train), `tools/critics.test.mjs`.
 
 ### Frame rate
 

@@ -47,6 +47,8 @@ const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66
 //   · the road to town (Terr.mkLink, a road of the land) runs from the middle of the home street into the ground of its town, level
 //     across the ring of a city, and keeps its land under a deck at its level (Terr.at, Span.lay); no airfield lies on it, and an
 //     airfield stands only where the land is at the height of its town (Air.find, AIR_OFF)
+//   · a station of a loop stands where no road crosses under its standing train; a town with no such place is passed by the loop
+//     (Rail.slide, Rail.heldW: this.su)
 // (the constant: 31_terrain.js)
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 const Roads = {

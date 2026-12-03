@@ -150,6 +150,7 @@ const Rail = {
       // (worlds since RL_OVER_GW) and a town at whose platform line every place for the station is within the run of a highway the town
       // holds at its level (Rail.slide, Rail.heldW) is left out the same way: the loop would cross that highway where neither the road
       // nor the track can give way a storey
+      // (worlds since RD_FIT_GW: and a town whose station would stand with any road under its train, this.su)
       let drop = T.gw >= RL_PASS_GW ? this.reachW(T, N, W) : null; if (!drop && T.gw >= RL_OVER_GW) drop = this.heldW(T, N, W); if (!drop) break;
       if (S.length === 1 && lone < 4) side = lone; else { out.add(drop); side = 0; }
     }
@@ -262,13 +263,16 @@ const Rail = {
     return null;
   },
   // the town of the plan W whose station finds no place clear of a highway its town holds (Rail.slide: this.sh), the smallest of them; null: none
+  // (worlds since RD_FIT_GW: or no place clear of every road, this.su. The fallback of the slide, "where the fewest roads cross under the
+  // standing train", stood a station on a road: the loop of Saint-roche, seed 6, which an airfield no longer keeps from being built,
+  // is held 128 cells one way by its grade and has a class 2 road 248 that way; beyond the road the line runs into a hill)
   heldW(T, N, W) {
     let drop = null;
     for (let i = 0; i < W.length; i++) {
       const w = W[i]; if (!w.s) continue;
       const pv = W[(i + W.length - 1) % W.length], nx = W[(i + 1) % W.length]; let tx = -w.uz, tz = w.ux; if (tx * (nx.x - pv.x) + tz * (nx.z - pv.z) < 0) { tx = -tx; tz = -tz; }
       if (w.bi) this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1], w.bi[2]); else this.slide(T, N, w, tx, tz);
-      if (this.sh && (!drop || w.s.R < drop.R || w.s.R === drop.R && (w.s.gx - drop.gx || w.s.gz - drop.gz) < 0)) drop = w.s;
+      if ((this.sh || T.gw >= RD_FIT_GW && this.su) && (!drop || w.s.R < drop.R || w.s.R === drop.R && (w.s.gx - drop.gx || w.s.gz - drop.gz) < 0)) drop = w.s;
     }
     return drop;
   },
@@ -304,7 +308,7 @@ const Rail = {
     const b0 = bad(dir ? bias : 0), lims = b0 > 0 ? [0, b0] : [0];
     const near = u0 => Math.abs(u0) <= RL_SLIDE || !w.s || Math.hypot(w.x + tx * u0 - w.s.x, w.z + tz * u0 - w.s.z) - w.s.R <= RL_EDGE, free = u0 => near(u0) && U.every((u, i) => Math.abs(u - u0) > UL[i]);
     const cost = u0 => { let n = 0, h = 0, m = 1e9; for (let i = 0; i < U.length; i++) { const d = Math.abs(U[i] - u0); if (d <= RL_NOX * RD_STEP) n++; else if (d <= UL[i] && UL[i] > L) h++; if (d < m) m = d; } return n * 1e6 + h * 1e4 + Math.min(99, bad(u0)) * 100 - m; };   // (h: a held highway nearer than the track's run)
-    const hn = u0 => { let h = 0; for (let i = 0; i < U.length; i++) if (UL[i] > L && Math.abs(U[i] - u0) <= UL[i]) h++; return h; }, ret = u0 => { this.sh = hn(u0); return u0; };
+    const hn = u0 => { let h = 0; for (let i = 0; i < U.length; i++) if (UL[i] > L && Math.abs(U[i] - u0) <= UL[i]) h++; return h; }, ret = u0 => { this.sh = hn(u0); this.su = 0; for (const u of U) if (Math.abs(u - u0) <= RL_NOX * RD_STEP) this.su++; return u0; };   // (su: the roads under the standing train there)
     if (dir) {
       const lim = end == null ? bias : end;
       for (const lm of lims) { const ok = u0 => free(u0) && bad(u0) <= lm;
