@@ -12,7 +12,9 @@
 //   5. one person, one place: while the window is open he gets no body in the village, the card says what he drives, the camera
 //      would go to the machine, a tap on the driver there opens the resident's card; one who was walking before the eyes walks on;
 //      while it is not known who drives no farmer gets a body; after the window his day has him back;
-//   6. cost: asking who is at a wheel takes microseconds (it is asked for every farmer of the village every frame).
+//   6. cost: asking who is at a wheel takes microseconds (it is asked for every farmer of the village every frame);
+//   7. back from the save: a machine the player had taken comes back after a reload with its farmer, not with a hired hand made
+//      because the answer was not there yet at that moment.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -175,6 +177,26 @@ if (place) {
   if (typeof place.day !== 'string' && !place.after.body) fails.push(`5: after the window his day gives him no body at ${place.after.h}`);
   if (place.us > 5) fails.push(`6: asking who is at a wheel takes ${place.us} µs a farmer (${place.farmers} farmers every frame)`);
   if (place.drvMs > 3) fails.push(`6: building the driver of a machine takes ${place.drvMs} ms`);
+}
+
+// ----- 7. back from the save -----
+const saved = !same ? null : await page.evaluate(async () => {
+  const F = G.Farm, FF = G.FarmFolk, T = G.Town, out = {}, mm = F.machines;
+  for (let i = 0; i < 600 && !mach(); i++) { await frames(10, hold); await nap(40); } const c0 = mach(); if (!c0) return { none: true };
+  const row = T.row(c0); out.fk = row.fk; F.machines = () => {};   // (only the row of the save brings it back)
+  try {
+    F.drop(); FF.reset(); T.pend = [row]; const got = () => T.cars.find(c => c.fk === FX.key);
+    for (let i = 0; i < 300 && !got(); i++) { await frames(4, hold); await nap(40); }
+    const c = got(), o = c && drv(c); out.back = !!c; out.crew = c ? c.crew.length : 0; out.farmer = !!o && o.ag.i === FX.f[0] && o.ag.hh.seed === FX.f[1]; out.name = o ? o.name : null;
+    if (c) T.cars.splice(T.cars.indexOf(c), 1);
+  } finally { F.machines = mm; }
+  return out;
+});
+if (saved) {
+  console.log('7. saved:', JSON.stringify(saved));
+  if (saved.none) fails.push('7: (the test) no machine to save');
+  else if (!saved.back) fails.push('7: the machine of the save did not come back');
+  else if (!saved.farmer) fails.push(`7: the machine of the save came back with ${saved.name || 'a hired hand'} at the wheel, not with its farmer`);
 }
 
 await browser.close();

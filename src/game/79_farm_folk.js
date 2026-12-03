@@ -80,6 +80,7 @@ const FarmFolk = {
   own(s) { return s.kind ? null : this.get('v' + s.gx + ':' + s.gz, s.x, s.z, 1); },
   // Farm.machines: may the machine of this block be made now (is its driver known)?
   ready(bx, bz) { return this.of(bx, bz) !== undefined; },
+  readyKey(key) { const k = key.split(':'); return this.ready(+k[1], +k[2]); },   // (…of the machine of this key: Town waits for it before it brings a saved one back)
   // the farmer of the machine of a block for an operation: his row in the list of the village (the same one every cycle), or null:
   // the village has no farmer for a block this far out. The seeder has the second farmer of the block, the rest the first.
   row(V, bx, bz, op) { const r = V.rk.get(bx + ':' + bz); return r === undefined ? null : V.f[r * 2 + (op === 2 ? 1 : 0)] || null; },
