@@ -57,7 +57,7 @@ const Law = {
   reset(w) {
     for (const c of this.cars) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); }
     for (const E of this.rem.values()) for (const o of E.m.values()) this.unRem(o);
-    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.lift = null; this.inH = 0; this.up = 0; this.gc = new Map(); this.rem = new Map(); this.rh = []; this.rp = [];
+    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.lift = null; this.inH = 0; this.up = 0; this.rem = new Map(); this.rh = []; this.rp = [];
     this.R = RNG(((w && w.seed | 0) ^ 0x1a77) >>> 0); this.ui();
   },
   // ---- what the rest of the game asks ----
@@ -85,8 +85,7 @@ const Law = {
   born(x, y, z, id) {
     const w = Walk.w, col = w.cols.get(ckey(x >> 4, z >> 4)); if (!col) return false;
     if (!(col.mod >> (y >> 4) & 1)) return true;
-    const k = col.key; let g = this.gc.get(k); if (!g) { if (this.gc.size > 5) this.gc.delete(this.gc.keys().next().value); g = w.gen(x >> 4, z >> 4); this.gc.set(k, g); }
-    const c = g.ch[y >> 4]; return (typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]) === id;
+    return w.baseAt(x, y, z) === id;
   },
   // is (x, z) inside a house somebody lives or works in (with a cell around its walls): a neighbour's house on the home street (with its
   // wings and garage) or a building of a settlement (Settle plan.bld, a volume and its eaves). Trees, poles, fences, benches are not houses.

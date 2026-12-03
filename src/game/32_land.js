@@ -587,11 +587,35 @@ class Land {
     const cols = this.cols, t = this.tick;
     return Vox.box((cx, cz) => { const c = cols.get(ckey(cx, cz)); if (!c) return null; if (c.z) this.thaw(c); c.t = t; return c.ch; }, dst, x0, y0, z0, nx, ny, nz);
   }
+  // ---- one column of the tree, for who holds it (c from cols, own or base; a packed one is thawed by its asker): o = (z & 15) << 4 | (x & 15)
+  cell(c, o, y) { return Vox.at(c.ch, o, y); }
+  // a block put into a cell and nothing more: who writes says what it changed (set does it all: the edit mark, the mesh, the light, the net)
+  poke(c, o, y, id) { Vox.put(c.ch, o, y, id); }
+  // the one block the brick cy of a column is made of (0: air), or -1 when it holds cells of its own
+  one(c, cy) { return Vox.uni(c.ch, cy); }
+  // the highest cell at o that is not air, from y down (-1: none)
+  topOf(c, o, y) { return Vox.top(c.ch, o, y); }
+  // ---- the base: the column as the seed makes it, whatever was changed there since (docs/VOXTREE.md, two sources). A few are kept:
+  // the builders, the police and a crane ask about the same place again and again. Never put into cols, never edited.
+  base(cx, cz) {
+    const k = ckey(cx, cz), B = this.bc || (this.bc = new Map()); let g = B.get(k); if (g) return g;
+    if (B.size >= 16) B.delete(B.keys().next().value);
+    g = this.gen(cx, cz); B.set(k, g); return g;
+  }
+  // the block the seed puts in a cell
+  baseAt(x, y, z) { return Vox.at(this.base(x >> 4, z >> 4).ch, (z & 15) << 4 | (x & 15), y); }
+  // is the brick cy of a column as the seed makes it; back(c, cy): it is so again (the builders finished there): the edit mark goes
+  asBase(c, cy) { return Vox.same(c.ch[cy], this.base(c.cx, c.cz).ch[cy]); }
+  back(c, cy) { const b = this.base(c.cx, c.cz).ch[cy]; c.ch[cy] = typeof b === 'number' ? b : b.slice(); c.mod &= ~(1 << cy); }
+  // the edited bricks of the world, for a save: fn(cx, cz, cy, brick) with the brick as a number or 4096 ids (a packed column is read,
+  // not thawed); brickIn: a saved brick put back, marked edited
+  edits(fn) { for (const c of this.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) fn(c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]); }
+  brickIn(cx, cz, cy, b) { const col = this.own(cx, cz); col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b); if (!col.mod) this.modMark(cx, cz); col.mod |= 1 << cy; }
   inb(x, y, z) { return y >= 0 && y < LSY; }
   // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
   // Columns the player has edited are left as they are
   regen(cx, cz) {
-    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0; c.fT = Farm.T;
+    const k = ckey(cx, cz), c = this.cols.get(k); if (this.bc) this.bc.delete(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0; c.fT = Farm.T;
     for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
     if (ch) c.sv = (c.sv | 0) + 1;   // the sea reads its blocks again (Sea.mask)
     if (ch && Grass.byCol.size) Grass.got(this, c);

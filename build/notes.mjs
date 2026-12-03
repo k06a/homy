@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  543: {
+    ru: ["🌳 Мир как дерево, шаг 2а: одиночные клетки тоже читаются через дерево. Трава, вспаханное поле, миникарта, маска моря, строители, полиция, кран и сохранение больше не разбирают блоки колонки своими руками: они спрашивают землю (клетка, верхний блок, блок-заполнитель куска, колонка, какой её делает сид). На вид ничего не меняется: это освобождает формат хранения для следующих шагов",
+      "🧹 Три собственных кэша «колонка от сида» (у строителей, полиции и крана, с разными размерами и сроками жизни) стали одним у земли; он сбрасывается, когда колонка строится заново",
+      "🧪 Счётчик ручных обходов блоков теперь видит того, кто держит блоки, а не одно написание: их оказалось 28, а не 21; осталось 11 (вода, столкновения, взрыв). Тест vox проверяет новые ядра против ручного чтения"],
+    en: ["🌳 The world as a tree, step 2a: single cells are read through the tree too. The grass, the tilled field, the minimap, the sea's mask, the builders, the police, the crane and the save no longer take the blocks of a column apart by hand: they ask the land (a cell, the highest block, the one block of a brick, the column as the seed makes it). Nothing changes to the eye: this frees the way the blocks are kept for the next steps",
+      "🧹 Three caches of the seed's columns (the builders', the police's and the crane's, of three sizes and lifetimes) became one, kept by the land and dropped when a column is made again",
+      "🧪 The count of hand walks of the blocks now sees who holds the blocks, not one spelling: there were 28, not 21; 11 are left (the water, the crash, the blast). The vox test checks the new kernels against a hand read"],
+  },
   542: {
     ru: ["🧪 Тест members находит ещё один вид ошибки, из-за которой на сборке 533 пропали воркеры земли: вызов того, что бывает только данными (число, список, ответ вызова). После переименования функции один вызов остался со старым именем, все имена существовали, и строка падала только когда выполнялась",
       "📱 Снимки телефона для релизов берут номер сборки из version.json: снимки релиза 528 были сняты на более поздней сборке и показали ступень выше дна бюджета и ноль воркеров. Теперь на снимке дно 165 МБ и воркер земли на месте"],
