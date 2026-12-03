@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  559: {
+    ru: ["🧠 Память мира: колонки блоков теперь хранятся упакованными и рядом с игроком тоже, а не только вдали. Читается всё прямо из упакованного вида (клетка, вершина, область для света, соседи для сетки), распаковывается колонка только когда в неё пишут или строят её сетку, и через пару секунд упаковывается снова. В городе на телефонных настройках колонки занимали 10,3 МБ, стало 5,4 МБ; чтение, свет и сетки не замедлились",
+      "💧 Вода, лёд, миникарта и маска моря больше не пропускают упакованные колонки: раньше «упакована» значило «далеко», теперь это любая спокойная колонка",
+      "🧪 Тесты vox и cold сверяют чтение упакованной колонки с распакованной для всех размеров палитры и сетку рядом с упакованными соседями"],
+    en: ["🧠 Memory of the world: the columns of blocks are kept packed around the player too, not only far away. Everything is read from the packed form where it lies (a cell, the top of a place, a region for the light, the neighbours of a mesh); a column is spread out only when something writes into it or builds its mesh, and is packed again a couple of seconds later. In a town at a phone's settings the columns took 10.3 MB and take 5.4 MB now; reads, the light and the meshes are no slower",
+      "💧 The water, the ice, the minimap and the sea's mask no longer skip packed columns: packed used to mean far away, and is every idle column now",
+      "🧪 The vox and cold tests compare reads of a packed column with the same column spread out for every size of palette, and a mesh beside packed neighbours"],
+  },
   558: {
     ru: ["🧨 Самый большой динамит теперь 50 клеток в поперечнике (10 метров): зарядов 9, от ⌀8 до ⌀50. Раньше лестница шла до ⌀200: воронка в 40 метров, какой динамит не делает. Потолок один для телефона и компьютера, для кнопок, сохранённой игры и заряда второго игрока",
       "↩️ Отмена и повтор больше никого не замуровывают. Когда блоки возвращаются туда, где уже кто-то стоит (отмена взрыва засыпает воронку обратно, повтор кладёт обломки на место), машины, люди, звери и сам игрок оказываются сверху на земле, а не внутри неё. Раньше эвакуатор, приехавший в воронку за разбитой машиной, оставался под землёй",

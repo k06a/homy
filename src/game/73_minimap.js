@@ -58,7 +58,7 @@ const Minimap = {
     const w = this.w, sc = this.sc, i = q % MM_S, x = (this.ox + i) * sc + (sc >> 1), z = (this.oz + (q - i) / MM_S) * sc + (sc >> 1);
     const col = w.cols.get(ckey(x >> 4, z >> 4));
     let c, y = 0;
-    if (col && !col.z) {
+    if (col) {
       const o = (z & 15) << 4 | (x & 15); y = w.topOf(col, o); const id = y < 0 ? 0 : w.cell(col, o, y); if (y < 0) y = 0;
       c = id ? w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id] : 0x202020;
       if (this.src[q] === 2 && this.rgb[q] === c && this.hgt[q] === y) return false;

@@ -1417,6 +1417,24 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   the blast) went next: a whole brick is read as it is kept through `Land.brick` (read only), made of one block by
   `Land.fillBrick` and folded back to a number by `Land.fold`; the count is 0 and stays there. Tests: `tools/vox.test.mjs` part `unit` (the kernels against a hand read over a
   made-up world, a brick spread out by a write, bricks compared in every pair of forms).
+- **A read never spreads a packed column; only a write and its own mesh do.** The memory asked for had one big line nobody had
+  taken apart: in a town, as a phone, the columns took 10.3 MB, and 4.2 MB of it were the bricks around the player kept spread out
+  (16 bits a cell) "because they are read all the time", though no brick there held more than 16 kinds of block. Packing was a
+  matter of distance: a column 136 cells away, untouched for ten seconds, was packed, and any read of it spread it again. Now a
+  column is packed `COLD.age` frames after the last WRITE into it, wherever it is, and every read works on the packed words where
+  they lie (`Cold.at` a cell, `Cold.into` a brick; the kernels of `32_vox.js` take the bricks of a column in either form, `c.ch ||
+  c.z`): a cell, the top of a place, a region for the light, the side cells a neighbour's mesh needs. `Land.raw(c)` spreads a
+  column for who writes (`arr`, `poke`, `fillBrick`, `fold`, `back`, `brickIn`) and for the mesher's own column. Measured in the
+  same town: 10.3 → 5.4 MB, the read of the light window, a cell read and a mesh no slower. Outside the land nobody asks whether a
+  column is packed, spreads one or skips it: the water left packed columns dry and the ice, the minimap and the sea's mask left
+  them unread while packed meant far away (`split.packed` holds the count at 0). Tests: `tools/vox.test.mjs` part `unit` (a cell,
+  a top, a brick compared and a region over a packed column against the same column spread out, for every size of palette),
+  `tools/cold.test.mjs` (in the game, with the Rust store and with its JS twin: reads leave the columns packed, around the player
+  too; a write spreads one column and it is packed again; a mesh beside packed neighbours has the same faces). A brick of cells
+  is never compared with a number: the first version asked `brick < 0` to tell a packed one, which turns 4096 ids into a string for
+  every brick of cells (the mesher 27 ms a frame in a tunnel, found by the A/B of the queue, not by my own bench, which ran the slow
+  path in both of its states). The kind of a brick is asked by `typeof` first; the unit test hands the kernels arrays that refuse
+  to become a primitive, and the test in the game meshes with such arrays.
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time

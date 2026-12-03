@@ -1,7 +1,9 @@
 // Cold columns (src/game/32_cold.js, wasm/src/store.rs) in the built game: node tools/cold.test.mjs
 // 1. the Rust store and its JS twin give the same words for every chunk of the loaded world and for made-up chunks, and both give
 //    the chunk back exactly;
-// 2. columns read far from the player are packed after a while and come back unchanged when read again, edited ones too;
+// 2. columns nothing writes into are packed after a while, far from the player and around the player alike, and read back unchanged,
+//    edited ones too; no read spreads a packed column (a cell, a region, a top), a write does, and a mesh made beside packed
+//    neighbours is the mesh made beside the same neighbours spread out;
 // 3. above the budget the packed columns nobody edited are dropped and made again by the generator, the edited ones stay;
 // 4. the same with the JS twin alone (no core).
 import './chrome.mjs';   // Chrome as shipped in cloud containers
@@ -62,6 +64,27 @@ try {
     console.log(tag, 'sums', r, 'packed columns', p1, 'bytes', b1, 'edited column', mod, 'after', s2, e2);
     assert(p1 > 20, 'columns were packed'); assert(b1 > 0, 'bytes in the store'); assert(mod[1], 'the edited column was packed too');
     assert.equal(s2, r[1], 'the land reads back the same'); assert.deepEqual(e2, [0, true], 'the edit is still there');
+    // 2a. a read spreads nothing: the columns of that place are still packed after every cell of it was read (one by one, as a region,
+    //     by its tops), the ones around the player are packed as well, and a write spreads the one column it writes into
+    const rd = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p, x0 = ed[0] - 40, z0 = ed[2] - 40, at = () => { let n = 0, all = 0; for (let cz = x0 >> 4, z = z0; z < z0 + 80; z += 16) for (let x = x0; x < x0 + 80; x += 16) { const c = colOf(x, z); if (c) { all++; if (c.z) n++; } } return [n, all]; };
+      const a = at(), dst = new Uint16Array(80 * 200 * 80); w.box(dst, x0, 0, z0, 80, 200, 80); let bad = 0, tops = 0;
+      for (let z = z0; z < z0 + 80; z += 3) for (let x = x0; x < x0 + 80; x += 3) { const c = colOf(x, z), o = (z & 15) << 4 | (x & 15), t = w.topOf(c, o, 383); tops++; let y = 383; while (y >= 0 && !w.get(x, y, z)) y--; if (t !== y) bad++; for (let yy = 0; yy < 200; yy += 7) if (dst[(yy * 80 + z - z0) * 80 + x - x0] !== w.get(x, yy, z) || w.cell(c, o, yy) !== w.get(x, yy, z)) bad++; }
+      const b = at(); let near = 0, nearZ = 0; for (const c of w.cols.values()) if (Math.abs(c.cx * 16 + 8 - p.x) < 100 && Math.abs(c.cz * 16 + 8 - p.z) < 100) { near++; if (c.z) nearZ++; }
+      const c = colOf(ed[0], ed[2]), z1 = !!c.z; w.set(ed[0], ed[1] + 30, ed[2], w.B.stone); const z2 = !!c.z, g = w.get(ed[0], ed[1] + 30, ed[2]) === w.B.stone; w.set(ed[0], ed[1] + 30, ed[2], 0);
+      return { a, b, bad, tops, near, nearZ, z1, z2, g }; })()`);
+    console.log(tag, 'reads of packed columns', JSON.stringify(rd));
+    assert(rd.a[1] >= 20 && rd.a[0] === rd.a[1], 'the columns of the place are all packed'); assert.deepEqual(rd.b, rd.a, 'and still packed after every kind of read'); assert.equal(rd.bad, 0, 'a region, a cell of a column and its top read as the cells do');
+    assert(rd.near > 100 && rd.nearZ >= rd.near * .5, 'most columns around the player are packed, as the far ones are (the rest were written into a moment ago; before, none here was packed: ' + rd.nearZ + ' of ' + rd.near + ')');
+    assert(rd.z1 && !rd.z2 && rd.g, 'a write spreads the column it writes into, and the block is there');
+    await ev('run(40)'); assert(await ev('!!colOf(ed[0], ed[2]).z'), 'and the column is packed again a while after the write');
+    // 2b. a mesh made beside packed neighbours is the mesh made beside the same neighbours spread out
+    const ms = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p; let n = 0, bad = 0, pk = 0; const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+      for (const c of w.cols.values()) { if (!c.mesh || Math.abs(c.cx * 16 + 8 - p.x) > 40 || Math.abs(c.cz * 16 + 8 - p.z) > 40) continue;
+        for (let cy = 0; cy < 24; cy++) { if (!c.mesh[cy]) continue; const N = []; for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) if (i || k) N.push(w.own(c.cx + i, c.cz + k));
+          for (const q of N) w.raw(q); Uint16Array.prototype[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; try { w.meshChunk(c, cy); } finally { delete Uint16Array.prototype[Symbol.toPrimitive]; } const A = c.mesh[cy], vo = A && A.vo.slice(), vt = A && A.vt.slice();
+          for (const q of N) if (!q.z) w.freeze(q); pk += N.filter(q => q.z).length; w.meshChunk(c, cy); const B = c.mesh[cy]; n++; if (!!A !== !!B || A && (!eq(vo, B.vo) || !eq(vt, B.vt))) bad++; } }
+      return { n, bad, pk }; })()`);
+    console.log(tag, 'meshes beside packed neighbours', JSON.stringify(ms)); assert(ms.n > 10 && ms.pk === ms.n * 8, 'bricks meshed twice, the second time beside packed neighbours'); assert.equal(ms.bad, 0, 'the same faces both times');
     // 3. the budget
     await ev('run(90)'); const kept = await ev('(() => { const w = G.Walk.w; G.COLD.max = 1; run(10); const c = colOf(ed[0], ed[2]); let n = 0; for (const c of w.cols.values()) if (c.z && !c.mod && !c.mesh) n++; return [n, !!c, c && c.mod] })()');
     console.log(tag, 'after the budget: unedited packed', kept[0], 'edited kept', kept[1]); assert.equal(kept[0], 0, 'unedited packed columns nobody draws dropped'); assert(kept[1] && kept[2], 'the edited column stays');

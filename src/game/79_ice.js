@@ -159,7 +159,7 @@ const Ice = {
     // the owner of the world (or the player alone) freezes the holes and the cracks
     const T = this.season(Life.T / 24), B = this.B; let n = 0;
     for (const [k, e] of this.holes) {
-      if (n > 400) break; const c = w.cols.get(ckey(e.x >> 4, e.z >> 4)); if (!c || c.z) continue;   // not loaded (or packed away)
+      if (n > 400) break; const c = w.cols.get(ckey(e.x >> 4, e.z >> 4)); if (!c) continue;   // not loaded
       const id = w.get(e.x, e.y, e.z), fl = this.f[id];
       if (e.k === 1) { if (fl !== 2) this.holes.delete(k); else if (T < 0 && Life.T - e.t > ICE.heal) { n++; w.set(e.x, e.y, e.z, B.ice); } continue; }
       if (fl === 1) { this.holes.delete(k); continue; }
