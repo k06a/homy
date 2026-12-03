@@ -231,6 +231,11 @@ const Crash = {
   // blasts work on (BoomCore.mark: a crash or a fall in the middle of a blast's work kept its cells in JS only, and the core laid
   // the rubble of the next charge into them)
   keep(x, y, z) { this.rc.add(this.ck(x, y, z)); if (typeof BoomCore !== 'undefined') BoomCore.mark(x, y, z); },
+  // … and let go when that block will never come (it crumbled on a body, went into the water, came to rest elsewhere): a cell kept
+  // for nothing held up whatever was laid on it (loose: "a block still on its way there"), one cell over the ground, for good:
+  // stones in the air after a blast where people or cars stood (tools/rubble.test.mjs, the blast among bodies). (No copy in the
+  // core to tell: nothing lands while the blasts that staged one still work, update)
+  free(x, y, z) { this.rc.delete(this.ck(x, y, z)); },
   open(w, x, y, z) { return !w.get(x, y, z) && !w.occAt(x, y, z) && !this.rc.has(this.ck(x, y, z)); },
   // where a block let go at (X, ys, Z) comes to rest: down its column to the first thing that holds it; roll: how many times it may
   // slide off into a lower neighbouring column on the way (that makes heaps with slopes instead of towers). Null: lost (water, no room)
@@ -407,7 +412,7 @@ const Crash = {
     if (p.cmd.det) { Net.det++; try { w.set(p.x1, p.y1, p.z1, p.id); } finally { Net.det--; } return; }   // a block every device puts by itself (the builders, 79_fix.js): it does not travel (and the same on every device: no local bodies asked)
     // a body moved under it while it flew (the vehicle that broke it drives on into its own rubble, somebody walks by): it crumbles on
     // the body instead of landing inside it (nothing is inside anything, 71_occ.js), and its row of the command writes nothing
-    if (Occ.body(p.x1, p.y1, p.z1)) { if (p.ri != null && p.cmd.rec) p.cmd.rec.set(p.ri, 0); this.dust(p.x1, p.y1 + 1, p.z1, p.id, 0, 3, 0); return; }
+    if (Occ.body(p.x1, p.y1, p.z1)) { if (p.ri != null && p.cmd.rec) p.cmd.rec.set(p.ri, 0); this.free(p.x1, p.y1, p.z1); this.dust(p.x1, p.y1 + 1, p.z1, p.id, 0, 3, 0); return; }
     Net.cr = 1; this.lay(w, p.x1, p.y1, p.z1, p.id, p.cmd);
   },
   // a piece comes down as a block of the world; one of water is water again and goes on by the water's own rules (it runs off a ledge,
@@ -437,10 +442,14 @@ const Crash = {
     const P = this.parts; if (P.length) { let k = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p.t += dt; if (p.t >= p.T) this.put(p); else P[k++] = p; } P.length = k; }
     if (this.wait.size && !this.bat && !this.jobs.size) for (const c of this.wait) if (this.idle(c)) { this.wait.delete(c); if (this.firm(c)) this.wait.add(c); }   // (a piece went down: what lay on it is looked at next frame, until nothing moves)
     const L = this.list; if (!L.length) { if (!P.length && this.rc.size && !this.bat && !this.jobs.size && !(typeof Boom !== 'undefined' && Boom.q.length)) this.rc.clear(); return; }
-    let n = 0;
+    // NOTHING LANDS IN THE WORK OF A BLAST. The charges of a frame are carved over many frames (Boom.work), and what they do must not
+    // depend on how many: a block that came down between two of them was taken by the second on a slow device and lay in its crater
+    // on a fast one. While that work goes on a block that has arrived stays a cube at its place, and is laid when the work is done
+    // (as in the blast of one frame, where every charge went off before anything landed)
+    const busy = typeof Boom !== 'undefined' && Boom.jobs.length > 0; let n = 0;
     for (let i = 0; i < L.length; i++) {
       const p = L[i]; p.t += dt;
-      if (p.t >= p.T) { this.land(p); continue; }
+      if (p.t >= p.T) { if (!busy || !p.cmd) { this.land(p); continue; } p.t = p.T; }
       const k = Math.max(0, p.t / p.T);
       if (p.cmd) { p.x = p.x0 + (p.x1 - p.x0) * k; p.z = p.z0 + (p.z1 - p.z0) * k; p.y = p.y0 + (p.y1 - p.y0) * k * k + p.h * 4 * k * (1 - k); }
       else { p.x = p.x0 + p.vx * p.t; p.z = p.z0 + p.vz * p.t; p.y = p.y0 + p.vy * p.t - p.g * p.t * p.t; p.s = p.s0 * (p.s0 < 1 ? Math.min(1, 3 * (1 - k)) : 1 - k); }

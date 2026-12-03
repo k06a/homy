@@ -66,8 +66,9 @@ const BoomCore = {
   // blown away) reaches the copy through the doors of the land itself: Land.set and Land.clear tell put, Land.occPut tells occ (the land knows its twin: w.twin), and
   // a cell kept for a block on its way is marked wherever it is kept (Crash.keep → mark). A
   // cell made air is a cell taken (the bit a charge sets for its own cells); a block is written into the copy of its chunk. What the
-  // copy has no room for (a block into a chunk it holds as one id, a thing into a chunk without a layer of things, grass standing
-  // up: Grass.lift) makes it stale, and a stale copy is staged again before the next question (fresh). That is sound at every
+  // copy has no room for (a block into a chunk it holds as one id, a thing into a chunk without a layer of things) and what is
+  // written a chunk at a time past those doors (water running: Flood.wr; grass standing up or growing back: Grass.lift, Grass.show;
+  // a field worked: Till) makes it stale (touch), and a stale copy is staged again before the next question (fresh). That is sound at every
   // question: by then each cell the charges took is air in the world too (a charge clears its ball before its blocks are aimed).
   // Before, the copy knew only of what the charges took: a ball over the rubble of an earlier charge left that rubble standing when
   // the frames were slow, and took it when they were fast (tools/boomw.test.mjs: 90 balls of 100 at a tenth of the frame's budget)
@@ -111,7 +112,7 @@ const Boom = {
   list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, BOOM.top), last: 0, sh: 0, off: 0, el: null, fk: 0,
   reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; this.jobs.length = 0; },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
-  land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.pm[p.id] === MAT.water) return Crash.damp(p.cmd, i, x, y, z, p.id, 0);   /* water comes down with the rest of the command's water, when its solids lie (Crash.wets) */ if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } if (Occ.body(x, y, z)) { R.set(i, 0); return; }   /* never inside a body (71_occ.js) */ Net.cr = 1; Crash.lay(w, x, y, z, p.id, p.cmd); },
+  land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.pm[p.id] === MAT.water) return Crash.damp(p.cmd, i, x, y, z, p.id, 0);   /* water comes down with the rest of the command's water, when its solids lie (Crash.wets) */ if (w.get(x, y, z)) { Crash.free(x, y, z); const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } if (Occ.body(x, y, z)) { R.set(i, 0); Crash.free(x, y, z); return; }   /* never inside a body (71_occ.js) */ Net.cr = 1; Crash.lay(w, x, y, z, p.id, p.cmd); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
   setPow(n) { n = clamp(n | 0, 1, BOOM.top); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
   // the free cell a charge would stand in for this hit of the crosshair
@@ -143,7 +144,7 @@ const Boom = {
     if (this.sh > 0) { this.sh -= dt * 2.2; if (this.sh > 0 && !VR.two) { this.off = (Math.random() - .5) * .05 * this.sh; Walk.p.pitch += this.off; } }
     if (!Crash.hold) { this.work(BOOM.ms); this.burnTick(dt); this.after(dt); }
     if (!Crash.hold && (this.upT = (this.upT || 0) - dt) <= 0) { this.upT = .5; for (const ev of Evt.list) if (ev.must && ev.left > 0 && !ev.dead) this.up(ev.x, ev.z, ev.must, 0); }
-    if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q; for (const p of Q) { p.t -= dt; if (p.t <= 0) this.land(p); else Q[k++] = p; } Q.length = k; }
+    if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q, busy = this.jobs.length > 0; for (const p of Q) { p.t -= dt; if (p.t <= 0 && !busy) this.land(p); else Q[k++] = p; } Q.length = k; }   // (nothing lands in the work of a blast: Crash.update)
     const L = this.list, due = [], till = performance.now() + BOOM.pre; if (!L.length && !this.jobs.length) { if (Walk.w) Walk.w.release(); if (BoomCore.k && !Crash.jobs.size && !Crash.bat) BoomCore.free(); } if (!L.length || Crash.hold) return;
     for (let i = L.length - 1; i >= 0; i--) {
       const d = L[i]; d.t -= dt; if (Walk.w && (!d.pre || d.pre.length)) this.pre(Walk.w, d, till);
@@ -428,10 +429,9 @@ const Boom = {
       const i = j * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id0 = cells[i + 3], id = Flood.water(w, id0) ? Flood.deep(w, Flood.fam(w, id0), id0) : id0, h = hash2(X + Y * 57, Z, sd + 1), h2 = hash2(Z - Y * 31, X, sd + 9);   // (thrown water is the deep shade of its family, the one a pour fills with: a cell holds the same water whichever came first)
       if (h2 < .03 && puffs > 0) { puffs--; const dx = X + .5 - cx, dz = Z + .5 - cz, a0 = Math.sqrt(dx * dx + dz * dz) > .7 ? datan2(dx, dz) : h * TAU; Crash.dust(X, Y, Z, id, dsin(a0) * 9, 6 + h * 8, dcos(a0) * 9); }
       let to;
-      if (kc && j >= g0 + gN && j !== js) { let m; [got, gN, m] = BoomCore.fling(cells, j, cx, cy, cz, R, sd); g0 = j; if (gN < m) js = j + gN; }
+      if (kc && j >= g0 + gN && j !== js) { let m; [got, gN, m] = BoomCore.fling(cells, j, cx, cy, cz, R, sd); g0 = j; if (gN < m) js = j + gN; if (Core.verify) this.flingJS(w, cells, j, gN, got, cx, cy, cz, R, sd); }
       if (kc && j < g0 + gN) {   // the core aimed it
         const o = (j - g0) * 4; to = got[o] ? [got[o + 1], got[o + 2], got[o + 3]] : null;
-        if (Core.verify) { const t = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, false); if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.miss('fling', [X, Y, Z, id, t, to]); }
       } else to = this.aim(w, X, Y, Z, id, h, cx, cy, cz, R, sd, core);   // the JS twin (no core, or a landing out of the box)
       if (!to) continue;   // into the water: gone
       const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.keep(to[0], to[1], to[2]);
@@ -440,6 +440,19 @@ const Boom = {
       else late.push({ t: T, rec, cmd, id });   // too many to draw: lands unseen at the moment it would
     }
     for (const p of fly) Crash.list.push(p); for (const p of late) this.q.push(p);
+  },
+  // the JS twin of one answer of the core (Core.verify, tools/boomw.test.mjs), asked at the same moment as the core was: each cell
+  // aimed in turn with the landings of the ones before it kept, as flingG keeps them. (It was asked cell by cell as the answer was
+  // used, frames later: whatever was written to the world in between, a car through the rubble, counted as a difference)
+  flingJS(w, cells, j0, n, got, cx, cy, cz, R, sd) {
+    const K = [];
+    for (let q = 0; q < n; q++) {
+      const i = (j0 + q) * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id0 = cells[i + 3], id = Flood.water(w, id0) ? Flood.deep(w, Flood.fam(w, id0), id0) : id0, o = q * 4;
+      const t = this.aim(w, X, Y, Z, id, hash2(X + Y * 57, Z, sd + 1), cx, cy, cz, R, sd, false), to = got[o] ? [got[o + 1], got[o + 2], got[o + 3]] : null;
+      if (!!t !== !!to || (t && (t[0] !== to[0] || t[1] !== to[1] || t[2] !== to[2]))) Core.miss('fling', [X, Y, Z, id, t, to]);
+      if (to) { const k = Crash.ck(to[0], to[1], to[2]); if (!Crash.rc.has(k)) { Crash.rc.add(k); K.push(k); } }
+    }
+    for (const k of K) Crash.rc.delete(k);
   },
   // where one block of a blast lands (the JS twin of world::fling in the core, bit for bit: dsin/dcos/datan2 and sqrt, no Math.sin):
   // [x, y, z] or null; box: look in the staged box first (BoomCore.rest), else in the land itself (Crash.rest)

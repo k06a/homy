@@ -1989,12 +1989,24 @@ what they make, in worlds nobody has looked at before.
   blasts stage in the core, `BoomCore`), and the world goes on being written meanwhile: the rubble of the first charges comes
   down, a car rams the heap, a fall is laid. Whoever keeps a copy is the land's twin (`w.twin`) and is told at the land's own
   doors: `Land.set` and `Land.clear` tell `put`, `Land.occPut` tells `occ`, and a cell kept for a block on its way is marked
-  wherever it is kept (`Crash.keep`). What the copy cannot take in (a block into a chunk held as one id, grass standing up)
-  makes it stale, and a stale copy is staged again before its next answer (`BoomCore.fresh`). Found by the merge queue
+  wherever it is kept (`Crash.keep`). What the copy cannot take in (a block into a chunk held as one id) and what is written a
+  chunk at a time past those doors (running water, grass, a worked field: `touch`) makes it stale, and a stale copy is staged again before its next answer (`BoomCore.fresh`). Found by the merge queue
   (2026-12-03): on a slow runner one ball of 104 differed from its JS twin; the copy knew only of what the charges took, so
   with slow frames a ball left the rubble lying in it (90 balls of 100 at a tenth of the frame's budget) and the result
   depended on the frame times. The general rule: no answer comes from a copy that was not told of a write; a copy is fed at
   the door the write goes through, never by each writer. Test: `tools/boomw.test.mjs` (the stage with slow frames).
+- **What a blast does never depends on the frame times.** The charges of one frame are carved over many frames, and nothing they
+  threw is laid while that work goes on: a block that has arrived stays a cube at its place and becomes a block when the work is
+  done (`Crash.update`, `Boom.update`), as in the blast of one frame, where every charge went off before anything landed. Before,
+  rubble of the first charges came down in the balls of the last, which took it on a slow device and left it on a fast one (the
+  same hundred charges moved 106 000 or 171 000 blocks). The general rule: work spread over frames reads the world it would have
+  read in one frame; what it produces itself waits for its end. Test: `tools/boomw.test.mjs` (`laid` is 0 with slow frames).
+- **A cell kept for a block is let go on every way that block can end.** A landing cell is kept from the aim to the landing
+  (`Crash.keep`), and a kept cell holds what lies on it (`Crash.loose`). A block that crumbles on a body, goes into the water or
+  comes to rest elsewhere frees its cell (`Crash.free`); it did not, and the stone laid over it hung one cell over the ground for
+  good wherever a car or a person passed under the rubble (the second cause of the stones in the air, 2026-12-03; it came and
+  went with the traffic, so the test failed one run in several). The general rule: whoever takes a reservation names every exit
+  that returns it. Test: `tools/rubble.test.mjs` (the blast among bodies: one landing in five crumbles).
 - **After a blast every inhabitant gets up and leaves its danger zone, by one rule.** Anton asked (2026-12-02) that after a blast
   every inhabitant get back on its feet and disperse. A blast is an event with a danger zone (`Evt` `ev.must`, twice the reach + 4 cells): every
   person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and

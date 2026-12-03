@@ -22,7 +22,12 @@ try {
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${SEED}); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(4000);
   await ev(`(() => { const W = G.Walk; window.run = s => { for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; }; G.Law.harm = () => false; G.Fix.on = 0; if (!W.p.fly) W.act('fly'); window.H0 = [W.p.x, W.p.y, W.p.z]; return 1; })()`);
   let bad = 0; const errs = []; page.on('pageerror', e => errs.push(e.message));
-  for (const k of K) {
+  // the last blast goes off AMONG BODIES: one landing in five comes down where somebody stands (Occ.body, asked as a block lands) and
+  // crumbles there. The cell kept for it was kept for good, and a stone laid on it hung one cell over the ground (the blast that
+  // failed one run in several, by where the people of the town happened to be)
+  for (const [k, bodies] of [...K.map(k => [k, 0]), [2, 1]]) {
+    if (bodies) await ev(`(() => { const O = G.Occ, ob = O.body; let on = 0; window.unbody = () => { O.body = ob; G.Crash.land = cl; G.Boom.land = bl; }; O.body = function (x, y, z) { return on && ((x * 7 + z * 13 + y * 3) % 5 + 5) % 5 === 0 || ob.apply(this, arguments); };
+      const cl = G.Crash.land, bl = G.Boom.land; G.Crash.land = function (p) { on++; try { return cl.call(this, p); } finally { on--; } }; G.Boom.land = function (p) { on++; try { return bl.call(this, p); } finally { on--; } }; return 1; })()`);
     const a = k * 2.4, d = 30 + k * 22, at = await ev(`(() => { const W = G.Walk, w = W.w, p = W.p, x = Math.floor(H0[0] + Math.sin(${a}) * ${d}), z = Math.floor(H0[2] + Math.cos(${a}) * ${d}); Object.assign(p, { x: x + .5, z: z + 20.5, vy: 0 }); for (let i = 0; i < 8; i++) { const t = performance.now(); do w.update(p.x, p.y, p.z, 200, w.fx, w.fz); while (!w._idle && performance.now() - t < 1200); } let y = 250; while (y > 2 && !(w.get(x, y, z) && w.transp[w.get(x, y, z)] !== 2)) y--; p.y = y + 25; return [x, y + 1 + ${k % 3 === 2 ? 6 : 0}, z]; })()`);
     await ev(`(() => { G.Boom.add(${at[0]}, ${at[1]}, ${at[2]}, (${POW} || G.BOOM.top) - ${(k % 2) * 3}, .2, true); return 1; })()`);
     await ev('run(1.5)'); for (let i = 0; i < 160 && await ev('G.Boom.jobs.length + G.Boom.list.length'); i++) await ev('run(.25)');
@@ -35,9 +40,10 @@ try {
         let g = y - 1; while (g > 1 && !solid(w.get(x, g, z))) g--;
         L.push([x, y, z, 'under:' + u, 'sides:' + n, 'drop:' + (y - 1 - g), 'row:' + i + '/' + R.length]); }
       return { cells: R.length, lay, hang: L.length, ex: L.slice(0, 8), inHist: G.Hist.list.indexOf(c) >= 0, wait: C.wait.has(c) }; })()`);
-    console.log('blast', k, JSON.stringify(at), 'charge', k % 2 ? 'top - 3' : 'top', JSON.stringify(r)); bad += r.hang || 0;
+    if (bodies) await ev('unbody(), 1');
+    console.log('blast', k, JSON.stringify(at), 'charge', k % 2 ? 'top - 3' : 'top', bodies ? 'among bodies' : '', JSON.stringify(r)); bad += r.hang || 0;
     assert(!r.no && r.lay > 500, 'the blast threw rubble that lies: ' + r.lay); assert.equal(r.hang, 0, 'no block the blast laid has nothing under it: ' + JSON.stringify(r.ex));
   }
   assert.deepEqual(errs, [], 'no page errors');
-  console.log(`\n✅ ${K.length} blasts: all the rubble lies on something`);
+  console.log(`\n✅ ${K.length + 1} blasts, one among bodies: all the rubble lies on something`);
 } finally { await browser.close(); }
