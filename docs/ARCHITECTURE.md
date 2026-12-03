@@ -75,7 +75,7 @@ The layers of `src/game`, bottom up:
   - Browser tests use puppeteer on the built `index.html`; import `./chrome.mjs` before puppeteer. Wait for frames or for state, never
     for fixed sleeps (cloud machines draw at ~1 fps).
   - A test that compares two devices compares what the design keeps the same on both, never what each device decides from its own
-    view (how far it has loaded, the quality it draws at, what it has made so far). Build 516: `tools/net.test.mjs` counted all the
+    view (how far it has loaded, the quality it draws at, what it has made so far). Build 517: `tools/net.test.mjs` counted all the
     things of the owner's and the guest's world; the furniture of a neighbour's lot is not sent, each device puts it from the seed
     once its own loading has brought that lot whole (`Land.populate`), so on a run where the owner's land came sooner the owner had
     174 things more and the test was red without a defect. It counts the things outside the lots a device furnished itself.
@@ -129,7 +129,7 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
-  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs` and `tools/swallow.test.mjs` (seconds), before any test run and
+  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs`, `tools/swallow.test.mjs` and `tools/vmfast.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
@@ -1012,7 +1012,7 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   time), and until the answer comes there is nothing there rather than a frame that waits. **In the worker a fact waits for the
   land:** it is due after every column and far tile asked at the same moment (`Land.dueAll`), because the eyes wait for those and
   nobody waits to see a fact. Due in 2 s, the facts went ahead of every column more than 25 cells behind the player, and a device
-  with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
+  with one worker spent its first minutes in a world on the lanes of far ports (build 517, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
   `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
   fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
   something of far cells registers a kind; it does not read the far ground in its update. Tests: `tools/shipplan.test.mjs` (on a

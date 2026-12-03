@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  516: {
+  517: {
     ru: ["⚡ Корабли и порты больше не останавливают кадр: что ходит из порта далёкой клетки (сам порт, фарватеры, причалы), считает воркер, а страница берёт готовый ответ. Раньше раз в секунду игра сама перебирала порты 7 × 7 клеток поселений и примеряла их фарватеры к рельефу: кадр до полусекунды (Ships.update 692 мс → 2 мс)",
       "🛳️ Тап по кораблю порта снова называет его порт, а на пирсе рядом с ним снова есть кнопка «На борт»: у прогулочных рейсов терялся порт приписки, и на прогулку по заливу нельзя было сесть",
       "🚡 Новая игра начинается без секундной паузы: подъёмники на склонах вокруг ищет тот же воркер (первый шаг игры в горном мире: 0.75–2 с → 0.3–0.4 с). Порты и подъёмники идут одним общим путём «факты сида»: следующая система, которой нужно знать что-то о далёких клетках, добавляет свой вид факта и не читает далёкую землю в кадре. Землю вокруг игрока воркер делает раньше таких фактов: их никто не ждёт глазами",
@@ -24,6 +24,12 @@ export const NOTES = {
       "🚓 A driver's car stopped by a block no longer loses its numbers: one field held the roll rate for the springs and the block the car was stopped at. That is where cars with a height that was no number came from, and a taxi that found no way round. The block has a field of its own now",
       "🚓 A vehicle whose speed stopped being a number no longer loses its way: the police car with the arrested player took itself for arrived and was put back at its last place every frame. Now every vehicle is checked where its step begins, before its driver, and the report names the very number that was none",
       "🧪 Tests: shipplan (ports from a worker), facts (lifts and the start of a new game), arrive (resuming far from home, things without land), swallow (no statement hides at the end of a comment: that is how the home port was lost); voyage checks the voyages the way the game builds them"],
+  },
+  516: {
+    ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
+      "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],
+    en: ["🌊 Water in a crater comes to rest sooner and leaves no bubbles: a cell that empties after the water has found its way (a block fell on, rubble moved away) is flooded at once. Since build 468 such a cell went into a list nobody read any more: in a big crater by the sea 95 of 177 such cells were still dry under the water 8 seconds later, and the water was not at rest after a minute and a half. Now the sea is still in under a minute",
+      "🧪 Green again: the floodk, lava, scale and vmfast tests; vmfast is now checked at every merge"],
   },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
