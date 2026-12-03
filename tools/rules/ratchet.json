@@ -1,2 +1,2 @@
 { "movers.debt": 11, "movers.namechecks": 144,
-  "split.enter": 8, "split.ground": 0, "split.free": 4, "split.sit": 3, "split.path": 3, "split.row": 4, "split.harm": 3, "split.drop": 0, "split.scan": 7, "split.room": 9, "split.gravity": 10, "split.sink": 1, "split.bricks": 21, "split.spawn": 18, "split.bare": 17 }
+  "split.enter": 8, "split.ground": 0, "split.free": 4, "split.sit": 3, "split.path": 3, "split.row": 4, "split.harm": 3, "split.drop": 0, "split.scan": 7, "split.room": 9, "split.gravity": 10, "split.sink": 1, "split.bricks": 11, "split.spawn": 18, "split.bare": 17 }

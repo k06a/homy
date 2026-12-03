@@ -1239,6 +1239,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   Tests: `tools/vox.test.mjs` (every cell of 300 random boxes against a cell-by-cell read, air above, below and where no column is,
   nothing written past the box; in the built game the light's window against the land's answers, no column made by the read, the
   time of a read); `split.bricks` in `tools/rules/ratchet.json` counts the hand walks of `col.ch` outside the land and only goes down.
+- **A column of the tree is asked through the land's doors, the seed's column through one more.** After the regions came the
+  single cells: the grass, the tilled field, the minimap, the sea's mask, the builders, the police, the crane and the save each read
+  `col.ch[y >> 4]` and told a number from an array on the spot, and three of them kept a cache of generated columns of their own
+  (three sizes, three lifetimes, none dropped when a layer of the world changed). The doors: `Land.cell / poke` (a cell of a column
+  in hand), `Land.one` (the one block of a brick, or -1), `Land.topOf` (the highest cell that is not air, bricks of air passed in one
+  step); `Land.base(cx, cz)` and `Land.baseAt(x, y, z)` (the column as the seed makes it, kept by the land, dropped when the column
+  is made again), `Land.asBase / back` (a brick is as the seed makes it; it is so again and its edit mark goes), `Land.edits /
+  brickIn` (the edited bricks of the world for a save and back, a packed column read without unpacking it). Their kernels are in
+  `Vox` (`32_vox.js`): `at, put, uni, top, same`. A ratchet that looks for one spelling counts less than there is: `split.bricks`
+  now sees who holds the bricks (`c.ch`, `col.ch`, `gen(…).ch`), which showed 28 places, not 21; 11 are left (the water, the crash,
+  the blast), to go with the write of a region. Tests: `tools/vox.test.mjs` part `unit` (the kernels against a hand read over a
+  made-up world, a brick spread out by a write, bricks compared in every pair of forms).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time

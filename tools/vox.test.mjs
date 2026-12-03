@@ -29,7 +29,7 @@ if (!PART || PART === 'unit') {
     cols.set(key(cx, cz), ch);
   }
   const at = (cx, cz) => cols.get(key(cx, cz)) || null;
-  const get = (x, y, z) => { if (y < 0 || y >= LSY) return 0; const ch = at(x >> 4, z >> 4); if (!ch) return 0; const a = ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; };
+  const get = (x, y, z, of) => { if (y < 0 || y >= LSY) return 0; const ch = of || at(x >> 4, z >> 4); if (!ch) return 0; const a = ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; };
   const check = (x0, y0, z0, nx, ny, nz) => {
     const n = nx * ny * nz, d = new Uint16Array(n + 7).fill(4242), miss = Vox.box(at, d, x0, y0, z0, nx, ny, nz); let bad = 0, m = 0;
     for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) if (d[(y * nz + z) * nx + x] !== get(x0 + x, y0 + y, z0 + z)) bad++;
@@ -44,10 +44,26 @@ if (!PART || PART === 'unit') {
   ok(check(-10, LSY - 20, 3, 33, 60, 21) === 0, 'a box that ends above the world: air above');
   ok(check(-200, 100, -200, 90, 20, 90) === 0 && check(70, 0, 70, 30, 30, 30) === 0, 'a box partly, and a box wholly, where no column is: air, counted');
   { let bad = 0; for (let k = 0; k < 300; k++) bad += check(ri(-80, 60), ri(-20, LSY), ri(-80, 60), ri(1, 45), ri(1, 45), ri(1, 45)); ok(bad === 0, `300 boxes of any place and size: ${bad} differ`); }
+  // one column: a cell read and written, the brick of one block, the highest cell, two bricks compared
+  {
+    let bad = 0, n = 0; const os = [0, 17, 255, 128];
+    for (const ch of cols.values()) { for (const o of os) for (let y = -2; y < LSY + 2; y += 3) { n++; if (Vox.at(ch, o, y) !== get(o & 15, y, o >> 4, ch)) bad++; } if (n > 6000) break; }
+    ok(bad === 0 && n > 1000, `Vox.at is the block a hand read gives, above and below the world too (${n} cells, ${bad} differ)`);
+    bad = 0; n = 0;
+    for (const ch of cols.values()) { for (const o of os) { let t = -1; for (let y = LSY - 1; y >= 0; y--) if (get(o & 15, y, o >> 4, ch)) { t = y; break; } if (Vox.top(ch, o) !== t) bad++; const y0 = ri(0, LSY + 5); t = -1; for (let y = Math.min(y0, LSY - 1); y >= 0; y--) if (get(o & 15, y, o >> 4, ch)) { t = y; break; } if (Vox.top(ch, o, y0) !== t) bad++; n += 2; } }
+    ok(bad === 0 && Vox.top(new Array(LNCY).fill(0), 5) === -1 && Vox.top(new Array(LNCY).fill(0), 5, 40) === -1, `Vox.top is the highest cell that is not air, from any height down; -1 in a column of air (${n} asked, ${bad} differ)`);
+    const ch = new Array(LNCY).fill(0); ch[3] = 7;
+    Vox.put(ch, 9, 50, 7); ok(ch[3] === 7, 'a block put into a brick made of that block: the brick stays a number');
+    Vox.put(ch, 9, 50, 8); ok(ch[3] instanceof Uint16Array && Vox.at(ch, 9, 50) === 8 && Vox.at(ch, 10, 50) === 7 && Vox.at(ch, 9, 51) === 7 && Vox.uni(ch, 3) === -1, 'another block: the brick is spread out, its other cells keep the block');
+    Vox.put(ch, 9, 5, 4); ok(Vox.at(ch, 9, 5) === 4 && Vox.at(ch, 9, 6) === 0 && Vox.uni(ch, 1) === 0 && Vox.uni(ch, 0) === -1, 'a block into a brick of air; Vox.uni: 0 for air, -1 for a brick of cells');
+    Vox.put(ch, 9, -1, 4); Vox.put(ch, 9, LSY, 4); ok(Vox.at(ch, 9, -1) === 0 && Vox.at(ch, 9, LSY) === 0 && ch.length === LNCY, 'a block put above or below the world goes nowhere');
+    const A = new Uint16Array(4096).fill(3), B = new Uint16Array(4096).fill(3), C = new Uint16Array(4096).fill(3); C[4095] = 2;
+    ok(Vox.same(3, 3) && !Vox.same(3, 4) && Vox.same(A, 3) && Vox.same(3, A) && Vox.same(A, B) && !Vox.same(A, C) && !Vox.same(C, 3) && !Vox.same(3, C) && Vox.same(0, new Uint16Array(4096)), 'Vox.same: two bricks are the same blocks however each is kept, and differ by one cell');
+  }
   // the rule in the source
   const land = fs.readFileSync(path.join(SRC, '32_land.js'), 'utf8'), lt = land.slice(land.indexOf('  lightTick(ms) {'), land.indexOf('  free() {', land.indexOf('  lightTick(ms) {')));
   ok(/lv\.miss = this\.box\(lv\.view\(\), lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
-  const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz) {'), land.indexOf('  inb(x, y, z)'));
+  const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz) {'), land.indexOf('  // ---- one column of the tree'));
   ok(box.length > 50 && !/this\.(?:col|own|gen|look)\(/.test(box), 'Land.box makes no column: it reads the ones there');
 }
 if (!PART || PART === 'page') {
