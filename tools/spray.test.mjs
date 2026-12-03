@@ -49,7 +49,7 @@ try {
   assert.ok(top[1] && top[2], `the charge stands on the river (the top block at ${BX}, ${BZ} is at ${top[0]}: water ${top[1]}, deep ${top[2]}); the world of the code has changed, pick the river again`);
   const L = top[0], c0 = await ev(`cnt(${L})`), h0 = await ev('G.Hist.at');
   assert.equal(c0.onRoad, 0, 'the road is dry before the blast');
-  await ev(`(() => { const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(${N}); G.Boom.last = 0; G.Build.tap({ x: ${BX}, y: ${L}, z: ${BZ}, nx: 0, ny: 1, nz: 0, id: w.get(${BX}, ${L}, ${BZ}) }); W.setMode('walk'); return 1 })()`);
+  await ev(`(() => { const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(${N}); G.Boom.last = 0; G.Build.tap({ x: ${BX}, y: ${L}, z: ${BZ}, nx: 0, ny: 1, nz: 0, id: w.get(${BX}, ${L}, ${BZ}) }); W.setMode('look'); return 1 })()`);
   await ev('run(10.4)'); await until('(run(.5), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat)', 'gravity'); await ev('run(4)');
   for (let k = 0; k < 400 && (await ev('G.Hist.at')) === h0; k++) await ev('run(.5)');
   for (let k = 0; k < 200 && await ev('(run(1), G.Flood.dr.length || G.Flood.hq.length || G.Crash.list.some(q => q.cmd) || G.Boom.q.length)'); k++) await sleep(20);
