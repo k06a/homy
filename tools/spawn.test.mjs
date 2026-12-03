@@ -15,8 +15,12 @@
 // And the door:
 //  4. Spawn alone opens it: Occ.add and Town.cars.push are called from 71_spawn.js (and 71_occ.js itself) only; who makes vehicles asks
 //     Spawn; nobody takes the level of a driver from the land under it;
+//  4b. who makes an animal asks Spawn.life for its level, or is named with what its place follows from (a track, a place);
 //  5. Spawn by itself: a hull is asked the water of its own place, a vehicle of the ways gets its level before its units are laid out
-//     and before the door, one that is in the world already is left as it is, a track is entered once.
+//     and before the door, one that is in the world already is left as it is, a track is entered once;
+//  6. somebody alive (Spawn.life) over a small world of blocks with the real Ground, Occ and Nav: the water of its own place (a
+//     mountain lake after the sea was asked), the air over land and water, the dry floor nearest to its level (under a crown and under
+//     a roof, in a burrow under a hill), free for its body (a wall, a car), nobody where the land is not made.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -87,6 +91,18 @@ for (const f of files) {
 const must = { '74_town.js': 5, '77_ferry.js': 2, '77_folk_cars.js': 1, '77_lift.js': 2, '77_plane.js': 2, '77_rent.js': 1, '77_ship.js': 1, '78_drive.js': 2, '78_hitch.js': 1, '79_coaster.js': 1, '79_farm.js': 2, '79_fix.js': 1, '79_law.js': 6, '79_slip.js': 1, '79_taxi.js': 3, '79_train.js': 1 };
 for (const [f, n] of Object.entries(must)) { const m = (code(f).match(/\bSpawn\.(?:way|on|place|track|level)\(/g) || []).length; if (m < n) say(`${f} asks Spawn ${m} times, ${n} makers of vehicles are known there`); }
 
+// who makes an animal asks Spawn.life for its level (so many times at least), or is named here with what its place follows from
+const lifeOf = { '72_fauna.js': 5, '72_herd.js': 1, '79_pen.js': 2, '78_drive.js': 1 };
+const lifeBy = { '72_aqua.js': 'a track: the school is its pose every frame', '72_legend.js': 'a track: the legend is its pose every frame', '72_night.js': 'a track: the program of the night is its pose every frame',
+  '81_net.js': 'a track: the device of its owner is its pose', '70_walk.js': 'a place: the player set the animal there (Fauna.adopt)' };
+for (const f of files) {
+  const s = code(f), mk = (s.match(f === '72_fauna.js' ? /\bthis\.make\(/g : /\bFauna\.(?:make|adopt)\(/g) || []).length, ask = (s.match(/\bSpawn\.life\(/g) || []).length;
+  if (mk && lifeOf[f] == null && !lifeBy[f]) say(`${f} makes an animal and is not known here: its level comes from Spawn.life (71_spawn.js), or the file is named with what its place follows from`);
+  if (lifeOf[f] != null && ask < lifeOf[f]) say(`${f} asks Spawn.life ${ask} times, ${lifeOf[f]} places where an animal appears are known there`);
+  if (mk && /Ground\.drop\([^;\n]*\bT\.at\(/.test(s)) say(`${f} looks for the floor of an animal from the land by hand: Spawn.life`);
+  if (mk && /\bmake\([^;\n]*\bWL\b/.test(s)) say(`${f} writes the level of an animal from the water level by hand (whose column was asked last?): Spawn.life`);
+}
+
 // ---- 5: Spawn by itself ----
 {
   const ctx = vm.createContext({ console, Math }), log = [];
@@ -105,5 +121,45 @@ for (const [f, n] of Object.entries(must)) { const m = (code(f).match(/\bSpawn\.
   const n = Town.cars.length; c = car(); Spawn.track(c); Spawn.track(c); eq('a track is entered once', Town.cars.length, n + 1);
 }
 
-console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the land alone missed ${tot.oldDeck} and ${tot.oldBore} of them, the rule of build 518 ${tot.mid} points); Spawn alone opens the door`);
+// ---- 6: somebody alive (Spawn.life) over a small world of blocks, with the real Ground, Occ and Nav ----
+// Columns along x (z = 0): what is in them is said here, and what the law has to answer. The rule before (the first floor from 8 cells
+// over the land down, water looked for at the level of the column somebody asked last) is kept here and counted next to it.
+let lifeN = 0, lifeOld = 0, lifeCmp = 0;
+{
+  const ctx = vm.createContext({ console, Math });
+  vm.runInContext(VM_FAST + `var WL = 60, LG = 64, TAU = Math.PI * 2, PH = 8.6, MAT = { leaves: 7, petal: 8, biolum: 9 }, CRASH_DUST = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    var cells = new Map(), lands = new Map(), unmade = new Set(), K = (X, Y, Z) => X + ',' + Y + ',' + Z;
+    var w = { get: (X, Y, Z) => cells.get(K(X, Y, Z)) || 0, solid: (X, Y, Z) => { const id = cells.get(K(X, Y, Z)); return id === 1 || id === 3; }, transp: [0, 0, 2, 1], pm: [0, 1, 2, 7],
+      T: { q: 0, at(x, z) { const l = lands.get(Math.floor(x)) || [70, 60]; WL = l[1]; this.wl = l[1]; return l[0]; } } };
+    var Walk = { w, p: { x: 1e6, y: 0, z: 0 }, ride: null }, Town = { cars: [], loaded: (x, z) => !unmade.has(Math.floor(x)), nearU: (u, x, z) => Math.abs(u.x - x) < 4 && Math.abs(u.z - z) < 4, topU: () => 4 },
+      Drive = { inside: (u, ux, uz, yaw, x, z) => Math.abs(ux - x) < 3 && Math.abs(uz - z) < 3 }, Fauna = { list: [], loaded: (x, z) => Town.loaded(x, z) };
+    // a column: stone up to land - 1 (from 40), then water up to its level - 1, then what is said: [y, id] cells (1 stone, 2 water, 3 leaves, 0 air)
+    var col = (X, land, wl, more) => { lands.set(X, [land, wl]); for (const Z of [-1, 0, 1]) { for (let Y = 40; Y < land; Y++) cells.set(K(X, Y, Z), 1); for (let Y = land; Y < wl; Y++) cells.set(K(X, Y, Z), 2); if (Z === 0) for (const [y, id] of more || []) id ? cells.set(K(X, y, Z), id) : cells.delete(K(X, y, Z)); } };\n`
+    + read('71_ground.js') + '\n' + read('71_nav.js') + '\n' + read('71_occ.js') + '\n' + read('71_spawn.js') + '\n;globalThis.S = { Spawn, Ground, col, w, unmade, Town, cells, K, get WL() { return WL; } };', ctx);
+  const { Spawn, Ground, col, w, unmade, Town, cells, K } = ctx.S;
+  const cow = { id: 'cow', model: { size: [10, 12, 22] }, meta: { animal: { move: 'walk' } } }, duck = { id: 'duck', model: { size: [3, 3, 4] }, meta: { animal: { move: 'swim' } } },
+    crow = { id: 'crow', model: { size: [3, 2, 3] }, meta: { animal: { move: 'fly' } } }, man = { id: 'npc', model: { size: [4, 34, 4] } };
+  // the rule before: the first floor from 8 over the land of the generator down (a crown, a roof), water at the level asked last
+  const old = (it, x) => { const g = Math.floor(w.T.at(x, 0)), mv = it.meta.animal.move; if (mv === 'swim') return null; const y = Ground.drop(x, 0, g + 8, 14); return y == null || w.get(Math.floor(x), y + 1, 0) === 2 ? null : y; };
+  const ask = (what, it, X, o, want, was) => { lifeN++; const x = X + .5, got = Spawn.life(it, x, .5, o); if (got == null ? want != null : want == null || Math.abs(got - want) > 1e-9) say(`somebody alive, ${what}: ${got}, expected ${want}`);
+    if (was !== undefined) { lifeCmp++; const b = old(it, x); if (b !== was) say(`somebody alive, ${what}: the rule before gives ${b} here, the test says ${was}`); if (b !== want) lifeOld++; } };
+  col(0, 70, 60); ask('a cow on open land', cow, 0, null, 70, 70); ask('a duck on dry land', duck, 0, null, null); ask('a crow over the land', crow, 0, { alt: 12 }, 82); ask('a crow over its nest', crow, 0, { y: 91, alt: 4 }, 95);
+  col(1, 50, 60); ask('a duck on the sea', duck, 1, null, 59.88); ask('a fish in the sea', duck, 1, { deep: 2.5 }, 57.5); ask('a cow in the sea', cow, 1, null, null, null); ask('a crow over the water', crow, 1, { alt: 5 }, 65);
+  // (the water of its own place: the column asked last was the sea at 60, the lake lies at 100)
+  col(2, 90, 100); w.T.at(1.5, 0); ask('a duck on a mountain lake after the sea was asked', duck, 2, null, 99.88);
+  col(3, 59, 60); ask('a cow in water a cell deep', cow, 3, null, 59, 59);
+  col(4, 58, 60); ask('a cow in water two cells deep', cow, 4, null, null, null);
+  col(5, 70, 60, [[73, 3], [74, 3], [75, 3], [76, 3]]); ask('a cow under a crown stands on the ground', cow, 5, null, 70, 77);
+  col(6, 70, 60, [[76, 1]]); ask('a cow under a roof stays under it', cow, 6, null, 70, 77);
+  col(7, 70, 60, [[71, 1]]); ask('a cow where the land is built over stands on what is built', cow, 7, null, 72, 72);
+  col(8, 80, 60, [[72, 0], [73, 0], [74, 0], [75, 0]]); for (const Z of [-1, 1]) for (let y = 72; y < 76; y++) cells.delete(K(8, y, Z)); ask('a fox of a burrow under a hill: the floor of its home', cow, 8, { y: 72 }, 72); ask('and a passer-by on the hill over it', cow, 8, null, 80, 80);
+  col(9, 70, 60); cells.set(K(10, 70, 0), 1); cells.set(K(10, 71, 0), 1); col(10, 72, 60);
+  { lifeN++; const got = Spawn.life(cow, 9.8, .5), free = Spawn.life(cow, 9.8, .5, { body: 0 }); if (got != null || free !== 70) say(`somebody alive, a cow with its side in a wall: ${got} (expected nobody), and where the place is its own ${free} (expected 70)`); }
+  col(11, 70, 60); Town.cars.push({ kind: 'car', units: [{ x: 11.5, z: .5, y: 70, ht: 6, yaw: 0, len: 11 }] }); ask('a cow where a car stands', cow, 11, null, null); ask('a mount that becomes an animal again where it stands', cow, 11, { y: 70, body: 0 }, 70); Town.cars.length = 0;
+  col(12, 70, 60); unmade.add(12); ask('a cow where the land is not made yet', cow, 12, null, null); ask('a duck there', duck, 12, null, null); ask('a crow there', crow, 12, { alt: 9 }, null);
+  col(13, 70, 60, [[69, 0], [68, 0], [67, 0], [66, 0], [65, 0], [64, 0], [63, 0], [62, 0]]); ask('a cow over a pit eight cells deep', cow, 13, null, null);
+  col(14, 70, 60, [[78, 1]]); ask('a person under a ceiling', man, 14, null, 70); col(15, 70, 60, [[75, 1]]); ask('a person where the ceiling is too low for them stands on it', man, 15, null, 76);
+}
+
+console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the land alone missed ${tot.oldDeck} and ${tot.oldBore} of them, the rule of build 518 ${tot.mid} points); Spawn alone opens the door; somebody alive: ${lifeN} places asked, the rule before answers ${lifeOld} of the ${lifeCmp} it is compared at otherwise (a crown, a roof)`);
 process.exit(bad.length ? 1 : 0);
