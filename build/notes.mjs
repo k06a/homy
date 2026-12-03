@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  552: {
+    ru: ["🔭 Бинокль и возврат к обычному взгляду больше не стирают дальнюю землю. Раньше при смене увеличения весь лучевой горизонт (всё, что дальше ближних уровней) выбрасывался и строился заново несколько секунд: на его месте были небо и вода",
+      "🎚️ То же происходило, когда игра сама меняла дальность прорисовки под частоту кадров или менялся размер окна: теперь тайлы горизонта переезжают в текстуру нового размера, ничего не строится заново",
+      "🗺️ Когда кольца детализации раздвигаются, самый крупный уровень уходит только после того, как новый верхний уровень нарисовал его место",
+      "🧪 handover.test: бинокль и обратно в мире из отчёта, ни одна из 12 726 точек не теряет картинку (было 11 866 и 7 062); при смене размера текстуры горизонта картинка меняется на 0.1% пикселей (было 5.7%); переход от дальних уровней к точным вокселям в низком полёте и при спуске с высоты"],
+    en: ["🔭 The binoculars and the way back to the eyes no longer wipe the far land. Every change of the zoom threw the whole ray horizon away (all that lies past the near levels) and built it again for seconds: sky and water stood in its place",
+      "🎚️ The same happened when the game itself moved the view radius for the frame rate, or the window changed its size: the tiles of the horizon now move into the texture of the new size, nothing is built again",
+      "🗺️ When the rings of detail move apart, the coarsest level leaves only after the new top level has drawn its place",
+      "🧪 handover.test: the binoculars and back in the world of the report, none of 12,726 watched points loses its picture (11,866 and 7,062 did); when the horizon's texture changes its side 0.1% of the pixels change (5.7% before); the far levels handing over to the exact voxels in a low flight and on the way down from high up"],
+  },
   551: {
     ru: ["🚶 Люди и игрок спрашивают тот же закон: житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, гость сети на свободный пол рядом с хозяином, игрок на пол камеры; полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен",
       "🦆 Питомцы нового дома появляются на его полу, а утка на своём пруду: воду, о которой генератор не знает, закон находит по блокам",
