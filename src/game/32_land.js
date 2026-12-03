@@ -2564,7 +2564,7 @@ class Land {
   // ---- light: a dense window around the player ----
   lightTick(ms) {
     if (!this.lv) { this.lv = new LightVol(LW, LH, LW); if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); }
-    const lv = this.lv;
+    const lv = this.lv, r = lv.ready(); if (!r) return false; if (r === 2) this.ltDirty = true;   // its thread has the volume (35_light.js, LightT)
     if (!lv.job) {
       const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4, oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
       const moved = !lv.tex || Math.abs(ox - lv.ox) >= 32 || Math.abs(oz - lv.oz) >= 32 || Math.abs(oy - lv.oy) >= 32;

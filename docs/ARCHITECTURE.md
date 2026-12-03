@@ -1802,6 +1802,13 @@ reach (iPhone Safari, multiplayer through MQTT and WebRTC, voice), so:
   at run time, and gives the same bytes either way: the world is a function of the seed, not of the number of threads.
 - **A thing of another origin is tried on an isolated page before it lands.** `require-corp` blocks every resource of another
   origin that does not allow itself to be embedded (fetches with CORS, WebSockets and WebRTC are not touched).
+- **A kernel on a thread shares its memory with the page; nothing is copied.** The first one is the light volume (`LightT` in
+  `src/game/35_light.js`): the same module, with only its memory declared shared, lives in a worker; the page writes the window's
+  blocks into that memory and reads the light from it, and the spreading (36 to 170 ms of a relight, which the frames used to
+  pay in portions) takes no time of a frame. While the thread works the volume is the thread's: the page asks
+  `LightVol.ready()` before it touches it. A thread that fails, a browser that refuses, a page that is not isolated: the kernel
+  of the page takes the volume over and the light is made again. `tools/thread.test.mjs` holds all of it, and that the thread
+  gives the bytes the page's kernel gives.
 - **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): the first visit is
   plain and the game runs; every later visit is isolated, from the kept copy and with the server gone; the game and its world
   workers run there; a worker writes into a shared WASM memory and the page reads it; `?coi=0` is plain.

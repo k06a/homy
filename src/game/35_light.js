@@ -43,17 +43,84 @@ const LightW = {
     } catch (e) { return null; }
   },
 };
+// The same kernel on a thread of its own (docs/ARCHITECTURE.md "Threads for the kernels: the page is isolated"): on an isolated page the
+// instance lives in a worker and its memory is shared, so the page writes the window's blocks and reads the light in place, with no
+// copy, and the spreading takes no time of a frame. The module is the same file: only its memory is declared shared (LightT.shared).
+// The bytes of the light are the same as on the page (tools/thread.test.mjs); a page that is not isolated, a browser that refuses, or
+// a worker that fails leaves the kernel on the page as before (LightVol.ready).
+const LightT = {
+  PAGES: 1024,   // the most the shared memory may grow to, 64 KB each (a shared memory must name it): three times what the window needs
+  ok: undefined, mod: null, url: null,
+  // the module with its memory declared shared: the memory section (id 5) gets the flags 3 (a maximum, shared) and the maximum
+  shared(b, pages) {
+    const leb = (i) => { let v = 0, sh = 0, c; do { c = b[i++]; v |= (c & 127) << sh; sh += 7; } while (c & 128); return [v >>> 0, i]; };
+    const enc = v => { const o = []; do { let c = v & 127; v >>>= 7; if (v) c |= 128; o.push(c); } while (v); return o; };
+    const out = [...b.subarray(0, 8)]; let i = 8, did = false;
+    while (i < b.length) {
+      const id = b[i], [n, j] = leb(i + 1), end = j + n;
+      if (id === 5) {
+        const [cnt, a] = leb(j); if (cnt !== 1) return null;
+        const [min, c] = leb(a + 1), body = [1, 3, ...enc(min), ...enc(Math.max(min, pages))];
+        if (b[a] & 1 ? leb(c)[1] !== end : c !== end) return null;
+        out.push(5, ...enc(body.length), ...body); did = true;
+      } else for (let k = i; k < end; k++) out.push(b[k]);
+      i = end;
+    }
+    return did ? new Uint8Array(out) : null;
+  },
+  SRC: 'let x;const P=()=>[x.blk_ptr(),x.l_ptr(),x.tr_ptr(),x.sf_ptr(),x.glow_ptr()];onmessage=e=>{const d=e.data;try{if(d.mod){x=new WebAssembly.Instance(d.mod,{}).exports;x.size(d.sx,d.sy,d.sz);postMessage({mem:x.memory,p:P()});}else{const p=x.seeds(d.S.length/3);new Int32Array(x.memory.buffer,p,d.S.length).set(d.S);x.begin();while(!x.tick(65536));postMessage({fin:1,p:P()});}}catch(err){postMessage({err:String(err)});}};',
+  // a kernel on its thread for a volume of this size: an object with the face of the instance (memory, the pointers), go(seeds) in
+  // place of seeds() + begin() + tick(), end() to let the thread go. null: no threads here
+  make(sx, sy, sz) {
+    try {
+      if (this.ok === undefined) {
+        this.ok = false;
+        if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64 || IN_WORKER || self.crossOriginIsolated !== true || typeof self.SharedArrayBuffer !== 'function' || typeof Worker !== 'function' || !store.get('lightw', 1) || !store.get('lightt', 1)) return null;
+        const s = atob(LIGHT_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+        const sb = this.shared(b, this.PAGES); if (!sb) return null;
+        this.mod = new WebAssembly.Module(sb); this.url = URL.createObjectURL(new Blob([this.SRC], { type: 'text/javascript' })); this.ok = true;
+      }
+      if (!this.ok) return null;
+      const w = new Worker(this.url), me = this;
+      const x = {
+        thread: w, memory: null, p: null, run: 0, fin: 0, bad: 0,
+        blk_ptr() { return this.p[0]; }, l_ptr() { return this.p[1]; }, tr_ptr() { return this.p[2]; }, sf_ptr() { return this.p[3]; }, glow_ptr() { return this.p[4]; },
+        go(S) { this.run = 1; this.fin = 0; w.postMessage({ S: Int32Array.from(S) }); },
+        end() { w.onmessage = w.onerror = null; w.terminate(); },
+      };
+      const fail = () => { x.bad = 1; me.ok = false; };   // one failure: no more threads on this page, the kernel of the page takes over
+      w.onmessage = e => { const d = e.data; if (d.err) return fail(); if (d.mem) x.memory = d.mem; x.p = d.p; if (d.fin) { x.run = 0; x.fin = 1; } };
+      w.onerror = fail;
+      w.postMessage({ mod: this.mod, sx, sy, sz });
+      return x;
+    } catch (e) { this.ok = false; return null; }
+  },
+};
 class LightVol {
   constructor(sx, sy, sz) {
     this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — origin of the volume being computed, t* — origin of what is already in the texture
     this.blk = null; this.L = new Uint8Array(sx * sy * sz * 4); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
   }
-  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; this.W = null; this.wb = null; }
+  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; if (this.W && this.W.thread) this.W.end(); this.W = null; this.wb = null; }
   // the WebAssembly twin holds blk and L in its own memory (LightW); false: no WebAssembly here, the JS arrays stay
-  useW() {
+  // On an isolated page the twin runs on a thread of its own (LightT) and is not there at once: ready() says when
+  useW(page) {
+    const t = page ? null : LightT.make(this.sx, this.sy, this.sz); if (t) { this.W = t; this.wb = null; return true; }
     const x = LightW.get(); if (!x) return false;
     try { x.size(this.sx, this.sy, this.sz); } catch (e) { return false; }
     this.W = x; this.wb = null; this.view(); return true;
+  }
+  // May the volume be touched now? 0: its thread is starting or spreading (the blocks and the light are the thread's until it is
+  // through), 1: yes, 2: yes, and the thread has failed, so the kernel of the page (or the JS) has taken over and the light is to be
+  // made again
+  ready() {
+    const x = this.W; if (!x || !x.thread) return 1;
+    if (x.bad) {
+      x.end(); this.W = null; this.wb = null; this.job = null; const n = this.sx * this.sy * this.sz;
+      if (!this.useW(1)) { this.blk = new Uint16Array(n); this.L = new Uint8Array(n * 4); }
+      return 2;
+    }
+    return x.memory && !x.run ? 1 : 0;
   }
   // blk and L as views over the WebAssembly memory, new ones when it has grown (the old buffer is then detached)
   view() {
@@ -73,8 +140,9 @@ class LightVol {
         const c = sc[s]; S.push(Math.floor(A[0] * c[0] + A[4] * c[1] + A[8] * c[2] + A[12]) - ox, Math.floor(A[1] * c[0] + A[5] * c[1] + A[9] * c[2] + A[13]) - oy, Math.floor(A[2] * c[0] + A[6] * c[1] + A[10] * c[2] + A[14]) - oz);
       }
     }
+    this.job = { w: true }; if (x.thread) return x.go(S);
     const p = x.seeds(S.length / 3); new Int32Array(x.memory.buffer, p, S.length).set(S);
-    x.begin(); this.job = { w: true };
+    x.begin();
   }
   // start recomputing: direct sky light down the columns + seeds for spreading
   begin(w) {
@@ -131,6 +199,7 @@ class LightVol {
   // one computation step within the time budget; true when the recompute is finished and the texture is updated
   tick(ms, w) {
     if (!this.job) return true;
+    if (this.W && this.W.thread) { if (!this.W.fin) return false; this.W.fin = 0; this.view(); return this.done(); }
     if (this.W) { const t0 = now(); while (!this.W.tick(16384)) if (now() - t0 > ms) return false; this.view(); return this.done(); }
     const t0 = now(), sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L;
     for (;;) {
@@ -161,10 +230,15 @@ class LightVol {
   }
   // the job is over: the texture takes the new light
   done() {
-    const sx = this.sx, sy = this.sy, sz = this.sz, L = this.L;
+    const sx = this.sx, sy = this.sy, sz = this.sz;
     this.job = null;
-    if (!this.tex) this.tex = LightTex.make(sx, sz, sy, L);
-    else { gl.bindTexture(gl.TEXTURE_3D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RGBA, gl.UNSIGNED_BYTE, L); }
+    // (a browser that will not take a texture from a shared memory gets a copy of it, from then on)
+    for (let k = 0; k < 2; k++) try {
+      const L = this.cp ? this.L.slice() : this.L;
+      if (!this.tex) this.tex = LightTex.make(sx, sz, sy, L);
+      else { gl.bindTexture(gl.TEXTURE_3D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RGBA, gl.UNSIGNED_BYTE, L); }
+      break;
+    } catch (e) { if (this.cp || !(this.W && this.W.thread)) throw e; this.cp = 1; }
     this.tx = this.ox; this.ty = this.oy; this.tz = this.oz;
     return true;
   }
