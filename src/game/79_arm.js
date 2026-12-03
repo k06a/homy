@@ -47,7 +47,7 @@ const ArmM = {   // 4×4 matrices, column major as everywhere in the game
   pt(M, x, y, z, o) { o[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; o[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; o[2] = M[2] * x + M[6] * y + M[10] * z + M[14]; return o; },
 };
 const Arm = {
-  keep: [], gen: new Map(), V: [0, 0, 0], V2: [0, 0, 0],
+  keep: [], V: [0, 0, 0], V2: [0, 0, 0],
   reset() { for (const c of this.keep) if (c.arm && c.arm.load && c.arm.load.mesh) c.arm.load.mesh.free(); this.keep.length = 0; this.tip = 0; this.hose = null; },
   // the vehicle whose arm the player works: at its wheel, a vehicle with an arm
   mine() { const u = Walk.ride, c = u && u.car; return c && Walk.seat === 0 && u === c && ARM[c.id] && c.net == null ? c : null; },
@@ -259,10 +259,7 @@ const Arm = {
   },
   // ---- loose blocks: what the world did not generate there (rubble, things built) ----
   // the id the generator puts in a cell (the columns are generated once per grab)
-  genId(x, y, z) {
-    const w = Walk.w, cx = x >> 4, cz = z >> 4, k = ckey(cx, cz); let ch = this.gen.get(k); if (!ch) { ch = w.gen(cx, cz).ch; this.gen.set(k, ch); }
-    const a = ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)];
-  },
+  genId(x, y, z) { return Walk.w.baseAt(x, y, z); },
   loose(x, y, z) {
     const w = Walk.w; if (y < 1 || y >= LSY) return false; const id = w.get(x, y, z); if (!id || w.pm[id] === MAT.water || w.transp[id] === 2 || w.occAt(x, y, z)) return false;
     const col = w.cols.get(ckey(x >> 4, z >> 4)); if (!col || !(col.mod & 1 << (y >> 4))) return false;   // a column nobody changed is as generated
@@ -270,7 +267,7 @@ const Arm = {
   },
   // the loose blocks around the bottom of the hook and all the loose blocks joined to them, as one piece; too many: a handful around the hook
   blocks(hx, hb, hz, cap) {
-    const w = Walk.w, X = Math.floor(hx), Y = Math.floor(hb), Z = Math.floor(hz); this.gen.clear();
+    const w = Walk.w, X = Math.floor(hx), Y = Math.floor(hb), Z = Math.floor(hz);
     const fill = R => {
       const seen = new Set(), out = [], q = [], key = (x, y, z) => (y * 4096 + (z - Z + 2048)) * 4096 + (x - X + 2048);
       for (let y = Y + 1; y >= Y - 3; y--) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = X + dx, z = Z + dz; if (this.loose(x, y, z)) { seen.add(key(x, y, z)); q.push(x, y, z); } }
@@ -280,7 +277,7 @@ const Arm = {
       }
       return out;
     };
-    let cells = fill(0); if (!cells) cells = fill(5); this.gen.clear();
+    let cells = fill(0); if (!cells) cells = fill(5);
     if (!cells || !cells.length) return null;
     let m = 0; for (let i = 0; i < cells.length; i += 4) m += ARM_RHO[w.pm[cells[i + 3]] & 63];
     if (m > cap) { Sfx.play('err'); toast(tr('🏗️ Слишком тяжело: {0} т, кран поднимает до {1} т', '🏗️ Too heavy: {0} t, the crane lifts up to {1} t', Math.round(m), cap), 2600); return 'heavy'; }

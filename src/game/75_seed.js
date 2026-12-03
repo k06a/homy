@@ -120,7 +120,10 @@
 //   that the street round its square does not join cross the square (34_weave.js WV_BODY_GW, SQ_THRU_GW, SQP_GW); the road to an estate
 //   goes round its wall to the gate, and the centrepiece of a village stands beside its crossing (34_vill.js VIL_EST_GW, VIL_MID_GW);
 //   a planted tree hangs nothing lower than 4.5 m over a carriageway (34_settle.js ST_CLEAR_GW)
-const GENV = { gh: 9, gl: 9, gw: 95 };
+// gw 96: a street tree is limbed up: nothing of it is lower than 4.5 m over a way at any distance from its trunk, and its trunk keeps off
+//   the way (34_settle.js ST_LIMB_GW); a bridge lands on an abutment: the held end point of a road stands on the ground of what it
+//   joins, so the road that runs on from the home street no longer cuts a trench across it (35_span.js ABUT_GW)
+const GENV = { gh: 9, gl: 9, gw: 96 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

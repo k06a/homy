@@ -57,7 +57,7 @@ const Law = {
   reset(w) {
     for (const c of this.cars) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); }
     for (const E of this.rem.values()) for (const o of E.m.values()) this.unRem(o);
-    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.lift = null; this.inH = 0; this.up = 0; this.gc = new Map(); this.rem = new Map(); this.rh = []; this.rp = [];
+    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.lift = null; this.inH = 0; this.up = 0; this.rem = new Map(); this.rh = []; this.rp = [];
     this.R = RNG(((w && w.seed | 0) ^ 0x1a77) >>> 0); this.ui();
   },
   // ---- what the rest of the game asks ----
@@ -85,8 +85,7 @@ const Law = {
   born(x, y, z, id) {
     const w = Walk.w, col = w.cols.get(ckey(x >> 4, z >> 4)); if (!col) return false;
     if (!(col.mod >> (y >> 4) & 1)) return true;
-    const k = col.key; let g = this.gc.get(k); if (!g) { if (this.gc.size > 5) this.gc.delete(this.gc.keys().next().value); g = w.gen(x >> 4, z >> 4); this.gc.set(k, g); }
-    const c = g.ch[y >> 4]; return (typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]) === id;
+    return w.baseAt(x, y, z) === id;
   },
   // is (x, z) inside a house somebody lives or works in (with a cell around its walls): a neighbour's house on the home street (with its
   // wings and garage) or a building of a settlement (Settle plan.bld, a volume and its eaves). Trees, poles, fences, benches are not houses.
@@ -787,20 +786,33 @@ const Law = {
     if (!Town.loaded(p.x, p.z) || !Town.it('car_police')) return false;
     const S = this.sta = r.sx != null ? this.station(r.sx, r.sz) : this.station(p.x, p.z);
     if (r.s === 4 && S && !Town.loaded(S.x, S.z)) return false;
+    // a ride comes back on the road nearest to the player (a car is solid: one put in a yard may not find the way out of it), and it
+    // waits for that piece of road as it waits for the town: the land a worker makes comes a moment after the land under the player
+    // (a car put beside the player meanwhile stood inside the house, was thrown onto its roof and never drove: the ride had no end)
+    let B = r.s !== 4 ? Roads.snap(Walk.w.T, p.x, p.z, 60) : null; if (B && !(B.r && B.r.n > 1)) B = null;
+    if (B && !Town.loaded(B.x, B.z)) return false;
     this.pend = null; this.cuff = true;
     let at = r.s === 4 && S ? [S.x, S.z, Math.atan2(S.dx, S.dz)] : [p.x, p.z, Walk.ride && Walk.ride.car ? Walk.ride.car.yaw : p.yaw];
-    // a ride comes back on the road nearest to the player (a car is solid: one put in a yard may not find the way out of it)
-    if (r.s !== 4) { const B = Roads.snap(Walk.w.T, p.x, p.z, 60); if (B && B.r && B.r.n > 1 && Town.loaded(B.x, B.z)) { const R = B.r, i = clamp(Math.floor(B.i), 0, R.n - 2); at = [B.x, B.z, Math.atan2(R.px[i + 1] - R.px[i], R.pz[i + 1] - R.pz[i])]; } }
+    if (B) { const R = B.r, i = clamp(Math.floor(B.i), 0, R.n - 2); at = [B.x, B.z, Math.atan2(R.px[i + 1] - R.px[i], R.pz[i + 1] - R.pz[i])]; }
     if (Walk.ride) { this.let = 1; Drive.exit(true); this.let = 0; }
     const c = this.make('car_police', at[0], at[1], at[2]);
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; this.ui(); return true; }
-    c.y = Spawn.level(c, at[0], at[1]); if (r.s !== 4 && (at[0] !== p.x || at[1] !== p.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)) { c.x = p.x; c.z = p.z; }
+    c.y = Spawn.level(c, at[0], at[1]); if (r.s !== 4 && Drive.buried(c, c.x, c.z, c.yaw, 1)) this.clear(c, p);
     Spawn.way(c, 'must'); this.cars.push(c); this.car = c;
     if (r.s === 4) { this.st = 3; this.jail(r.t); return true; }
     Drive.enter({ u: c.units[0], n: 2, now: 1 });
     if (r.s === 5 || !S) { this.st = 5; this.road(c, 'home', ...this.gate(), LAW.ride); }
     else { this.st = 3; this.road(c, 'go', S.x, S.z, LAW.ride); }
     this.ui(); return true;
+  },
+  // the place of a car that came back inside something (no road within reach of the player, or a thing built on the road): the nearest
+  // one around the player where its body is in nothing, ring by ring; none within 40 cells: beside the player, as before
+  clear(c, p) {
+    for (let d = 0; d <= 40; d += 5) for (let k = 0; k < (d ? 8 : 1); k++) {
+      const a = k * Math.PI / 4, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (!Town.loaded(x, z)) continue;
+      c.y = Spawn.level(c, x, z); if (!Drive.buried(c, x, z, c.yaw, 1) && Drive.free(c, x, z, c.yaw)) { c.x = x; c.z = z; return true; }
+    }
+    c.x = p.x; c.z = p.z; c.y = Spawn.level(c, c.x, c.z); return false;
   },
   // ---- a black moment between two places ----
   fadeTo(fn) { this.fade = { t: 0, fn, done: 0 }; this.ui(); },

@@ -109,7 +109,7 @@ const Save = {
     if (g && g.moving) insts.push(row(g.moving));
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const lot = w.lot, chunks = [];
-    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]]);   // a packed column (32_cold.js) is read, not thawed
+    w.edits((cx, cz, cy, b) => chunks.push([cx, cz, cy, b]));   // a packed column (32_cold.js) is read, not thawed
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
     return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, way: w.way || null, marks: w.marks || null, mark: w.mark == null ? -1 : w.mark, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], dg: w.dg && w.dg.size ? [...w.dg] : null, lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
@@ -126,7 +126,7 @@ const Save = {
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.old = true; }
     else if (d.lots) w.popped = new Set(d.lots);
     if (d.dg && !old) w.dg = new Set(d.dg);
-    for (const c of d.chunks) { const col = w.own(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); if (!col.mod) w.modMark(c[0], c[1]); col.mod |= 1 << c[2]; }
+    for (const c of d.chunks) w.brickIn(c[0], c[1], c[2], c[3]);
     return w;
   },
   // a save made by older generators: an old save format (gen) or the number of its surroundings below the floor (GFLOOR, Seed.SAVED in 75_seed.js)

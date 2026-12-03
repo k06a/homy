@@ -113,7 +113,8 @@ const DETECT = {
   room: { seen: 'loops that look for solid cells in the way of a body by hand', home: '71_ground.js', re: /for \((?:let )?\w+ ?=[^;\n]*;[^;\n]*; ?\w+(?:\+\+| ?\+= ?\d+)\)[^\n]{0,80}?if \(!?(?:w\.)?solid\(/g },
   // the bricks of a column (col.ch: a number or 4096 ids for each 16 cells of height) walked by hand outside the land. A region is read by
   // Land.box (32_vox.js, docs/VOXTREE.md): the ones left are next, so the land can keep its bricks any way it likes
-  bricks: { seen: 'places that walk the bricks of a column by hand', home: '32_land.js', re: /\.ch\[/g },
+  // (the bricks are seen by who holds them, `c.ch`, `col.ch`, `gen(…).ch`, not by one spelling of a walk: `const ch = c.ch` hid seven)
+  bricks: { seen: 'places that walk the bricks of a column by hand', home: '32_land.js', re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
   // a height that comes down to a floor at a rate written on the spot (`Math.max(g, o.y - dt * 16)`): a fall with a law of its own. The
   // one left is not a fall: a climber on its 3D way lowers itself over an edge (72_etho.js walk3). On main before build 517 this saw 8
