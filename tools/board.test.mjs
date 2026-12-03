@@ -22,7 +22,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), S
 const src = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext(new Proxy({ Math, Object, Array, Number, JSON, Map, Set, console, clamp: (x, a, b) => x < a ? a : x > b ? b : x }, { has: () => true, get: (t, k) => k in t ? t[k] : k in globalThis ? globalThis[k] : stub }));
-vm.runInContext(VM_FAST + src('78_drive.js') + '\n;this.Drive = Drive;\n' + src('79_taxi.js') + '\n;this.Taxi = Taxi;', ctx);
+// (a member of a module as it is written: its text from the source)
+const member = (f, n) => { const t = src(f), m = new RegExp(`^  ${n}\\([^)\\n]*\\) \\{`, 'm').exec(t); if (!m) return null; let i = m.index + m[0].length, d = 1; while (d && i < t.length) { const c = t[i++]; if (c === '{') d++; else if (c === '}') d--; } return t.slice(m.index, i); };
+const leadSrc = member('70_walk.js', 'lead');   // the led walk of the player, run on a body of the test (5)
+vm.runInContext(VM_FAST + src('78_drive.js') + '\n;this.Drive = Drive;\n' + src('79_taxi.js') + '\n;this.Taxi = Taxi;\nthis.Lead = ({ ' + (leadSrc || '') + ' });', ctx);
 const { Drive, Taxi } = ctx;
 const bad = [], say = s => bad.push(s);
 
@@ -66,12 +69,9 @@ for (const f of files) {
 }
 
 // 5. the led walk: the member of Walk as it is written, on a way with a ramp up (a gangway), a level turn and a ramp down
-const member = (f, n) => { const t = src(f), m = new RegExp(`^  ${n}\\([^)\\n]*\\) \\{`, 'm').exec(t); if (!m) return null; let i = m.index + m[0].length, d = 1; while (d && i < t.length) { const c = t[i++]; if (c === '{') d++; else if (c === '}') d--; } return t.slice(m.index, i); };
-const leadSrc = member('70_walk.js', 'lead');
 if (!leadSrc) say('70_walk.js has no member lead(G, sp, dt): the one led walk of the player');
 else {
-  ctx._wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
-  const W = vm.runInContext('({' + leadSrc + '})', ctx), sp = 9, dt = 1 / 30;
+  const W = ctx.Lead, sp = 9, dt = 1 / 30;
   for (const P of [[[0, 5, 0], [10, 5, 0], [10, 9, 12], [16, 9, 12], [16, 6, 2]], [[3, 2, 3], [3, 2, 3.5], [-20, 2.5, 3.5]]]) {
     const p = { x: P[0][0], y: P[0][1], z: P[0][2], yaw: 0, pitch: .6, vy: -3, ground: false }, G = { P, i: 1 }; W.p = p; W.me = { gait: 0 };
     let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]);
