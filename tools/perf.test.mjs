@@ -7,7 +7,7 @@
 // · the verdict: the same build against itself passes (two turns alone would fail it most of the time), a slow build fails, and only
 //   the scenario under suspicion is run again.
 import { game } from './gen/load.mjs';
-import { fold, compare as compareN, ab, markdown, overBudget, METRICS, TURNS } from './perf.lib.mjs';
+import { fold, compare as compareN, ab, markdown, overBudget, again, METRICS, TURNS } from './perf.lib.mjs';
 const compare = (A, B) => compareN(A, B, { turns: 2 });   // (what counts by its size; how many turns a verdict needs is tested after)
 let fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fail++; };
 const W = await game(), P = W.Perf;
@@ -18,14 +18,18 @@ const must = ['Walk.update', 'Walk.draw', 'Walk.scene', 'Walk.casters', 'Town.up
 const lacking = must.filter(l => !P.ix.has(l));
 ok(!lacking.length, `the main systems have clocks (${P.lab.length} labels)` + (lacking.length ? ': no ' + lacking.join(', ') : ''));
 ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').every(l => P.ix.has(l)), 'every budget names a system that has a clock');
-// own time: a fake system with a nested one; the outer one's own time excludes the inner one
+// own time: a fake system with a nested one; the outer one's own time excludes the inner one. The clock is a made-up one that the fake
+// system itself moves (6 ms, then 4 ms inside): on the real clock a busy machine stretched the waits and the check failed by chance
 {
-  const o = { tick() { const t = performance.now(); while (performance.now() - t < 6); o.step(); }, step() { const t = performance.now(); while (performance.now() - t < 4); } };
-  W.G.FakeSys = o; P.hooked = false; P.hook(); delete W.G.FakeSys;
-  P.begin('own'); P.fb(performance.now()); o.tick(); P.fe(); const r = P.end();
-  const a = r.sys['FakeSys.tick'], b = r.sys['FakeSys.step'];
-  ok(a && b && Math.abs(a.mean - 6) < 1.5 && Math.abs(b.mean - 4) < 1.5, `own time: outer ${a && a.mean} ms (6), inner ${b && b.mean} ms (4)`);
-  ok(r.dark < 1, `the clocks add up to the frame (dark ${r.dark} ms)`);
+  const real = performance.now; let T = 1000; performance.now = () => T;
+  try {
+    const o = { tick() { T += 6; o.step(); }, step() { T += 4; } };
+    W.G.FakeSys = o; P.hooked = false; P.hook(); delete W.G.FakeSys;
+    P.begin('own'); P.fb(performance.now()); o.tick(); P.fe(); const r = P.end();
+    const a = r.sys['FakeSys.tick'], b = r.sys['FakeSys.step'];
+    ok(a && b && Math.abs(a.mean - 6) < .01 && Math.abs(b.mean - 4) < .01, `own time: outer ${a && a.mean} ms (6), inner ${b && b.mean} ms (4)`);
+    ok(r.dark < .01 && Math.abs(r.cpu.mean - 10) < .01, `the clocks add up to the frame (frame ${r.cpu.mean} ms of 10, dark ${r.dark} ms)`);
+  } finally { performance.now = real; }
 }
 // spikes: 60 frames of ~2 ms, one of 30 ms
 {
@@ -99,5 +103,15 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   for (let i = 0; i < M; i++) { const { r, asked } = await trial('drive'); if (r.cmp.verdict === 'worse' && r.cmp.worse.some(q => q.scen === 'drive' && q.key === 'cpu.mean')) hit++; if (r.more.drive === TURNS - 2) only++; }
   ok(hit / M > .85, `a scenario 30% slower under the same noise: caught in ${(hit / M * 100).toFixed(0)}% of ${M} runs`);
   ok(only / M > .85, `with ${TURNS} turns of that scenario and no more`);
+}
+// ---- a browser that only ran out of time to start is started again; anything else fails at once ----
+{
+  const T = () => Object.assign(new Error('Timed out after 30000 ms while waiting for the WS endpoint URL to appear in stdout!'), { name: 'TimeoutError' });
+  let n = 0; const v = await again(async () => { if (++n < 3) throw T(); return 'up'; });
+  ok(v === 'up' && n === 3, `a start that timed out twice is tried a third time (${n} tries)`);
+  n = 0; let e1 = null; try { await again(async () => { n++; throw T(); }); } catch (e) { e1 = e; }
+  ok(e1 && n === 3, `after three timeouts the failure is the run's (${n} tries)`);
+  n = 0; let e2 = null; try { await again(async () => { n++; throw new Error('Failed to launch the browser process: no such file'); }); } catch (e) { e2 = e; }
+  ok(e2 && n === 1, `a failure that is not a timeout is not tried again (${n} tries)`);
 }
 console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);
