@@ -1527,7 +1527,7 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (`URB_BACK` behind its start). A corner whose straight pieces would run into one moves to the end of either moved line or onto the
   middle line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
   Found by `tools/roadin.test.mjs` (build 452): a visitor's car stood for good at the corner of a kiosk on the square of Königsstadt, and
-  then at a lamp of that square; and by `tools/folk.test.mjs` (build 561): a resident's car backed out of a car park with its side two
+  then at a lamp of that square; and by `tools/folk.test.mjs` (2026-12-03): a resident's car backed out of a car park with its side two
   cells in a yard, the search for a clear line had stopped at the lane of the other way. Tests: `tools/folk.test.mjs` (a lane round a
   building on the street; no point of the residents' drives with a car's body on a building).
 - **Every inhabitant runs its own deterministic algorithm; the player's influence is input, not state.** Anton (2026-12-02): an untouched
