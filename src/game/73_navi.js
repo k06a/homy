@@ -226,11 +226,15 @@ const Navi = {
     const G = Urban.keep(P, Urban.ave(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]])), ok);   // g[7]: the profile of a street with lanes (Street)
     if (!G.length) return P._tg = null;
     const { N, E } = Urban.graph(G), cx = P.ox + (S >> 1), cz = P.oz + (S >> 1);
-    const vil = kind === 0, drv = v => this.drv(v, vil);
+    // (a car on a square: only where what stands there leaves it room, Urban.stands; and it pays for the way it goes over a square, as it
+    // does for a line across the middle one: with a street round the square it keeps to that)
+    const vil = kind === 0, sb = Urban.stands(P), lost = [];
+    const onSq = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az); let n = 0, k = 0; for (let t = 0; t < d + 1; t += 1.5) { const u = Math.min(t, d); k++; if (at(ax + (bx - ax) * u / (d || 1), az + (bz - az) * u / (d || 1)) === SM.PLAZA) n++; } return 1 + 1.5 * n / (k || 1); };
     const e2c = (w, p) => w < NAVI_CARW ? Infinity : p ? Street.cost(p) : w >= 7 ? 1 : w >= 5 ? 1.35 : w >= 4 ? 2 : 3;   // a car keeps to the broad streets, a narrow lane is the last resort
-    const free = (ax, az, bx, bz, sq, car) => { const d = Math.hypot(bx - ax, bz - az); for (let t = car ? 0 : 1; t < d + (car ? 1 : 0); t += 1.5) { const u = Math.min(t, d), v = at(ax + (bx - ax) * u / d, az + (bz - az) * u / d); if (car ? !drv(v) : !(ok(v) || sq && (v === SM.PARK || v === SM.WALK))) return false; } return true; };
-    for (const e of E) { const A = N[e.a], B = N[e.b]; e.fc = e.len; e.cc = free(A.x, A.z, B.x, B.z, false, true) ? e.len * e2c(e.w, e.p) : Infinity; }
-    const link = (i, j, w, d, sq) => { N[i].e.push(E.length); N[j].e.push(E.length); const A = N[i], B = N[j]; E.push({ a: i, b: j, w, len: d, fc: d, cc: free(A.x, A.z, B.x, B.z, false, true) ? d * (sq ? 2.5 : e2c(w)) : Infinity }); };
+    // free: 0 not this one's ground; 1 free; 2 (a car) asphalt all the way, but something stands on the square it crosses
+    const free = (ax, az, bx, bz, sq, car) => { const d = Math.hypot(bx - ax, bz - az); let st = 1; for (let t = car ? 0 : 1; t < d + (car ? 1 : 0); t += 1.5) { const u = Math.min(t, d), x = ax + (bx - ax) * u / (d || 1), z = az + (bz - az) * u / (d || 1), v = at(x, z); if (car ? !this.drv(v, vil) : !(ok(v) || sq && (v === SM.PARK || v === SM.WALK))) return 0; if (car && v === SM.PLAZA && sb[Math.round(z - P.oz) * S + Math.round(x - P.ox)]) st = 2; } return st; };
+    for (const e of E) { const A = N[e.a], B = N[e.b], f = free(A.x, A.z, B.x, B.z, false, true); e.fc = e.len; e.cc = f === 1 ? e.len * e2c(e.w, e.p) * onSq(A.x, A.z, B.x, B.z) : Infinity; if (f === 2) lost.push([A.x, A.z, B.x, B.z]); }
+    const link = (i, j, w, d, sq) => { N[i].e.push(E.length); N[j].e.push(E.length); const A = N[i], B = N[j]; E.push({ a: i, b: j, w, len: d, fc: d, cc: free(A.x, A.z, B.x, B.z, false, true) === 1 ? d * (sq ? 2.5 : e2c(w) * onSq(A.x, A.z, B.x, B.z)) : Infinity }); };
     // loose ends: a street that stops short of the one it was meant to join (the two come within a few cells, the mask between is street)
     const n0 = N.length;
     for (let i = 0; i < n0; i++) {
@@ -247,6 +251,12 @@ const Navi = {
     const sq = at(cx, cz); if (sq === SM.PLAZA || sq === SM.PARK || sq === SM.PATH) {
       const k = N.length; N.push({ x: cx, z: cz, e: [], g: -1 });
       for (let i = 0; i < k; i++) { const q = N[i], d = Math.hypot(q.x - cx, q.z - cz); if (d > 48 || !free(q.x, q.z, cx, cz, true)) continue; link(i, k, 4, Math.max(.5, d), true); }
+    }
+    // streets that met only on a square whose furniture closes it to a car (a one-way lane that went on across it too): joined round
+    // it over its roadway (Urban.bypass); a walker crosses the square and has no business there
+    for (const q of Urban.bypass(P, N, lost, k => { const o = []; for (const i of N[k].e) if (Street.go(E[i], k)) o.push(E[i].a === k ? E[i].b : E[i].a); return o; })) {
+      let pr = q.a; const put = k => { const A = N[pr], B = N[k], d = Math.max(.5, Math.hypot(B.x - A.x, B.z - A.z)); A.e.push(E.length); B.e.push(E.length); E.push({ a: pr, b: k, w: q.w, len: d, fc: d * 3, cc: d * 3 }); pr = k; };   // (the last resort, as a narrow lane is: where lanes lead there, a car keeps to them and their way)
+      for (const p of q.pts) { N.push({ x: p[0], z: p[1], e: [], g: -1 }); put(N.length - 1); } put(q.b);
     }
     part('g');
     part('gf');   // the parts that hang together: g for a car, gf for a walker (with the square)
@@ -482,8 +492,8 @@ const Navi = {
   // are not joined.
   streets(w, s, p, q, car) {
     const P = Settle.plan(w, s); if (!P || !P.m) return null;
-    const G = 2, S = P.S, N = Math.ceil(S / G), K = car ? '_drv' : '_wlk', vil = s.kind === 0; let ok = P[K];
-    if (!ok) { ok = P[K] = new Uint8Array(N * N); const m = P.m; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * G, z = j * G; if (x >= S || z >= S) continue; const v = m[z * S + x]; ok[j * N + i] = (car ? this.drv(v, vil) : v === SM.ROAD || v === SM.LINE || v === SM.PLAZA || v === SM.PATH || v === SM.LOT) ? 1 : 0; } }
+    const G = 2, S = P.S, N = Math.ceil(S / G), K = car ? '_drv' : '_wlk', vil = s.kind === 0, sb = car ? Urban.stands(P) : null; let ok = P[K];
+    if (!ok) { ok = P[K] = new Uint8Array(N * N); const m = P.m; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * G, z = j * G; if (x >= S || z >= S) continue; const v = m[z * S + x]; ok[j * N + i] = (car ? this.drv(v, vil) && !(v === SM.PLAZA && sb[z * S + x]) : v === SM.ROAD || v === SM.LINE || v === SM.PLAZA || v === SM.PATH || v === SM.LOT) ? 1 : 0; } }
     let cl = P[K + 'c'];
     if (!cl) { cl = P[K + 'c'] = new Uint8Array(N * N); const Q0 = new Int32Array(N * N); let h0 = 0, t0 = 0; for (let c = 0; c < N * N; c++) if (ok[c]) cl[c] = 255; else Q0[t0++] = c;
       while (h0 < t0) { const c = Q0[h0++], i = c % N, j = (c / N) | 0, v = cl[c] + 1; if (v > 15) continue; for (let k = 0; k < 8; k++) { const ii = i + NAVI_D8[k * 2], jj = j + NAVI_D8[k * 2 + 1]; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue; const n = jj * N + ii; if (cl[n] > v) { cl[n] = v; Q0[t0++] = n; } } }

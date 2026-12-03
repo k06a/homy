@@ -30,6 +30,8 @@ const URB_MUST = {
   work: [['office', 'office', 'works', 'cafe', 'office', 'works'], ['office', 'office', 'works', 'cafe', 'office', 'works', 'office', 'office']],
 };
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
+const URB_CLIMB = 2;   // cells: the step wheels climb (DRIVE_STEP of 78_drive.js, which is loaded after the towns and not at all where only plans are made)
+const URB_ROOM = 7;   // cells from the middle of a car to what stands on a square: half the width of a car and the room it is passed with
 const URB_V = [28, 21, 11, 5];
 const URB_HW = 5;   // half the width of a car (1.8 m) with a hand's breadth to spare, in cells of 20 cm: Urban.hits
 const URB_BACK = 9;   // how far behind the start of its way the tail of a car comes when it backs out of a stall (Urban.lane)
@@ -145,11 +147,14 @@ const Urban = {
     const edge = (a, b, w, p, gi, t0, t1) => { if (a === b || chk && !chk(N[a].x, N[a].z, N[b].x, N[b].z)) return; for (const k of N[a].e) { const e = E[k]; if ((e.a === a ? e.b : e.a) === b) { if (e.p && e.p.ow && !(p && p.ow && e.a === a)) e.p = p && !p.ow ? p : Street.two(e.p); return; } } const len = Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z); N[a].e.push(E.length); N[b].e.push(E.length); E.push({ a, b, w, len, c: len * (p ? Street.cost(p) : w >= 7 ? 1 : w >= 5 ? 1.35 : 3), p, gi, t0, t1 }); };
     for (let i = 0; i < n; i++) { const g = G[i], ts = cuts[i].sort((a, b) => a - b); let pr = -1, tp = 0; for (const t of ts) { const p = pt(g, t), k = node(p[0], p[1]); if (pr >= 0) edge(pr, k, g[4], g[5], i, tp, t); pr = k; tp = t; } }
     for (let k = 0; k < links.length; k += 4) { const p = pt(G[links[k]], links[k + 1]), q = pt(G[links[k + 2]], links[k + 3]); edge(node(p[0], p[1]), node(q[0], q[1]), Math.min(G[links[k]][4], G[links[k + 2]][4])); }
-    // the parts of the net that hang together
+    return { N, E, main: this.parts(N, E) };
+  },
+  // the parts of a net that hang together (N[i].g) → the largest one
+  parts(N, E) {
     let nc = 0; for (const q of N) q.g = -1;
     for (let i = 0; i < N.length; i++) { if (N[i].g >= 0) continue; const st = [i]; N[i].g = nc; while (st.length) { const k = st.pop(); for (const ei of N[k].e) { const e = E[ei], o = e.a === k ? e.b : e.a; if (N[o].g < 0) { N[o].g = nc; st.push(o); } } } nc++; }
     const size = new Int32Array(nc); for (const q of N) size[q.g]++; let main = 0; for (let i = 1; i < nc; i++) if (size[i] > size[main]) main = i;
-    return { N, E, main };
+    return main;
   },
   // the street pieces G (world cells, the profile of a street with lanes kept) where the mask under them is ok: a piece a building, a yard or a sidewalk was put over later (the stages
   // after the streets: buildings, squares) is cut there; the bits shorter than 2.5 cells are dropped
@@ -166,11 +171,85 @@ const Urban = {
   },
   // what a car of the town drives on: asphalt (a street, its markings, a car park, a square the streets run across)
   drv(v) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA; },
+  // What stands on the squares of a plan: the cells of a square (PLAZA: the main square, a forecourt, a yard) where the middle of a car
+  // cannot be, within URB_ROOM cells of something built there that wheels do not climb (a box of the plan higher than URB_CLIMB and
+  // below the roof of a bus: a market stall, a bench, a fountain, a statue, a lamp) or of a tree. The mask says "paved"; what the square
+  // is furnished with is in the boxes, and a way for a car is laid by both: the net of the town's cars (Urban.net) and the ways of the
+  // navigator (Navi.tg, Navi.streets) take a street piece the square was put over, or a line across it, only where a car gets through
+  // in fact. Made once per plan, the same on every device (nothing of the moment).
+  stands(P) {
+    if (P._sb) return P._sb;
+    const S = P.S, m = P.m, ox = P.ox, oz = P.oz, r = URB_ROOM, b = P._sb = new Uint8Array(S * S);
+    const mark = (x0, z0, x1, z1) => { for (let z = Math.max(0, z0 - r - oz); z <= Math.min(S - 1, z1 + r - oz); z++) for (let x = Math.max(0, x0 - r - ox); x <= Math.min(S - 1, x1 + r - ox); x++) if (m[z * S + x] === SM.PLAZA) b[z * S + x] = 1; };
+    for (const q of P.boxes || []) if (q[4] >= URB_CLIMB && q[1] <= 12) mark(q[0], q[2], q[3], q[5]);
+    for (const t of P.trees || []) mark(Math.round(t.x), Math.round(t.z), Math.round(t.x), Math.round(t.z));
+    return b;
+  },
+  // Round a square. Where the streets of a town meet only on its square (they were drawn to its middle, and nothing was drawn round
+  // it), the stretches given up for what stands there (lost: [[ax, az, bx, bz], …]) leave the net in parts, or a one-way lane with
+  // nowhere to go on. The streets are joined again the way a driver goes: round the square over its roadway. N: the nodes of the
+  // net, go(k): the nodes a car gets to from node k along one edge (a one-way piece only its way). → [{ a, b, pts: [[x, z], …], w }]:
+  // from node a to node b through pts (driven both ways), w the room to either side; only between streets next to each other round
+  // the square from one of which a car no longer gets to the other and back (a square with streets round it gets nothing).
+  bypass(P, N, lost, go) {
+    const out = [], n = N.length; if (!lost.length) return out;
+    const near = (x, z) => { let b = -1, bd = 3.3; for (let k = 0; k < n; k++) { const d = Math.abs(N[k].x - x) + Math.abs(N[k].z - z); if (d < bd) { bd = d; b = k; } } return b; };
+    // the parts of the net within which a car gets from every node to every other (strongly connected: Kosaraju, no recursion)
+    const succ = [], pred = N.map(() => []); for (let k = 0; k < n; k++) { const l = go(k); succ.push(l); for (const o of l) pred[o].push(k); }
+    const seen = new Uint8Array(n), order = [], comp = new Int32Array(n).fill(-1); let nc = 0;
+    for (let r = 0; r < n; r++) { if (seen[r]) continue; const st = [[r, 0]]; seen[r] = 1; while (st.length) { const f = st[st.length - 1], l = succ[f[0]]; if (f[1] < l.length) { const o = l[f[1]++]; if (!seen[o]) { seen[o] = 1; st.push([o, 0]); } } else { order.push(f[0]); st.pop(); } } }
+    for (let i = n - 1; i >= 0; i--) { const r = order[i]; if (comp[r] >= 0) continue; const st = [r]; comp[r] = nc; while (st.length) { const k = st.pop(); for (const o of pred[k]) if (comp[o] < 0) { comp[o] = nc; st.push(o); } } nc++; }
+    // the squares: the lost stretches that share an end; round each, the nodes a street still comes to, in the order of their bearing
+    const p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i; const f = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }, ends = new Set(), groups = new Map();
+    for (const q of lost) { const a = near(q[0], q[1]), b = near(q[2], q[3]); if (a < 0 || b < 0) continue; p[f(a)] = f(b); ends.add(a); ends.add(b); }
+    for (const k of ends) { const g = f(k); let l = groups.get(g); if (!l) groups.set(g, l = []); l.push(k); }
+    for (const K of groups.values()) {
+      let cx = 0, cz = 0; for (const k of K) { cx += N[k].x; cz += N[k].z; } cx /= K.length; cz /= K.length;
+      const F = K.filter(k => succ[k].length || pred[k].length).sort((a, b) => Math.atan2(N[a].z - cz, N[a].x - cx) - Math.atan2(N[b].z - cz, N[b].x - cx));
+      for (let i = 0; i < F.length && F.length > 1; i++) { const j = (i + 1) % F.length; if (comp[F[i]] === comp[F[j]] || j === 0 && F.length === 2) continue; const r = this.skirt(P, N[F[i]], N[F[j]]); if (r) out.push({ a: F[i], b: F[j], pts: r.pts, w: r.w }); }
+    }
+    return out;
+  },
+  // from A to B ({ x, z }) over what a car drives on, off what stands on a square and off the square itself where there is roadway,
+  // in the middle of the room there is: { pts: the points between the two, w: the least room to either side }; null: no way near
+  skirt(P, A, B) {
+    const S = P.S, m = P.m, sb = this.stands(P), M = 70, CL = 6;
+    const x0 = Math.max(0, Math.round(Math.min(A.x, B.x) - P.ox) - M), z0 = Math.max(0, Math.round(Math.min(A.z, B.z) - P.oz) - M), x1 = Math.min(S - 1, Math.round(Math.max(A.x, B.x) - P.ox) + M), z1 = Math.min(S - 1, Math.round(Math.max(A.z, B.z) - P.oz) + M), W = x1 - x0 + 1, H = z1 - z0 + 1;
+    if (W < 2 || H < 2) return null;
+    // the room at every cell: cells to the nearest one a car cannot be on (up to CL)
+    const cl = new Uint8Array(W * H), Q = new Int32Array(W * H); let h = 0, t = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (z0 + j) * S + x0 + i; if (this.drv(m[k]) && !sb[k]) cl[j * W + i] = 255; else Q[t++] = j * W + i; }
+    while (h < t) { const c = Q[h++], i = c % W, j = (c / W) | 0, v = cl[c] + 1; if (v > CL) continue; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= H) continue; const o = b * W + a; if (cl[o] > v) { cl[o] = v; Q[t++] = o; } } }
+    for (let c = 0; c < W * H; c++) if (cl[c] > CL) cl[c] = CL;
+    const cell = q => { const i = Math.round(q.x - P.ox) - x0, j = Math.round(q.z - P.oz) - z0; return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; }, a = cell(A), b = cell(B);
+    if (a < 0 || b < 0 || !cl[a] || !cl[b]) return null;
+    // the cheapest way: a step costs more the less room there is, and more on the paving of the square than on the roadway round it
+    const d = new Float64Array(W * H).fill(Infinity), from = new Int32Array(W * H).fill(-1), hp = [], hk = [];
+    const push = (c, k) => { let i = hp.length; hp.push(c); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hp[i] = hp[p]; hk[i] = hk[p]; i = p; } hp[i] = c; hk[i] = k; };
+    const pop = () => { const top = hp[0], c = hp.pop(), k = hk.pop(), len = hp.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; hp[i] = hp[q]; hk[i] = hk[q]; i = q; } hp[i] = c; hk[i] = k; } return top; };
+    d[a] = 0; push(a, 0);
+    while (hp.length) {
+      const k = hk[0], c = pop(); if (k > d[c]) continue; if (c === b) break; const i = c % W, j = (c / W) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const u = i + di, v = j + dj; if (u < 0 || v < 0 || u >= W || v >= H) continue; const o = v * W + u, r = cl[o]; if (!r) continue;
+        const f = k + (di && dj ? 1.414 : 1) * (1 + (CL - r) * 1.5 + (m[(z0 + v) * S + x0 + u] === SM.PLAZA ? 3 : 0)); if (f < d[o]) { d[o] = f; from[o] = c; push(o, f); } }
+    }
+    if (from[b] < 0) return null;
+    const path = []; for (let c = b; c >= 0; c = from[c]) path.push(c); path.reverse();
+    // straight pieces: from a point to the farthest one seen from it with room all the way (the room of the tighter end of the two)
+    const room = c => cl[c], see = (p, q) => { const pi = p % W, pj = (p / W) | 0, qi = q % W, qj = (q / W) | 0, l = Math.ceil(Math.hypot(qi - pi, qj - pj)), need = Math.min(3, room(p), room(q)); for (let k = 1; k < l; k++) { const c = Math.round(pj + (qj - pj) * k / l) * W + Math.round(pi + (qi - pi) * k / l); if (cl[c] < need) return false; } return true; };
+    const pts = []; let w = CL, i = 0;
+    while (i < path.length - 1) { let j = Math.min(path.length - 1, i + 60); while (j > i + 1 && !see(path[i], path[j])) j--; i = j; if (i < path.length - 1) { const c = path[i]; pts.push([x0 + c % W + P.ox, z0 + ((c / W) | 0) + P.oz]); w = Math.min(w, room(c)); } }
+    return { pts, w: Math.max(3, w) };
+  },
   net(P) {
     if (P.net) return P.net;
-    // not through what was built over a street later: the pieces are cut there, and a joint that would cross it is left out
-    const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i]); };
-    const { N, E, main } = this.graph(this.keep(P, P.rd, v => this.drv(v)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
+    // not through what was built over a street later: the pieces are cut there, and a joint that would cross it is left out; nor
+    // through what stands on a square (Urban.stands): the stretch of a street between two junctions that runs into it is not a car's
+    const m = P.m, S = P.S, sb = this.stands(P), ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i]) ? 1 + sb[j * S + i] : 0; };   // 2: on a square, where something stands
+    const lost = [], gr = this.graph(this.keep(P, P.rd, v => this.drv(v)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); let st = 0; for (let k = 0; k <= n; k++) { const r = ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1)); if (!r) return false; if (r === 2) st = 1; } if (st) lost.push([ax, az, bx, bz]); return !st; }), N = gr.N, E = gr.E;
+    // (streets that met only on the square are joined round it, Urban.bypass)
+    for (const q of this.bypass(P, N, lost, k => { const o = []; for (const i of N[k].e) { const e = E[i]; if (!e.p || !e.p.ow || e.a === k) o.push(e.a === k ? e.b : e.a); } return o; })) { let pr = q.a; const put = k => { const A = N[pr], B = N[k], len = Math.hypot(B.x - A.x, B.z - A.z); A.e.push(E.length); B.e.push(E.length); E.push({ a: pr, b: k, w: q.w, len, c: len * 3 }); pr = k; }; for (const p of q.pts) { N.push({ x: p[0], z: p[1], e: [], g: -1 }); put(N.length - 1); } put(q.b); }
+    const main = lost.length ? this.parts(N, E) : gr.main;
     Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere
     const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
