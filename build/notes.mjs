@@ -3,13 +3,51 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  500: {
+  503: {
     ru: ["🗺️ После быстрого полёта земля больше не остаётся недорисованной до перезагрузки страницы: когда на лету менялась дальность обзора (её двигает удержание частоты кадров), дальние куски, которые уже были готовы и ждали показа, терялись, а игра считала их запрошенными и больше не просила. Теперь такие куски просятся заново, а план сам находит кусок, который никто не делает",
       "🌫️ Там, где земля ещё не приехала, больше нет веера полос из точки под игроком и стен до неба: дальний горизонт не рисует то, что ближе его первого кольца, и не красит дыру цветом первой встречной колонки. В дыре видна дымка неба, пока её не закроет земля",
       "⚡ На новом месте земля появляется от игрока наружу: точные воксели вокруг игрока теперь приходят раньше дальних кусков (на одном рабочем потоке через 1.8 с вместо 3.2 с), а мелкие дальние уровни под лучевым горизонтом считаются дырами и делаются сразу, а не через 3 с после всего остального"],
     en: ["🗺️ After a fast flight the land no longer stays unfinished until the page is loaded again: when the view distance changed on the way (the frame-rate keeper moves it), the far tiles that were ready and waiting to be shown were lost, while the game took them for asked and never asked again. Now they are asked for again, and the plan itself finds a tile that nobody is making",
       "🌫️ Where the land has not arrived yet there is no fan of streaks from the point under the player and no walls up to the sky: the far horizon does not draw what is nearer than its first ring and does not paint a hole with the colour of the first column it meets. A hole shows the haze of the sky until the land covers it",
       "⚡ At a new place the land comes from the player outwards: the exact voxels around the player now come before the far tiles (after 1.8 s instead of 3.2 s on one worker), and the fine far levels under the ray horizon count as holes and are made at once, not 3 s after everything else"],
+  },
+  502: {
+    ru: ["⚡ Игра больше не замирает на кадр, когда кто-то заглядывает за край загруженной земли. Раньше фонарь, искавший крышу над собой, водитель, щупавший стену впереди, пешеход, спрашивавший про пол перед собой, могли прочитать блок ещё не загруженной колонки, и колонка строилась тут же, в главном потоке: от 3 до 30 мс, отнятых у кадра",
+      "🧱 Теперь это свойство самой земли, а не список исправленных мест: внутри кадра чтение незагруженной колонки у любой системы даёт «ничего» и ничего не строит. Колонки делает только сама земля (поток, сетка, свет, любая запись) и тело игрока, пешком и в машине",
+      "✈️ Сильнее всего это заметно в полёте: кадров, где колонка строилась в главном потоке, было 82 за прогон, стало 0. На старте игры таких колонок было 26, в заезде 48, в полёте 186: теперь это невозможно по построению",
+      "🔎 ?perf показывает, кто смотрит за край загруженной земли (blind reads), а проверка скорости каждого PR не пропускает колонку, построенную в кадре в обход правила",
+      "🧪 Новый тест readgen.test проверяет само правило внутри кадра и вне его, затем старт, покой, езду, полёт, тоннель и такси"],
+    en: ["⚡ The game no longer stalls for a frame when something looks past the edge of the loaded land. Before, a lamp looking for a roof above it, a driver feeling for a wall ahead, a walker asking for the floor in front could read a block of a column that was not loaded yet, and the column was made on the spot, on the main thread: 3 to 30 ms taken from the frame",
+      "🧱 Now it is a property of the land itself, not a list of fixed places: inside a frame a read of a column that is not loaded finds nothing and makes nothing, whoever reads. Only the land itself (its stream, mesh, light, every write) and the player's own body, on foot and in a vehicle, make columns",
+      "✈️ It shows most in flight: frames in which a column was made on the main thread went from 82 a run to 0. The start of the game made 26 such columns, the drive 48, the flight 186: now that cannot happen by construction",
+      "🔎 ?perf shows who looks past the loaded land (blind reads), and the speed check of every PR stops a column made inside a frame around the rule",
+      "🧪 New test readgen.test checks the rule itself inside a frame and outside one, then the start, idle, driving, flying, the tunnel and a taxi ride"],
+  },
+  501: {
+    ru: ["🐕 Пастух и пастушья собака находят дорогу через лес: обходят стволы, поваленные деревья и кусты тем же поиском пути, что и жители, а не упираются в них. В заснеженном лесу, где стадо раньше за 5 минут так и не попадало домой, оно теперь в загоне через 40 секунд",
+      "🐑 Овцы и козы сами обходят то, что стоит на пути: собака больше не прижимает их к дереву",
+      "🚪 У загона собака не мечется: не срезает через загон, обегает стадо с одной стороны и ждёт, пока оно само идёт в ворота. Утром стадо выходит на пастбище само, собака подгоняет только отставших",
+      "🛤️ У овчарни есть прогон: протоптанная тропа от ворот до пастбища. На ней и рядом не растут деревья, кусты и трава, не лежат брёвна и камни, деревья стоят дальше от забора. Пастбище выбирается только там, куда от ворот можно дойти, а загоны больше не встают посреди полей ферм. Это в новых мирах",
+      "🌼 В загонах новых миров столбы забора, сено и кормушка стоят на земле (раньше их нижняя клетка пропадала), а головки цветов больше не висят в воздухе над полом",
+      "🧪 Тесты: herd.test woods (48 овчарен в лесу с буреломом, стадо дома не позже чем за 5 минут) и gen.test drove (прогон каждой овчарни проходится по настоящим блокам мира)"],
+    en: ["🐕 The shepherd and the herding dog find their way through a wood: they go round trunks, windfall and bushes with the same path search the townsfolk use instead of running into them. In a snowy wood where the flock never got home in 5 minutes it is now penned in 40 seconds",
+      "🐑 Sheep and goats go round what stands in their way: the dog no longer pins them against a tree",
+      "🚪 At the pen the dog no longer dithers: it never cuts through the pen, runs round the flock on one side and waits while the flock walks in by itself. In the morning the flock goes out to its pasture by itself, the dog only fetches the ones left behind",
+      "🛤️ A sheepfold has a drove way: a trodden path from its gate to its pasture. No tree, bush or grass grows on it or beside it, no trunk or rock lies across it, and the trees stand further back from the fence. A pasture is taken only where it can be walked to from the gate, and a pen no longer stands in the middle of a farm field. This is in new worlds",
+      "🌼 In the pens of new worlds the fence posts, the hay and the trough stand on the ground (their lowest cell used to be lost), and the heads of flowers no longer hang in the air above the floor",
+      "🧪 Tests: herd.test woods (48 folds in a wood with windfall, the flock home within 5 minutes) and gen.test drove (the drove way of every fold is walked over the real blocks of the world)"],
+  },
+  500: {
+    ru: ["🚓 Вмятины на машинах с мигалками: полицейская, пожарная и ремонтная машины носят вмятину в обоих своих обликах. Раньше второй облик рисовался из уже освобождённой модели, и тени сыпали ошибкой с пропаданием машины",
+      "🔊 Звук и камера больше не ломают кадр, если у машины или игрока пропала высота: машина возвращается к последней нормальной позе, а отчёт с первого раза называет, кто принёс плохое число",
+      "🚔 Если машину, которая везёт арестованного, уничтожили по дороге, его забирает другая. Раньше арест зависал навсегда",
+      "🧾 Старый сбой больше не возглавляет каждый отчёт: после «Копировать» или «Поделиться» он считается переданным, а сбой старой сборки уходит после нормального визита новой",
+      "🛟 Карточка ошибки не пишет «отдыхает 60 с» про то, что отдыхать не может"],
+    en: ["🚓 Dents on vehicles with beacons: the police car, the fire engine and the works truck wear a dent in both of their looks. The second look used to be drawn from a model already freed, and the shadows kept throwing an error while the car vanished",
+      "🔊 The sound and the camera no longer stop the frame when a vehicle or the player loses its height: the vehicle goes back to its last good pose, and the report names at once who brought the bad number",
+      "🚔 When the car carrying the arrested player is destroyed on the way, another one takes them. The arrest used to stand still for good",
+      "🧾 An old crash no longer heads every report: after Copy or Share it counts as handed over, and a crash of an older build leaves after a good visit of a newer one",
+      "🛟 The error card no longer says \"rests 60 s\" about what cannot rest"],
   },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",

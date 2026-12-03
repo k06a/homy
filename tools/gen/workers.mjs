@@ -101,7 +101,7 @@ export async function run(R, W) {
             R.ok(L.lready.length === 1 && !L.ltodo.some(u => u[0] === t[0] && u[1] === t[1] && u[2] === t[2]), () => `${id}: far tile ${t} came back and waits to be taken (${L.lready.length}), and the next plan asks for it again`);
             L.lodPump(50, performance.now()); R.ok(L.lods[t[0]].size === 1 && !L.lpend.has(tid), () => `${id}: lodPump took the tile (${L.lods[t[0]].size}) and it is no longer asked for (${L.lpend.has(tid)})`);
             // the ray horizon changes the size of its texture (the frame-rate controller moved the view radius) and the tiles that wait to be
-            // taken are thrown away: they must be asked for again. In builds 460 to 499 they stayed "asked for" for ever, so after a fast
+            // taken are thrown away: they must be asked for again. In builds 460 to 502 they stayed "asked for" for ever, so after a fast
             // flight the land under the player never came until the page was loaded again (Anton, 2026-12-03)
             for (const m of L.lods) m.clear(); L.ltodo.length = 0; L.lodPlan(); const t2 = L.ltodo[L.ltodo.length - 1], tid2 = t2[0] + ((t2[1] + 32768) * 65536 + t2[2] + 32768) * 8;
             for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0; P.send(L, t2, tid2); const m2 = sent[sent.length - 1];
@@ -113,7 +113,7 @@ export async function run(R, W) {
             else R.ok(false, `${id}: Land.lodLost is missing`);
             // The land round a player at rest (just arrived, or stopped after a flight) comes before any far tile: the 3×3 and the ring of
             // columns round it, which the mesher of its border columns reads, also behind the camera (there the plan counted them 3.2
-            // times later, after the far tiles: up to build 499 exact voxels stood on the 3×3 of a new place after 3.2 s on one worker)
+            // times later, after the far tiles: up to build 502 exact voxels stood on the 3×3 of a new place after 3.2 s on one worker)
             { const s = {}; for (const f of ['ft', 'vs', 'vx', 'vz', 'fx', 'fz', 'xt', 'lead', 'noGen', 'queue', 'want', 'wantK', 'qT', 'cols', 'gneed', 'gpend', 'rway']) s[f] = L[f];
               try {
                 const T0 = 100, c0 = T0 * 4; L.ft = [T0, T0]; L.px = L.pz = T0 * 64 + 32; L.vs = L.vx = L.vz = 0; L.fx = 0; L.fz = 1; L.noGen = false; L.lead = new Set(); L.rway = new Map(); L.xt = [[T0, T0 - 2], [T0, T0 + 2]]; L.cols = new Map(); L.gneed = new Set(); L.gpend = new Map();

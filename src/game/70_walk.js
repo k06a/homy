@@ -224,7 +224,7 @@ const Walk = {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); Under.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    this.duck = false; this.okP = null; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); Under.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     Lock.reset();   // the world tick starts at 0 (71_lock.js)
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
@@ -659,7 +659,7 @@ const Walk = {
   },
   // ☰ → System, the 💥 row: when the last crash was (Log.crash, 00_util.js), in the player's language
   crashAt() {
-    const C = Log.crash; if (!C) return '✅';
+    const C = Log.told ? null : Log.crash; if (!C) return '✅';
     try { return '💥 ' + new Date(C.at || C.t0).toLocaleString(I18N.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '💥'; }
   },
   menu(keep) {
@@ -862,7 +862,9 @@ const Walk = {
     if (this.ride || Sit.on) return false;   // seated in a vehicle or on a seat: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
+    const sg = w.sg; w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col)
+    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
+    w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);   // cars and everything else that drives along the street; the gate leaves of the pens (79_pen.js)
   },
   // jumping onto a vehicle: in the air the player climbs up to 4 cells (80 cm) of a bonnet, a truck bed or a roof per jump
@@ -943,7 +945,7 @@ const Walk = {
   // The water at the player: the height of its surface, which is the still level plus the wave standing on it here (see 23_sea.js), or null
   // on dry land. `wave` keeps the height of that wave.
   surf(p) {
-    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.get(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };
+    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.peek(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };   // (peek: no water where the land is not loaded yet)
     let Y = Math.floor(p.y + 3), h = Sea.h(p.x, p.z); this.wave = h;
     if (at(Y) === 2) { for (let n = 0; n < 96 && at(Y + 1) === 2; n++) Y++; return Y + 1 + h; }
     if (h <= 0) return null;
@@ -952,6 +954,11 @@ const Walk = {
   },
   update(dt) {
     const p = this.p, k = this.keys, w = this.w;
+    // A place of the player that is not a number goes no further than the start of the frame: back to the last one that was, and told
+    // once with who was carrying them (before the walk itself: its searches for the floor never end at a height that is no number)
+    { const s = p.x + p.y + p.z + p.yaw + p.pitch + p.vy, o = this.okP || (this.okP = [0, 0, 0, 0, 0, 0]);
+      if (s - s === 0) { o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = p.yaw; o[4] = p.pitch; o[5] = 1; }
+      else { Guard.fail('Walk.update', new Error('the player is at ' + [p.x, p.y, p.z] + ', looking ' + [p.yaw, p.pitch] + ', falling ' + p.vy + (this.ride ? ', riding ' + this.ride.id : '') + ': not a number')); const sp = w.meta.spawn; if (!o[5]) { o[0] = sp.x; o[1] = sp.y + 2; o[2] = sp.z; } p.x = o[0]; p.y = o[1]; p.z = o[2]; p.yaw = o[3]; p.pitch = o[4]; p.vy = 0; } }
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -1023,7 +1030,7 @@ const Walk = {
     this.stepY = (this.stepY || 0) * Math.exp(-dt * 14); if (this.stepY > -.01) this.stepY = 0;
     // the eye follows the body softly (steps, crouching). It may fall behind by a cell and a half at most: a fast climb, descent or fall
     // carries it along smoothly (snapping to the body once it was 3 cells behind made a jerk every few frames); a jump far away moves it at once
-    { const ty = p.y + (p.duck ? EYEC : EYE), d = ty - this.eyeY; this.eyeY = Math.abs(d) > 40 ? ty : ty - clamp(d * Math.exp(-dt * 16), -1.5, 1.5); }
+    { const ty = p.y + (p.duck ? EYEC : EYE), d = ty - this.eyeY; this.eyeY = !(Math.abs(d) <= 40) ? ty : ty - clamp(d * Math.exp(-dt * 16), -1.5, 1.5); }   // (!(… <= 40): an eye that lost its number takes the body's at once)
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
     // furniture from the save waiting for the library to load
     if (this.pending && this.pending.length) {

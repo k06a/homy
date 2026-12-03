@@ -309,10 +309,23 @@ const Town = {
     const st = u.veh.stand[k], deck = u.veh.floor == null; this.vacate(u, o); o.inst.legs = 0; o.inst.arms = deck ? 4 : 0;
     o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = (deck ? u.veh.st : u.veh.floor) / 4; o.ry = st[2] * Math.PI / 2; u.sto[k] = o; o.st = k;
   },
+  // The vehicle goes back to the last pose it had that was one, its springs at rest, and whoever placed it so is told once by name (the
+  // error keeps the stack of the caller). Build 484: a police car with the player in it had a height that was not a number, and kept it
+  // for good (its height follows itself), the camera and the ears with it: the ears threw in every frame
+  sane(c) {
+    const bad = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'].filter(k => c[k] != null && c[k] - c[k] !== 0);
+    Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + c[k]).join(', ')} is not a number`));
+    const f = (v, d) => v - v === 0 ? v : d;
+    c.x = f(c.okx, f(c.x, 0)); c.y = f(c.oky, f(c.y, LG)); c.z = f(c.okz, f(c.z, 0)); c.yaw = f(c.oka, f(c.yaw, 0)); c.v = f(c.v, 0);
+    c.tilt = 0; c.jy = 0; c.vy = 0; c.tw = 0; if (c.bank != null) c.bank = 0; if (c.bw != null) c.bw = 0; c.sg = null; c.air = 0;
+  },
   vacate(u, o) { if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null; if (o.st != null && u.sto[o.st] === o) u.sto[o.st] = null; o.seat = o.st = null; },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   // the front wheels show where the front axle goes (Kin.wheels, 73_kin.js), and the wheel in the hands of a driver of the traffic with them
   place(c, dt) {
+    // A pose that is not a number goes no further than here (every vehicle passes this place every frame, and its riders, its camera and
+    // its sounds take their places from it): sane()
+    { const s = c.x + c.y + c.z + c.yaw + (c.tilt || 0) + (c.bank || 0) + (c.jy || 0); if (s - s !== 0) this.sane(c); else { c.okx = c.x; c.oky = c.y; c.okz = c.z; c.oka = c.yaw; } }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
       u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
@@ -358,6 +371,10 @@ const Town = {
     }
     this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
   },
+  // A unit with two looks of itself (the beacons of the police, the fire engine, the works truck: swapped several times a second). Both are
+  // made here and nowhere else, so that whatever changes the unit's item (Dent.bake) finds every look of it: wear()
+  looks(c, sl) { c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl); return c; },
+  wear(u, it) { u.it = it; if (u.inst) u.inst.it = it; if (u.instA) u.instA.it = it; if (u.instB) u.instB.it = it; },
   // ---- emergency calls ----
   // Town.dispatch(call) takes over the vehicle of a call made elsewhere (Fire.callOf): { id, kind, from, to, curb: { x, z, ux, uz }, t0, tArrive, tDone, tBack }
   // in hours of the world clock. The engine leaves `from`, stands at `curb` from tArrive to tDone and drives back; calls: id → its vehicle.
@@ -368,7 +385,7 @@ const Town = {
     const seed = (hash2(q.to.x | 0, q.to.z | 0, 71) * 4294967296) >>> 0, c = this.build('car_fire', q.from.x, q.from.z, 0, { R: RNG(seed), seed, solo: true, col: '#c8281e' }); if (!c) return false;
     const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
     Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, cq: 0, v: 0, edge: false, dir: 1 });
-    const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
+    const sl = defSlots(c.it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; this.looks(c, sl);
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)

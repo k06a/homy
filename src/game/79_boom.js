@@ -24,7 +24,7 @@ const BoomCore = {
     if (ncy <= 0 || ncx <= 0 || ncz <= 0) return false;
     const n = ncx * ncy * ncz, D = [], O = [], slot = new Int32Array(n), occ = new Int32Array(n).fill(-1);
     for (let cz = cz0; cz < cz0 + ncz; cz++) for (let cx = cx0; cx < cx0 + ncx; cx++) {
-      const col = w.col(cx, cz);
+      const col = w.own(cx, cz);
       for (let cy = cy0; cy <= cy1; cy++) {
         const s = ((cy - cy0) * ncz + cz - cz0) * ncx + cx - cx0, ch = col.ch[cy], oc = col.occ && col.occ[cy];
         if (typeof ch === 'number') slot[s] = ch; else { slot[s] = -1 - D.length; D.push(ch); }
@@ -172,7 +172,7 @@ const Boom = {
       // charges cut (else the plants came back under the feet of a ball and of the rubble already aimed at the land without them)
       if (w && Grass.byCol.size && C.some(d => d.own)) for (const d of C) {
         const e = E(d); for (let cz = (d.z - e) >> 4; cz <= (d.z + e) >> 4; cz++) for (let cx = (d.x - e) >> 4; cx <= (d.x + e) >> 4; cx++) {
-          if (!Grass.byCol.has(ckey(cx, cz))) continue; const col = w.col(cx, cz);
+          if (!Grass.byCol.has(ckey(cx, cz))) continue; const col = w.own(cx, cz);
           for (let cy = Math.max(0, (d.y - e) >> 4); cy <= Math.min(LNCY - 1, (d.y + e) >> 4); cy++) if (!(col.mod & 1 << cy)) Grass.lift(w, col, cy);
         }
       }
