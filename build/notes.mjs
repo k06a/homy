@@ -3,14 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  569: {
+  570: {
     ru: ["🛤️ Путь больше не делает ступеней там, где две опоры его высоты нельзя соблюсти вместе: кольцо обходит посёлок, уровень которого рельсы не успевают принять, и не заходит в посёлки чужого региона, а ради дороги путь сдвигается только на свой реальный запас. В 49 мирах ступеней было 14, не осталось ни одной",
       "↩️ Железная дорога не поворачивает круче, чем проходит поезд: у всех частей трассы (план, обходы посёлков и аэропортов, горловины станций) одна мера радиуса: обход посёлка начинается по касательной, тупиковая станция встаёт там, где её горловине есть куда выйти. Поворотов круче 8 метров было 164 в 43 мирах, осталось 3 в двух",
       "🚧 Путь пересекает дорогу, но не идёт по ней: линия и дорога между теми же городами выбирали одну и ту же землю, и рельсы лежали в ложе дороги сотни клеток. Таких участков было 99 (4,9 км), осталось 18 (550 м)",
       "🌉 Где два пути пересекаются и ни одному некуда отступить, этаж между ними делится по тому, что сдвинуть нельзя (станции, посёлки), а дорога рядом решается уже по согласованной линии. Переезд, который был «мостом» только из-за соседнего, снова становится переездом",
       "🧱 Всё, что пересекает железную дорогу, перекрывает всё её полотно: оба пути двухпутки, перрон, парк станции. Мост дороги над двухпуткой был длиной как над одним путём, и подошвы его устоев стояли на крайних рельсах блоком высотой в этаж. В 15 мирах таких ступеней под путями было 34, не осталось ни одной",
       "🔍 Критик железных дорог идёт по каждому пути полотна, а не по оси между двумя путями: блок высотой в этаж под одним путём из двух он раньше не видел. Станцию он спрашивает и у её входа, а не только у середины перрона",
-      "🌱 Правила трассы действуют в новых мирах (версия мира 103); миры, созданные раньше, остаются как были",
+      "🌱 Правила трассы действуют в новых мирах (версия мира 104); миры, созданные раньше, остаются как были",
       "🧪 rail.mjs проходит все железные дороги в 15 мирах (город, лес, озеро): ни одной ступени, ни одного поворота круче 40 клеток; critlane.test держит критика на сделанном полотне"],
     en: ["🛤️ A track no longer steps where two holds of its height cannot be met together: a loop goes round a settlement whose level its rails cannot reach in time, and keeps out of the settlements of another region, and for a road a track moves by its true slack only. In 49 worlds there were 14 steps, none is left",
       "↩️ A railway turns no tighter than a train takes: every part of its route (the plan, the ways round settlements and airports, the throats of stations) is held to one measure of the radius: the way round a settlement begins at a tangent, a terminus stands where its throat has room to leave. There were 164 bends under 8 metres in 43 worlds, 3 are left in two",
@@ -18,8 +18,32 @@ export const NOTES = {
       "🌉 Where two tracks cross and neither has room to give, the storey between them is shared by what cannot move (stations, settlements), and a road close by is decided after it on the line they settled. A level crossing that was a bridge only for its neighbour's sake is a level crossing again",
       "🧱 Whatever crosses a railway spans its whole bed: both tracks of a double line, a platform, a yard. A road bridge over a double line was as long as over one track, and the feet of its abutments stood on the outer rails as a block a storey tall. In 15 worlds there were 34 such steps under the tracks, none is left",
       "🔍 The critic of the railways walks every track of a bed, not the axis between two tracks: a block a storey tall under one track of two was not seen before. It asks a station at its door too, not only at the middle of its platform",
-      "🌱 The route rules hold in new worlds (world version 103); worlds made earlier stay as they were",
+      "🌱 The route rules hold in new worlds (world version 104); worlds made earlier stay as they were",
       "🧪 rail.mjs walks every railway of 15 worlds (town, forest, lake): no step, no bend under 40 cells; critlane.test holds the critic on a made bed"]
+  },
+  569: {
+    ru: ["🚕 В мирах с реками и горами машина не доезжала до половины деревень: критик проехал от дома до каждого места в четырёх таких мирах и добрался до 50 из 86. Каждый обрыв оказался швом между двумя генераторами, каждый из которых прав в одиночку. Теперь в трёх мирах из четырёх машина доезжает до всех деревень, посёлков, городов и станций (64 из 65 мест); в четвёртом кольцевая города лежит на домашней улице, это правит другая работа",
+      "🛣️ Дорога от домашней улицы к городу теперь начинается от середины узкой домашней улицы (поперёк её устья стоял гребень в 15 блоков), входит в землю своего города (у реки между её концом и городом оставался ров в два блока шириной) и идёт ровно под эстакадой кольцевой. Аэродром больше не ложится поперёк этой дороги: раньше терминал мог стоять прямо на проезжей части",
+      "🚂 Грунтовка под шоссе и рельсы, которые пересекают её в нескольких шагах: развязка держала грунтовку на земле, переезду назначали мост над путями, до которого дорога не поднималась, и насыпь железной дороги вставала поперёк дороги стеной. Теперь нижняя дорога развязки берёт уровень рельсов, получается переезд, а шоссе проходит над обоими",
+      "🌉 Арка балочного моста больше не поднимается сквозь собственный настил, а опоры и арки эстакады начинаются над настилом, который они пересекают, а не стоят на нём",
+      "🔀 Малая дорога ответвляется от большой только там, где большая лежит на земле, и оттуда, откуда её собственный уклон ещё доводит до цели. Раньше грунтовка могла уйти с моста большой дороги",
+      "✈️ Аэродром стоит на уровне своего города, поэтому теперь только там, где земля на этом уровне: поле города на плато было столом в 9 метров над долиной. У такого города аэропорта нет (так стояли 6 из 42 полей)",
+      "⛰️ Между точками, где дорогу держат развязки и города, она поднимается с уклоном своего класса. Раньше грунтовку с уклоном 1 к 6 «смягчали» до 1 к 10 на всём спуске, и остаток высоты она набирала у вершины рывком 1 к 4,5. В 17 мирах слишком крутых отрезков 260 → 159; остались шоссе к горным городам, которым не хватает длины",
+      "📊 Критик дорог, 17 миров: дороги в одном коридоре на разных высотах 10 → 7, дороги без покрытия 5 → 1. Переезды и мосты через рельсы не на своей высоте: 11 → 9",
+      "🚉 Там, где аэродрома больше нет, железная дорога прокладывает петли, которым он мешал. Станция при этом не встаёт на дорогу и там, где другого места у неё нет: город, у которого любое место платформы оказывается с дорогой под стоящим поездом, петля обходит",
+      "🆕 Для новых миров (версия мира 103); старые миры не меняются",
+      "🧪 Новый тест roadfit: дорога к городу без ступеней и помех, аэродромы на своей земле, развилки на земле, чистый проезд над настилом"],
+    en: ["🚕 In worlds with rivers and mountains a car could not reach half of the villages: the critic drove from the home to every place of four such worlds and came to 50 of 86. Every cut was a seam between two generators, each right on its own. Now in three of the four worlds a car reaches every village, town, city and station (64 of 65 places); in the fourth the ring road of a city lies on the home street, which another change mends",
+      "🛣️ The road from the home street to its town now starts at the middle of a narrow home street (a ridge 15 blocks high stood across its mouth), runs into the ground of its town (by a river a moat two blocks wide was left between its end and the town) and lies level under the viaduct of a ring road. An airfield no longer lies across this road: the terminal could stand right on the carriageway",
+      "🚂 A dirt road under a motorway and a railway that crosses it a few steps on: the flyover held the dirt road on the ground, the crossing was given a bridge over the track that the road never climbed to, and the bank of the railway stood across the road as a wall. Now the lower road of a flyover takes the level of the track, they meet at a level crossing, and the motorway passes over both",
+      "🌉 The arch of a deck bridge no longer rises through its own deck, and the piers and arches of a viaduct start above the deck they cross instead of standing on it",
+      "🔀 A lesser road leaves a greater one only where the greater lies on the ground, and from where its own slope still brings it to its place. A dirt road could leave a main road from its bridge",
+      "✈️ An airfield stands at the level of its town, so now only where the land is at that level: the field of a city on a plateau was a table 9 metres over the valley. Such a town has no airport (6 of 42 fields stood like that)",
+      "⛰️ Between the points where junctions and towns hold it, a road climbs at the slope of its class. A dirt road at 1 in 6 was \"eased\" to 1 in 10 all the way down and made the rest of the height in one ramp of 1 in 4.5 at the top. In 17 worlds the stretches that are too steep: 260 → 159; what is left is highways to mountain cities that are too short for their climb",
+      "📊 The roads critic, 17 worlds: roads in one corridor at different heights 10 → 7, roads with no surface 5 → 1. Crossings and bridges over rails off their decided heights: 11 → 9",
+      "🚉 Where an airfield is no longer there, the railway lays the loops it stood in the way of. A station still does not stand on a road, even where it has no other place: a town where every place for its platform has a road under the standing train is passed by its loop",
+      "🆕 For new worlds (world version 103); existing worlds stay as they are",
+      "🧪 A new test, roadfit: the road to town without steps or anything in its way, airfields on their land, forks on the ground, a clear way over a deck"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],

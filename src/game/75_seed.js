@@ -147,12 +147,20 @@
 //   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
 //   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
 //   the ones of gw 101
-// gw 103: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
+// gw 103: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
+//   ground and from where its own slope still reaches its place; the way round an airport does not fold a road that ends on its border;
+//   the deck of a road spans the whole bed of a railway; two roads that leave a greater one at the same place cross at its height;
+//   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
+//   on the level a track that crosses it close by; a road climbs between held heights as its class does; arches and piers keep out of
+//   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
+//   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
+//   the standing train is passed by its loop (35_track.js Rail.heldW)
+// gw 104: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
 //   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
 //   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
 //   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside); what crosses a railway spans its whole bed, both tracks of a
 //   double line, a platform, a yard (RL_BED_GW, Rail.bedW)
-const GENV = { gh: 9, gl: 10, gw: 103 };
+const GENV = { gh: 9, gl: 10, gw: 104 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
