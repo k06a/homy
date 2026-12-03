@@ -8,7 +8,7 @@
    ]
   },
   "20261129": {
-   "unreached": 4,
+   "unreached": 2,
    "faults": 34,
    "kinds": [
     "rail.grade",
@@ -22,16 +22,17 @@
   },
   "987654321": {
    "unreached": 0,
-   "faults": 16,
+   "faults": 17,
    "kinds": [
     "rail.bend",
     "rail.stop",
     "road.bend",
     "road.grade",
+    "town.step",
     "way.steep"
    ]
   }
  },
  "strict": [],
- "gw": 98
+ "gw": 100
 }
