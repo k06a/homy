@@ -22,7 +22,7 @@ try {
   const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
   page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
-  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  await page.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')));
   const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
   const ev = js => page.evaluate(js);
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
@@ -111,16 +111,19 @@ try {
       const tx = (b[0] + b[3]) >> 1, tz = (b[2] + b[5]) >> 1, gh = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 1 && !w.solid(x, y - 1, z)) y--; return y; }, open = (x, z, y) => { for (let k = -10; k <= 10; k++) for (let i = -10; i <= 10; i++) { const X = x + i, Z = z + k, id = w.get(X, y - 1, Z); if (gh(X, Z) !== y || !id || w.transp[id] === 2) return false; for (let Y = y; Y < y + 14; Y++) if (w.solid(X, Y, Z)) return false; } return true; };
       let at = null; for (let r = 0; r < 120 && !at; r += 3) for (let a = 0; a < 24 && !at; a++) { const x = Math.round(8 + r * Math.cos(a * Math.PI / 12)), z = Math.round(40 + r * Math.sin(a * Math.PI / 12)); if (z > -50 && z < 0 || Math.hypot(x - tx, z - tz) < 40 || [C1, C2].some(c => Math.hypot(c.x - x, c.z - z) < 30)) continue; if (open(x, z, gh(x, z))) at = [x, z, gh(x, z)]; }
       if (!at) return 'no flat open ground for the car'; window.CC = car(at[0] + .5, at[1] + .5, Math.PI / 2, 'car_mini', 2); CC.y = at[2]; G.Town.place(CC, 0); window.CY = CC.y;
-      G.Boom.add(tx, t.y - 10, tz, 4, .2, true); G.Boom.add(at[0], Math.round(CC.y) - 11, at[1], 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
+      window.H0 = G.Hist.at; G.Boom.add(tx, t.y - 10, tz, 4, .2, true); G.Boom.add(at[0], Math.round(CC.y) - 11, at[1], 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
     assert(typeof t0 === 'number', t0);
     const cy = []; for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); cy.push(await ev('Math.round(CC.y * 100) / 100')); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
     const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Ground.at(CC.x, CC.z, CC.y), G.Ground.at(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Ground.at(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Ground.at(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Ground.drop(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1, 72))]; })()] })()`);
     assert(t1[0] < t0 && t1[1], 'the table came down into the crater: ' + t0 + ' -> ' + t1);
     assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + JSON.stringify(t1) + ' y ' + cy);
-    await ev('G.Build.undoLast(); G.Build.undoLast(); run(.2); 1');
+    // one step of the history for each blast; a wall that a driver of the town has rammed since (a tow truck that came for the wreck
+    // and backed into a fence, one run in four) is a step of its own, not a part of a blast: every step since the blasts is taken back
+    const hs = await ev(`(() => { const o = G.Hist.list.slice(H0, G.Hist.at).map(c => c.e); while (G.Hist.at > H0) G.Build.undoLast(); run(.2); return o; })()`);
+    assert.equal(hs.filter(e => e === '🧨').length, 2, 'one step of the history for each blast: ' + hs.join(' '));
     const t2 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t === TT, CC.y - CY] })()`);
-    assert(t2[0] === t0 && t2[1] && Math.abs(t2[2]) < .01, 'one undo step each puts the table and the car back: ' + t2);
+    assert(t2[0] === t0 && t2[1] && Math.abs(t2[2]) < .01, 'the undo of the steps since the blasts puts the table and the car back: ' + t2 + ' (the table was at ' + t0 + '; the steps: ' + hs.join(' ') + ')');
     console.log(`a pit: bottom ${r[1]} under ${r[0]}; the table ${t0} -> ${t1[0]}, the car ${t1[4]} -> ${t1[2]}; undone`);
   }
   assert.deepEqual(errs, [], 'no errors');

@@ -29,7 +29,7 @@ const BALL = {
   bag: { r: .3, e: 0, k: .005, roll: 30, fl: .2, it: 'prop_beanbag', hit: 7, lift: .6, m: .4 },
   sack: { r: .15, e: .2, k: .01, roll: 10, fl: .5, it: 'prop_footbag', hit: 4, lift: .8, m: .05 },
 };
-const BALL_G = 62;   // gravity, cells/s² (as everywhere: 70_walk.js)
+const BALL_G = GRAV;   // the gravity of the world (00_util.js)
 // bounce and rolling loss by the material under the ball: [restitution factor, rolling factor]
 const BALL_MAT = { [MAT.grass]: [.82, 1.7], [MAT.dirt]: [.75, 1.5], [MAT.sand]: [.2, 5], [MAT.leaves]: [.5, 3], [MAT.petal]: [.5, 3], [MAT.fabric]: [.45, 2.5],
   [MAT.wood]: [1, 1], [MAT.concrete]: [1.05, .8], [MAT.stone]: [1.05, .9], [MAT.tile]: [1.05, .8], [MAT.marble]: [1.05, .8], [MAT.metal]: [1.1, .8], [MAT.brick]: [1, .9], [MAT.plain]: [1, .9] };
