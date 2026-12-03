@@ -20,12 +20,13 @@
 //   - the traffic at a movable bridge (MUTCD 2009, chapter 4J): signals and warning gates before the span, interlocked with it: the lights
 //     first, then the gates come down, the span moves only behind closed gates, and in the reverse order when it closes.
 // (SEAWAY_GW, the GENV.gw these rules begin with, stands with the other numbers of the land in 31_terrain.js)
-// clr: the margin over the air draught (cells, 2 m); side: water kept beside a hull (4 m); tw: the pier of a leaf along the road; ang: how
+// clr: the margin over the air draught (cells, 2 m); side: water kept beside a hull (4 m); bias: added to the share of road crossings that
+// open rather than climb (Span.navHolds; a test moves it to see both forms); tw: the pier of a leaf along the road; ang: how
 // far a leaf rises; steps: the poses a leaf is drawn in between level and open; wmax: the widest lane two leaves bridge (cells along the
 // road); top: the highest a deck is held (cells over the water: 46 m); the seconds of an opening: lights before the gates (warn), the
 // gates coming down (gate), the span cleared (clear), the leaves rising (rise), open before the bow is there (lead) and after the
 // stern has left (tail)
-const SEAWAY = { clr: 10, side: 20, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 6, rise: 16, lead: 8, tail: 4 };
+const SEAWAY = { clr: 10, side: 20, bias: 0, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 6, rise: 16, lead: 8, tail: 4 };
 const Seaway = {
   ok(T) { return T.gw >= SEAWAY_GW && Port.ok(T) && Roads.ok(T) && typeof Ships !== 'undefined' && typeof SHIP !== 'undefined' && !!T.seaE; },
   // ---- the strips the hulls of a voyage sweep: [{ xs, zs (a line), hw (half the width), x0, z0, x1, z1 }] ----

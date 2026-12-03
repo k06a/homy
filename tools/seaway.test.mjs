@@ -18,7 +18,7 @@
 //  6. the blocks of every bascule span, made for an hour when it is level and for one when it is open: level, the road runs
 //     unbroken from pier to pier with the room of a bus over it; open, nothing stands in the lane from the water to the mast tops
 //     and the leaves stand by their piers; level or open, no pier stands in the water of the lane; the same hour gives the same blocks;
-//  7. every world has the forms the list expects of it (a bascule on a road, on the ring of a city, a railway held high), the same on
+//  7. every world has the forms the list expects of it (a bascule on a road, a railway span that opens, a railway held high), the same on
 //     a second run of the generator.
 import { game, land, vox } from './gen/lib.mjs';
 const W = await game(), { Seaway, SEAWAY, Ships, Port, Roads, Rail, Shut, Wx, BRT, WL0, ST_G, RD_STEP } = W, fails = [];
@@ -62,14 +62,32 @@ const DAY_S = 1080, NIGHT_S = 360;
   ok(Shut.stop(car(170, 10), P, 170) === 1e9, 'a car on the span is held there');
   G.on = false; G.k = 0; ok(Shut.stop(car(100, 10), P, 100) === 1e9, 'a car waits at a span that is not opening'); Shut.L.length = 0; }
 
+// ---- 3b. the form of a road crossing (Span.navHolds): high where the road can climb, else two leaves wide enough for the lane ----
+{ const n = 240, mk = () => ({ n, cls: 2, key: 'unit', hy: new Float32Array(n).fill(WL0 + 7), px: Float64Array.from({ length: n }, (_, i) => i * RD_STEP), pz: new Float64Array(n) });
+  const X0 = () => ({ i0: 112, i1: 128, c: 120, wl: WL0, air: 60, x: 120 * RD_STEP, z: 0 }), pin = new Float32Array(n), free = () => false, b0 = SEAWAY.bias;
+  SEAWAY.bias = -2; let X = X0(), H = W.Span.navHolds(mk(), [X], [], pin, free, .6, .5);
+  ok(X.form === 'high' && H.length === 1 && H[0].y === WL0 + 60 + SEAWAY.clr, 'a road free to climb is held over the masts and their margin', X.form, H[0] && H[0].y);
+  SEAWAY.bias = 2; X = X0(); H = W.Span.navHolds(mk(), [X], [], pin, free, .6, .5);
+  const wc = (X.i1 - X.i0 + 1) * RD_STEP, leaf = (X.j1 - X.j0 + 1) * RD_STEP / 2 - SEAWAY.tw - 8;
+  ok(X.form === 'open' && H.length === 1, 'a road that may open gets a bascule span', X.form);
+  ok(leaf * (1 - Math.cos(SEAWAY.ang)) >= wc / 2 - RD_STEP, 'the leaves, risen, leave the whole lane open', leaf, wc);
+  // a hold beside the lane keeps the road down (a junction, a town gate): no climb, the span opens whatever the dice say
+  SEAWAY.bias = -2; X = X0(); H = W.Span.navHolds(mk(), [X], [{ c: 135, y: WL0 + 7, k: 2 }], pin, free, .6, .5);
+  ok(X.form === 'open', 'a road held down beside the lane opens', X.form);
+  // a lane wider than two leaves bridge and no room to climb: neither form (the voyage stays in port, Seaway.sails)
+  X = Object.assign(X0(), { i0: 20, i1: 220 }); H = W.Span.navHolds(mk(), [X], [{ c: 230, y: WL0 + 7, k: 2 }], pin, free, .6, .5);
+  ok(X.form === '' && !H.length, 'a lane too wide for leaves under a road held down has no form', X.form);
+  SEAWAY.bias = b0; }
+
 // ---- the worlds ----
 // want: what the world must have (a regression of the forms: the numbers only go up when a seed is replaced)
 const WORLDS = [
   // the reported world: the road to the port town and the railway meet on a causeway in the bay, in the lane itself: neither can open there, the ships of that port stay
   { name: 'report', code: '01ef797c292000461c0800101289410403000000000000000000000092249b0180', want: { low: 1, stay: 2, sail: 2 } },
-  { name: 'ring', spec: { seed: 87, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { open: 1, sail: 1 } },   // the level ring of a city over a lane: a bascule span
-  { name: 'rails', spec: { seed: 89, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 1 } },   // a railway held down by its station: spans that open, the ships timed between the trains
-  { name: 'viaduct', spec: { seed: 173, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { rail: 1, sail: 1 } },   // a railway that climbs: a high bridge
+  { name: 'road', spec: { seed: 149, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { open: 1, sail: 2 } },   // a road held down by its town over a lane: a bascule span
+  { name: 'rails', spec: { seed: 145, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 2 } },   // a railway held down by its station: spans that open, the ships timed between the trains
+  { name: 'viaduct', spec: { seed: 158, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { rail: 1, sail: 1 } },   // a railway that climbs: a high bridge
+  { name: 'critic', spec: { seed: 987654321, site: ['mount'], town: 2, furnish: false }, want: { high: 1, sail: 1, stay: 1 } },   // found by the critics of the worlds (a home voyage under a deck 7 cells over the water): one railway is high now, the voyage under the other stays in port
 ].filter(w => !process.env.WORLDS || process.env.WORLDS.split(',').includes(w.name));
 const specOf = w => { if (!w.code) return Object.assign({ gw: W.GENV.gw }, w.spec); const r = W.Seed.dec(w.code); return Object.assign({}, r.P, { seed: r.seed, gh: W.GENV.gh, gl: W.GENV.gl, gw: W.GENV.gw }); };
 const solid = (L, x, y, z) => { const id = vox(L, x, y, z); return !!id && L.pm[id] !== W.MAT.water; };

@@ -246,7 +246,7 @@ const Span = {
       if (can) for (let i = 0; i < n && can; i++) if (hard(i) && Math.abs(need - pin[i]) > Math.max(0, i < X.i0 ? X.i0 - i : i - X.i1) * s) can = false;
       if (can) for (const q of H) { const d = Math.max(0, Math.abs(q.c - X.c) - (X.i1 - X.i0) / 2 - q.k); if (Math.abs(need - q.y) > d * s) { can = false; break; } }
       const st = this.style(r, X.c), old = st === 'euro' || st === 'brick' || st === 'rustic' || st === 'nordic', t = (old ? .6 : st === 'modern' || st === 'tropic' ? .25 : .4) + (need - cur > 150 ? .25 : need - cur < 40 ? -.25 : 0);
-      const open = X.mv && (!can || hash2(Math.round(X.x), Math.round(X.z), 1416 + Math.floor(h * 97)) < t);
+      const open = X.mv && (!can || hash2(Math.round(X.x), Math.round(X.z), 1416 + Math.floor(h * 97)) < t + N.bias);
       if (open) { X.form = 'open'; X.j0 = b0; X.j1 = b1; out.push({ c: (b0 + b1) / 2, y: Math.max(X.wl + 7, hy[Math.round(X.c)]), k: (b1 - b0) / 2 + .5, kb: 0 }); }
       else if (can) { X.form = 'high'; out.push({ c: X.c, y: need, k: (X.i1 - X.i0) / 2 + 1, kb: 0 }); }
     }

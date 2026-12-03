@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  525: {
+    ru: ["🌉 Мосты пропускают корабли: там, где дорога пересекает фарватер, она становится либо высоким мостом (настил выше мачт самого высокого судна этого фарватера, в фарватере нет опор), либо разводным: две створки поднимаются перед каждым судном и опускаются за ним. Какой мост где, решают сид и стиль места; кольцевая дорога города всегда разводная",
+      "🚦 Разводной мост живёт по часам мира: перед судном загораются огни, опускаются шлагбаумы, машины останавливаются, створки поднимаются, а после прохода всё закрывается в обратном порядке. Хозяин и гость видят одно и то же, по сети ничего не пересылается",
+      "🚂 Железная дорога над фарватером либо поднимается высоким мостом над всеми своими фарватерами, либо получает разводной пролёт. Суда проходят его между поездами: расписание рейса подстроено под расписание линии, и поезд не подходит к пролёту, пока тот не лежит ровно",
+      "⚓ Порт встаёт в стороне от будущих дорог: место выбирается так, чтобы линии дорог, городских колец и рельсов не пересекали пирс и причалы. Рейс, которому путь всё же закрыт, остаётся в порту, а не идёт сквозь мост",
+      "🚗 Одно правило остановки для всего, что ждёт перед закрытым путём: железнодорожный переезд и разводной мост останавливают машины, автобусы, такси и тракторы одним и тем же способом",
+      "🌱 В новых мирах (версия мира 93); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест seaway: четыре мира, каждое судно ведётся посекундно, и ни одно не оказывается под пролётом ниже своих мачт или под ещё не поднятыми створками; ни один поезд не подходит к пролёту, пока он не лежит ровно"],
+    en: ["🌉 Bridges let the ships through: where a road crosses a sea lane it becomes either a high bridge (its deck over the masts of the tallest ship of that lane, no pier in the lane) or a bascule bridge: two leaves rise before every ship and come down behind it. Which bridge stands where is decided by the seed and the style of the place; the ring road of a city always opens",
+      "🚦 A bascule bridge runs by the world clock: before a ship the lights come on, the gates go down, cars stop, the leaves rise, and after it everything closes in the reverse order. Host and guest see the same, nothing is sent over the network",
+      "🚂 A railway over a sea lane either climbs to a high bridge over all its lanes or gets a span that opens. Ships pass it between the trains: the timetable of the voyage is fitted to the timetable of the line, and no train comes to the span until it lies level",
+      "⚓ A port stands clear of the roads to come: its place is chosen so that no line of a road, a city ring or a railway crosses its pier and its berths. A voyage whose way is still barred stays in port instead of sailing through a bridge",
+      "🚗 One stopping rule for everything that waits before a closed way: a level crossing and a bascule bridge stop cars, buses, taxis and tractors in the same way",
+      "🌱 In new worlds (world version 93); worlds made earlier stay as they were",
+      "🧪 A new test, seaway: four worlds, every ship followed second by second, none under a span lower than its masts or under leaves not yet open; no train comes to a span that does not lie level"],
+  },
   524: {
     ru: ["🚢 Корабль больше не въезжает в мост. Рейс теперь проверяется целиком, корпусом своего корабля, до того как кто-то по нему пойдёт: вода под корпусом и ничего построенного над ней, ни дорожного или железнодорожного моста, ни пирса. Рейса, который не проходит проверку, просто нет, и корабль для него не появляется. Это работает и в мирах, созданных раньше",
       "⚓ В новых мирах (версия мира 92) порт встаёт там, где над пирсом и причалами ничего не построено: от ближайшей к городу точки берега он ищет место вдоль берега в обе стороны. Раньше пирс выходил в море из той же точки, что и мост дороги из города, а у городов с кольцевой дорогой через залив пирс проходил под её мостом",
