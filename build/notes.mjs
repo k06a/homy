@@ -3,11 +3,31 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  567: {
+  569: {
     ru: ["🧠 Память мира: грани ближних кирпичей больше не держатся копией в памяти рядом с видеокартой. Когда меняется один кирпич, его группа собирается прямо на карте: свежие грани загружаются, остальные копируются из старого буфера. В городе строка «колонки» упала с 13.4 до 4.2 МБ, скорость та же",
       "🧪 Тест quads: в памяти не остаётся ни одной записи граней, а карта хранит ровно то, что строит мешер, до правки, после неё и после её отмены"],
     en: ["🧠 Memory of the world: the faces of near bricks are no longer kept as a copy in memory beside the graphics card. When one brick changes its group is put together on the card: the fresh faces are uploaded, the rest are copied from the old buffer. In a town the line of the columns fell from 13.4 to 4.2 MB at the same speed",
       "🧪 The quads test: no record of faces stays in memory, and the card holds exactly what the mesher makes, before an edit, after it and after it is taken back"],
+  },
+  568: {
+    ru: ["🔧 The saucers take their level from Sim.step"],
+    en: ["🔧 The saucers take their level from Sim.step"],
+  },
+  567: {
+    ru: ["🏠 У каждого здания городов, деревень и посёлков появилась отделка: водосточные желоба вдоль карнизов и трубы по углам до земли, конёк на двускатных крышах, мансардные окна, а на плоских крышах стоят вентиляционные трубы, кондиционеры, тарелки и световые фонари",
+      "🧱 Дымоход теперь стоит на коньке у торцевой стены и поднимается на метр выше конька, сверху каменный оголовок и глиняные колпаки. Раньше это был голый столб в случайном месте крыши",
+      "🚪 У двери жилого дома мощёная площадка, над дверью бывает козырёк, рядом фонарь",
+      "🌍 Отделка зависит от региона: в глинобитных городах из парапетов торчат деревянные водосливы, под углами восточных крыш висят дождевые цепи, у тростниковых крыш тропиков желобов нет",
+      "🤖 Новый критик мира homes: бот ростом с игрока идёт от улицы в каждое здание, на каждый этаж, в каждую комнату и в каждый двор и называет всё, куда не попал",
+      "🌱 Отделка есть в новых мирах (версия мира 102); улицы, участки и сами дома в них те же, что были бы без неё. Миры, созданные раньше, остаются как были",
+      "🧪 Новый тест detail: 798 зданий в 22 поселениях, 763 водосточные трубы стоят на земле или на крыше своего дома, ни одна деталь не попала в дверной проём или в соседний дом; на здание уходит 7 коробок (меньше 200 байт) и 30 микросекунд"],
+    en: ["🏠 Every building of the towns, villages and estates has a finish now: gutters along the eaves and downpipes at the corners down to the ground, a ridge course on gable roofs, roof windows, and on flat roofs vent pipes, air conditioners, dishes and roof lights",
+      "🧱 A chimney stands on the ridge near an end wall and ends a metre over it, under a stone crown with clay pots. It used to be a bare shaft at a random place of the roof",
+      "🚪 The door of a home has a paved landing, sometimes a canopy over it, a lamp beside it",
+      "🌍 The finish follows the region: wooden spouts stand out of the parapets of adobe towns, rain chains hang under the corners of eastern roofs, the thatch of the tropics has no gutters",
+      "🤖 A new critic of the worlds, homes: a bot as tall as the player walks from the street into every building, onto every storey, into every room and every garden, and names whatever it did not reach",
+      "🌱 The finish comes with new worlds (world version 102); their streets, lots and houses are the ones they would have without it. Worlds made earlier stay as they were",
+      "🧪 A new test, detail: 798 buildings in 22 settlements, 763 downpipes stand on the ground or on a roof of their own house, no detail stands in a doorway or in the house next door; a building takes 7 boxes (under 200 bytes) and 30 microseconds"],
   },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
