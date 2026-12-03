@@ -1649,6 +1649,7 @@
 "{0} station": "{0} रेलवे स्टेशन",
 "has gone by train to {0}": "ट्रेन से {0} गए हैं",
 "The train stands at {0}, the doors are open: get in!": "ट्रेन {0} पर खड़ी है, दरवाज़े खुले हैं: चढ़ जाइए!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "ट्रेन मुख्य लाइन पर चल रही है, जो शहर से शहर तक बिना अंत के जाती है। अगला स्टेशन: {0}",
 "The train runs on the line {0}. Next station: {1}": "ट्रेन {0} लाइन पर चलती है। अगला स्टेशन: {1}",
 "The train runs round the loop {0}. Next station: {1}": "ट्रेन {0} घेरे पर चलती है। अगला स्टेशन: {1}",
 "is looking at strange lights in the sky": "आसमान में अजीब रोशनियाँ देख {g:रहा|रही} है",

@@ -1649,6 +1649,7 @@
 "{0} station": "{0}火车站",
 "has gone by train to {0}": "坐火车去了{0}",
 "The train stands at {0}, the doors are open: get in!": "列车停靠在{0}，车门已开：请上车！",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "列车行驶在没有尽头的干线上，从一座城到另一座城。下一站：{0}",
 "The train runs on the line {0}. Next station: {1}": "列车运行在{0}线上。下一站：{1}",
 "The train runs round the loop {0}. Next station: {1}": "列车沿环线{0}运行。下一站：{1}",
 "is looking at strange lights in the sky": "正望着天上奇怪的光",

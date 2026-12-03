@@ -28,6 +28,9 @@ for (const s of steps) {
   let m;
   if ((m = /^wait:(\d+)$/.exec(s))) await sleep(+m[1] * SLOW);
   else if ((m = /^shot:(.+)$/.exec(s))) await page.screenshot({ path: m[1] });
+  else if ((m = /^node:([^=]+)=(.+)$/.exec(s))) {   // a picture made without the page (a plan drawn by a tool of tools/shots/): node <script> <file>
+    try { execFileSync('node', [path.join(ROOT, m[1]), m[2]], { cwd: ROOT, stdio: 'inherit' }); } catch (e) { console.log('[node error]', m[1], e.message); }
+  }
   else if ((m = /^audio:([^=]+)=(.+)$/.exec(s))) {   // sound rendered in the page (a promise of an AudioBuffer) → a 16-bit WAV, turned into the format of the file name by ffmpeg
     const b64 = await page.evaluate(async js => {
       const b = await (0, eval)(js), n = b.length, C = b.numberOfChannels, d = new DataView(new ArrayBuffer(44 + n * C * 2)), ch = [...Array(C)].map((_, i) => b.getChannelData(i));
