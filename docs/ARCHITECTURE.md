@@ -2140,6 +2140,41 @@ Design and migration: `docs/WORLDGEN.md`.
     moves, whoever comes across it. Before, a loop held at the level of the town it passed ran through the yard of that town's
     terminus, and one of the two was lifted a storey inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7
     cells; found by the critic). `tools/rail.mjs test`: that world among the far worlds (no step), and `Rail.xrail` on made tracks.
+  - *The plan of a loop is a simple polygon, and a way round an obstacle keeps it one* (`Rail.cuts`, worlds since `RL_MEET_GW`): a
+    loop goes round a settlement by the corners of its box, the shortest way that is clear of the box. The nearest corner may lie
+    on the far side of the plan, and the loop then went round the settlement and back across itself: level with itself, a few
+    cells off its own height (seed 2127033232 forest at 6157,5022; seed 15 at 1541,-5807; 2 loops in 56 worlds). A piece of a way
+    round may cut no other piece of the plan (the orientation test of two segments). `tools/rail.mjs test`: `Rail.cuts` on a made
+    square, and no railway of the far worlds crosses itself.
+  - *Where a road meets a track on the level the two share one bank* (`Span.emb`, worlds since `SP_HELD_GW`): a road higher over
+    the land than a bank is tall becomes a bridge, and under a deck the land is cleared across the whole road. At a level crossing
+    in a hollow that took the bank of the track away with it, a notch 6 cells deep in the track 57 cells from the crossing, under
+    the edge of a motorway's deck (seed 15 at -982,-3097). The points a level crossing holds, and one beyond, are on the ground
+    (over water the deck stays). `tools/rail.mjs test`: `Span.emb`, and no road of the far worlds is a bridge at its level crossing.
+  - *A road that cannot move and a track without the room for a storey cross on the level* (`Rail.junc`, worlds since
+    `RL_MEET_GW`): a road pinned at its height (the road of an airfield, level all its length) took a track a whole storey over
+    or under it whatever room the track had, unless the two were within 2 cells. A double line 3 cells over such a road went 21
+    cells up beside a bridge it passes under: steps of 18.7, 5.9 and 4 (seed 12 at 3181,3495). Whenever the level is nearer than
+    the storey and the storey is out of the track's slack, they cross level.
+  - *What a railway went round stays gone round, by every hand that draws its way after* (`Rail.around`, `Rail.airs`, `Rail.kept`,
+    worlds since `RL_TURN_GW`): the way round the settlements (`Rail.skirt`) knows no airfield and the easing of corners
+    (`Rail.ease`) knew none either, so a line that had gone round an airfield (`Air.dodge`) was drawn anew along the edge of the
+    field, a double line on its pad for 238 cells (seed 12 at 3243,3840; 584 cells before the route rules). The airfields are gone
+    round again after the settlements, and the easing keeps a redrawn piece out of their boxes as it keeps it out of the discs of
+    the settlements. A railway goes round an airfield farther out than a road does (`RL_AIR`: half the widest road, the bed of a
+    double line, a verge): the road round the field takes the nearer border, and the two lay on one line for 274 cells.
+    That margin is a wish and a settlement is a must: the wide way is taken where it keeps the line out of every settlement the way
+    round them kept out of, else the border of the field alone, else none (a town and its airfield 94 cells apart: the wide way ran
+    through the town, the line was held at the town's level 43 points from its own yard a storey higher, steps of 10 and 48, seed
+    8086 at 2745,3042). Hands that go round different kinds of things one after another undo each other: each next one asks what
+    the ones before it kept. Two points of a way round nearer than a point of a way apart are one point (a line that nicked the border
+    of a field got a bend of radius 21, seed 3418645655), and two corners a short edge apart become one whichever way they turn
+    (`Rail.ease`; a trunk met the border 42 cells before its corner: radius 13, seed 40). Tests: `tools/rail.mjs test` (unit checks
+    of `Rail.around`, `Rail.ease`, `Rail.kept`; seeds 12 and 8086 among the worlds walked).
+  - *A gate the tools do not hand out is a failure, not a skip*: a check written as "if the gate is there and the world is past
+    it" is silently skipped when the list of what the tools hand out loses the gate (a merge of `tools/roads.mjs` did, and the
+    checks of bends, of runs along a road and of the tracks of a bed did not run). `tools/rail.mjs test` names the gates it needs
+    and fails without one.
   - *A track may cross a road but does not run along it* (`Rail.beside`, worlds since `RL_SIDE_GW`): a railway between two towns is
     planned over the same land by the same prices as the road between them, so the two chose the same ground, and the track lay in
     the bed of the road for hundreds of cells (seed 987654321 at 2467,2820: 544 cells; seed 55 at 2453,2668: 608), crossing it again

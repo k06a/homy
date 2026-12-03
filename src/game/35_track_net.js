@@ -204,9 +204,12 @@ Object.assign(Rail, {
     V = TURN ? this.around(T, V) : Air.dodge(T, V, null); const fix = new Set(); P2.forEach((a, i) => { if (a.st || i && P2[i - 1].st) fix.add(a[0] + ',' + a[1]); });
     V = this.skirt(T, V, ring, fix, TURN ? (o.own || []).concat(mid.filter(m => m.w).map(m => m.s)) : o.own); if (!V) return this.why = 'ln-skirt', null;
     // (the way round the settlements knows no airfield: it drew the way round a village anew straight along the edge of an airfield the line
-    // had gone round, a double line on the pad for 238 cells, seed 12 at 3243,3840. The airfields are gone round again after it)
-    if (TURN) V = this.around(T, V);
+    // had gone round, a double line on the pad for 238 cells, seed 12 at 3243,3840. The airfields are gone round again after it: outside the
+    // road of the field (RL_AIR) where that keeps the line out of every settlement the way round them kept out of, else by the border of the
+    // field alone, else not at all. Between a town and its airfield 94 cells apart the wide way ran through the town's disc, the line was held
+    // at the town's level 43 points from its own yard a storey higher: steps of 10 and 48, seed 8086 at 2745,3042)
     if (TURN) { const own = (o.own || []).concat(mid.filter(m => m.w).map(m => m.s)), box = a => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); z0 = Math.min(z0, a[i + 1]); z1 = Math.max(z1, a[i + 1]); } return [x0, z0, x1, z1]; };
+      const D = this.sdiscs(T, ring, own, ...box(V)).filter(d => !own.includes(d.o)), W = [RL_AIR, 0].map(far => this.around(T, V, far)).find(U => this.kept(D, V, U)); if (W) V = W;
       V = this.ease(V, 0, fix, (a, b) => this.kept(this.sdiscs(T, ring, own, ...box(a)).filter(d => !own.includes(d.o)).concat(this.airs(T, a)), a, b)); }   // (what the way round the settlements and the airfields went round stays gone round)
     V = this.roundO(V, 5);
     const r = Roads.mk(key, 7, V, null, null, false); if (r.len < Ue[0] + Ue[1] + 400) return this.why = 'ln-short2', null;

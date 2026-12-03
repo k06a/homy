@@ -54,15 +54,20 @@ Object.assign(Rail, {
   },
   // the way V ([x, z, ...]) round the airfields in its path (Air.dodge), as far out as a railway goes (RL_AIR), and no point of it laid twice:
   // the way round ends on the point it leaves by, and a corner with a leg of no length cannot be eased (a bend of radius 21 at the
-  // corner of an airfield, seed 12 at 3917,4218)
-  around(T, V) { V = Air.dodge(T, V, null, RL_AIR); const o = []; for (let i = 0; i < V.length; i += 2) if (!i || Math.hypot(V[i] - o[o.length - 2], V[i + 1] - o[o.length - 1]) >= 1) o.push(V[i], V[i + 1]); return o; },
+  // corner of an airfield, seed 12 at 3917,4218). Nor two points of the way round nearer than a point of a way apart: a line that nicks the border
+  // (in and out again 7 cells on) got a bend of radius 21 there, seed 3418645655 at 7531,-4084. A point of the way itself always stays. far: see Air.dodge
+  around(T, V, far) {
+    const K = new Set(), key = (V, i) => V[i] + ',' + V[i + 1], o = []; for (let i = 0; i < V.length; i += 2) K.add(key(V, i)); const U = Air.dodge(T, V, null, far == null ? RL_AIR : far);
+    for (let i = 0; i < U.length; i += 2) { const n = o.length, mine = K.has(key(U, i)), d = n ? Math.hypot(U[i] - o[n - 2], U[i + 1] - o[n - 1]) : 1e9; if (d < 1 || d < RD_STEP && !(mine && K.has(key(o, n - 2)))) { if (mine && d >= 1) { o[n - 2] = U[i]; o[n - 1] = U[i + 1]; } continue; } o.push(U[i], U[i + 1]); }
+    return o;
+  },
   // the airfields by a piece of a way V ([x, z, ...]) for Rail.kept: the rectangles a way goes round (Air.dodge). The way round an airfield
   // was drawn anew by Rail.ease as any corner is, straight through the corner of the field it had gone round: a double line on the pad of an
   // airfield, no surface of its own for 238 cells (seed 12 at 3243,3840). The boxes lie two points of the way inside the border the way goes
   // round by, so that a corner of the way round can still be eased
   airs(T, V) {
     const D = [], m = 78 + RL_AIR - 2 * RD_STEP - AIR_SK; if (!Air.ok(T)) return D; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < V.length; i += 2) { x0 = Math.min(x0, V[i]); x1 = Math.max(x1, V[i]); z0 = Math.min(z0, V[i + 1]); z1 = Math.max(z1, V[i + 1]); }
-    for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) { const A = Air.site(T, rx, rz); if (A) D.push({ b: [A.x0 - m, A.z0 - m, A.x1 + m, A.z1 + m] }); }
+    for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) { const A = Air.site(T, rx, rz); if (A) for (const k of [m, m - RL_AIR]) D.push({ b: [A.x0 - k, A.z0 - k, A.x1 + k, A.z1 + k] }); }
     return D;
   },
   // what a corner a, b, c of a railway's polygon costs that would be laid tighter than RL_RMIN (nothing where a or c is not there)
@@ -81,7 +86,8 @@ Object.assign(Rail, {
   // tangent, a curve, a tangent between the points where its straights meet), in three steps that leave the way of the line what it was:
   //  1. points in a row on the shorter edge of such a corner go (the trace round an airport stands every 40 cells: its corners had legs
   //     of 20), on the shorter edge only: a point on the longer one is what step 3 puts there;
-  //  2. two such corners that turn opposite ways a short edge apart (a jog) become one, where the edges before and after them meet; where
+  //  2. two such corners a short edge apart become one, where the edges before and after them meet, whether they turn opposite ways (a jog) or
+  //     the same way (a trunk met the border of an airfield 42 cells before its corner there: radius 13, seed 40 at -8021,7784); of a jog: where
   //     one of the two is a point that stays (the end of a platform the way round its town came to from behind), the other one goes; where
   //     those edges run side by side (a step aside, by the corner of an airport's ground: 69 cells sideways by two right angles of radius
   //     24, seed 29 trunk tr0_0 at 862,7779), the two corners move apart along them and the line crosses over on a slant;
@@ -106,11 +112,12 @@ Object.assign(Rail, {
       let jog = -1, jx = 0, jz = 0, side = null;
       for (const b of bad) for (const i of [b, at(b - 1)]) {   // (the corner and its neighbour on either side: one of the two too tight is a jog too)
         if (jog >= 0 || side) break;
-        const c = at(i + 1), f1 = fx(P, i), f2 = fx(P, c); if (!in1(i) || !in1(i + 1) || f1 && f2) continue; const l = len(i), t1 = turn(i), t2 = turn(i + 1); if (l > 2 * RL_RMIN || t1 * t2 >= 0) continue;
+        const c = at(i + 1), f1 = fx(P, i), f2 = fx(P, c); if (!in1(i) || !in1(i + 1) || f1 && f2) continue; const l = len(i), t1 = turn(i), t2 = turn(i + 1), same = t1 * t2 > 0; if (l > 2 * RL_RMIN || t1 * t2 === 0) continue;
         const old = keep && [X(i - 1), Z(i - 1), X(i), Z(i), X(i + 1), Z(i + 1), X(i + 2), Z(i + 2)], may = (x, z) => !keep || keep(old, [old[0], old[1], x, z, old[6], old[7]]);
         if (f1 || f2) { const x = f1 ? X(i) : X(i + 1), z = f1 ? Z(i) : Z(i + 1); if (!may(x, z)) continue; jog = i; jx = x; jz = z; break; }
         const ax = X(i - 1), az = Z(i - 1), ux = X(i) - ax, uz = Z(i) - az, dx = X(i + 2), dz = Z(i + 2), vx = X(i + 1) - dx, vz = Z(i + 1) - dz, den = ux * vz - uz * vx;
         if (Math.abs(den) >= 1e-6) { const t = ((dx - ax) * vz - (dz - az) * vx) / den, x = ax + ux * t, z = az + uz * t; if (t > 0 && Math.hypot(x - (X(i) + X(i + 1)) / 2, z - (Z(i) + Z(i + 1)) / 2) <= 3 * l + RL_RMIN && may(x, z)) { jog = i; jx = x; jz = z; break; } }   // (+ RL_RMIN: a way leaves the border of an airfield 19 cells past its corner, the edges meet 84 back)
+        if (same) continue;
         // (a step aside: the edges before and after the jog run side by side and meet nowhere near. Its two corners move apart along those edges,
         // each as far as the jog is long and half its edge at most, further while that is still too tight: the line crosses over on a slant)
         const l1 = len(i - 1), l3 = len(i + 1);
