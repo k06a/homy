@@ -464,17 +464,26 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 around holds it. Three things follow, for every generator that sets a level or moves earth:
 
 - **The water level is a field without a jump.** Where two levels meet (the basin under the cliff of the home stands 40 cells under the
-  world), the level goes from one to the other a cell at a time, and the land of that rise stands over it: a rim all round the basin. Only
-  a river crosses it, its bed following the level down, so it leaves as rapids, a step of one cell at a time. A step of more than a cell
-  between two wet neighbours is a wall of water, and a wall of water is a fault of the generator, never something to dress up.
+  world), the level goes from one to the other a cell at a time, and the land of that rise stands over it: a rim all round the basin. A
+  step of more than a cell between two wet neighbours is a wall of water, and a wall of water is a fault of the generator, never
+  something to dress up.
+- **Water that a bank holds over lower land has an outlet, and the outlet is a stream.** Where the water of the top stands against the
+  rim of the basin, it leaves through a notch in the bank a cell under its level and runs down the rise by the one rule of running water
+  (`Terr.flow`, as the stream of a waterfall): steps of a cell, to the water below or to a pond the ground holds (`Terr.outlet`, one per
+  `OUT_G` cells of the line at most, the deepest place first; a hill in the way holds the lake by itself). The stream's water is its
+  own: between banks, whatever the level of the place it runs through, never uphill.
 - **An earthwork makes no water and lets none out.** A way whose cells lie under the water level of their place and under no deck is
-  drained, and the inner half of its skirt is a bank a cell over that water; any other land an earthwork takes down, dry by nature, never
-  goes under the water of its place, so the bank that held a lake still holds it. A deck stands over its water: where the heights held
+  drained, and the inner half of its skirt is a bank a cell over that water; any other land an earthwork takes down, dry before it,
+  never goes under the water of its place, so the bank that held a lake still holds it. "Dry before it" is the land as the earthwork
+  found it, not only as nature made it: a levelled lot over the shallows that the skirt of a cutting then dips into stays dry (measured
+  against nature alone, half of its columns were drained and half flooded, water over dry land along a line). A levelled place is
+  drained only when it is itself what lies under the level. A deck stands over its water: where the heights held
   at the ends leave a road under the level, it is no bridge but a way between banks.
 - **A watercourse and a way meet by plan.** The stream of a waterfall ends in its pond before the earthwork of a way, as it does before a
   lot, a street or a settlement (under a deck it runs on); a river and a sea are crossed on decks.
 
-**Why.** Anton found water with a wall at a road right behind his house, and a lake cut along a straight line 284 m from it. Both were one
+**Why.** Anton found water with a wall at a road right behind his house, and a lake cut along a straight line 284 m from it, and asked
+that where two levels of water meet the water should run down the step as rapids instead of standing as a wall. Both were one
 thing: the water level was 60 on the top of the cliff and 20 in the basin under it, and it jumped. At the home a road under the cliff
 reached with its skirt over the edge, took the land of the top under the level of the top, and the cut filled: a wedge of water ending
 in a wall at the asphalt. 1400 cells from the home, where the basin fades back into the world, the jump ran along a straight line: water
