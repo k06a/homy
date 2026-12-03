@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  531: {
+    ru: ["⛲ Родники на склонах гор и холмов: вода выходит из-под земли в каменную чашу и бежит вниз собственным ручьём до озера, реки или пруда в низине",
+      "🪨 Пороги: там, где бегущая вода ступенями идёт вниз, в русле стоят валуны с макушками над водой. Правило общее для всех ручьёв, и у водопадов тоже",
+      "🏞️ Ручей, дошедший до обрыва, падает с него водопадом любой высоты",
+      "🏝️ На широких реках появились острова и песчаные отмели посреди русла: река обходит их с двух сторон",
+      "🚶 Броды: местами всё русло мелкое и галечное, реку можно перейти вброд",
+      "🌙 Старицы: на равнине рядом с рекой лежат озёра-подковы, петли, которые река когда-то отрезала от себя. Каждая на своём куске ровной поймы и открыта к реке",
+      "🌍 Появляется в новых мирах; старые миры не меняются"],
+    en: ["⛲ Springs on the slopes of mountains and hills: water comes out of the ground into a basin of stones and runs down as a brook of its own to a lake, a river or a pond in a hollow",
+      "🪨 Rapids: where running water steps down, boulders stand in the bed with their heads out of the water. One rule for every stream, those of waterfalls too",
+      "🏞️ A brook that reaches a cliff goes over it as a waterfall of any height",
+      "🏝️ Wide rivers have islands and bars of sand in mid-stream: the river goes round them on both sides",
+      "🚶 Fords: in places the whole bed is shallow gravel and a person can wade across",
+      "🌙 Oxbow lakes: on the plains beside a river lie horseshoe lakes, the loops the river once cut off. Each lies on its own piece of level flood plain and opens towards the river",
+      "🌍 In new worlds; old worlds do not change"],
+  },
   530: {
     ru: ["🚕 Где дороги нет, машина больше не едет по прямой сквозь что попало: такси, полиция, пожарные и ремонтники находят составной путь из дорог и коротких участков бездорожья, где пологий склон и можно проехать. Через город, улицы которого не сходятся, раньше вели напрямик через центр и дома (каждая девятая поездка), теперь по улицам и свободной земле между ними. Перекрытое место на единственной дороге объезжают по полю рядом",
       "⛰️ У каждого класса машин свои пределы вне дорог: низкая спортивная и автобус сдаются на уклоне 1 к 4, обычная легковая берёт 1 к 3, внедорожник и трактор 1 к 2, монстр-трак ещё круче; брод от 2 до 6 клеток. Навигатор игрока за рулём строит те же участки"],

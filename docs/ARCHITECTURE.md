@@ -616,6 +616,80 @@ away from the home, one network; on the voxels of the land a walk from the mouth
 a lake holds water, no cave water has air under or beside it; the heights are the same after the systems are made; arches are sea caves,
 skylights reach the surface.
 
+
+### Running water: one traced stream, whatever its source
+
+**Rule.** Water that runs over the land is one mechanism: a line traced once down the slope (`Terr.flow`), a stony bed along it with the
+water flush with the ground, a pond where it ends on dry land (`Terr.stream`, `Terr.bed`). Sources differ only in where the water comes
+from: the plunge pool of a waterfall, the basin of a spring. A new source is a place and a level, never a second kind of stream. What the
+water looks like comes from the slope of its bed, not from its source (after Peytavie et al. 2019, "Procedural Riverscapes": the type of a
+channel follows its slope): a calm reach where the level holds, boulders where it steps down a cell at a time, a curtain of falling water
+where it drops two cells or more, however far (a brook that goes over a cliff is a waterfall).
+
+**How.** `Terr.spring` (worlds since the gate `SPRING_GW`): at most one per 900 × 900 square, the candidate over the steepest drop on high
+ground, away from the home, from levelled ground and from the waterfall of its square; a spring whose water has no run does not come out.
+A source is never placed where its own stream would have to stop: not on a way of any class (a road, a railway, a footpath), not on its
+earthwork, not by a settlement (`Terr.wstop`, `Roads.reach`, `Roads.on`). Columns of a traced stream say so (`T.run`): two of them side
+by side with different levels are one water stepping down (a cascade), while standing water of two levels side by side is a defect; the
+borders test tells them apart by that mark, not by a tolerance.
+The boulders and the curtains are local rules of `Land.gen` over the pool levels of neighbouring columns, so they hold for every stream.
+
+**Applies to** every further source or sink of running water (the spring at the mouth of a cave system, a brook out of a tarn, a glacier
+stream): give `Terr.stream` a place and a level.
+
+**Tests.** `tools/relief.test.mjs` part 6 (every stream, of a waterfall or a spring, is the same whatever was asked first, never climbs,
+and no water cell has a lower dry neighbour); `tools/spring.test.mjs` (in voxels of real worlds: water in the basin and along the line,
+no standing water with air beside and under it, no brook over levelled ground, boulders in the rapids; no spring on a way);
+`tools/seam.test.mjs` (water at one level on both sides of a border, running water excepted by its mark).
+
+
+### What a river leaves: a rule over the bed, never over the water
+
+**Rule.** A form a river makes in its bed or beside it (an island, a bar, a ford, an oxbow lake) is a height rule in the cross-section of
+the river. It only moves ground: inside the bed it only raises it, outside it only digs, and it never touches the water level, the axis
+or the width of the river, so everything that reads those (bridges, the current, quays, towns at rivers) keeps working, and the water
+finds the new ground by itself. A river stays a river: an island leaves a channel on each side. Not in estuaries, where ships turn.
+
+A form has the shape of the process that made it, not the shape of the field it is drawn with. An oxbow is the loop a meander left
+when the river cut it off: a horseshoe open to the river, as wide as the river, sealed from it by a plug of dry ground, on a piece of
+level flood plain of its own (the valley side ends at it in a bluff). A band at a constant distance from the bank was tried first and
+read as a ditch. A form also yields to the forms that have their own ground: no oxbow where a volcano, a sinkhole or a rift reaches,
+none on a table land, none in the mountains; a loop is either whole or absent.
+
+**How.** `Terr.geo` (`src/game/31_terrgeo.js`, worlds since the gate `RIVF_GW`). Islands and fords are patches of a slow noise along the
+river; oxbows come from a sparse grid (`Terr.oxbow`: a few candidates a square, the river asked at the centre with all its octaves, so
+every scale of the world has the same lakes).
+
+**Applies to** every further river form (a gravel point bar on the inside of a bend, a levee, a braided reach): the same cross-section,
+another patch or another cell of the grid.
+
+**Test.** `tools/riverforms.test.mjs`: the natural land with the rule against the same land without it, point by point over three
+worlds (raise only inside the bed, dig only outside and only within reach of an oxbow, nothing in an estuary, a channel beside every
+island, islands low, fords and oxbows shallow), every oxbow is a horseshoe (water along the loop, a dry plug by the bank, never a part
+of one), and all three kinds occur.
+
+### A crossing is decided inside what holds its roads
+
+**Rule.** A crossing of two roads is decided at heights both roads can have there. What holds a road at a point (a crossing decided
+before, the greater road of a corridor it shares, a settlement) lets it be only within its grade of that height past the flats of both
+holds; a verdict outside that band is one the road never reaches, and the road then arrives as steep as it can and somewhere else than
+planned. So inside a node (`Xplan.plan`) the crossings are decided in the order of their weight, and each lesser one inside the bands of
+its two roads (`Xplan.held`, `Xplan.fit`): level where both can be at one height, else one over the other with the full room. A corridor
+(two roads of one settlement side by side, the lesser at the heights of the greater) is one only where the lesser can be at the greater's
+height: a short road that leaves a town along one road and enters the next along another belongs to the corridor it can reach, and
+crosses the other road like any road.
+
+**Why.** Any change of the land re-plans the roads, and a verdict taken alone then shows where two holds are closer than the climb
+between them: a road came to a level crossing with a highway held 24 cells under the deck it joins 9 points on, and passed under that
+deck with 11 cells of room where a vehicle needs 15. The fault was in the planner, the land only moved it into view.
+
+**Applies to** every further verdict taken for one crossing alone (the railways ask the same of a road: `Xing.band`, `Rail.junc`).
+
+**Tests.** `tools/xing.test.mjs` (every road and ramp of every junction driven, every point around looked at; seed 4242 held this
+fault; ceilings per seed only fall). A tunnel counts as the road's surface where the land has its floor at the road's height: a tunnel
+begins half a step before its first point.
+
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
