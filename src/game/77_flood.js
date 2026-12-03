@@ -162,7 +162,11 @@ const Flood = {
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const P = this.ps[i]; if (P.f !== f || P.L !== L || P.c !== c) continue;
       if (P.st <= 1 || P.st === 2 && !P.bh) { P.seeds.push(x, y, z); P.A++; return P; }   // its way has not started (invade makes the queue and takes the seeds first; once the way is found the queue is gone again, and a seed would never be read)
-      if (P.st === 2) { P.A++; this.push(P, x, y, z, 2); return P; }   // still finding its way: it goes from here too (even if it was offered when still solid)
+      // still finding its way: it goes from here too (even if it was offered when still solid). And it is an opening like the first ones:
+      // the front starts from it as well (flow walks from the seeds through the cells of the way; a cell with standing water on every
+      // side, told of a frame after the pour began, was on the way and no front ever reached it: an air bubble under the sea on the
+      // device whose blast told the water of its hole over several frames, and water on the device that got the hole in one message)
+      if (P.st === 2) { P.A++; P.seeds.push(x, y, z); this.push(P, x, y, z, 2); return P; }
       if (this.has(P, x, y, z)) { P.A++; (P.late || (P.late = [])).push(x, y, z); return P; }   // offered once, maybe while a block stood there: looked at again at the end (build 457: dry cells under the water where a falling block had been)
     }
     const P = { w, c, f, id, L, wx, wz, st: 0, seeds: [x, y, z], A: 1, reg: new Map(), lake: null, sArea: null, NS: 0, end: true,

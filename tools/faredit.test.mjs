@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
-const POW = +(process.env.POW || 10);
+const POW = +(process.env.POW || 9);   // the largest charge (50 cells across)
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
@@ -111,6 +111,13 @@ try {
   pass(`a tower built to ${tower[0]} stands in the nearest far levels at ${tower[1]}`);
 
   // 3. a tile of generated land only never replaces the picture of a place with edits
+  // (the far tiles over the crater themselves are waited for, with the frames of the land given here: a page without a window draws a
+  // few frames only, and beside other tests on a busy machine there was no tile yet at this point and nothing to test with)
+  for (let i = 0; i < 240; i++) {
+    if (await ev(`(() => { const w = G.Walk.w, p = G.Walk.p; w.update(p.x, p.y, p.z, 100, w.fx, w.fz); w.lodFeed(); for (let i = 0; i < 4; i++) w.lodPump(8, performance.now());
+      for (let k = 0; k < LODN; k++) { const [tx, tz] = tileOf(k, ${at[0]}, ${at[2]}); if (!w.rayK(k) && w.lods[k].has(G.ckey(tx, tz))) return true; } return false; })()`)) break;
+    await sleep(250);
+  }
   const late = await ev(`(() => { const w = G.Walk.w, o = [];
     for (let k = 0; k < LODN; k++) { const [tx, tz] = tileOf(k, ${at[0]}, ${at[2]}), key = G.ckey(tx, tz), m = w.lods[k], old = m.get(key); if (!old || w.rayK(k)) continue;
       const s = stale(k, tx, tz), f = data(k, tx, tz, 0); if (sig(s) === sig(f)) continue;

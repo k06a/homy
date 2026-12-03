@@ -1,7 +1,8 @@
 // A blast never freezes the game: node tools/boomframe.test.mjs
 // Anton's v465 report (2026-12-02) showed Boom.update holding a frame for about 1.45 s three times, a blast of power 14 each. A blast is some 2 s of work
 // on one thread (the ball, the picture for gravity, removing and throwing tens of thousands of blocks); since build 466 it runs as a job
-// that each frame continues for BOOM.ms only (Boom.work). Checks, for charges of power 14 and 10 on the home lawn of a town world:
+// that each frame continues for BOOM.ms only (Boom.work). Since 2026-12-03 the largest charge is 50 cells across (BOOM.top, power 9), and
+// charges that go off in one frame are still one job. Checks, for the largest charge and for power 8 on the home lawn of a town world:
 // 1. no frame spends more than BUDGET ms (default 60: BOOM.ms of the job plus the blast's own first moment) in Boom.update;
 // 2. the crater is carved within a few seconds of game time all the same (the job ends);
 // 3. the blocks the blast removes are the very same as when the whole blast is done in one frame (BOOM.ms = Infinity), and as many are
@@ -60,7 +61,8 @@ try {
     await ev('frames(30); G.Crash.settle(); 1'); const h2 = await ev(`sum(${X}, ${y}, ${Z}, ${r})`);
     return { max, done: done / 30 - 10, h0, h1, h2, rh };
   };
-  for (const n of (process.env.ONLY ? [] : [14, 10])) {
+  const TOP = await ev('G.BOOM.top');
+  for (const n of (process.env.ONLY ? [] : [TOP, 8])) {
     await ev('G.Boom.slow && (G.Boom.slow = [0, ""]); 1'); const a = await one(n, 10), slow = await ev('G.Boom.slow ? G.Boom.slow[0].toFixed(0) + " ms in " + G.Boom.slow[1] : ""'); if (process.env.PROF) console.log('slowest frame', JSON.stringify(await ev('window.PMAX')), 'slowest step', JSON.stringify(await ev('G.Boom.slow')), 'flushes', JSON.stringify(await ev('FL'))); const b = await one(n, 1e9);
     console.log(`power ${n}: in slices the slowest frame of Boom.update ${a.max.toFixed(0)} ms (the longest step of the job: ${slow}), carved ${a.done.toFixed(1)} s after the fuse; in one frame ${b.max.toFixed(0)} ms`);
     assert.ok(a.max <= BUDGET, `power ${n}: a frame of Boom.update took ${a.max.toFixed(0)} ms (budget ${BUDGET})`);
@@ -76,8 +78,8 @@ try {
   }
   // undo in the middle of carving: the blast is finished first, then taken back whole
   {
-    await ev('G.BOOM.ms = 10; 1'); const at = await ev('G.Hist.at'), h0 = await ev(`sum(${X}, ${y}, ${Z}, 60)`);
-    await ev(`put(${X}, ${y}, ${Z}, 14)`); for (let s = 0; s < 150 && !(await ev("G.Boom.jobs.length")); s++) await ev("frames(3)");
+    await ev('G.BOOM.ms = 1; 1'); const at = await ev('G.Hist.at'), h0 = await ev(`sum(${X}, ${y}, ${Z}, 60)`);   // (a short slice: the job of the largest charge takes many frames on any machine)
+    await ev(`put(${X}, ${y}, ${Z}, ${TOP})`); for (let s = 0; s < 150 && !(await ev("G.Boom.jobs.length")); s++) await ev("frames(3)");
     assert.ok(await ev('G.Boom.jobs.length'), 'caught the blast in the middle of its work');
     await ev('frames(3)'); await ev('G.Build.undoLast(); 1');   // the player presses undo while the crater is being carved
     assert.equal(await ev('G.Boom.jobs.length'), 0, 'undo finished the job first');
