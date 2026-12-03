@@ -69,6 +69,10 @@ ok(GRAV === 62, `the gravity of the world is 62 cells/s² (12.4 m/s² in cells o
   ok(Drop.under(1.5, .5, 37.4) === 30 && Drop.under(1.5, .5, 30.02) === 30 && Drop.under(1.5, .5, 30) === null, 'half way down it still falls (a height between two cells), on the bottom it does not');
   flat(50, (y, x) => x === 1 && y >= 30 ? (y < 34 ? WAT : AIR) : undefined);
   ok(Drop.under(1.5, .5, 50) === 34, 'over water: its surface (a body never hangs in the air; who walks does not enter water this deep, who falls does)');
+  flat(50, (y, x) => x === 1 && y >= 30 ? (y < 31 ? WAT : AIR) : undefined);
+  ok(Drop.under(1.5, .5, 50) === 30 && Drop.under(1.5, .5, 31) === 30 && Drop.under(1.5, .5, 30) === null, 'over water a cell deep: its bed (that water is waded, not stood on)');
+  flat(50, (y, x) => x === 1 && y >= 30 ? (y < 34 ? WAT : AIR) : undefined);
+  ok(Drop.under(1.5, .5, 32) === null && Drop.under(1.5, .5, 34) === null, 'in the water and on it nobody falls (a place in deep water does not sink to the bed)');
   flat(50, (y, x) => x === 1 && y >= 30 ? (y === 40 ? FURN : AIR) : undefined);
   ok(Drop.under(1.5, .5, 50) === 41, 'over a table in the hole: the table');
   flat(50, (y, x) => x === 1 && y >= 30 ? (y === 40 ? LEAF : AIR) : undefined);

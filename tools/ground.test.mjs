@@ -11,8 +11,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const ROOT = new URL('..', import.meta.url).pathname;
 const ctx = vm.createContext({ console, Math, WL: 40, LG: 60, DRIVE_STEP: 2, CRASH_DUST: Uint8Array.from({ length: 64 }, (_, m) => m === 7 ? 1 : 0), PADB: 3, Walk: { w: null }, Town: { loaded: () => true } });
-vm.runInContext(['10_shape', '71_ground'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') + '\n;globalThis.X = { Ground, GROUND, Shape };', ctx);
-const { Ground, GROUND, Shape } = ctx.X;
+vm.runInContext(['10_shape', '71_ground', '71_drop'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') + '\n;globalThis.X = { Ground, GROUND, Shape, Drop };', ctx);
+const { Ground, GROUND, Shape, Drop } = ctx.X;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } else console.log('✓ ' + m); };
 
 // a world of one kind of column everywhere: col(y) → 0 air, 1 a block, 2 water, 3 a ramp block (rising along x from 0 to a whole cell)
@@ -91,7 +91,7 @@ const column = () => { const c = new Uint8Array(160); let y = 0, k = 1; while (y
   if (k0 === 1 && k === 0 && rnd() < .2 && y < 160) c[y++] = 3; } return c; };
 const same = (a, b) => a === b || a != null && b != null && Math.abs(a - b) < 1e-9;
 {
-  const N = 60000, miss = {}, n = {}; const diff = (k, a, b, q) => { n[k] = (n[k] || 0) + 1; if (!same(a, b)) (miss[k] || (miss[k] = [])).push(`${q}: was ${b}, is ${a}`); };
+  let more = 0, inside = 0, wet = 0; const N = 60000, miss = {}, n = {}; const diff = (k, a, b, q) => { n[k] = (n[k] || 0) + 1; if (!same(a, b)) (miss[k] || (miss[k] = [])).push(`${q}: was ${b}, is ${a}`); };
   for (let i = 0; i < N; i++) {
     const c = column(), w = on(y => y < 160 ? c[y] : 0), x = rnd(), z = rnd(), y = 2 + rnd() * 150, Yi = Math.floor(y), q = `y ${y.toFixed(2)} column ${Array.from(c.slice(Math.max(0, Yi - 12), Yi + 6)).join('')} (from ${Math.max(0, Yi - 12)})`;
     diff('walk = Town.ground', Ground.at(x, z, y), OLD.town(w, x, z, y), q);
@@ -102,10 +102,17 @@ const same = (a, b) => a === b || a != null && b != null && Math.abs(a - b) < 1e
     if (y > 91) diff('top = Arm.floor', Ground.top(x, z, y + 1, 90) ?? y - 90, OLD.arm(w, x, z, y), q);   // (the old one never looked at the lowest cell of the world)
     diff('top = Nest.top', Ground.top(x, z, y + 10, 26), OLD.nest(w, x, y, z), q);
     { const a = Ground.at(x, z, y, GROUND.roll), b = OLD.roll(w, x, z, y); diff('roll = Roll.top', a == null ? a : Math.floor(a + 1e-9), b, q); }   // (the old one gave the cell of a ramp, now its top)
-    { const K = { x, y, z }, yk = Math.floor(y + .01), b = OLD.navfall(w, K), a = w.solid(0, yk - 1, 0) ? null : Ground.at(x, z, yk - 1, GROUND.fall); diff('fall = Nav.fall', a == null ? a : Math.floor(a + 1e-9), b, q); }
+    // (build 516: a kept place with nothing under it falls as every body does, Drop.under = the `sink` profile; the `fall` profile it had
+    // is gone. Where the old finder found a floor the answer is the same; where it gave up, over water or a hole deeper than 72 cells, the
+    // body now comes down to the water or to that floor: counted as `more`)
+    { const K = { x, y, z }, yk = Math.floor(y + .01), b = OLD.navfall(w, K), g = Drop.under(x, z, y), a = g == null ? null : Math.floor(g + 1e-9);
+      if (b != null && w.solid(0, yk, 0)) inside++;   // (the old one fell out of a block it was in; that is the business of Nav.out now)
+      else if (b != null && w.transp[w.get(0, yk, 0)] === 2) wet++;   // (the old one sank a place in water to the bed; the surface is the floor of who falls, and in the water nobody falls)
+      else if (b != null) diff('sink = Nav.fall where that found a floor', a, b, q); else if (a != null) more++; }
     { const up = 1 + Math.floor(rnd() * 3), dn = 2 + Math.floor(rnd() * 3), hh = 3 + Math.floor(rnd() * 6), Y = Ground.cell(w, 0, 0, Yi + up, Yi - dn); diff('cell + room = Nav.feet', Y < 0 || !Ground.room(w, 0, Y, 0, hh) ? -1 : Y, OLD.feet(w, 0, 0, Yi, up, dn, hh), q); }
     { const f = Ground.cell(w, 0, 0, Yi + 9, Yi - 11, 2); diff('cell with room = Pilot.rough', f < 0 ? Yi - 12 : f - 1, OLD.pilot(w, 0, 0, Yi), q); }
   }
+  ok(more > 0, `a body with nothing under it comes down in ${more} columns where the old fall of a kept place gave up (water below, a floor more than 72 cells down); in ${inside} the place was inside a block and in ${wet} in water, which is not a fall`);
   for (const k in n) ok(!miss[k], `${k}: ${n[k]} random columns, ${miss[k] ? miss[k].length + ' differ, e.g. ' + miss[k].slice(0, 2).join(' | ') : 'the same answer'}`);
 }
 if (fails) { console.error(`✗ ground: ${fails} failed`); process.exit(1); }

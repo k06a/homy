@@ -199,7 +199,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   a car turned four ways, and that no file takes a person out of a vehicle without it.
 - **The ground is asked in one place: `Ground` (`71_ground.js`).** The height a foot, a paw or a wheel stands on is found by
   `Ground.at(x, z, y, o)` and nowhere else; no module walks down a column of blocks by itself. Who asks says what it needs as data, never
-  as code: `GROUND.walk` (a floor within a step or two, or the bottom of a pit; the default), `GROUND.fall`, `GROUND.roll`, `GROUND.fly`,
+  as code: `GROUND.walk` (a floor within a step or two, or the bottom of a pit; the default), `GROUND.sink`, `GROUND.roll`, `GROUND.fly`,
   `GROUND.hover` give how far up a floor still counts, how deep the search goes and what water is (waded, fallen into, passed, stood
   on). Around it: `Ground.drop` and `Ground.top` answer in whole cells (where an animal or a nest is put), `Ground.land` is the
   generator's answer where no blocks are made yet, `Ground.under` and `Ground.road` join the two for what comes from afar (a plane, a
@@ -228,7 +228,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   car under a gravity of 45, the player, a rider and a vehicle under 62; over water one came down to it and the next stood in the air.
   Now the world has one gravity (`GRAV`, `00_util.js`), and whoever brings a body down asks `Drop` (`71_drop.js`) with three things:
   where the body is (`o.y`), how fast it moves (`o.vy`) and the floor under it. `Drop.under` is what a body with nothing under it
-  comes down to (the first thing below, the water too: nobody hangs in the air), `Drop.to` one step of the fall, `Drop.feet` feet
+  comes down to (the first thing below, the water too: nobody hangs in the air, and water a cell deep is waded), `Drop.to` one step of the fall, `Drop.feet` feet
   that follow their floor (up a step at one rate for everybody, down by falling), `Drop.v` the speed after a while in the air. The
   physics that do more than fall (the player, a ball, a board, a rolling car, the suspension) keep their own step and read the same
   `GRAV`. A number that is gravity on purpose but not the world's says why where it stands (`RP_G`, `KIN_G`: the real 9.81 m/s² of

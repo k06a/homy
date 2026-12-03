@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  516: {
+    ru: ["🍎 Одно падение для всех тел: звери, питомцы на поводке, жители и их собаки, пожарные, ремонтники, полиция, горожане у воронки и припаркованные машины падают по одному закону, с ускорением, как игрок. Раньше у каждого было своё правило: зверь опускался со скоростью 22 клетки в секунду, житель 24 или 16, горожанин и машина падали с тяготением 45, а игрок, всадник и транспорт с 62",
+      "⏱️ Что видно: с высоты 4 метра все долетают за 0,8 секунды и приземляются одновременно; раньше это занимало от 0,85 до 1,27 секунды, смотря кто падал. Житель, у которого под ногами выкопали пол над водой, теперь опускается к воде, а не стоит в воздухе",
+      "🪜 На ступеньку ноги у всех поднимаются с одной скоростью, и из воронки горожане выходят так же, как звери и жители",
+      "🌍 Тяготение мира записано одним числом: его читают игрок, мяч, скейт, подвеска, верёвка поводка и опрокидывающаяся машина. Два числа остались настоящими 9,81 м/с² намеренно (формулы рельсов и опрокидывания написаны в реальных единицах), и это сказано там, где они стоят",
+      "🧪 Новый тест проверяет закон (время и скорость падения, пол при любой длине кадра, воду) и то, что никто не пишет тяготение числом по месту. Падений со своим законом было 8, осталось 1 (зверь, который слезает по своему пути через край)"],
+    en: ["🍎 One fall for every body: animals, pets on the leash, residents and their dogs, fire and repair crews, police, townspeople by a crater and parked cars come down by one law, gathering speed as the player does. Each used to have a rule of its own: an animal came down at 22 cells a second, a resident at 24 or 16, a townsperson and a car fell under a gravity of 45, the player, a rider and a vehicle under 62",
+      "⏱️ What can be seen: from 4 metres up everybody is down in 0.8 seconds and lands at the same moment; it used to take from 0.85 to 1.27 seconds, depending on who fell. A resident whose floor is dug away over water now comes down to the water instead of standing in the air",
+      "🪜 Feet rise onto a step at one rate for everybody, and townspeople walk out of a crater as animals and residents do",
+      "🌍 The gravity of the world is written as one number: the player, the ball, the skateboard, the suspension, the rope of the leash and a car rolling over read it. Two numbers stay the real 9.81 m/s² on purpose (the formulas of rails and of tipping are written in real units), and that is said where they stand",
+      "🧪 A new test checks the law (the time and the speed of a fall, the floor at any length of a frame, the water) and that nobody writes gravity as a number on the spot. Falls with a law of their own went from 8 to 1 (an animal that lowers itself over an edge on its way)"],
+  },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",
