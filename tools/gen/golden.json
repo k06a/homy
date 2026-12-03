@@ -856,11 +856,11 @@
  "{\"seed\":20261139,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":90}": {
   "house": "6016798f",
   "furniture": "08d2841d",
-  "terrain": "7be2460d",
+  "terrain": "5aff2e42",
   "land at home": "a9d135b2",
   "land in the wild": "eb568d4e",
   "far tile level 2": "33c5de49",
-  "far tile level 5": "88d05fba",
+  "far tile level 5": "fa47310c",
   "town medit": "0e115470",
   "land in the town": "c11af1fb",
   "roads": "9d0863ec"
@@ -872,7 +872,7 @@
   "land at home": "6bf758d4",
   "land in the wild": "655202e1",
   "far tile level 2": "a21ea43d",
-  "far tile level 5": "53a8f9e6",
+  "far tile level 5": "67e38dbe",
   "town euro": "d3ffbddc",
   "land in the town": "344793cd",
   "roads": "da21d2aa"

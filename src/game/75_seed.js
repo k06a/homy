@@ -100,7 +100,8 @@
 //   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
 //   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
 // gw 90: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
-//   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk)
+//   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk); the way of a road into a
+//   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
 const GENV = { gh: 9, gl: 9, gw: 90 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

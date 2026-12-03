@@ -21,6 +21,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { GW } from './genv.mjs';   // the current generator version
+import { meter } from './cost.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PART = process.env.ETHO;
 let fails = 0, checks = 0;
@@ -228,7 +229,8 @@ if (want('climb')) {
     for (let k = 0; k < 6; k++) { S3.Etho.reach(g, 'perch'); S3.Etho.left = 1; S3.run(5, () => { top = Math.max(top, g.y - G); if (g.j) jm = Math.max(jm, g.j.y1 - g.j.y0); }); }
     ok(top >= 8 && jm <= 6, 'a goat climbs the rock steps', { top, jm }); }
   // the time a search takes
-  { const t0 = performance.now(); let n = 0; for (let k = 0; k < 40; k++) { S.Etho.left = 1; c.x = -3.5 + (k % 5); c.z = -3.5; c.y = G; c.j = null; c.cl = 0; if (S.Etho.reach(c, 'perch')) n++; } const ms = (performance.now() - t0) / 40;
+  // (as work, not by the wall clock: tools/cost.mjs, ms of the reference machine)
+  { const CM = meter(); let n = 0; for (let k = 0; k < 40; k++) { S.Etho.left = 1; c.x = -3.5 + (k % 5); c.z = -3.5; c.y = G; c.j = null; c.cl = 0; if (CM.run(() => S.Etho.reach(c, 'perch'))) n++; } const ms = CM.ms() / 40;
     ok(ms < 6 && n > 30, 'a 3D search takes a few milliseconds', { ms: +ms.toFixed(2), n }); console.log('  reach: ' + ms.toFixed(2) + ' ms per search'); }
 }
 

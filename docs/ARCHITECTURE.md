@@ -815,6 +815,17 @@ the same, but every gate is a second code path that is never run in a new world 
   (`L.T.gw` is not set) while the plan reads `L.opt.gw`: from gw 66 the plan grows the town (`Weave.make`) on a land that answers
   `Weave.on` with no, a mix no player has. `streets`, `navi`, `folk` and `fair` therefore say gw 65 themselves. Open: the other tests
   on this land still take the current number (circus, fest, post, sport, venue and others); they need a land that carries its number.
+- **A time limit of a test measures the work, not the machine.** A limit on the wall clock fails for what it does not test: the record of
+  a town was held to 150 ms; it takes 74 ms alone, took 173 ms on a loaded runner of the merge queue (a red on main at build 509) and 298 ms
+  beside a dozen other tests on four cores. Raising the limit hides the next real slow-down as well as the noise, so the limit stays and
+  the measure changes (`tools/cost.mjs`, `meter()`): the processor time of the thread (waiting for a core is not the work's), in units of
+  a gauge (a fixed piece of work of the same kind, timed in the same process among the pieces measured, the middle of several: a slow
+  processor, a shared core and a throttled runner slow both alike), told in milliseconds of the reference machine so a limit still reads
+  as a time. Every test in Node with a time limit uses the meter (`tools/weave.test.mjs` 6, the 3D search of `tools/etho.test.mjs`); a
+  budget inside the page is a frame budget of the game and is measured by the perf pipeline, not by a test's stopwatch. Test:
+  `tools/cost.test.mjs` (the same work costs the same alone and with every core taken twice over, within 30 %, while its wall clock time
+  doubles and more; twice the work costs twice as much). The record of a town reads 69 ms alone and 70 ms beside twelve busy processes;
+  the wall clock said 271 ms under that load.
 - **A test land answers everything the generators ask of a land.** The offline tests of towns, villages and trees run the generators
   on a land of their own (`fakeLand` of `tools/doors.test.mjs`, `tools/city.mjs`, `tools/flora.mjs`) that holds the palette and the
   few methods of `Land` the generators call. When `Land` gains a method and a generator starts to call it, those lands gain it in the
@@ -1109,6 +1120,15 @@ Design and migration: `docs/WORLDGEN.md`.
   cheapest path over the land from where it meets the town (Dijkstra, cost by height off the town level and water, Galin et al. 2010),
   never a greedy walk that can stop short. (`WVS_GW`, `Street.set`, `Weave.front`.) Tests: `tools/weave.test.mjs` 7-10 (run with
   `GW=<WVS_GW − 1>` to see the old generator fail them).
+- **A line one generator draws for another lies where the other one builds it.** A street is drawn twice: `Weave` lays its line, the plan
+  of the town (`Settle.plan`) draws it onto the ground the town levels and nowhere else, and the navigator makes its net from what was
+  drawn. The two limits were two numbers: the ground of a town ends 12 cells inside its radius, but the way of a road that comes in was
+  searched as far out as 4 cells from it, and over hilly land the cheapest path ran along the very edge. The plan left those pieces out,
+  the road in stood cut off from the streets, and cars crossed the town by a search over the street mask (found by the navigator's count
+  of such crossings, which rose from 57 to 66 with the settlements of `SIZE_GW`). So the way in is searched inside the limit of the town's
+  own streets (`WV_RIM`, `WV_RIM_GW`), and the rule is tested where the line is made, not where its lack shows: every piece of every
+  street of a grown town lies on the ground of its town (the field of `Vill.d`). Test: `tools/weave.test.mjs` 11 (98 cells of street off
+  the ground in 16 towns before, none since); `tools/navi.test.mjs` counts the crossings by town with `MASKV=1`.
 - **Settlements come in every size, in the numbers real countries have them; the big roads follow the traffic between the big places.**
   Anton, 2026-12-02, asked for bigger and more interesting cities and for cities of every size. Before, every cell of the world rolled a
   village, a town or a city alike: a fifth of the settled land was cities of one size and nothing was smaller than a village. Since

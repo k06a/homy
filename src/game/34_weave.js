@@ -37,6 +37,13 @@ const WVS_GW = 79;
 const WV_DSK = { burg: 1.15, castrum: 1.4, medina: 1, indies: 1.6, star: 1.5, strip: 1.2, wedges: 1.5, ensanche: 1.6, loops: 1.3, ribbon: 1.3 };
 const WV_FRONT = 46;   // the farthest the middle of a lot may lie from a street (cells): a house and its front yard
 const WV_NFK = .6;
+// WV_RIM_GW: the way of a road that comes in stays on the ground a street may stand on. The ground of a town ends 12 cells inside R (the
+// field D of `grow`) and its own streets keep 24 cells inside (`ext`), but the way in was searched as far out as R − 4: over hilly land the
+// cheapest path ran along the very edge, the plan of the town (34_settle.js) drew no street there, and the road in was left cut off from the
+// streets (seed 20261139 Millworth: 437 cells of such street; tools/weave.test.mjs rule 11, tools/navi.test.mjs). Now it is searched within
+// R − WV_RIM, the limit of the town's own streets, and leaves that only on its first step in from the road
+const WV_RIM_GW = 90;
+const WV_RIM = 24;   // cells inside R: the limit of the streets of a town (`ext`)
 const WV_WG = 16, WV_WF = .25;   // the way of a road in (WVS_GW): its grid (cells) and the cost of a block of height off the town level per cell   // the wider spacing of WVS_GW leaves fewer, longer streets: the field turns over a shorter run so that they still wind
 const WV_ORG = { burg: 1, medina: 1, strip: 1, loops: 1, ribbon: 1 };   // organic patterns: every street that is not a way in or out is a lane
 const WV_FS = 32, WV_G = 8, WV_TOL = ST_TOL;   // how far (blocks) the land may lie from the town level and still be levelled: a village, a town, a city
@@ -183,7 +190,7 @@ const Weave = {
     const way = (fx, fz, tx, tz, o) => {
       o = o || {}; const G = WV_WG, N = Math.ceil((R + 2 * G) / G), W = 2 * N + 1, NW = W * W, cx = i => X + (i - N) * G;
       const at = (x, z) => [clamp(Math.round((x - X) / G) + N, 0, W - 1), clamp(Math.round((z - Z) / G) + N, 0, W - 1)];
-      const [si, sj] = at(fx, fz), [ti, tj] = at(tx, tz), S0 = sj * W + si, T0 = tj * W + ti;
+      const [si, sj] = at(fx, fz), [ti, tj] = at(tx, tz), S0 = sj * W + si, T0 = tj * W + ti, RW2 = (R - ((T.gw | 0) >= WV_RIM_GW ? WV_RIM : 4)) ** 2;
       const C = new Float64Array(NW).fill(Infinity), B = new Int32Array(NW).fill(-1), Hp = [], Hc = [];
       const push = (k, c) => { let i = Hp.length; Hp.push(k); Hc.push(c); while (i) { const u = (i - 1) >> 1; if (Hc[u] <= c) break; Hp[i] = Hp[u]; Hc[i] = Hc[u]; i = u; } Hp[i] = k; Hc[i] = c; };
       const pop = () => { const k = Hp[0], lk = Hp.pop(), lc = Hc.pop(); if (Hp.length) { let i = 0; const n = Hp.length; for (;;) { let m = 2 * i + 1; if (m >= n) break; if (m + 1 < n && Hc[m + 1] < Hc[m]) m++; if (Hc[m] >= lc) break; Hp[i] = Hp[m]; Hc[i] = Hc[m]; i = m; } Hp[i] = lk; Hc[i] = lc; } return k; };
@@ -193,7 +200,7 @@ const Weave = {
       while (Hp.length) {
         const k = pop(), c = C[k]; if (k === T0) break; const i = k % W, j = (k - i) / W;
         for (const [di, dj] of D16) { const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= W) continue; const nx = cx(ni), nz = cx(nj) - X + Z, x0 = cx(i), z0 = cx(j) - X + Z;
-          if ((nx - X) ** 2 + (nz - Z) ** 2 > (R - 4) ** 2) continue;   // (inside the town: the road meets it at R − 14)
+          if ((nx - X) ** 2 + (nz - Z) ** 2 > RW2) continue;   // (inside the town: the road meets it at R − 14; WV_RIM_GW: and on the ground a street may stand on)
           const L = Math.sqrt(di * di + dj * dj) * G, nc = c + L * .5 * (step((x0 + nx) / 2, (z0 + nz) / 2) + step(nx, nz)), nk = nj * W + ni;
           if (nc < C[nk]) { C[nk] = nc; B[nk] = k; push(nk, nc); } }
       }
