@@ -55,6 +55,9 @@ const FOLK_POST = {
   kinder: [[tr('Воспитатель', 'Nursery teacher'), 2, 'g'], [tr('Няня', 'Nursery assistant'), 1]],
   market: [[tr('Кассир', 'Cashier'), 2], [tr('Работник зала', 'Shop assistant'), 1]],
 };
+const FOLK_ESC = 10;        // a child younger than this is taken to the nursery or the school and fetched by one of the household who is free at that hour (Folk.escorts)
+const FOLK_PAIR = [.22, .45];   // the share of working days, of days off, on which two of a household go for the groceries together (Folk.pair)
+const FOLK_PICNIC = .35;    // the share of the family outings that are a picnic: a blanket on the grass, everybody round it
 const FOLK_OUT = { school: .2, kinder: .45, home: .2 };   // how often a group goes out with its teacher: the share of weekdays (home: the class of a village teacher)
 const FOLK_ST = { market: 3, hospital: 3, bank: 2, school: 2, police: 2, fire: 3, office: 4, works: 3 };
 const FOLK_UNI = { bakery: '#f4f1ea', butcher: '#f4f1ea', fish: '#f4f1ea', pharmacy: '#f4f1ea', hospital: '#f4f1ea', market: '#d8443c', cafe: '#2a2a30', pizza: '#f4f1ea', police: '#2f3f6a', fire: '#b8372c', post: '#3a5fa8', works: '#3a5fa8', bar: '#2a2a30' };
@@ -274,6 +277,125 @@ const Folk = {
     P.hh = HH; P.folk = A; if (urb) this.carPop(P, s, A, HH);   // who has a car and where it sleeps (77_folk_cars.js)
     return A;
   },
+  // A place for a blanket: open grass of the park nearest to the house (a park with lawns, not a pitch or a skate park), else of
+  // the meadow a short walk from it; neither: the family goes for its walk.
+  // grass: a blanket's length and a step around the point is the plain ground v of the plan with nothing of the plan on it: no
+  // path, water, bed, bush, bench or trunk (the mask alone says "park" under a bush too: the first blanket lay under one).
+  // lawns: the clear places of a park, a blanket apart from each other, found once
+  grass(P, x, z, v, pad) {
+    const m = P.m, S = P.S, sd = this.stood(P), cx = Math.round(x) - P.ox, cz = Math.round(z) - P.oz, u = 7 + (pad || 0), w = 5 + (pad || 0);
+    for (let j = -w; j <= w; j++) for (let i = -u; i <= u; i++) { const a = cx + i, b = cz + j, q = b * S + a; if (a < 0 || b < 0 || a >= S || b >= S || m[q] !== v || sd[q]) return false; }
+    return true;
+  },
+  // the cells of the plan something stands on or is laid over: a box of it (a bush, a hedge, a bed, a bench, a lamp post, a kerb), a tree
+  stood(P) {
+    if (P.sd) return P.sd; const S = P.S, o = P.sd = new Uint8Array(S * S), fill = (x0, z0, x1, z1) => { x0 = Math.max(0, Math.round(x0) - P.ox); x1 = Math.min(S - 1, Math.round(x1) - P.ox); z0 = Math.max(0, Math.round(z0) - P.oz); z1 = Math.min(S - 1, Math.round(z1) - P.oz); for (let z = z0; z <= z1; z++) if (x1 >= x0) o.fill(1, z * S + x0, z * S + x1 + 1); };
+    for (const b of P.boxes) fill(b[0], b[2], b[3], b[5]);
+    for (const t of P.trees || []) fill(t.x - 2, t.z - 2, t.x + 2, t.z + 2);
+    for (const q of P.seats || []) fill(q.x - 2, q.z - 2, q.x + 2, q.z + 2);
+    for (const l of P.lamps || []) fill(l[0] - 1, l[1] - 1, l[0] + 1, l[1] + 1);
+    return o;
+  },
+  lawns(P, q) {
+    if (q.lw) return q.lw; const o = q.lw = [];
+    for (let z = q.z - q.d * .45; z <= q.z + q.d * .45; z += 2) for (let x = q.x - q.w * .45; x <= q.x + q.w * .45; x += 2) if (!o.some(p => Math.abs(p[0] - x) < 15 && Math.abs(p[1] - z) < 11) && this.grass(P, x, z, SM.PARK)) o.push([x, z]);
+    return o;
+  },
+  // the places a family would spread its blanket at, the first it likes best: the lawns of the nearest park that has some, from a
+  // lawn of its choice on; no such park near (a village, a small town, a quarter far from the parks): a few points of open ground a
+  // short walk from the house, a few steps clear of walls, fences and streets. [] — none (a house deep among streets, a land of snow)
+  lawnC(P, ag, R) {
+    const h = ag.hh.home, far = q => Math.hypot(q.x - h.x, q.z - h.z), nm = '🧺 ' + tr('лужайка в парке', 'the lawn of the park'), o = []; if (P.s.b === 1) return o;   // (nobody sits down in the snow)
+    for (const q of P.parks.filter(q => !q.sp && far(q) < 230).sort((a, b) => far(a) - far(b))) { const L = this.lawns(P, q), k = R.int(0, Math.max(0, L.length - 1)); if (L.length) return L.map((p, i) => { const c = L[(i + k) % L.length]; return { x: c[0], z: c[1], nm }; }); }
+    for (let i = 0; i < 16; i++) { const a = R() * TAU, r = R.range(30, 70), x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r; if (this.grass(P, x, z, 0, 6)) o.push({ x, z, nm: '🧺 ' + tr('луг за домом', 'the meadow behind the house') }); }
+    return o;
+  },
+  // Who has which lawn on a day: the families of the settlement that want a picnic, in the order of their houses, each the first of
+  // its places that no blanket spread at those hours lies on (a Map household → place; none left: not in it, the family walks)
+  rugs(P, D, wd) {
+    if (P.rg && P.rg.D === D) return P.rg.M; const M = new Map(), T = []; P.rg = { D, M };
+    for (const hh of P.hh) { const f = this.fam0(P, hh, D, wd), c = f && f.pic && f.pic.C.find(c => !T.some(t => f.pic.s < t[3] && t[2] < f.pic.e && Math.abs(t[0] - c.x) < 15 && Math.abs(t[1] - c.z) < 11)); if (c) { M.set(hh, c); T.push([c.x, c.z, f.pic.s, f.pic.e]); } }
+    return M;
+  },
+  // Who of a household takes its small children to the nursery or the school in the morning and fetches them (a function of the
+  // household and the day of the week alone): the youngest first, each child gets the one who is free at that hour — nothing to do
+  // then, or a shift that starts after the way from there to work (ends before the way back) — a grown-up without a shift before a
+  // grandparent before one who works before a big sister or brother; one grown-up takes all who go to one place at one hour.
+  // Returns a Map child → { am, pm } (somebody of the household or null: the child walks alone), pace: the pace they walk at together
+  escorts(hh, wd) {
+    const E = hh.esc || (hh.esc = []); if (E[wd]) return E[wd];
+    const M = E[wd] = new Map(), at = a => a.job.pl || (a.job.sh ? this.shopPl(a.job.sh) : hh.pl), busy = [];
+    const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / FOLK_SP + .1;
+    for (const k of hh.mem.filter(m => m.role === 'k' && m.age < FOLK_ESC && this.works(m, wd) && at(m) !== hh.pl).sort((a, b) => a.age - b.age)) {
+      const pl = at(k), J = k.job, r = { am: null, pm: null, sp: k.sp };
+      for (const [key, t] of [['am', J.s], ['pm', J.e]]) {
+        let best = null, bs = 1e9;
+        for (const c of hh.mem) {
+          if (c === k || c.role === 'k' && c.age < 11) continue; const sh = this.shift(c, wd), g = sh ? gap(pl, at(c)) : 0;
+          if (sh && sh[0] < t + g && sh[1] > t - g) continue;   // at work then, or on the way there
+          if (busy.some(b => b.c === c && Math.abs(b.t - t) < .6 && b.pl !== pl)) continue;   // with another child elsewhere
+          const sc = (c.role === 'k' ? 3 : sh ? 2 : c.role === 'o' ? 1 : 0) + hh.mem.indexOf(c) * .01; if (sc < bs) { bs = sc; best = c; }
+        }
+        r[key] = best; if (best) { busy.push({ c: best, t, pl }); r.sp = Math.min(r.sp, best.sp); }
+      }
+      M.set(k, r);
+    }
+    return M;
+  },
+  // The outing of the whole family at a weekend, decided by the household: a walk in the park at the pace of the slowest and maybe a
+  // treat after it, or a picnic (FOLK_PICNIC): a blanket on the grass, everybody round it for an hour or two.
+  // fam0: what the household would like, { walk: { pl, s, d, p2, s2, d2, e }, pic: { C (its places for a blanket, Folk.lawnC), s, d, e } }
+  // (either may be missing), at an hour when nobody of the family is at work (one who works at a weekend: before the shift or after
+  // it), else not that day. fam: what it gets: the picnic where the settlement leaves it a lawn (Folk.rugs), else the walk.
+  // Returns { s, e (the hours), d, and q (the place of the blanket) or pl (the park), p2 (the treat), s2, d2 } or null
+  fam0(P, hh, D, wd) {
+    if (hh.f0 && hh.f0.D === D) return hh.f0.v;
+    const set = v => (hh.f0 = { D, v }).v, R = this.R(hh.seed, 61, D); if (wd < 5 || hh.mem.length < 2 || R() >= .55) return set(null);
+    const lead = hh.mem[0], pl = this.spot(P, lead, 'park', R, wd), s = R.range(10.3, 15.3), d = R.range(.5, .9), p2 = R() < .6 ? this.spot(P, lead, ['ice', 'cafe', 'pizza'], R, wd) : null;
+    const C = R() < FOLK_PICNIC ? this.lawnC(P, lead, R) : [], d1 = R.range(1.3, 2.1), d2 = R.range(.35, .55);
+    const h = hh.pl, way = (a, b, v) => Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / v, Wk = [];
+    for (const m of hh.mem) { const sh = this.shift(m, wd), J = m.job; if (sh) { const g = way(J.pl || (J.sh ? this.shopPl(J.sh) : h), h, m.sp) + .15; Wk.push([sh[0] - g, sh[1] + g]); } }
+    const at = (p, s0, len, hi) => { const w = way(h, p, hh.sp) * 1.1 + .1, t = this.slot(Wk, s0 - w, len + w * 2, 9.4, hi - w); return t == null ? null : Wk.length ? t + w : s0; }, o = {};
+    if (C.length) { const t = at(C[0], Math.min(s, 13.4), d1, 13.4); if (t != null) o.pic = { C, s: t, d: d1, e: t + d1 }; }
+    if (pl) { const g2 = p2 ? way(pl, p2, hh.sp) + .09 : 0, len = d + g2 + (p2 ? d2 : 0), t = at(pl, s, len, 15.3); if (t != null) o.walk = { pl, s: t, d, p2, s2: p2 ? t + d + g2 : 0, d2, e: t + len }; }
+    return set(o.pic || o.walk ? o : null);
+  },
+  fam(P, hh, D, wd) {
+    const f = this.fam0(P, hh, D, wd); if (!f) return null;
+    const q = f.pic && this.rugs(P, D, wd).get(hh); return q ? { q, s: f.pic.s, d: f.pic.d, e: f.pic.e } : f.walk || null;
+  },
+  // The hours somebody is not free for a thing fewer people decide, from the door of the house and back to it: the children they take
+  // and fetch and the outing of the family; lv 2: the groceries for two as well. (Work is the caller's: it knows its own margins.)
+  // What the many decided comes first: the family before two of it, two of a household before two friends
+  bound(P, m, D, wd, lv) {
+    const hh = m.hh, h = hh.pl, way = (p, v) => Math.hypot(p.x - h.x, p.z - h.z) * 1.4 / v * 1.1 + .15, B = [];
+    for (const [k, E] of this.escorts(hh, wd)) { const J = k.job, w = way(J.pl || this.shopPl(J.sh), E.sp); if (E.am === m) B.push([J.s - w, J.s + .05 + w]); if (E.pm === m) B.push([J.e - .05 - w, J.e + w]); }
+    const f = this.fam(P, hh, D, wd); if (f) B.push([f.s - way(f.q || f.pl, hh.sp), f.e + way(f.p2 || f.q || f.pl, hh.sp)]);
+    if (lv > 1) { const pr = this.pair(P, hh, D, wd); if (pr && (pr.a === m || pr.b === m)) { const w = way(pr.w.p, pr.sp); B.push([pr.w.s - w, pr.w.s + pr.w.d + w]); } }
+    return B;
+  },
+  // the hour nearest after s, else before it, from which d hours are free of the spans B, between lo and hi (null: there is none)
+  slot(B, s, d, lo, hi) {
+    const hit = t => B.find(b => t < b[1] && t + d > b[0]); let t = s, b;
+    for (let i = 0; i < 6 && (b = hit(t)); i++) t = b[1]; if (!hit(t) && t <= hi) return t;
+    t = s; for (let i = 0; i < 6 && (b = hit(t)); i++) t = b[0] - d; return !hit(t) && t >= lo ? t : null;
+  },
+  // Two of a household go for the groceries together: on some days (FOLK_PAIR, by the seed of the household and the day) two of its
+  // grown members, to one shop at one hour after the work of both, side by side at the pace of the slower one. Decided by the
+  // household, so both get the same answer: { a, b, sp, w: the visit } or null
+  pair(P, hh, D, wd) {
+    if (hh.pr && hh.pr.D === D) return hh.pr.v;
+    const L = hh.mem.filter(m => m.role !== 'k' || m.age > 11), R = this.R(hh.seed, 62, D), set = v => (hh.pr = { D, v }).v;
+    if (L.length < 2 || R() >= FOLK_PAIR[wd > 4 ? 1 : 0]) return set(null);
+    const a = L[R.int(0, L.length - 1)], b = L.filter(m => m !== a)[R.int(0, L.length - 2)], pl = this.spot(P, a, FOLK_DO.food.at, R, wd, D); if (!pl || !pl.sh) return set(null);
+    // they leave from the door of the house together: after the work of both and the way home from it
+    const sp = Math.min(a.sp, b.sp), h = hh.pl, way = (p, q, v) => Math.hypot(p.x - q.x, p.z - q.z) * 1.4 / v + .04, go = way(h, pl, sp) * 1.1 + .15;
+    let lo = wd > 4 ? 10 : 9.5; for (const m of [a, b]) { const sh = this.shift(m, wd), J = m.job; if (sh) lo = Math.max(lo, sh[1] + way(J.pl || (J.sh ? this.shopPl(J.sh) : h), h, m.sp) + go); }
+    const T = VENUES[pl.sh.kind].h, d = R.range(.4, .7), hi = Math.min(T[1] - d - .2, 18.6); if (lo > hi) return set(null);
+    // not while one of them is with the children or the family is out (Folk.bound)
+    const t = this.slot([...this.bound(P, a, D, wd, 1), ...this.bound(P, b, D, wd, 1)], R.range(lo, hi) - go, go + d + go, lo - go, hi - go); if (t == null) return set(null);
+    return set({ a, b, sp, w: { fx: 1, p: pl, s: t + go, d, e: '🛒', tx: '🛒 ' + tr('за покупками вдвоём', 'is shopping together'), bag: 1, hb: 1, two: 1 } });
+  },
   // some points in the fields around a village
   fields(P) { const o = [], S = P.S, m = P.m; for (let z = 6; z < S - 6; z += 9) for (let x = 6; x < S - 6; x += 9) { const v = m[z * S + x]; if ((v === SM.FIELD || v === SM.FIELD2) && hash2(x, z, 5) < .5) o.push([P.ox + x + .5, P.oz + z + .5]); } return o; },
 
@@ -340,17 +462,19 @@ const Folk = {
   work(P, ag, D, wd, W, tt) {
     const J = ag.job, tx = J.e0 + ' ' + J.t, fix = (p, s, t, o) => W.push(Object.assign({ fx: 1, p, s, d: t - s, e: J.e0, tx, job: 1, pose: 3 }, o));
     if (J.k === 'staff' || J.k === 'pupil' || J.k === 'kinder' || J.k === 'teach' || J.k === 'mind') {
-      const pl = J.pl || this.shopPl(J.sh), kid = J.k === 'pupil' || J.k === 'kinder', o = kid ? { tx: J.e0 + ' ' + (J.k === 'pupil' ? tr('на уроках', 'is at school') : tr('в детском саду', 'is at nursery')) } : J.k === 'staff' ? { pn: this.post(ag, wd) } : null;
+      const pl = J.pl || this.shopPl(J.sh), kid = J.k === 'pupil' || J.k === 'kinder'; let o = kid ? { tx: J.e0 + ' ' + (J.k === 'pupil' ? tr('на уроках', 'is at school') : tr('в детском саду', 'is at nursery')) } : J.k === 'staff' ? { pn: this.post(ag, wd) } : null;
       // out with the class or the group: there in a file behind the teacher, and back to the lessons
+      // taken there and fetched: from the door of the house and back to it, at the pace of the two (o: the first visit of the day, oz: the last)
+      let oz = o; if (kid) { const E = this.escorts(ag.hh, wd).get(ag), w = E && { sp: E.sp, lag: 3.6 }; if (w && E.am) o = Object.assign({}, o, { w, hb: 1 }); oz = w && E.pm ? Object.assign({}, o, { w2: w, hm1: 1 }) : o; }
       const out = this.outing(P, J, pl, D);
-      if (out) { fix(pl, J.s, out.s - out.gap, o); fix(out.p, out.s, out.e, { e: '🚸', tx: '🚸 ' + (J.k === 'pupil' || J.k === 'staff' && J.sh.kind === 'school' || J.k === 'teach' ? tr('на прогулке с классом', 'is out with the class') : tr('на прогулке с группой', 'is out with the group')), pose: 0, w: out.w }); return fix(pl, out.e + out.gap, J.e, Object.assign({ w: out.w }, o)); }
+      if (out) { fix(pl, J.s, out.s - out.gap, o); oz = Object.assign({}, oz, { hb: 0 }); fix(out.p, out.s, out.e, { e: '🚸', tx: '🚸 ' + (J.k === 'pupil' || J.k === 'staff' && J.sh.kind === 'school' || J.k === 'teach' ? tr('на прогулке с классом', 'is out with the class') : tr('на прогулке с группой', 'is out with the group')), pose: 0, w: out.w }); return fix(pl, out.e + out.gap, J.e, Object.assign({}, oz, { w: out.w })); }
       if (J.w === 'r') {   // a patrol: a round of doors near the station in the middle of the shift
         const R = this.R(ag.seed, 53, D), L = []; let t = J.s + R.range(1.2, 2), pr = pl;
         for (const hh of P.hh) { const d = Math.hypot(hh.home.x - pl.x, hh.home.z - pl.z); if (d > 40 && d < 190 && R.chance(.15)) L.push(hh); }
         L.sort((a, b) => Math.atan2(a.home.z - pl.z, a.home.x - pl.x) - Math.atan2(b.home.z - pl.z, b.home.x - pl.x)); L.length = Math.min(L.length, 5);
         if (L.length) { fix(pl, J.s, t, o); for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .1, { e: '🚓', tx: '🚓 ' + tr('обходит улицы', 'is on patrol'), pose: 0 }); t += .1; pr = p; } return fix(pl, t + tt(pr, pl), J.e, o); }
       }
-      if (kid || J.e - J.s < 6.4) return fix(pl, J.s, J.e, o);
+      if (kid || J.e - J.s < 6.4) return fix(pl, J.s, J.e, oz);
       // lunch: at home if it is next door, else the favourite place near work, else a sandwich on a bench
       const m = (J.s + J.e) / 2 - .2, R = this.R(ag.seed, 50, D), lp = Math.hypot(pl.x - ag.hh.home.x, pl.z - ag.hh.home.z) < 55 ? ag.hh.pl : this.near(P, pl, ['cafe', 'pizza', 'bakery', 'tavern'], 80, wd, J.sh) || this.nearSeat(P, pl, 90, R) || pl, t1 = m + tt(pl, lp);
       fix(pl, J.s, m, o); if (lp !== pl) W.push({ fx: 1, p: lp, s: t1, d: .42, e: '🥪', tx: '🥪 ' + tr('обедает', 'is having lunch'), sit: 1 }); fix(pl, lp === pl ? m : t1 + .42 + tt(lp, pl), J.e, o);
@@ -384,6 +508,10 @@ const Folk = {
     if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench + (a === lo || bench + 1 >= P.seats.length ? 0 : 1)); e = '💬'; n = tr('болтает на лавочке', 'is chatting on a bench'); } }
     if (!pl) pl = lo.hh.pl;   // at the home of the first of the two
     for (const g of [lo, hi]) { const f = this.shift(g, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) s = f[1] + Math.hypot(pl.x - g.hh.home.x, pl.z - g.hh.home.z) * 1.4 / g.sp + .3; }
+    // not while one of the two is with the children, out with the family or shopping with somebody of the house (Folk.bound)
+    const B = [...this.bound(P, lo, D, wd, 2), ...this.bound(P, hi, D, wd, 2)];
+    if (B.length) { const g = Math.max(...[lo, hi].map(m => Math.hypot(pl.x - m.hh.home.x, pl.z - m.hh.home.z) * 1.4 / m.sp)) + .12, t = this.slot(B, s - g, d + g * 2, 9, 19), s0 = s; if (t == null) return null;
+      if (Math.abs(t + g - s0) > .001) { s = t + g; if (pl.sh && !Venue.open(pl.sh.kind, s) || pl.sh && !Venue.open(pl.sh.kind, s + d)) return null; for (const m of [lo, hi]) { const f = this.shift(m, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) return null; } } }
     if (s > (kid ? 17.6 : 19)) return null;
     const host = pl.home && a === lo;
     return { fx: 1, p: pl, s, d, e, tx: e + ' ' + (host ? tr('принимает гостей', 'has a guest') : n) + ': ' + b.full, sit: 1, si: (R() * 64 | 0) + (a === lo ? 0 : 1) };
@@ -401,17 +529,20 @@ const Folk = {
     const js = ag.job.sh, far = js && Math.hypot(js.x - home.x, js.z - home.z) > 190 && this.works(ag, wd);   // a long way to work or school: by bicycle, whoever it is
     const drv = hh.car && hh.car.drv === ag, bk = !(drv && ag.job.st) && (far || ag.bike && !we && this.R(ag.seed, 90, D)() < .6), sp = ag.sp * (bk ? 2.1 : 1), tt = (a, b, v) => a === b ? 0 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / (v || sp) + .04;
     if (this.works(ag, wd)) this.work(P, ag, D, wd, W, tt);
+    // the small children of the household: whoever takes them is at their door at their hour, and leaves with them
+    if (!kid || ag.age > 10) for (const [k, E] of this.escorts(hh, wd)) for (const key of ['am', 'pm']) if (E[key] === ag) {
+      const J = k.job, pl = J.pl || this.shopPl(J.sh), am = key === 'am', nur = J.k === 'kinder';
+      W.push({ fx: 1, p: pl, s: am ? J.s : J.e - .05, d: .05, e: '🧒', tx: '🧒 ' + (am ? nur ? tr('отводит ребёнка в сад', 'is taking the child to nursery') : tr('отводит ребёнка в школу', 'is taking the child to school') : nur ? tr('забирает ребёнка из сада', 'is fetching the child from nursery') : tr('забирает ребёнка из школы', 'is fetching the child from school')), pose: 0, w: { sp: E.sp, lag: 0 }, hb: am, hm1: !am, esc: 1 });
+    }
+    // the outing of the family at a weekend (Folk.fam): everybody of the household, at the pace of the slowest; at a picnic they sit round the blanket
+    const fm = this.fam(P, hh, D, wd);
+    if (fm) { const n = hh.mem.length, i = hh.mem.indexOf(ag), a = i / n * TAU, w = { sp: hh.sp, lag: i * 2.4 };
+      if (fm.q) W.push({ fx: 1, p: { x: fm.q.x, z: fm.q.z, snap: 1, nm: fm.q.nm, ring: [Math.sin(a) * 4.8, Math.cos(a) * 3.3], fy: a + Math.PI, rug: !i }, s: fm.s, d: fm.d, e: '🧺', tx: '🧺 ' + tr('на пикнике с семьёй', 'is having a picnic with the family'), w, hb: 1, pose: 4 });
+      else { W.push({ fx: 1, p: fm.pl, s: fm.s, d: fm.d, e: '👨‍👩‍👧', tx: '👨‍👩‍👧 ' + tr('гуляет всей семьёй', 'is out with the family'), w, hb: 1 }); if (fm.p2) W.push({ fx: 1, p: fm.p2, s: fm.s2, d: fm.d2, e: VENUES[fm.p2.sh.kind].e, tx: VENUES[fm.p2.sh.kind].e + ' ' + tr('с семьёй', 'with the family'), sit: 1, w }); } }
+    const pr = !kid || ag.age > 11 ? this.pair(P, hh, D, wd) : null; if (pr && (pr.a === ag || pr.b === ag)) W.push(Object.assign({ w: { sp: pr.sp, lag: pr.b === ag ? 3.6 : 0 } }, pr.w));   // for the groceries together
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
     if (!tot) for (const f of ag.fr) { const m = this.meet(P, ag, f, D, wd); if (m && !(f.role === 'k' && f.age < 8)) W.push(m); }
     if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) W.push(t); }   // a day in the next town by train (79_train.js)
-    // the family walk at a weekend: everybody of the household, at the pace of the slowest, and maybe a treat after it
-    if (we && hh.mem.length > 1) {
-      const R = this.R(hh.seed, 61, D);
-      if (R() < .55) {
-        const lead = hh.mem[0], pl = this.spot(P, lead, 'park', R, wd), s = R.range(10.3, 15.3), d = R.range(.5, .9), w = { sp: hh.sp, lag: hh.mem.indexOf(ag) * 2.4 }, p2 = R() < .6 ? this.spot(P, lead, ['ice', 'cafe', 'pizza'], R, wd) : null;
-        if (pl) { W.push({ fx: 1, p: pl, s, d, e: '👨‍👩‍👧', tx: '👨‍👩‍👧 ' + tr('гуляет всей семьёй', 'is out with the family'), w, hb: 1 }); if (p2) W.push({ fx: 1, p: p2, s: s + d + tt(pl, p2, hh.sp) + .05, d: R.range(.35, .55), e: VENUES[p2.sh.kind].e, tx: VENUES[p2.sh.kind].e + ' ' + tr('с семьёй', 'with the family'), sit: 1, w }); }
-      }
-    }
     const eve = this.eve(ag.role), F = []; for (const w of W) if (w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s + .01)) F.push(w);
     return ag.ap = { D, wd, we, kid, tot, drv, bk, sp, tt, W, F };
   },
@@ -426,6 +557,7 @@ const Folk = {
     for (const id in FOLK_DO) {
       const r = FOLK_DO[id]; n++;
       if ((r.hob || r.of) && !ag.hob.includes(r.of || id) || (r.dog && !hh.dog) || !r.who.includes(ag.role) || (tot && id !== 'play')) continue;
+      if (id === 'food' && this.pair(P, hh, D, wd)) continue;   // two of the household go for the groceries together today
       const R = this.R((r.hh ? hh : ag).seed, 100 + n, D); let p = r.per ? 1 / r.per : 1; if (we && r.we) p *= r.we;
       if (!r.hh) { if (r.t) p *= .5 + ag[r.t]; if (r.old && ag.role === 'o') p *= r.old; if (r.kid && kid) p *= r.kid; }
       if (R() >= p) continue;
@@ -436,7 +568,7 @@ const Folk = {
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
-    let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - tt(home, w.p) - .05));   // an early shift gets one out of bed earlier
+    let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - tt(home, w.p, w.w && w.w.sp) * 1.1 - .05));   // an early shift gets one out of bed earlier
     const B = [{ t: up, p: home }, { s: W.some(w => w.id && (FOLK_DO[w.id] || 0).late) ? 22.9 : this.eve(ag.role), p: home }]; let extra = 2 + (ag.go * 4 | 0);   // (a run after dark: home later)
     W.forEach((w, i) => w.o = i); W.sort((a, b) => (b.fx | 0) - (a.fx | 0) || (b.pri || 0) - (a.pri || 0) || a.o - b.o);
     for (const w of W) {
@@ -444,7 +576,7 @@ const Folk = {
       for (let i = 0; i + 1 < B.length; i++) {
         const a = B[i], b = B[i + 1];
         if (w.fx) { if (a.t > w.s + .01) break; if (w.s + w.d > b.s + .01) continue; w.t = w.s + w.d; }
-        else { const v = w.w && w.w.sp, s = Math.max(w.h0, a.t + (w.hb && !a.p.home ? tt(a.p, home) + .1 + tt(home, w.p, v) : tt(a.p, w.p, v))); if (s > w.h1) break; if (s + w.d + (w.hb && !b.p.home ? tt(w.p, home, v) + .1 + tt(home, b.p) : tt(w.p, b.p)) > b.s) continue; w.s = s; w.t = s + w.d; if (w.pri < 5) extra--; }
+        else { const v = w.w && w.w.sp, bv = b.w && b.w.sp, s = Math.max(w.h0, a.t + ((w.hb || a.hm1) && a.p !== home ? tt(a.p, home, a.hm1 && (a.w2 || a.w || 0).sp) + .1 + tt(home, w.p, v) : tt(a.p, w.p, v))); if (s > w.h1) break; if (s + w.d + (b.hb && b.fx && b.p !== home ? tt(w.p, home, v) + .12 + tt(home, b.p, bv) * 1.1 : w.hb && b.p !== home ? tt(w.p, home, v) + .1 + tt(home, b.p) : tt(w.p, b.p)) > b.s) continue; w.s = s; w.t = s + w.d; if (w.pri < 5) extra--; }
         B.splice(i + 1, 0, w); break;
       }
     }
@@ -453,10 +585,10 @@ const Folk = {
     const V = []; let c = 0;
     for (let i = 1; i < B.length; i++) {
       const a = B[i - 1], b = B[i], last = i === B.length - 1;
-      if (i > 1 && !last && !a.p.home && !b.p.home) { const t1 = a.t + tt(a.p, home, a.w && a.w.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: a.w }); }
-      const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w } : b;
-      if (pr.p.home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
-      v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(pr.p, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
+      if (i > 1 && !last && a.p !== home && b.p !== home) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
+      const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w2 || pr.w } : b, from = b.hb && b.fx && pr.p.yard ? home : pr.p;   // (from: whoever leaves with somebody leaves from the door, not from the yard)
+      if (pr.p === home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
+      v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(from, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
       v.e0 = pr.hm ? Math.min(pr.t, pr.s + .08) : i === 1 && b.fx ? Math.min(pr.t, 7.02) : pr.t;   // the earliest one could leave for it (somebody who drives may have to: Folk.carDay)
       if (v.cb) v.c = v.cb; if (v.bag && v.p.sh) c = VENUES[v.p.sh.kind].c;
       V.push(v);
@@ -598,7 +730,7 @@ const Folk = {
     const v = V[k], A = k ? V[k - 1].p : ag.hh.pl, B = v.p, o = this._o;
     const tp = this.trip(P, ag, day, k); if (!tp) return undefined;
     const r = tp.r, w = v.w || null, sp = tp.sp, lag = tp.lag, dist = (h - ed) * sp - lag;
-    o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.seat = o.seats = null; o.go = 0; o.lr = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0;
+    o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.rx = null; o.seat = o.seats = null; o.go = 0; o.lr = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0;
     if (tp.car) {   // a driven leg: on foot to the car, the drive, on foot from the stall
       const t = h - ed;
       if (t < tp.t1) { o.r = tp.r1; o.dist = t * sp; this.along(tp.r1, o.dist, o, ag.ox, ag.oz); o.move = t > 0 ? 1 : 0; o.go = 1; return o; }
@@ -618,7 +750,7 @@ const Folk = {
       Plaza.lpt(lp, B.u + d, o); if (n < 1 && half) o.yaw += Math.PI;
       o.move = u > 0 && u < stay ? 1 : 0; o.go = 1; o.bike = 0; o.r = null; o.lr = (v.id && FOLK_DO[v.id] && FOLK_DO[v.id].lr) || 0; return o;
     }
-    else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = B.fy != null ? B.fy : (ag.seed % 628) / 100; o.pose = v.pose | 0; }
+    else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = B.fy != null ? B.fy : (ag.seed % 628) / 100; o.pose = v.pose | 0; if (B.ring) { o.rx = o.x; o.rz = o.z; o.x += B.ring[0]; o.z += B.ring[1]; } }   // (a picnic: round the blanket, facing it)
     return o;
   },
   // when the person really leaves for visit k: as planned, or later if the way to the place before took longer than the plan thought
@@ -701,11 +833,13 @@ const Folk = {
     // where the day puts the person, plus the step aside they took to let somebody pass (Nav.crowd); the step fades when the way is clear again
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
-    c.inst.legs = ride ? 2 : st.pose === 2 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
+    c.inst.legs = ride ? 2 : st.pose === 2 || st.pose === 4 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 || st.pose === 4 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
+    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the hand that leads (63_side.js), in the colours of the shop
     if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } { const hs = 1.45 * Side.hand(c); b.x = c.x + cs * hs; b.z = c.z - sn * hs; } b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
+    // the blanket of a picnic lies in the middle of the family (whoever is first of the household brings it)
+    if (st.rx != null && st.v.p.rug) { const b = c.rug || (c.rug = this.prop('rug', c, '#d8443c')); if (b) { if (!b.chk) { b.chk = 1; b.inst.slots[0] = ['#d8443c', MAT.checker]; instColors(b.inst); } b.x = st.rx; b.z = st.rz; b.y = c.y - (2 - hip) / 4; b.yaw = 0; b.on = 1; } } else if (c.rug) c.rug.on = 0;
     // the bicycle: ridden on the way, left at the door while its owner is inside
     if (st.bike) { const b = c.bike || (c.bike = this.prop('bicycle', c, TOWN_COL.car[ag.seed % TOWN_COL.car.length])); if (b) { b.on = 1; b.y = y; if (ride) {
       // the saddle under the rider (the seat of the bicycle, as in Town.seat), the wheels and the pedals turn with the way made (Legs.roll),
@@ -763,14 +897,14 @@ const Folk = {
       if (c.ufo) { if (!c.hide) list.push(c); continue; }   // in the hands of a flying saucer, or walking home after it (79_ufo.js)
       const st = this.state(P, c.ag, D, h - (c.ag.lag || 0), p);
       if (st !== undefined) { if (!st || this.far(st, p, 1)) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
-      if (!c.hide) list.push(c); for (const o of [c.bag, c.bike, c.pet]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }
+      if (!c.hide) list.push(c); for (const o of [c.bag, c.bike, c.pet, c.rug]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }
     }
     // the shopkeeper greets the player at the door
     p = pl; const sh = Venue.at(P, p.x, p.z);
     if (sh !== this.shop) {
       this.shop = sh;
       if (sh) {
-        const wd = ((D % 7) + 7) % 7, open = Venue.open(sh.kind, h) && this.openOn(sh, wd), j = VENUES[sh.kind].j || FOLK_JOB[sh.kind];
+        const wd = ((D % 7) + 7) % 7, open = Venue.open(sh.kind, h) && this.openOn(sh, wd), L = this.posts(sh.kind, s.kind), j = L ? L[0][0] : VENUES[sh.kind].j || FOLK_JOB[sh.kind];
         toast(open ? Venue.name(sh.kind) + ' · ' + (j || tr('Продавец', 'Shopkeeper')) + tr(': «Здравствуйте!»', ': “Hello!”') : Venue.name(sh.kind) + (this.openOn(sh, wd) ? tr(' · 🔒 закрыто, часы работы ', ' · 🔒 closed, open ') + Venue.hours(sh.kind) : tr(' · 🔒 сегодня выходной', ' · 🔒 closed today')), 2600);
         if (open) Sfx.play('hi');
       }

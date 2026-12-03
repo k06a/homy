@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  568: {
+    ru: ["🧒 Малышей водят за руку. Ребёнка младше десяти лет в сад или школу отводит и забирает тот из семьи, кто в этот час свободен: у кого нет смены, чья смена начинается позже, бабушка или дедушка, старшая сестра или брат. Выходят из дома вместе и идут рядом",
+      "🛒 За продуктами ходят вдвоём: в некоторые дни двое из семьи идут в магазин вместе после работы обоих, в один час и рядом, оба с сумками",
+      "🧺 Семейные пикники: по выходным часть семей вместо прогулки расстилает клетчатый плед на свободной лужайке парка или на лугу недалеко от дома и сидит вокруг него час-другой. У каждой семьи своя лужайка, а в снежных краях пикников нет",
+      "🧪 Критик lives проверяет и это: малыша отводит свободный член семьи, пара в магазине вместе, семья на пикнике сидит вокруг одного пледа в один час, плед лежит на траве и не на чужом пледе",
+      "🚗 Машина жителя больше не выезжает задом с парковки через чужой двор: полоса на очень широкой улице ищет свободную линию по обе стороны от середины"],
+    en: ["🧒 Small children are taken by the hand. A child younger than ten is taken to the nursery or the school and fetched by whoever of the family is free at that hour: somebody with no shift, one whose shift starts later, a grandparent, a big sister or brother. They leave home together and walk together",
+      "🛒 Shopping in pairs: on some days two of a family go for the groceries together after the work of both, at one hour and together, both with bags",
+      "🧺 Family picnics: at weekends some families spread a checked blanket on a free lawn of the park or on the grass not far from the house instead of a walk and sit round it for an hour or two. Every family has a lawn of its own, and there are no picnics in the lands of snow",
+      "🧪 The critic lives checks these too: a small child is taken by a free member of the family, a pair is at the shop together, the family of a picnic sits round one blanket at one hour, the blanket lies on grass and not on another blanket",
+      "🚗 A resident's car no longer backs out of a car park through somebody's yard: a lane on a very wide street looks for a clear line on both sides of the middle"],
+  },
   567: {
     ru: ["🏥 У зданий появились посты. В больнице работают регистратор, врачи, фельдшер и водитель скорой, медсестра; в полиции дежурный, патрульные и следователь; в пожарной части диспетчер и пожарные; в школе учителя, директор и повар; в детском саду воспитатели и няня. Первый пост стоит там, куда приходит посетитель, остальные по своим местам в здании",
       "📅 Там, где работают без выходных, люди отдыхают по очереди, а последний пост смены подменяет того, кто в отгуле: стойка занята каждый открытый день. Хозяин маленького кафе или трактира отдыхает раз в неделю вместе с заведением. Выходной виден в карточке жителя",
