@@ -174,6 +174,13 @@ function toast(msg, ms) {
 //   smaller budget: `lvl` counts such deaths and each one takes 35% off. A new build of the game forgives one of them;
 // - Quality reads `over()` every second and lowers the one quality number while the sum is above the budget, and the
 //   catalog and the world free what they do not show (Lib.trim, Land.update).
+// The bottom of the budget, MB. A page that died starts lighter (Mem.lvl), and the quality is what gives the memory back: the picture
+// and how far the land is made. What no quality gives back stands under it: the light volume 31 MB, the shadow map 10, the horizon 7 to
+// 28, a worker with its copy of the game 45, the columns under the feet. Measured on a phone (tools/mem.test.mjs, part ladder): at 165 MB
+// the quality still settles at 2 or more with its worker; at 110 and 90 MB (the old third and fourth rungs) it fell to 0 and stayed
+// there, the worker was gone, every column was made on the page, and the page died as before. A rung under the bottom takes the picture
+// and gives nothing.
+const MEM_FLOOR = 165, MEM_STEP = .65;
 const Mem = {
   gpu: 0, cpu: 0, tex: 0, world: 0, lvl: 0,   // world — the voxel columns of the world the player is in (Land.mem, refreshed once a second)
   died: false, budget: 1024, phone: false,
@@ -187,11 +194,14 @@ const Mem = {
     // the page) and for all tabs with the time (a tab closed after the crash; a fresh time means another tab of the game is open)
     const tab = { get() { try { return sessionStorage.getItem('hsh.run'); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem('hsh.run', v) : sessionStorage.removeItem('hsh.run'); } catch (e) {} } };
     const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
+    // The ladder has a bottom where a step still helps (MEM_FLOOR), and no rung under it: this.top is the deepest level of this device.
+    // A level stored deeper (by a build without the bottom) is brought up to it.
+    const top = this.top = this.rungs(base); st.lvl = Math.min(st.lvl, top);
     if (st.n !== BUILD.n) { st.lvl = Math.max(0, st.lvl - 1); st.n = BUILD.n; }
     this.gone = !!run;   // (Log keeps the story of such a visit, tests included)
-    if (run && !navigator.webdriver) { st.lvl = Math.min(6, st.lvl + 1); this.died = true; }   // the last visit ended without a goodbye
+    if (run && !navigator.webdriver) { st.lvl = Math.min(top, st.lvl + 1); this.died = true; }   // the last visit ended without a goodbye
     this.lvl = st.lvl; store.set('mem', st); store.del('run'); tab.set(null); this.tab = tab;
-    this.budget = Math.max(90, base * Math.pow(.65, this.lvl));
+    this.budget = this.at(base, this.lvl);
     // "I am alive" while the page is on screen; taken away on every ordinary way out
     const beat = () => { if (!document.hidden && !this.bye) { store.set('run', Date.now()); tab.set('1'); } };
     setInterval(beat, 3000); beat();
@@ -200,8 +210,12 @@ const Mem = {
     addEventListener('pageshow', () => { this.bye = false; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) out(); else beat(); });
   },
+  // The budget of a device (base, MB) after lvl deaths: a third less a death, down to MEM_FLOOR and no further (a device whose base is
+  // under it keeps its base). rungs(): the deepest level that still changes the number.
+  at(base, lvl) { return Math.max(Math.min(base, MEM_FLOOR), base * Math.pow(MEM_STEP, lvl)); },
+  rungs(base) { let n = 0; while (n < 6 && this.at(base, n) > Math.min(base, MEM_FLOOR)) n++; return n; },
   // a death the page saw coming (the graphics context is lost): counted here, so the next start is lighter
-  fail() { const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(6, st.lvl + 1); st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
+  fail() { const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(this.top, st.lvl + 1); st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
   // textures of a fixed purpose (render targets, shadow maps): each reports its size under a name
   texs: {}, setTex(k, n) { this.tex += n - (this.texs[k] || 0); this.texs[k] = n; },
   mb() { return (this.gpu + this.cpu + this.tex + this.world) / 1048576; },

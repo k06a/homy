@@ -1649,6 +1649,7 @@
 "{0} station": "{0}역",
 "has gone by train to {0}": "기차를 타고 {0}에 갔어요",
 "The train stands at {0}, the doors are open: get in!": "열차가 {0}에 서 있고 문이 열렸습니다: 타세요!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "열차는 끝없이 이어지는 간선을 따라 도시에서 도시로 달립니다. 다음 역: {0}",
 "The train runs on the line {0}. Next station: {1}": "열차가 {0} 노선을 달립니다. 다음 역: {1}",
 "The train runs round the loop {0}. Next station: {1}": "열차는 순환선 {0}을 달립니다. 다음 역: {1}",
 "is looking at strange lights in the sky": "하늘의 이상한 불빛을 보고 있음",

@@ -28,7 +28,7 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
 const FP_ROOM_GW = 89;
 const AIR_RD_GW = 89;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
-const XN_HELD_GW = 92;   // since XN_HELD_GW a lesser crossing of a node is decided inside the heights its two roads can have there, held by the crossings of the node decided before it (Xplan.plan, Xplan.held)
+const XN_HELD_GW = 93;   // since XN_HELD_GW a lesser crossing of a node is decided inside the heights its two roads can have there, held by the crossings of the node decided before it (Xplan.plan, Xplan.held)
 const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)

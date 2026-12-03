@@ -1649,6 +1649,7 @@
 "{0} station": "สถานีรถไฟ{0}",
 "has gone by train to {0}": "นั่งรถไฟไป{0}แล้ว",
 "The train stands at {0}, the doors are open: get in!": "รถไฟจอดอยู่ที่ {0} ประตูเปิดแล้ว: ขึ้นได้เลย!",
+"The train runs on the trunk line, on and on from town to town. Next station: {0}": "รถไฟวิ่งบนสายหลักที่ไม่มีที่สิ้นสุด จากเมืองสู่เมือง สถานีต่อไป: {0}",
 "The train runs on the line {0}. Next station: {1}": "รถไฟวิ่งบนสาย {0} สถานีถัดไป: {1}",
 "The train runs round the loop {0}. Next station: {1}": "รถไฟวิ่งรอบเส้นทาง {0} สถานีถัดไป: {1}",
 "is looking at strange lights in the sky": "กำลังมองแสงประหลาดบนท้องฟ้า",
