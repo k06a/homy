@@ -163,6 +163,11 @@ const landMsg = id => structuredClone({ t: 'land', id, seed: L0.seed, opt: L0.op
     frames(2, X3, Z, 2); delete L.dirty.size;
     let asked = 0; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (L.cols.has(ckey(tx * 4 + i, tz * 4 + k)) || L.jq.has(Jobs.key(JOB.here, 0, tx * 4 + i, tz * 4 + k))) asked++;
     ok(asked === 16, `with 1000 chunks waiting, ${asked} of the 16 columns of the player's tile were asked for or made in two frames`);
+    // a column that is there and not yet to be drawn (made for a neighbour, or made anew after a blast took its mesh) is taken up by
+    // the plan with the backlog standing too: tools/boom.test.mjs found the home column not ready in 3 runs of 4 on build 548
+    { const X4 = X3 + 9000, cx = Math.floor(X4 / 16), cz = Math.floor(Z / 16); const col = L.own(cx, cz);
+      Object.defineProperty(L.dirty, 'size', { get() { return 1000; }, configurable: true }); frames(2, X4, Z, 2); delete L.dirty.size;
+      ok(col.ready || col.todo > 0, `with 1000 chunks waiting, the column under the player that was there already is ${col.ready ? 'ready' : col.todo ? 'to be drawn' : 'left out of the plan'}`); }
     // no exact voxels are wanted (high over the land, the big map far out): the jobs wait, no column is made
     ok(L.jq.size > 0, 'jobs wait at the new place'); L.noGen = true; gens.length = 0; order.length = 0; frames(30, X3, Z, 2);
     ok(gens.length === 0, `${gens.length} columns were made while no exact voxels are wanted (want none)`);
