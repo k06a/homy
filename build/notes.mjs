@@ -6,11 +6,11 @@ export const NOTES = {
   509: {
     ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",
       "🚂 Откос выемки железной дороги у берега больше не оставляет воду над сухой землёй: там, где он задевал выровненный участок над мелководьем, одни столбцы осушались, а другие уходили под воду. Теперь сухой считается земля, какой она была до выемки, а не только какой её сделала природа. Это нашёл тест воды",
-      "🌱 Всё это в новых мирах (версия мира 85); миры, созданные раньше, остаются как были",
+      "🌱 Всё это в новых мирах (версия мира 86); миры, созданные раньше, остаются как были",
       "🧪 В water.test новая часть weir: каждый сток начинается в воде верха, нигде не течёт вверх, в каждой точке держит воду, спускается не меньше чем на 8 клеток и кончается в воде или в своём пруду. Вода у выемки воспроизводится на прошлой версии мира"],
     en: ["💧 The lake of the top has an outlet: a lake that the rim of the basin under the cliff holds leaves through a notch in its bank a cell under its level and runs down the rise as a stream with rapids, a cell at a step, to the water of the basin or to a pond of its own. The water of the top used to simply end at the dry rim",
       "🚂 The slope of a railway cutting by a shore no longer leaves water over dry land: where it dipped into a levelled lot over the shallows, some columns were drained and others went under. Dry now means the land as it lay before the cutting, not only as nature made it. The water test found it",
-      "🌱 All of this is in new worlds (world version 85); worlds made earlier stay as they were",
+      "🌱 All of this is in new worlds (world version 86); worlds made earlier stay as they were",
       "🧪 A new part of water.test, weir: every outlet starts in the water of the top, never runs uphill, holds water at every point, comes down 8 cells at least and ends in water or in its pond. The water at the cutting is reproduced on the previous world version"],
   },
   508: {
