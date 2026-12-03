@@ -5,13 +5,13 @@
 export const NOTES = {
   505: {
     ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",
-      "🏡 Ровный участок у берега больше не заливает наполовину: там, где откос выемки железной дороги задевал выровненный участок над мелководьем, одни его столбцы осушались, а другие уходили под воду, и вода стояла над сухой землёй. Теперь сухой считается земля, какой она была до выемки, а не только какой её сделала природа",
+      "🚂 Откос выемки железной дороги у берега больше не оставляет воду над сухой землёй: там, где он задевал выровненный участок над мелководьем, одни столбцы осушались, а другие уходили под воду. Теперь сухой считается земля, какой она была до выемки, а не только какой её сделала природа. Это нашёл тест воды",
       "🌱 Всё это в новых мирах (версия мира 85); миры, созданные раньше, остаются как были",
-      "🧪 В water.test новая часть weir: каждый сток начинается в воде верха, нигде не течёт вверх, в каждой точке держит воду, спускается не меньше чем на 8 клеток и кончается в воде или в своём пруду. Залитый наполовину участок воспроизводится на прошлой версии мира"],
+      "🧪 В water.test новая часть weir: каждый сток начинается в воде верха, нигде не течёт вверх, в каждой точке держит воду, спускается не меньше чем на 8 клеток и кончается в воде или в своём пруду. Вода у выемки воспроизводится на прошлой версии мира"],
     en: ["💧 The lake of the top has an outlet: a lake that the rim of the basin under the cliff holds leaves through a notch in its bank a cell under its level and runs down the rise as a stream with rapids, a cell at a step, to the water of the basin or to a pond of its own. The water of the top used to simply end at the dry rim",
-      "🏡 A levelled lot by the shore is no longer half flooded: where the slope of a railway cutting dipped into a levelled lot over the shallows, some of its columns were drained and others went under, and water stood over dry land. Dry now means the land as it lay before the cutting, not only as nature made it",
+      "🚂 The slope of a railway cutting by a shore no longer leaves water over dry land: where it dipped into a levelled lot over the shallows, some columns were drained and others went under. Dry now means the land as it lay before the cutting, not only as nature made it. The water test found it",
       "🌱 All of this is in new worlds (world version 85); worlds made earlier stay as they were",
-      "🧪 A new part of water.test, weir: every outlet starts in the water of the top, never runs uphill, holds water at every point, comes down 8 cells at least and ends in water or in its pond. The half flooded lot is reproduced on the previous world version"],
+      "🧪 A new part of water.test, weir: every outlet starts in the water of the top, never runs uphill, holds water at every point, comes down 8 cells at least and ends in water or in its pond. The water at the cutting is reproduced on the previous world version"],
   },
   504: {
     ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
