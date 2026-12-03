@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale } from './queue.mjs';
+import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale, logFailed } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 
@@ -158,5 +158,15 @@ const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = {
   assert.equal(ended, 1, 'main moved: the run is ended once'); assert.equal(n, 2, 'and nobody waits for it any longer');
   n = 3; assert.equal((await waitRun(run, 1, () => true, () => ended++, async () => {})).conclusion, 'success', 'a run that is over is taken as it is, whatever main did');
   pass('main moves while a train is tested: its run is ended and the wait gives up, so the next train is made on the new main');
+}
+{
+  const ts = '2026-12-03T18:14:31.1234567Z ';
+  const log = [ts + '17 jobs, 4 at once, 1 of them in a browser', ts + '\u2713 odds   38.3 s  578 checks, 0 failed', ts + '\u2717 law:b  124.6 s  exit 1', ts + 'failed: law:b netlaw:relay', ts + '##[error]Process completed with exit code 1.'].join('\n');
+  assert.deepEqual(logFailed(log), { real: true, tests: ['law:b', 'netlaw:relay'] }, 'a share names its failed tests');
+  assert.deepEqual(logFailed(log.replace(/^.*failed: .*\n/m, '')), { real: true, tests: [] }, 'a share cut off at its limit is a log that names no test');
+  const xml = '\ufeff<?xml version="1.0" encoding="utf-8"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:0\nTime:2026-12-03T18:46:29.9661738Z</Message></Error>';
+  assert.deepEqual(logFailed(xml), { real: false, tests: [] }, 'the answer for a log that is not stored yet is no log');
+  assert.equal(logFailed('').real, false, 'nor is an empty answer');
+  pass('logs: a log that cannot be read is told from a share that names no test');
 }
 console.log('queue: ok');
