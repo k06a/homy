@@ -89,7 +89,7 @@ const Grass = {
     const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
     if (c.z) L.thaw(c);
     if (r.tk) return Till.show(this, L, c, r, T);   // furrows, stubble, cleared snow and its banks (79_till.js)
-    const o = (r.z & 15) << 4 | (r.x & 15), at = Y => { if (Y < 0 || Y >= LSY) return 0; const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; };
+    const o = (r.z & 15) << 4 | (r.x & 15), at = Y => L.cell(c, o, Y);
     if (!r.ap) {
       let gy = -1; for (let Y = r.y + 1; Y >= r.y - 4; Y--) { const id = at(Y); if (id && !L.soft[id] && L.transp[id] !== 2 && !(r.sh && L.shroom[id])) { gy = Y; break; } }
       if (gy < 0) { this.drop(r); return false; }   // in the air (a plane taking off, a jump)
@@ -122,7 +122,7 @@ const Grass = {
   unshow(r, c) {
     const L = this.L; if (!r.ap || !L) return; c = c || L.cols.get(r.ck); if (!c) return; if (c.z) L.thaw(c);
     if (r.tk) return Till.unshow(L, c, r);
-    const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), at = Y => { const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; }, put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; };
+    const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), at = Y => L.cell(c, o, Y), put = (Y, id) => L.poke(c, o, Y, id);
     for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i; if (Y < LSY && !at(Y)) put(Y, r.ids[i]); }
     if (at(r.gy) === tg) put(r.gy, r.g);
     if (c.mesh) for (let q = (r.gy - 1) >> 4; q <= (r.gy + r.ids.length + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);

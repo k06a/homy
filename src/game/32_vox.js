@@ -4,6 +4,27 @@
 // 205 thousand copies of 16 cells through 205 thousand views, 12 ms of one frame). A region is read here, once for everybody:
 // brick by brick, a brick of air costing nothing and no object made on the way.
 const Vox = {
+  // ---- one column: ch is its 24 bricks, o = (z & 15) << 4 | (x & 15) the place of a cell in plan ----
+  // the block of a cell (air above and below the world)
+  at(ch, o, y) { if (y < 0 || y >= LSY) return 0; const a = ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | o]; },
+  // a block put into a cell: a brick of one block is spread out first (and stays a number when the block is the same)
+  put(ch, o, y, id) { if (y < 0 || y >= LSY) return; let a = ch[y >> 4]; if (typeof a === 'number') { if (a === id) return; const v = a; a = ch[y >> 4] = new Uint16Array(4096); if (v) a.fill(v); } a[(y & 15) << 8 | o] = id; },
+  // the one block a brick is made of, or -1 when it holds cells of its own (a brick of air: 0)
+  uni(ch, cy) { const a = ch[cy]; return typeof a === 'number' ? a : -1; },
+  // the highest cell at o that is not air, from y down (-1: none); bricks of air are passed in one step
+  top(ch, o, y = LSY - 1) {
+    if (y >= LSY) y = LSY - 1;
+    for (let cy = y >> 4; cy >= 0; cy--) { const a = ch[cy]; if (a === 0) continue; const hi = cy === y >> 4 ? y & 15 : 15; if (typeof a === 'number') return cy * 16 + hi; for (let ly = hi; ly >= 0; ly--) if (a[ly << 8 | o]) return cy * 16 + ly; }
+    return -1;
+  },
+  // are two bricks the same blocks, however each is kept (a number or cells)
+  same(a, b) {
+    if (a === b) return true; const na = typeof a === 'number', nb = typeof b === 'number'; if (na && nb) return false;
+    if (na) { for (let i = 0; i < 4096; i++) if (b[i] !== a) return false; return true; }
+    if (nb) { for (let i = 0; i < 4096; i++) if (a[i] !== b) return false; return true; }
+    for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) return false; return true;
+  },
+  // ---- a region ----
   // The blocks of the box x0 ≤ x < x0 + nx, y0 ≤ y < y0 + ny, z0 ≤ z < z0 + nz into dst, laid out as every volume of the game is:
   // dst[(y - y0) * nz * nx + (z - z0) * nx + (x - x0)]. at(cx, cz) gives the 24 bricks of a column (a number or 4096 ids each) or null
   // where there is no column: air there, as above and below the world. Returns the number of columns that were not there.

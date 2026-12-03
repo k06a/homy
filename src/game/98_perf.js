@@ -251,7 +251,8 @@ const Perf = {
   // how long a job takes from the page's question to the answer (p50 / p95 ms over the last second), what the workers spent in all so far
   poolLine(r) {
     const w = Walk.w, P = LodPool, g = r.pool.gen, s = r.pool.send; if (!w) return '';
-    return `workers ${P.ok ? P.ws.length : 0} · columns wait ${w.gneed ? w.gneed.size : 0} out ${w.gpend.size} ${g.n ? g.p50 + '/' + g.p95 + ' ms' : ''} · far tiles todo ${w.ltodo.length} out ${w.lpend.size} ${s.n ? s.p50 + '/' + s.p95 + ' ms' : ''} · made ${w.genN} cols ${(w.genMs / 1000).toFixed(1)} s, ${P.cnt} tiles ${(P.ms / 1000).toFixed(1)} s`;
+    return `workers ${P.ok ? P.ws.length : 0} · columns wait ${w.gneed ? w.gneed.size : 0} out ${w.gpend.size} ${g.n ? g.p50 + '/' + g.p95 + ' ms' : ''} · far tiles todo ${w.ltodo.length} out ${w.lpend.size} ${s.n ? s.p50 + '/' + s.p95 + ' ms' : ''} · made ${w.genN} cols ${(w.genMs / 1000).toFixed(1)} s, ${P.cnt} tiles ${(P.ms / 1000).toFixed(1)} s` +
+      (w.jq ? `\nqueue ${w.jq.size} jobs (${w.dirty.n.size} columns to mesh) · made ${w.jq.st.run}, late ${w.jq.st.late} · cancelled ${w.jq.st.cut} here, ${P.cutN || 0} at the workers · ${w.hereN} columns made here` : '');
   },
   // live: the last second, per system
   overlay() {
