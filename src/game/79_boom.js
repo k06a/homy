@@ -352,7 +352,7 @@ const Boom = {
     // the walking grids of the homes: measured again where the ground changed
     if (typeof Life !== 'undefined' && Life.fams) for (const f of Life.fams.values()) {
       if (!f.hh || !f.ready) continue;
-      for (let Z = Math.max(f.gz, Math.floor(a.z - r)); Z < Math.min(f.gz + f.gd, a.z + r); Z++) for (let X = Math.max(f.gx, Math.floor(a.x - r)); X < Math.min(f.gx + f.gw, a.x + r); X++) f.hh[(Z - f.gz) * f.gw + X - f.gx] = Life.feet(f, X, Z);
+      for (let Z = Math.max(f.gz, Math.floor(a.z - r)); Z < Math.min(f.gz + f.gd, a.z + r); Z++) for (let X = Math.max(f.gx, Math.floor(a.x - r)); X < Math.min(f.gx + f.gw, a.x + r); X++) f.hh[(Z - f.gz) * f.gw + X - f.gx] = Nav.feet(X, Z, f.y0, Nav.LOT);
     }
   },
   // Bodies on foot (people, animals): whoever the blast left inside rubble or a fallen piece stands up on the nearest free floor
