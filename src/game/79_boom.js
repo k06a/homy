@@ -271,7 +271,7 @@ const Boom = {
   // more after that: things put into the world that were held before (by the floor, a wall, a ceiling, the table under them) and now
   // touch nothing come down to whatever is under them; parked vehicles drop into the crater; the walking grids of the homes nearby
   // are measured again, so their people go down into the hole (Nav.lift) and climb out of it on their way. People of the towns
-  // (Folk, sink) and animals (Fauna.foot) find the bottom of a pit by themselves (Ground.at looks down through air).
+  // (Folk, sink) and animals (Nav.foot) find the bottom of a pit by themselves (Ground.at looks down through air).
   // The things that came down are part of the command of the blast: one undo step puts them back where they were.
   aft: [], falls: [],
   near(i, cx, cy, cz) { const b = Cmd.ibox(i); return Math.hypot(clamp(cx, b[0], b[3] + 1) - cx, clamp(cy, b[1], b[4] + 1) - cy, clamp(cz, b[2], b[5] + 1) - cz); },
@@ -352,7 +352,7 @@ const Boom = {
     // the walking grids of the homes: measured again where the ground changed
     if (typeof Life !== 'undefined' && Life.fams) for (const f of Life.fams.values()) {
       if (!f.hh || !f.ready) continue;
-      for (let Z = Math.max(f.gz, Math.floor(a.z - r)); Z < Math.min(f.gz + f.gd, a.z + r); Z++) for (let X = Math.max(f.gx, Math.floor(a.x - r)); X < Math.min(f.gx + f.gw, a.x + r); X++) f.hh[(Z - f.gz) * f.gw + X - f.gx] = Life.feet(f, X, Z);
+      for (let Z = Math.max(f.gz, Math.floor(a.z - r)); Z < Math.min(f.gz + f.gd, a.z + r); Z++) for (let X = Math.max(f.gx, Math.floor(a.x - r)); X < Math.min(f.gx + f.gw, a.x + r); X++) f.hh[(Z - f.gz) * f.gw + X - f.gx] = Nav.feet(X, Z, f.y0, Nav.LOT);
     }
   },
   // Bodies on foot (people, animals): whoever the blast left inside rubble or a fallen piece stands up on the nearest free floor

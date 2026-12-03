@@ -12,7 +12,7 @@ const read = f => fs.readFileSync(dir + f, 'utf8');
 const wasmFile = path.join(root, 'wasm/homy_flow.wasm'), b64 = fs.readFileSync(wasmFile).toString('base64');
 const pre = 'const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, tr = (ru, en) => en, IN_WORKER = true,' +
   ' now = () => performance.now(), store = { get: (k, d) => d }, FLOW_B64 = ' + JSON.stringify(b64) + ';' +
-  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }; const VOLC = { dur: 2.2, cool: 5 }; const NUL = new Proxy({}, { get: (t, k) => k === "on" ? false : () => null }), Port = NUL, Roads = { on: false }, Air = NUL;'   // the sea ports (38_port.js), the road net (35_roads.js), the airports (38_air.js) …: not in this test
+  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }; const VOLC = { dur: 2.2, cool: 5 }; const NUL = new Proxy({}, { get: (t, k) => k === "on" ? false : () => null }), Port = NUL, Roads = { on: false, ok: () => false }, Air = NUL;'   // the sea ports (38_port.js), the road net (35_roads.js), the airports (38_air.js) …: not in this test
 const G = new Function(pre + read('31_terrain.js') + read('31_terrforms.js') + read('31_terrgeo.js') + read('79_lava.js') + '; return { Terr, RELIEF, LavaK, LavaW, LavaSim, LAVA, FLOW_LAVA };')();
 const { Terr, LavaK, LavaW, LavaSim, LAVA } = G;
 const W1 = LavaW.make(), W2 = LavaW.make();

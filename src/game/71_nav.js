@@ -10,6 +10,7 @@
 //   3. Nav.crowd — bodies are discs that do not overlap: every frame the overlapping pairs are moved apart (those who stand, sit or
 //      are the player stay, those who walk give way and keep to the right), which makes walkers flow around each other.
 // Nothing is stored: a way is recomputed from the world whenever it is needed, the world itself stays the only source of truth.
+const NAV_PIT = { min: 3, max: 16, out: 6 };   // cells: the ledge a body scrambles onto out of a pit it fell into is no lower and no higher than these; `out` cells off its rim the pit is behind it (Nav.pit)
 const NAV_N = 96, NAV_PER = 2, NAV_MAX = 2600;   // window side in cells, searches per frame, nodes a search may open
 const Nav = {
   w: null, left: NAV_PER, n: 0, ms: 0, stamp: 0, bodies: [], bn: 0, t: 0, fms: 0,   // fms — milliseconds the searches of this frame took (no new search after 3)
@@ -18,13 +19,45 @@ const Nav = {
   reset(w) { this.w = w; this.bodies = []; this.bn = 0; this.left = NAV_PER; this.kn = 0; if (w) w.ed = []; },
   // what a body needs: up/dn — the step it takes up and down, hh — its height, r — free cells it needs around itself, l — how far ahead of itself it looks,
   // ju/jd — how high it climbs or jumps and how deep it jumps down when walking does not get it there (only along a way that was searched for)
+  // wade — how deep the water it walks through (cells; 1 when not said)
   MAN: { up: 1, dn: 2, ju: 3, jd: 4, hh: 8, r: 1, l: .7 }, DOG: { up: 1, dn: 3, hh: 3, r: 0, l: .8 },
+  LOT: { up: 3, dn: 4, hh: 8 },   // the floors of a home lot round the level of its door: a porch, a terrace, a sunken garden (Life.buildGrid)
   loaded(X, Z) { const c = this.w.cols.get(ckey(X >> 4, Z >> 4)); return !!c && c.ready; },
-  // the floor of a column around height y: the feet level, or -1 (a wall, a drop, no headroom, water deeper than one cell)
+  // The step of everybody on foot: the floor of column (X, Z) for a body of profile o that comes from height y — the feet level, or -1
+  // (a wall, a drop, no headroom, water deeper than it wades). One question for the search of a way, the residents' lots, animals, pets,
+  // herds and the birds of a square: who asks says what its body can do, as data
   feet(X, Z, y, o, j) {
     const w = this.w, Y = Ground.cell(w, X, Z, y + (j && o.ju || o.up), y - (j && o.jd || o.dn)); if (Y < 0 || !Ground.room(w, X, Y, Z, o.hh)) return -1;
-    const id = w.get(X, Y + 1, Z); return id && w.transp[id] === 2 ? -1 : Y;
+    const id = w.get(X, Y + (o.wade != null ? o.wade : 1), Z); return id && w.transp[id] === 2 ? -1 : Y;
   },
+  // where the feet of walker c land when it steps onto (x, z) from where it stands: the height, or null (the same reasons, or a column
+  // that is not loaded). Its profile is its own (c.no of a creature), a dog's or a person's.
+  // A floor that fell away under it (a crater, a hole dug or blown under its feet) is gone down to, to the bottom of the pit; from there
+  // it scrambles out over ledges higher than a step (c.ldg: a wall of solid cells, not a shelf over its head) until the pit is behind it
+  foot(c, x, z) {
+    const w = this.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(c.y + .01), o = c.no || (c.dog ? this.DOG : this.MAN); if (!this.loaded(X, Z)) return null;
+    if (c.ldg && Math.hypot(c.x - c.lx, c.z - c.lz) > c.ld + NAV_PIT.out) c.ldg = c.ld = 0;   // out of the pit: steps as usual again
+    let y = this.feet(X, Z, Y, o);
+    if (y !== Y + 1 && c.ldg && w.solid(X, Y, Z)) { const t = Ground.rim(w, X, Z, Y, c.ldg), u = t < 0 ? -1 : this.feet(X, Z, t, { up: 0, dn: 0, hh: o.hh, wade: o.wade }); if (u >= 0) y = u; }
+    if (y < 0 && !w.solid(X, Y, Z) && !w.solid(X, Y - o.dn - 2, Z)) {
+      const g = Ground.at(x, z, Y), G = g == null ? -1 : Math.floor(g), id = g == null ? 0 : w.get(X, G + 1, Z); if (g == null || g >= Y - o.dn - 1 || !Ground.room(w, X, G, Z, o.hh) || id && w.transp[id] === 2) return null;
+      this.pit(c, Y - g); return g;
+    }
+    return y < 0 ? null : y;
+  },
+  // Nothing at all under the feet of c (the floor went and foot() knows no way down: the bottom is water, or too low for it): the height
+  // it comes down to, whatever is first below, the water too. A body never hangs in the air. null: it stands on something.
+  // (A resident on its plan asks the same of Nav.fall below and stays over water: the two become one with the fall of every body.)
+  sink(c) {
+    const Y = Math.floor(c.y + .01); if (!this.loaded(Math.floor(c.x), Math.floor(c.z))) return null;
+    const g = Ground.at(c.x, c.z, Y, GROUND.sink); if (g == null || g > Y - 1) return null;
+    this.pit(c, Y - g); return g;
+  },
+  // c went down into a pit d cells deep: until it is out again (NAV_PIT.out cells off the rim: d cells from where it fell) it scrambles
+  // up ledges higher than a step, as high as the rim of a round crater that deep is steep (a ball of reach R is a wall √2R high in its
+  // last cell). The mark is c.ldg (with c.ld, c.lx, c.lz) and this module alone writes it. (Not c.pit: that one is the pitch of the
+  // body in the picture, and a 3 written there drew every animal that fell into a crater on its back for good.)
+  pit(c, d) { c.ldg = Math.max(c.ldg || 0, Math.min(NAV_PIT.max, Math.max(NAV_PIT.min, Math.ceil(Math.sqrt(2 * d)) + 2))); c.lx = c.x; c.lz = c.z; c.ld = Math.max(d, c.ld || 0); },
   // may a body stand at this point of the world (coming from height y)?
   free(x, z, y, o, j) { const X = Math.floor(x), Z = Math.floor(z); return !this.loaded(X, Z) || this.feet(X, Z, Math.floor(y + .01), o, j) >= 0; },
   // ---- the search window: cell q = (iz * N + ix), heights and clearance are computed once per search ----
@@ -204,7 +237,7 @@ const Nav = {
   },
   // is a body inside the blocks? (any solid cell from a cell above its feet up to its head: a foot that is sinking into a step it is
   // about to climb is not counted)
-  inside(o, pf) { const w = this.w, X = Math.floor(o.x), Z = Math.floor(o.z), Y = Math.floor(o.y + .01), hh = this.kh(pf); for (let k = 1; k < hh; k++) if (w.solid(X, Y + k, Z)) return true; return false; },
+  inside(o, pf) { const w = this.w, X = Math.floor(o.x), Z = Math.floor(o.z), Y = Math.floor(o.y + .01), hh = this.kh(pf); return !Ground.room(w, X, Y, Z, hh); },
   // a walk from (x0, z0), floor y, to (x1, z1): the floor height where it ends, -1 — a wall on the way. A diagonal step between two
   // cells needs one of the two cells beside it open too (no squeezing through the corner where two blocks meet)
   pass(x0, z0, y, x1, z1, pf) {

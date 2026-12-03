@@ -12,7 +12,7 @@
 const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
 const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
 const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
-const ROCK_GW = 89;   // rock standing free: hoodoos, fins with arches, tors, erratic boulders (Terr.mkRocks)
+const ROCK_GW = 91;   // rock standing free: hoodoos, fins with arches, tors, erratic boulders (Terr.mkRocks)
 // the profile of a volcano from its axis (0) to its foot (1): a broad body that steepens towards the top
 const vcone = rr => .5 * Math.pow(1 - rr, 1.3) + .5 * (Math.exp(-3.4 * rr) - .03337) / .96663;
 Object.assign(Terr.prototype, {
@@ -133,7 +133,7 @@ Object.assign(Terr.prototype, {
   },
   // Terr.nat hook: the height with the landforms on it. m — "mountainness" so far (the result goes to this.fm), wl — the water level here
   form(x, z, h, m, wl) {
-    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.dl = 0;
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.dl = 0; this.sf = 0;
     const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180 || this.q >= 1024) return h;   // q >= 1024: the map of continents (73_minimap_big.js), where a landform is less than a texel
     // the endless street and the road to town keep their own level: the landforms stop short of them
     let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
@@ -215,7 +215,7 @@ Object.assign(Terr.prototype, {
         if (fl < h) { h = fl + (h - fl) * (tj < .58 ? 0 : tj < .8 ? .4 : 1) * 1; this.fk = 1; this.dry = 1; if (f.hot && tj < .3) { this.lf = 4; this.lq = .001; } else if (tj < .58) this.lf = 2; }
       } else {   // ---- rock standing free (ROCK_GW): stones on gentle dry ground, each a rule of height; what is cut out of them (the neck of a hoodoo
         // under its cap, the window of an arch) is a carved volume (Terr.rockCave), so the far view shows them whole ----
-        if (this._ns) continue; const B = f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
+        const B = f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
         const kk = mk * sstep(.3, .2, m) * sstep(wl + 2, wl + 5, h); if (kk <= 0) continue;
         let up = 0;
         if (f.t === 4) {   // a fin: a thin wall of rock, highest in the middle
@@ -228,7 +228,7 @@ Object.assign(Terr.prototype, {
             const q = f.k ? Math.sqrt(1 - t * t * t * t) : 1 - .08 * t * t;   // a boulder is round, a hoodoo a column under a cap that is nearly flat
             if (S[j + 3] * q > up) up = S[j + 3] * q; }
         }
-        if (up > 0) { h += up * kk; this.fk = 1; if (f.red) this.lf = 1; }
+        if (up > 0) { h += up * kk; this.fk = 1; this.sf = 1; if (f.red) this.lf = 1; }   // sf: a stone standing free is here
       }
     }
     this.fm = m; return h;
@@ -402,7 +402,7 @@ Object.assign(Terr.prototype, {
     // (an outlet, past the water it leaves, S.open, and before the water it ends in: its water is its own, this.shut, whatever the water
     // level of the place, and its banks stand over that level: the stream runs under the level of the rise it comes down)
     const shut = S.open != null && i >= S.open && !(S.end === 'water' && i >= S.n - 2);
-    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < w) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / (w * w))); this.pool = L; this.rk = 1; if (shut) this.shut = 1; } else if (d < w + 1.6) { let b = Math.floor(this._fm); if (shut && this.wl >= b) b = this.wl + 1; if (h < b) h = b; } }
+    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < w) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / (w * w))); this.pool = L; this.run = 1; this.rk = 1; if (shut) this.shut = 1; } else if (d < w + 1.6) { let b = Math.floor(this._fm); if (shut && this.wl >= b) b = this.wl + 1; if (h < b) h = b; } }
     if (S.end !== 'water') {
       const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
       if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;
@@ -416,7 +416,7 @@ Object.assign(Terr.prototype, {
     const G = CAVE_G, R = CAVE_R;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.cvc.get(key);
-      if (l === undefined) { const q = this.q; this.q = 0; this._ns = 1; l = this.cave(gx, gz); this._ns = 0; this.q = q;   // _ns: a cave looks for its slope on the land without the stones that stand free on it (the side of a boulder is no hillside)
+      if (l === undefined) { const q = this.q; this.q = 0; l = this.cave(gx, gz); this.q = q;
         if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
@@ -449,8 +449,8 @@ Object.assign(Terr.prototype, {
       let best = null, bd = 6.5;
       for (let i = 0; i < 8; i++) {
         const x = Math.floor((gx + H(10 + i)) * G), z = Math.floor((gz + H(20 + i)) * G); if (Math.hypot(x - hx, z - hz) < 170) continue;
-        const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl) continue; const hot = this.lf === 2 || this.lf === 3;
-        for (let d = 0; d < 4; d++) { const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d], h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl; if (this.flat > 0 || this.pool || this.lf === 4) continue; if (h - h2 > bd) { bd = h - h2; best = { x, z, h, dx, dz, h2, wet: h2 < wl + 1.5 && wl > 0, wl, hot }; } }
+        const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl || this.sf) continue; const hot = this.lf === 2 || this.lf === 3;   // (sf: the side of a stone standing free is no hillside)
+        for (let d = 0; d < 4; d++) { const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d], st = (this.at(x + dx * 3, z + dz * 3), this.sf) || (this.at(x + dx * 6, z + dz * 6), this.sf), h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl; if (this.flat > 0 || this.pool || this.lf === 4 || st || this.sf) continue; if (h - h2 > bd) { bd = h - h2; best = { x, z, h, dx, dz, h2, wet: h2 < wl + 1.5 && wl > 0, wl, hot }; } }
       }
       if (best) {
         const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
