@@ -1,4 +1,4 @@
-// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps, B — glowing plants, seen at night only, A — no roof above: a crown is not a roof) ----------
+// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps, B — glowing plants, seen where it is dark (seen() in 19_glow.js), A — no roof above: a crown is not a roof) ----------
 // LightVol is a dense volume of sx×sy×sz cells starting at (ox, oy, oz) in the world. For the lot on the house picker it is the whole world,
 // for the endless world it is a window around the player that is recomputed as the player moves.
 const SKY_STEP = 8, LAMP_STEP = 12, BIO_STEP = 24, BIO_LV = 168;
@@ -22,19 +22,25 @@ const LightTex = {
   },
 };
 // The same light in WebAssembly (wasm/light → wasm/homy_light.wasm, carried as base64 LIGHT_B64): the Land's window is spread there,
-// about twice as fast as the JS below and with no garbage (the JS keeps an array per light level). One instance for the page
+// about twice as fast as the JS below and with no garbage (the JS keeps an array per light level). An instance for every volume
 // (only the main thread lights); its memory may grow while it works, so the views over it are taken again after each call.
 // LightVol stays the reference and the fallback: localStorage hsh.lightw = 0 turns the WebAssembly off, tools/light.test.mjs compares them.
 const LightW = {
-  one: undefined,
+  mod: undefined,
+  // An instance of its own for every volume, let go with it (LightVol.free). A WebAssembly memory never shrinks, and the kernel sizes its
+  // arrays with fresh allocations made before the old ones are let go: with the one instance the page used to keep for its whole life,
+  // every new world (and the preview of the start screen on the way to it) could leave that memory a whole volume bigger (measured:
+  // 26.7 → 45.6 MB after leaving the world and entering it once). The module is compiled once.
   get() {
-    if (this.one !== undefined) return this.one; this.one = null;
     try {
-      if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64 || typeof WebAssembly === 'undefined' || IN_WORKER || !store.get('lightw', 1)) return null;
-      const s = atob(LIGHT_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-      this.one = new WebAssembly.Instance(new WebAssembly.Module(b), {}).exports;
-    } catch (e) { this.one = null; }
-    return this.one;
+      if (this.mod === undefined) {
+        this.mod = null;
+        if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64 || typeof WebAssembly === 'undefined' || IN_WORKER || !store.get('lightw', 1)) return null;
+        const s = atob(LIGHT_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+        this.mod = new WebAssembly.Module(b);
+      }
+      return this.mod ? new WebAssembly.Instance(this.mod, {}).exports : null;
+    } catch (e) { return null; }
   },
 };
 class LightVol {
@@ -42,7 +48,7 @@ class LightVol {
     this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — origin of the volume being computed, t* — origin of what is already in the texture
     this.blk = null; this.L = new Uint8Array(sx * sy * sz * 4); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
   }
-  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; this.W = null; }
+  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; this.W = null; this.wb = null; }
   // the WebAssembly twin holds blk and L in its own memory (LightW); false: no WebAssembly here, the JS arrays stay
   useW() {
     const x = LightW.get(); if (!x) return false;

@@ -15,6 +15,9 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, hasTouch: !process.env.MOUSE, isMobile: false });
+// another device: its user agent (UA) and what stands before the page's own scripts (PRE, JS: what the last visits left in the store, what the browser tells of itself)
+if (process.env.UA) await page.setUserAgent(process.env.UA);
+if (process.env.PRE) await page.evaluateOnNewDocument(process.env.PRE);
 page.on('console', m => { const t = m.text(); if (!/Automatic fallback to software WebGL|GroupMarkerNotSet|GPU stall/.test(t)) console.log('[' + m.type() + ']', t.slice(0, 2000)); });
 page.on('pageerror', e => console.log('[pageerror]', e.stack || e.message));
 const sleep = ms => new Promise(r => setTimeout(r, ms));

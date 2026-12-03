@@ -98,7 +98,7 @@ const Taxi = {
       this.share(c, L);
       if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Ground.road(a.x, a.z); c.v = L.V; Occ.add(c, 'must'); }
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
-    }, L.ban);   // (a ride that took another way before a reload: the same places kept away from)
+    }, L.ban, Vcls.lim(c));   // (a ride that took another way before a reload: the same places kept away from)
   },
   // a taxi from the nearest town that is not right here (so that it comes along the streets), else from somewhere along the roads
   send() {
@@ -330,7 +330,7 @@ const Taxi = {
   // round a wall off the road: over open ground (Navi.off: no house, fence, tree or deep water within the half width of a car) from where the
   // car is to the way some way past the wall, then the way as it was. Not when that is more than about twice as long as the way it skips
   detour(c, L, be) {
-    const l = L.l, s2 = Math.min(l.L, L.s + c.len / 2 + be + 30), b = Navi.at(l, s2), P = Navi.off(Walk.w, [c.x, c.z], [b.x, b.z]);
+    const l = L.l, s2 = Math.min(l.L, L.s + c.len / 2 + be + 30), b = Navi.at(l, s2), P = Navi.off(Walk.w, [c.x, c.z], [b.x, b.z], false, null, Vcls.lim(c));
     if (!P || P.length < 2) return false; const e = P[P.length - 1]; if (Math.hypot(e[0] - b.x, e[1] - b.z) > 3) return false;
     let n = 0; for (let i = 1; i < P.length; i++) n += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (n > (s2 - L.s) * 2.5 + 30) return false;
     const nl = Navi.line([...Kin.round(P, 10), ...l.pts.slice(b.i + 1)]); L.l = nl; L.s = 0; c.rnd = null; c.stk = 0; c.pl = null; c.lo = 0; L.dt = (L.dt || 0) + 1;
@@ -347,7 +347,7 @@ const Taxi = {
       if (nl.L > rest * TAXI.far2[Math.min(L.rr, TAXI.far2.length) - 1] + 60 || nl.L < 20) { c.stk = 5.01; return; }   // too far round for now: the next try allows more (the stuck test fires it)
       L.l = nl; L.o = o0; L.s = 0; c.rnd = null; c.stk = 0; c.pl = null; c.lo = 0; L.tried = {}; this.share(c, L);
       if (k === 'go') toast(tr('🚕 Тут не проехать: едем в объезд', '🚕 No way through here: taking a detour'), 2400);
-    }, L.ban);
+    }, L.ban, Vcls.lim(c));
   },
   arrived(k) {
     const c = this.car;

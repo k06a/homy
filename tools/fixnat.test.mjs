@@ -1,7 +1,7 @@
 // What the repair crews mend (79_fix.js, Fix.mends): node tools/fixnat.test.mjs
 // Anton (2026-12-02): the builders mend only the shared infrastructure, roads, poles, stops, houses; they do not fill pits on a beach.
-// What people built and the ground that holds it up (under a road, a street, a lot or a built block) is mended; nature's ground anywhere
-// else stays as it was left: a pit dug or blown in the wild is never put into the work list and sends no truck.
+// What people built and the ground that holds it up (the bed of a way, the ground under a built block) is mended; nature's ground anywhere
+// else (a beach or a lawn beside a house too) stays as it was left: a pit dug or blown there is never put into the work list and sends no truck.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -13,15 +13,19 @@ const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=900,700'],
 });
-const p = await browser.newPage(); await p.setViewport({ width: 900, height: 640 });
-p.on('console', m => { if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(m.text())) console.log('[page]', m.text().slice(0, 600)); });
-p.on('pageerror', e => console.log('[pageerror]', e.stack || e.message));
+let p = null;
+const open = async () => {   // every world on a page of its own context: nothing of the last one (its save) is there
+  if (p) await p.close(); const c = await browser.createBrowserContext(); p = await c.newPage(); await p.setViewport({ width: 900, height: 640 });
+  p.on('console', m => { if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(m.text())) console.log('[page]', m.text().slice(0, 600)); });
+  p.on('pageerror', e => console.log('[pageerror]', e.stack || e.message));
+};
 const until = async (js, ms = 240000) => { const t = Date.now(); for (;;) { if (await p.evaluate(js).catch(() => false)) return; if (Date.now() - t > ms) throw new Error('timed out: ' + js); await sleep(500); } };
 const fails = [], check = (ok, msg) => { console.log((ok ? '✓ ' : '✗ ') + msg); if (!ok) fails.push(msg); };
-try {
+const start = async (site, seed) => {   // a fresh page with a new world
+  await open();
   await p.goto('file://' + path.join(ROOT, 'index.html'));
   await until('window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total');
-  await p.evaluate(() => { Object.assign(G.P, { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: ['forest'], biome: 'meadow', town: 1, roof: 'any', style: 'any' }); G.UIStart.setSeed(21); });
+  await p.evaluate((site, seed) => { Object.assign(G.P, { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: [site], biome: 'meadow', town: 1, roof: 'any', style: 'any' }); G.UIStart.setSeed(seed); }, site, seed);
   await sleep(1500); await p.evaluate(() => G.Game.play()); await until('!!G.Walk.w && G.Game.state === "walk"'); await sleep(3000);
   await p.evaluate(() => {
     G.Law.harm = () => false; G.FIX.wait = 3;
@@ -41,6 +45,9 @@ try {
     window.still = H => H.filter(h => w.get(h[0], h[1], h[2]) !== h[3]).length;
   });
 
+};
+try {
+  await start('forest', 21);
   // 1. the rule itself, on single cells: the road and the ground under it are mended, nature's ground off the road is not
   {
     const r = await p.evaluate(() => {
@@ -85,6 +92,49 @@ try {
     check(r.mend > 20 && r.seen >= 1, 'the builders came to the road');
     check(r.left === 0, 'every cell of the road and its bed is back (' + r.left + ' of ' + r.mend + ' missing)');
     check(r.wild > 20 && r.wildStill === r.wild, 'nature\'s ground beside the road is left as it is (' + r.wildStill + ' of ' + r.wild + ')');
+  }
+  // 4. by the sea (2026-12-03: the builders came to fill a pit dug in the sand beside the house). The strip the neighbours' lots
+  // stand in is nature's wherever nobody built: the made layer is a record (a way, a lot, a built block), never a band of coordinates
+  await start('sea', 21);
+  {
+    const r = await p.evaluate(() => {
+      const F = G.Fix, w = G.Walk.w, T = w.T, R = G.dbg.ROAD, SLOT = G.dbg.SLOT;
+      // told apart here by the generator's own records, not by Fix: a way (the home street, a road), a block people made higher in the column
+      const way = (x, z) => !T.noRoad && z >= R.side0 - 4 && z < 0 || (T.at(x, z), T.rd > 0);
+      const held = (x, y, z) => { for (let yy = y + 1; yy < 300; yy++) { const v = gen(x, yy, z); if (v && !w.nat[v] && !G.Law.nat.includes(w.pm[v])) return true; } return false; };
+      let seen = 0, bad = 0, sand = 0, first = null;
+      for (let z = 4; z < SLOT + 40; z += 3) for (let x = -2 * SLOT; x < 3 * SLOT; x += 3) {
+        if (F.own(x, z)) continue; const t = gtop(x, z);
+        for (const y of [t, t - 2]) { const v = gen(x, y, z); if (!v || !w.nat[v] || F.plant(v) || way(x, z) || held(x, y, z)) continue; seen++; if (w.pm[v] === G.MAT.sand) sand++; if (F.mends(x, y, z, v)) { bad++; first = first || [x, y, z]; } }
+      }
+      // the lots that are there: a neighbour's wall is the builders', and so is the ground under it
+      let wall = null; for (let i = -3; i <= 3 && !wall; i++) if (i && T.built(i)) { const b = w.slot(i).box, x = b.x0, z = (b.z0 + b.z1) >> 1; fly(x, z); for (let y = gtop(x, z); y > 0; y--) { const v = gen(x, y, z); if (v && !w.nat[v] && !G.Law.nat.includes(w.pm[v])) { wall = [i, F.mends(x, y, z, v), F.mends(x, 2, z, gen(x, 2, z)), F.lot ? F.lot(T, x, z) : null]; break; } } }
+      let empty = null; for (let i = -6; i <= 6 && empty == null; i++) if (i && !T.built(i)) empty = F.lot ? F.lot(T, i * SLOT + 88, 60) : null;
+      return { seen, sand, bad, first, wall, empty };
+    });
+    console.log('sea cells', JSON.stringify(r));
+    check(r.sand > 500, 'there is a beach beside the house (' + r.sand + ' cells of sand looked at)');
+    check(r.bad === 0, 'no cell of nature\'s ground off the ways and not under something built is the builders\' (' + r.bad + ' of ' + r.seen + (r.first ? ', first at ' + r.first : '') + ')');
+    check(r.wall && r.wall[1] === true && r.wall[2] === true && r.wall[3] === true, 'a neighbour\'s wall and the ground under it are');
+    check(r.empty === false || r.empty === null && r.wall, 'a slot nobody built on is not a lot');
+  }
+  // 5. a pit dug in that sand with the pickaxe: nothing to mend, no truck, the pit stays
+  {
+    const r = await p.evaluate(() => {
+      const F = G.Fix, w = G.Walk.w, T = w.T; let at = null;
+      for (let z = 40; z < 150 && !at; z += 4) for (let x = -20; x > -300 && !at; x -= 4) { let ok = true; for (let d = -4; d <= 4 && ok; d++) for (let e = -4; e <= 4 && ok; e++) { const t = gtop(x + d, z + e), v = gen(x + d, t, z + e); ok = w.pm[v] === G.MAT.sand && F.roof(x + d, z + e) < 0 && (T.at(x + d, z + e), !T.rd); } if (ok) at = [x, z]; }
+      if (!at) return null; fly(at[0], at[1] + 12);
+      const cells = [], y0 = gtop(at[0], at[1]); for (let d = -2; d <= 2; d++) for (let e = -2; e <= 2; e++) for (let y = gtop(at[0] + d, at[1] + e); y > y0 - 3; y--) cells.push([at[0] + d, y, at[1] + e, 0]);
+      const H = cells.map(c => [c[0], c[1], c[2], gen(c[0], c[1], c[2])]).filter(h => h[3]);
+      const z0 = F.zone; F.zone = () => 1; G.Walk.setMode('del'); try { G.Build.setBlocks(cells); } finally { F.zone = z0; G.Walk.setMode('look'); }
+      const made = F.sites.length; let seen = 0, n = 0; for (let i = 0; i < 40 && F.sites.length; i++) { RUN(.5); seen = Math.max(seen, crew()); for (const s of F.sites) if (s.job) n = Math.max(n, s.job.n); }
+      return { at, holes: H.length, mended: H.filter(h => F.mends(h[0], h[1], h[2], h[3])).length, made, now: F.sites.length, seen, n, still: still(H) };
+    });
+    console.log('sand pit', JSON.stringify(r));
+    check(r && r.holes >= 50, 'a pit was dug in the sand beside the house');
+    check(r && r.mended === 0, 'none of its cells is the builders\' (' + (r && r.mended) + ')');
+    check(r && r.made >= 1 && r.now === 0 && r.seen === 0 && r.n === 0, 'the site closes with an empty list and no truck comes');
+    check(r && r.still === r.holes, 'the pit stays as the child left it');
   }
   assert.deepStrictEqual(fails, [], fails.join('\n'));
   console.log('ok');

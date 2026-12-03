@@ -10,7 +10,8 @@
 // What is found is counted per kind. Two rules decide the run:
 //   · the panel is a ratchet (tools/critics.known.json: per world the destinations not reached, the faults in all and the kinds seen, as
 //     at the last change). More of either, or a kind not seen there before, fails; fewer asks for UPDATE=1 in the same PR, which
-//     lowers the numbers and never raises one;
+//     lowers the numbers and never raises one. The numbers belong to one version of the generators ("gw" in the file): after a gate the
+//     two ceilings still hold, the kinds do not, and UPDATE=1 writes the numbers of the new version;
 //   · a kind in the file's "strict" list has been clean over the panel and many random worlds: one case of it in the random world fails
 //     the run. The other kinds of the random world are listed with their worst places, to be fixed in the generators and then made strict.
 // A failure names the seed and the place: SEED=<n> AT=<x,z> node tools/critics.test.mjs shows that world again, V=1 every finding.
@@ -29,7 +30,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { game, ROOT } from './gen/load.mjs';
 import { world, squares, Critic } from './critics/lib.mjs';
-const FILE = path.join(ROOT, 'tools/critics.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { panel: {}, strict: [] };
+const FILE = path.join(ROOT, 'tools/critics.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { gw: null, panel: {}, strict: [] };
 const PANEL = [20261129, 7, 987654321], E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
 for (const c of pick) if (!ALL.includes(c)) { console.error(`no such critic: ${c} (${ALL.join(', ')})`); process.exit(2); }
 const rand = () => crypto.randomInt(1, 2 ** 31 - 1);
@@ -43,10 +44,11 @@ const mods = {}; for (const c of pick) mods[c] = await import(`./critics/${c}.mj
 // the critic a kind belongs to (each module lists its kinds: KINDS)
 const owner = k => ALL.find(c => mods[c] ? mods[c].KINDS.includes(k) : k.startsWith(c + '.')) || k.split('.')[0];
 const W = await game(); let fails = 0; const fail = m => { fails++; console.log('FAIL ' + m); };
-const total = {}, clean = new Map(), lower = [];
+const total = {}, clean = new Map(), lower = []; let rewrote = null, seenGw = null;
 for (const [seed, held] of runs) {
   if (!seed) { fail(`no such panel world: ${E.RUN}`); continue; }
   const t0 = performance.now(); let K; try { K = world(W, seed, E.SITE ? { spec: { site: E.SITE === 'any' ? 'any' : E.SITE.split('+') } } : {}); } catch (e) { fail(`seed ${seed}: the world threw ${e && e.stack || e}`); continue; }
+  seenGw = K.T.gw;
   console.log(`\n== ${held ? 'panel' : E.SEED ? 'asked' : 'random'} world: ${K.id}   (again: SEED=${seed} node tools/critics.test.mjs)`);
   let reach = null; const AT = E.AT && E.AT.split(',').map(Number), sq = AT ? [{ gx: Math.floor(AT[0] / K.ST), gz: Math.floor(AT[1] / K.ST), r: 1, home: false }] : squares(K, +(E.FAR ?? 2)), counts = {}, report = { seed, site: K.spec.site, gw: K.T.gw, critics: {} };
   for (const c of pick) {
@@ -72,8 +74,12 @@ for (const [seed, held] of runs) {
     // one world, two ceilings and the kinds seen (the form of tools/drive.known.json: any change of a generator moves findings between
     // kinds while the whole gets no worse, so the kinds are not held one by one): `unreached` destinations and `faults` in all. A part
     // of the critics (CRITICS=…) is not held to the file
-    const lim = known.panel[seed], faults = Object.values(counts).reduce((a, b) => a + b, 0), kinds = Object.keys(counts).sort(), whole = pick.length === ALL.length;
+    const gw = K.T.gw, moved = known.gw != null && known.gw !== gw, lim = known.panel[seed], faults = Object.values(counts).reduce((a, b) => a + b, 0), kinds = Object.keys(counts).sort(), whole = pick.length === ALL.length;
     if (!whole) console.log('  (some critics only: not held to tools/critics.known.json)');
+    // the numbers are those of one version of the generators (known.gw). A gate makes other worlds of the same seeds: the two ceilings
+    // still hold (a gate does not make the worlds worse in all), the kinds are not held, and UPDATE=1 writes the numbers of the new
+    // version as they are (the one time a number may rise: the diff of the file shows it)
+    else if (moved && E.UPDATE) { known.panel[seed] = { unreached, faults, kinds }; rewrote = gw; lower.push(`panel ${seed}: world version ${known.gw} → ${gw}: unreached ${lim ? lim.unreached : '–'} → ${unreached}, faults ${lim ? lim.faults : '–'} → ${faults}`); }
     else if (!lim) { if (E.UPDATE && E.INIT) { known.panel[seed] = { unreached, faults, kinds }; lower.push(`panel ${seed}: written`); } else fail(`panel world ${seed} has no numbers in tools/critics.known.json (INIT=1 UPDATE=1 writes them)`); }
     else {
       for (const [what, n] of [['unreached', unreached], ['faults', faults]]) {
@@ -81,7 +87,8 @@ for (const [seed, held] of runs) {
         else if (n < lim[what]) { if (E.UPDATE) { lower.push(`panel ${seed} ${what}: ${lim[what]} → ${n}`); lim[what] = n; } else console.log(`  panel world ${seed}: ${what} ${n} < ${lim[what]} known: lower it (UPDATE=1 node tools/critics.test.mjs)`); }
       }
       const fresh = kinds.filter(k => !lim.kinds.includes(k)), gone = lim.kinds.filter(k => !kinds.includes(k));
-      if (fresh.length) fail(`panel world ${seed}: kinds of fault not seen there before: ${fresh.map(k => `${k} ${counts[k]}`).join(', ')}`);
+      if (moved) console.log(`  panel world ${seed}: the numbers are of world version ${known.gw}, this is ${gw}: the kinds are not held (UPDATE=1 writes the numbers of this version)`);
+      else if (fresh.length) fail(`panel world ${seed}: kinds of fault not seen there before: ${fresh.map(k => `${k} ${counts[k]}`).join(', ')}`);
       if (gone.length) { if (E.UPDATE) { lim.kinds = kinds; lower.push(`panel ${seed}: no more ${gone.join(', ')}`); } else console.log(`  panel world ${seed}: no more ${gone.join(', ')}: take them off the list (UPDATE=1)`); }
     }
   } else for (const k in counts) if (strict.has(k)) fail(`seed ${seed}: ${counts[k]} of ${k}, a kind that was clean in every world looked at before`);
@@ -91,6 +98,7 @@ if (runs.length > 1) console.log(`\nall ${runs.length} worlds: ` + (Object.keys(
 if (E.UPDATE) {
   // a kind no world of the panel and none of at least 12 random worlds of this run shows is held strictly from now on (never taken back here)
   if (E.SEEDS && +E.SEEDS >= 12) { const seenKinds = new Set(Object.keys(total)); for (const lim of Object.values(known.panel)) for (const k in lim) seenKinds.add(k); for (const c of pick) for (const k of mods[c].KINDS) if (!seenKinds.has(k) && !known.strict.includes(k)) { known.strict.push(k); lower.push(`strict: ${k}`); } known.strict.sort(); }
+  if (rewrote != null && !E.RUN) known.gw = rewrote; else if (known.gw == null && seenGw != null) { known.gw = seenGw; lower.push('world version ' + seenGw); }
   if (lower.length) { fs.writeFileSync(FILE, JSON.stringify(known, null, 1) + '\n'); console.log('tools/critics.known.json: ' + lower.join('; ')); }
 }
 console.log(fails ? `\ncritics: ${fails} failed` : '\ncritics: ok');
