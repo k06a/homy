@@ -33,7 +33,7 @@ export function fakeLand(X) {
 export const glowIds = (bid, gmoss, biolum) => ({ moss: [0, 1, 2, 3].map(i => bid(gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(biolum, '#bead' + i)) });
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 8, HY = 96;   // the walker; the drawn slab of a town: YLO cells below its ground, HY cells in all
 // walk a town: which buildings can be entered from its streets. Returns [{ b, why }] for the ones that cannot
-export function walkTown(X, L, s, P) {
+export function walkTown(X, L, s, P, keep) {   // keep: the blocks by their ids are kept too (bad.env, for the tests that look at what stands where)
   const T = L.T, S = P.S, ox = P.ox, oz = P.oz, gy = s.y, YB = gy - YLO, N = S * S, SM = X.SM, m = P.m;
   const vox = new Uint8Array(N * HY), WATER = L.B.water;   // 0 air, 1 solid, 2 water
   // the ground: a town is levelled to s.y within its radius (Settle.pad); outside it the walker does not go
@@ -41,7 +41,7 @@ export function walkTown(X, L, s, P) {
   for (let lz = 0; lz < S; lz++) for (let lx = 0; lx < S; lx++) {
     const q = lz * S + lx, dx = ox + lx - s.x, dz = oz + lz - s.z; vox.fill(1, q * HY, q * HY + YLO); if (dx * dx + dz * dz <= R2) hg[q] = gy;
   }
-  const ids = process.env.DUMP ? new Uint16Array(N * HY) : null;
+  const ids = process.env.DUMP || keep ? new Uint16Array(N * HY) : null;
   const put = (x, y, z, id, soft) => { if (soft) return; const lx = x - ox, lz = z - oz, yy = y - YB; if (lx < 0 || lz < 0 || lx >= S || lz >= S || yy < 0 || yy >= HY) return; const q = (lz * S + lx) * HY + yy; vox[q] = !id ? 0 : id === WATER ? 2 : 1; if (ids) ids[q] = id; };
   for (let Z0 = Math.floor(oz / 16) * 16; Z0 < oz + S; Z0 += 16) for (let X0 = Math.floor(ox / 16) * 16; X0 < ox + S; X0 += 16) X.Settle.draw(L, X0, Z0, put);
   // a place to stand: the walker's corner column (lx, lz), feet in cell yy
@@ -97,6 +97,7 @@ export function walkTown(X, L, s, P) {
     const v = d.base, Y0 = gy + v.y0;
     for (let i = d.s0; i < d.n; i++) { const Y = Y0 + i * d.fh; if (Y + HEAD >= YB + HY) break; if (!got(v.x0 + 1, v.z0 + 1, v.x1 - 1, v.z1 - 1, Y - 1, Y + 1)) { bad.push({ b, why: 'storey ' + i + (d.s0 ? ' over a shop' : '') + (d.st ? '' : ' without stairs') + (process.env.DIM ? ` len ${d.len} dep ${d.dep} fh ${d.fh} n ${d.n}` : '') }); break; } }
   }
+  bad.env = { vox, ids, stand, seen, hg, S, ox, oz, YB, HY, gy, PW, HEAD, UP, DOWN };
   return bad;
 }
 // what a building is, for the report
@@ -125,7 +126,10 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   // (gw 24: grown villages hold about 15 % fewer buildings than the full discs did, the same ~53 shut ones then weigh 0.8 %)
   // since gw 29 (towns by geography, 34_settle.js geoSite) about twice as many cities find a place round home, and cities keep more of these
   // shut yards than towns and villages: 1.2 % there against 0.85 % at gw 25 (92 of 7513 against 56 of 6596), from the same town planner
-  const MAX = +(process.env.MAX || .013), fail = nbad > blds * MAX;
+  // since FACE_GW (a lot looks at a way, the door is put last on the side that sees furthest, 34_settle.js): 7 of 3751 (0.19 %), against
+  // 29 of 3898 in the worlds just before it; what is left are storeys over shops and volumes without a door of their own
+  const FACE = +/const FACE_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/34_settle.js'), 'utf8'))[1];
+  const MAX = +(process.env.MAX || (GW >= FACE ? .003 : .013)), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }

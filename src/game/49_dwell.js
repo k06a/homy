@@ -165,6 +165,7 @@ const Dwell = {
     for (let i = s0; i < n; i++) {
       const k = cuts.length + 1, tall = !kd ? DW_ROOMS.tall : n - s0 > 3 ? DW_TALL3 : ['kd', 'bb', 'bed'];   // (bedrooms before a living room up the stairs)
       const seq = office && i ? null : big || sh ? DW_ROOMS.flat : n - s0 === 1 ? DW_ROOMS.one[Math.min(k, 5) - 1] : k === 1 ? [tall[Math.min(i - s0, 5)]] : i === s0 ? DW_ROOMS.ground : DW_ROOMS.upper, rs = [];
+      if (b.out) { rs.push({ t: b.out, r: rect(a, 1, bb, e) }); rooms.push({ i, y: lv[i].y, rs }); continue; }   // a building of a garden (37_estate.js Estate.out): one room of its kind
       for (let j = 0; j < k; j++) {
         const ua = j ? cuts[j - 1] + 1 : a, ub = j < cuts.length ? cuts[j] - 1 : bb, stair = st && j === k - 1, t = seq ? (stair && k > 1 ? (i === s0 ? 'hall' : 'corr') : seq[j % seq.length]) : 'work';
         if (k === 1 && t === 'living' && (n - s0 === 1 || big || sh)) {   // a storey of one room to live in
