@@ -32,6 +32,13 @@ const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, 
 // carriageway is not planted. A carriageway is what a car drives on (Settle.drv) without the paving of squares
 const ST_CLEAR_GW = 95;
 const ST_CLEAR = 23;   // cells: 4.6 m, a bus is 3.2 m
+// ST_LIMB_GW: within five cells of its trunk a tree kept its whole crown over a way (ST_CLEAR spared that circle for the trunk and its
+// roots): the leaves of a tree planted three cells from a village lane hung 1.8 m over it (seed 20261129, Sakusaki: the critics' car
+// scraped under them), and the boughs of the trees at the edge of a car park forked 2.6 m over its stalls. A street tree is limbed up:
+// over a way nothing of it is lower than the clear height, wood or leaves, at any distance from the trunk; and a tree whose trunk would
+// stand within ST_TRUNK cells of a way is not planted (the trunk itself needs its place off the carriageway)
+const ST_LIMB_GW = 96;
+const ST_TRUNK = 3;
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
   euro: { e: '🏰', kinds: [1, 1, 1], walls: [[0, '#efe4c8'], [0, '#e8d8b0'], [0, '#f3ead8'], [0, '#e0c9a0'], [0, '#d9b98c'], [0, '#f0d9c0']], w2: [2, '#4a3324'], acc: 1, roofs: [[11, '#a8452f'], [11, '#8c3b2a'], [11, '#b5553a'], [11, '#7a4a3a']], rt: ['gable', 'gable', 'hip'], k: 1.3, o: 1,
@@ -1040,7 +1047,7 @@ const Settle = {
     const g = P.grid.get((Math.max(0, Z0 - P.bz) >> 5) * 1024 + (Math.max(0, X0 - P.bx) >> 5)); if (!g) return;
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
-    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, put); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
+    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, put, (T.gw | 0) >= ST_LIMB_GW); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);   // no wall of another volume, box or trunk stands in a doorway
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
@@ -1062,12 +1069,14 @@ const Settle = {
   way(P, vil, x, z) { const lx = x - P.ox, lz = z - P.oz, S = P.S; if (lx < 0 || lz < 0 || lx >= S || lz >= S || !this.drv(P.m[lz * S + lx], vil, true)) return false; const q = vil && P.mid; return !(q && (x - q[0]) * (x - q[0]) + (z - q[1]) * (z - q[1]) <= 169); },
   // ST_CLEAR_GW: the put of a planted tree: over a carriageway it leaves out what is lower than ST_CLEAR (but the trunk itself, 5 cells
   // round its middle); null for a tree whose trunk would stand on a carriageway. t.cw: 0 no carriageway within its reach, 1 some, 2 under the trunk
-  clear(P, s, t, put) {
+  clear(P, s, t, put, limb) {
     const vil = s.kind === 0;
-    if (t.cw === undefined) { const rr = t.rr || 12; let c = this.way(P, vil, t.x, t.z) ? 2 : 0; for (let dz = -rr; dz <= rr && !c; dz++) for (let dx = -rr; dx <= rr; dx++) if (this.way(P, vil, t.x + dx, t.z + dz)) { c = 1; break; } t.cw = c; }
+    if (t.cw === undefined) { const rr = t.rr || 12, k = limb ? ST_TRUNK : 0; let c = this.way(P, vil, t.x, t.z) ? 2 : 0;
+      for (let dz = -k; dz <= k && !c; dz++) for (let dx = -k; dx <= k; dx++) if (dx * dx + dz * dz <= k * k && this.way(P, vil, t.x + dx, t.z + dz)) { c = 2; break; }
+      for (let dz = -rr; dz <= rr && !c; dz++) for (let dx = -rr; dx <= rr; dx++) if (this.way(P, vil, t.x + dx, t.z + dz)) { c = 1; break; } t.cw = c; }
     if (!t.cw) return put; if (t.cw === 2) return null;
     const y1 = t.y + ST_CLEAR, tx = t.x, tz = t.z;
-    return (x, y, z, b, f) => { if (y < y1 && (x - tx) * (x - tx) + (z - tz) * (z - tz) > 25 && this.way(P, vil, x, z)) return; put(x, y, z, b, f); };
+    return (x, y, z, b, f) => { if (y < y1 && (limb || (x - tx) * (x - tx) + (z - tz) * (z - tz) > 25) && this.way(P, vil, x, z)) return; put(x, y, z, b, f); };
   },
   tree(L, t, X0, Z0, X1, Z1, put) {
     const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;

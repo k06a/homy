@@ -59,11 +59,7 @@ const Minimap = {
     const col = w.cols.get(ckey(x >> 4, z >> 4));
     let c, y = 0;
     if (col && !col.z) {
-      const o = (z & 15) << 4 | (x & 15), ch = col.ch; let id = 0;
-      for (let cy = LNCY - 1; cy >= 0 && !id; cy--) {
-        const a = ch[cy]; if (a === 0) continue;
-        if (typeof a === 'number') { id = a; y = cy * 16 + 15; } else for (let ly = 15; ly >= 0; ly--) { const v = a[ly << 8 | o]; if (v) { id = v; y = cy * 16 + ly; break; } }
-      }
+      const o = (z & 15) << 4 | (x & 15); y = w.topOf(col, o); const id = y < 0 ? 0 : w.cell(col, o, y); if (y < 0) y = 0;
       c = id ? w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id] : 0x202020;
       if (this.src[q] === 2 && this.rgb[q] === c && this.hgt[q] === y) return false;
       this.src[q] = 2;
