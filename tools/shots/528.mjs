@@ -1,4 +1,4 @@
-// v525: rock standing free (31_terrforms.js ROCK_GW). The finder picks a form by what it is (the nearest to the home of its kind whose
+// v528: rock standing free (31_terrforms.js ROCK_GW). The finder picks a form by what it is (the nearest to the home of its kind whose
 // stone stands, as tools/rocks.test.mjs looks for them), not by coordinates; every view is from the side (a first-person camera that
 // looks straight down shows the player). One far jump per scene: each kind stands in its own lands, thousands of cells apart.
 import { game, LOAD } from './lib.mjs';

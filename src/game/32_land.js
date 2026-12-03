@@ -1018,7 +1018,7 @@ class Land {
             const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q]; if (kept && Math.min(h - 1, Math.floor(y + dy)) > h - 7) continue; let wl = _wl[q], fl = fy;
             if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }
             const ya = Math.max(2, wl, Math.ceil(Math.max(fl, y - dy))), yb = Math.min(h - 3, Math.floor(y + dy));   // (as the hollows of the column itself are cut below: dry, clear of the surface)
-            if (yb >= ya) ring.push(s === 0 ? k << 4 : s === 1 ? k << 4 | 15 : s === 2 ? k : 240 | k, ya, yb);
+            if (yb >= ya && !c.rock) ring.push(s === 0 ? k << 4 : s === 1 ? k << 4 | 15 : s === 2 ? k : 240 | k, ya, yb);
           } }
           if (x + r + 1 < X0 || x - r > X0 + 16 || z + r + 1 < Z0 || z - r > Z0 + 16) continue;
           for (let Z = Math.max(Z0, Math.floor(z - r - 1)); Z <= Math.min(Z0 + 15, Math.ceil(z + r)); Z++) for (let X = Math.max(X0, Math.floor(x - r - 1)); X <= Math.min(X0 + 15, Math.ceil(x + r)); X++) {
@@ -1029,7 +1029,7 @@ class Land {
             if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }   // the water stands a cell below the floor around it
             const ya = Math.max(1, Math.ceil(Math.max(fl, y - dy)));
             for (let Y = ya; Y <= yb; Y++) { const ch = col.ch[Y >> 4]; if (ch === 0) continue; const a = typeof ch === 'number' ? this.arr(col, Y >> 4) : ch, i = (Y & 15) << 8 | o, id = a[i]; if (!id || tr[id] === 2) continue; a[i] = Y < wl ? wtr : 0; }
-            if (yb >= ya) { if (ya < c0) c0 = ya; if (yb > c1) c1 = yb; if (yb >= h - 2) _kp[o] = LSY; }   // an opening to the sky: nothing wild grows over it
+            if (yb >= ya) { if (!c.rock) { if (ya < c0) c0 = ya; if (yb > c1) c1 = yb; } if (yb >= h - 2) _kp[o] = LSY; }   // (c.rock: a cut in the open air, the window of an arch or the neck of a hoodoo: nothing of the dark grows in it)   // an opening to the sky: nothing wild grows over it
           }
         }
       }

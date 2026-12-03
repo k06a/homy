@@ -12,7 +12,7 @@
 const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
 const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
 const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
-const ROCK_GW = 93;   // rock standing free: hoodoos, fins with arches, tors, erratic boulders (Terr.mkRocks)
+const ROCK_GW = 94;   // rock standing free: hoodoos, fins with arches, tors, erratic boulders (Terr.mkRocks)
 // the profile of a volcano from its axis (0) to its foot (1): a broad body that steepens towards the top
 const vcone = rr => .5 * Math.pow(1 - rr, 1.3) + .5 * (Math.exp(-3.4 * rr) - .03337) / .96663;
 Object.assign(Terr.prototype, {
