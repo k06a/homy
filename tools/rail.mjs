@@ -41,7 +41,7 @@ if (cmd === 'test') {
     const sa = new Set(LA.map(sig)), sb = new Set(LB.map(sig)); for (const k of sa) if (!sb.has(k)) fail(`seed ${seed} ${site}: loop ${k} differs with the order of the questions`);
     for (const r of LA) {
       loops++; st += r.st.length; xs += r.xs.length; const s = 16 / 40;
-      if (Math.abs(r.px[0] - r.px[r.n - 1]) > .01 || Math.abs(r.hy[0] - r.hy[r.n - 1]) > .01) fail(`${r.key}: not closed`);
+      if (!r.ln && (Math.abs(r.px[0] - r.px[r.n - 1]) > .01 || Math.abs(r.hy[0] - r.hy[r.n - 1]) > .01)) fail(`${r.key}: not closed`);   // (a line from town to town is open: its timetable in tools/rline.test.mjs)
       for (let i = 1; i < r.n; i++) { const d = Math.abs(r.hy[i] - r.hy[i - 1]); if (d > s * 2 + .3) { steep++; if (steep < 12) console.log('steep', r.key, i, d.toFixed(2), r.hy[i - 1].toFixed(1), r.hy[i].toFixed(1)); } }
       // the track keeps clear of the settlements, of the home and its street
       for (let i = 0; i < r.n; i += 2) { const o = X.Settle.at(A, r.px[i], r.pz[i]); if (o && Math.hypot(r.px[i] - o.x, r.pz[i] - o.z) < o.R && Math.abs(r.hy[i] - o.y) > .6) { fail(`${r.key} runs through ${o.name} (kind ${o.kind}) at ${r.hy[i].toFixed(1)}, not at its level ${o.y}`); break; } }
@@ -51,9 +51,9 @@ if (cmd === 'test') {
       // a level crossing: the track and the road at one height there
       for (const j of r.xs) { const o = j.A.rail ? j.B : j.A, io = j.A.rail ? j.iB : j.iA, ir = j.A.rail ? j.iA : j.iB; R.prof(A, A._rn, o); const yo = X.Xing.hy(o, io), yr = X.Xing.hy(r, ir); if (Math.abs(yo - yr) > 1.05) fail(`${r.key}: crossing at ${Math.round(j.x)},${Math.round(j.z)} road ${yo.toFixed(1)} track ${yr.toFixed(1)}`); }
       // the timetable: every train goes round, the crossing opens and closes
-      const tt = RL.tt(r); if (!(tt.P > 0 && tt.seg.length === r.st.length)) fail(`${r.key}: timetable`);
-      let last = RL.at(r, 0, 0).s, run = 0; for (let t = 1; t < tt.P; t += 1) { const q = RL.at(r, 0, t), d = ((q.s - last) % tt.L + tt.L) % tt.L; if (d > 62) { fail(`${r.key}: train jumps ${d.toFixed(1)} at ${t}`); break; } run += d; last = q.s; }
-      if (Math.abs(run - tt.L) > 70) fail(`${r.key}: one period runs ${Math.round(run)} of ${Math.round(tt.L)}`);
+      const tt = RL.tt(r); if (!r.ln && !(tt.P > 0 && tt.seg.length === r.st.length)) fail(`${r.key}: timetable`);
+      if (!r.ln) { let last = RL.at(r, 0, 0).s, run = 0; for (let t = 1; t < tt.P; t += 1) { const q = RL.at(r, 0, t), d = ((q.s - last) % tt.L + tt.L) % tt.L; if (d > 62) { fail(`${r.key}: train jumps ${d.toFixed(1)} at ${t}`); break; } run += d; last = q.s; }
+      if (Math.abs(run - tt.L) > 70) fail(`${r.key}: one period runs ${Math.round(run)} of ${Math.round(tt.L)}`); }
       if (r.xs.length) { const j = r.xs[0], s0 = (j.A.rail ? j.iA : j.iB) * 16; let on = 0, off = 0; for (let t = 0; t < tt.P; t += 2) RL.xstate(r, s0, t).on ? on++ : off++; if (!on || !off) fail(`${r.key}: crossing always ${on ? 'closed' : 'open'}`); }
     }
   }

@@ -32,7 +32,7 @@ const r = await page.evaluate(async () => {
   const X0 = R.px[m], Z0 = R.pz[m]; out.at = [Math.round(X0), Math.round(Z0)]; out.w = R.w;
   p.fly = true; p.x = X0; p.z = Z0; p.y = B.y + 30;
   for (let t = performance.now(); performance.now() - t < 90000;) { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); if (w._idle && Town.loaded(X0 + nx * 20, Z0 + nz * 20) && Town.loaded(X0 + ux * 40, Z0 + uz * 40) && Town.loaded(X0 - ux * 40, Z0 - uz * 40)) break; await new Promise(r => setTimeout(r, 0)); }
-  const gnd = (x, z) => Taxi.gnd(x, z);
+  const gnd = (x, z) => G.Ground.road(x, z);
   const taxi = () => { const c = Town.build('car_taxi', X0, Z0, ry, { R: RNG(5), seed: 5, solo: true, col: '#f2c230' }); Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.x = X0; c.z = Z0; c.yaw = ry; c.y = gnd(X0, Z0); c.tilt = 0; Town.place(c, 0); return c; };
   // 1. the guard and the body agree, across the deck
   { const c = taxi(), y = c.y;

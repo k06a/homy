@@ -66,11 +66,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const game = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
 export const MAT = new Function(game('08_mats.js') + '; return MAT;')();
 // the generator itself is a part of the game (the models are drawn in the browser): the build runs the very same code
-export const { Model, bakeItem, sizedDef, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, sizedDef, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
+export const { Model, bakeItem, sizedDef, dslSize, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, sizedDef, dslSize, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
 export const tables = { ITEM_EN, SLOT_EN };
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
 export const itemDef = id => defs.find(d => d.id === id);   // for the tools that measure a model (tools/seats.test.mjs)
+export const allDefs = () => defs.slice();   // every item, in the order of the files (tools/scale.test.mjs audits their sizes)
 
 // for the item authors: every item that fails to draw, without stopping at the first one
 export function tryAll() { const bad = []; for (const d of defs) { try { if (!ITEM_CATS.includes(d.meta.cat)) throw new Error(d.id + ': shelf ' + d.meta.cat); bakeItem(d); sizes(d); } catch (e) { bad.push(e.message); } } return bad; }
@@ -97,7 +98,7 @@ export function finalize() {
     if (meta.tag && !TAGS[meta.tag]) throw new Error(`${id}: tag ${meta.tag}`);
     if (!meta.slots || !meta.slots.length || meta.slots.length > 16) throw new Error(`${id}: there must be 1..16 slots`);
     for (const s of meta.slots) { if (MAT[s[2]] == null) throw new Error(`${id}: material ${s[2]}`); if (!SLOT_EN[s[0]]) miss.push(`slot "${s[0]}" (${id})`); }
-    if (meta.size.some(n => n < 1 || n > 1000) || meta.size[1] > 250) throw new Error(`${id}: size (up to 1000 voxels along x and z, 250 high: the heights of a model are bytes)`);
+    if (meta.size.some(n => n < 1 || n > 1000) || meta.size[1] > 250 || dslSize(meta)[1] > 250 || dslSize(meta).some(n => n > 1000)) throw new Error(`${id}: size (up to 1000 voxels along x and z, 250 high: the heights of a model are bytes)`);
     if (!ITEM_EN[id] && !meta.en) miss.push('item ' + id);
     const b = bakeItem(def); meta.en = b.meta.en; sizes(def);
     const head = Buffer.from(JSON.stringify(b.meta), 'utf8'), len = Buffer.alloc(4); len.writeUInt32LE(head.length);

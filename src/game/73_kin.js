@@ -122,7 +122,7 @@ const Kin = {
       if (hk) {
         // on the ground under the trailing axle, the pivot up at the hitch (dy above the ground under the vehicle in front: the wheel-lift)
         if (hk.dy !== hk.dyT) hk.dy = hk.dyT > hk.dy ? Math.min(hk.dyT, hk.dy + dt * 1.2) : Math.max(hk.dyT, hk.dy - dt * 1.2);
-        const gy = Town.ground(k[0], k[1], c.y + 2), y0 = gy == null ? c.y : gy, th = Math.atan2(c.y + hk.dy - y0, dl), tl = hk.rv ? th : -th, zt = hk.rv ? -am : am;
+        const gy = Ground.at(k[0], k[1], c.y + 2), y0 = gy == null ? c.y : gy, th = Math.atan2(c.y + hk.dy - y0, dl), tl = hk.rv ? th : -th, zt = hk.rv ? -am : am;
         const y = y0 + Math.sin(tl) * zt; hk.y = !dt || hk.y == null ? y : hk.y + (y - hk.y) * Math.min(1, dt * 10); u.y = hk.y; u.tilt = tl;
       }
     }

@@ -29,7 +29,7 @@ const ALL = Object.entries(VEH).map(([id, v]) => [id, v]);
 for (const c in CAR.body) for (let n = 0; n < 24; n++) { const mk = CAR.make(CAR.look(c, n)); ALL.push([c + '~' + n, mk.veh, { meta: { size: mk.size, slots: mk.slots }, fn: mk.draw }]); }
 for (const [id, v, look] of ALL) {
   if (!v.seats) continue; const def = look || itemDef(id); assert(def, 'no model: ' + id);
-  const m = new Model(id, def.meta); def.fn(m); const [W, H, D] = def.meta.size, solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D && m.parts.some(p => p.g && (m.big ? p.g.get(x, y, z) : p.g[(y * D + z) * W + x]));   // a big model keeps its voxels in tiles (59_dsl.js)
+  const m = new Model(id, def.meta); def.fn(m); const [W, H, D] = m.S, solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D && m.parts.some(p => p.g && (m.big ? p.g.get(x, y, z) : p.g[(y * D + z) * W + x]));   // a big model keeps its voxels in tiles (59_dsl.js)
   const places = [...v.seats.map((st, i) => ({ n: 'seat ' + i, bx: boxes(v, st, W / 2, 0) })), ...(v.stand || []).map((st, i) => ({ n: 'standing place ' + i, bx: boxes(v, st, W / 2, 1) }))];
   // 1. two places never overlap. Riders in a row on a horse, a bicycle, a motorcycle or a quad hold on to each other: there only the heads count, 3 voxels closer
   const row = !v.wr || v.lean || v.off, slack = q => row ? [q[0], q[1], q[2], q[3], q[4] + 1.5, q[5] - 1.5] : q;

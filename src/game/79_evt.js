@@ -5,7 +5,10 @@
 // service hurry to help, and the nearest grown-up phones the service. The services listen through Evt.on.call = (service, ev, who) => true
 // when they take the call (the fire brigade: 79_fire.js). Nothing is stored: an event lives for seconds (a fire: while it burns), and
 // afterwards everybody walks back into the day they would have had anyway.
-// An event: { k, x, y, z, r — how far it is noticed, t — the hour of the world clock it began, life — seconds it lasts, src — what it moves with }.
+// An event: { k, x, y, z, r — how far it is noticed, t — the hour of the world clock it began, life — seconds it lasts, src — what it moves with,
+//   must — the danger zone round it (a blast: twice its reach): whoever is inside gets up from whatever they were doing and runs out of
+//   it, whatever their temper, and nobody stops to watch or help inside it (build 466: after a blast every inhabitant gets up and
+//   disperses); animals keep the same rule (Etho.danger, kind blast) }.
 //   r — how far people react; t — how long it lasts unless emitted again (seconds); call — the service to phone;
 //   far — the distance to watch from (0 — heads only turn); w — how strongly people want to [run, watch]
 const EVT = {
@@ -38,7 +41,7 @@ const Evt = {
   emit(o) {
     const E = EVT[o.k]; if (!E) return o;
     const ev = this.list.find(e => e.k === o.k && !e.f && !o.f && (o.src ? e.src === o.src : !e.src && Math.hypot(e.x - o.x, e.z - o.z) < 12));
-    if (ev) { ev.x = o.x; ev.z = o.z; ev.left = o.life || E.t; return ev; }
+    if (ev) { ev.x = o.x; ev.z = o.z; ev.left = o.life || E.t; if (o.must > (ev.must || 0)) ev.must = o.must; if (o.r > ev.r) ev.r = o.r; return ev; }
     Object.assign(o, { id: ++this.n, E, src: o.src || null, who: null, dial: 0, called: null, age: 0, left: o.life || E.t }); if (o.r == null) o.r = E.r; if (o.t == null) o.t = Life.T;
     this.list.push(o); if (this.list.length > 16) this.list.shift().dead = 1; if (this.on.emit) this.on.emit(o); return o;
   },
@@ -51,8 +54,9 @@ const Evt = {
     toast('📞 ' + (who && who.name ? who.name + ': ' : '') + tr('«{0}»', '“{0}”', ev.ph || S[3]) + ' ' + S[1], 3200); Sfx.play('hi'); return false;
   },
   // what this person does about this event: 'help', 'flee', 'watch', 'look' or 'pass'
-  pick(ag, ev) {
-    const E = ev.E, S = E.call && EVT_SVC[E.call]; if (!E.far) return 'look';
+  // (d: how far the person is from it; inside the danger zone everybody runs)
+  pick(ag, ev, d) {
+    const E = ev.E, S = E.call && EVT_SVC[E.call]; if (ev.must && d < ev.must) return 'flee'; if (!E.far) return 'look';
     if (S && ag.job.sh && ag.job.sh.kind === S[0] && ag.role !== 'k') return 'help';
     const R = Folk.R(ag.seed, 900 + ev.id, 0), f = E.w[0] * (ag.role === 'k' ? 2 : ag.role === 'o' ? 1.5 : 1) * (1.3 - ag.go), g = E.w[1] * (.5 + ag.go), p = .5 * (1.2 - ag.soc), q = R() * (f + g + p);
     return q < f ? 'flee' : q < f + g ? 'watch' : 'pass';
@@ -77,9 +81,10 @@ const Evt = {
       // the neighbours of the home street who are outdoors: the same generator decides; the frightened run home, the others stop and look for a while
       if (E.far) for (const c of Town.ppl) {
         if (!c.fam || c.hide || c === ev.nb || c.ufo || c.ufoL) continue;
-        if (!(c.evMax >= ev.id) && Math.hypot(c.x - ev.x, c.z - ev.z) < E.r && !Life.inHouse(c.fam, c.x, c.z)) {
-          c.evMax = ev.id; const ag = c.evAg || (c.evAg = { role: c.role, seed: ((c.fam.i * 16 + c.n) * 2654435761) >>> 0, go: hash2(c.fam.i, c.n, 7), soc: hash2(c.fam.i, c.n, 8), job: {} }), a = this.pick(ag, ev);
-          c.evW = a === 'flee' || a === 'pass' ? 0 : 5 + c.n * 1.5; c.evL = ev; if (a === 'flee') Life.flee(c, this.text('flee', ev));
+        const dc = Math.hypot(c.x - ev.x, c.z - ev.z);
+        if (!(c.evMax >= ev.id) && dc < Math.max(ev.r, ev.must || 0) && !Life.inHouse(c.fam, c.x, c.z)) {
+          c.evMax = ev.id; const ag = c.evAg || (c.evAg = { role: c.role, seed: ((c.fam.i * 16 + c.n) * 2654435761) >>> 0, go: hash2(c.fam.i, c.n, 7), soc: hash2(c.fam.i, c.n, 8), job: {} }), a = this.pick(ag, ev, dc);
+          c.evW = a === 'flee' || a === 'pass' ? 0 : 5 + c.n * 1.5; c.evL = ev; if (a === 'flee') Life.flee(c, this.text('flee', ev), 0, 0, ev);
         }
         if (c.evW > 0 && c.evL === ev) { c.evW -= dt; c.pause = Math.max(c.pause, .3); c.yaw = _turn(c.yaw, Math.atan2(ev.x - c.x, ev.z - c.z), dt * 8); }
       }
@@ -91,23 +96,25 @@ const Evt = {
       if (ev.who && !ev.called && (ev.dial -= dt) <= 0) { const c = ev.who; if (ev.nb) { ev.nb.inst.arms = ev.nb0; ev.nb = null; } this.call(E.call, ev, { name: c.ag ? c.ag.full : c.name || '', ag: c.ag || null }); }
     }
   },
+  // is the body inside the danger zone of an event (then it reacts even indoors: the blast reaches into the house)
+  must(c) { for (const ev of this.list) if (ev.must && Math.hypot(ev.x - c.x, ev.z - c.z) < ev.must) return true; return false; },
   // one body, every frame, after the plan has put it in its place (Folk.update): notice, react, and later walk back
   body(c, st, dt, P, y) {
     let re = c.re; if (re && re.ev.dead) re = c.re = null;
     const out = st.go || !(st.v.p.sh || st.v.p.home);
     // close by people react; from further away (as far as it can be seen) they only notice it, and one of them may phone
-    if (!re && out) for (const ev of this.list) { const d = Math.hypot(ev.x - c.x, ev.z - c.z); if (d < ev.r) { const a = d < ev.E.r ? this.pick(c.ag, ev) : 'pass'; re = c.re = { ev, a, t: 9 + c.ag.seed % 9, tx: this.text(a, ev) }; break; } }
+    if (!re && (out || this.must(c))) for (const ev of this.list) { const d = Math.hypot(ev.x - c.x, ev.z - c.z); if (d < Math.max(ev.r, ev.must || 0)) { const a = d < Math.max(ev.E.r, ev.must || 0) ? this.pick(c.ag, ev, d) : 'pass'; re = c.re = { ev, a, t: 9 + c.ag.seed % 9, tx: this.text(a, ev) }; break; } }
     const o = c.ev; if (!re && !o) return;
     let tx = st.x, tz = st.z, sp = 10, arms = 0, face = null;
     if (re) {
-      const ev = re.ev, E = ev.E, px = o ? o.x : c.x, pz = o ? o.z : c.z, d = Math.hypot(px - ev.x, pz - ev.z) || 1, ux = (px - ev.x) / d, uz = (pz - ev.z) / d;
+      const ev = re.ev, E = ev.E, px = o ? o.x : c.x, pz = o ? o.z : c.z, d = Math.hypot(px - ev.x, pz - ev.z) || 1, ux = (px - ev.x) / d, uz = (pz - ev.z) / d, M = ev.must || 0;   // nobody stops inside the danger zone
       // the nearest grown-up who is not running phones the service
       if (E.call && !ev.who && !ev.called && c.ag.role !== 'k' && re.a !== 'flee' && ev.age > .6) { ev.who = c; ev.dial = 3; re.tx = this.text('call', ev); }
       if (ev.who === c && !ev.called) { tx = px; tz = pz; arms = 2; face = ev; }
       else if (re.a === 'look' || re.a === 'pass') { if (re.a === 'look') c.yaw = _turn(c.yaw, Math.atan2(ev.x - c.x, ev.z - c.z), dt * 10); if (!o) return; }
-      else if (re.a === 'flee') { const D = E.far * 2 + 12; tx = ev.x + ux * D; tz = ev.z + uz * D; sp = 14; arms = 5; if (d >= D - 1) { arms = 0; face = ev; } }
-      else if (re.a === 'help') { const D = Math.max(4, E.far * .3); tx = ev.x + ux * D; tz = ev.z + uz * D; sp = 13; arms = d < D + 2 ? 1 : 0; face = ev; }
-      else { const D = E.far + 2 + c.ag.seed % 6; tx = ev.x + ux * D; tz = ev.z + uz * D; sp = d < E.far ? 12 : 7; face = ev; if ((re.t -= dt) <= 0) { re.a = 'pass'; re.tx = ''; } }
+      else if (re.a === 'flee') { const D = Math.max(E.far * 2 + 12, M + 12); tx = ev.x + ux * D; tz = ev.z + uz * D; sp = 14; arms = 5; if (d >= D - 1) { arms = 0; face = ev; } }
+      else if (re.a === 'help') { const D = Math.max(4, E.far * .3, M + 4); tx = ev.x + ux * D; tz = ev.z + uz * D; sp = 13; arms = d < D + 2 ? 1 : 0; face = ev; }
+      else { const D = Math.max(E.far, M) + 2 + c.ag.seed % 6; tx = ev.x + ux * D; tz = ev.z + uz * D; sp = d < E.far ? 12 : 7; face = ev; if ((re.t -= dt) <= 0) { re.a = 'pass'; re.tx = ''; } }
     }
     const b = o || (c.ev = { x: c.x, z: c.z }), dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz); let moved = 0;
     if (d > .6) {

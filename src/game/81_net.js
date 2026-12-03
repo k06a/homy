@@ -545,8 +545,8 @@ const Net = {
     const bx = v ? v.x : s ? s[0] : p.x, by = v ? v.y : s ? s[1] : p.y, bz = v ? v.z : s ? s[2] : p.z, hl = v ? (v.len || c && c.len || 4) / 2 : 0, air = p.fly || c && (c.air || c.kind === 'dragon');
     for (let r = 3; r <= 42; r += 1.5) for (let k = 0; k < 12; k++) {
       const a = (k / 12 + r * .13) * TAU, x = bx + Math.cos(a) * (r + hl), z = bz + Math.sin(a) * (r + hl);
-      let g = Drive.floor(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Math.ceil(Math.max(w.T.at(x, z), WL)); }
-      const y = Town.ground(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
+      let g = Ground.under(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Ground.land(x, z); }
+      const y = Ground.at(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
       return { x, y, z, yaw: Math.atan2(bx - x, bz - z) };
     }
     return w.meta.spawn;
@@ -989,7 +989,7 @@ const Net = {
     if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u), m = P.link ? this.rlMs(P) : P.ms; return { ms: m != null && h != null ? m + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
     const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.link ? this.rlMs(P) : P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link, paths: P.link ? this.rlPaths(P.link) : null };
   },
-  bytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); },
+  bytes(n) { return fmtBytes(n); },
   // the short line under a name of the list and the full line of the player's menu
   statText(q, full) {
     const s = this.stat(q); if (!s) return ''; const ms = s.ms != null ? (s.via ? '≈' : '') + tr('{0} мс', '{0} ms', Math.max(1, Math.round(s.ms))) : '';

@@ -148,7 +148,7 @@ Tools: `tools/wasm/town.prof.mjs` (CPU of the walk's frames without drawing: a t
 | Near chunks (greedy + AO) | already Rust (v167) and in a worker (v273): main thread 0.1 ms a frame on a fast ride | done |
 | Rust writes the 16-byte QMesh records itself (no `packQuads`) | same bytes on 1000 real chunks; 80 µs → 74 µs a chunk in the worker (7–10 %) | not merged |
 | A cache of 256 columns in front of `Land.col` | `lastCol` already answers 97 % of lookups: `solid` 20 ns, `get` 10 ns a query; the cache was slower | not merged |
-| Vehicle voxel physics (`worldFree`, `buried`, `Town.ground`, `shove`) in WASM | 0.2 ms a frame in a still town, 0.6 ms with 40 cars, 1 ms on a taxi ride with 8 moving (about 0.1 ms per moving vehicle); `Town.ground` 0.4 µs a call | not worth it: the queries need the voxels in JS, a whole-kernel port saves < 0.5 ms a frame |
+| Vehicle voxel physics (`worldFree`, `buried`, `Ground.at`, `shove`) in WASM | 0.2 ms a frame in a still town, 0.6 ms with 40 cars, 1 ms on a taxi ride with 8 moving (about 0.1 ms per moving vehicle); `Town.ground` 0.4 µs a call | not worth it: the queries need the voxels in JS, a whole-kernel port saves < 0.5 ms a frame |
 | **Item models (cars, people, catalog) in Rust: `mesh_box`** | same quads for 1121 items, 300 car looks, 96 people; mesher **2.58× in V8, 1.59× in JSC**; a car model when it first drives in: **14.3 → 9.2 ms (−35 %)** on the main thread | **merged** |
 
 Costs of the merge: `homy_core.wasm` +3.6 KB (bundle +4 KB gzip), a scratch block in the core's memory that grows to the biggest model
