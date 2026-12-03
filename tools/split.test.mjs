@@ -88,6 +88,18 @@ const SPLIT = {
     shared: ['71_drop.js:under', '71_drop.js:v', '71_drop.js:to', '71_drop.js:feet'],
     apart: [],
   },
+  // (vehicles come into the world through Spawn since build 518: tools/spawn.test.mjs fails on any other door. Who walks, crawls or
+  // swims, and the player, still appear by the rule of whoever makes them: the list below is what is left to bring under the one law)
+  spawn: {
+    seen: 'where somebody appears in the world, and at which level',
+    rule: 'Spawn (71_spawn.js): the place follows from the world and from the subject: its body (the door), its medium (water or a floor), what it belongs to (a way, a place, a track)',
+    shared: ['71_spawn.js:level', '71_spawn.js:way', '71_spawn.js:on', '71_spawn.js:place', '71_spawn.js:track'],
+    apart: ['72_fauna.js:settle — the animals of a lair: four rules, by the way they move', '72_fauna.js:spawn — animals that come into view round the player', '72_aqua.js:wake — water life', '72_herd.js:wake — herds',
+      '72_legend.js:wake — the rare ones of a lair', '72_night.js:place — night life', '79_pen.js:wake — the animals of a pen and their dog', '78_drive.js:release — a mount let go',
+      '77_folk.js:place — townsfolk at the place of their hour', '76_life.js:settle — residents', '79_law.js:out — officers out of their car', '79_law.js:swat — officers down the rope', '79_fix.js:out — a repair crew out of its truck',
+      '79_fire.js:scene — a fire crew and its engine seen from afar', '79_train.js:wait — passengers on a platform', '81_net.js:spawnFor — a player who joins a shared world', '70_walk.js:enter — the player at the start of a world',
+      '79_law.js:landed — the player brought home by the police'],
+  },
 };
 // detectors: second ways that are written inline rather than as a named function
 const DETECT = {
@@ -101,6 +113,10 @@ const DETECT = {
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
   // a height that comes down to a floor at a rate written on the spot (`Math.max(g, o.y - dt * 16)`): a fall with a law of its own. The
   // one left is not a fall: a climber on its 3D way lowers itself over an edge (72_etho.js walk3). On main before build 517 this saw 8
+  // a way asked of a column with nothing known about who asks (`Ground.road(x, z)`): the highest way there, which is the wrong one
+  // under a bridge and over a bore. Who is put somewhere brings its level, its road or its heading (Spawn, Ground.way); the ones left
+  // are the helicopters and the officers of the police and the player put at home (79_law.js) and the look of a repair site (79_fix.js)
+  bare: { seen: 'ways asked of a column with no level, no road and no heading', home: '71_ground.js', re: /\bGround\.road\([^,()]+,[^,()]+\)/g },
   sink: { seen: 'heights that come down at a rate written on the spot', home: '71_drop.js', re: /Math\.max\(\s*[\w.\[\]]+,\s*[\w.]+\.y\s*-\s*(?:dt\s*\*\s*[\d.]+|[\d.]+\s*\*\s*dt|[\w.]+\s*\*\s*dt)/g },
 };
 

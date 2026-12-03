@@ -57,7 +57,7 @@ const Train = {
     for (const u of c.units) if (u.coach) this.fill(u, R.int(4, 20), R);
     Object.assign(c, { kind: 'train', mode: 'rail', tk: r.key + ':' + j, tr: { r, j, k: -2, xk: new Set() }, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, seed, vmax: RL_V, empty: false, y: 0, far: 900 });
     for (const u of c.units) u.far = 900;
-    Town.cars.push(c); this.step(c, 0, Walk.p); return c;
+    Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
   // n more passengers take free seats, then standing places
   fill(u, n, R) {
