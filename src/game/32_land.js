@@ -2195,7 +2195,8 @@ class Land {
     if (!col) {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
       if (GENW.tap) return GENW.tap(k, ch, m);   // tests: the column as it would join
-      const t = this.ft; if (!need && !this.mneed.delete(k) && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.held.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
+      const t = this.ft;
+      if (!need && !this.mneed.delete(k) && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.held.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
       col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick, fT: J.T };   // fT: the clock its fields were drawn for (79_farm.js)
       const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
       this.cols.set(k, col); this.genMs += m.ms; this.genN++; if (Grass.byCol.size) Grass.got(this, col);   // tyre tracks in it (79_grass.js)
