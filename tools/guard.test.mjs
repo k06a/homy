@@ -4,6 +4,7 @@
 // unit (no browser, the game in a Node vm):
 //   1. Guard.run returns what the function returns, keeps `this`, and turns a throw into undefined, counted per kind with its stack;
 //   2. the circuit breaker: a system failing on every call rests (back0, then twice as long after a failed try), a healthy try ends the rest;
+//   2b. an error reported from outside run() (the frame's own, a worker's, a promise's) is counted and never "rests": nothing would rest;
 //   3. the slow list names the deepest slow call (Town.update › Folk.update), the report has build, errors, freezes, systems and the log;
 //   4. wrap(): the wrapped method is called through run with its arguments, wrapping twice does nothing;
 // page (headless Chrome, a real world; faults injected into live systems):
@@ -49,6 +50,15 @@ if (!PART || PART === 'unit') {
   assert.equal(calls, 17, 'and the system runs on every call again');
   await sleep(450); Gd.run('T.loop', sys, null, []); assert.equal(r.back, 0, 'a while with no error: the rests start short again');
   pass('circuit breaker: rests 150 → 300 ms, a healthy try ends it, the rests heal');
+  // ---- 2b. only what runs through run() can rest ----
+  // Anton, build 484: the frame's own error (Guard.fail('frame', e), 1192 of them in 10 s) was put to "rest" 149 times: the log filled
+  // with "[frame] rests 60 s", the report said "resting 60 s" and nothing rested, since nobody calls the frame through run()
+  { const n0 = G.Log.lines.length, logs = () => G.Log.lines.slice(n0).filter(l => /\[frame\] rests/.test(JSON.stringify(l))).length;
+    for (let i = 0; i < 200; i++) Gd.fail('frame', new Error('every frame'));
+    const f = Gd.sys.get('frame'); assert.equal(f.err, 200, 'every error is counted'); assert.equal(f.rests, 0, 'an error reported from outside run() puts nothing to rest'); assert.equal(f.off, 0);
+    assert.equal(logs(), 0, 'and the log has no "rests" line for it');
+    assert.ok(!/frame: 200 errors.*rest/.test(Gd.report()), 'the report does not say the frame rests');
+    pass('errors reported from outside run() are counted and never "rest"'); }
 
   // ---- 3. slow calls, the report ----
   Object.assign(C, { slow: 20 });

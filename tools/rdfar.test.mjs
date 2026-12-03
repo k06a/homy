@@ -7,11 +7,19 @@
 //   2. the same car all the way: a living car of the stream is made where its far look was on the frame before (the same number of the
 //      same lane, a few cells away), and the far look is gone from then on; one that leaves the circle goes on as its far look;
 //   3. the far look is the real car's: its length and width and its paint are those of the vehicle built from the same kind and seed;
-//   4. nothing but the seed and the clock: a device that has just come works out the same cars at the same places;
+//   4. nothing but the seed and the clock: a device that has just come works out the same cars at the same places, and where a car
+//      is does not depend on which car of its lane was asked about first (the tables of a lane are shared by cars of one pace);
 //   5. as many as the flow asks for: the far cars of the lanes of the road against the headway of the hour;
 //   6. a road with no heights has no cars (nothing is drawn under the ground or in the air while a worker has not answered);
 //   7. after dark every far car carries its lamps;
-//   8. it costs next to nothing: the time of a frame of it.
+//   8. it costs next to nothing: the time of a frame of it;
+//   9. a far car is placed anew only as often as the eye could tell: the cars are in sets by distance, filled every frame, every 2nd,
+//      4th and 8th; whatever set a car is in, where it is shown is never further from where the stream has it than RDFAR.lag pixels
+//      (with a margin for the frame time), the far sets are in use, and the place found step by step (Town.rdGo) is the place found
+//      by the search (Town.rdAt);
+//  10. the page plans no junction for a road it only shows cars on: the islands of the roundabouts, which the lanes go round, come
+//      from the worker with the heights (planning them on the page cost 2 to 3 ms a road and 60 ms at an interchange, in the frame),
+//      and they are the islands the page itself would find.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,13 +61,13 @@ for (let i = 0; i < 80; i++) { const o = await page.evaluate(() => { run(.5); co
 // ----- 1. far cars, each at its place in the stream, on the road, outside the circle -----
 const one = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, t = G.Wx.clock(), M = lanes(), Rin = G.Sim.r(440), live = new Set(T.cars.filter(c => c.rj != null && c.rk.fw).map(c => c.rk.fw.id + ':' + c.rj));
-  F.frame(p, 0); const rows = F.cars.slice(); let off = 0, dy = 0, my = 0, bad = [], inside = 0, twin = 0, far = 0, hs = 0;
+  F.all = true; F.frame(p, 0); const rows = F.cars.slice(); let off = 0, dy = 0, my = 0, bad = [], inside = 0, twin = 0, far = 0, hs = 0;
   for (const c of rows) {
     const P = M.get(c[0]), Q = P.q, s = T.rdAt(P, T.rdCar(Q, c[1]), t - c[1] * Q.D), i = s | 0, f = s - i, x = P.x[i] + (P.x[i + 1] - P.x[i]) * f, z = P.z[i] + (P.z[i + 1] - P.z[i]) * f, d = Math.hypot(c[2] - p.x, c[4] - p.z);
     off = Math.max(off, Math.hypot(c[2] - x, c[4] - z)); if (d < Rin - G.RDFAR.hys - 1) inside++; if (live.has(c[0] + ':' + c[1])) twin++; if (d > 600) far++;
     if (d < 1600) { const h = T.hAt(c[2], c[4], P), e = Math.abs(c[3] - h); hs++; dy = Math.max(dy, e); my += c[3] - h; if (e > 2) bad.push(`${c[6]} ${d.toFixed(0)} away: y ${c[3].toFixed(1)}, the road ${h}`); }
   }
-  return { n: rows.length, drawn: F.n, boxes: F.set.n, lanes: F.lanes, roads: F.L.length, R: Math.round(F.R), far, off: +off.toFixed(2), dy: +dy.toFixed(2), my: +(my / (hs || 1)).toFixed(2), hs, bad: bad.slice(0, 5), nbad: bad.length, inside, twin, pool: G.LodPool.ok };
+  return { n: rows.length, drawn: F.n, boxes: F.boxes(), lanes: F.lanes, roads: F.L.length, R: Math.round(F.R), far, off: +off.toFixed(2), dy: +dy.toFixed(2), my: +(my / (hs || 1)).toFixed(2), hs, bad: bad.slice(0, 5), nbad: bad.length, inside, twin, pool: G.LodPool.ok };
 });
 console.log('1. far cars:', JSON.stringify(one));
 if (one.n < 6) fails.push(`1: only ${one.n} far cars around at the morning peak (${one.roads} roads, ${one.lanes} lanes within ${one.R})`);
@@ -124,28 +132,65 @@ if (three.bad.length) fails.push(`3: ${three.bad.join('; ')}`);
 // ----- 4. nothing but the seed and the clock; 5. as many as the flow asks for; 8. the cost -----
 const four = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, w = W.w, key = () => F.cars.map(c => [c[0] + ':' + c[1], c[6], c[7], c[2].toFixed(2), c[3].toFixed(2), c[4].toFixed(2)].join()).sort();
-  F.frame(p, 0); const a = key(), ids = lanes();
+  F.all = true; F.frame(p, 0); const a = key(), ids = lanes();
   // a device that has just come: no lists of cars, no shapes; its own random numbers drawn in between
-  for (const P of ids.values()) P.fw.es = [], P.fw.at = -1e9; F.sh.clear(); for (let i = 0, n = 1 + (Date.now() % 97); i < n; i++) T.R(); Math.random();
-  F.frame(p, 0); const b = key(); let diff = 0; const B = new Set(b); for (const k of a) if (!B.has(k)) diff++;
+  for (const P of ids.values()) P.fw.es = [], P.fw.ej = new Set(), P.fw.at = -1e9; F.sh.clear(); for (let i = 0, n = 1 + (Date.now() % 97); i < n; i++) T.R(); Math.random();
+  // (what is new to a frame is taken in while the frame has time for it, RDFAR.bud: a few frames until everybody is there)
+  let fr = 0; do { F.all = true; F.frame(p, 0); } while (F.late && ++fr < 400); F.all = true; F.frame(p, 0);
+  const b = key(); let diff = 0; const B = new Set(b); for (const k of a) if (!B.has(k)) diff++;
   // the flow: the far cars of every lane against its headway (G cells at the busiest hour) and the share of the hour
   let want = 0, got = 0; const R = F.R, Rin = G.Sim.r(440), by = new Map(); for (const c of F.cars) by.set(c[0], (by.get(c[0]) || 0) + 1);
   for (const [id, P] of ids) { if (P.rd.cls < 2) continue; let len = 0; for (let i = 0; i < P.n - 80; i += 4) { const d = Math.hypot(P.x[i] - p.x, P.z[i] - p.z); if (d < R && d > Rin) len += 4; } want += len / P.q.G * T.rdShare(G.Life.h); got += by.get(id) || 0; }
   // the cost of a frame of it
   const t0 = performance.now(); for (let i = 0; i < 300; i++) F.frame(p, 1 / 60); const ms = (performance.now() - t0) / 300;
-  return { n: a.length, same: a.length === b.length && !diff, diff, want: +want.toFixed(1), got, h: +G.Life.h.toFixed(2), ms: +ms.toFixed(3), boxes: F.set.n, max: F.set.max };
+  return { n: a.length, same: a.length === b.length && !diff, diff, fr, want: +want.toFixed(1), got, h: +G.Life.h.toFixed(2), ms: +ms.toFixed(3), boxes: F.boxes(), full: F.full() };
 });
 console.log('4, 5, 8. the stream, the flow, the cost:', JSON.stringify(four));
+if (four.fr >= 400) fails.push(`4: a device that has just come is still taking the cars in after ${four.fr} frames`);
 if (!four.same) fails.push(`4: a device that has just come has other far cars (${four.diff} of ${four.n} differ)`);
 if (four.got < four.want * .55 - 2 || four.got > four.want * 1.6 + 3) fails.push(`5: ${four.got} far cars on the roads, the flow of the hour asks for about ${four.want}`);
-if (four.ms > 1.5) fails.push(`8: a frame of the far cars takes ${four.ms} ms (${four.n} cars)`);
-if (four.boxes >= four.max) fails.push(`8: the boxes are full (${four.boxes})`);
+if (four.ms > .3) fails.push(`8: a frame of the far cars takes ${four.ms} ms (${four.n} cars)`);
+if (four.full) fails.push(`8: a set of boxes is full (${four.boxes} boxes)`);
+
+// ----- 9. placed anew only as often as the eye could tell -----
+const nine = await page.evaluate(() => {
+  const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, back = hold(), M = lanes(), o = { px: 0, worst: '', sets: [0, 0, 0, 0], old: [0, 0, 0, 0], frames: 0, go: 0, n: 0 };
+  const cam = W.cam, ppr = G.Render.rt.h / (2 * Math.tan((cam && cam.fov || 1.2) / 2)); o.ppr = Math.round(ppr);
+  for (let f = 0; f < 30 * 12; f++) {
+    W.update(1 / 30); back(); const t = G.Wx.clock(); o.frames++;
+    for (const c of F.cars) {
+      const P = M.get(c[0]); if (!P) continue; const Q = P.q, s = T.rdAt(P, T.rdCar(Q, c[1]), t - c[1] * Q.D); if (s < 0 || s > P.n - 2) continue;
+      const i = s | 0, g = s - i, x = P.x[i] + (P.x[i + 1] - P.x[i]) * g, z = P.z[i] + (P.z[i + 1] - P.z[i]) * g, d = Math.hypot(c[2] - p.x, c[4] - p.z), px = Math.hypot(c[2] - x, c[4] - z) / (d / ppr);
+      if (px > o.px) { o.px = px; o.worst = `${c[6]} ${d.toFixed(0)} cells away in set ${c[10]}, ${Math.hypot(c[2] - x, c[4] - z).toFixed(1)} cells behind`; }
+      if (f === 30 * 12 - 1) { o.sets[c[10]]++; o.n++; } o.old[c[10]] = Math.max(o.old[c[10]], t - c[9]);
+    }
+  }
+  o.px = +o.px.toFixed(2); o.old = o.old.map(v => +v.toFixed(3)); o.E = F.E.map(Math.round); o.lag = G.RDFAR.lag;
+  // the place found step by step is the place found by the search
+  let n = 0; const R = G.RNG ? G.RNG(7) : Math.random;
+  for (const P of M.values()) { const Q = P.q; for (let j = 300; j < 306; j++) { const J = T.rdCar(Q, j), Tb = T.rdTab(P, J), e = { lo: 0 }; let tau = 0; for (let k = 0; k < 60; k++) { tau += (k % 7 === 3 ? -40 : 1) * (k * 3.7 % 11); if (tau < 0) tau = 0; const a = T.rdAt(P, J, tau), b = T.rdGo(P, Tb, tau, e); n++; if (Math.abs(a - b) > 1e-6) o.go++; } } }
+  o.asked = n;
+  // the place of a car does not depend on whose table of the lane was made first: two cars of one table (the same rounded top pace and
+  // driver) asked in either order on a lane with no tables yet
+  o.ord = 0; o.pairs = 0; o.dAB = 0;
+  for (const P of M.values()) { const Q = P.q, by = new Map(); if (o.pairs >= 40) break;
+    for (let j = 400; j < 700; j++) { const J = T.rdCar(Q, j), k = Math.round(J.top / 3) * 16 + Math.round(J.dv * 4), A = by.get(k); if (!A) { by.set(k, J); continue; } if (Math.abs(A.dv - J.dv) < .08) continue;
+      const tau = P.n / 60, keep = P.tt; P.tt = null; const a = T.rdAt(P, A, tau); P.tt = null; T.rdAt(P, J, tau); const b = T.rdAt(P, A, tau); P.tt = keep; o.pairs++; o.dAB = Math.max(o.dAB, Math.abs(a - b)); if (Math.abs(a - b) > 1e-3) o.ord++; by.delete(k); if (o.pairs >= 40) break; } }
+  o.dAB = +o.dAB.toFixed(2);
+  return o;
+});
+console.log('9. as often as the eye could tell:', JSON.stringify(nine));
+if (nine.px > nine.lag * 1.6) fails.push(`9: a far car is shown ${nine.px} pixels from where the stream has it (${nine.worst}); the most allowed is ${nine.lag}`);
+if (nine.n > 20 && nine.sets[1] + nine.sets[2] + nine.sets[3] < nine.n * .3) fails.push(`9: the far sets are hardly in use: ${nine.sets.join(', ')} cars by set (the sets begin at ${nine.E.join(', ')} cells)`);
+if (nine.pairs < 5) fails.push(`4: only ${nine.pairs} pairs of cars with one table of a lane found`);
+if (nine.ord) fails.push(`4: where a car is depends on which car of its lane was asked about first: ${nine.ord} of ${nine.pairs} pairs, up to ${nine.dAB} cells apart`);
+if (nine.go) fails.push(`9: the place found step by step differs from the searched one for ${nine.go} of ${nine.asked}`);
 
 // ----- 7. after dark: lamps -----
 const seven = await page.evaluate(() => {
-  const W = G.Walk, F = G.RdFar, p = W.p; W.dayT = 1080 + 2 * 36; run(3); F.frame(p, 0);   // 23:00
-  const S = F.set, u8 = S.u8; let glow = 0; for (let i = 0; i < S.n; i++) if (u8[i * 24 * 16 + 13] === 15) glow++;
-  return { dark: G.Lamps.dark, n: F.n, boxes: S.n, glow };
+  const W = G.Walk, F = G.RdFar, p = W.p; W.dayT = 1080 + 2 * 36; run(3); F.all = true; F.frame(p, 0);   // 23:00
+  let glow = 0; for (const S of F.sets) { const u8 = S.u8; for (let i = 0; i < S.n; i++) if (u8[i * 24 * 16 + 13] === 15) glow++; }
+  return { dark: G.Lamps.dark, n: F.n, boxes: F.boxes(), glow };
 });
 console.log('7. after dark:', JSON.stringify(seven));
 if (!seven.dark) fails.push('7: it is not dark at 23:00');
@@ -157,13 +202,45 @@ const six = await page.evaluate(() => {
   const W = G.Walk, F = G.RdFar, p = W.p, ask = G.LodPool.roadH, own = G.Roads.hy; let asked = 0;
   for (const r of F.L) if (r.fy) { r.fy = null; r.fno = 0; }
   G.LodPool.roadH = () => { asked++; return 1; }; G.Roads.hy = () => { asked++; return null; };   // nobody answers
-  F.pend.clear(); F.frame(p, 0); const M = lanes(), on = F.cars.filter(c => { const r = M.get(c[0]).rd; return !r.hy; }).length, n = F.cars.length;
+  F.pend.clear(); F.all = true; F.frame(p, 0); const M = lanes(), on = F.cars.filter(c => { const r = M.get(c[0]).rd; return !r.hy; }).length, n = F.cars.length;
   G.LodPool.roadH = ask; G.Roads.hy = own; F.pend.clear();
   return { asked, on, n };
 });
 console.log('6. no heights:', JSON.stringify(six));
 if (!six.asked) fails.push('6: no road had its heights from a worker (nothing to check)');
 if (six.on) fails.push(`6: ${six.on} far cars on roads whose heights are not known`);
+
+// ----- 10. no junction is planned on the page for a far road -----
+// (a new place 2 km on, and only the far cars run there: the land of the page, which profiles the roads it comes to, stays where it was)
+await page.evaluate(() => { const p = G.Walk.p, X = G.Xing, f = X.isl1; window.I1 = { n: 0, f }; X.isl1 = function () { I1.n++; return f.apply(this, arguments); }; p.x += 9000; p.z += 2500; G.RdFar.all = true; });
+let ten = null;
+for (let i = 0; i < 80; i++) {
+  ten = await page.evaluate(() => { const F = G.RdFar, p = G.Walk.p; for (let f = 0; f < 20; f++) F.frame(p, 1 / 30); const far = F.L.filter(r => r.fy && !r.hy);
+    return { roads: F.L.length, far: far.length, pend: F.pend.size, no: F.L.filter(r => r.fno).length, own: F.L.filter(r => r.hy).length, lanes: far.reduce((a, r) => a + (r.tp || []).filter(P => P && P.fw).length, 0), calls: I1.n, workers: !!G.LodPool.ok }; });
+  if (ten.roads && ten.far + ten.own + ten.no >= ten.roads && !ten.pend && ten.lanes >= Math.min(8, ten.far)) break; await sleep(300);
+}
+Object.assign(ten, await page.evaluate(() => {
+  const X = G.Xing, T = G.Walk.w.T, N = T._rn || G.Roads.init(T), F = G.RdFar, key = I => JSON.stringify(I.map(s => [+s.x.toFixed(3), +s.z.toFixed(3), +s.ri.toFixed(3)])); X.isl1 = I1.f; let isl = 0, diff = 0, none = 0;
+  for (const r of F.L) if (r.fy && !r.hy) { if (!r.isl0) { none++; continue; } const own = X.isl1(T, N, r); if (own.length) isl++; if (key(own) !== key(r.isl0)) diff++; }
+  return { isl, diff, none };
+}));
+// …and on roads that do have roundabouts (looked for with the page's own plans, which the game would not make): the worker's islands are the page's
+const rb = await page.evaluate(() => {
+  const X = G.Xing, W = G.Walk, w = W.w, T = w.T, N = T._rn || G.Roads.init(T), F = G.RdFar, p = W.p, L = [];
+  for (const r of G.Roads.list(T, p.x - 7000, p.z - 7000, p.x + 7000, p.z + 7000, 0)) { if (L.length >= 3) break; if (r.ring || r.rail || r.hy || !G.RD_CLS[r.cls] || r.cls < 2) continue; const own = X.isl1(T, N, r); if (!own.length) continue; r.fy = null; r.fno = 0; r.isl0 = null; if (G.LodPool.roadH(w, r)) { F.pend.set(r.key, { r, t: performance.now() }); L.push({ r, own }); } }
+  window.RB = L; return L.length;
+});
+for (let i = 0; i < 100 && rb; i++) { if (await page.evaluate(() => RB.every(o => o.r.fy || o.r.fno))) break; await sleep(300); }
+Object.assign(ten, await page.evaluate(() => { const key = I => JSON.stringify((I || []).map(s => [+s.x.toFixed(3), +s.z.toFixed(3), +s.ri.toFixed(3)])); let same = 0, other = 0, late = 0; for (const o of RB) { if (!o.r.fy) late++; else if (key(o.r.isl0) === key(o.own)) same++; else other++; } return { rb: RB.length, same, other, late }; }));
+console.log('10. no junction planned on the page:', JSON.stringify(ten));
+if (!ten.workers) console.log('    (no worker on this machine: nothing to check)');
+else {
+  if (ten.far < 3) fails.push(`10: only ${ten.far} roads around the new place have their heights from a worker (${ten.roads} roads, ${ten.own} profiled here, ${ten.no} refused)`);
+  if (ten.calls) fails.push(`10: the page worked out the islands of ${ten.calls} far roads itself (Xing.isl1): they come from the worker with the heights`);
+  if (ten.none) fails.push(`10: ${ten.none} roads with a worker's heights have no list of islands from it`);
+  if (ten.diff || ten.other) fails.push(`10: the islands from the worker differ from the page's own on ${ten.diff + ten.other} roads`);
+  if (ten.late) fails.push(`10: ${ten.late} of ${ten.rb} roads with roundabouts had no answer from the worker in 30 s`);
+}
 
 await browser.close();
 if (fails.length) { console.log('FAIL\n' + fails.join('\n')); process.exit(1); }

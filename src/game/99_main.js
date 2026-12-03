@@ -17,7 +17,7 @@ const Game = {
     // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
-    land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
+    land.code = UIStart.code(); Save.create(land); Walk.enter(land); land.sg++; try { Fauna.starter(lot.meta, PP); } finally { land.sg--; }   // (the pets of a new home are put on its floor at once: the land of the home itself is made for it, 32_land.js col)
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -65,7 +65,7 @@ const News = {
   log(crash) { this.lc = !!crash; this.open('log', [], BUILD.n); },
   logText() { return this.mode === 'err' ? Guard.report() : this.lc ? Log.text(Log.crash) : Log.all(); },
   renderLog() {
-    const C = Log.crash, d = C && new Date(C.at || C.t0);
+    const C = this.lc || !Log.told ? Log.crash : null, d = C && new Date(C.at || C.t0);
     const why = !C ? tr('Сбоев не было', 'No crashes so far') : C.why === 'freeze'
       ? tr('Прошлый запуск завис и не ожил: страницу закрыли или перезагрузили в зависании. Где это было, видно в отчёте.', 'The last run froze and never came back: the page was closed or reloaded while hung. The report shows where it was.')
       : C.why === 'gl'
@@ -89,7 +89,7 @@ const News = {
   // the world is saved first: a restart loses nothing
   restart() { try { if (Game.state === 'walk') Save.now(); } catch (e) {} setTimeout(() => location.reload(), 300); },
   copy() {
-    const t = this.logText(), ok = () => toast(this.mode === 'err' ? tr('📋 Отчёт скопирован', '📋 Report copied') : tr('📋 Лог скопирован', '📋 Log copied'), 1800);
+    const t = this.logText(), ok = () => { toast(this.mode === 'err' ? tr('📋 Отчёт скопирован', '📋 Report copied') : tr('📋 Лог скопирован', '📋 Log copied'), 1800); Log.sent(); };   // the crash in it was handed over: it is not told again
     const old = () => { try { const a = el('<textarea readonly style="position:fixed;opacity:0"></textarea>'); a.value = t; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); const r = document.execCommand('copy'); a.remove(); r ? ok() : toast(tr('⚠️ Не удалось скопировать', '⚠️ Could not copy'), 2500); } catch (e) { toast(tr('⚠️ Не удалось скопировать', '⚠️ Could not copy'), 2500); } };
     try { navigator.clipboard.writeText(t).then(ok, old); } catch (e) { old(); }
   },
@@ -97,7 +97,7 @@ const News = {
     const t = this.logText(), name = `homy-v${BUILD.n}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.txt`;
     let d = { title: 'Homy log v' + BUILD.n, text: t };
     try { const f = [new File([t], name, { type: 'text/plain' })]; if (this.mode === 'err' && Guard.png) f.push(new File([Guard.png], name.replace('.txt', '.jpg'), { type: 'image/jpeg' })); if (navigator.canShare && navigator.canShare({ files: f })) d = { title: d.title, files: f }; } catch (e) {}   // (the error card adds the picture of the moment)
-    try { navigator.share(d).catch(e => { if (!e || e.name !== 'AbortError') this.copy(); }); } catch (e) { this.copy(); }
+    try { navigator.share(d).then(() => Log.sent(), e => { if (!e || e.name !== 'AbortError') this.copy(); }); } catch (e) { this.copy(); }
   },
   // ---- what the update checks found: the 🔄 row of ☰ → System and the card behind it (also a tap on the version label).
   // So a device that never offers an update says why: no worker in this window, no connection, the new build not served yet, no room.
@@ -244,13 +244,13 @@ let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
 // frozen picture). The systems inside are guarded one by one (Guard.arm), so what reaches here is the frame's own skeleton (drawing);
 // Guard times the frame (a freeze names the system that took the time) and beats the watchdog
 function frame() {
-  const t0 = Guard.begin();
+  const t0 = Guard.begin(); Land.fr = 1;   // inside a frame a read never makes land (32_land.js, block access)
   try { frameBody(); }
   catch (e) {
     Guard.fail('frame', e);
     if (VR.session && VR.mode === 'xr') throw e;   // (in a headset nobody reads it: VR.raf leaves the session to show it)
   } finally {
-    VR.raf(frame);   // inside an XR session the frames come from the headset
+    Land.fr = 0; VR.raf(frame);   // inside an XR session the frames come from the headset
     if (Guard.grabQ) Guard.grab(); Guard.end(t0);
   }
 }
