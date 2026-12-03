@@ -41,7 +41,7 @@ const Train = {
   update(dt, p) {
     this.xs.length = 0; if (!this.ok()) return; const T = this.w.T, S = Wx.clock();
     if ((this.scanT -= dt) <= 0) { this.scanT = 1.5; const D = Sim.r(1400); this.L = Rail.list(T, p.x - D, p.z - D, p.x + D, p.z + D, 1); }
-    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.kind === 'train' && c.tr.r.jn && Rail.at(c.tr.r, c.tr.j, S).off && !this.hand(c, S) && c.tr.lost++ > 60) Town.cars.splice(i, 1); }   // over a joint of a trunk line: the next piece has it
+    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.tr && c.tr.r.jn && Rail.at(c.tr.r, c.tr.j, S).off && !this.hand(c, S) && c.tr.lost++ > 60) Town.cars.splice(i, 1); }   // over a joint of a trunk line: the next piece has it
     // which trains are close enough to be there: any of the head, the middle and the tail within reach
     const D = Sim.r(620), want = new Set();
     for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const q = Rail.at(r, j, S); if (!q || q.off) continue; const sp = r.ln ? Rail.span(q) : null; for (const s of sp ? [sp[0], (sp[0] + sp[1]) / 2, sp[1]] : [q.s, q.s - RL_LEN / 2, q.s - RL_LEN]) { const a = this.pt(r, s); if (Math.hypot(a[0] - p.x, a[1] - p.z) < D) { want.add(r.key + ':' + j); break; } } } }
