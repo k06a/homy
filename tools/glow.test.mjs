@@ -1,5 +1,5 @@
 // Light brighter than white (19_glow.js, 20_hdr.js):  node tools/glow.test.mjs
-// @parts PART=sdr,hdr,set
+// @parts PART=sdr,hdr,set,slow
 // A night street with the player's car, head lights on:
 //   · the mirrors of the GLSL: emit() leaves L = 1 alone and makes a lamp L^(1/2.2) in the picture at night, less by day; the SDR tone
 //     curve leaves every value up to white exactly as it is; the 8-bit codes of the HDR picture bring every 1/48 step back exactly;
@@ -11,7 +11,17 @@
 //     the post pass (over white where the lamps are, the same as the ordinary picture wherever it is not over white);
 //   · set (☰ → Screen and sound, the HDR setting Anton asked for on 2026-12-02): the ✨ Glow slider is one knob for every light (0: nothing
 //     over white, no bloom, no HDR; 2: brighter than 1), saved; the 🌈 HDR switch turns the HDR way off and on and is saved; on a screen
-//     without HDR it only says so and changes nothing.
+//     without HDR it only says so and changes nothing;
+//   · slow (HDR came on and went off half a second later on an iPhone while the switch stayed pressed, 2026-12-02; and switching
+//     off by itself is not wanted at all): the hand-over of the picture has two ways and the device takes the cheaper, and HDR is
+//     never switched off for speed. With a copy that costs 25 ms a frame (a fake clock that only the hand-over advances: what a
+//     browser does that passes the canvas through the CPU) HDR stays on by the other way (the codes read back a frame late), and
+//     that way brings exactly the values of the post pass, the right way up. With both ways slow HDR still stays on, at the cheaper
+//     of the two, for as long as the player leaves the switch on. Only what cannot be shown is off, each by its name (Hdr.why): a
+//     start the browser refuses (the switch of the open menu goes off by itself and the toast has the browser's words), a picture
+//     lost as HDR came on, the Glow slider at zero, a screen without HDR. At every step the switch shows exactly what Hdr.lit says,
+//     and "on" means a picture is shown. A picture lost on a page in the background, or long after HDR came on, is not put down
+//     to HDR (Hdr.blame).
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,9 +86,41 @@ const SETP = `(()=>{ const out = {}, Gl = G.Glow, GL = G.GLOW, H = G.Hdr, W = G.
   sw().click(); out.onU = H.user; out.onW = H.wanted(); out.onOn = document.querySelector('#menu [data-act=m-hdr]').classList.contains('on');
   return JSON.stringify(out); })()`.replace(/\n/g, ' ');
 
+// --- slow: the two ways of the hand-over, the governor and the switch ---
+const SL0 = `(()=>{ const H = G.Hdr, W = G.Walk; H.dry = true; window.H0 = [H.scr, H.can]; H.scr = () => true; H.can = () => true; H.want = 0; localStorage.removeItem('hsh.hdrWay'); H.way = 'copy'; H.judged = 0; H.cost = {}; H.user = 0; H.set(1); W.mtab = 'd'; W.menu(1); return 1 })()`;
+const SL1 = `(()=>{ const H = G.Hdr, q = H.dev.queue, out = {}; window.TT = 0; H.now = () => TT; H.cap = 4; window.SLOW = { copy: 25, read: 0 };
+  const c0 = q.copyExternalImageToTexture.bind(q), w0 = q.writeTexture.bind(q);
+  q.copyExternalImageToTexture = (...a) => { TT += SLOW.copy; return c0(...a); }; q.writeTexture = (...a) => { TT += SLOW.read; return w0(...a); };
+  window.ST = () => { const sw = document.querySelector('#menu [data-act=m-hdr]'); return { state: H.state, way: H.way, lit: H.lit(), sw: !!sw && sw.classList.contains('on'), shown: H.shown, why: H.why(), err: H.err, user: H.user, judged: H.judged, toast: (document.querySelector('#toast') || {}).textContent || '' }; };
+  window.RUN = n => { for (let i = 0; i < n; i++) frm(true); return ST(); };
+  out.a0 = ST(); out.mid = RUN(5); out.a = RUN(40); out.cost = H.cost.copy; out.saved = localStorage.getItem('hsh.hdrWay');
+  /* the picture that went over by the 'read' way: grabbed from WebGPU; it is one of the last few frames */
+  const rt = G.Render.rt, w = rt.w, h = rt.h; window.HW = [w, h]; H.got = null; H.grab = 1; window.HHS = [rd8(rt.fbo3, w, h)]; let n = 0; while (H.grab && n++ < 8) { frm(true); HHS.push(rd8(rt.fbo3, w, h)); }
+  out.grabbed = !H.grab; return JSON.stringify(out); })()`.replace(/\n/g, ' ');
+const SL2 = `(()=>{ const out = {}, H = G.Hdr, E = G.GLOW.E, [w, h] = HW, sw = () => document.querySelector('#menu [data-act=m-hdr]'); out.got = !!H.got && H.got.w === w && H.got.h === h; if (!out.got) return JSON.stringify(out);
+  let best = 1e9, mx = 0; for (const HH of HHS) { let bad = 0; for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) { const i = y * w + x, p = H.px(x, y);
+    for (let c = 0; c < 3; c++) { const q = Math.round(HH[i * 4 + c] / 255 * E * 48) / 48; if (Math.abs(p[c] - q) > 2e-3) bad++; if (p[c] > mx) mx = p[c]; } } best = Math.min(best, bad); }
+  out.bad = best; out.max = +mx.toFixed(2);
+  /* both ways slow: it stays on, at the cheaper of the two (here the read-back is the dearer, so back to the copy), and that is settled */
+  SLOW.read = 400; out.b = RUN(60); out.costs = [H.cost.copy, H.cost.read]; out.c = RUN(80); out.frames = H.frames;
+  /* off by the player */
+  sw().click(); out.d = RUN(2);
+  /* a start the browser refuses */
+  H.dev = null; H.state = 'off'; navigator.gpu.requestAdapter = async () => null; sw().click(); out.e0 = ST();
+  return JSON.stringify(out); })()`.replace(/\n/g, ' ');
+const SL3 = `(()=>{ const out = {}, H = G.Hdr, W = G.Walk; out.e = RUN(2); delete navigator.gpu.requestAdapter;
+  /* the picture was lost with HDR on in this build */
+  H.state = 'off'; H.err = ''; H.user = 1; localStorage.setItem('hsh.hdrLost', JSON.stringify(G.BUILD.n)); W.menu(1); out.f = ST();
+  localStorage.setItem('hsh.hdrLost', '0'); G.Glow.setK(0); W.menu(1); out.g = ST(); G.Glow.setK(1);
+  H.scr = H0[0]; H.can = H0[1]; W.menu(1); out.h = ST();
+  /* a lost picture is HDR's doing only soon after it came on, on a page in view, or the third time in this build */
+  H.state = 'on'; H.born = performance.now(); out.bl = [H.blame()]; H.born = performance.now() - 6e4; out.bl.push(H.blame(), H.blame(), H.blame());
+  H.born = performance.now(); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); out.bl.push(H.blame()); delete document.visibilityState; H.state = 'off'; out.bl.push(H.blame());
+  return JSON.stringify(out); })()`.replace(/\n/g, ' ');
+
 const run = (steps, env) => {
   const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...steps], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...env } });
-  const err = out.split('\n').filter(l => /\[pageerror\]/.test(l)); if (err.length) console.log(err.join('\n'));
+  const err = out.split('\n').filter(l => /\[pageerror\]|\[eval error\]|\[until\] gave up/.test(l)); if (err.length) console.log(err.join('\n'));
   const r = out.split('\n').filter(l => l.startsWith('=> {')).map(l => JSON.parse(l.slice(3)));
   if (!r.length) console.log(out.split('\n').slice(-12).join('\n'));
   return r;
@@ -119,6 +161,30 @@ if (!PART || PART === 'set') {
   ok(!R.can && R.noScreen, 'on a screen without HDR the 🌈 switch only says so');
   ok(R.w1 && R.offU === 0 && R.offS === '0' && !R.offW && !R.offOn, '🌈 off on an HDR screen: the HDR way is off, the switch shows it, saved');
   ok(R.onU === 1 && R.onW && R.onOn, '🌈 on again: the HDR way is wanted again');
+}
+if (!PART || PART === 'slow') {
+  const res = run([...SCENE, SL0, 'until:G.Hdr.state !== "init"', SL1, 'until:G.Hdr.got', SL2, 'until:G.Hdr.state !== "init"', SL3], { W: '480', H: '360' }), [A, B, C] = res; console.log(A, B, C);
+  const same = (s, n) => ok(s.sw === s.lit && (!s.sw || s.state !== 'on' || s.shown), 'the switch shows what the screen shows (' + n + '): switch ' + s.sw + ', lit ' + s.lit + ', ' + s.state + (s.shown ? ', shown' : ''));
+  ok(A.a0.state === 'on' && A.a0.way === 'copy' && A.a0.sw, 'switched on by the player, the copy way first');
+  ok(A.mid.state === 'on' && A.mid.way === 'copy', 'the governor does not judge a way by its first frames: ' + A.mid.way);
+  ok(A.a.state === 'on' && A.a.way === 'read' && A.a.shown && A.a.sw, 'a copy of 25 ms a frame: HDR stays on by the other way (it was ' + A.a.state + ' by ' + A.a.way + ', cost of the copy ' + A.cost + ' ms)');
+  ok(/"read"/.test(A.saved || ''), 'and the device remembers its way for this build: ' + A.saved);
+  same(A.a, 'the other way');
+  ok(A.grabbed && B.got, 'the picture of the read-back way can be read from WebGPU');
+  ok(B.bad === 0 && B.max > 1.4, 'it holds exactly the values of the post pass, the right way up, lamps over white: ' + B.bad + ' off, max ' + B.max);
+  ok(B.b.state === 'on' && B.b.shown && B.b.sw && B.b.why === '', 'both ways slow: HDR stays on, speed is never a reason to switch it off: ' + B.b.state + ' (copy ' + B.costs[0] + ' ms, read ' + (+B.costs[1]).toFixed(1) + ' ms)');
+  ok(B.b.way === 'copy' && B.b.judged === 1, 'and the cheaper of the two ways is the one that stays: ' + B.b.way);
+  same(B.b, 'both slow');
+  ok(B.c.state === 'on' && B.c.shown && B.c.sw && B.c.way === 'copy' && B.frames >= 80, 'it is still on 80 slow frames later, by the same way: ' + B.c.state + ' by ' + B.c.way);
+  same(B.c, 'slow for long');
+  ok(B.d.user === 0 && !B.d.sw && !B.d.shown, 'off by the player: off');
+  same(B.d, 'off');
+  ok(C.e.state === 'fail' && !C.e.sw && C.e.why === 'fail' && /no WebGPU adapter/.test(C.e.err) && C.e.toast.includes('no WebGPU adapter'), 'a start the browser refuses: off, the toast has the browser\'s words: ' + C.e.toast);
+  same(C.e, 'refused');
+  ok(C.f.why === 'lost' && !C.f.sw, 'the picture lost as HDR came on in this build: off, by the name "lost"'); same(C.f, 'lost');
+  ok(C.g.why === 'glow' && !C.g.sw, 'Glow at zero: off, by the name "glow"'); same(C.g, 'glow');
+  ok(C.h.why === 'screen' && !C.h.sw, 'a screen without HDR: off, by the name "screen"'); same(C.h, 'screen');
+  ok(C.bl.join() === 'true,false,false,false,false,false', 'a lost picture counts against HDR only as it came on, never later, on a hidden page or with HDR off: ' + C.bl);
 }
 if (bad) { console.log(bad + ' failed'); process.exit(1); }
 console.log('all ok');

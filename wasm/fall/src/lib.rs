@@ -14,19 +14,29 @@ pub const CAP: usize = 60000;
 
 pub struct Out { pub idx: Vec<i32>, pub comp: Vec<i32>, pub att: Vec<u8> }
 
-/// the 26 neighbours a block can pass support to: offsets and costs (the order of the JS twin)
-pub fn table(nx: usize, nz: usize) -> ([isize; 26], [u8; 26]) {
-    let (mut off, mut cst) = ([0isize; 26], [0u8; 26]); let mut k = 0;
+/// the 18 neighbours a block can pass support to (faces and edges, the order of the JS twin): offsets, costs, and for an edge the
+/// first of its two one-axis steps (ia; the other is off - ia): one of the two cells there must be a block (0 for a face)
+pub struct Table { pub off: [isize; 18], pub cst: [u8; 18], pub ia: [isize; 18] }
+pub fn table(nx: usize, nz: usize) -> Table {
+    let mut t = Table { off: [0; 18], cst: [0; 18], ia: [0; 18] }; let mut k = 0;
     for dy in -1isize..=1 { for dz in -1isize..=1 { for dx in -1isize..=1 {
-        let h = (dx.abs() + dz.abs()) as u8; if h == 0 && dy == 0 { continue; }
-        off[k] = (dy * nz as isize + dz) * nx as isize + dx;
-        cst[k] = if dy > 0 { h >> 1 } else if dy == 0 { h + 1 } else { h + 4 }; k += 1;
+        let h = dx.abs() + dz.abs(); let e = h + dy.abs(); if e == 0 || e == 3 { continue; }
+        t.off[k] = (dy * nz as isize + dz) * nx as isize + dx;
+        t.cst[k] = if dy > 0 { (h >> 1) as u8 } else if dy == 0 { (h + 1) as u8 } else { (h + 4) as u8 };
+        if e == 2 { t.ia[k] = if dx != 0 { dx } else { dy * (nz * nx) as isize }; }   // the first axis that moves (x, then y, then z)
+        k += 1;
     } } }
-    (off, cst)
+    t
+}
+/// all 26 neighbours (pieces and what they carry with them)
+pub fn off26(nx: usize, nz: usize) -> [isize; 26] {
+    let mut o = [0isize; 26]; let mut k = 0;
+    for dy in -1isize..=1 { for dz in -1isize..=1 { for dx in -1isize..=1 { if dx != 0 || dy != 0 || dz != 0 { o[k] = (dy * nz as isize + dz) * nx as isize + dx; k += 1; } } } }
+    o
 }
 
 /// the cost of support of every block into d (255: nothing holds it)
-pub fn dist(g: &[u8], d: &mut [u8], off: &[isize; 26], cst: &[u8; 26], b: &mut [Vec<i32>; 8]) {
+pub fn dist(g: &[u8], d: &mut [u8], t: &Table, b: &mut [Vec<i32>; 8]) {
     let n = g.len(); for v in d.iter_mut() { *v = 255; }
     for q in b.iter_mut() { q.clear(); }
     let mut left: usize = 0;
@@ -36,9 +46,10 @@ pub fn dist(g: &[u8], d: &mut [u8], off: &[isize; 26], cst: &[u8; 26], b: &mut [
         let bi = dd & 7;
         while let Some(i) = b[bi].pop() {
             left -= 1; let i = i as usize; if d[i] as usize != dd { continue; }
-            for k in 0..26 {
-                let j = (i as isize + off[k]) as usize; let gj = g[j]; if gj == 0 || gj == 255 { continue; }
-                let nd = dd + cst[k] as usize; if nd >= d[j] as usize || nd >= 250 { continue; }
+            for k in 0..18 {
+                let j = (i as isize + t.off[k]) as usize; let gj = g[j]; if gj == 0 || gj == 255 { continue; }
+                let ia = t.ia[k]; if ia != 0 && g[(i as isize + ia) as usize] == 0 && g[(i as isize + t.off[k] - ia) as usize] == 0 { continue; }
+                let nd = dd + t.cst[k] as usize; if nd >= d[j] as usize || nd >= 250 { continue; }
                 d[j] = nd as u8; b[nd & 7].push(j as i32); left += 1;
             }
         }
@@ -48,34 +59,39 @@ pub fn dist(g: &[u8], d: &mut [u8], off: &[isize; 26], cst: &[u8; 26], b: &mut [
 }
 
 /// g: one byte per cell, index (y * nz + z) * nx + x (0 air, 255 anchor, else the limit of the material); hit: the cells the blow removes.
-/// g is changed (the removed and fallen cells become air), as in the JS twin.
+/// g is changed (the removed and fallen cells become air), as in the JS twin. thr: 0 air, 1 fallen (not yet in a piece), else the cost
+/// the block may come to (255: nothing held it before the blow; it goes with what it touches that falls or that the blow took)
 pub fn solve(g: &mut [u8], nx: usize, ny: usize, nz: usize, hit: &[i32]) -> Out {
-    let n = nx * ny * nz; let (off, cst) = table(nx, nz);
-    let mut d = alloc::vec![0u8; n]; let mut thr = alloc::vec![0u8; n]; let mut m = alloc::vec![0u8; n];
+    let n = nx * ny * nz; let t = table(nx, nz); let o26 = off26(nx, nz);
+    let mut d = alloc::vec![0u8; n]; let mut thr = alloc::vec![0u8; n];
     let mut b: [Vec<i32>; 8] = Default::default();
-    dist(g, &mut d, &off, &cst, &mut b);
+    dist(g, &mut d, &t, &mut b);
     for i in 0..n { let l = g[i]; if l == 0 || l == 255 { continue; } let dv = d[i] as i32; thr[i] = if dv == 255 { 255 } else { (l as i32).max(dv + SLACK.max(dv >> 1)).min(249) as u8 }; }
     for &h in hit { g[h as usize] = 0; }
     let mut f: Vec<i32> = Vec::new();
     let mut pass = 0;
     while pass < PASS && f.len() < CAP {
-        dist(g, &mut d, &off, &cst, &mut b); let mut any = 0;
-        for i in 0..n { let l = g[i]; if l != 0 && l != 255 && d[i] > thr[i] { f.push(i as i32); m[i] = 1; any += 1; } }
+        dist(g, &mut d, &t, &mut b); let mut any = 0;
+        for i in 0..n { let l = g[i]; if l != 0 && l != 255 && d[i] > thr[i] { f.push(i as i32); thr[i] = 1; any += 1; } }
         if any == 0 { break; }
         for k in f.len() - any..f.len() { g[f[k] as usize] = 0; }
         pass += 1;
     }
-    let mut idx = alloc::vec![0i32; f.len()]; let mut comp = alloc::vec![0i32]; let mut att = Vec::new(); let mut k = 0usize;
+    for &h in hit { for e in 0..26 { let j = (h as isize + o26[e]) as usize; let v = g[j]; if v != 0 && v != 255 && thr[j] == 255 { f.push(j as i32); thr[j] = 1; g[j] = 0; } } }
+    let mut idx: Vec<i32> = Vec::with_capacity(f.len()); let mut comp = alloc::vec![0i32]; let mut att = Vec::new();
     for ff in 0..f.len() {
-        let s = f[ff] as usize; if m[s] != 1 { continue; }
-        let from = k; let mut a = 0u8; m[s] = 2; idx[k] = s as i32; k += 1;
+        let s = f[ff] as usize; if thr[s] != 1 { continue; }
+        let from = idx.len(); let mut a = 0u8; thr[s] = 0; idx.push(s as i32);
         let mut h = from;
-        while h < k {
+        while h < idx.len() {
             let i = idx[h] as usize;
-            for e in 0..26 { let j = (i as isize + off[e]) as usize; if m[j] == 1 { m[j] = 2; idx[k] = j as i32; k += 1; } else if g[j] != 0 { a = 1; } }
+            for e in 0..26 {
+                let j = (i as isize + o26[e]) as usize; let v = g[j];
+                if thr[j] == 1 { thr[j] = 0; idx.push(j as i32); } else if v != 0 && v != 255 && thr[j] == 255 { thr[j] = 0; g[j] = 0; idx.push(j as i32); } else if v != 0 { a = 1; }
+            }
             h += 1;
         }
-        comp.push(k as i32); att.push(a);
+        comp.push(idx.len() as i32); att.push(a);
     }
     Out { idx, comp, att }
 }

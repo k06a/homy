@@ -2,6 +2,9 @@
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
+const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
+const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
+const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
 // WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
 // the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
 // Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.
@@ -375,7 +378,7 @@ class Terr {
         if (t > h) { h = t; const mm = sstep(6, 36, t - LG); if (mm > m) m = mm; f *= 1 - sstep(.3, .7, mm); if (a < 30 && cf > 0) wrk = 1; }
       }
     }
-    let ck = 1, wl = WL0; this.crk = wrk;
+    let ck = 1, wl = WL0, wu = 0, wd = 0; this.crk = wrk;   // wu: how far the water level has come down from WL0 here (cells, before rounding), wd: how far it comes down at the foot of the face here
     const isl = this.isl, di = isl ? this.idist(x, z) : 0, iw = this.iw;
     if (isl && di <= 0) { h = lerp(clamp(h, WL0 + 3, LG + 5), WL0 + 3.2, sstep(-12, 0, di) * (this.cliff ? 0 : .8)); m = 0; }   // the island itself: low and dry
     if (this.cliff) {
@@ -386,18 +389,26 @@ class Terr {
         const dj = d + (vnoise(x / 13, z / 13, s + 82) - .5) * 4, a = 3 + 6 * vnoise(x / 31, 7.7, s + 84);
         cf = dj <= 0 ? 0 : vnoise(x / 70, 3.3, s + 83) < .45 ? sstep(0, 4, dj) : dj < 2 ? dj * .2 : dj < 2 + a ? .4 : dj < 4 + a ? .4 + (dj - 2 - a) * .3 : 1;
       }
-      ck = isl ? cf * (1 - sstep(iw, iw + 90, d)) : cf * this.near(x) * (1 - sstep(1500, 2300, d));
+      const ca = isl ? 1 - sstep(iw, iw + 90, d) : this.near(x) * (1 - sstep(1500, 2300, d)), even = this.gw >= WL_EVEN_GW;   // how much of the basin is left this far from home
+      if (even) wd = (WL0 - WLB) * sstep(0, .4, ca);
+      ck = cf * ca;
       if (ck > 0) {
         let lo = WLB + 8 + (h - LG) * .4; if (isl) lo = lerp(WLB - 9, lo, sstep(iw * .5, iw * .8, d)); else if (st === 'river') lo = lerp(lo, Math.max(h, WL0 + 3), sstep(190, 330, d));
         h = lerp(h, lo, ck); if (d < 17) this.crk = 1;
-        if (ck > .5) wl = WLB;
-        const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim;
+        // The water level is one field without a jump. Where the basin under the cliff fades back into the world (1400 cells to the
+        // sides of the home, 1900 beyond the edge, around an island) it climbs from WLB to WL0 a cell at a time, ahead of the land
+        // (all of it by ck = .4, where the land has gone less than half its way down), and the land of that rise stands over it (see
+        // below, after the waters of the place): the basin has a rim all round, a river runs down through it as rapids, a step of
+        // a cell at a time. Before, the level jumped at ck = .5 along a straight line: water and its bed stood there as a wall of 40
+        // cells, behind a thin bank that the waters of the place and of the world cut through
+        if (even) { wu = (WL0 - WLB) * sstep(0, .4, ck); wl = WL0 - Math.round(wu); }
+        else { if (ck > .5) wl = WLB; const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim; }
       }
     }
     if (this.geo) { h = this.geo(x, z, h, m); m = this.gm; }   // seas and rivers far from home (31_terrgeo.js)
     { const h1 = this.form(x, z, h, m, wl); if (h1 !== h || this.fm !== m) { h = h1; if (this.fm > m) { m = this.fm; f *= 1 - sstep(.3, .7, m); } if (this.fk) this.crk = 1; if (this.lf > 1) f = 0; } }   // landforms (31_terrforms.js)
     if (this.geo && (this.igf >= 0 || this.ick)) { if (this.ilf && !this.lf) this.lf = this.ilf; if (this.ick) this.crk = 1; if (this.igf >= 0) f = this.igf * (1 - sstep(.3, .7, m)); }   // an island of the open sea (31_terrgeo.js)
-    const hd = this.dry ? h : -1;
+    const hd = this.dry ? h : -1, even = this.gw >= WL_EVEN_GW;
     this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
     if (this.gs && h < wl) this.sea = 1; if (this.gsd) this.sand = 1;   // the sea and the beaches of 31_terrgeo.js
@@ -412,7 +423,7 @@ class Terr {
       if (this.ws && !isl && dz < 0 && h < wl + 3) h += (wl + 3 - h) * (this.ws < 0 ? 1 - sstep(-80, -10, x) : sstep(this.lx + 10, this.lx + 80, x)) * this.near(x);
       if (dz > -100) {
         const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz)) * this.near(x) * ck;
-        if (mk > 0) { const t = lerp(h, dz < 0 ? wl + 1.5 - dz / 60 * (this.cliff ? 12 : 2.6) : Math.max(wl - (wl < WL0 ? 16 : 42), wl + 1.5 - dz * .18), mk); h = isl && dz < 0 ? Math.min(h, t) : t;   // around an island the sea only deepens the water, it builds no beach across it
+        if (mk > 0) { const t = lerp(h, dz < 0 ? wl + 1.5 - dz / 60 * (this.cliff ? 12 : 2.6) : Math.max(wl - (this.gw >= WL_EVEN_GW ? 42 - 26 * sstep(0, 8, WL0 - wl) : wl < WL0 ? 16 : 42), wl + 1.5 - dz * .18), mk); h = isl && dz < 0 ? Math.min(h, t) : t;   // around an island the sea only deepens the water, it builds no beach across it
           if (mk > .5 && dz > -64 && dz < 40 && !(isl && di > 0 && di < iw)) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
       }
     }
@@ -420,6 +431,9 @@ class Terr {
       const d = (Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24) / this.lkr;
       if (d < 225) { const t = lerp(h, d < 150 ? Math.max(wl - 16, wl + 1 - (150 - d) * .22) : wl + 1 + (d - 150) * .06, (1 - sstep(160, 225, d)) * (this.ls ? 1 : ck)); h = this.sea ? Math.min(h, t) : t; if (d < 162) { this.sand = 1; this.sea = 0; } }
     }
+    // the rim of the basin under the cliff: where the water level is on its way between the two, the land stands above it (the seas and
+    // the lakes of both sides end at a shore; only the river below cuts through, its bed following the level down)
+    if (wu > 0 && wl > WLB && h < wl + 3 && !(hd >= 0 && Math.abs(hd - h) < .5)) h = lerp(h, wl + 3, sstep(0, 3, wd) * (1 - sstep(WL0 - WLB - 3, WL0 - WLB, wu)));   // (wd: on the face the level falls all the way within a few cells, so all of the face is dry)
     if (this.wR) {   // a river in a wide valley; it fades out in the mountains. Next to the sea it runs on one side only
       // u — along the flow from the mouth (seaward > 0), lat — across it; the funnel of the mouth is up to twice as wide as the river
       const R = this.rm, sd = this.rv; let d, u = 0, lat = 0, mk0;
@@ -436,10 +450,14 @@ class Terr {
       }
     }
     // the water of the world never reaches the cliff edge (it would hang there as a wall): the last metres before the edge stay dry
-    if (this.cliff && wl === WL0 && h < WL0 + 3) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * (isl ? 1 : this.near(x))); }
+    // (since WL_EVEN_GW: wherever the level falls at the foot by more than a step, not by how near the home it is: where the cliff fades
+    // out, half of that rise left the water of the top a cell under its level, over a face that is dry; the crack of a rift stays as it is)
+    if (this.cliff && wl === WL0 && h < WL0 + 3 && !(even && hd >= 0 && Math.abs(hd - h) < .5)) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * (even ? sstep(0, 3, wd) : isl ? 1 : this.near(x))); }
     const F = this.fer;   // the fairway of the ferry between its two quays: deep enough everywhere
     if (F && (x - F.xi) * F.e > 0 && (x - F.xm) * F.e < 0) { const k = 1 - sstep(15, 22, Math.abs(z - F.z)); if (k > 0 && h > WL0 - 6) h = lerp(h, WL0 - 6, k); }
-    if (hd === h) { this.wl = 0; WL = 0; } else if (hd >= 0) { this.lf = 0; this.lq = 0; }   // the crack of a rift is dry, unless other water took its place
+    // the crack of a rift is dry, unless other water took its place (since WL_EVEN_GW: took it, not touched it: where a sea or the rise
+    // of the cliff top fades out it moved the floor by a hair, and the crack filled to the brim there, 40 cells of water with a wall)
+    if (even ? hd >= 0 && Math.abs(hd - h) < .5 : hd === h) { this.wl = 0; WL = 0; } else if (hd >= 0) { this.lf = 0; this.lq = 0; }
     if (this.dl > 0) {   // lava met this water: black stone stands in it (see Terr.lavaPlan)
       const t = this.dw + .6 + 2.6 * Math.sqrt(this.dl); if (t > h) { h = t; if (this.lf !== 4) { this.lf = 4; this.lq = 2; } this.sand = 0; this.f = 0; }
     }
@@ -658,7 +676,7 @@ class Terr {
     const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
-    let h = this.nat(x, z); const wl = this.wl;
+    let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
       if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
@@ -687,11 +705,22 @@ class Terr {
     const k = this.link; this.lk = 0;
     if (k && z <= k.z0 + 1 && z >= k.z1 && x > k.x - 56 && x < k.x + 56) {
       const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
-      if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
+      if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5 && d > k.w && this.gw >= CUT_DRY_GW && h < wl + 1) h = wl + 1;   // (the bank of a way, as Span.lay)
+        if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
+    this.wl = wl; WL = wl;   // (the hooks above may have asked other points: the ways below look at the level of this one)
     if (rn) h = Roads.apply(this, x, z, rn, h);
     if (ap) h = Air.pad(this, ap, x, z, h);
     if (pt) h = Port.pad(this, pt, x, z, h);
+    // An earthwork makes no water and lets none out, and no way lies under water. A way whose cells lie under the water level of their
+    // place and under no deck (a road under the cliff that reaches with its width over the edge, where the water of the top stands 40
+    // cells higher; a road held low by the village it leaves, across a marsh) is drained: its cells take the level under it, and the
+    // inner half of its skirt is a bank (Span.lay). Any other land an earthwork took down, dry by nature, never goes under the water
+    // of its place: the bank that held a lake still holds it. Before, such land filled: a wedge of water that ended in a wall at the road
+    if (Math.floor(h) < wl && this.gw >= CUT_DRY_GW && !this.pool) {
+      if ((this.rd && this.rd !== 5 || this.lk) && !this.rdb && !this.rtn && !this.tn || this.flat >= .99 && hn >= wl) wl = wl > WLB && h >= WLB ? WLB : 0;
+      else if (hn >= wl) h = Math.min(hn, wl + 1);
+    }
     this.wl = wl; WL = wl; this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell

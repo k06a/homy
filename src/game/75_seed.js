@@ -67,9 +67,19 @@
 //   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
 //   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
 //   lines go round every town and village on the shortest way (visibility graph of discs)
-// gw 82: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
+// gw 81: the bed of a railway keeps the width of the segment a point is nearest to (35_span.js SPW_GW): the land beside the ends of a
+//   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
+//   across the platform)
+// gw 82: the water of the world is what the land holds (31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; 35_span.js): the water level of
+//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it, so a river
+//   leaves the basin as rapids (it jumped along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
+//   a way under the water level of its place is drained and runs between banks, the land an earthwork takes down never goes under the
+//   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
+//   waterfall ends in its pond before the earthwork of a way;
+//   every road that ends at a village has a street up to its end (34_vill.js VIL_IN_GW)
+// gw 83: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
 //   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk)
-const GENV = { gh: 9, gl: 9, gw: 82 };
+const GENV = { gh: 9, gl: 9, gw: 83 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

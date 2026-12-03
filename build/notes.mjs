@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  495: {
+  500: {
     ru: ["🏙️ Поселения теперь всех размеров и в тех пропорциях, что у настоящих стран: много хуторов и сёл, меньше городков, совсем мало больших городов. Раньше каждая клетка мира бросала кубик, и пятая часть обжитой земли была большими городами одного размера. Теперь у мира есть решётка центральных мест: в каждом квартале из 2, 4, 8 и 16 клеток ровно один центр своего ранга, на лучшей земле",
       "🏡 Появились хутора: несколько усадеб вдоль просёлка, без своей церкви и лавок. Село, городок и большой город отличаются друг от друга размером не меньше чем в полтора раза",
       "🛣️ Шоссе идёт туда, куда едут: два соседних больших города соединяет кратчайший путь по уже существующим дорогам через городки между ними, и каждая дорога на этом пути становится шоссе. Длинных прямых магистралей поперёк всей сети больше нет",
@@ -16,6 +16,59 @@ export const NOTES = {
       "🔧 In the big pump rooms under a city the pipe of a pump no longer hangs in the air: it rises from the floor to the ceiling, and the hand wheel of a valve sits on its pipe",
       "📮 The post van no longer flickers in the distance: it leaves only once it stands at the end of its way and nobody sees it, by the same rule as every car of the roads",
       "🧪 New test sizes.test: the lattice of centres, the shares of the places, the sizes of hamlets, the rank-size rule (a slope near −1) and the highways between neighbouring cities. All of this in new worlds; saved worlds stay as they are"],
+  499: {
+    ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
+      "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
+      "🌉 Мост не строится под водой, дороги на низкой равнине не уходят под плёнку воды, трещина разлома не заливается до краёв там, где её лишь коснулось море",
+      "💧 Ручей водопада, дошедший до дороги, кончается прудом перед её насыпью: раньше дорога забирала его воду, а сухое русло шло дальше",
+      "🏘️ Дорога, которая кончается у края деревни, всегда получает улицу до самого своего конца: раньше машина по маршруту могла съехать с дороги и идти сотню клеток по траве до ближайшей улицы",
+      "🌱 Всё это в новых мирах (версия мира 82); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира. В ways.test новые проверки: улица до конца каждой дороги у деревни, и поиск кольца железной дороги кончается в каждом регионе"],
+    en: ["🛣️ Water no longer stands as a wall at a road: in cliff worlds a road under the cliff cut the edge of the plateau, the cut filled with the water of the top, and the wedge ended in a wall at the asphalt. A road under the water level is now drained and runs between banks, and its slope lets no lake out",
+      "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, the basin has a dry rim, and the river leaves it as rapids",
+      "🌉 No bridge is built under water, roads on low plains no longer lie under a film of water, the crack of a rift does not fill to the brim where a sea only touched it",
+      "💧 The stream of a waterfall that reaches a road ends in a pond before its embankment: the road used to take its water while the dry bed ran on",
+      "🏘️ A road that ends at the edge of a village always gets a street up to its very end: a car on a route could leave the road and cross a hundred cells of grass to the nearest street",
+      "🌱 All of this is in new worlds (world version 82); worlds made earlier stay as they were",
+      "🧪 A new test, water.test: 4.5 million columns of eight worlds and 30 streams. No water made by a cut, no hanging walls of water, no road under water; both cases are reproduced on the previous world version. New checks in ways.test: a street to the end of every road at a village, and the search for a railway loop ends in every region"],
+  },
+  498: {
+    ru: ["🧱 У стыков мира появился договор: у каждой границы между клетками мира (320 м) теперь одна запись на обе стороны. В ней названо, какие дороги, рельсы и тропы пересекают границу, на какой высоте, и где вдоль неё стоит вода и на каком уровне. Обе стороны строят до этой записи, мимо неё ничего не проходит. Так же названы ворота городов: где дорога переходит в улицу",
+      "🔎 Новый тест швов проходит 600 границ в 12 мирах (обрывы, моря, реки, остров, каньоны, вулканы), 1,9 млн столбцов, и сверяет построенную землю с записями. Он нашёл 35 швов трёх видов: вода в выемках дорог ниже уровня воды, две линии, уложенные друг в друга (пешеходный мост сквозь насыпь рельсов, кольца двух соседних городов), и дороги, которые кончаются у города над водой. Их число теперь может только падать",
+      "🚉 Перроны вокзалов снова ровные: в мирах, созданных сборками 482–494, рядом с торцами каждого вокзала земля оставалась как была, стеной до 30 м поперёк перрона или ямой. Тест швов поймал это в первом же прогоне. Причина исправлена в генераторе для новых миров, и отдельный тест держит перроны ровными"],
+    en: ["🧱 The seams of the world got a contract: every border between two cells of the world (320 m) now has one record for both sides. It names the roads, railways and paths that cross the border, at what height, and where water stands along it and at what level. Both sides build up to that record and nothing passes beside it. The gates of towns are named the same way: where a road hands over to a street",
+      "🔎 A new seam test walks 600 borders in 12 worlds (cliffs, seas, rivers, an island, canyons, volcanoes), 1.9 million columns, and holds the built land to the records. It found 35 seams of three kinds: water in road cuttings below the water level, two lines laid into each other (a footbridge through a railway embankment, the ring roads of two neighbouring cities), and roads that end at a town over water. Their number can only go down now",
+      "🚉 Station platforms are level again: in worlds made by builds 482–494 the land beside the ends of every station hall was left as it was, a wall of up to 30 m across the platform, or a pit. The seam test caught it on its first run. The cause is fixed in the generator for new worlds, and a test of its own keeps the beds level"],
+  },
+  497: {
+    ru: ["🧨 После взрыва ничего не висит в воздухе: всё в радиусе взрыва и вдвое дальше падает под гравитацией. Блоки держатся друг за друга только гранями (касание ребром или углом больше не держит), земля и песок падают как всё остальное, край воронки неровный, но без одиноких висящих кубиков, а обломки, легшие на пустоту, падают дальше. Отмена по-прежнему одним шагом",
+      "⏱️ Взрыв больше не подвешивает игру: мощный заряд раньше считался целиком в одном кадре (пауза 0,8–1,5 секунды), теперь работа взрыва идёт порциями по 10 мс за кадр. Вспышка, звук и бегущие обитатели сразу, воронка вырезается за следующие секунды",
+      "🏃 После взрыва все обитатели встают на ноги и расходятся: прохожие, соседи, собаки, кошки и дикие звери в опасной зоне (вдвое дальше радиуса взрыва) убегают из неё, как бы они ни реагировали обычно. Забор на пути не оправдание: кто ходит, обходит его, кто лазает, перелезает, а кого засыпало обломками, встаёт на них снова, пока опасность не прошла",
+      "🐈 Зверь, упавший в воронку, больше не рисуется перевёрнутым на спину и не висит над ямой: он падает на дно, встаёт на ноги и выбирается наружу",
+      "🌍 Один и тот же взрыв даёт один и тот же мир, что бы ни успело подгрузиться: землю, которую он затронет, игра запрашивает заранее, пока горит фитиль, держит до конца работы и достраивает сама, если её ещё нет. Раньше незагруженные участки просто пропускались",
+      "🧪 Новые тесты: boomhang (ничто не висит в 2 радиусах взрыва, отмена точная, повтор взрыва даёт тот же результат клетка в клетку), boomflee (все уходят из опасной зоны и стоят на ногах), boomframe (ни один кадр взрыва не дольше бюджета); fall.test проверяет опору только через грани"],
+    en: ["🧨 Nothing hangs in the air after a blast: everything within its reach and twice as far falls under gravity. Blocks hold each other through faces only (a touch along an edge or at a corner no longer holds), earth and sand fall like everything else, the crater edge is ragged but leaves no lone floating cubes, and rubble that came to lie on nothing falls on. Undo still takes it all back in one step",
+      "⏱️ A blast no longer freezes the game: a strong charge used to be worked out whole in one frame (a pause of 0.8–1.5 s); now the work of a blast runs 10 ms a frame. The flash, the sound and the inhabitants running come at once, the crater is carved over the next seconds",
+      "🏃 After a blast every inhabitant gets up and disperses: passers-by, neighbours, dogs, cats and wild animals in the danger zone (twice the blast reach) run out of it, however they would usually react. A fence in the way is no excuse: walkers go round it, climbers go over it, and whoever gets buried by rubble stands up on it again for as long as the danger lasts",
+      "🐈 An animal that fell into a crater is no longer drawn turned on its back and no longer hangs over the pit: it falls to the bottom, stands on its feet and scrambles out",
+      "🌍 The same blast gives the same world whatever happened to be loaded: the land it will touch is asked for ahead while the fuse burns, held until the work ends and made on the spot if it is still missing. Land that was not loaded used to be skipped",
+      "🧪 New tests: boomhang (nothing hangs within 2 reaches of a blast, undo is exact, the same blast again gives the same result cell for cell), boomflee (everybody leaves the danger zone and stands on their feet), boomframe (no frame of a blast over the budget); fall.test checks support through faces only"],
+  },
+  496: {
+    ru: ["🌈 HDR на iPhone и в Safari: раньше он включался и через полсекунды гас, потому что браузер передавал картинку в HDR‑холст через процессор, а сторож скорости её отключал. Сторожа больше нет: HDR никогда не выключается сам из‑за скорости и остаётся таким, каким вы его поставили",
+      "⚡ Второй путь передачи картинки в HDR‑холст для таких браузеров: маленькая картинка читается без ожидания видеокарты, на кадр позже. Устройство само берёт тот путь, что ему дешевле",
+      "🔘 Кнопка HDR показывает то, что реально на экране: если HDR показать нельзя (экран, отказ браузера, выключенное свечение), она не горит и называет причину словами браузера",
+      "📱 Свернули игру на телефоне и картинка пропала: это больше не считается виной HDR и не выключает его до следующей сборки"],
+    en: ["🌈 HDR on iPhone and in Safari: it used to come on and go off half a second later, because the browser passed the picture to the HDR canvas through the CPU and a speed guard cut it. The guard is gone: HDR never switches itself off for speed and stays the way you set it",
+      "⚡ A second way of handing the picture to the HDR canvas for such browsers: a small picture read back without waiting for the GPU, one frame late. The device takes whichever way is cheaper for it",
+      "🔘 The HDR switch shows what is really on the screen: when HDR cannot be shown (the screen, a refusal of the browser, Glow at zero) it is not lit and names the reason in the browser's own words",
+      "📱 Sent the game to the background on a phone and the picture was dropped: that is no longer put down to HDR and no longer switches it off until the next build"],
+  },
+  495: {
+    ru: ["🚦 Исправлено: рядом с блок-сигналом железнодорожной линии (сборка 494) игра каждый кадр спотыкалась об ошибку, и поезда с сигналами рядом переставали работать. Высоту земли под столбом сигнала спрашивали у старого места, которое убрали в сборке 493",
+      "🧪 Новый тест members.test находит во всём коде вызов метода, которого у модуля уже нет, и не даёт такому слиянию пройти"],
+    en: ["🚦 Fixed: beside a block signal of a railway line (build 494) the game tripped over an error every frame, and the trains and signals nearby stopped working. The ground under the signal post was asked of an old place that build 493 took away",
+      "🧪 A new test, members.test, finds in the whole code a call of a method its module no longer has, and keeps such a merge out"],
   },
   494: {
     ru: ["🚆 Железные дороги в новых мирах соединяют города линиями, а не только кольцами: поезд идёт от конечной станции до конечной, останавливается в городах по пути и возвращается обратно. Линия обходит каждый город и деревню по кратчайшему пути, а не режет их насквозь",
