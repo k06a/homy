@@ -117,6 +117,9 @@ export function drivable(K, x, z) {
   const { W, T } = K, X = Math.round(x), Z = Math.round(z); T.q = 0; T.dk = null; T.at(X, Z);
   if (T.dk && T.dk.some(e => e.r.cls !== 5 && !e.r.rail && e.d <= e.r.w)) return true;
   if (T.rd && T.rd !== 5 && T.rd !== 7 || T.tn || T.lk || T.road(X, Z)) return true;
+  // a level crossing: its cells are the railway's (the bed wins them, T.rd 7), the road goes over them. The railway lists its level
+  // crossings (r.xs, 35_track.js Rail.prof); without this a way over one counted as 16 to 18 cells off the network (seed 987654321 at 1086,1842)
+  if (T.rd === 7 && T.rdr && T.rdr.xs && T.rdr.xs.some(j => j.lc && Math.hypot(j.x - x, j.z - z) <= (K.G.RD_CLS[(j.A.rail ? j.B : j.A).cls] || { w: 24 }).w + 16)) return true;
   if (Z >= W.ROAD.z0 && Z <= W.ROAD.z1 && X >= T.rdx0 && X <= T.rdx1) return true;
   const SM = W.SM;
   for (const s of W.Settle.over(T, x - 2, z - 2, x + 2, z + 2, [])) { if (Math.hypot(x - s.x, z - s.z) > s.R + 3) continue; const c = planCell(K, s, x, z); if (c === SM.ROAD || c === SM.LINE || c === SM.LOT || c === SM.PLAZA || s.kind === 0 && c === SM.PATH) return true; }

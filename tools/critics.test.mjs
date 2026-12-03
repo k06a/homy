@@ -7,6 +7,7 @@
 //   reach — tools/critics/reach.mjs: from the home to every settlement, station, airport and port around, a car on the real blocks
 //   roads — tools/critics/roads.mjs: every road of the squares, as the generator answers and as it is built
 //   rails — tools/critics/rails.mjs: every track of the squares, as the generator answers, and what stands on it
+//   towns — tools/critics/towns.mjs: the plan of every settlement of the squares, as a resident and a driver use it
 //   sea   — tools/critics/sea.mjs: the lanes of the ships over open deep water, clear of land, piers and bridges
 // What is found is counted per kind. Two rules decide the run:
 //   · the panel is a ratchet (tools/critics.known.json: per world the destinations not reached, the faults in all and the kinds seen, as
@@ -33,7 +34,7 @@ import { game, ROOT } from './gen/load.mjs';
 import { world, squares, Critic } from './critics/lib.mjs';
 const FILE = path.join(ROOT, 'tools/critics.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { gw: null, panel: {}, strict: [] };
 const PANEL = [20261129, 7, 987654321, 1548020161];   // (the last: a river world, the first where the reach critic found villages cut off from the roads)
-const E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
+const E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'towns', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
 for (const c of pick) if (!ALL.includes(c)) { console.error(`no such critic: ${c} (${ALL.join(', ')})`); process.exit(2); }
 const rand = () => crypto.randomInt(1, 2 ** 31 - 1);
 // the worlds of this run: [seed, held to the panel's numbers?]

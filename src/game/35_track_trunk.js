@@ -73,7 +73,7 @@ Object.assign(Rail, {
   // i + 1; 2 from a terminus at its first town to joint i + 1. The line or null, kept
   trVar(T, b, i, v) {
     const I = this.init(T), M = I.tp || (I.tp = new Map()), key = b + ':' + i + ':' + v; if (M.has(key)) return M.get(key);
-    let r = null; if ((v === 2 || this.trJ(T, b, i).live) && (v === 1 || this.trJ(T, b, i + 1).live)) { const q0 = T.q, w0 = WL; T.q = 0; r = this.trLay(T, b, i, v); T.q = q0; WL = w0; }
+    let r = null; if ((v === 2 || this.trJ(T, b, i).live) && (v === 1 || this.trJ(T, b, i + 1).live)) { const q0 = T.q, w0 = WL; T.q = 0; this.mk = (this.mk || 0) + 1; try { r = this.trLay(T, b, i, v); } finally { this.mk--; } T.q = q0; WL = w0; }   // (mk: a railway is being made, Rail.roads)
     M.set(key, r); return r;
   },
   trLay(T, b, i, v) {

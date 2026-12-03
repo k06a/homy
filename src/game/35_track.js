@@ -55,6 +55,10 @@ const RL_PASS_GW = 71;
 // station at and goes round their rings (Rail.plan: CT). In that sample: 21 of 22 cities keep a station, cuttings deeper than 24 cells at
 // a platform 12 → 9, level crossings of a ring road by a loop passing a city 4 → 0, steps in the rails 12 → 7
 const RL_OVER_GW = 97, RL_EDGE = 380, RL_FILL = 40;
+// RL_RD_GW: worlds since it give every station a road (Rail.sroad): from the streets of its town to the forecourt before its hall, so a
+// taxi, a bus or a fire engine gets to the trains. A station used to stand 80 to 350 cells outside its town with no road to it at all
+// (the critics of reach, tools/critics/reach.mjs: 0 of 20 stations reached in 4 worlds)
+const RL_RD_GW = 100, RL_RD_IN = 72;   // RL_RD_IN: the last stretch of the road runs square to the track for this far
 const RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
@@ -63,12 +67,15 @@ const Rail = {
   // ---- level 1 and 2: the loop of a region ----
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    const q0 = T.q, w0 = WL; T.q = 0; let r = this.make(T, rx, rz);
+    const q0 = T.q, w0 = WL; T.q = 0; this.mk = (this.mk || 0) + 1; let r;   // (mk: a railway is being made, Rail.roads; Rail.make holds it too, for whoever asks it alone)
+    try {
+    r = this.make(T, rx, rz);
     if (r && T.gw >= TR_GW && this.trClash(T, r)) {   // a trunk line passes here (35_track_trunk.js): the towns it passes have it, the others keep a railway of their own if one fits clear of it
       const TW = this.towns(T, rx, rz), S = TW.S.filter(s => !this.trBy(T, s)); r = S.length && S.length < TW.S.length ? this.make(T, rx, rz, { S, box: TW.box }) : null;
       if (r && this.trClash(T, r)) r = null;
       if (!r) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); }
     }
+    } finally { this.mk--; }
     T.q = q0; WL = w0;
     if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
   },
@@ -83,7 +90,8 @@ const Rail = {
     const R = S.length ? { S, box: [x0 - RL_REACH, z0 - RL_REACH, x1 + RL_REACH, z1 + RL_REACH] } : null; M.set(k, R); return R;
   },
   // (worlds since RL_OVER_GW: first the plan that turns back on a side clear of the cities it has no station at; where that plan fails, the plan by the old sides)
-  make(T, rx, rz, TW0) { return T.gw >= RL_OVER_GW && this.plan(T, rx, rz, TW0, 1) || this.plan(T, rx, rz, TW0, 0); },   // (TW0: the towns to join, where not all of the region's: Rail.loop beside a trunk line)
+  // (mk: a railway is being made, Rail.roads; whoever asks Rail.make alone holds it too)
+  make(T, rx, rz, TW0) { this.mk = (this.mk || 0) + 1; try { return T.gw >= RL_OVER_GW && this.plan(T, rx, rz, TW0, 1) || this.plan(T, rx, rz, TW0, 0); } finally { this.mk--; } },   // (TW0: the towns to join, where not all of the region's: Rail.loop beside a trunk line)
   plan(T, rx, rz, TW0, pick) {
     const N = T._rn || Roads.init(T), rc = RL_HRC, TW = TW0 || this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
     if (!TW) return this.why = 'towns', null;
@@ -335,7 +343,7 @@ const Rail = {
     return null;
   },
   hfree(T, N, r, q, HL) {
-    const ss = q.i * RD_STEP, pt = (u, a) => { const P0 = (r.n - 1) * RD_STEP; let t = r.ln ? clamp(ss + u, 0, P0) : ((ss + u) % P0 + P0) % P0; a += q.off || 0; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1; return [r.px[i] + dx * k - dz / d * a * q.side, r.pz[i] + dz * k + dx / d * a * q.side]; };   // (a: across from the outer track at the platform)
+    const pt = (u, a) => this.spt(r, q, u, a);
     const lim = RL_PL * RD_STEP - HL - 20;
     for (let n = 0; n <= 20; n++) {
       const hu = (n + 1 >> 1) * (n & 1 ? 16 : -16); if (Math.abs(hu) > lim) continue; const S = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
@@ -353,6 +361,55 @@ const Rail = {
       if (ok) return hu;
     }
     return null;
+  },
+  // a point of station q of line r: u cells along the track from the middle of its platform, a cells across from the outer track there,
+  // on the side of the town
+  spt(r, q, u, a) {
+    const ss = q.i * RD_STEP, P0 = (r.n - 1) * RD_STEP, t = r.ln ? clamp(ss + u, 0, P0) : ((ss + u) % P0 + P0) % P0; a += q.off || 0;
+    const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1;
+    return [r.px[i] + dx * k - dz / d * a * q.side, r.pz[i] + dz * k + dx / d * a * q.side];
+  },
+  // ---- the road to a station (worlds since RL_RD_GW) ----
+  // Every station has a road: from the forecourt before its hall (before the platform where it has no hall) to its town, the first
+  // RL_RD_IN cells square to the track, held at the height of the station at its end. A halt in the country has no town: its road
+  // runs on to the nearest settlement. It is a road like
+  // the road to an airport (Air.road): Roads.cand lists it, Roads.into hands its end to the town, which runs a street to it, and
+  // every junction, crossing and vehicle treats it as any road. The line needs only where the station stands, never a height that
+  // is made later, and no railway is asked for it while a railway is being made (Rail.mk): what a railway reads of the roads is the
+  // net without the station roads, whatever was asked before.
+  // the forecourt of a station: [u along the platform from its middle, a across it from the outer track] of the point where the axis
+  // of its road ends, at the kerb of the bed before the hall (beside the platform where there is no hall). The round end of the road
+  // reaches half its width on over the bed: there the bed keeps its cells (Span.apply), the forecourt is the station's
+  fore(q) { const a = (q.hall ? RL_HW : RL_PW[1] + 1) + 2; return [q.hall ? q.hu : 0, q.fo < 0 ? -a : a]; },   // (fo -1: the far side of the tracks, Rail.sroad)
+  // where a road vehicle serves station q: the kerb of its forecourt where it has a road (Rail.sroad), else the middle of its platform
+  door(T, r, q) { const o = T.gw >= RL_RD_GW ? this.sroad(T, r, q) : null, i = this.wrap(r, q.i); return o ? [o.px[o.n - 1], o.pz[o.n - 1]] : [r.px[i], r.pz[i]]; },
+  scls(q) { return q.s && q.s.kind && !q.s.stub ? 2 : 1; },   // (the class of the road: a street of the town, a track from a halt in the country)
+  sroad(T, r, q) {
+    if (q.rd !== undefined) return q.rd; let s = q.s; if (!s) return q.rd = null;
+    if (s.stub) {   // a halt in the country (35_track_trunk.js) has no town: its road runs to the nearest settlement, from its side of the tracks
+      const M = this.spt(r, q, 0, 0), M1 = this.spt(r, q, 0, 1); let best = null, bd = 1e9;
+      for (let gz = s.gz - 2; gz <= s.gz + 2; gz++) for (let gx = s.gx - 2; gx <= s.gx + 2; gx++) { const t = Settle.cell(T, gx, gz).s; if (!t) continue; const d = Math.hypot(t.x - M[0], t.z - M[1]) - t.kind * 250; if (d < bd) { bd = d; best = t; } }
+      if (!best) return q.rd = null;
+      q.fo = (best.x - M[0]) * (M1[0] - M[0]) + (best.z - M[1]) * (M1[1] - M[1]) < 0 ? -1 : 1; s = best;   // (a halt has a platform on either side of its two tracks: the road that began on the far side came round and over the platform)
+    }
+    const [u, a] = this.fore(q), sg = a < 0 ? -1 : 1, E = this.spt(r, q, u, a), P = this.spt(r, q, u, a + 20 * sg), Q = this.spt(r, q, u, a + RL_RD_IN * sg);
+    let V = [E[0], E[1], P[0], P[1], Q[0], Q[1]];
+    if (q.s.stub) {   // laid over the land as the home street's roads are (Roads.spurs), over the net without the station roads, as a railway is
+      const q0 = T.q, w0 = WL, N = T._rn || Roads.init(T); T.q = 0; this.mk = (this.mk || 0) + 1; try { Roads.bend(T, N, Q[0], Q[1], s.x, s.z, null, s, 1, V); } finally { this.mk--; }
+      V = Air.dodge(T, V.concat([s.x, s.z]), null); T.q = q0; WL = w0;
+    } else V.push(s.x, s.z);
+    // (the line was drawn from the station; the road runs from its settlement to the kerb, as the road to an airport does: the first
+    // end of a road is a real settlement, which is how the navigator and the towns read every road, Roads.snap)
+    const R = []; for (let k = V.length - 2; k >= 0; k -= 2) R.push(V[k], V[k + 1]);
+    const W = Roads.clip(Roads.smooth(R), s, 0), e = { x: E[0], z: E[1], R: 14, y: q.y, kind: 1, gx: s.gx, gz: s.gz, b: s.b, name: q.name || s.name, stn: q };
+    const o = Roads.mk('st' + r.key + ':' + r.st.indexOf(q), this.scls(q), W, s, e); if (o.n < 3) return q.rd = null;
+    o.stn = q; return q.rd = o;
+  },
+  // the station roads whose line may pass the rectangle (none while a railway is being made: see sroad)
+  roads(T, x0, z0, x1, z1, out) {
+    if (!this.ok(T) || T.gw < RL_RD_GW || this.mk) return out; const M = 3600;   // (the road of a halt runs up to two settlement cells)
+    for (const r of this.cand(T, x0 - M, z0 - M, x1 + M, z1 + M, [])) for (const q of r.st) { const o = this.sroad(T, r, q); if (o && o.x0 <= x1 && o.x1 >= x0 && o.z0 <= z1 && o.z1 >= z0) out.push(o); }
+    return out;
   },
   // the half width of the bed of loop r at its segment i on the side of point (x, z): a station hall widens only its own side
   wAt(r, i, x, z) {

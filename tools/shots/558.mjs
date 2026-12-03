@@ -1,5 +1,5 @@
-// v549: the network fits what it meets (31_terrain.js RD_FIT_GW, gw 98), in the worlds made by the generators before (gw 97) and now
-// (gw 98): the two worlds of the reach critic's first run where villages were cut off from the roads (tools/critics.test.mjs, the
+// v558: the network fits what it meets (31_terrain.js RD_FIT_GW, gw 101), in the worlds made by the generators before (gw 100) and now
+// (gw 101): the two worlds of the reach critic's first run where villages were cut off from the roads (tools/critics.test.mjs, the
 // same options: SEED=1548020161 and SEED=567378838). Each place is shown from the same eye before and after.
 import { READY, LOAD } from './lib.mjs';
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
@@ -20,5 +20,5 @@ const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PB, 567378
   { name: 'crossing-' + t, note: 3, title: t === 'before' ? 'Before: the bank of a railway across a dirt road under a motorway' : 'After: the dirt road meets the track on the level, the motorway passes over both', steps: at(1712, 1486, 108, 1632, 1588, 70) },
   { name: 'airfield-' + t, note: 6, title: t === 'before' ? 'Before: the airfield of San Rosa, a city on a plateau, was a table 9 m over the valley' : 'After: no airfield where the land is not at the height of its town', steps: at(-1180, 3120, 160, -700, 3360, 112) }] });
 export default {
-  scenes: [A('river-before', 97, 'before'), A('river-after', 98, 'after'), B('town-before', 97, 'before'), B('town-after', 98, 'after')],
+  scenes: [A('river-before', 100, 'before'), A('river-after', 101, 'after'), B('town-before', 100, 'before'), B('town-after', 101, 'after')],
 };
