@@ -262,14 +262,14 @@ const Mem = {
   // what it held (the game's sum of its budget, JavaScript by part, the workers)
   note(t) {
     const all = this.mb() + (this.js + this.wk) / 1048576; if (t - (this.noteT || 0) < 60000 && all < (this.noteV || 0) * 1.1) return; this.noteT = t; this.noteV = all;
-    Log.add('mem', `game ${Math.round(this.mb())}/${Math.round(this.budget)} js ${Math.round(this.js / 1048576)} (${this.top(4).join(', ')}) workers ${Math.round(this.wk / 1048576)}${typeof LodPool !== 'undefined' && LodPool.ws ? ' ×' + LodPool.ws.length + (LodPool.ws[0] && LodPool.ws[0].mtop ? ' (' + LodPool.ws[0].mtop.slice(0, 3).join(', ') + ')' : '') : ''}`);
+    Log.add('mem', `game ${Math.round(this.mb())}/${Math.round(this.budget)} js ${Math.round(this.js / 1048576)} (${this.heavy(4).join(', ')}) workers ${Math.round(this.wk / 1048576)}${typeof LodPool !== 'undefined' && LodPool.ws ? ' ×' + LodPool.ws.length + (LodPool.ws[0] && LodPool.ws[0].mtop ? ' (' + LodPool.ws[0].mtop.slice(0, 3).join(', ') + ')' : '') : ''}`);
   },
   // one part a call (the page: one a frame, so no frame pays for the whole count; a worker counts all of them when it is asked)
   step(force) { const P = this.parts; if (!P.length) return; const p = P[this.jsN++ % P.length], k = p[0], t = now(); if (!force && t - p[3] < p[2]) return; p[3] = t; let v = 0; try { v = +p[1]() || 0; } catch (e) { v = 0; } this.js += v - (this.jsv[k] || 0); this.jsv[k] = v; },
   all() { for (let i = 0; i < this.parts.length; i++) this.step(true); return this.js; },
   // for a test or a hunt: the terrain's count key by key, KB (the biggest)
   dbg() { const o = []; for (const L of this.lands()) for (const k of Object.keys(L.T)) { const v = Math.round(this.est({ [k]: L.T[k] }, 3) / 1024); if (v > 200) o.push([k, v]); } return o.sort((a, b) => b[1] - a[1]).slice(0, 14).map(e => e.join(' ')).join(', '); },
-  top(n) { return Object.entries(this.jsv).filter(e => e[1] >= 524288).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0] + ' ' + Math.round(e[1] / 1048576)); },
+  heavy(n) { return Object.entries(this.jsv).filter(e => e[1] >= 524288).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0] + ' ' + Math.round(e[1] / 1048576)); },
   // What a thing weighs, bytes: the buffers of the typed arrays reachable from it within `depth` steps (each buffer once) and an
   // estimate of the objects on the way (a header and 8 bytes a field or an element). At most `max` things are looked at, and a land,
   // a terrain or a dense world met on the way (`mbig` on their prototypes) is somebody else's to count.
