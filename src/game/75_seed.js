@@ -81,11 +81,14 @@
 //   trunk or low plant on the way, the trees further back from the fence) and the way is trodden bare; a pasture only where the way to
 //   it can be walked; the posts, hay and trough of a pen stand on the ground (their lowest cell was dropped before); no pen, pasture or
 //   drove way on a field of the farms
-// gw 84: a lake of the top that the rim of the basin under the cliff holds has an outlet (31_terrforms.js Terr.outlet, OUT_GW): a notch
+// gw 84: the underground (31_terrkarst.js KARST_GW): deep cave systems inside mountains and table lands (a pit open to the sky, galleries on
+//   several horizons, chambers with lakes, a stream in the lowest gallery, a way out at a spring on the hillside); sea caves are
+//   longer; the roof of a lava tube has a skylight. The heights of the land are the same
+// gw 85: a lake of the top that the rim of the basin under the cliff holds has an outlet (31_terrforms.js Terr.outlet, OUT_GW): a notch
 //   through its bank a cell under the lake and a stream down the rise into the basin, by the rule of running water (Terr.flow), its water
 //   its own between banks; and "dry" in Terr.at is the land as the earthwork found it, not only as nature made it (a levelled lot over
 //   the shallows that the skirt of a railway cutting of gw 80 dipped into was half drained, half flooded)
-const GENV = { gh: 9, gl: 9, gw: 84 };
+const GENV = { gh: 9, gl: 9, gw: 85 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

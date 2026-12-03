@@ -108,9 +108,11 @@ export const WORLDS = [
   // GENV gw 83 (the drove way of a fold: the way from the gate to the pasture is kept open and trodden, 79_pen.js)
   { seed: 3575991462, type: 'cottage', site: ['forest'], biome: 'snow', gh: 9, gl: 9, gw: 83 },
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
-  // GENV gw 84 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
+  // GENV gw 84 (the underground, KARST_GW: deep cave systems, skylights of lava tubes): a mountain home with caves and a volcano
+  { seed: 4, type: 'any', site: ['mount', 'town'], biome: 'meadow', relief: ['cave', 'volcano'], gh: 9, gl: 9, gw: 84 },
+  // GENV gw 85 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
   // Terr.outlet; "dry" in Terr.at is the land as it lay before the earthwork that lowered it)
-  { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 84 },
+  { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 85 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

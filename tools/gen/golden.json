@@ -771,7 +771,19 @@
   "far tile level 5": "b8018c06",
   "roads": "cb76e745"
  },
- "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"cliff\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":84}": {
+ "{\"seed\":4,\"type\":\"any\",\"site\":[\"mount\",\"town\"],\"biome\":\"meadow\",\"relief\":[\"cave\",\"volcano\"],\"gh\":9,\"gl\":9,\"gw\":84}": {
+  "house": "3ced3134",
+  "furniture": "8d44a5f8",
+  "terrain": "46e76dc3",
+  "land at home": "210c8e33",
+  "land in the wild": "a4debb17",
+  "far tile level 2": "7ff04c73",
+  "far tile level 5": "90116e01",
+  "town adobe": "fa783e8d",
+  "land in the town": "66053c0b",
+  "roads": "80af073f"
+ },
+ "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"cliff\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":85}": {
   "house": "30790b41",
   "furniture": "8382e06b",
   "terrain": "77903cd0",

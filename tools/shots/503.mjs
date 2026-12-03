@@ -1,25 +1,19 @@
-// Build 503: the lake of the top has an outlet (31_terrforms.js Terr.outlet, OUT_GW), and a levelled lot that the skirt of a cutting dips
-// into is no longer half flooded (31_terrain.js Terr.at). Each place twice: the world as it was made at the world version before the
-// rule, and the same seed made now.
-import { READY, LOAD, view } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-// the world of the remark of 2026-12-02 by its seed code (cliff + mountains, desert) at world version 83, and at the versions of this build
-const CODE = '01712ad9782001431c3000a02281430c4000000200000000000000009204090180';
-const code = now => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.patch('${CODE}', ${now ? 'G.GENV' : 'Object.assign({}, G.GENV, { gw: 83 })'})); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.setMode && G.Wx.setMode(1); 1', 'wait:12000', HIDE, LOAD];
-// a cliff world of seed 7 as it was made at world version gw (0: now)
-const cliff = gw => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.enc(Object.assign({}, G.P, { site: ['cliff'], biome: 'meadow', town: 1 }, G.GENV${gw ? `, { gw: ${gw} }` : ''}), 7)); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.setMode && G.Wx.setMode(1); 1', 'wait:12000', HIDE, LOAD];
-// looking at (tx, tz) from (x, z, y)
-const look = (x, z, y, tx, tz, pitch) => view(`G => [${x}, ${z}, ${y}, Math.atan2(${tx} - ${x}, ${tz} - ${z}), ${pitch}]`, 0, 20000, true);
-// the camera at the first outlet of the east rise (Terr.outlet): k 0 over the notch looking down the stream, k 1 in the bed under its
-// steepest stretch looking up the stream
-const OUT = k => `G => { const T = G.Walk.w.T; let o = null; for (let i = -16; i <= 28 && !o; i++) o = T.outlet(1, i); const S = o.st, P = S.P; let a, b, back, side, up, pitch; if (${k}) { let best = 0, si = S.open; for (let i = S.open; i + 20 < S.n; i++) { const d = P[i * 4 + 2] - P[(i + 20) * 4 + 2]; if (d > best) { best = d; si = i; } } a = (si + 30) * 4; b = (si + 4) * 4; back = 0; side = 0; up = 5; pitch = -.16; } else { a = (S.open + 6) * 4; b = a + 48 * 4; back = 26; side = 6; up = 16; pitch = -.42; } a = Math.min(a, (S.n - 1) * 4); const dx = P[b] - P[a], dz = P[b + 1] - P[a + 1], d = Math.hypot(dx, dz) || 1, x = P[a] - dx / d * back - dz / d * side, z = P[a + 1] - dz / d * back + dx / d * side; return [x, z, P[a + 2] + up, Math.atan2(P[b] - x, P[b + 1] - z), pitch]; }`;
+// The far cars after they were made cheaper (74_town_far.js: sets by distance, a frame's budget): the scenes of build 490 again, the
+// road into Königsstadt at the morning peak and after dark. Nothing is to look different
+import { game, TOWN } from './lib.mjs';
+// the nearest road that ends at a planned town
+const road = `(()=>{const W=G.Walk,p=W.p,T=G.Town,w=W.w,L=[]; for(const r of G.Roads.list(w.T,p.x-4000,p.z-4000,p.x+4000,p.z+4000,1)) if(!r.ring) for(const dir of [0,1]){ const P=T.rdPath(r,dir,0),e=P.n-1; if(P.n<400) continue; const s=G.Settle.at(w.T,P.x[e],P.z[e]); if(!s) continue; const Q=G.Settle.plan(w,s); if(!Q||!Q.zones) continue; L.push({d:Math.hypot(P.x[e]-p.x,P.z[e]-p.z),r,dir}); } L.sort((a,b)=>a.d-b.d); if(!L.length) return 0; const P=window.RP=T.rdPath(L[0].r,L[0].dir,0); window.RS=Math.max(0,P.n-700); return 1})()`;
+// the hour h, the camera up cells over the road back cells before the usual place, looking along it; a few seconds of the world;
+// the answer: the far cars drawn, their boxes, the living cars of the stream
+const at = (h, up, back, pitch, force) => `(()=>{const W=G.Walk,T=G.Town,p=W.p,P=RP,s=Math.max(0,RS-${back}),k=Math.min(P.n-1,s+260); W.dayT=${h}>=7&&${h}<21?(${h}-7)/14*1080:1080+((${h}-21+24)%24)/10*360; G.Wx.hold=0; G.Wx.setMode(1); T.force=${force ? `'${force}'` : 'null'};
+  if(T.force){ T.cars=T.cars.filter(c=>c.rj==null); const rr=G.Sim.r(900); for(const r of G.Roads.list(W.w.T,p.x-rr,p.z-rr,p.x+rr,p.z+rr,1)) for(const L of r.tp||[]) if(L){L.made=null; L.on=-9; if(L.fw){L.fw.es=[]; L.fw.at=-1e9;}} }
+  p.fly=true; p.x=P.x[s]-(P.z[k]-P.z[s])*.12; p.z=P.z[s]+(P.x[k]-P.x[s])*.12; p.y=T.hAt(P.x[s],P.z[s],P)+${up}; p.vy=0; p.yaw=Math.atan2(P.x[k]-p.x,P.z[k]-p.z); p.pitch=${pitch};
+  const x=p.x,y=p.y,z=p.z; for(let f=0;f<30*8;f++){ W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; } const F=G.RdFar; return JSON.stringify({far:F.n,boxes:F.boxes(),live:T.cars.filter(c=>c.rj!=null).length})})()`;
 export default {
-  scenes: [
-    { id: 'outlet-before', start: cliff(83), shots: [{ name: 'outlet-before', note: 1, title: '💧 Before: the lake of the top stood against the dry rim of the basin and simply ended there', steps: view(OUT(0), 0, 20000, true) }] },
-    { id: 'outlet-after', start: cliff(0), shots: [
-      { name: 'outlet', note: 1, title: '💧 Now: the same place in the same seed. The lake leaves through a notch in its bank and runs down the rise as a stream', steps: view(OUT(0), 0, 20000, true) },
-      { name: 'rapids', note: 1, title: '💧 The same stream from its bed, looking up its steepest stretch: a step of a cell at a time on its way into the basin', steps: view(OUT(1), 0, 20000, true) }] },
-    { id: 'lot-before', start: code(false), shots: [{ name: 'lot-before', note: 2, title: '🏡 Before: a levelled lot by the shore, with the slope of a railway cutting dipping into it. Half of it was drained, half flooded: water over dry land', steps: look(985, 60, 84, 945, 122, -.55) }] },
-    { id: 'lot-after', start: code(true), shots: [{ name: 'lot-after', note: 2, title: '🏡 Now: the same place in the same seed. The lot is dry up to the bank of the cutting', steps: look(985, 60, 84, 945, 122, -.55) }] },
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129), road, 'wait:12000', at(8, 220, 500, -.5), 'wait:30000'],   // (the heights of the far roads come from a worker meanwhile)
+  shots: [
+    { name: 'far-day', note: 1, title: 'The road into the town from above at 8:00, as in build 490: cars along it as far as it is seen. The far ones are placed anew less often, with nothing to see of it', steps: [at(8, 95, 260, -.33), 'wait:20000', at(8, 95, 260, -.33), 'wait:8000'] },
+    { name: 'far-road', note: 1, title: 'The same road from low over it: the living cars near, their far looks beyond', steps: [at(8, 40, 0, -.22), 'wait:25000', at(8, 40, 0, -.22), 'wait:8000'] },
+    { name: 'far-night', note: 1, title: 'After dark: head lamps coming, tail lamps going, along the road into the distance', steps: [at(21.3, 220, 500, -.5), 'wait:15000'] },
   ],
 };

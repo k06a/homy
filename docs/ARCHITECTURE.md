@@ -521,6 +521,29 @@ with and without neighbours, in a forest) are walked on their voxels (a step up 
 surface, 9 cells of headroom) from everything below the rim; every point of the rim within a slot and a half of the home must be reached
 within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=64` shows the worlds before the rule (no way down).
 
+### Underground: a cave is a network a person can walk
+
+**Rule.** What the real world has belongs in the generator as a rule over one of its few mechanisms (a height rule, a sparse grid, a carved
+volume, a traced liquid, a field isoline: [LANDFORMS.md](LANDFORMS.md) is the catalogue and says which), never as a prop or a one-off. For
+the underground this means: a cave system is one network grown by one method, a pure function of the seed and its cell, that never changes
+the heights above it (roads and towns are the same with and without it); a person can walk from its mouth to every chamber and to the foot
+of its pit (steps of at most `STEP`, 9 cells of headroom); and its water never hangs: a pool lies in a basin below the floor around it and
+only where no passage leaves downwards.
+
+**How.** `Terr.karst` (`src/game/31_terrkarst.js`, worlds since the gate `KARST_GW`), after Paris et al. 2021 ("Synthesizing
+Geologically Coherent Cave Networks"): nodes of a jittered grid on inception horizons, links whose cost is the length times the tightness of
+the rock and less along the fractures of the massif, one Dijkstra from the spring on the hillside, the network = the cheapest ways of the
+pit and the chambers to that spring. The result is the same list of spheres every cave is (`Terr.caves`), so `Land.gen` carves all caves
+with one code; a sphere may carry a basin (a lake, a stream, a plunge pool).
+
+**Applies to** every new thing under the ground (an ice cave, a mine, a cenote): spheres with basins through `Terr.caves`, not a carver of
+its own.
+
+**Test.** `node tools/karst.test.mjs`: the same systems in a fresh copy of the game asked in another order; inside the cell and the world,
+away from the home, one network; on the voxels of the land a walk from the mouth reaches the pit and every chamber, the pit sees the sky,
+a lake holds water, no cave water has air under or beside it; the heights are the same after the systems are made; arches are sea caves,
+skylights reach the surface.
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
@@ -770,7 +793,26 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/rdfar.test.mjs` (each far car at its place in the stream and on its road; a living car made where its far look was the frame
   before, the same kind and seed, and no frame with both; the length, width and paint of the vehicle built from the same seed; a
   device that has just come works out the same cars; the count against the flow of the hour; no heights, no cars; lamps after dark;
-  a tenth of a millisecond a frame).
+  the time of a frame).
+- **A cost is claimed from where it is dearest, and a far look is worked out only as often as the eye could tell.** The far cars were
+  first measured in a small window standing still (0.1 ms a frame); on a full screen they cost 0.3 to 0.4 ms, 0.9 ms in flight, and a
+  frame of 60 to 100 ms now and then. Three causes, each a rule of its own. (1) Work that cannot be seen is not done: a car beyond
+  the reach is left alone until it can have come within it (the way a car and the player can have gone since, one comparison a
+  frame); a place is found from where it stood the frame before (`Town.rdGo`), not searched for anew; the cars are kept in four sets
+  by distance, filled anew every frame, every 2nd, 4th and 8th, each set beginning where the way a car goes meanwhile stays under
+  `RDFAR.lag` of a pixel (from the projection and the frame time). (2) The page plans nothing of the world for a thing it only
+  shows: the lanes go round the islands of roundabouts, which follow from the plans of the junctions (2 to 3 ms a road, 60 ms at an
+  interchange); they come from the worker together with the heights (`Xing.isl1`, LodPool `rdh`). (3) What is new to a frame is
+  taken in while the frame has time for it (`RDFAR.bud`, only that work is timed): the lanes and cars of a road that comes into
+  reach appear a few frames later, the nearest first, and no frame pays for a whole road at once. The numbers of a PR come from the
+  perf pipeline on a full view, standing and moving (`tools/perf.mjs`, the system `RdFar.frame`), not from a test's small window.
+  Test: `tools/rdfar.test.mjs` (9: whatever set a car is in, it is shown under a pixel from where the stream has it, and the far
+  sets are in use; 10: the page works out no islands of a far road, and the worker's are the page's own; 8: the time of a frame).
+- **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
+  (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
+  first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
+  order, placed the same car differently. Whatever is kept under a key is made from the key, never from the asker. Test:
+  `tools/rdfar.test.mjs` (4: two cars of one table asked in either order on a lane with no tables yet are at the same place).
 
 ## Performance
 
