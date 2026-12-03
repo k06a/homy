@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  567: {
+    ru: ["🚓 Полицейские больше не оказываются в креслах мгновенно: когда арестованного сажают в машину, оба офицера идут к своим дверям и садятся через них, двери открываются, а машина ждёт и трогается, когда экипаж внутри (не дольше полминуты)",
+      "🚶 Одна ведомая ходьба для входа в большой транспорт: по трапу на корабль и через зал, по трапу и проходу к месту в самолёте игрока ведёт один и тот же шаг (раньше он был написан дважды). На трапе взгляд теперь тоже выравнивается вперёд",
+      "🧪 Реестр вторых путей посадки: было 8, стало 5. Тест посадки ведёт игрока по двум путям и проверяет темп, линию, высоту и взгляд, а новый случай теста полиции смотрит арест в живой игре: никто не появляется в кресле"],
+    en: ["🚓 Police officers no longer appear in their seats: when an arrested player is put into the car, both officers walk to their doors and get in through them, the doors open, and the car waits and sets off when its crew is in (no longer than half a minute)",
+      "🚶 One led walk to the way in of a big vehicle: up the gangway of a ship and through the hall, up the stairs and along the aisle to the seat of a plane the player is led by the same step (it was written out twice before). On a gangway the eyes level out ahead now too",
+      "🧪 The register of second ways of getting in: 8 before, 5 now. The boarding test leads the player along two ways and checks the pace, the line, the height and the heading, and a new case of the police test watches an arrest in the live game: nobody appears in a seat"],
+  },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
       "🧪 Очередь слияний больше никого не винит за сбой без имени теста: ответ «лог ещё не сохранён» она читала как «тесты красные из-за этого PR»"],
