@@ -1652,6 +1652,23 @@ follows the player, a pending chunk cancelled when its last request leaves befor
 browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
 Tools.
 
+### Threads for the kernels: a trial of an isolated page
+
+WASM threads and `SharedArrayBuffer` exist only on a cross-origin isolated page, which needs two response headers (COOP
+`same-origin`, COEP `require-corp`). GitHub Pages sends no headers of ours, but the page is served by our own service worker, and a
+worker may add them to its answer (the way of coi-serviceworker). So far this is **a trial, switched on by the address alone**:
+
+- **Only a page opened with `?coi=1` is isolated** (`sw.js`, `iso`). Every other visit gets the page byte for byte and header for
+  header as before, so the trial can be tried on any device from the published game and cannot break a player who did not ask.
+- **Nothing in the game depends on isolation yet.** A kernel that wants threads keeps its single-threaded form (and its JS twin)
+  and asks `self.crossOriginIsolated` at run time, until the trial has passed on every device the game runs on.
+- **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): a plain visit is
+  not isolated; `?coi=1` is, from the kept copy and with the server gone; the game and its world workers run there; a worker
+  writes into a shared WASM memory and the page reads it; a plain visit afterwards is plain again.
+- **What only a person can show, before isolation becomes the default**: iPhone and iPad Safari; multiplayer through MQTT and
+  WebRTC; voice; the Apple Vision Pro. `require-corp` blocks every resource of another origin that does not allow itself to be
+  embedded, so anything the game ever loads from elsewhere has to be looked at on an isolated page first.
+
 ## World generator
 
 Anton, 2026-12-02: a new hierarchical deterministic generator that parallelises easily and is fast and good on weak devices.
