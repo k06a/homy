@@ -3,8 +3,8 @@
 // Build 517 and before: a level was asked of the blocks, and where they were not made yet the answer was the land of the column. A taxi
 // called across a river came over the bridge before the bridge was there (a phone makes the land slower than a taxi drives), took the
 // water under the deck for its road, and when the deck appeared it stood in the river under it.
-// Here, in a world with a river (seed 20261139), on the first road bridge more than 22 cells over the water: the player stands behind the
-// far end, the taxi comes over the bridge, and the land is withheld from it (Town.loaded says no) until it is in the middle of the deck.
+// Here, in a world with a river (seed 20261139), on the first road bridge of 6 points and more that is over 14 cells above what is under
+// it (water or a valley), by rings round the home: the player stands behind the far end, the taxi comes over the bridge, and the land is withheld from it (Town.loaded says no) until it is in the middle of the deck.
 //  1. while nothing is made the taxi is never more than 3 cells under the deck over the whole bridge (it used to be the river: 25 and more);
 //  2. when the blocks are given, its wheels are on them within half a second;
 //  3. it arrives, and where it waits there is no deck over it.
@@ -27,17 +27,17 @@ await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w
 // the first road bridge high over the water, by rings round the home
 const B = await page.evaluate(() => {
   const W = G.Walk, T = W.w.T, p = W.p;
-  for (let r = 40; r < 2500; r += 12) { const n = Math.round(6.283 * r / 12); for (let i = 0; i < n; i++) { const x = Math.round(p.x + Math.cos(i / n * 6.283) * r), z = Math.round(p.z + Math.sin(i / n * 6.283) * r), h = T.at(x, z), dk = T.dk;
-    if (dk) for (const e of dk) if (e.d <= 2 && e.r.cls < 5 && !e.r.rail && e.y - Math.max(h, T.wl) > 22 && T.wl > h) return [x, z, Math.round(e.y)]; } }
+  for (let r = 40; r < 4000; r += 12) { const n = Math.round(6.283 * r / 12); for (let i = 0; i < n; i++) { const x = Math.round(p.x + Math.cos(i / n * 6.283) * r), z = Math.round(p.z + Math.sin(i / n * 6.283) * r), h = T.at(x, z), dk = T.dk;
+    if (dk) for (const e of dk) if (e.d <= 2 && e.r.cls < 5 && !e.r.rail && e.y - Math.max(h, T.wl) > 14) { const R = e.r; let i0 = e.i, i1 = e.i; while (i0 > 0 && R.br[i0 - 1] >= .5) i0--; while (i1 < R.n - 1 && R.br[i1 + 1] >= .5) i1++; if (i1 - i0 >= 6 && i1 + 3 < R.n) return [x, z, Math.round(e.y), Math.round(e.y - Math.max(h, T.wl))]; } } }
   return null;
 });
-if (!B) { console.log('FAILED: no road bridge high over the water round the home of seed ' + SEED); await browser.close(); process.exit(1); }
+if (!B) { console.log('FAILED: no road bridge high over what is under it round the home of seed ' + SEED); await browser.close(); process.exit(1); }
 await page.evaluate(B => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); p.x = B[0] + .5; p.z = B[1] + .5; p.y = B[2] + 30; p.vy = 0; if (!p.fly) W.act('fly'); }, B);
 await page.waitForFunction(B => [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60], [120, 0], [-120, 0], [0, 120], [0, -120]].every(([a, b]) => G.Town.loaded(B[0] + a, B[1] + b)), { timeout: 180000, polling: 500 }, B); await sleep(5000);
 const r = await page.evaluate(async B => {
   const { Walk: W, Taxi, Ground, Town } = G, T = W.w.T, p = W.p, out = { log: [] };
   T.at(B[0], B[1]); const e = T.dk.find(e => e.d <= 2), r = e.r; let i0 = e.i, i1 = e.i; while (i0 > 0 && r.br[i0 - 1] >= .5) i0--; while (i1 < r.n - 1 && r.br[i1 + 1] >= .5) i1++;
-  const ie = Math.min(r.n - 1, i1 + 3), im = (i0 + i1) >> 1; out.log.push(`the bridge: points ${i0}..${i1} of a road of ${r.n}, the deck at ${B[2]}; the player by point ${ie}`);
+  const ie = Math.min(r.n - 1, i1 + 3), im = (i0 + i1) >> 1; out.log.push(`the bridge at ${B[0]}, ${B[1]}: points ${i0}..${i1} of a road of ${r.n}, the deck at ${B[2]}, ${B[3]} cells over what is under it; the player by point ${ie}`);
   if (p.fly) W.act('fly'); p.x = r.px[ie] + .5; p.z = r.pz[ie] + .5; p.y = r.hy[ie] + 2; p.vy = 0; for (let i = 0; i < 30; i++) W.update(1 / 60);
   const ld = Town.loaded; Town.loaded = () => false;   // nothing is made yet
   out.call = Taxi.call(r.px[0], r.pz[0]);

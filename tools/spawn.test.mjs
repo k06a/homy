@@ -8,8 +8,10 @@
 //     block made (the answer where the land is not loaded yet);
 //  2. a car that drives the road from end to end by the level under its wheels (as every driver does: Ground.road(x, z, its own level))
 //     never leaves it by more than 3 cells (a step of a wheel): over a bridge it stays on the deck, in a tunnel in the bore;
-//  3. the rule before build 518, kept here, is counted next to it: the land of the column, which under a deck is the river and over a
-//     bore the mountain. A taxi that crossed a bridge whose blocks were not made yet came down to the water under it.
+//  3. the rules before, kept here, are counted next to it. Until build 517: the land of the column, which under a deck is the river and
+//     over a bore the mountain (a taxi that crossed a bridge whose blocks were not made yet came down to the water under it). Builds 518
+//     to 523: the land, or a deck of the road of the column no higher than a climb from the level (the bores, and a deck over another
+//     road, were still missed).
 // And the door:
 //  4. Spawn alone opens it: Occ.add and Town.cars.push are called from 71_spawn.js (and 71_occ.js itself) only; who makes vehicles asks
 //     Spawn; nobody takes the level of a driver from the land under it;
@@ -29,10 +31,10 @@ const bad = [], say = s => { bad.push(s); if (bad.length <= 30) console.log('FAI
 const X = load('var Walk = { w: null }, Town = { loaded: () => false };\n' + read('71_ground.js') + '\n;globalThis.XT = { Ground, Walk };');
 const { Ground, Walk } = X.XT, RAD = +(process.env.R || 3000), drawn = (Date.now() % 2000000000) | 0;
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [20261129, 7, 5150, drawn];
-const tot = { pts: 0, deck: 0, bore: 0, isle: 0, oldDeck: 0, oldBore: 0, twin: 0, drive: 0, seam: 0 }; let seam = '';
+const tot = { pts: 0, deck: 0, bore: 0, isle: 0, oldDeck: 0, oldBore: 0, mid: 0, twin: 0, drive: 0, seam: 0 }; let seam = '', twin = '', fixedTwin = 0;
 for (const seed of SEEDS) {
   const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW }); T.at(0, 0); Walk.w = { T };
-  const st = { roads: 0, pts: 0, deck: 0, bore: 0, isle: 0, oldDeck: 0, oldBore: 0, twin: 0, drive: 0, seam: 0 }; let worst = 0;
+  const st = { roads: 0, pts: 0, deck: 0, bore: 0, isle: 0, oldDeck: 0, oldBore: 0, mid: 0, twin: 0, drive: 0, seam: 0 }; let worst = 0;
   // does the world lay road r at this column, and how: 1 on the land, 2 as a deck, 3 as a bore (0: not there — the island of a
   // roundabout, a crossing that the other road carries)
   const laid = (r, x, z) => { Ground.land(x, z); if (T.tn && T.tnr === r) return 3; if (T.dk) for (const e of T.dk) if (e.r === r && e.d <= e.r.w + 1) return 2; return T.rdg && T.rdr === r ? 1 : 0; };
@@ -44,13 +46,16 @@ for (const seed of SEEDS) {
       const [x, z, hy, yaw] = at(i, t), k = laid(r, x, z); if (!k) { st.isle++; continue; }
       st.pts++; if (k === 2) st.deck++; if (k === 3) st.bore++;
       const old = Ground.land(x, z); if (Math.abs(old - hy) > 3) { if (k === 2) st.oldDeck++; if (k === 3) st.oldBore++; }
+      { let dk = -1e9; if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) dk = Math.max(dk, Math.ceil(e.y)); if (Math.abs((dk <= hy + 3 ? Math.max(old, dk) : old) - hy) > 3) st.mid++; }   // (the rule of builds 518 to 523)
       const a = Ground.road(x, z, hy), b = Ground.road(x, z, null, 0, { r }), c = Ground.road(x, z, null, 0, { yaw });
       // (on the land the level of a road is the land the generator lays for it. Where that is not its profile the world disagrees with
       // itself: a seam of the generator, counted and shown here, and the business of the tests of the roads: grade, seam)
       if (k === 1 && Math.abs(old - hy) > 1.5) { st.seam++; if (!seam) seam = `${where(x, z)}: the land is at ${old}, the profile of the road at ${hy.toFixed(1)}`; if (a !== old) say(`${where(x, z)}: on the land of a road the level is ${a.toFixed(1)}, the land is at ${old}`); }
       else if (Math.abs(a - hy) > 1.5) say(`${where(x, z)}: who keeps level ${hy.toFixed(1)} is given ${a.toFixed(1)} (${['', 'land', 'deck', 'bore'][k]})`);
       if (k > 1 && Math.abs(b - hy) > 1.5) say(`${where(x, z)}: who keeps to the road (${hy.toFixed(1)}) is given ${b.toFixed(1)} (${['', 'land', 'deck', 'bore'][k]})`);
-      if (Math.abs(c - hy) > 1.5) st.twin++;   // (two ways along each other at one column, one over the other: the heading alone cannot tell; the higher is taken)
+      // (two ways along each other at one column, one over the other, cannot be told apart by a heading: where two roads of the network
+      // lie on one line at two heights the world disagrees with itself. Counted and shown; it fails only in the fixed worlds)
+      if (Math.abs(c - hy) > 1.5) { st.twin++; if (!twin) twin = `${where(x, z)}: the way along the heading is at ${c.toFixed(1)}, this road at ${hy.toFixed(1)}`; if (seed !== drawn || process.env.SEEDS) fixedTwin++; }
     }
     // the drive: a step of 4 cells, the level eased by half a step as the drivers ease theirs
     let y = null;
@@ -62,12 +67,13 @@ for (const seed of SEEDS) {
   }
   for (const k in tot) tot[k] += st[k];
   console.log(`seed ${seed}${seed === drawn && !process.env.SEEDS ? ' (drawn for this run)' : ''}: ${st.roads} roads, ${st.pts} points (${st.deck} on decks, ${st.bore} in bores; ${st.isle} where the road is not laid), a drive leaves its road by ${worst.toFixed(1)} cells at most; ` +
-    `the heading alone misses ${st.twin}, the land is off the profile at ${st.seam}; the old rule missed ${st.oldDeck} of the decks and ${st.oldBore} of the bores`);
+    `the heading alone misses ${st.twin}, the land is off the profile at ${st.seam}; the land alone missed ${st.oldDeck} of the decks and ${st.oldBore} of the bores, the rule of build 518 ${st.mid} points`);
 }
 if (seam) console.log(`note: ${tot.seam} points where the land of a road is not at its profile, the first: ${seam}`);
 if (tot.deck < 200) say(`only ${tot.deck} points on decks in these worlds: the critic has nothing to look at`);
 if (tot.oldDeck < tot.deck * .5) say(`the old rule kept in the test misses only ${tot.oldDeck} of ${tot.deck} deck points: it is not the rule that put a taxi under a bridge`);
-if (tot.twin > tot.pts * .01) say(`the heading alone misses ${tot.twin} of ${tot.pts} points (more than 1%)`);
+if (twin) console.log(`note: ${tot.twin} points where the heading alone does not tell the way, the first: ${twin}`);
+if (!process.env.SEEDS && fixedTwin > tot.pts * .005) say(`the heading alone misses ${fixedTwin} points of the fixed worlds`);
 
 // ---- 4: the door is opened by Spawn alone ----
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')), code = f => read(f).replace(/\/\/[^\n]*/g, '');
@@ -99,5 +105,5 @@ for (const [f, n] of Object.entries(must)) { const m = (code(f).match(/\bSpawn\.
   const n = Town.cars.length; c = car(); Spawn.track(c); Spawn.track(c); eq('a track is entered once', Town.cars.length, n + 1);
 }
 
-console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the rule before missed ${tot.oldDeck} and ${tot.oldBore} of them); Spawn alone opens the door`);
+console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the land alone missed ${tot.oldDeck} and ${tot.oldBore} of them, the rule of build 518 ${tot.mid} points); Spawn alone opens the door`);
 process.exit(bad.length ? 1 : 0);

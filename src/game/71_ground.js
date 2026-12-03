@@ -101,19 +101,19 @@ const Ground = {
   // under it. Which of them is the answer is decided by who asks, never by the column. by — what the subject keeps to:
   //   by.r    its road (a bus of a route): the bore or the deck of that very road;
   //   y       the level it comes from: the nearest way (a car on a deck stays on the deck, one that passes under it stays under);
-  //   by.yaw  its heading, when it is put there with no level known: the way that runs along it (a car that comes into the world on a
-  //           line through a bore is in the bore, not on the mountain over it);
+  //   by.yaw  its heading, when it is put there with no level known: the way that runs along it and whose middle is nearest (a car that
+  //           comes into the world on a line through a bore is in the bore, not on the mountain over it);
   //   nothing the highest way of the road of the column, as road() always took it.
   // Until build 518 a level was only asked of the blocks, and where they were not made yet the answer was the land of the column: a
   // taxi that crossed a bridge before its blocks were there sank to the river under it and stood in the water when the deck appeared.
   way(x, z, y, by) {
     const T = Walk.w.T, q0 = T.q; T.q = 0; const raw = T.at(x, z); T.q = q0; const h = Math.ceil(Math.max(raw, WL)), wet = raw < WL - .5, dk = T.dk, tn = T.tn || 0, r = by && by.r;   // (as land(): at full detail)
     if (r) { if (tn && T.tnr === r) return tn; if (dk) for (const e of dk) if (e.r === r) return e.y; }
-    if (y == null && by && by.yaw != null) {   // the way along the heading (within 35 degrees), the higher one of two
+    if (y == null && by && by.yaw != null) {   // the way along the heading (within 35 degrees); of two, the one whose middle is nearer (two carriageways side by side), then the higher
       const al = (r, i) => { i = clamp(Math.floor(i), 0, r.n - 2); return Math.abs(Math.cos(Math.atan2(r.px[i + 1] - r.px[i], r.pz[i + 1] - r.pz[i]) - by.yaw)); };
-      let b = null, ba = 0; const take = (v, a) => { if (a >= .82 && (b == null || a > ba + .02 || a >= ba - .02 && v > b)) { b = v; ba = a; } };
-      if (T.rdg && T.rdr) take(h, al(T.rdr, T.rdt / RD_STEP)); if (tn) take(tn, al(T.tnr, T.tnt / RD_STEP));
-      if (dk) for (const e of dk) if (e.d <= e.r.w + 1) take(e.y, al(e.r, e.i));
+      let b = null, bd = 0; const take = (v, r, i, d) => { if (al(r, i) < .82) return; d = Math.abs(d) / r.w; if (b == null || d < bd - .1 || d < bd + .1 && v > b) { b = v; bd = d; } };
+      if (T.rdg && T.rdr) take(h, T.rdr, T.rdt / RD_STEP, T.rdl); if (tn) take(tn, T.tnr, T.tnt / RD_STEP, T.tnl);
+      if (dk) for (const e of dk) if (e.d <= e.r.w + 1) take(e.y, e.r, e.i, e.d);
       if (b != null) return b;
     }
     if (y == null) { let b = Math.max(h, T.deck(x, z, 0) ? LG : 0); if (dk) for (const e of dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) b = Math.max(b, Math.ceil(e.y)); return b; }
