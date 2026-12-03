@@ -28,7 +28,7 @@ const start = async (site, seed) => {   // a fresh page with a new world
   await p.evaluate((site, seed) => { Object.assign(G.P, { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: [site], biome: 'meadow', town: 1, roof: 'any', style: 'any' }); G.UIStart.setSeed(seed); }, site, seed);
   await sleep(1500); await p.evaluate(() => G.Game.play()); await until('!!G.Walk.w && G.Game.state === "walk"'); await sleep(3000);
   await p.evaluate(() => {
-    G.Law.harm = () => false; G.FIX.wait = 3;
+    G.Law.harm = () => false; G.FIX.wait = 3; G.FIX.hand = 20; G.FIX.clear = 20; G.FIX.trip = 1; G.FIX.trips = 1; G.FIX.late = 2;   /* (not the pace of the hands is looked at here: tools/fixhand.test.mjs) */
     window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return G.Lock.n; };
     window.fly = (x, z) => { Object.assign(G.Walk.p, { x, y: 120, z, fly: true }); RUN(.3); };
     window.crew = () => [...G.Lock.A.values()].filter(a => a.k === 'fix' && !a.gone).length;

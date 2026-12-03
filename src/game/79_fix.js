@@ -14,7 +14,7 @@
 // player the same clock runs without bodies: the blocks come back at the same pace, nobody is drawn.
 const FIX = {
   wait: 30, V: 30, far: 420, near: 360, crew: 3, dur: [18, 720], run: 8, give: 5, back: 25, span: 2000, max: 16, pad: 12, pick: 48, debs: 2e6,
-  reach: 3.5, up: 10, dn: 2, top: 2, band: 8, arm: 8, trips: 12, trip: 12, hand: .7, swing: 6, late: 40, pile: 10, climb: 7, hop: 3.5, lean: .15, at: .8, tall: 248,
+  reach: 3.5, up: 10, dn: 2, top: 2, band: 8, arm: 8, trips: 12, trip: 12, hand: .7, clear: 2, swing: 6, late: 40, pile: 10, climb: 7, hop: 3.5, lean: .15, at: .8, tall: 248,
 };
 // wait — seconds after the last blow before the truck leaves; V — its speed (cells/s); far — at most this far away it starts; near — bodies are
 // drawn this near the player; crew — builders; dur — the shortest / longest work in seconds; run — walking speed;
@@ -219,7 +219,8 @@ const Fix = {
     // the pace: what hands do. A builder carries an armful (J.arm blocks) a trip, FIX.trips trips at most (a bigger job: bigger armfuls),
     // FIX.trip seconds a trip there and back, and sets FIX.hand blocks a second while he stands at the wall
     let trip = FIX.trip; if (s.id != null && s.x1 != null) { const pk = this.park(s), [mx, mz] = this.mid(s); trip = Math.max(trip, 2 * Math.hypot(pk.x - mx, pk.z - mz) / FIX.run + 4); }   // (the truck stands where there is room for it: the walk there and back)
-    const trips = Math.min(FIX.trips, Math.ceil(m / FIX.arm)), dur = clamp(trips * trip + m / FIX.hand, FIX.dur[0], FIX.dur[1]);
+    let work = 0; for (const q of G.parts) { let t = 0; for (let i = 0; i < q.length; i++) if (q[i] >= 0) t += L[q[i] * 5 + 4] ? 1 / FIX.hand : 1 / FIX.clear; if (t > work) work = t; }   // (a fallen block is picked up faster than a block is set)
+    const trips = Math.min(FIX.trips, Math.ceil(m / FIX.arm)), dur = clamp(trips * trip + work, FIX.dur[0], FIX.dur[1]);
     s.job = { L, src, parts, n: G.n, m, dur, rate: m / dur, done: 0, bb, h: this.hashL(L), loose: G.loose, arm: Math.max(FIX.arm, Math.ceil(m / FIX.trips)) };
   },
   // does a block set into cell (x, y, z) now touch one that stands?
