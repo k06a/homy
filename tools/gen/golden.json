@@ -888,5 +888,17 @@
   "town euro": "b45aca0b",
   "land in the town": "48bc12f2",
   "roads": "76594c56"
+ },
+ "{\"seed\":99,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":92}": {
+  "house": "a35aa371",
+  "furniture": "e87cfe58",
+  "terrain": "9c9cc012",
+  "land at home": "8fa5e6bd",
+  "land in the wild": "75b2cbad",
+  "far tile level 2": "a7856796",
+  "far tile level 5": "62d6a404",
+  "town euro": "5ff3e2a9",
+  "land in the town": "701aa20b",
+  "roads": "30d079a5"
  }
 }

@@ -1,4 +1,4 @@
-// build 524: where no road goes, a car's way leaves the roads for as little as the land allows (src/game/73_navi.js Navi.gap, Navi.off).
+// build 527: where no road goes, a car's way leaves the roads for as little as the land allows (src/game/73_navi.js Navi.gap, Navi.off).
 // World 20261140 (a house by a river). Two points in the open country, each farther from any road than from the other: the way of a car
 // between them was one straight line, through water, up cliffs and through trees. Now it is found over the land with the limits of the
 // car's class: round the water it cannot ford and the slopes it cannot climb. The big map shows the way of the navigator at the wheel,

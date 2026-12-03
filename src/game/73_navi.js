@@ -184,7 +184,7 @@ const Navi = {
       const p = seg[Math.max(0, i0 - 1)], q = seg[Math.min(seg.length - 1, i1 + 1)], dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
       const a0 = Math.atan2(p[1] - s.z, p[0] - s.x), a1 = Math.atan2(q[1] - s.z, q[0] - s.x), am = Math.atan2(dx / dl, -dz / dl);   // am: the right-hand side, the way rdPath offsets a lane
       const ccw = (((am - a0) % TAU) + TAU) % TAU <= (((a1 - a0) % TAU) + TAU) % TAU, sw = ccw ? (((a1 - a0) % TAU) + TAU) % TAU : -((((a0 - a1) % TAU) + TAU) % TAU), n = Math.max(2, Math.ceil(Math.abs(sw) * R / 5)), arc = [];
-      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R, l == null ? p[2] : l]); }
+      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R, l == null ? Math.min(p[2] || 0, (s.rr || R) - R) : l]); }
       seg = seg.slice(0, i0).concat(arc, seg.slice(i1 + 1));
     }
     return seg;

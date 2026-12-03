@@ -129,6 +129,8 @@ export const WORLDS = [
   { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 90 },
   // GENV gw 91 (the turning place at a ferry quay as big as a bus needs: a loop of 46 cells and the bend back into the lane, 31_terrain.js QUAY_GW)
   { seed: 3, type: 'cottage', site: ['island'], biome: 'meadow', ferry: 1, gh: 9, gl: 9, gw: 91 },
+  // GENV gw 92 (trunk lines, 35_track_trunk.js TR_GW): a town world, its roads and railway near the home
+  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 92 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
