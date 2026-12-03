@@ -13,7 +13,7 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fold, ab, markdown, overBudget, TURNS as TURNS0 } from './perf.lib.mjs';
+import { fold, ab, markdown, overBudget, again, TURNS as TURNS0 } from './perf.lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const htmls = process.argv.slice(2).filter(a => !a.startsWith('-')); if (!htmls.length) htmls.push(path.join(ROOT, 'index.html'));
 const REP = +(process.env.REP || 2), OUT = process.env.OUT || path.join(ROOT, 'tmp/perf'), NODRAW = process.env.NODRAW !== '0', SCEN = (process.env.SCEN || '').split(',').filter(Boolean);
@@ -25,8 +25,9 @@ const topOf = prof => { if (!prof) return []; const by = new Map(), self = new M
   return [...self].filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => [k, +v.toFixed(1)]); };
 
 async function once(html, label, scen = SCEN) {
-  const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
-    args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=960,600'] });
+  // (a start that only ran out of time is tried again: tools/perf.lib.mjs again)
+  const browser = await again(() => puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0, timeout: 90000,
+    args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=960,600'] }));
   try {
     const page = await browser.newPage(); await page.setViewport({ width: 960, height: 600 });
     page.on('pageerror', e => console.log(`[${label}] pageerror`, (e.stack || e.message).slice(0, 400)));

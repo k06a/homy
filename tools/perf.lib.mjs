@@ -128,3 +128,8 @@ export function overBudget(B) {
   for (const [name, s] of Object.entries(B)) for (const [l, b] of Object.entries(s.budget)) if (s.sys[l] != null && s.sys[l] > b) o.push([name, l, s.sys[l], b]);
   return o.sort((x, y) => (y[2] - y[3]) - (x[2] - x[3]));
 }
+// Chrome on a shared runner can take longer to start than the launcher waits (a PR run died on "Timed out after 30000 ms while waiting
+// for the WS endpoint URL" before its first turn): what failed by time alone is tried again, n times in all; any other failure is thrown at once
+export async function again(fn, n = 3, timed = e => /TimeoutError|Timed out|timeout/i.test(String(e && (e.name + ' ' + e.message)))) {
+  for (let i = 1; ; i++) { try { return await fn(i); } catch (e) { if (i >= n || !timed(e)) throw e; } }
+}
