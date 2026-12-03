@@ -710,7 +710,11 @@ around holds it. Three things follow, for every generator that sets a level or m
   found it, not only as nature made it: a levelled lot over the shallows that the skirt of a cutting then dips into stays dry (measured
   against nature alone, half of its columns were drained and half flooded, water over dry land along a line). A levelled place is
   drained only when it is itself what lies under the level. A deck stands over its water: where the heights held
-  at the ends leave a road under the level, it is no bridge but a way between banks.
+  at the ends leave a road under the level, it is no bridge but a way between banks. And whoever shapes a road after its heights
+  are settled keeps what a junction holds: a span with a held point (`r.hd`, `Span.force`) is no pontoon, whose deck comes down to
+  the water (`Span.pick`, worlds since `SP_HELD_GW`): a dirt road and a loop crossed on the level 7 cells over a river, the pontoon
+  took the road down through the bed of the track and the track lay under water there (seed 2096413595 river + mountain at
+  -2795,3031; `tools/railx.test.mjs`, the named faults).
 - **A watercourse and a way meet by plan.** The stream of a waterfall ends in its pond before the earthwork of a way, as it does before a
   lot, a street or a settlement (under a deck it runs on); a river and a sea are crossed on decks.
 
@@ -2126,6 +2130,16 @@ Design and migration: `docs/WORLDGEN.md`.
     rule leaves are the ones of a track whose holds could not be met together (`Rail.room`).
     `tools/rail.mjs test` ("far round the home") walks the land under every track of the double lines of its fifteen worlds as the
     critic does: no step (34 at world version 102, 26 in one world with the deck rule alone).
+  - *Railways made each alone ask each other only through a draft* (`Rail.draft`, `Rail.xrail`, `Rail.xbad`, worlds since
+    `LN_XR_GW`): the railway of a region is made alone and in no order, so it cannot ask a neighbour how it runs (that one may be
+    asking back). What a region's railway is with nobody asked is its draft, and a draft asks no one, so anybody may ask for it.
+    A loop is its own draft; a line is its draft unless a loop of a neighbour crosses one of its yards without room to pass a storey
+    over or under it (`Rail.room` of the loop: its platforms, the settlements it passes), and then the line is laid again with the
+    loops counted as the roads across a yard are (`Rail.xcount`): one that can pass as a road that can, one that cannot as a road
+    that cannot, and the yard stands elsewhere. No special case of the railway: a yard is level at its town's height and never
+    moves, whoever comes across it. Before, a loop held at the level of the town it passed ran through the yard of that town's
+    terminus, and one of the two was lifted a storey inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7
+    cells; found by the critic). `tools/rail.mjs test`: that world among the far worlds (no step), and `Rail.xrail` on made tracks.
   - *A track may cross a road but does not run along it* (`Rail.beside`, worlds since `RL_SIDE_GW`): a railway between two towns is
     planned over the same land by the same prices as the road between them, so the two chose the same ground, and the track lay in
     the bed of the road for hundreds of cells (seed 987654321 at 2467,2820: 544 cells; seed 55 at 2453,2668: 608), crossing it again

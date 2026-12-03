@@ -25,6 +25,10 @@
 const LN_OUT = [0, 120, 240], LN_FAR = 390;   // how much farther out from its town a terminus yard may stand, and how far from the town's edge the middle of its platform at most (cells)
 const LN_LEAD = 80;   // half the straight a line keeps past the throat of a yard: the curve begins at its middle, and LN_LEAD is the radius it turns a right angle by
 const LN_XBAD = 1000;   // Rail.xcount: what a road that cannot pass a yard counts for
+// since this world version a railway across a yard is asked what a road across it is asked (Rail.xcount, Rail.xrail): a loop held at the
+// height of the town it passes ran through the yard of that town's terminus, both at one level, and one of the two was lifted a storey
+// inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7 cells in the yard)
+const LN_XR_GW = 105;
 const LN_GW = 80;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance
@@ -115,7 +119,7 @@ Object.assign(Rail, {
     for (const [hh, fa, fz] of tries) {
       // P side at end 0: lane +h (inbound runs -s); at end 1: lane -h. A single line picks its flanks (fa, fz)
       const sA = tk === 2 ? hh : fa, sZ = tk === 2 ? -hh : fz;
-      const a = this.yfit(T, N, this.yterm(A, ex, ez, sA, hh, tk, ring), tk, O, ring), z0 = this.yterm(Z, -ex, -ez, -sZ, hh, tk, ring); z0.sP = sZ; const z = this.yfit(T, N, z0, tk, O, ring);
+      const a = this.yfit(T, N, this.yterm(A, ex, ez, sA, hh, tk, ring), tk, O, ring, this.ask), z0 = this.yterm(Z, -ex, -ez, -sZ, hh, tk, ring); z0.sP = sZ; const z = this.yfit(T, N, z0, tk, O, ring, this.ask);
       if (a && z && a[1] + z[1] < best) { best = a[1] + z[1]; yA = a[0]; yZ = z[0]; h = hh; }
     }
     if (!yA) return this.why = 'ln-yard', null;
@@ -138,7 +142,7 @@ Object.assign(Rail, {
   // [the yard, its score] or null. A yard may also stand farther out from its town (LN_OUT: there a road out of the town has room to
   // dive under it), the middle of its platform within a walk of the town's edge (LN_FAR). No place where every road across can pass
   // (Rail.xcount): no yard on this flank
-  yfit(T, N, q0, tk, O, ring) {
+  yfit(T, N, q0, tk, O, ring, ask) {
     // (worlds since TR_GW: 12 cells more off another settlement, out of the skirt Rail.passes holds a line level with it in: a yard
     // that grazed a village 40 cells under it was held at both heights and had a cliff in its throat, seed 20261129 piece 0,-3)
     const mo = T.gw >= TR_GW ? 12 : 0;
@@ -148,7 +152,7 @@ Object.assign(Rail, {
     for (const out of LN_OUT) for (let k = 0; k <= 12; k++) {
       const dl = (k + 1 >> 1) * (k & 1 ? 80 : -80), q = Object.assign({}, q0, { c: [q0.c[0] + q0.ux * dl + ox / od * out, q0.c[1] + q0.uz * dl + oz / od * out] });
       if (Math.hypot(q.c[0] - q0.E.x, q.c[1] - q0.E.z) - q0.E.R > LN_FAR || !ok(q)) continue;
-      let sc = this.xcount(T, N, q, Uy) * 1000 + Math.abs(dl) + 2 * out; if (sc >= LN_XBAD * 1000) continue;
+      let sc = this.xcount(T, N, q, Uy, ask) * 1000 + Math.abs(dl) + 2 * out; if (sc >= LN_XBAD * 1000) continue;
       // (worlds since RL_TURN_GW a yard whose throat has no room to leave, Rail.yroom, is the last choice: behind every yard that has it)
       if (T.gw >= RL_TURN_GW && sc + LN_XBAD * 500 < bs && !this.yroom(T, q, Uy, ring)) sc += LN_XBAD * 500;
       if (sc < bs) { bs = sc; b = q; }
@@ -204,7 +208,7 @@ Object.assign(Rail, {
     V = this.roundO(V, 5);
     const r = Roads.mk(key, 7, V, null, null, false); if (r.len < Ue[0] + Ue[1] + 400) return this.why = 'ln-short2', null;
     if (ends[0].j || ends[1].j) this.even(r, V);
-    r.rail = 1; r.ln = 1; r.tk = tk; r.h = h; r.sP = [ends[0].q ? ends[0].q.sP : h, ends[1].q ? ends[1].q.sP : -h]; r.yd = Ue; r.rx = o.rx; r.rz = o.rz; r.g = o.g;
+    r.rail = 1; r.ln = 1; r.tk = tk; r.h = h; r.sP = [ends[0].q ? ends[0].q.sP : h, ends[1].q ? ends[1].q.sP : -h]; r.yd = Ue; r.yq = ends.map(e => e.q || null); r.rx = o.rx; r.rz = o.rz; r.g = o.g;
     if (ends[0].j || ends[1].j) { r.jn = ends.map(e => e.j ? 1 : 0); r.jy = ends.map(e => e.j ? e.j.y : 0); }   // (jn: the trains run on over this end)
     const m2 = tk === 2 ? LN_D / 2 : 0, B = o.B; r.w = RL_W + m2; r.x0 -= 16 + m2; r.z0 -= 16 + m2; r.x1 += 16 + m2; r.z1 += 16 + m2;
     if (B && (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3])) return this.why = 'reach', null;
@@ -323,7 +327,7 @@ Object.assign(Rail, {
     return null;
   },
   // how many roads cross the yard q (from its buffers to its throat, U long)
-  xcount(T, N, q, U) {
+  xcount(T, N, q, U, ask) {
     const ax = q.c[0] - q.ux * (LN_UC + 40), az = q.c[1] - q.uz * (LN_UC + 40), bx = q.c[0] + q.ux * (U - LN_UC), bz = q.c[1] + q.uz * (U - LN_UC); let n = 0;
     const R = Roads.cand(T, N, Math.min(ax, bx) - 400, Math.min(az, bz) - 400, Math.max(ax, bx) + 400, Math.max(az, bz) + 400, []);
     for (const o of R) {
@@ -344,8 +348,28 @@ Object.assign(Rail, {
             if (bad) break; } }
         n += bad ? LN_XBAD : 1; }
     }
+    if (ask) n += this.xrail(T, ax, az, bx, bz, q.E.y);
     return n;
   },
+  // the same for the railways: a loop that crosses the yard or lies in its bed (from the buffers a to the throat b, the yard level at y)
+  // passes a storey over or under it, flat for as long as it is in the bed, and it can if what holds its own height leaves it that room
+  // (Rail.room: its platforms, the settlements it passes): one that can counts as a road that can, one that cannot as a road that cannot.
+  // The loops are laid before the lines and know nothing of them, so the yard is what gives way
+  xrail(T, ax, az, bx, bz, y) {
+    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, W = LN_D + 2 * RL_W + 14; let n = 0;
+    for (const o of this.drafts(T, Math.min(ax, bx) - W, Math.min(az, bz) - W, Math.max(ax, bx) + W, Math.max(az, bz) + W, [])) {
+        if (o.ln) continue;   // (a line of a neighbour: its own yards are asked this, its route is not known to be its last)
+      for (let i = 0, i0 = -1; i <= o.n; i++) {
+        let inb = false; if (i < o.n) { const t = clamp(((o.px[i] - ax) * ex + (o.pz[i] - az) * ez) / L2, 0, 1); inb = Math.hypot(o.px[i] - ax - ex * t, o.pz[i] - az - ez * t) < W; }
+        if (inb) { if (i0 < 0) i0 = i; continue; } if (i0 < 0) continue;
+        const c = (i0 + i - 1) / 2, [lo, hi] = this.room(T, o, c, (i - i0) / 2 + 1); i0 = -1;
+        n += (y - XG_CLR >= lo && y - XG_CLR <= hi) || (y + XG_CLR >= lo && y + XG_CLR <= hi) ? 1 : LN_XBAD;
+      }
+    }
+    return n;
+  },
+  // a yard of the line r is crossed by a loop that cannot pass it (r.yq: the yards of its two ends as Rail.yfit left them)
+  xbad(T, r) { const U = this.yU(r); return (r.yq || []).some(q => q && this.xrail(T, q.c[0] - q.ux * (LN_UC + 40), q.c[1] - q.uz * (LN_UC + 40), q.c[0] + q.ux * (U - LN_UC), q.c[1] + q.uz * (U - LN_UC), q.E.y) >= LN_XBAD); },
   // the boxes a railway keeps out of: the home and the road to town, the airports of the regions around (whose box meets B)
   obst(T, rx, rz, B) {
     const N = T._rn || Roads.init(T), hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]], cone = T.gw >= RL_REACH_GW; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);

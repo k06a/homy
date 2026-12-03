@@ -79,7 +79,9 @@ if (cmd === 'test') {
     const { lanes } = await import('./critics/rails.mjs');
     const FAR = [[987654321, ['mount'], 6400], [20261129, ['town', 'mount'], 8000], [20261202, ['town'], 6400], [17, ['town'], 8000], [101, ['town'], 8000], [55, ['town'], 6400], [3418645655, ['town'], 6400], [123456, ['town'], 6400], [4, ['town'], 6400], [15, ['town'], 6400], [13, ['town'], 8000],
       // (and what the critic found in worlds of other sites: a step of 45.6 between two crossings, a line through a village of a forest, the throats of two yards)
-      [37, ['town'], 8000], [1045821913, ['forest'], 6400], [1271045454, ['lake', 'forest'], 6400], [1171619097, ['any'], 6400]];
+      [37, ['town'], 8000], [1045821913, ['forest'], 6400], [1271045454, ['lake', 'forest'], 6400], [1171619097, ['any'], 6400],
+      // (a loop through the yard of a terminus: both held at the town's height, one lifted a storey inside its own yard, steps of 12 and 5.7)
+      [1469671222, ['river'], 6400]];
     // Rail.room, the heights a hold with a flat piece may take between what cannot move: a platform at 73 over points 50 ± 5 of an open line leaves a
     // flat of 2 points each way round point 40 the grade of 3 points (its nearer end is 3 points from the platform's), whatever height the line has there
     { const s7 = X.RD_CLS[7].sl * X.RD_STEP, q = { ln: 1, n: 100, p0: new Float32Array(100).fill(80), H0: [{ c: 50, y: 73, k: 5 }] }, [lo, hi] = RL.room({ gw: GW }, q, 40, 2), [l2, h2] = RL.room({ gw: GW }, q, 50, 2), [l3, h3] = RL.room({ gw: GW }, { ln: 1, n: 100, p0: q.p0, H0: [] }, 40, 2);
@@ -98,6 +100,16 @@ if (cmd === 'test') {
         const r0 = ask([]), r1 = ask([{ o: town, x: 400, z: 0, R: 300 }]), r2 = ask([{ o: town, x: 400, z: 200, R: 300 }]), r3 = ask([{ o: town, x: 400, z: 200, R: 300 }, { o: own, x: 100, z: -400, R: 400 - L }]);
         if (!r0 || r1 || !r2 || r3) fail(`Rail.yroom: free ${r0}, a settlement dead ahead ${r1}, to one side ${r2}, with the own town on the other side ${r3} (true, false, true, false expected)`);
       } finally { RL.sdiscs = sd0; }
+      // Rail.xrail, a railway across a yard (the yard from 0,0 to 600,0 level at 80, the loop straight across it at x 300, a storey is 24 cells,
+      // the grade .727 a point): no loop: 0; a loop free of holds: 1 (it passes as a road that can); held at 80 at the crossing (it runs through
+      // the town at its level): what a road that cannot pass counts; held at 80 twelve points away: the same (8.7 cells of room);
+      // held 60 points away: 1; and a loop that runs along the yard in its bed is in it for all that length
+      if (X.LN_XR_GW && GW >= X.LN_XR_GW) { const d0 = RL.drafts; try {
+        const mk = (H0, along) => { const n = 121, px = new Float32Array(n), pz = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = along ? (i - 60) * 16 + 300 : 300; pz[i] = along ? 20 : (i - 60) * 16; } return { rail: 1, n, px, pz, p0: new Float32Array(n).fill(80), H0, x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }; };
+        const ask = L => { RL.drafts = () => L; return RL.xrail({ gw: GW }, 0, 0, 600, 0, 80); };
+        const a0 = ask([]), a1 = ask([mk([])]), a2 = ask([mk([{ c: 60, y: 80, k: 2 }])]), a3 = ask([mk([{ c: 48, y: 80, k: 0 }])]), a4 = ask([mk([{ c: 0, y: 80, k: 0 }])]), a5 = ask([mk([{ c: 60, y: 104, k: 40 }], 1)]), a6 = ask([Object.assign(mk([{ c: 60, y: 80, k: 2 }]), { ln: 1 })]);
+        if (a0 !== 0 || a1 !== 1 || a2 !== X.LN_XBAD || a3 !== X.LN_XBAD || a4 !== 1 || a5 !== 1 || a6 !== 0) fail(`Rail.xrail: none ${a0}, free ${a1}, held at the yard's level there ${a2}, twelve points away ${a3}, sixty points away ${a4}, along the yard a storey up ${a5}, a line of a neighbour ${a6} (0, 1, ${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 0 expected)`);
+      } finally { RL.drafts = d0; } }
       // Rail.ease: a step aside (two right angles 69 cells apart between edges that run side by side) becomes a slant: no corner under RL_RMIN,
       // the ends where they were, and the line still comes from z 0 and leaves at z 69
       const E = RL.ease([0, 0, 400, 0, 400, 69, 900, 69], 0, null, null), n = E.length, me = corners(E);

@@ -84,9 +84,19 @@ const Rail = {
   ok(T) { return this.on && Roads.ok(T); },
   init(T) { return T._rl || (T._rl = { loops: new Map(), xs: new Map() }); },
   // ---- level 1 and 2: the loop of a region ----
+  // The railways of the regions are made each alone, in no order, so none of them can ask another how it runs: that one might be asking back.
+  // (worlds since LN_XR_GW, 35_track_net.js) What a region's railway is with nobody asked is its draft (Rail.draft), and a draft asks no one,
+  // so anybody may ask for it. A loop is its own draft. A line whose yards no loop of a neighbour crosses without room to pass (Rail.xbad)
+  // is its draft too; one that has such a yard is laid again with the loops asked (ask: Rail.xcount counts them as it counts the roads)
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    const q0 = T.q, w0 = WL; T.q = 0; this.mk = (this.mk || 0) + 1; let r;   // (mk: a railway is being made, Rail.roads; Rail.make holds it too, for whoever asks it alone)
+    let r = T.gw >= LN_XR_GW ? this.draft(T, rx, rz) : this.railOf(T, rx, rz, 0);
+    if (r && r.ln && T.gw >= LN_XR_GW && this.xbad(T, r)) r = this.railOf(T, rx, rz, 1);
+    M.set(k, r); return r;
+  },
+  draft(T, rx, rz) { const I = this.init(T), M = I.drafts || (I.drafts = new Map()), k = Roads.key(rx, rz); if (M.has(k)) return M.get(k); const r = this.railOf(T, rx, rz, 0); M.set(k, r); return r; },
+  railOf(T, rx, rz, ask) {
+    const k = Roads.key(rx, rz), q0 = T.q, w0 = WL, a0 = this.ask; T.q = 0; this.ask = ask; this.mk = (this.mk || 0) + 1; let r;   // (mk: a railway is being made, Rail.roads; Rail.make holds it too, for whoever asks it alone)
     try {
     r = this.make(T, rx, rz);
     if (r && T.gw >= TR_GW && this.trClash(T, r)) {   // a trunk line passes here (35_track_trunk.js): the towns it passes have it, the others keep a railway of their own if one fits clear of it
@@ -94,9 +104,9 @@ const Rail = {
       if (r && this.trClash(T, r)) r = null;
       if (!r) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); }
     }
-    } finally { this.mk--; }
+    } finally { this.mk--; this.ask = a0; }
     T.q = q0; WL = w0;
-    if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
+    if (r && T.gw >= LN_GW) r.sg = 1; return r;   // (sg: block signals, 35_track_net.js)
   },
   // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
   towns(T, rx, rz) {
@@ -492,12 +502,18 @@ const Rail = {
   },
   wrap(r, i) { if (r.ln) return clamp(Math.round(i), 0, r.n - 1); const P = r.n - 1; return ((Math.round(i) % P) + P) % P; },
   // every loop whose line may pass the rectangle
-  cand(T, x0, z0, x1, z1, out) {
+  // the railways of the regions around a rectangle (of: Rail.loop, or Rail.draft for whoever asks while a railway is being made)
+  regs(T, x0, z0, x1, z1, out, of) {
     if (!this.ok(T)) return out;
     for (let rz = Math.floor(z0 / RL_G) - 1; rz <= Math.floor(z1 / RL_G) + 1; rz++) for (let rx = Math.floor(x0 / RL_G) - 1; rx <= Math.floor(x1 / RL_G) + 1; rx++) {
       if (T.gw >= RL_REACH_GW) { const W = this.towns(T, rx, rz); if (!W || W.box[0] > x1 || W.box[2] < x0 || W.box[1] > z1 || W.box[3] < z0) continue; }
-      const r = this.loop(T, rx, rz); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
+      const r = of.call(this, T, rx, rz); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
+    return out;
+  },
+  drafts(T, x0, z0, x1, z1, out) { return this.regs(T, x0, z0, x1, z1, out, this.draft); },
+  cand(T, x0, z0, x1, z1, out) {
+    this.regs(T, x0, z0, x1, z1, out, this.loop);
     if (T.gw >= TR_GW) this.trCand(T, x0, z0, x1, z1, out);   // the pieces of the trunk lines (35_track_trunk.js)
     return out;
   },

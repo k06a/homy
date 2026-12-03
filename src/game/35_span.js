@@ -42,6 +42,8 @@ const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the wh
 // reached 26 cells back into the street, where no deck is. A trench 15 cells long and 3 deep across the street stopped every car there:
 // 15 of the 21 destinations round the home of seed 20261129 (tools/homeend.test.mjs; 3 of 18 open ends of home streets in 10 worlds)
 const ABUT_GW = 96;
+// since this world version a span with a point a junction holds keeps its heights: no pontoon there (Span.force r.hd, Span.pick)
+const SP_HELD_GW = 105;
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
@@ -127,7 +129,7 @@ const Span = {
     // (a deck stands over its water: where the heights held at the ends leave the road under the level, it is no bridge but a way
     // between banks, see lay)
     for (let i = 0; i < n; i++) if (wet[i] && (hy[i] > wl[i] + 1 || T.gw < CUT_DRY_GW) || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
-    this.force(r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i];
+    this.force(r, H, T.gw >= SP_HELD_GW); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i];
     if (T.gw >= ABUT_GW) for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
     this.runs(T, r);
     if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
@@ -278,7 +280,10 @@ const Span = {
     return false;
   },
   // the upper road of a grade separation is a bridge over the lower one
-  force(r, H) { const n = r.n, P = n - 1; for (const h of H) if (h.kb) for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (r.closed) d = Math.min(d, P - d); if (d <= h.kb) { r.br[i] = 1; (r.fo || (r.fo = new Uint8Array(n)))[i] = 1; } } },
+force(r, H, held) { const n = r.n, P = n - 1; for (const h of H) if (h.kb) for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (r.closed) d = Math.min(d, P - d); if (d <= h.kb) { r.br[i] = 1; (r.fo || (r.fo = new Uint8Array(n)))[i] = 1; } }
+    // (worlds since SP_HELD_GW) the points a junction holds at its height are marked (r.hd), for whoever shapes the road after its heights are
+    // settled: a span with such a point keeps the height it has (Span.span)
+    if (held) for (const h of H) for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) (r.hd || (r.hd = new Uint8Array(n)))[i] = 1; },
   // the runs of bridge points become spans
   runs(T, r) {
     const n = r.n, br = r.br;
@@ -295,7 +300,8 @@ const Span = {
     const sp = { i0, i1, L, dep, wf, st, y0, y1, yd: ys / (i1 - i0 + 1), ty: 0, cr: wf >= .6 && L > 64 && this.cross(T, r, i0, i1) };
     let near = false; for (const s of [r.a, r.b, r.ring]) if (s && Math.hypot(r.px[(i0 + i1) >> 1] - s.x, r.pz[(i0 + i1) >> 1] - s.z) < s.R + 700) near = true;
     const lowB = hy[Math.max(0, i0 - 1)] < wl[i0] + 10 && hy[Math.min(n - 1, i1 + 1)] < wl[i1] + 10;
-    const ty = sp.ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr);
+    let held = false; if (r.hd) for (let i = i0; i <= i1 && !held; i++) held = !!r.hd[i];
+    const ty = sp.ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr, held);
     // the shape of each kind
     if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
     else if (ty === BRT.VIA) sp.P = dep > 60 ? 64 : 48;
@@ -319,15 +325,18 @@ const Span = {
     return sp;
   },
   // the kind of a span: c the class, L its length, dep the depth under it, wf the part over water, st the style, h the hash
+  // (held: a junction holds a point of the span at its height, r.hd: no pontoon, whose deck comes down to the water. A dirt road and a loop
+  // crossed on the level 7 cells over a river, the pontoon took the road down to the water through the bed of the track, and the track
+  // lay 14 cells under water there, seed 2096413595 river + mountain at -2795,3031)
   // the kind by what the span crosses: the big kinds (truss, tied arch, cable-stayed, suspension, bascule) only over wide water the road
   // really crosses or over a deep gorge; over shallow ground, along a shore and over another road a plain beam, viaduct or small arch
-  pick(r, L, dep, wf, st, near, lowB, forced, h, cr) {
+  pick(r, L, dep, wf, st, near, lowB, forced, h, cr, held) {
     const c = r.cls, old = st === 'euro' || st === 'medit' || st === 'asian' || st === 'adobe', rust = st === 'rustic' || st === 'nordic', ind = st === 'brick', mod = st === 'modern' || st === 'tropic' || !st;
     if (c === 5) return L >= 24 ? BRT.ROPE : BRT.BEAM;
     if (r.rail) return forced || L < 64 ? BRT.BEAM : wf < .3 ? (dep > 40 ? BRT.VIA : old && L < 400 && h < .6 ? BRT.ARCH : BRT.VIA) : L > 160 && h < .7 ? BRT.TRUSS : BRT.BEAM;   // a railway: beams, viaducts, stone arches, steel trusses
     if (r.ramp || forced) return BRT.BEAM;   // over another road: a slab, the road under it keeps its width and a bus's height (a masonry arch would not)
     if (wf < .3 || !cr && L > 64) {   // a gorge, a canyon, a rift, a dry valley; or water the road only runs along (a shore, a marsh)
-      if (wf >= .3 && c <= 2 && L >= 160 && L <= 900 && lowB && h < .4) return BRT.PONT;
+      if (wf >= .3 && c <= 2 && L >= 160 && L <= 900 && lowB && h < .4 && !held) return BRT.PONT;
       if (wf >= .3) return L <= 64 && old && h < .6 ? BRT.ARCH : L > 200 ? BRT.VIA : BRT.BEAM;   // along a shore: a causeway on piers
       if (dep < 16) return L <= 48 && old && h < .6 ? BRT.ARCH : BRT.BEAM;   // a low deck over the land: a slab on posts
       if (L <= 48) return rust && c <= 2 && h < .5 ? BRT.COVER : old && h < .6 ? BRT.ARCH : BRT.BEAM;
@@ -337,7 +346,7 @@ const Span = {
       return BRT.VIA;
     }
     // over water
-    if (c <= 2 && L >= 160 && L <= 900 && lowB && h < .4) return BRT.PONT;
+    if (c <= 2 && L >= 160 && L <= 900 && lowB && h < .4 && !held) return BRT.PONT;
     if (L <= 64) return rust && c <= 2 && h < .55 ? BRT.COVER : old && h < .6 ? BRT.ARCH : BRT.BEAM;
     if (near && L <= 220 && (ind || rust || st === 'euro') && h < .45) return BRT.BASC;
     if (L <= 150) return old && h < .45 ? BRT.ARCH : ind || rust ? BRT.TRUSS : h < .5 ? BRT.TIED : BRT.BEAM;
