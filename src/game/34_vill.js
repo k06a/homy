@@ -32,6 +32,22 @@ const VIL_FS = 16, VIL_G = 8;
 // VIL_NET_GW: worlds since it join the pieces of a village's streets into one net (Vill.grow)
 const VIL_IN_GW = 82;   // since VIL_IN_GW every road that ends at a village gets its way in (Vill.grow)
 const VIL_NET_GW = 71;   // the grids of the land's fit and of the distance field
+// VIL_EST_GW: a road that comes to an estate goes round its wall to the gate. An estate takes the whole of its village: one street runs
+// from its gate out to the first road, and every other road wound its way in towards the gate straight across the estate, where the
+// plan of the estate was laid over it: the lane ended at the wall, a part of the net by itself (seed 20261139, Dar Wahat at 3626,-445
+// and Akurnes: two of the three roads each; the navigator then crossed the grounds, tools/navi.test.mjs). Now such a way is the
+// shortest one round the wall (the corners of the estate, set off by the width of a lane: a visibility graph of one rectangle, de Berg
+// et al., Computational Geometry, ch. 15), over land only, and it ends on the street of the gate
+const VIL_EST_GW = 93;
+// VIL_MID_GW: the well, the cross or the old tree of a village stands beside the way of its streets, not in it. The middle of a village
+// is where its streets meet, and its centrepiece stood on that very point: every car through the village drove into the well or the
+// trunk, and the benches round it (the critics of the worlds: the way to most villages ended in a wall there). It now stands on the
+// nearest free spot VIL_OFF cells off the middle line of every piece the car net is made of (the streets, the avenue from the home and
+// its roundabout; as far from the edge of a street broader than a village lane): on the corner of the crossing, as a village cross
+// or a linden does (38_plaza.js Plaza.aside). A village whose streets leave no such spot within 30 m has no centrepiece (an estate:
+// its streets are lanes between walls, and the court at its gate stays clear)
+const VIL_MID_GW = 93;
+const VIL_OFF = 22;   // cells from the middle line of a street to the middle of the centrepiece: half a bus (6.5), the bench and the beds round it (up to 12), and room to pass
 const Vill = {
   force: null,   // tests: a plan type by name
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
@@ -242,8 +258,19 @@ const Vill = {
       sq = { x: cx + nx * 20, z: cz + nz * 20, r: 0 };
     }
     // the roads that come in and are no arm: each winds its way in to the nearest street (then turned round: it starts where it joins)
+    // (worlds since VIL_EST_GW) round the wall of an estate to the street of its gate: null where there is no such way over land
+    const round = (ex, ez) => {
+      const m = 18, x0 = EW.x0 - m, z0 = EW.z0 - m, x1 = EW.x1 + m, z1 = EW.z1 + m, N = [[ex, ez], [x0 - 2, z0 - 2], [x1 + 2, z0 - 2], [x1 + 2, z1 + 2], [x0 - 2, z1 + 2], [EW.sx, EW.sz]];
+      const free = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 4)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (x > x0 && x < x1 && z > z0 && z < z1 && k > 0 && k < n || wet(x, z) || Math.hypot(x - X, z - Z) > R - 8 && k > 0) return false; } return true; };
+      const D = N.map(() => 1e18), F = N.map(() => -1), done = N.map(() => false); D[0] = 0;
+      for (;;) { let u = -1; for (let i = 0; i < N.length; i++) if (!done[i] && D[i] < 1e17 && (u < 0 || D[i] < D[u])) u = i; if (u < 0 || u === 5) break; done[u] = true; for (let v = 1; v < N.length; v++) if (!done[v] && free(N[u], N[v])) { const d = D[u] + Math.hypot(N[v][0] - N[u][0], N[v][1] - N[u][1]); if (d < D[v]) { D[v] = d; F[v] = u; } } }
+      if (D[5] > 1e17) return null;
+      const way = []; for (let v = 5; v >= 0; v = F[v]) way.push(N[v]); way.reverse();
+      const p = [ex, ez]; for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / 12)); for (let t = 1; t <= n; t++) p.push(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n); }
+      return p;
+    };
     for (const e of E) if (!e.used) {
-      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
+      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = EW && T.gw >= VIL_EST_GW && round(e.x, e.z) || trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
       if (q && !EW) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
     }
     // (worlds since VIL_IN_GW) a way in always arrives: every road that ends at the village has a street up to its end, whichever plan

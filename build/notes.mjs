@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  527: {
+    ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",
+      "🏘️ Большой город с проспектом от дома больше не теряет свои улицы. Раньше от такого города-звезды оставался один проспект, и все дороги к нему упирались в пустую землю",
+      "🏰 Дорога к усадебному селу обходит стену усадьбы и приходит к воротам, а не упирается в стену",
+      "⛲ Колодец, крест или старое дерево в центре села стоят рядом с перекрёстком, а не посреди него: проезд через село свободен",
+      "🌳 Посаженные деревья не свешивают ветви и воздушные корни над проезжей частью ниже 4,5 м: так подрезают уличные деревья в настоящих городах",
+      "🌱 Улицы, сёла и деревья меняются в новых мирах (версия мира 93); объезд площади машинами работает и в мирах, созданных раньше",
+      "🧪 Новые тесты clearway.test (кузов машины на настоящих блоках у центра каждого поселения: было 1326 клеток с препятствием в 12 мирах, стало 0) и roadends.test (каждая дорога, пришедшая в поселение, ведёт по улицам к его центру)"],
+    en: ["🚕 A taxi reaches the middle of every town and village. The main square is the walker's: cars go round it by the street round the square, where the navigator used to lead them through the fountain, the trees and the stalls. Where that street cannot be built on either side (water, a steep slope), the high street crosses the square, as it does in old street markets",
+      "🏘️ A city with the avenue from the home no longer loses its streets. Such a star city used to keep the avenue alone, and every road to it ended on bare land",
+      "🏰 A road to an estate village goes round the wall of the estate to its gate and no longer ends at the wall",
+      "⛲ The well, the cross or the old tree at the middle of a village stands beside the crossing, not on it: the way through the village is clear",
+      "🌳 Planted trees hang no boughs or aerial roots lower than 4.5 m over a carriageway: the way street trees are pruned in real towns",
+      "🌱 Streets, villages and trees change in new worlds (world version 93); cars keep off the squares in worlds made earlier too",
+      "🧪 New tests clearway.test (a car's body on the real blocks near the middle of every settlement: 1326 cells with something in the way in 12 worlds before, none now) and roadends.test (every road that comes to a settlement leads to its middle by its streets)"],
+  },
   526: {
     ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
       "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",

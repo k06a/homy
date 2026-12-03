@@ -107,7 +107,11 @@
 // gw 92: trunk lines (35_track_trunk.js, TR_GW): a railway corridor in every band of three rows of regions that never ends, laid in
 //   pieces from joint to joint (a joint: a place and a height from the seed alone), its trains timed as two waves along it; the towns
 //   of a region that a trunk line passes are left to it, the others keep a railway of their own clear of it
-const GENV = { gh: 9, gl: 9, gw: 92 };
+// gw 93: a taxi reaches the middle of every settlement: a star city keeps the streets it grew beside the avenue from the home, and the ways
+//   that the street round its square does not join cross the square (34_weave.js WV_BODY_GW, SQ_THRU_GW, SQP_GW); the road to an estate
+//   goes round its wall to the gate, and the centrepiece of a village stands beside its crossing (34_vill.js VIL_EST_GW, VIL_MID_GW);
+//   a planted tree hangs nothing lower than 4.5 m over a carriageway (34_settle.js ST_CLEAR_GW)
+const GENV = { gh: 9, gl: 9, gw: 93 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

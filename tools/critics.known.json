@@ -6,8 +6,8 @@
    "kinds": []
   },
   "20261129": {
-   "unreached": 16,
-   "faults": 62,
+   "unreached": 15,
+   "faults": 50,
    "kinds": [
     "reach.cut",
     "reach.gap",
@@ -15,26 +15,22 @@
     "road.lost",
     "way.low",
     "way.scrape",
-    "way.steep",
     "way.step",
     "way.wall"
    ]
   },
   "987654321": {
-   "unreached": 13,
-   "faults": 44,
+   "unreached": 3,
+   "faults": 22,
    "kinds": [
     "lane.wall",
-    "reach.cut",
     "reach.gap",
     "road.bend",
     "road.clash",
     "road.grade",
     "sea.bridge",
     "way.off",
-    "way.scrape",
-    "way.steep",
-    "way.wall"
+    "way.steep"
    ]
   }
  },
