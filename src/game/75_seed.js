@@ -99,9 +99,16 @@
 // gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
 //   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
 //   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
-// gw 90: a station's place along its line by both rules at once (35_track.js RL_OVER_GW): where its platform reaches the levels it comes to
-//   next and off the roads that would cross under the standing train; it steps over one road when its grade sends it into the road's band
-const GENV = { gh: 9, gl: 9, gw: 90 };
+// gw 90: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
+//   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk); the way of a road into a
+//   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
+// gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+//   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
+// gw 92: a station's place along its line by both rules at once (35_track.js RL_OVER_GW): where its platform reaches the levels next to it
+//   within the grade and where no road crosses under the standing train; before, the second rule searched only up to the first road.
+//   A highway its town holds at its level keeps the station the run of a track's climb away (a town with no such place is left out of the
+//   loop), the land along the platform is to be near the level of the town, and a loop passes a city it has no station at outside its ring
+const GENV = { gh: 9, gl: 9, gw: 92 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

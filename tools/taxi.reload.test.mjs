@@ -60,17 +60,17 @@ const p0 = await page.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
 { await page.evaluate(() => CALL(1650, -10));   // (a mark the trip test reaches on this seed)
   await steps('G.Taxi.st !== 1', 120); const b = await page.evaluate(() => BOARD());
   await steps('G.Taxi.car && G.Taxi.car.lg && G.Taxi.car.lg.s > 120', 200);
-  const a = await page.evaluate(() => SNAP()), rl = await page.evaluate(() => RELOAD());
+  const [a, rl] = await page.evaluate(() => [SNAP(), RELOAD()]);   // (in one go: the game draws frames of its own between two evaluates)
   const back = await steps('!G.Taxi.pend', 60); const r = await page.evaluate(() => window.RST || SNAP());
   await steps('G.Taxi.car && G.Taxi.car.lg && G.Taxi.car.lg.l && G.Taxi.car.lg.s > ' + (a.s + 40), 60); const m = await page.evaluate(() => SNAP()), pill = await page.evaluate(() => { G.Taxi.ui(); const e = document.querySelector('#taxb span'); return e ? G.loc(e.textContent) : ''; });
-  if (process.env.DBG) console.log(JSON.stringify(await page.evaluate(() => { const c = G.Taxi.car, b = c && c.bw, w = G.Walk.w; if (!b) return null; const out = []; for (let y = b[1] - 5; y <= b[1] + 4; y++) { const id = w.get(b[0], y, b[2]); out.push([y, id, id && w.pm[id], G.MAT && Object.keys(G.MAT).find(k => G.MAT[k] === w.pm[id])]); } return { bw: b, gy: c.y, out, lamp: JSON.stringify(G.Town.cars.filter(q => Math.hypot(q.x - b[0], q.z - b[2]) < 12).map(q => [q.kind, q.x | 0, q.z | 0])) }; })));
-  fail('reload in the ride', [b.st !== 3 && 'no ride before', !rl.pend && 'nothing saved', !back && 'not restored', r.st !== 3 && 'stage ' + r.st, !r.ride && 'not inside', r.seat !== a.seat && `seat ${r.seat} (was ${a.seat})`, Math.hypot(r.cx - a.cx, r.cz - a.cz) > 2 && 'car moved ' + Math.hypot(r.cx - a.cx, r.cz - a.cz).toFixed(1),
+  if (process.env.DBG) console.log(JSON.stringify(await page.evaluate(() => { const c = G.Taxi.car, b = c && c.wbk, w = G.Walk.w; if (!b) return null; const out = []; for (let y = b[1] - 5; y <= b[1] + 4; y++) { const id = w.get(b[0], y, b[2]); out.push([y, id, id && w.pm[id], G.MAT && Object.keys(G.MAT).find(k => G.MAT[k] === w.pm[id])]); } return { bw: b, gy: c.y, out, lamp: JSON.stringify(G.Town.cars.filter(q => Math.hypot(q.x - b[0], q.z - b[2]) < 12).map(q => [q.kind, q.x | 0, q.z | 0])) }; })));
+  fail('reload in the ride', [b.st !== 3 && 'no ride before', !rl.pend && 'nothing saved', !back && 'not restored', r.st !== 3 && 'stage ' + r.st, !r.ride && 'not inside', r.seat !== a.seat && `seat ${r.seat} (was ${a.seat})`, Math.hypot(r.cx - a.cx, r.cz - a.cz) > 2 && 'car moved ' + Math.hypot(r.cx - a.cx, r.cz - a.cz).toFixed(1) + ` (${a.cx.toFixed(1)},${a.cz.toFixed(1)} → ${r.cx.toFixed(1)},${r.cz.toFixed(1)})`,
     (r.x !== a.x || r.z !== a.z) && 'another place', !/⏱\d+:\d\d · /.test(pill) && 'top line: ' + pill, m.k !== 'go' && 'not driving on', !(m.s > a.s + 40) && 'did not move on', Math.abs(m.L - a.L) > 20 && `another way: ${m.L.toFixed(0)} long (was ${a.L.toFixed(0)})`, !(m.s >= a.s) && `went back to ${m.s.toFixed(0)} (was ${a.s.toFixed(0)})`].filter(Boolean),
     `at ${a.s.toFixed(0)} of ${a.L.toFixed(0)}, seat ${a.seat}, top line ${pill}, row ${JSON.stringify(rl.row)}`); }
 // 2. on its way to the player
 { await page.evaluate(() => { G.Taxi.drop(); if (G.Walk.ride) G.Drive.exit(true); }); await steps('true', 1);
   await page.evaluate((x, z) => CALL(x, z), p0[0] - 1500, p0[1]); await steps('G.Taxi.car && !G.Taxi.car.hid && G.Taxi.car.lg && G.Taxi.car.lg.s > 30', 60);
-  const a = await page.evaluate(() => SNAP()), rl = await page.evaluate(() => RELOAD()), back = await steps('!G.Taxi.pend', 60), r = await page.evaluate(() => window.RST || SNAP());
+  const [a, rl] = await page.evaluate(() => [SNAP(), RELOAD()]), back = await steps('!G.Taxi.pend', 60), r = await page.evaluate(() => window.RST || SNAP());
   const came = await steps('G.Taxi.st === 2', 120);
   fail('reload while it comes', [!rl.pend && 'nothing saved', !back && 'not restored', r.st !== 1 && 'stage ' + r.st, Math.hypot(r.cx - a.cx, r.cz - a.cz) > 2 && 'car moved ' + Math.hypot(r.cx - a.cx, r.cz - a.cz).toFixed(1), !came && 'never came'].filter(Boolean)); }
 // 3. a save of an older build: no taxi row, nothing breaks, no taxi

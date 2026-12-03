@@ -96,8 +96,8 @@ const townFail = m => { if (TOWNS) { known++; console.log('town ', m); } else fa
 // to the net. A whole crossing on the mask cut the bends of the streets and lay left of their middle (seed 20261140, the town at -2120,-565).
 // Counted: the searches on the mask of a car's way over more than MASK_FAR cells, straight from end to end. 485 before, 57 known now (the two
 // ends lie on parts of the net that are not joined): a ratchet, it may only go down.
-const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 57); let maskFar = 0, maskAt = '';
-{ const st = Navi.streets; Navi.streets = function (w, s, p, q, car) { const r = st.call(this, w, s, p, q, car); if (r && car && Math.hypot(q[0] - p[0], q[1] - p[1]) > MASK_FAR) { maskFar++; maskAt = maskAt || `${s.name} ${p.slice(0, 2).map(Math.round)} → ${q.slice(0, 2).map(Math.round)}`; } return r; }; }
+const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 57); let maskFar = 0, maskAt = ''; const maskBy = new Map();   // (by town: MASKV=1 lists them)
+{ const st = Navi.streets; Navi.streets = function (w, s, p, q, car) { const r = st.call(this, w, s, p, q, car); if (r && car && Math.hypot(q[0] - p[0], q[1] - p[1]) > MASK_FAR) { maskFar++; maskBy.set(s.name, (maskBy.get(s.name) || 0) + 1); maskAt = maskAt || `${s.name} ${p.slice(0, 2).map(Math.round)} → ${q.slice(0, 2).map(Math.round)}`; } return r; }; }
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
 for (const [seed, site] of cases) {
   if (process.env.SEED && +process.env.SEED !== seed) continue;
@@ -130,6 +130,7 @@ for (const [seed, site] of cases) {
 }
 console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; ${hn} car routes from the home lot along the roads; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
 console.log(`crossings of a town on the street mask (over ${MASK_FAR} cells): ${maskFar}` + (maskAt ? ', first ' + maskAt : ''));
+if (process.env.MASKV) console.log('  by town: ' + [...maskBy].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '));
 if (maskFar > MASK_KNOWN) fail(`${maskFar} car ways cross a town on the street mask, not along its net (known: ${MASK_KNOWN}), first ${maskAt}`);
 if (tp) fail(`${tp} edges of the town car nets on the walker's ways or through buildings`);
 console.log(`grown towns: ${known} routes leave the network inside one, ${(offT / Math.max(1, samples) * 100).toFixed(2)} % of all samples; outside them ${((offs - offT) / Math.max(1, samples) * 100).toFixed(2)} %`);

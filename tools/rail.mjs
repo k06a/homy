@@ -59,24 +59,22 @@ if (cmd === 'test') {
   }
   console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
   if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
-  // where the stations of the loops stand along their platform lines (Rail.slide, the last call for each station is the one its loop was laid
-  // by): a road crossing that line within half a train and 6 points of the station crosses under the standing train. There a road may only
-  // go over the track and the track, level, cannot make room for it. Counted over the regions around 26 homes, a ratchet for worlds since
-  // RL_OVER_GW (the count of the sample at the last change; before it: 30 of 446 stations)
+  // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses
+  // under the standing train. There a road may only go over the track and the track, level, cannot make room for it. Counted on the loops
+  // as they are built round 26 homes, a ratchet for worlds since RL_OVER_GW (before it: 6 of 59 stations; none since), with the count of cities that keep a station
   if (X.RL_OVER_GW) {
-    const UNDER = 12, E = 286, slide = RL.slide; let seen = new Map(), n = 0, under = 0;
-    RL.slide = function (T, N, w, tx, tz, ...a) { const u = slide.call(this, T, N, w, tx, tz, ...a); seen.set((w.s && w.s.name) + '@' + Math.round(w.x) + ',' + Math.round(w.z), { T, N, w: { x: w.x, z: w.z }, tx, tz, u, name: w.s && w.s.name }); return u; };
-    try {
-      for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
-        seen = new Map(); const T = world(seed); T.at(0, 0); RL.cand(T, -6000, -6000, 6000, 6000, []);
-        for (const q of seen.values()) { n++; const x = q.w.x + q.tx * q.u, z = q.w.z + q.tz * q.u, nx = -q.tz, nz = q.tx; let hit = 0;
-          for (const o of new Set(R.cand(T, q.N, x - E - 40, z - E - 40, x + E + 40, z + E + 40, []))) { if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
-            for (let i = 0; i + 1 < o.n && !hit; i++) { const sa = (o.px[i] - x) * nx + (o.pz[i] - z) * nz, sb = (o.px[i + 1] - x) * nx + (o.pz[i + 1] - z) * nz; if ((sa > 0) === (sb > 0)) continue; const f = sa / (sa - sb), d = (o.px[i] + (o.px[i + 1] - o.px[i]) * f - x) * q.tx + (o.pz[i] + (o.pz[i + 1] - o.pz[i]) * f - z) * q.tz; if (Math.abs(d) <= E) hit = o.cls; } if (hit) break; }
-          if (hit) { under++; if (process.env.V) console.log('under', seed, q.name, Math.round(x), Math.round(z), 'a road of class', hit); } }
-      }
-    } finally { RL.slide = slide; }
-    console.log(`${n} stations of loops around 26 homes, ${under} with a road under the standing train`);
-    if (GW >= X.RL_OVER_GW) { if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); else if (under < UNDER) console.log(`${under} < ceiling ${UNDER}: lower it`); }
+    const UNDER = 0, E = 286; let n = 0, under = 0, city = 0;
+    for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+      const T = world(seed); T.at(0, 0); const N = T._rn || R.init(T);
+      for (const r of new Set(RL.cand(T, -6000, -6000, 6000, 6000, []))) { if (r.ln) continue;
+        for (const q of r.st || []) { n++; if (q.s.kind === 2) city++;
+          const x = r.px[q.i], z = r.pz[q.i]; let tx = r.px[(q.i + 1) % r.n] - r.px[(q.i + r.n - 1) % r.n], tz = r.pz[(q.i + 1) % r.n] - r.pz[(q.i + r.n - 1) % r.n]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nx = -tz, nz = tx; let hit = 0;
+          for (const o of new Set(R.cand(T, N, x - E - 40, z - E - 40, x + E + 40, z + E + 40, []))) { if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
+            for (let i = 0; i + 1 < o.n && !hit; i++) { const sa = (o.px[i] - x) * nx + (o.pz[i] - z) * nz, sb = (o.px[i + 1] - x) * nx + (o.pz[i + 1] - z) * nz; if ((sa > 0) === (sb > 0)) continue; const f = sa / (sa - sb), d = (o.px[i] + (o.px[i + 1] - o.px[i]) * f - x) * tx + (o.pz[i] + (o.pz[i + 1] - o.pz[i]) * f - z) * tz; if (Math.abs(d) <= E) hit = o.cls; } if (hit) break; }
+          if (hit) { under++; if (process.env.V) console.log('under', seed, q.s.name, Math.round(x), Math.round(z), 'a road of class', hit); } } }
+    }
+    console.log(`${n} stations of loops around 26 homes (${city} of cities), ${under} with a road under the standing train`);
+    if (GW >= X.RL_OVER_GW) { if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); if (city < 19) fail(`only ${city} cities have a station on a loop (21 when the rule was written, 22 before it): the rule that leaves a town out of its loop takes too many`); }
   }
   // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
   // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
@@ -99,7 +97,7 @@ if (cmd === 'test') {
     for (const [seed, site, biome] of [[5150, ['town', 'sea'], 'desert'], [260429754, ['forest']], [20261146, ['town']], [20261129, ['town']], [4242, ['town']], [99, ['town']]]) {
       const T = new X.Terr(seed, 120, 124, { site, biome, gw: GW }); RL.init(T);
       for (let rz = -1; rz <= 1; rz++) for (let rx = -1; rx <= 1; rx++) {
-        const TW = RL.towns(T, rx, rz); if (!TW) continue; asks = 0; cap = TW.S.length + 4;   // a town a plan, and the four sides of the last one
+        const TW = RL.towns(T, rx, rz); if (!TW) continue; asks = 0; cap = (TW.S.length + 4) * (X.RL_OVER_GW && GW >= X.RL_OVER_GW ? 2 : 1);   // a town a plan, and the four sides of the last one (since RL_OVER_GW twice: the plan by the sides clear of the cities, then the plan by the old sides)
         const q0 = T.q; T.q = 0; try { RL.make(T, rx, rz); } catch (e) { if (!/^asked/.test(e.message)) throw e; fail(`seed ${seed} ${site} region ${rx},${rz}: the loop of ${TW.S.length} towns was planned more than ${cap} times: the planning does not end`); } T.q = q0;
       }
     }

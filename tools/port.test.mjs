@@ -28,7 +28,8 @@ if (cmd === 'map') {
   fs.writeFileSync(out, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', hd), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]));
   console.log(P.length, 'ports →', out);
 } else {
-  const SEEDS = (cmd ? cmd.split(',') : ['2', '7']).map(Number); let nP = 0, nL = 0, nH = 0;
+  // (the default worlds have ports, lines and home voyages both before and since the sizes by rank, SIZE_GW: 2 and 7 have no line between two ports since)
+  const SEEDS = (cmd ? cmd.split(',') : ['7', '8', '9']).map(Number); let nP = 0, nL = 0, nH = 0;
   const W2 = await game();
   for (const seed of SEEDS) {
     const T = world(W, seed), t0 = performance.now(), P = ports(W, T), ms = performance.now() - t0;

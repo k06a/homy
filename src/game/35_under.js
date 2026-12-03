@@ -14,6 +14,7 @@
 // The police (79_law.js) follow the player under the ground only if an officer saw them go in; hidden there (or anywhere out of sight)
 // the hunt forgets one unit a minute (Law.forget).
 const UG_LADDER_GW = 66;   // the rungs of a shaft hang on a stile from the floor (before: in mid-air where the shaft opens into a tunnel or a room)
+const UG_PROP_GW = 90;   // the pipe of a pump rises from the floor to the ceiling (before: an elbow of it three cells over the pump, on nothing)
 // F: the walkway under the street (cells down from the street level); SI / SI0: the inner half width of a service tunnel (narrow streets
 // get the smaller one, so that it stays under the carriageway); CI: of a collector, under streets of a half width of CW and more;
 // SH: the clear height of a service tunnel; CH + CA: the walls of a collector and the rise of its vault; CC: the half width of its channel;
@@ -35,7 +36,7 @@ const Under = {
     const street = v => v === SM.ROAD || v === SM.LINE || v === SM.PLAZA;
     const G = Urban.keep(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]]), street);
     if (!G.length) return null;
-    const g = Urban.graph(G), U = { F, gy, E: [], N: [], C: [], M: [], B: [], Q: [], idx: new Map(), seed: P.L && P.L.seed | 0, lad: P.ug >= UG_LADDER_GW ? 1 : 0 };
+    const g = Urban.graph(G, null, 1), U = { F, gy, E: [], N: [], C: [], M: [], B: [], Q: [], idx: new Map(), seed: P.L && P.L.seed | 0, lad: P.ug >= UG_LADDER_GW ? 1 : 0 };
     // the tunnels: every edge of the street net clipped to the disc of radius Rc
     const nid = new Map(), node = (k, x, z) => { if (k >= 0 && nid.has(k)) return nid.get(k); const i = U.N.length; U.N.push({ x, z, e: [] }); if (k >= 0) nid.set(k, i); return i; };
     for (const e of g.E) {
@@ -55,7 +56,7 @@ const Under = {
       if (q.e.length < 3) continue; let hm = 0, wm = 99, cm = 0;
       for (const i of q.e) { const e = U.E[i]; hm = Math.max(hm, e.hin); wm = Math.min(wm, e.w); cm = Math.max(cm, e.k ? UG.CH + UG.CA : UG.SH); }
       const hs = Math.min(hm + 4, Math.max(hm + 1, Math.floor(wm) + 2)), r = H(q.x, q.z, 0x5ab), kind = r < .16 ? UG_ROOMS[(r / .16 * 4) | 0] : '';
-      const c = { t: 1, x: q.x, z: q.z, hs, kind, ceil: F + (kind ? 16 : cm + 1), col: !kind && hs >= 9 };
+      const c = { t: 1, x: q.x, z: q.z, hs, kind, ceil: F + (kind ? 16 : cm + 1), col: !kind && hs >= 9, fix: P.ug >= UG_PROP_GW ? 1 : 0 };
       q.c = c; U.C.push(c);
     }
     // manholes: a 4 × 4 shaft whose cover lies in the carriageway (every cell of it on the street), rungs on its outer side
@@ -193,9 +194,9 @@ const Under = {
   prop(c, x, z, F, put, C) {
     const dx = x + .5 - c.x, dz = z + .5 - c.z, ax = Math.abs(dx), az = Math.abs(dz), e = c.hs - 3.5; if (ax < 3 || az < 3 || ax > c.hs - 1 || az > c.hs - 1 || c.mq && dx * c.mq[0] > 0 && dz * c.mq[1] > 0) return;   // (not under the shaft)
     const r = Math.hypot(ax - e, az - e);
-    if (c.kind === 'pump') { if (r < 1.9) for (let y = F; y < F + 7; y++) put(x, y, z, y === F + 6 ? C.lin : C.pump); else if (r < 2.6 && ax > e && az > e) for (let y = F + 3; y < c.ceil; y++) if (y === F + 9) put(x, y, z, C.pipeW); }
+    if (c.kind === 'pump') { if (r < 1.9) for (let y = F; y < F + 7; y++) put(x, y, z, y === F + 6 ? C.lin : C.pump); else if (r < 2.6 && ax > e && az > e) for (let y = c.fix ? F : F + 9; y < (c.fix ? c.ceil : F + 10); y++) put(x, y, z, C.pipeW); }   // its riser, floor to ceiling
     else if (c.kind === 'power') { if (ax > c.hs - 2 || az > c.hs - 2) { if ((ax > c.hs - 2 ? az : ax) % 4 < 3) for (let y = F; y < F + 9; y++) put(x, y, z, y === F + 6 && ((x + z) & 1) ? C.green : y === F + 7 && !((x + z) % 3) ? C.red : C.cab); } }
-    else if (c.kind === 'valve') { if (r < 1) for (let y = F; y < c.ceil; y++) put(x, y, z, C.pipeW); else if (Math.abs(r - 2) < .6) put(x, F + 5, z, C.wheel); }
+    else if (c.kind === 'valve') { if (c.fix && e < 3.5) return; if (r < 1) for (let y = F; y < c.ceil; y++) put(x, y, z, C.pipeW); else if (c.fix ? r < 2.6 : Math.abs(r - 2) < .6) put(x, F + 5, z, C.wheel); }   // (the hand wheel sits on its pipe: a rim alone hung beside it, and in a small room with no pipe at all)
     else if (c.kind === 'store') { if (ax > e - 1.5 && az > e - 1.5 && r < 2.6) { const h = 2 + (hash2(x >> 1, z >> 1, 7) * 3 | 0) * 2; for (let y = F; y < F + h; y++) put(x, y, z, (x >> 1) + (z >> 1) + (y >> 1) & 1 ? C.crate : C.crate2); } }
   },
   // the building's own frame (u along the front, w inward) of a world cell: the inverse of Dwell's pt

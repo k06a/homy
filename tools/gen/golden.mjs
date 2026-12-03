@@ -124,8 +124,13 @@ export const WORLDS = [
   // GENV gw 89 (a footpath keeps its own height at a line only under a deck or over a tunnel, 35_span.js FP_ROOM_GW; the field of an
   // airport stands at the height of its town and holds its road as far as its pad reaches, AIR_RD_GW): a town with an airport road
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 89 },
-  // GENV gw 90 (a station's place along its line by both rules at once, 35_track.js RL_OVER_GW: Bjornby moves off the road that crossed its platform)
-  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 90 },
+  // GENV gw 90 (settlements of every size by rank, highways between neighbouring cities, the lane to an estate's gate): a town world and a city by the sea
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 90 },
+  { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 90 },
+  // GENV gw 91 (the turning place at a ferry quay as big as a bus needs: a loop of 46 cells and the bend back into the lane, 31_terrain.js QUAY_GW)
+  { seed: 3, type: 'cottage', site: ['island'], biome: 'meadow', ferry: 1, gh: 9, gl: 9, gw: 91 },
+  // GENV gw 92 (a station's place along its line by its grade holds and the roads at once, 35_track.js RL_OVER_GW): a town with a railway
+  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 92 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

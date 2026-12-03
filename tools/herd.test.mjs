@@ -38,7 +38,7 @@ const stubs = {
   Lib: { byId: {} }, dogSlots: { v: [] }, defSlots: () => stubs.dogSlots.v.map(a => a.slice()), Ppl: { bake: () => ({ hip: 0 }) }, TOWN_COL: { skin: ['#c08a60'], hair: ['#3a2a1e'] },
   PPL: { slots: Array.from({ length: 9 }, () => ['', '', 'plain']) }, TOWN_NAMES: { m: ['Ivan'], f: ['Anna'] }, Splash: { at() {} }, Sea: { h: () => 0, lift: () => 0, fade: () => 0 },
 };
-const X = load(['71_nav', '72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Nav = Nav; X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
+const X = load(['71_drop', '71_nav', '72_flock', '72_herd', '72_aqua', '79_pen'], stubs, 'X.Nav = Nav; X.Flock = Flock; X.FLOCK_SP = FLOCK_SP; X.FLOCK_DOG = FLOCK_DOG; X.Herd = Herd; X.HERD = HERD; X.Aqua = Aqua; X.Pen = Pen; X.PEN = PEN; X.PEN_KIND = PEN_KIND;');
 const { Flock, FLOCK_SP, Herd, Aqua, Pen, PEN, PEN_KIND, RNG, Nav } = X;
 // the dog and the keeper walk by Nav over the voxels: the fence and the trees stand 8 cells high on flat ground
 Nav.reset({ solid: (x, y, z) => y < 0 || y < 8 && solid(x + .5, z + .5), get: () => 0, transp: [], cols: { get: () => ({ ready: true }) } });

@@ -46,7 +46,7 @@ const Flock = {
     G.acc = (G.acc || 0) + Math.min(dt, .5); let n = 0;
     while (G.acc >= FLOCK_DT) { G.acc -= FLOCK_DT; this.tick(G); n++; }
     const k = G.acc / FLOCK_DT;
-    for (const c of G.m) if (!c.fix) { c.x = lerp(c.ox, c.sx, k); c.z = lerp(c.oz, c.sz, k); c.y += (c.sy - c.y) * Math.min(1, dt * 14); }
+    for (const c of G.m) if (!c.fix) { c.x = lerp(c.ox, c.sx, k); c.z = lerp(c.oz, c.sz, k); Drop.feet(c, c.sy, dt); }   // (the height of the tick is the floor: up a step, down by the fall of every body, 71_drop.js)
     return n;
   },
   tick(G) {
@@ -246,7 +246,7 @@ const Flock = {
     D.stk = 0; D.v = s / FLOCK_DT * done / ns; D.yaw = _turnF(D.yaw || 0, Math.atan2(b.nx, b.nz), FLOCK_DT * 9); return 1;
   },
   // the walkers' smooth place between two ticks (the dog and the people are stepped on the same tick as the flock)
-  smooth(D, k, dt) { D.x = lerp(D.ox, D.sx, k); D.z = lerp(D.oz, D.sz, k); D.y += (D.sy - D.y) * Math.min(1, dt * 14); },
+  smooth(D, k, dt) { D.x = lerp(D.ox, D.sx, k); D.z = lerp(D.oz, D.sz, k); Drop.feet(D, D.sy, dt); },
 };
 const _turnF = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
 const _wrapF = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };

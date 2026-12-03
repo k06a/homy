@@ -61,6 +61,7 @@ const Vill = {
   // ---- the plan ----
   grow(T, s) {
     const R = s.R, R1 = Math.max(R * .5, 110), X = s.x, Z = s.z, Y = s.y, rnd = RNG(s.seed ^ 0x6a09e667), nat = typeof T.nat === 'function';
+    const HAM = s.ham ? 1 : 0;   // SIZE_GW (34_settle.js): a hamlet, a handful of farmsteads on a lane (German Weiler, Drubbel: about 3 to 15), with no church, school or shop
     const adf = (a, b) => Math.abs(((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI);
     // the fit of the land: how far it lies from the village level (blocks), 99 for water
     const FN = Math.ceil(2 * R / VIL_FS) + 2, fx0 = X - R - VIL_FS, fz0 = Z - R - VIL_FS, F = new Float32Array(FN * FN);
@@ -82,8 +83,9 @@ const Vill = {
     const W = (VIL_TW[s.cu] || VIL_TW[s.style] || VIL_TW.euro).slice();
     if (wk < 0 || lk) W[1] = 0; else W[1] *= 2.5;
     if (lk) W[3] = W[5] = 0;   // the avenue of the road from home runs into the core: no green and no highway grid there
+    if (HAM) { W[2] = W[3] = W[5] = 0; W[6] += 2; }   // a hamlet: a row along a lane, a fork, a crossing or loose farms; never a heap of lanes, a green or a grid
     // gw 72: a village may be one estate (37_estate.js, Estate.whole): a dacha partnership, a cottage village, … (EST_VW: the share of them)
-    W.push(typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW && !lk ? W.reduce((a, b) => a + b, 0) * (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) : 0);
+    W.push(typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW && !lk && !HAM ? W.reduce((a, b) => a + b, 0) * (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) : 0);
     let ty = 0; { let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
     if (this.force && VIL_TY.indexOf(this.force) >= 0 && (this.force !== 'river' || wk >= 0)) ty = VIL_TY.indexOf(this.force);
     if (typeof Estate !== 'undefined' && Estate.force && W[8] > 0) ty = 8;
@@ -110,7 +112,7 @@ const Vill = {
       for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const a = OG.get(ok(x + dx * 16, z + dz * 16)); if (a) for (let k = 0; k < a.length; k += 3) { if (a[k + 2] === self) continue; const d = (a[k] - x) ** 2 + (a[k + 1] - z) ** 2; if (d < bd) { bd = d; best = [a[k], a[k + 1], a[k + 2]]; } } }
       return best;
     };
-    const add = (p, lv, o) => { if (p.length < 4) return null; const i = st.length, q = Object.assign({ p, lv, w: this.wid(lv === 'ave' ? 0 : lv), i }, o || {}); st.push(q); reg(p, i); return q; };
+    const add = (p, lv, o) => { if (p.length < 4) return null; if (HAM && lv !== 'ave' && lv < 2) lv = 2; const i = st.length, q = Object.assign({ p, lv, w: this.wid(lv === 'ave' ? 0 : lv), i }, o || {}); st.push(q); reg(p, i); return q; };
     // a street from (x, z) heading a: every step takes, of five headings, the one whose ground stays nearest the village level (looking one
     // and three steps ahead), turning as little as it can; to: a point it is drawn to; road: a way in, it never stops for the land
     const trace = (x, z, a, len, o) => {
@@ -143,7 +145,7 @@ const Vill = {
     const line = (x, z, a, L) => { const p = [x, z]; for (let d = 12; d <= L; d += 12) { const nx = x + Math.cos(a) * d, nz = z + Math.sin(a) * d; if (fit(nx, nz) > VIL_TOL + 3 || Math.hypot(nx - X, nz - Z) > R - 30) break; p.push(nx, nz); } return p; };   // (it may cross other streets: the net of the plan cuts crossings, Urban.graph)
 
     const cx = X, cz = Z, sl = [], fl = [];
-    let sq = { x: cx, z: cz, r: rnd.int(10, 16) }, gr = null;
+    let sq = { x: cx, z: cz, r: HAM ? rnd.int(6, 8) : rnd.int(10, 16) }, gr = null;
     // the arms of the main street from the core: towards a road that comes in, or along the land
     const arm = (a, o) => {
       const e = thr && (adf(a, thr[0].a) < .3 ? thr[0] : adf(a, thr[1].a) < .3 ? thr[1] : null);
@@ -186,7 +188,7 @@ const Vill = {
       for (const q of st) if (q.green) G[q.i] = { core: 999, p: .95, fall: 50, tail: 0, step: [36, 43], sides: [q.green], fd: [40, 80] };
       if (lk) G[0] = { core: R * rnd.range(.4, .8), p: .85, fall: 60, tail: .1, step: [35, 42], fd: [30, 60] };
       // side lanes off the built part of the main arms: later growth, fewer houses
-      const nl = TY === 'scatter' ? rnd.int(1, 2) : rnd.int(2, 4);
+      const nl = HAM ? rnd.int(0, 1) : TY === 'scatter' ? rnd.int(1, 2) : rnd.int(2, 4);
       for (let k = 0; k < nl && arms.length; k++) {
         const q = rnd.pick(arms), L = len(q.p), t = rnd.range(30, Math.max(40, Math.min(L - 20, G[q.i].core + 40))), P = this.at(q.p, t); if (!P) continue;
         const a = Math.atan2(P[3], P[2]) + (rnd() < .5 ? 1 : -1) * (Math.PI / 2 + rnd.range(-.35, .35)), p = trace(P[0], P[1], a, rnd.range(80, 170), { free: 40 });
@@ -280,17 +282,18 @@ const Vill = {
     }
 
     // ---- slots: where a house may stand, in the order the village grew (the core first) ----
-    const tries = [];
+    const tries = [], HG = { core: 999, p: .7, fall: 1, tail: 0, step: [48, 66], fd: [36, 70] };   // HG: a hamlet is built loosely along every lane it has, each farmstead with its strip of field
     for (const q of st) {
-      const g = G[q.i]; if (!g) continue; const L = len(q.p);
+      const g = HAM ? HG : G[q.i]; if (!g) continue; const L = len(q.p);
       for (let t = q.ave || q.green ? 16 : sq && q.p[0] === cx && q.p[1] === cz ? sq.r + 22 : 20, k = 0; t < L - 14; t += rnd.int(g.step[0], g.step[1]), k++) for (const sd of g.sides || [1, -1]) {
         const far = t > g.core + g.fall * 1.5, p = t <= g.core ? g.p : Math.max(g.tail, g.p * Math.exp(-(t - g.core) / g.fall));
-        if (rnd() >= p) continue;
-        tries.push({ q, t: t + rnd.range(-4, 4), sd, far: g.far || (far && g.farOut) ? 1 : 0, fd: g.fd && g.fd[1] ? rnd.int(g.fd[0], g.fd[1]) : 0, ord: t + (q.lv === 2 ? 60 : 0) + (q.cin ? 40 : 0) + rnd() * 20, step: (g.step[0] + g.step[1]) / 2 });
+        const no = rnd() >= p; if (no && !HAM) continue;
+        tries.push({ no, q, t: t + rnd.range(-4, 4), sd, far: HAM ? (rnd() < .4 ? 1 : 0) : g.far || (far && g.farOut) ? 1 : 0, fd: g.fd && g.fd[1] ? rnd.int(g.fd[0], g.fd[1]) : 0, ord: (no ? 1e6 : 0) + t + (q.lv === 2 ? 60 : 0) + (q.cin ? 40 : 0) + rnd() * 20, step: (g.step[0] + g.step[1]) / 2 });
       }
     }
     tries.sort((a, b) => a.ord - b.ord);
     for (const y of tries) {
+      if (y.no && sl.length >= 3) break;   // (a hamlet whose land took too few of its farmsteads tries the places it had passed over: three houses make a hamlet)
       const P = this.at(y.q.p, y.t); if (!P) continue;
       const nx = -P[3] * y.sd, nz = P[2] * y.sd, o = y.q.w + 30 + (y.far ? 34 : 0), x = P[0] + nx * o, z = P[1] + nz * o;
       if (fit(x, z) > VIL_TOL || Math.hypot(x - X, z - Z) > R - 40 || sl.some(u => Math.hypot(u.x - x, u.z - z) < 30)) continue;
