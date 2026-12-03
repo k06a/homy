@@ -1072,6 +1072,37 @@ Design and migration: `docs/WORLDGEN.md`.
   completed with undelivered notifications" on the error card (Anton, iPhone, build 461). A callback only asks for a layout in the next
   frame (`requestAnimationFrame`, one at a time). Test: `tools/resize.test.mjs` (every observer callback of the page, watched by a
   MutationObserver, writes nothing to the DOM; the HUD is still laid out after each change of size).
+- **Whatever changes the item of a unit changes it in every look of the unit.** A vehicle with beacons has two looks of itself, swapped
+  several times a second (`c.instA` / `c.instB`: the police car, the fire engine, the works truck). `Dent.bake` gave the dented model to
+  the look worn at that moment only: the other look kept the item before it, the next bake (or the car driving out of the dents' range)
+  freed that item's model, and the beacon swapped to a look whose model was gone: `Mesh.upload(null)` threw in `Shadow.update` and WebGL
+  reported 0x501 and 0x502 (Anton, build 484, after a blast with the police and the fire brigade around). The two looks are made in one
+  place (`Town.looks`) and the item is changed in one place (`Town.wear`, all looks). A model that kept no copy of its vertices and was
+  freed is never uploaded from nothing: whoever still draws it is told once by its name (`ItemModel.mesh`) and draws nothing. Test:
+  `tools/dentlooks.test.mjs` (three vehicles, two bakes, both looks drawn in turns, a freed model drawn on purpose).
+- **Only what runs through `Guard.run` can rest.** The circuit breaker leaves a system out for a while after it failed again and again,
+  and says so. An error reported from outside `run` (the frame's own, a worker's, a promise's) has nothing that would be left out:
+  counting it into the breaker logged a rest of 60 s 149 times in ten seconds while every frame went on failing (Anton, build 484).
+  `Guard.fail` counts and logs any error, and rests only the record it got from `run`. Test: `tools/guard.test.mjs` (unit part 2b).
+- **A number that is not one stops at the first gate, with the name of who brought it.** A height that was NaN in a police car stayed for
+  good (its height follows itself), went on into the rider, the eye, the camera and the listener of the sound, and the browser threw
+  "AudioParam: non-finite" in every frame's draw, 1192 times (Anton, build 484; the report printed the height as 0). Three gates, each
+  told once by name through `Guard.fail` (its stack names the caller that brought the number): `Town.place`, which every vehicle passes
+  every frame (`Town.sane`: back to the last good pose, the springs at rest: one infinite tilt turns the whole spring state into NaN in
+  one step); the start of `Walk.update` for the player (before the walk: its searches for the floor never end at a height that is no
+  number, the page hangs); `Sfx.hear` at the border of the browser's API, which throws (the ears keep their own copy of the last good
+  pose). A gate is not the fix of its cause: the report it makes names the system to fix. Follows from it: a value that follows itself
+  (`y += (target - y) * k`) keeps a NaN for ever, and `x < limit` is false for NaN, so a guard written that way lets it through
+  (`!(x <= limit)` does not). Test: `tools/pose.test.mjs`.
+- **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
+  When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
+  while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
+  nearest road (`Law.restore`). Test: `tools/pose.test.mjs` (part car).
+- **A crash is told until somebody took it, not for ever.** The story of a visit that broke off (`Log.crash`, storage `logc`) headed every
+  report made afterwards: the freeze of build 481 was still the first thing in the reports of 484 and 485, where nothing of it was left
+  (Anton, build 485). It is dropped once it was handed over (Copy or Share of a text that carries it: `Log.sent`; the card that shows it
+  keeps it until the visit ends) and once a visit of a newer build ended well. A crash of the build that is running stays until taken.
+  Test: `tools/log.test.mjs` (4b, 4c).
 
 ## Liquids in the voxel world
 

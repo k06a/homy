@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  500: {
+    ru: ["🚓 Вмятины на машинах с мигалками: полицейская, пожарная и ремонтная машины носят вмятину в обоих своих обликах. Раньше второй облик рисовался из уже освобождённой модели, и тени сыпали ошибкой с пропаданием машины",
+      "🔊 Звук и камера больше не ломают кадр, если у машины или игрока пропала высота: машина возвращается к последней нормальной позе, а отчёт с первого раза называет, кто принёс плохое число",
+      "🚔 Если машину, которая везёт арестованного, уничтожили по дороге, его забирает другая. Раньше арест зависал навсегда",
+      "🧾 Старый сбой больше не возглавляет каждый отчёт: после «Копировать» или «Поделиться» он считается переданным, а сбой старой сборки уходит после нормального визита новой",
+      "🛟 Карточка ошибки не пишет «отдыхает 60 с» про то, что отдыхать не может"],
+    en: ["🚓 Dents on vehicles with beacons: the police car, the fire engine and the works truck wear a dent in both of their looks. The second look used to be drawn from a model already freed, and the shadows kept throwing an error while the car vanished",
+      "🔊 The sound and the camera no longer stop the frame when a vehicle or the player loses its height: the vehicle goes back to its last good pose, and the report names at once who brought the bad number",
+      "🚔 When the car carrying the arrested player is destroyed on the way, another one takes them. The arrest used to stand still for good",
+      "🧾 An old crash no longer heads every report: after Copy or Share it counts as handed over, and a crash of an older build leaves after a good visit of a newer one",
+      "🛟 The error card no longer says \"rests 60 s\" about what cannot rest"],
+  },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
       "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
