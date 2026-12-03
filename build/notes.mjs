@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  560: {
+    ru: ["🫲 Режим левши дошёл до самого человечка: рука, которая выбрана в настройках, теперь держит инструмент, машет, несёт сумку и замахивается, а поводок уходит в другую руку. Раньше рука в настройках меняла только раскладку экрана и руки от первого лица",
+      "⛏️ Со стороны видно, что у человечка в руке: кирка, кисть, кубик, огнемёт или водомёт теперь в ведущей руке и при виде от третьего лица, а по тапу он ими замахивается",
+      "🛹 Толчковая нога на скейте, лонгборде и самокате следует за стойкой: правша едет в стойке regular (левая нога впереди, толкается правой), левша по умолчанию в goofy (толкается левой). Стойку можно выбрать отдельно: ☰ → управление → «Толчок»",
+      "🔎 По дороге нашлась ошибка: правой в коде называлась левая рука, поэтому все жители здоровались, пили чай и несли сумки левой, а на досках все ехали в goofy. Теперь правша действует правой",
+      "🧑‍🤝‍🧑 У жителей своя ведущая рука и своя стойка, они следуют из сида мира: левша примерно каждый десятый, в goofy катается около трети, и одно с другим не связано, как в жизни. Другие игроки видят вашу руку и стойку такими, как у вас",
+      "🧪 Новый тест side.test: каждая поза одной рукой и её зеркало, поводок, настройки, доли среди жителей, обе стойки на доске без перекрещенных ног"],
+    en: ["🫲 The left-hand mode reaches the character itself: the hand chosen in the settings now holds the tool, waves, carries the bag and swings, and the leash goes to the other hand. The hand of the settings used to change only the layout of the screen and the hands of the first person view",
+      "⛏️ From outside you can see what the character holds: the pickaxe, the brush, the block, the flamethrower or the water cannon is in the leading hand in the third person view too, and a tap swings it",
+      "🛹 The pushing foot on a skateboard, a longboard and a kick scooter follows the stance: a right-hander rides regular (the left foot in front, pushing with the right), a left-hander starts goofy (pushing with the left). The stance has its own switch: ☰ → controls → “Push foot”",
+      "🔎 A bug found on the way: the arm the code called right was the left one, so every resident waved, drank tea and carried bags with the left hand, and every board was ridden goofy. A right-hander now uses the right hand",
+      "🧑‍🤝‍🧑 Residents have a leading hand and a stance of their own, which follow from the seed of the world: about one in ten is left-handed, about a third ride goofy, and the two are unrelated, as in life. Other players see your hand and stance as you have them",
+      "🧪 A new test, side.test: every one-armed pose and its mirror, the leash, the settings, the shares among residents, both stances on a board with no crossed legs"],
+  },
   559: {
     ru: ["🧠 Память мира: колонки блоков теперь хранятся упакованными и рядом с игроком тоже, а не только вдали. Читается всё прямо из упакованного вида (клетка, вершина, область для света, соседи для сетки), распаковывается колонка только когда в неё пишут или строят её сетку, и через пару секунд упаковывается снова. В городе на телефонных настройках колонки занимали 10,3 МБ, стало 5,4 МБ; чтение, свет и сетки не замедлились",
       "💧 Вода, лёд, миникарта и маска моря больше не пропускают упакованные колонки: раньше «упакована» значило «далеко», теперь это любая спокойная колонка",

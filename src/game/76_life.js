@@ -98,30 +98,32 @@ const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
 function posed(a, inst, ang, t) {
   // (the legs are posed by 63_legs.js: Legs.mode)
-  const right = !a.ph;
+  // which arm this is: the one that leads or the other, by the side of the body (63_side.js: inst.sdh; the model's +x is the left)
+  const m = inst.it && inst.it.model, lead = (a.p[0] > (m ? m.size[0] / 2 : 0)) === !!inst.sdh;
   switch (inst.arms) {
     case 1: return -.8 + .35 * Math.sin(TAU * t * 2.1 + (a.ph || 0) * 1.3);                                // busy hands
-    case 2: { const s = Math.max(0, Math.sin(TAU * t * .28)); return right ? -.7 - 1.45 * s * s : -.6; }    // a cup or a spoon goes up to the mouth
-    case 3: return right ? -2.8 + .35 * Math.sin(TAU * t * 2.6) : 0;                                        // waving / reaching up
+    case 2: { const s = Math.max(0, Math.sin(TAU * t * .28)); return lead ? -.7 - 1.45 * s * s : -.6; }    // a cup or a spoon goes up to the mouth
+    case 3: return lead ? -2.8 + .35 * Math.sin(TAU * t * 2.6) : 0;                                        // waving / reaching up
     case 4: return -.95;                                                                                    // holding something in front
     case 5: return inst.flat ? -3.05 : -2.7 + .3 * Math.sin(TAU * t * 2);                                   // hands up (flat: flying stretched out, the arms lie along the body, still)
-    case 7: return right ? 0 : ang;                                                                         // a bag in the hand
-    case 6: return right ? -.55 : ang;                                                                      // the leash hand
+    case 7: return lead ? 0 : ang;                                                                          // a bag in the hand
+    case 6: return lead ? ang : -.55;                                                                       // the leash hand: the other one, the leading hand stays free
     case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
-    case 9: return right ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
+    case 9: return lead ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
     // the street (79_fest.js)
     case 10: return -1.3 + .22 * Math.sin(TAU * t * 4.2);                                                     // clapping
-    case 11: return -1.05 + .3 * Math.sin(TAU * t / .62 + (right ? 0 : Math.PI));                           // juggling: the hands toss in turn
-    case 12: return -1.6 + .25 * Math.sin(TAU * t * .45 + (right ? 0 : Math.PI));                          // a mime feels an invisible wall
-    case 13: return right ? -1.25 + .32 * Math.sin(TAU * t * .9) : -2.05;                                   // a violin: the bow arm saws, the other holds the neck
-    case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (right ? 1 : -1);                                // an accordion: the bellows open and close
-    case 16: return right ? -2.35 + .4 * Math.sin(TAU * t * 4.5) : -.3;                                    // a fist shaken at a car that honked (79_mind.js)
-    case 15: return right ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
+    case 11: return -1.05 + .3 * Math.sin(TAU * t / .62 + (lead ? 0 : Math.PI));                           // juggling: the hands toss in turn
+    case 12: return -1.6 + .25 * Math.sin(TAU * t * .45 + (lead ? 0 : Math.PI));                          // a mime feels an invisible wall
+    case 13: return lead ? -1.25 + .32 * Math.sin(TAU * t * .9) : -2.05;                                   // a violin: the bow arm saws, the other holds the neck
+    case 14: return -1.0 + .28 * Math.sin(TAU * t * .5) * (lead ? 1 : -1);                                // an accordion: the bellows open and close
+    case 21: return lead ? -2.35 + .4 * Math.sin(TAU * t * 4.5) : -.3;                                     // a fist shaken at a car that honked (79_mind.js)
+    case 15: return lead ? -2.65 : -.35;                                                                    // a living statue: one hand raised, still
     // games (79_sport.js); sw: the swing of a hit, 1 at the strike and down to 0
-    case 16: return right ? -.45 - 1.5 * (inst.sw || 0) : -.5;                                              // a racket, a bat, a stick: back, then through
+    case 16: return lead ? -.45 - 1.5 * (inst.sw || 0) : -.5;                                              // a racket, a bat, a stick: back, then through
     case 17: return -2.55 + .12 * Math.sin(TAU * t * 1.7);                                                  // both hands up to the ball
     case 18: return -3.1;                                                                                   // hanging from a bar
     case 19: return -1.25;                                                                                  // pulling a rope
+    case 22: return lead ? -1 - .9 * (inst.sw || 0) : inst.lsh ? -.55 : ang;                                // a tool in the hand that leads, swung at a tap (79_fp.js); lsh: a leash in the other
     case 20: return -2.2;                                                                                   // holding the chains of a swing
   }
   return ang;
@@ -625,8 +627,8 @@ const Life = {
       if (!f.ready) continue;
       for (const a of f.mem) {
         if (this.live(a.x, a.z) && !a.ufo) this.step(a, dt, p); if (a.hide) continue; v.push(a);   // a.ufo: carried by a flying saucer (79_ufo.js)
-        const col = a.cur === a.steps[0] && a.cur && a.cur.bag;   // the shopping hangs in the right hand
-        if (col) { const b = a.bagO || (a.bagO = Folk.prop('bag', a, col)); if (b) { if (b.col !== col) { b.col = b.inst.slots[0][0] = col; instColors(b.inst); } const cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); b.x = a.x + cs * 1.45; b.z = a.z - sn * 1.45; b.y = a.y + Math.max(0, a.inst.hip - 7) / 4; b.yaw = a.yaw; bags.push(b); } }
+        const col = a.cur === a.steps[0] && a.cur && a.cur.bag;   // the shopping hangs in the hand that leads (63_side.js)
+        if (col) { const b = a.bagO || (a.bagO = Folk.prop('bag', a, col)); if (b) { if (b.col !== col) { b.col = b.inst.slots[0][0] = col; instColors(b.inst); } const hs = 1.45 * Side.hand(a), cs = Math.cos(a.yaw) * hs, sn = Math.sin(a.yaw) * hs; b.x = a.x + cs; b.z = a.z - sn; b.y = a.y + Math.max(0, a.inst.hip - 7) / 4; b.yaw = a.yaw; bags.push(b); } }
       }
       if (f.dog && this.live(f.dog.x, f.dog.z)) this.stepDog(f.dog, dt);
       if (f.pic && this.T > f.pic.until) { this.props = this.props.filter(q => f.pic.props.indexOf(q) < 0); f.pic = null; }
