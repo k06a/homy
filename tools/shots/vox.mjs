@@ -6,9 +6,9 @@ const LIT = `until:(()=>{ const w = G.Walk.w; w.update(G.Walk.p.x, G.Walk.p.y, G
 export default {
   scenes: [
     { id: 'vox', w: 1000, h: 640, start: [...game(TOWN, 20261129), LOAD], shots: [
-      { name: 'light-indoors', note: 1, title: 'Indoors by day: daylight comes through the windows and fades into the rooms, from the window of blocks read in one call', steps: [LIT, 'wait:4000'] },
+      { name: 'light-house', note: 1, title: 'By the house in the day: the lamps of the rooms and the porch, the shade under the eaves and the crowns, from the window of blocks read in one call', steps: [LIT, 'wait:4000'] },
       { name: 'light-street', note: 1, title: 'The street: the shade under roofs and crowns comes from the same window', steps: [...view(`G => { const p = G.Walk.p; return [p.x + 30, p.z + 60, p.y + 14, 0.5, -0.35]; }`, 0, 8000), LOAD, LIT, 'wait:4000'] },
-      { name: 'light-night', note: 1, title: 'At night: the lamps of the house and the street light what is around them', steps: ['G.Walk.night = true; G.Walk.w.ltDirty = true; 1', LIT, 'wait:6000'] },
+      { name: 'light-night', note: 1, title: 'At night: the glowing plants by the pond light the ground and the water around them', steps: ['G.Walk.night = true; G.Walk.w.ltDirty = true; 1', LIT, 'wait:6000'] },
     ] },
   ],
 };
