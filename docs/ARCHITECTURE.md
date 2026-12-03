@@ -2218,6 +2218,67 @@ Design and migration: `docs/WORLDGEN.md`.
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
 
+### Every door and every yard has its way
+
+Anton (2026-12-03): town houses stood with the front door at a fence; and between two rows of terraced houses the back plots were
+fenced on every side, each with a shed that was a solid box. He asked for a passage with gates between the yards, and for sheds with
+a door, windows and, by a chance, something worth finding inside.
+
+**The rule.** Whatever a person is meant to enter is entered from a way a person walks, and the generator that makes the thing makes
+its way in with it. A front door looks at a street, a square or a footpath; a fenced piece of land has a gate onto a way; a thing
+built in a yard is a building with a door and an inside, never a box that only looks like one. A generator may not leave the way in
+to another rule, to the player's pickaxe or to chance.
+
+**Doors** (`FACE_GW`, `34_settle.js`). Measured over 12 worlds before the rule: 13 % of the doors of towns and 20 % of the doors of
+cities had a fence, a wall or another house within 1.6 m straight ahead, and 16 to 19 % stood on a side that sees no street.
+
+1. A lot faces a way first. `Settle.plan`'s `place` chose the side a lot looks at by the most taken cells around it, and a yard, a
+   car park, a school behind its fence or a hospital wall were all "taken". It now asks the table of ways (`FACE`: street, pavement,
+   square, markings, footpath, park) and falls back to the old table only when no way is near.
+2. A lot that found no way keeps its front open: `DOOR_SEE + 2` cells before it are marked as its yard, so the next lot does not
+   build a wall there.
+3. The door is put last (`doors()`), when everything stands: it stays on the side of its lot unless another side sees further
+   (`look`: free cells straight ahead up to `DOOR_SEE`; a way, or a fence with a way right behind it, is as far as one can see).
+4. A house no way comes up to gets a footpath of its own from the doorstep down the shortest walk to a street (`DOOR_PATH`). It
+   begins at the step of a porch, not under it, and its cells are kept (`P.dp`): a walk to a door is not a street of the net.
+5. What stands over a way leaves headroom: the beams of a pergola over a park walk clear 2 m (they stood at 1.4 m, so nobody could
+   walk the walk they covered).
+
+The strict form of rule 1 (a lot without a way is not built, as Parish and Müller discard blocks without street access) was measured
+and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a
+village door opens onto its porch, and the porch is not a wall in the way.
+
+**Yards** (`YARD_GW`, `37_estate.js`). Before the rule 274 of 472 gardens of the test estates could not be entered at all.
+
+1. Rows of plots that stand back to back keep a passage between their back fences. Each plot gives `EST_BP` cells of its depth, so
+   the estate keeps its size: 2 m between two rows, 1 m along the edge. A walk of flags runs down it and across the end gaps of the
+   rows out to the lane, and every garden opens onto it by a gate of `EST_GATE` cells. The flags are laid in the ground and the plan
+   keeps the passage as yard: a path in the plan of a village is a street a car takes (`Settle.drv`; the taxi of the reach critic
+   drove into the hedges), and beside the end wall of a row it would be a way the front of the end house should look at.
+2. A gate is two posts and a leaf standing open (`Estate.gate`), at every gap a person walks through in the fence of a plot of any
+   kind of estate. The gate of a rear-alley row stood behind its garage, in a piece of fence that was not there; it is in the fence now.
+3. What stands in a garden is built by the town's architect like every building (`Estate.out`): a shed, an outhouse and a bath house
+   have walls, a door towards the house, windows, a floor, a roof and one room (`b.out`, the room `Dwell` furnishes); a greenhouse is
+   glass on a frame with a door and two beds. The garages of the estates are still boxes: cars and garages belong to the residents'
+   work.
+4. A garden is laid out (`Estate.yard`): every thing takes its own piece from the back forwards with an apron kept free before its
+   door, so nothing stands in anything (a shed stood in the vegetable beds and against the greenhouse) and no door opens onto a wall.
+5. A shed holds a find or does not, by its seed alone (`Estate.find`, `EST_FINDS`): a bicycle, a workshop, a drum kit, an easel, a
+   telescope, a treasure chest. About half hold only their garden tools.
+6. A building of the gate zone (the guard house, the board, the shop, the club) stands at a lane its door opens onto: one on each
+   side of the entry lane, the next at the cross lane inside with their fronts to it, and with no cross lane by the turning head.
+   The second one on a side faced the back wall of the first.
+7. A way through a room is part of the room's plan: where the residents of the flats above walk through a dining room to their
+   stairs, the tables stop short of the back line in the columns of their way (`47_venue.js`; a table for four between the main
+   aisle and the side wall shut it).
+
+**Tests.** `tools/doorway.test.mjs` draws every settlement of 12 worlds as the game draws it and looks out of every door: a place to
+stand (`step`), nothing across the way for 1.6 m (`ahead`), a walk to a street that is not round the block (`way`), the side of the
+house that sees a street (`front`); the shares that may fail only fall, and what is left is named in the test (car washes, fire
+stations and dealers whose door looks at their own forecourt, village barns). `tools/gardens.test.mjs` lets the walker loose from the
+streets only and wants it in every garden and inside every garden building of every kind of estate, glass in the walls of each, an
+open gate in every back fence, and a share of finds that is neither nothing nor everything.
+
 ### Critics of the worlds
 
 Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by
