@@ -512,6 +512,29 @@ with and without neighbours, in a forest) are walked on their voxels (a step up 
 surface, 9 cells of headroom) from everything below the rim; every point of the rim within a slot and a half of the home must be reached
 within 520 cells of walking. The stairs are the same in a fresh copy of the game. `GW=64` shows the worlds before the rule (no way down).
 
+### Underground: a cave is a network a person can walk
+
+**Rule.** What the real world has belongs in the generator as a rule over one of its few mechanisms (a height rule, a sparse grid, a carved
+volume, a traced liquid, a field isoline: [LANDFORMS.md](LANDFORMS.md) is the catalogue and says which), never as a prop or a one-off. For
+the underground this means: a cave system is one network grown by one method, a pure function of the seed and its cell, that never changes
+the heights above it (roads and towns are the same with and without it); a person can walk from its mouth to every chamber and to the foot
+of its pit (steps of at most `STEP`, 9 cells of headroom); and its water never hangs: a pool lies in a basin below the floor around it and
+only where no passage leaves downwards.
+
+**How.** `Terr.karst` (`src/game/31_terrkarst.js`, worlds since the gate `KARST_GW`), after Paris et al. 2021 ("Synthesizing
+Geologically Coherent Cave Networks"): nodes of a jittered grid on inception horizons, links whose cost is the length times the tightness of
+the rock and less along the fractures of the massif, one Dijkstra from the spring on the hillside, the network = the cheapest ways of the
+pit and the chambers to that spring. The result is the same list of spheres every cave is (`Terr.caves`), so `Land.gen` carves all caves
+with one code; a sphere may carry a basin (a lake, a stream, a plunge pool).
+
+**Applies to** every new thing under the ground (an ice cave, a mine, a cenote): spheres with basins through `Terr.caves`, not a carver of
+its own.
+
+**Test.** `node tools/karst.test.mjs`: the same systems in a fresh copy of the game asked in another order; inside the cell and the world,
+away from the home, one network; on the voxels of the land a walk from the mouth reaches the pit and every chamber, the pit sees the sky,
+a lake holds water, no cave water has air under or beside it; the heights are the same after the systems are made; arches are sea caves,
+skylights reach the surface.
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step

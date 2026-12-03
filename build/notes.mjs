@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  504: {
+    ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
+      "🌋 В своде лавовой трубы бывает световое окно: провал, через который внутрь падает дневной свет",
+      "🗺️ Высоты земли, дороги и города те же: пещеры только вырезаны в породе. Появляются в новых мирах",
+      "📚 Каталог форм рельефа реального мира с тем, что уже есть в игре и что на очереди: docs/LANDFORMS.md"],
+    en: ["🦇 Deep cave systems inside mountains and table lands: a pit open to the sky with a pool at its foot; galleries on several horizons joined by stairs of rock; chambers with underground lakes; a stream in the lowest gallery; a way out on the hillside where the water once came out as a spring. Every system can be walked from its mouth to each chamber",
+      "🌋 The roof of a lava tube may have a skylight: a hole daylight falls through",
+      "🗺️ The heights of the land, the roads and the towns are the same: caves are only carved into the rock. They appear in new worlds",
+      "📚 A catalogue of the landforms of the real world with what the game has and what comes next: docs/LANDFORMS.md"],
+  },
   503: {
     ru: ["⚡ Дальние машины на дорогах стали в несколько раз дешевле. В сборке 490 их цена была измерена в маленьком окне и занижена: на большом экране выходило 0,3–0,4 мс на кадр стоя, 0,9 мс в полёте и изредка кадр в 60–100 мс. Теперь 0,1 мс стоя и 0,4 мс в быстром полёте, самый длинный кадр около 10 мс. Чем дальше машина, тем реже пересчитывается её место (на горизонте в восемь раз реже, чем вблизи), и глаз этого не видит; развязки дальних дорог считает фоновый поток, а не кадр",
       "🧭 Место машины в потоке больше не зависит от того, о какой машине полосы спросили первой: у хозяина мира и у гостя дальние машины стоят в одних и тех же точках. Раньше места могли расходиться почти на клетку"],
