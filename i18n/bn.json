@@ -393,6 +393,8 @@
 "page {0} MB": "পেজ {0} MB",
 "JS {0} MB": "JS {0} MB",
 "game {0} of {1} MB": "গেম {1} MB-এর মধ্যে {0}",
+"data {0} MB, threads {1} MB": "ডেটা {0} MB, থ্রেড {1} MB",
+"data {0} MB": "ডেটা {0} MB",
 "World": "জগৎ",
 "Together": "একসাথে",
 "Controls": "নিয়ন্ত্রণ",

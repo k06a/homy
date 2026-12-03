@@ -65,6 +65,7 @@ const FarmFolk = {
     this.ownT = now(); e = { st: 1, t: 0, v: this.rec(this.answer(w, { a, b, c })) }; this.B.set(k, e); return e.v;
   },
   got(m) {
+    if (m.gone) { const e = this.B.get(m.k); if (e && !e.st) { this.pend--; this.B.delete(m.k); } return; }   // the worker's land was told anew meanwhile (LodPool.renew): asked again
     if (!Farm.w || m.id !== Farm.w.pid) return;   // (an answer about a world left since is dropped)
     const e = this.B.get(m.k); if (e && !e.st) this.pend--; this.B.set(m.k, { st: 1, t: 0, v: this.rec(m.v) });
   },

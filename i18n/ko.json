@@ -393,6 +393,8 @@
 "page {0} MB": "페이지 {0} MB",
 "JS {0} MB": "JS {0} MB",
 "game {0} of {1} MB": "게임 {0} / {1} MB",
+"data {0} MB, threads {1} MB": "데이터 {0} MB, 스레드 {1} MB",
+"data {0} MB": "데이터 {0} MB",
 "World": "월드",
 "Together": "함께",
 "Controls": "조작",

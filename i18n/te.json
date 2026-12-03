@@ -393,6 +393,8 @@
 "page {0} MB": "పేజీ {0} MB",
 "JS {0} MB": "JS {0} MB",
 "game {0} of {1} MB": "గేమ్ {1} MBలో {0}",
+"data {0} MB, threads {1} MB": "డేటా {0} MB, థ్రెడ్‌లు {1} MB",
+"data {0} MB": "డేటా {0} MB",
 "World": "ప్రపంచం",
 "Together": "కలిసి",
 "Controls": "నియంత్రణ",

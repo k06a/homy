@@ -648,6 +648,8 @@ const Walk = {
     if (Mem.page) p.push(tr('страница {0} МБ', 'page {0} MB', mb(Mem.page)));
     if (h) p.push(tr('JS {0} МБ', 'JS {0} MB', mb(h)));
     p.push(tr('игра {0} из {1} МБ', 'game {0} of {1} MB', Math.round(Mem.mb()), Math.round(Mem.budget)));
+    // what JavaScript holds besides (the game's own count, 97_mem.js): the page, and the worker threads when there are any
+    p.push(Mem.wk ? tr('данные {0} МБ, потоки {1} МБ', 'data {0} MB, threads {1} MB', mb(Mem.js), mb(Mem.wk)) : tr('данные {0} МБ', 'data {0} MB', mb(Mem.js)));
     return p.join(' · ');
   },
   // the graphics chip in a few words: "ANGLE (vendor, chip (0x…) api, driver)" → the chip ("ANGLE (Apple, ANGLE Metal Renderer: Apple M1,

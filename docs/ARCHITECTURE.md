@@ -1498,6 +1498,35 @@ Design and migration: `docs/WORLDGEN.md`.
   measured: a generator-only worker script would have saved ~8 MB of a worker's 29–40 MB. Tests: `tools/wcount.test.mjs` (the table of
   devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
   times with an iPhone's profile).
+- **Whatever is kept is weighed, bounded and let go with its world, on every thread.** A phone kills the page for the memory of the
+  whole of it, and the game's budget (`Mem.mb()`: buffers of the graphics card, columns, models, render targets) saw less than half:
+  on a phone's profile the page and its one worker held 130 MB more at the start and 210 MB more after 25 minutes of flights, the far
+  map and a taxi (the caches of the terrain and the roads, the plans and the woven records of the towns, the lots of the street, the
+  kernels, the text of the game), and the pages that died did so at any counted sum. The rules, each with its test in
+  `tools/leak.test.mjs`:
+  - *Weighed.* A module that keeps something whose size grows (a cache, a list, a kernel's memory) has a line in
+    `src/game/97_mem.js` (`Mem.reg`) or is weighed inside one. The same lines run in every worker, which answers with its sum
+    (`LodPool.ask`); `Mem.js` and `Mem.wk` stand in the Memory row of the menu and in a `mem` line of the log once a minute, so a
+    report of a page that died names who was big. They do not steer the quality (the quality gives back only what it draws; a
+    constant in its sum would blunt it): they bound the caches. Part `count` holds the own count within 35% of what the browser says.
+  - *Bounded.* A memo keyed by a place has a size above which it starts over; a memo keyed by a body is a `WeakMap` (a `Map` kept every
+    townsman and vehicle that ever came near a ball); a cache sized in bytes takes the device's class (`Mem.small()`). What follows
+    the land a worker has made has one bound for all of it: over `WK_CAP` MB a worker, the lands are dropped there and told again
+    (`LodPool.renew`), so no cache is left pointing at half of an old land, and an answer about the land as it was told before is
+    dropped by its number (`pid`) instead of being read with the new palette. What is a pure function of the seed and big (the
+    ground record of a settlement, `Vill`/`Weave`: 60-200 KB each) is bounded by what is in use, not by where the player has been:
+    above `ST_KEEP.n` records, one unread for `ST_KEEP.age` seconds and without a built plan is let go and made again, the same, when
+    asked (`Settle.trim`, part `ground` of the test).
+  - *Let go with its world, on every thread.* The rule of `Land.free` (nothing global keeps a land that is gone) holds in a worker too:
+    `drop` there forgets the plans and the flow that point at the land (`LodPool.wfree`, `held()` counts what is left: 0). A
+    WebAssembly memory never shrinks, so an instance lives exactly as long as what it serves: the light kernel is one per volume
+    (`LightW.get`), the lava kernel one per flow, the kernel of the blasts (`BoomCore.kern`) from the first charge to the end of the
+    last job: the box of a strong charge is tens of MB of scratch, and staged in the core that keeps the cold columns it stayed for good.
+  - *The text of the game is ASCII* (`ascii` in `build/build.mjs`): a browser keeps a script's text for the life of the page and of
+    every worker, one byte a character only while all of them are Latin-1.
+  The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
+  the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
+  nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
 
 ### Critics of the worlds
 

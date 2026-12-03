@@ -1,4 +1,5 @@
 // Memory leak hunt: long play sessions in headless Chrome, measured after every round.
+//   (POW=<1-14>: the power of the charges of boom; every round prints the peak it held)
 //   node tools/leak.soak.mjs [scenario ...]      scenarios: walk drive taxi map boom vis net (default: all but net)
 // Env: PAGE (an html file, default index.html; a MINIFY=0 build gives readable names in heap snapshots), CYC (rounds per scenario, 6),
 //      PHONE=1 (iPhone user agent: the small budget, no LodPool worker), SNAP=1 (heap snapshots of the second and the last round,
@@ -185,16 +186,31 @@ async function open(url, name, phone) {
   pages.push(P); return P;
 }
 
+// what a worker is, asked inside it: a copy of the game (far tiles and columns, the mesher's land) or a small one of a single purpose
+const WKIND = `(() => { try { return typeof LodPool !== 'undefined' ? 'game' : typeof Core !== 'undefined' ? 'mesh' : 'small'; } catch (e) { return 'small'; } })()`;
 // everything counted, after the garbage is collected
+// the most a round held at any moment (a spike kills a phone as surely as a leak): the heaps asked twice a second, nothing collected
+function peak(T) {
+  const top = { js: 0, ext: 0, wk: 0, all: 0 }; let on = true;
+  const run = (async () => { while (on) { try {
+    const u = await T.cdp.send('Runtime.getHeapUsage'); let wk = 0; for (const w of T.page.workers()) { try { const h = await w.client.send('Runtime.getHeapUsage'); wk += h.usedSize + (h.backingStorageSize || 0); } catch (e) {} }
+    const js = u.usedSize / MB, ext = (u.backingStorageSize || 0) / MB; top.js = Math.max(top.js, js); top.ext = Math.max(top.ext, ext); top.wk = Math.max(top.wk, wk / MB); top.all = Math.max(top.all, js + ext + wk / MB);
+  } catch (e) {} await sleep(500); } })();
+  return async () => { on = false; await run; return top; };
+}
 async function measure(T, extra) {
   const { cdp, page } = T;
   for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await sleep(150); }
   const u = await cdp.send('Runtime.getHeapUsage'), dom = await cdp.send('Memory.getDOMCounters'), pm = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
+  await page.evaluate(() => { try { for (const w of G.LodPool.ws || []) w.postMessage({ t: 'mem', j: 0, dbg: 1 }); } catch (e) {} }); await sleep(1500);
   const r = await page.evaluate(() => window.__L.read());
-  let wjs = 0, wext = 0, nw = 0; for (const w of page.workers()) { try { const c = w.client; await c.send('HeapProfiler.collectGarbage').catch(() => {}); const h = await c.send('Runtime.getHeapUsage'); wjs += h.usedSize; wext += h.backingStorageSize || 0; nw++; } catch (e) {} }
-  const g = await page.evaluate(() => { const L = window.__L, w = G.Walk.w, M = G.Mem; if (w) M.world = w.mem(); return { mem: M.mb(), gpu: M.gpu / 1048576, world: M.world / 1048576, tex: (M.tex || 0) / 1048576, census: L.census(), q: G.Quality.cur(), state: G.Game.state, x: G.Walk.p && Math.round(G.Walk.p.x), z: G.Walk.p && Math.round(G.Walk.p.z) }; }).catch(e => ({ census: {}, err: e.message }));
+  // every worker by itself: its JS heap, its buffers, and what it is (a copy of the game names its own count of what it holds)
+  let wjs = 0, wext = 0, nw = 0; const ws = [];
+  for (const w of page.workers()) { try { const c = w.client; await c.send('HeapProfiler.collectGarbage').catch(() => {}); await c.send('HeapProfiler.collectGarbage').catch(() => {}); const h = await c.send('Runtime.getHeapUsage'); wjs += h.usedSize; wext += h.backingStorageSize || 0; nw++;
+    const k = await c.send('Runtime.evaluate', { expression: WKIND, returnByValue: true }).then(r => r.result.value, () => '?'); ws.push({ kind: k, js: h.usedSize / MB, ext: (h.backingStorageSize || 0) / MB }); } catch (e) {} }
+  const g = await page.evaluate(() => { const L = window.__L, w = G.Walk.w, M = G.Mem; if (w) M.world = w.mem(); return { own: M.all ? { js: M.all() / 1048576, wk: (M.wk || 0) / 1048576, parts: Object.fromEntries(Object.entries(M.jsv).map(([k, v]) => [k, Math.round(v / 104857.6) / 10])), wtop: (G.LodPool.ws || []).map(w => (w.mtop || []).join(', ')), tk: M.dbg ? M.dbg() + ' || worker: ' + ((G.LodPool.ws || [])[0] || {}).mdbg : '', ren: G.LodPool.renN || 0 } : null, mem: M.mb(), gpu: M.gpu / 1048576, world: M.world / 1048576, cpu: M.cpu / 1048576, lvcpu: (M.texs.lv || 0) * .6 / 1048576, tex: (M.tex || 0) / 1048576, census: L.census(), q: G.Quality.cur(), state: G.Game.state, x: G.Walk.p && Math.round(G.Walk.p.x), z: G.Walk.p && Math.round(G.Walk.p.z) }; }).catch(e => ({ census: {}, err: e.message }));
   return {
-    js: u.usedSize / MB, ext: (u.backingStorageSize || 0) / MB, emb: (u.embedderHeapUsedSize || 0) / MB, wjs: wjs / MB, wext: wext / MB, nworkers: nw,
+    js: u.usedSize / MB, ext: (u.backingStorageSize || 0) / MB, emb: (u.embedderHeapUsedSize || 0) / MB, wjs: wjs / MB, wext: wext / MB, nworkers: nw, ws,
     nodes: dom.nodes, docs: dom.documents, domlis: dom.jsEventListeners, layout: pm.LayoutObjects,
     glbuf: r.gl.buf / MB, nglbuf: r.gl.nbuf, gltex: r.gl.tex / MB, ngltex: r.gl.ntex, glrb: r.gl.rb / MB, glfb: r.gl.fb, glprog: r.gl.prog, glvao: r.gl.vao,
     wasm: r.wasm / MB, nmem: r.nmem, canvas: r.cpx / MB, ncanvas: r.ncv, live: r.live, made: r.made, lis: r.lis, nlis: r.nlis, iv: r.iv, ivs: r.ivs, to: r.to, urls: r.urls,
@@ -231,8 +247,10 @@ const NUM = ['js', 'ext', 'wjs', 'wext', 'nodes', 'domlis', 'glbuf', 'nglbuf', '
 const f1 = v => typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : String(v);
 function line(tag, s) {
   const lv = s.live || {};
-  console.log(`${tag.padEnd(14)} js ${f1(s.js)} ext ${f1(s.ext)} wjs ${f1(s.wjs)}/${s.nworkers} | gl buf ${f1(s.glbuf)}/${s.nglbuf} tex ${f1(s.gltex)}/${s.ngltex} rb ${f1(s.glrb)} fb ${s.glfb} prog ${s.glprog} vao ${s.glvao} | wasm ${f1(s.wasm)}/${s.nmem} cv ${f1(s.canvas)}/${s.ncanvas} | nodes ${s.nodes} domlis ${s.domlis} lis ${s.nlis} iv ${s.iv} to ${s.to} urls ${s.urls} | ` +
+  console.log(`${tag.padEnd(14)} js ${f1(s.js)} ext ${f1(s.ext)} wjs ${f1(s.wjs)}+${f1(s.wext)}/${s.nworkers}${(s.ws || []).length ? ' [' + s.ws.map(w => w.kind + ' ' + f1(w.js) + '+' + f1(w.ext)).join(', ') + ']' : ''} | gl buf ${f1(s.glbuf)}/${s.nglbuf} tex ${f1(s.gltex)}/${s.ngltex} rb ${f1(s.glrb)} fb ${s.glfb} prog ${s.glprog} vao ${s.glvao} | wasm ${f1(s.wasm)}/${s.nmem} cv ${f1(s.canvas)}/${s.ncanvas} | nodes ${s.nodes} domlis ${s.domlis} lis ${s.nlis} iv ${s.iv} to ${s.to} urls ${s.urls} | ` +
     Object.entries(lv).filter(([, v]) => v).map(([k, v]) => k + ' ' + v).join(' ') + ` | st ${f1(s.storage)} ls ${f1(s.ls)}K | game ${f1(s.mem)} (gpu ${f1(s.gpu)} world ${f1(s.world)}) q ${f1(s.q)} @${s.x},${s.z}`);
+  // the game's own count of what JavaScript holds (Mem.js, Mem.wk) beside what the browser says of the same
+  if (s.own) console.log(`${''.padEnd(14)} own count: page ${f1(s.own.js)} MB of ${f1(s.js + s.ext - s.world - (s.cpu || 0) - (s.lvcpu || 0))} [${Object.entries(s.own.parts).filter(e => e[1] >= .5).map(e => e[0] + ' ' + e[1]).join(', ')}] | workers ${f1(s.own.wk)} MB of ${f1(s.wjs + s.wext)} [${s.own.wtop.join(' | ')}] renewed ${s.own.ren}${s.own.tk ? ' | terrain KB: ' + s.own.tk : ''}`);
 }
 // the growth over the rounds after the first: a key grows when its last value is above the second round's by more than the noise and it
 // never fell back to the start on the way
@@ -282,6 +300,12 @@ const SC = {
       await T.ev(() => { const W = G.Walk, p = W.p; p.fly = false; RUN(() => p.ground, 5); W.keys = { KeyW: true }; for (let k = 0; k < 4; k++) { p.yaw += 1.4; RUN(null, 1.2); } W.keys = {}; return 1; });
       await sleep(1500);   // a few real frames: the drawing side of each place
     }
+  },
+  // play as on a phone: a minute of real frames on foot by the house (the page draws, the workers answer), turning now and then
+  async play(T, i) {
+    await T.ev(() => { const W = G.Walk, p = W.p; if (W.ride) G.Drive.exit(true); p.fly = false; W.keys = { KeyW: true }; window.__turn = setInterval(() => { p.yaw += .5; }, 2500); });
+    await sleep(60000);
+    await T.ev(() => { clearInterval(window.__turn); G.Walk.keys = {}; }); await sleep(500);
   },
   // driving: a car of one's own put on the road between the towns next to the house, driven along it for two minutes of real time
   // with the player's own inputs (the same physics as a person at the wheel), away from home and back on alternate rounds
@@ -344,15 +368,15 @@ const SC = {
   },
   // blasts: three charges by the house, the craters fall, then everything is undone (the world is back to how it was)
   async boom(T, i) {
-    const r = await T.ev(async (i) => {
+    const r = await T.ev(async (i, POW) => {
       const W = G.Walk, w = W.w, p = W.p; if (W.ride) G.Drive.exit(true); p.fly = true; Object.assign(p, { x: HOME.x + 20, y: HOME.y + 30, z: HOME.z + 20, vy: 0 }); await LOAD(10000);
       const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
       const put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); return G.Boom.list.length - k; };
       const h0 = G.Hist.at; let n = 0;
-      for (let k = 0; k < 3; k++) { const x = Math.round(HOME.x + 14 + k * 7), z = Math.round(HOME.z + 10 - k * 5), y = gy(x, z); n += put(x, y, z, 6); RUN(null, 9); for (let s = 0; s < 60 && (G.Crash.jobs.size || G.Crash.bat); s++) { await new Promise(r => setTimeout(r, 200)); RUN(null, .2); } RUN(null, 2); }
+      for (let k = 0; k < 3; k++) { const x = Math.round(HOME.x + 14 + k * 7), z = Math.round(HOME.z + 10 - k * 5), y = gy(x, z); n += put(x, y, z, POW); RUN(null, 9); for (let s = 0; s < 60 && (G.Crash.jobs.size || G.Crash.bat); s++) { await new Promise(r => setTimeout(r, 200)); RUN(null, .2); } RUN(null, 2); }
       W.setMode('walk'); let u = 0; while (G.Hist.at > h0 && G.Hist.undo(w)) u++; RUN(null, 2);
       return n + ' charges, ' + u + ' undone';
-    }, i);
+    }, i, +(process.env.POW || 6));
     console.log('  boom:', r);
   },
   // out to the start screen and into the world again (a new land, terrain, workers' lands, sound, the start screen's preview)
@@ -391,7 +415,7 @@ try {
       const rows = all[sc] = []; let s0 = null;
       const m0 = await measure(T, { scen: sc, cyc: 0 }); rows.push(m0); line('  start', m0);
       for (let i = 1; i <= CYC; i++) {
-        const t = Date.now(); await SC[sc](T, i); const m = await measure(T, { scen: sc, cyc: i, sec: (Date.now() - t) / 1000 }); rows.push(m); line(`  round ${i} ${Math.round(m.sec)}s`, m);
+        const t = Date.now(), pk = peak(T); await SC[sc](T, i); const top = await pk(); console.log(`  peak ${i}: page js ${f1(top.js)} buffers ${f1(top.ext)} | workers ${f1(top.wk)} | all ${f1(top.all)} MB (no collection, twice a second)`); const m = await measure(T, { scen: sc, cyc: i, sec: (Date.now() - t) / 1000 }); rows.push(m); line(`  round ${i} ${Math.round(m.sec)}s`, m);
         if (SNAP && i === 1) s0 = await snapshot(T, sc + '-1');
         if (SNAP && i === CYC && s0) { const s1 = await snapshot(T, sc + '-' + i), d = snapDiff(s0, s1); retDiff(s0, s1); console.log('  heap snapshot, round 1 → ' + CYC + ', most new objects:'); for (const [k, n, b, N, B] of d.byN.slice(0, 18)) console.log('   ', String(n).padStart(7), (b / 1024).toFixed(0).padStart(7) + ' KB', ' now', N, k); console.log('  most new bytes:'); for (const [k, n, b, N, B] of d.byB.slice(0, 12)) console.log('   ', (b / 1024).toFixed(0).padStart(7) + ' KB', String(n).padStart(7), ' now', (B / 1024).toFixed(0) + ' KB', k); }
       }
@@ -401,6 +425,7 @@ try {
       fs.writeFileSync(path.join(OUT, 'soak.json'), JSON.stringify(all));
     }
     if (T.errs.length) console.log('page errors:', T.errs.slice(0, 5));
+    if (process.env.WHO) await who(T);
     if (process.env.DROP) await drop(T);
   }
   if (SCEN.includes('net')) await netSoak();
@@ -430,6 +455,23 @@ async function netSoak() {
   const g = growth(rows); console.log(`  grows over rounds 1..${CYC}:`, g.length ? '' : 'nothing');
   for (const x of g.slice(0, 30)) console.log('   ', x.k.padEnd(48), f1(x.v0), '→', f1(x.v1), `(+${f1(x.per)}/round)`, x.s.map(f1).join(' '));
   fs.writeFileSync(path.join(OUT, 'soak.json'), JSON.stringify(all));
+}
+
+// ---------- WHO=1: who holds the memory at the end, in the page and in every worker that is a copy of the game: the biggest holders by
+// the paths from G (retained sizes, buffers outside the heap included: V8 counts a buffer's bytes on the node of its data) ----------
+async function snapOf(cdp, file) {
+  let chunks = []; const on = e => chunks.push(e.chunk); cdp.on('HeapProfiler.addHeapSnapshotChunk', on);
+  for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false, captureNumericValue: false }); cdp.off('HeapProfiler.addHeapSnapshotChunk', on);
+  const txt = chunks.join(''); chunks = null; fs.writeFileSync(file, txt); return JSON.parse(txt);
+}
+async function who(T) {
+  const D = +process.env.WHO > 1 ? +process.env.WHO : 3, show = (tag, s) => {
+    const r = retained(s, D); console.log(`\n== who holds ${tag}: ${f1((r.get('(total)') || { ret: 0 }).ret / MB)} MB in all`);
+    for (const [p, v] of [...r].filter(x => x[0] !== '(total)').sort((a, b) => b[1].ret - a[1].ret).slice(0, 70)) if (v.ret > 262144) console.log('   ', ((v.ret / 1024).toFixed(0) + ' KB').padStart(10), p, ' ', v.type);
+  };
+  show('the page', await snapOf(T.cdp, path.join(OUT, 'who-page.heapsnapshot')));
+  let k = 0; for (const w of T.page.workers()) { try { const h = await w.client.send('Runtime.getHeapUsage'); if (h.usedSize < 4 * MB) continue; await w.client.send('HeapProfiler.enable').catch(() => {}); show('worker ' + k, await snapOf(w.client, path.join(OUT, `who-worker${k}.heapsnapshot`))); k++; } catch (e) { console.log('  worker snapshot:', e.message); } }
 }
 
 // ---------- DROP=1: who holds the heap. At the end every big collection of the census is emptied in turn, biggest first, and the

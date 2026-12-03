@@ -393,6 +393,8 @@
 "page {0} MB": "sayfa {0} MB",
 "JS {0} MB": "JS {0} MB",
 "game {0} of {1} MB": "oyun {0} / {1} MB",
+"data {0} MB, threads {1} MB": "veri {0} MB, iş parçacıkları {1} MB",
+"data {0} MB": "veri {0} MB",
 "World": "Dünya",
 "Together": "Birlikte",
 "Controls": "Kontroller",
