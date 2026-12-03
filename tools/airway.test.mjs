@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
@@ -12,7 +13,7 @@ const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, l
   Wind: { u: new Float32Array([.6, .8, 1, 0]) }, Wx: { clock: () => 0, humid: () => 1, ambient: () => [.5, .5, .6], hides: () => false }, MAT: { glow: 15 }, EYE: 1.6 });
 const src = f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8');
 const air = src('38_air'), lines = air.split('\n').find(s => s.startsWith('const AIR_LINES')), ter = src('31_terrain'), h2 = ter.slice(ter.indexOf('function hash2'), ter.indexOf('function vnoise'));
-vm.runInContext(src('00_util') + '\n' + h2 + '\n' + src('24_mote') + '\n' + lines + '\n' + src('77_airway') + '\nglobalThis.X = { Airway, SKY, hash2 };', ctx);
+vm.runInContext(VM_FAST + src('00_util') + '\n' + h2 + '\n' + src('24_mote') + '\n' + lines + '\n' + src('77_airway') + '\nglobalThis.X = { Airway, SKY, hash2 };', ctx);
 const { Airway, SKY } = ctx.X;
 let bad = 0; const fail = m => { if (bad++ < 20) console.log('FAIL', m); };
 let n = 0, empty = 0, most = 0, near = 1e9, jets = 0, props = 0, trailMax = 0, sum = 0;

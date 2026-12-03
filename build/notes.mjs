@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  516: {
+  517: {
     ru: ["🏙️ Поселения теперь всех размеров и в тех пропорциях, что у настоящих стран: много хуторов и сёл, меньше городков, совсем мало больших городов. Раньше каждая клетка мира бросала кубик, и пятая часть обжитой земли была большими городами одного размера. Теперь у мира есть решётка центральных мест: в каждом квартале из 2, 4, 8 и 16 клеток ровно один центр своего ранга, на лучшей земле",
       "🏡 Появились хутора: несколько усадеб вдоль просёлка, без своей церкви и лавок. Село, городок и большой город отличаются друг от друга размером не меньше чем в полтора раза",
       "🛣️ Шоссе идёт туда, куда едут: два соседних больших города соединяет кратчайший путь по уже существующим дорогам через городки между ними, и каждая дорога на этом пути становится шоссе. Длинных прямых магистралей поперёк всей сети больше нет",
@@ -26,6 +26,12 @@ export const NOTES = {
       "🚦 A road that comes into a town over hills is now always joined to its streets. Its street could run along the very edge of the town, where no streets are built: the way in stayed cut off from the net, and drivers crossed the town straight through it, not along its streets",
       "⏱️ Tests with a time limit measure the work, not the machine: processor time in units of a gauge. The test of towns no longer fails on a loaded machine and still catches a real slow-down",
       "🧪 New test sizes.test: the lattice of centres, the shares of the places, the sizes of hamlets, the rank-size rule (a slope near −1) and the highways between neighbouring cities. All of this in new worlds; saved worlds stay as they are"],
+  },
+  516: {
+    ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
+      "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],
+    en: ["🌊 Water in a crater comes to rest sooner and leaves no bubbles: a cell that empties after the water has found its way (a block fell on, rubble moved away) is flooded at once. Since build 468 such a cell went into a list nobody read any more: in a big crater by the sea 95 of 177 such cells were still dry under the water 8 seconds later, and the water was not at rest after a minute and a half. Now the sea is still in under a minute",
+      "🧪 Green again: the floodk, lava, scale and vmfast tests; vmfast is now checked at every merge"],
   },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
