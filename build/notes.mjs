@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  516: {
+  517: {
     ru: ["🍎 Одно падение для всех тел: звери, стада и животные в загонах, питомцы на поводке, жители и их собаки, пожарные, ремонтники, полиция, горожане у воронки и припаркованные машины падают по одному закону, с ускорением, как игрок. Раньше у каждого было своё правило: зверь опускался со скоростью 22 клетки в секунду, стадо притягивалось к земле почти мгновенно, житель 24 или 16, горожанин и машина падали с тяготением 45, а игрок, всадник и транспорт с 62",
       "⏱️ Что видно: с высоты 4 метра все долетают за 0,8 секунды и приземляются одновременно; раньше это занимало от 0,85 до 1,27 секунды, смотря кто падал. Житель, у которого под ногами выкопали пол над водой, теперь опускается к воде, а не стоит в воздухе",
       "🪜 На ступеньку ноги у всех поднимаются с одной скоростью, и из воронки горожане выходят так же, как звери и жители",
@@ -14,6 +14,12 @@ export const NOTES = {
       "🪜 Feet rise onto a step at one rate for everybody, and townspeople walk out of a crater as animals and residents do",
       "🌍 The gravity of the world is written as one number: the player, the ball, the skateboard, the suspension, the rope of the leash and a car rolling over read it. Two numbers stay the real 9.81 m/s² on purpose (the formulas of rails and of tipping are written in real units), and that is said where they stand",
       "🧪 A new test checks the law (the time and the speed of a fall, the floor at any length of a frame, the water) and that nobody writes gravity as a number on the spot. Falls with a law of their own went from 8 to 1 (an animal that lowers itself over an edge on its way)"],
+  },
+  516: {
+    ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
+      "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],
+    en: ["🌊 Water in a crater comes to rest sooner and leaves no bubbles: a cell that empties after the water has found its way (a block fell on, rubble moved away) is flooded at once. Since build 468 such a cell went into a list nobody read any more: in a big crater by the sea 95 of 177 such cells were still dry under the water 8 seconds later, and the water was not at rest after a minute and a half. Now the sea is still in under a minute",
+      "🧪 Green again: the floodk, lava, scale and vmfast tests; vmfast is now checked at every merge"],
   },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",

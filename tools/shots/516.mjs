@@ -1,36 +1,31 @@
-// One fall for every body (src/game/71_drop.js). A photo finish: a parked car, a cow and a sheep stand in a row on a deck 12 cells over
-// a levelled meadow, the deck is taken away under all of them at once, and 0.4 s later the world is stopped. They hang at one height:
-// the same gravity took them the same 5 cells down. (Before this build the animals came down at 22 cells a second and would be 8.8
-// cells down, the car fell under a gravity of 45 and would be 3.6 cells down.) In the second picture they stand on the meadow.
-import { game, TOWN, LOAD } from './lib.mjs';
-const D = 12, T = .4;
-const SET = `(()=>{ const W=G.Walk,p=W.p,w=W.w,T=w.T,F=G.Fauna,B=G.Boom,L=G.Lib.byId; W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); if(window._pf) return 'kept';
-  const why={}, no=k=>{ why[k]=(why[k]||0)+1; return null; };
-  const flat=(x,z)=>{ const g=G.Ground.at(x+.5,z+.5,T.at(x,z)+4); if(g==null) return no('ground'); if(g<T.wl+2) return no('low'); if(w.pm[w.get(x,Math.floor(g)-1,z)]!==G.MAT.grass) return no('not grass'); for(let a=-24;a<=18;a+=6) for(let b=-33;b<=9;b+=6){ if(!G.Town.loaded(x+a,z+b)) return no('unloaded'); const h=G.Ground.at(x+a+.5,z+b+.5,g+8); if(h==null||Math.abs(h-g)>6) return no('slope'); if(T.road(x+a,z+b)) return no('road'); if(!G.Ground.clear(w,x+a,z+b,Math.floor(h)+1,Math.floor(h)+14)) return no('roof'); } return Math.floor(g); };
-  let S=null; for(let r=36;r<170&&!S;r+=6) for(let k=0;k<32&&!S;k++){ const a=k*Math.PI/16, x=Math.floor(p.x+Math.sin(a)*r), z=Math.floor(p.z+Math.cos(a)*r), g=flat(x,z); if(g!=null) S=[x,g,z]; }
-  if(!S) return 'no flat place '+JSON.stringify(why);
-  const [x,g,z]=S, soil=w.get(x,g-1,z), d=g+${D};
-  for(let X=x-26;X<=x+20;X++) for(let Z=z-35;Z<=z+10;Z++){ for(let Y=g-8;Y<g-1;Y++) if(!w.solid(X,Y,Z)) w.set(X,Y,Z,soil); w.set(X,g-1,Z,soil); for(let Y=g;Y<g+${D}+16;Y++) if(w.get(X,Y,Z)) w.set(X,Y,Z,0); }
-  for(let X=x-24;X<=x+17;X++) for(let Z=z-4;Z<=z+4;Z++) w.set(X,d-1,Z,soil);
-  const car=G.Town.build('car',x-11.5,z+.5,Math.PI/2,{solo:1,seed:7}); if(G.Town.cars.indexOf(car)<0) G.Town.cars.push(car); car.y=d; Object.assign(car,{edge:false,mode:'park',dir:1,v:0,empty:true,still:1}); G.Town.place(car,0);
-  const cow=F.make(L.cow,x+6.5,d,z+.5,Math.PI/2,null,true), sheep=F.make(L.sheep,x+13.5,d,z+.5,Math.PI/2,null,true); for(const q of [cow,sheep]){ q.hx=q.x; q.hz=q.z; q.wait=1e9; }
-  window._pf={x,g,z,d,car,cow,sheep}; return S.join(' ')+' car len '+car.len })()`.replace(/\n/g, ' ');
-// the deck goes from under all three at once, the world runs T s in steps of 1/60 s and is stopped there
-const DROP = `(()=>{ const W=G.Walk,p=W.p,w=W.w,F=G.Fauna,B=G.Boom,q=window._pf; if(!q) return 'no place'; if(q.done) return 'kept';
-  const {x,g,z,d,car,cow,sheep}=q;
-  const was=[car,cow,sheep].map(q=>(d-q.y).toFixed(2)).join(' ');
-  for(let X=x-24;X<=x+17;X++) for(let Z=z-4;Z<=z+4;Z++) w.set(X,d-1,Z,0);
-  B.pass({x:x+.5,z:z+.5,r:30,cmd:null,held:[]},w);
-  const n=Math.round(${T}*60); for(let i=0;i<n;i++){ F.update(1/60,p); B.after(1/60); }
-  q.keep={fu:F.update,ba:B.after,nk:G.Nav.keep}; F.update=()=>{}; B.after=()=>{}; G.Nav.keep=()=>{}; q.done=1;
-  return ['before',was,'down after ${T} s: car',(d-car.y).toFixed(2),'cow',(d-cow.y).toFixed(2),'sheep',(d-sheep.y).toFixed(2),'the law',(${T}*${T}*G.GRAV/2).toFixed(2),'falls',B.falls.length].join(' ') })()`.replace(/\n/g, ' ');
-const AIM = `(()=>{ const p=G.Walk.p,q=window._pf; if(!q) return 'no place'; Object.assign(p,{x:q.x-2.5,z:q.z-29.5,y:q.g+2,vy:0,yaw:0,pitch:.02}); return 'aimed' })()`;
-const LAND = `(()=>{ const q=window._pf,F=G.Fauna,B=G.Boom,p=G.Walk.p; if(!q||!q.keep) return 'no place'; F.update=q.keep.fu; B.after=q.keep.ba; G.Nav.keep=q.keep.nk; q.keep=null;
-  for(let i=0;i<120;i++){ F.update(1/60,p); B.after(1/60); } return ['down: car',(q.d-q.car.y).toFixed(2),'cow',(q.d-q.cow.y).toFixed(2),'sheep',(q.d-q.sheep.y).toFixed(2)].join(' ') })()`.replace(/\n/g, ' ');
+// Build 516: a cell that empties after the water has found its way joins a pour at once (77_flood.js Flood.open). A big crater on the
+// beach of the seed 3 sea world, blown as a guest's; single blocks of one layer under the level of the sea (every fourth cell each way)
+// stay where they were while the sea finds its way round them, and leave once most of the water is written, cell by cell, as a falling
+// block that moves on does. Since build 468 such a cell went into a list nobody read any more: 8 s later 95 of the 177 cells were still
+// bubbles under the water, and the water was not at rest after 90 s. Now the sea is still in under a minute with no bubble: still() and
+// dry() say so in the log.
+import { game } from './lib.mjs';
+const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
+const LIB = `window.ytop = (x, z) => { const w = G.Walk.w; for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; };
+window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, px = Math.floor(p.x), pz = Math.floor(p.z);
+  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = ytop(x, z); if (!t[1] || water(t[1])) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = ytop(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
+window.guest = n => { const W = G.Walk, w = W.w, [x, y, z] = B; window.R = G.BOOM.R(n); const all = G.Boom.scan(w, { x, y, z }, R, Math.ceil(R * 1.1), (x * 73 + z * 31 + y * 7) | 0), by = y - Math.round(R * .55);
+  window.C = []; window.K = []; for (let i = 0; i < all.length; i += 4) (all[i + 1] === by && (all[i] - x) % 4 === 0 && (all[i + 2] - z) % 4 === 0 && Math.hypot(all[i] - x, all[i + 2] - z) < R * .5 ? K : C).push(all[i], all[i + 1], all[i + 2], all[i + 3]);
+  G.Flood.remote(3, 77, () => { G.Net.mute++; try { w.clear(C); } finally { G.Net.mute--; } }); return C.length / 4 + ' cells, blocks left standing ' + K.length / 4; };
+window.lift = () => { const W = G.Walk, w = W.w, F = G.Flood; let i = 0; for (; i < 1200 && !F.ps.some(P => P.st === 3 && P.wn > P.n * .6); i++) W.update(1 / 60);
+  F.remote(3, 77, () => { G.Net.mute++; try { for (let j = 0; j < K.length; j += 4) w.set(K[j], K[j + 1], K[j + 2], 0); } finally { G.Net.mute--; } });   /* cell by cell, as a falling block leaves its place (78_crash.js, 79_boom.js) */ return 'lifted after ' + i + ' frames, pours ' + F.ps.length; };
+window.flow = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.busy() ? 'pouring' : 'still'; };
+window.still = () => { const W = G.Walk; let i = 0; for (; i < 60 * 90 && G.Flood.busy(); i++) W.update(1 / 60); return (G.Flood.busy() ? 'still pouring after ' : 'still after ') + (i / 60).toFixed(1) + ' s'; };
+window.dry = () => { const w = G.Walk.w; let n = 0; for (let i = 0; i < K.length; i += 4) if (!w.get(K[i], K[i + 1], K[i + 2])) n++; return 'dry cells where the blocks were: ' + n + ' of ' + K.length / 4; };
+window.eye = (back, up, side) => { const W = G.Walk, p = W.p, [x, y, z, dx, dz] = B, ex = x - dx * back + dz * side, ez = z - dz * back - dx * side; G.Fp.on = false; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly');
+  Object.assign(p, { x: ex, y: y + up, z: ez, vy: 0, yaw: Math.atan2(x - ex, z - ez), pitch: -Math.atan2(up + R * .3, Math.hypot(x - ex, z - ez)) }); return 1; }; 1`.replace(/\n/g, ' ');
+const Q = '(()=>{ G.Quality.lock = 7; G.Walk.dayT = 300; G.Wx.setMode(1); G.Fp.on = false; return 1 })()';
 export default {
-  start: game(TOWN, 20261139),
-  shots: [
-    { name: 'fall-together', note: 1, title: 'One fall for every body: a deck went from under a parked car, a cow and a sheep at the same moment, and the world is stopped 0.4 s later. All three are the same 5 cells down. Before, the animals would be 8.8 cells down and the car 3.6: each kind of body fell by a rule of its own', steps: [LOAD, 'wait:8000', SET, AIM, 'wait:5000', LOAD, DROP, AIM, 'wait:6000'] },
-    { name: 'fall-landed', note: 1, title: 'The same three a moment later: on the meadow, 12 cells down, on their feet and wheels', steps: [LAND, AIM, 'wait:6000'] },
+  scenes: [
+    { id: 'sea', start: [...game(SEA, 3), LIB, Q, 'wait:8000', '(()=>String(beach()))()'],
+      shots: [
+        { name: 'crater-no-bubbles', note: 1, title: '🌊 A big crater on the beach, full to the level of the sea and at rest. Single blocks stood in it while the water found its way round them and left afterwards, as falling blocks do: the sea closed over every one of those cells, no bubble of air is left under the water', steps: ['guest(12)', 'lift()', 'still()', 'dry()', 'eye(R * .4, R * .8, R * .5)', 'wait:25000'] },
+      ] },
   ],
 };

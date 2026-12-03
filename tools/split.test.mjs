@@ -80,7 +80,7 @@ const SPLIT = {
     apart: ['79_boom.js:hurt — explosions', '79_law.js:harm — people hurt by people', '78_glide.js:hit — boards and skates'],
   },
   // (who still falls by a step of its own is counted by the detectors below: `gravity`, a speed that gravity is added to on the spot,
-  // and `sink`, a height that comes down at a rate written on the spot. Until build 516 an animal came down at 22 cells a second, a
+  // and `sink`, a height that comes down at a rate written on the spot. Until build 517 an animal came down at 22 cells a second, a
   // resident at 24 or 16, a townsperson and a parked car under a gravity of 45, and only the player, a rider and a vehicle under 62)
   drop: {
     seen: 'how a body with nothing under it comes down',
@@ -100,7 +100,7 @@ const DETECT = {
   room: { seen: 'loops that look for solid cells in the way of a body by hand', home: '71_ground.js', re: /for \((?:let )?\w+ ?=[^;\n]*;[^;\n]*; ?\w+(?:\+\+| ?\+= ?\d+)\)[^\n]{0,80}?if \(!?(?:w\.)?solid\(/g },
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
   // a height that comes down to a floor at a rate written on the spot (`Math.max(g, o.y - dt * 16)`): a fall with a law of its own. The
-  // one left is not a fall: a climber on its 3D way lowers itself over an edge (72_etho.js walk3). On main before build 516 this saw 8
+  // one left is not a fall: a climber on its 3D way lowers itself over an edge (72_etho.js walk3). On main before build 517 this saw 8
   sink: { seen: 'heights that come down at a rate written on the spot', home: '71_drop.js', re: /Math\.max\(\s*[\w.\[\]]+,\s*[\w.]+\.y\s*-\s*(?:dt\s*\*\s*[\d.]+|[\d.]+\s*\*\s*dt|[\w.]+\s*\*\s*dt)/g },
 };
 

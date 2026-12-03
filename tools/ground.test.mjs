@@ -9,9 +9,10 @@
 //     the top of a ramp where the old one gave its cell (a body rolling over; a look from afar that began in the ramp's own cell).
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 const ROOT = new URL('..', import.meta.url).pathname;
 const ctx = vm.createContext({ console, Math, WL: 40, LG: 60, DRIVE_STEP: 2, CRASH_DUST: Uint8Array.from({ length: 64 }, (_, m) => m === 7 ? 1 : 0), PADB: 3, Walk: { w: null }, Town: { loaded: () => true } });
-vm.runInContext(['10_shape', '71_ground', '71_drop'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') + '\n;globalThis.X = { Ground, GROUND, Shape, Drop };', ctx);
+vm.runInContext(VM_FAST + ['10_shape', '71_ground', '71_drop'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') + '\n;globalThis.X = { Ground, GROUND, Shape, Drop };', ctx);
 const { Ground, GROUND, Shape, Drop } = ctx.X;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } else console.log('✓ ' + m); };
 
@@ -24,7 +25,7 @@ const world = (col, o = {}) => ({
   look: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }),   // (the column as Ground.sky asks it)
 });
 const on = (col, o) => (ctx.Walk.w = world(col, o));
-vm.runInContext('var LNCY = 16;', ctx);
+ctx.LNCY = 16;
 
 // ---- 1. the meaning ----
 on(y => y < 50 ? 1 : 0);
@@ -102,7 +103,7 @@ const same = (a, b) => a === b || a != null && b != null && Math.abs(a - b) < 1e
     if (y > 91) diff('top = Arm.floor', Ground.top(x, z, y + 1, 90) ?? y - 90, OLD.arm(w, x, z, y), q);   // (the old one never looked at the lowest cell of the world)
     diff('top = Nest.top', Ground.top(x, z, y + 10, 26), OLD.nest(w, x, y, z), q);
     { const a = Ground.at(x, z, y, GROUND.roll), b = OLD.roll(w, x, z, y); diff('roll = Roll.top', a == null ? a : Math.floor(a + 1e-9), b, q); }   // (the old one gave the cell of a ramp, now its top)
-    // (build 516: a kept place with nothing under it falls as every body does, Drop.under = the `sink` profile; the `fall` profile it had
+    // (build 517: a kept place with nothing under it falls as every body does, Drop.under = the `sink` profile; the `fall` profile it had
     // is gone. Where the old finder found a floor the answer is the same; where it gave up, over water or a hole deeper than 72 cells, the
     // body now comes down to the water or to that floor: counted as `more`)
     { const K = { x, y, z }, yk = Math.floor(y + .01), b = OLD.navfall(w, K), g = Drop.under(x, z, y), a = g == null ? null : Math.floor(g + 1e-9);
