@@ -716,6 +716,26 @@ class Land {
     return this._ff = { g, k: new Map(g.map((id, i) => [id, i])), wheat: lv('#e2c35a'), ear: lv('#f0d77a'), rye: lv('#9dbb50'), rear: lv('#c9cf6a'), sun: b(MAT.petal, '#f2c21e'), sunc: b(MAT.plain, '#5a3d20'), lav: lv('#6f8a5a'), lavf: b(MAT.petal, '#8a6fd0'),
       ridge: b(MAT.dirt, '#5c4430'), hay: b(MAT.plain, '#d9bb55'), moss: b(MAT.grass, '#4a7a34'), tall: lv('#6fae4a'), tall2: lv('#8fc75a'), dryg: lv('#b8a84a') };
   }
+  // What glows at night besides the plants of B.bio (worlds since BIO_GW; made apart from the rest: the palettes of worlds saved before it
+  // keep their order): moss — the glowing moss and lichen of cave walls, coral — of the sea bed (rigid crusts, MAT.gmoss), bead — beads
+  // of light on hanging strands (HANG_BLK, 30_world.js: they sway with the strand they hang on)
+  gfx() {
+    if (this._gf) return this._gf; const m = c => this.bid(MAT.gmoss, c);
+    const G = this._gf = { moss: ['#4ae8b0', '#7dff8a', '#58c8ff', '#b890ff'].map(m), coral: ['#ff8ab8', '#ffb05a', '#b48cff', '#5ae0e8'].map(m), bead: HANG_HEX.map(c => this.bid(MAT.biolum, c)) };
+    for (const k in G) for (const id of G[k]) this.nat[id] = 1;
+    return G;
+  }
+  // The bed of the sea glows (since BIO_GW): gardens of sea anemones (a foot of coral, tentacles that sway), heads of coral two cells across
+  // and sea pens, one kind to a patch of 8 cells and one colour to 16; thick under a night garden (g = Terr.glow), in sparse patches
+  // elsewhere. Every cell decides for itself from hashes of its place, so columns agree; a few cells of water stay over a head of coral
+  // (it is rigid: a keel must not find it). True when the cell is taken.
+  seabed(x, z, h, dep, r, sd, g, GF, put) {
+    const pn = vnoise(x / 13, z / 13, sd) + g * .3 - (g > 0 ? .5 : .7); if (pn <= 0) return false;
+    const kd = (hash2(x >> 3, z >> 3, sd + 1) * 3) | 0, ci = (hash2(x >> 4, z >> 4, sd + 2) * 4) | 0, B = this.B.bio;
+    if (kd === 0) { if (r >= Math.min(.12, pn * .5)) return false; const t = B[[4, 5, 3, 0][ci]]; put(x, h, z, GF.coral[ci]); put(x, h + 1, z, t); if (r < .03) put(x, h + 2, z, t); return true; }
+    if (kd === 1) { const u = hash2(x >> 1, z >> 1, sd + 3); if (u >= Math.min(.3, pn * 1.2) || dep < 5) return false; const n = Math.min(dep - 3, 1 + ((u * 97) & 1) + (r < .3 ? 1 : 0)); for (let y = 0; y < n; y++) put(x, h + y, z, GF.coral[ci]); return true; }
+    if (r >= Math.min(.07, pn * .3)) return false; const n = Math.min(dep - 1, 2 + (r * 1000 & 3)); for (let y = 0; y < n; y++) put(x, h + y, z, B[y === n - 1 ? 6 : 2]); return true;
+  }
   // colours of giant and ordinary trees per biome (the same up close and on the far tiles)
   gbark(t) { return t.b === 0 && t.kind ? this.B.bark2 : this.B.bark; }
   gleaf(t) { const B = this.B, i = (t.seed >>> 3) % 3; return t.b === 4 ? B.aleaf[i] : t.b === 5 ? (i ? B.leaf[4] : B.pleaf) : t.b === 3 ? B.tleaf[i & 1] : t.b === 8 ? B.cap3[i] : t.kind ? B.leaf[3] : B.leaf[i]; }
@@ -887,11 +907,20 @@ class Land {
     }
     // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);
     // below the water level of the column they fill with water. Then what grows and glows inside: stalagmites, stalactites, glowing mushrooms, crystals ---
-    const cvs = T.caves(X0, Z0, X0 + 15, Z0 + 15, []);
+    // (since BIO_GW glowing moss grows on the walls: a wall of this column may face a hollow of the next one, so the caves are asked two
+    // cells wider and what they cut out of the ring of cells right outside the column is noted: ring = [cell inside, from, to, …])
+    const ring = T.gw >= BIO_GW ? [] : null, cvs = ring ? T.caves(X0 - 2, Z0 - 2, X0 + 17, Z0 + 17, []) : T.caves(X0, Z0, X0 + 15, Z0 + 15, []);
     if (cvs.length) {
       const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
       for (const c of cvs) { const n = c.n; if (c.hot) hot = 1;
         for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], fy = y - r * .55;
+          if (ring) { const e = r * 1.14 + 1.5; if (!(x + e < X0 || x - e > X0 + 16 || z + e < Z0 || z - e > Z0 + 16)) for (let s = 0; s < 4; s++) for (let k = 0; k < 16; k++) {
+            const X = s === 0 ? X0 - 1 : s === 1 ? X0 + 16 : X0 + k, Z = s === 2 ? Z0 - 1 : s === 3 ? Z0 + 16 : Z0 + k, ax = X + .5 - x, az = Z + .5 - z; if (ax * ax + az * az >= r * r * 1.3) continue;
+            const q = (Z - Z0 + 1) * 18 + X - X0 + 1; if (_fl[q] || _pl[q] || _lf[q] === 4) continue;
+            const rr = r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
+            const dy = Math.sqrt(v), ya = Math.max(2, _wl[q], Math.ceil(Math.max(fy, y - dy))), yb = Math.min(_hs[q] - 3, Math.floor(y + dy));   // (as the hollows of the column itself are read below: dry, clear of the surface)
+            if (yb >= ya) ring.push(s === 0 ? k << 4 : s === 1 ? k << 4 | 15 : s === 2 ? k : 240 | k, ya, yb);
+          } }
           if (x + r + 1 < X0 || x - r > X0 + 16 || z + r + 1 < Z0 || z - r > Z0 + 16) continue;
           for (let Z = Math.max(Z0, Math.floor(z - r - 1)); Z <= Math.min(Z0 + 15, Math.ceil(z + r)); Z++) for (let X = Math.max(X0, Math.floor(x - r - 1)); X <= Math.min(X0 + 15, Math.ceil(x + r)); X++) {
             const q = (Z - Z0 + 1) * 18 + X - X0 + 1, o = (Z - Z0) << 4 | (X - X0); if (_fl[q] || _pl[q] || _lf[q] === 4 || (_kp[o] && _kp[o] < LSY)) continue;
@@ -903,6 +932,16 @@ class Land {
         }
       }
       const at = (o, Y) => { const ch = col.ch[Y >> 4]; return typeof ch === 'number' ? ch : ch[(Y & 15) << 8 | o]; }, wr = (o, Y, id) => { this.arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
+      // Glowing moss (since BIO_GW): the rock and earth that face a hollow carry it in zones a couple of dozen cells across (more of them
+      // under a night garden, Terr.glow), in cushions of two cells, one colour to a part of the cave; thinner on the floor, none in a lava tube
+      // and none in the skin of the land (three cells).
+      // A pure rule of the cell and of what the caves cut out next to it, so the columns agree along their borders.
+      const gm = ring && !hot ? this.gfx().moss : null, pm = this.pm, sdm = this.seed + 783, gz = gm ? T.glow(X0 + 8, Z0 + 8) * .22 : 0;
+      const moss = (o, Y, k) => {
+        const id = at(o, Y); if (!id || Y > _hs[((o >> 4) + 1) * 18 + (o & 15) + 1] - 3) return; const m = pm[id]; if (m !== MAT.stone && m !== MAT.dirt) return;   // (never the skin of the land: nothing changes outside)
+        const x = X0 + (o & 15), z = Z0 + (o >> 4), zn = vnoise((x + Y * .7) / 23, (z - Y * .4) / 23, sdm) + gz - .66; if (zn <= 0) return;
+        if (hash2((x >> 1) + (Y >> 1) * 57, z >> 1, sdm + 1) < Math.min(.4, zn * 2.5 + .08) * k) wr(o, Y, gm[(hash2(x >> 6, z >> 6, sdm + 2) * 4) | 0]);
+      };
       if (c1 >= c0) for (let o = 0; o < 256; o++) { const q = ((o >> 4) + 1) * 18 + (o & 15) + 1, h = _hs[q], x = X0 + (o & 15), z = Z0 + (o >> 4);
         for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 3); Y++) {
           if (at(o, Y)) continue; const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);
@@ -912,6 +951,14 @@ class Land {
             else if (r < .045) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, B.stone); }
             else if (hot && r < .07) wr(o, Y - 1, R.lava);
           } else if (up && tr[up] !== 2 && r > .95) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, B.rock); }   // a stalactite
+        }
+      }
+      // the moss, last: on what faces the hollows as they are now, with the stalagmites and stalactites in them
+      if (gm) {
+        for (let i = 0; i < ring.length; i += 3) for (let Y = ring[i + 1]; Y <= ring[i + 2]; Y++) moss(ring[i], Y, 1);
+        if (c1 >= c0) for (let o = 0; o < 256; o++) for (let Y = Math.max(2, c0), e = Math.min(c1, _hs[((o >> 4) + 1) * 18 + (o & 15) + 1] - 3); Y <= e; Y++) {
+          if (at(o, Y)) continue;
+          moss(o, Y - 1, .4); moss(o, Y + 1, 1); if (o & 15) moss(o - 1, Y, 1); if ((o & 15) < 15) moss(o + 1, Y, 1); if (o >> 4) moss(o - 16, Y, 1); if ((o >> 4) < 15) moss(o + 16, Y, 1);
         }
       }
     }
@@ -1065,7 +1112,7 @@ class Land {
     const FF = this.ffx(), FM = Farm.pal(this).set;
     for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
-    const BIO = B.bio, sdg = this.seed + 777;
+    const BIO = B.bio, sdg = this.seed + 777, GF = T.gw >= BIO_GW ? this.gfx() : null, sdb = this.seed + 787;
     // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
@@ -1075,9 +1122,13 @@ class Land {
         if (_pl[q]) continue;
         const dep = WL - h, cl = vnoise(x / 9, z / 9, this.seed + 301), gr = (x >> 5 ^ z >> 5 ^ this.seed) & 1;   // glowing water plants come in patches of 32 cells
         if (bi === 7) { if (dep > 0 && r < .03) put(x, WL - 1, z, B.wleaf[1]); else if (dep <= 3 && r < (cl > .5 ? .2 : .04)) reed(x, z, h, r, BIO[1]); }   // swamp reeds: will-o'-the-wisps
+        else if (GF && _se[q] && dep >= 4 && dep <= 44 && this.seabed(x, z, h, dep, r, sdb, T.glow(x, z), GF, put)) ;   // (what glows on the bed of the sea)
         else if (_se[q]) { if (dep > 5 && cl > .6 && r < .04) { const L = Math.min(dep - 3, 2 + (r * 400 & 3)); for (let y = 0; y < L; y++) put(x, h + y, z, y === L - 1 && gr ? BIO[2] : B.kelp); } else if (dep <= 0 && r < .006) put(x, h, z, r < .003 ? B.shell : B.dot, true); }
         else if (bi !== 1 && bi !== 2) {
-          if (dep <= 3 && cl > .57 && r < (cl - .57) * 1.6) reed(x, z, h, r, gr ? BIO[0] : 0);
+          // glowing weed on the bed of a lake (since BIO_GW): in a night garden, and in the patches where the water plants glow
+          const g = GF && dep >= 2 && dep <= 14 ? T.glow(x, z) : 0;
+          if (GF && dep >= 2 && dep <= 14 && (g > 0 || gr) && r > .6 && r < .68 + g * .1 && vnoise(x / 11, z / 11, sdb + 4) + g * .3 > .6) { const n = 1 + (r * 1000 & 1) + (dep > 4 ? 1 : 0); for (let y = 0; y < n; y++) put(x, h + y, z, BIO[y === n - 1 ? 1 : 7]); }
+          else if (dep <= 3 && cl > .57 && r < (cl - .57) * 1.6) reed(x, z, h, r, gr ? BIO[0] : 0);
           else if (dep > 0 && dep <= 7 && cl < .42 && r < .022) { put(x, WL - 1, z, B.lily); if (r < .005) put(x, WL, z, gr ? BIO[r < .0025 ? 6 : 4] : B.flower[r < .0025 ? 4 : 3], true); }
         }
         continue;

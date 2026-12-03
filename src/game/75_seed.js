@@ -81,7 +81,10 @@
 //   trunk or low plant on the way, the trees further back from the fence) and the way is trodden bare; a pasture only where the way to
 //   it can be walked; the posts, hay and trough of a pen stand on the ground (their lowest cell was dropped before); no pen, pasture or
 //   drove way on a field of the farms
-const GENV = { gh: 9, gl: 9, gw: 83 };
+// gw 84: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
+//   beards of lichen, sea anemones, corals and sea pens on the bed of the sea and glowing weed in lakes, night gardens (Terr.glow)
+//   where all of it grows thicker, and waters where plankton blooms (Sea.bloom)
+const GENV = { gh: 9, gl: 9, gw: 84 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

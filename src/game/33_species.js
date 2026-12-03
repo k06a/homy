@@ -11,6 +11,8 @@
 //   lianas, beard lichen, aerial roots) · fr [colour, share] fruit or blossom among the leaves · mk — colour of the bark marks ·
 //   b2 — colour of the upper trunk · gap — share of leaf blocks left out (an airy crown) · dead — no leaves · vine — a climber
 //   winds up the trunk · lean · rt — roots [how many, length, radius] in place of the usual ones
+// the glowing moss of trunks (MAT.gmoss; its own shades: these blocks are a tree's, 79_fix.js)
+const SP_GMOSS = ['#52e6a8', '#86f08a', '#62c0f0', '#b498f0'];
 const SP = {
   // temperate
   oak: { f: 'b', H: [30, 112], g: [.24, .66, .4, .25, 4, .034, .03], bark: '#5a3d28', lf: ['#3f8a3a', '#4f9a3c', '#357a36'], al: ['#c98a2e', '#a8702a', '#d9a23a'] },
@@ -123,10 +125,20 @@ const Sp = {
       I = { bark: tb(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => tb(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? tb(MAT.wood, S.b2) : 0, mk: S.mk ? tb(MAT.wood, S.mk) : 0,
         fr: S.fr ? tb(MAT.petal, S.fr[0]) : 0, st: S.st ? tb(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? tb(MAT.leaves, S.vine) : 0,
         moss: tb(MAT.grass, '#4a7a34'), lich: tb(MAT.leaves, '#9aa88a'), snow: tb(MAT.leaves, '#eef3f7') };
+      if (L.T.gw >= BIO_GW) { I.gmo = SP_GMOSS.map(c => tb(MAT.gmoss, c)); I.bead = L.gfx().bead.map(id => treeId(L, id)); I.lia = tb(MAT.leaves, '#2e6e34'); }   // what glows on a tree at night: moss on the trunk, beads of light on its strands, the liana they hang on
       if (t.b === 1 && S.f === 'b' && !S.dead) I.lf[1] = I.snow;   // snow dusts the crowns in the snowy land
       M.set(key, I);
     }
     return I;
+  },
+  // Does the tree glow at night (since BIO_GW)? 0 — no, else 1 + the colour of its beads (the moss takes it modulo its own colours). Every
+  // tree of a night garden (Terr.glow) does, and some elsewhere: two in five in the jungle, one in three in the swamp, one in eight in a
+  // thicket; the colour belongs to the place (128 cells), so a wood glows in one colour and the next one in another.
+  glows(L, t) {
+    const T = L.T; if (T.gw < BIO_GW || t.lot) return 0;
+    const u = hash2(t.seed, 5, 792), p = t.b === 3 ? .4 : t.b === 7 ? .33 : (t.th || 0) > .3 ? .125 : 0;
+    if (u >= p && T.glow(t.x, t.z) < .15) return 0;
+    return 1 + ((hash2(t.x >> 7, t.z >> 7, T.s + 793) * 5) | 0);
   },
   // radius of the crown (for the woods seen from afar) and how far from the trunk the tree may reach (crown, roots)
   cr(t) { const S = SP[t.sp], g = S.g; return S.dead ? 0 : S.f === 'b' ? t.H * g[2] * (g[4] ? 1.12 : 1) : S.f === 'c' ? t.H * g[1] * .7 : 2 + t.H * .08; },
@@ -150,10 +162,14 @@ const Sp = {
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     // bark: marks of a birch, the orange upper trunk of a pine, a climber that winds up a jungle trunk, moss on the foot of the
     // trunk and on the roots (thick in a thicket, in the swamp and in the jungle; on some trees elsewhere)
-    const th = t.th || 0, ms = t.lot ? 0 : H * (th > 0 || t.b === 7 || t.b === 3 ? .16 + th * .3 : (sd >>> 9) % 4 === 0 ? .1 : 0), y0 = t.y, cxv = t.x + .5, czv = t.z + .5;
+    // (since BIO_GW the moss of a tree that glows (Sp.glows) glows in cushions of two cells, and climbs the north side of its trunk to
+    // two fifths of its height: at night it shows where north is)
+    const gv = this.glows(L, t), gmo = gv ? I.gmo[(gv - 1) % I.gmo.length] : 0;
+    const th = t.th || 0, ms = t.lot ? 0 : H * Math.max(gv ? .14 : 0, th > 0 || t.b === 7 || t.b === 3 ? .16 + th * .3 : (sd >>> 9) % 4 === 0 ? .1 : 0), y0 = t.y, cxv = t.x + .5, czv = t.z + .5;
     const bark = (x, y, z) => {
       const dy = y - y0;
-      if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return I.moss;
+      if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return gmo && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 7) < .55 ? gmo : I.moss;
+      if (gmo && dy > 1 && dy < H * .4 && czv - z - .5 > Math.abs(x + .5 - cxv) * .7 && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 9) < .34 * (1 - dy / (H * .4)) + .08) return gmo;
       if (I.vine && dy > 1 && dy < H * .62 && ((Math.atan2(z + .5 - czv, x + .5 - cxv) + Math.PI + dy * .32) % TAU) < .7) return I.vine;
       if (I.mk && hash2(x * 5 + y, z + y * 3, sd) < .13) return I.mk;
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
@@ -162,8 +178,10 @@ const Sp = {
     const mac = H >= 36 ? 2 : 1;
     Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, true);
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
-    const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : null); if (!st || (far && L._lt >= 8)) return;
-    const F = sk.leaf, sid = S.st ? I.st : I.lich, m = H >= 48 ? 3 : 2;
+    // (since BIO_GW the strands of a tree that glows carry beads of light: at the tip and every sixth cell; a tree of a night garden that has
+    // no strands of its own grows lianas for them)
+    const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : gv && !S.dead && L.T.glow(t.x, t.z) >= .15 ? [.28, .06, .2, 0] : null); if (!st || (far && L._lt >= 8)) return;
+    const F = sk.leaf, sid = S.st ? I.st : th > .3 ? I.lich : I.lia, m = H >= 48 ? 3 : 2, bd = gv && !st[4] ? I.bead[(gv - 1) % I.bead.length] : 0;
     for (let i = 0; i < F.length; i += 4) {
       const r = F[i + 3]; if (F[i] + r < X0 || F[i] - r > X1 + 1 || F[i + 2] + r < Z0 || F[i + 2] - r > Z1 + 1) continue;
       for (let j = 0; j < m; j++) {
@@ -175,7 +193,7 @@ const Sp = {
           const lo = Flora.bottom(sk, i, x, z, lf, mac, true); if (lo == null) continue;
           const bot = yb - len + 1; yb = lo - 1; len = Math.min(Math.max(yb - bot + 1, 1), yb - y0 - 3);
         }
-        for (let k = 0; k < len; k++) put(x, yb - k, z, sid, true);
+        for (let k = 0; k < len; k++) put(x, yb - k, z, bd && (k === len - 1 || (k + i) % 6 === 1) ? bd : sid, true);
         if (S.st && st[4] && len > 4) for (let k = len; k < len + 6; k++) put(x, yb - k, z, sid, true);   // an aerial root goes down into the ground
       }
     }

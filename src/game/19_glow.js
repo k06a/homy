@@ -15,8 +15,8 @@
 //     to white exactly as it was and turns what is over it into its hue at full strength washed towards white (Glow.sdr).
 // With no float targets (an old GPU) emit() is off (γ exponent 0: L^0 = 1) and the picture is exactly the old one.
 const GLOW = {
-  lum: { 15: 10, 18: 1.6, 21: 5, 24: 3, 25: 4 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava
-  sun: 16, moon: 2.2, flare: 12,                        // the disc of the sun, the moon, the core of a lamp point (Flare)
+  lum: { 15: 10, 18: 1.6, 21: 5, 24: 3, 25: 4, 27: 2.6 },   // glow (lamps, vehicle lights), screen, flame, glowing plants, lava, glowing moss and coral
+  sun: 16, moon: 2.2, flare: 12, sea: 2.6,              // the disc of the sun, the moon, the core of a lamp point (Flare), the sparkle of a glowing sea (plankton)
   day: .25,         // how much of its excess over white a light keeps for an eye in daylight
   gamma: 2.2,
   E: 5,             // the top of the HDR range sent to the screen (a picture value)
@@ -65,6 +65,6 @@ const GLOW_LUM = Array.from({ length: 32 }, (_, i) => GLOW.lum[i] || 1);
 const GLOW_GLSL = `
 uniform float uGlowE, uGlowX;   // 1/γ (0: no glow), the eye's adaptation (19_glow.js)
 const float LUM[32] = float[32](${GLOW_LUM.map(v => v.toFixed(2)).join(',')});
-const float LUM_SUN = ${GLOW.sun.toFixed(2)}, LUM_MOON = ${GLOW.moon.toFixed(2)}, LUM_FLARE = ${GLOW.flare.toFixed(2)};
+const float LUM_SUN = ${GLOW.sun.toFixed(2)}, LUM_MOON = ${GLOW.moon.toFixed(2)}, LUM_FLARE = ${GLOW.flare.toFixed(2)}, LUM_SEA = ${GLOW.sea.toFixed(2)};
 vec3 emit(vec3 c, float L){ return c*pow(1. + (L - 1.)*uGlowX, uGlowE); }
 `;

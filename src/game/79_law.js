@@ -31,7 +31,7 @@ const LAW = {
   hide: 5, forget: 60,
 };
 // materials that are the land itself, never somebody's property
-const LAW_NAT = [MAT.grass, MAT.dirt, MAT.sand, MAT.leaves, MAT.petal, MAT.water, MAT.biolum, MAT.lava, MAT.flame];
+const LAW_NAT = [MAT.grass, MAT.dirt, MAT.sand, MAT.leaves, MAT.petal, MAT.water, MAT.biolum, MAT.lava, MAT.flame, MAT.gmoss];
 // an officer on foot: like anybody (Nav.MAN): up a step of 3 cells at most, never up a wall; jumps down 10
 const LAW_COP = { up: 1, dn: 2, ju: 3, jd: 10, hh: 8, r: 1, l: .7 };
 // a SWAT officer: the same, jumps down 15

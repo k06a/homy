@@ -153,7 +153,7 @@ flat in float vMat, vRot, vSm;
 flat in vec3 vColF;
 flat in vec3 vSea;
 flat in vec2 vSg;
-uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
+uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW, uBio; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
@@ -281,9 +281,9 @@ void main(){
   else if (m == 8) { al = .26; if (mod(ab.x - ab.y, 13.) < 2.) { c = mix(c, vec3(1.), .5); al = .42; } }
   else if (m == 26) { al = .09; if (mod(ab.x - ab.y, 37.) < 1.) { c = mix(c, vec3(1.), .4); al = .2; } }   // the clear glass of a model (MAT_CLEAR)
   else if (m == 9) { // water
-    float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7);
+    float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7), stir = 0.;   // stir: how much the water is stirred here (foam, a crest, a splash)
     c *= .92 + .07*floor(wv + .5); al = .66;
-    if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
+    if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; stir = .35; }
     if (an.y > .5 && vRot > 7.5) {   // 8..11 — a lake by depth, 12..15 — the sea: pixel surf
       float k = mod(vRot - 8., 4.); vec2 q = floor(vWorld.xz*2.)*.5;   // 10 cm "pixels"
       // inside the sheet of real waves the still surface is their trough: no painted lines on deep water, the tone of a trough
@@ -298,12 +298,12 @@ void main(){
         float big = smoothstep(-.2, .7, cos(dot(uSw.xy - uSw2.xy, q) + uSw.z - uSw2.z + bn - bn2));   // sets: where the two swells add up
         float wd = (k < .5 ? .3 : k < 1.5 ? .16 : k < 2.5 ? .08 : .05)*(.6 + big*.9);
         float seg = step((k < 1.5 ? .1 : .38)*(1. - big*.75), h3(vec3(floor(q.x/(3. + k*2.)), row, 3.)));   // crests are broken into dashes
-        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .35 + big*.35 : .2 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
+        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .35 + big*.35 : .2 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); stir = a; }
         else if (f < wd*2.3 && k < 2.5 + big) c *= .93 - big*.05;   // the darker back of the wave
-        else if (big > .5 && k < 2.5 && f < wd*4. && h3(vec3(q, row + floor(uTime*3.))) > .8) { c = mix(c, vec3(1.), .5); al = .8; }   // foam left behind a tall wave
+        else if (big > .5 && k < 2.5 && f < wd*4. && h3(vec3(q, row + floor(uTime*3.))) > .8) { c = mix(c, vec3(1.), .5); al = .8; stir = .5; }   // foam left behind a tall wave
       } else if (vRot < 11.5 && k < .5) {
         float lap = sin(uTime*1.2 + h3(vec3(floor(q/2.), 1.))*6.28 + q.x*.2);
-        if (lap > .5) { c = mix(c, vec3(1.), .32); al = .75; }   // lakes: a quietly lapping edge
+        if (lap > .5) { c = mix(c, vec3(1.), .32); al = .75; stir = .45; }   // lakes: a quietly lapping edge
       }
     }
     if (vSea.x > .5) {   // the sea sheet (23_sea.js): vSea = (1, height of the wave −1..1, how much it breaks)
@@ -314,12 +314,12 @@ void main(){
         c *= lv < .5 ? .9 : .92 + .07*lv; c = mix(c, c*vec3(.72,.9,1.12), clamp(.5 - cr, 0., 1.)*.5);   // deep blue in the troughs                                         // troughs are darker, crests lighter: five flat tones
         if (cr > .4) c = mix(c, vec3(.45,.95,.86), .26);                             // light shines through a thin crest
         float fo = max((cr - .3)*br*1.6, (cr - .52)*2.2);                          // foam: breaking water near the shore, whitecaps on the tallest crests
-        if (fo > 0. && h3(vec3(q*2., floor(uTime*2.5))) < fo) { c = mix(c, vec3(1.), .88); al = .96; }
-        else if (br > .2 && h3(vec3(q, floor(uTime*1.5) + 5.)) < br*.1) { c = mix(c, vec3(1.), .4); al = .85; }   // foam left behind in the surf zone
+        if (fo > 0. && h3(vec3(q*2., floor(uTime*2.5))) < fo) { c = mix(c, vec3(1.), .88); al = .96; stir = 1.; }
+        else if (br > .2 && h3(vec3(q, floor(uTime*1.5) + 5.)) < br*.1) { c = mix(c, vec3(1.), .4); al = .85; stir = .5; }   // foam left behind in the surf zone
         al = max(al, .7 + .05*lv);
       } else {   // the face of the wave: white water runs down a breaking one
         c *= .95; float fl = h3(vec3(ab.x, floor((ab.y + uTime*7.)/2.), 3.)); al = .84;
-        if (fl < br*clamp(cr*1.6, 0., 1.)*.9 + max(0., cr - .75)) { c = mix(c, vec3(1.3), .8); al = .95; }
+        if (fl < br*clamp(cr*1.6, 0., 1.)*.9 + max(0., cr - .75)) { c = mix(c, vec3(1.3), .8); al = .95; stir = .9; }
       }
     }
     if (an.y < .5 && vSea.x < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
@@ -330,8 +330,16 @@ void main(){
       if (gl > .95 && h3(vec3(gq, floor(uTime*5.))) > 1.03 - (gl - .95)*3.) { c = mix(c, vec3(1.5,1.45,1.25), uDay*.8); al = 1.; }
       for (int i = 0; i < 4; i++) {   // rings of a splash (24_splash.js): x, z, radius, strength; drawn cell by cell, a second ring follows the first
         vec4 rp = uRip[i]; if (rp.w <= 0.) continue; float d = length(floor(vWorld.xz) + .5 - rp.xy);
-        if (abs(d - rp.z) < .9 || (rp.z > 5. && abs(d - rp.z*.5) < .7)) { c = mix(c, vec3(1.15)*(.35 + .65*uDay), min(1., rp.w*1.2)); al = max(al, .6 + .38*rp.w); } else if (d < rp.z) c *= 1. - .15*rp.w;
+        if (abs(d - rp.z) < .9 || (rp.z > 5. && abs(d - rp.z*.5) < .7)) { c = mix(c, vec3(1.15)*(.35 + .65*uDay), min(1., rp.w*1.2)); al = max(al, .6 + .38*rp.w); stir = max(stir, min(1., rp.w*1.5)); } else if (d < rp.z) { c *= 1. - .15*rp.w; stir = max(stir, .35*rp.w); }
       }
+    }
+    // The glowing sea (worlds since BIO_GW, uBio.w): where plankton blooms (Sea.bloom, the same field) the water lights up in the dark
+    // wherever it is stirred: the foam of the surf and of the crests, the lapping edge of a lake, the rings round a swimmer and a
+    // boat; and here and there a speck flashes on its own. Still water stays dark.
+    if (uBio.w > 0. && uDay < .98) {
+      float bl = sin(vWorld.x*.0131 + uBio.x)*sin(vWorld.z*.0117 + uBio.y) + .6*sin((vWorld.x + vWorld.z)*.0079 + uBio.z)*sin((vWorld.x - vWorld.z)*.0093 + uBio.x*1.7);
+      bl = smoothstep(.3, .75, bl)*uBio.w;
+      if (bl > 0.) { vec2 sq = floor(vWorld.xz*2.); if (an.y > .5 && h3(vec3(sq, floor(uTime*1.3 + h3(vec3(sq, 9.))*4.))) > .993) stir = max(stir, .8); gw = stir*bl; if (gw > .2) al = max(al, .9); }
     }
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
   else if (m == 11) { // roof tiles
@@ -370,8 +378,15 @@ void main(){
     if (h3(tl + floor(uTime*2.)) > .96) c = vec3(1.,.9,.5);
   } else if (m == 24) { // bioluminescent plants: pale by day; at night every plant glows with a slow pulse of its own and brighter specks
     float ph = h3(floor(vWorld/5.) + 2.);
-    gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
+    gw = (.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
     c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
+  } else if (m == 27) { // glowing moss, lichen and coral: a crust in cushions of two texels on rock and bark, which show through between them;
+    // in the dark the cushions glow, each breathing slowly on its own
+    float cu = h3(floor(t/2.) + 7.), ph = h3(floor(vWorld/7.) + 4.);
+    // (a soft light: the crust shines itself and tints the rock between its cushions, it does not light the cave as a glowing plant does)
+    float br = .3 + .12*sin(uTime*(.3 + .3*ph) + ph*40.);
+    if (cu*.7 + n1*.3 < .4) { gw = br*.08; c = vec3(.37,.32,.28)*(.8 + .4*n1); }
+    else { gw = br*(.4 + .8*cu); c = mix(c, vec3(dot(c, vec3(.3,.5,.2))), .5)*(.26 + .14*cu + .08*n1); }
   }
   // a light of its own (19_glow.js): as bright as its material says while it is on. A colour over white (a brake lamp at 3× its red, a
   // beacon) says the light is that much brighter: the hue goes on, the excess joins its brightness, so it too goes through emit()
@@ -423,7 +438,9 @@ void main(){
     }
     // lit, not shining: a surface gives back at most white (the lamps were tuned against that limit); glowing plants add their own glow,
     // white at most as well, and only what emit() makes of it over that (the one way over white)
-    vec3 gp = vCol*gw*(1. - uDay); c = min(c + gp, vec3(1.)) + emit(gp, LUM[24]) - gp;
+    // (the glow is there day and night, the eye sees it where little of the sky's light falls: at night, and by day deep in a cave;
+    // lg.r is the share of the sky the texel sees. The sea sparkle of plankton glows in its own blue, 23_sea.js)
+    float dk = 1. - uDay*lg.r; vec3 gp = (m == 9 ? vec3(.3,.82,1.) : vCol)*gw*dk*dk; c = min(c + gp, vec3(1.)) + emit(gp, m == 9 ? LUM_SEA : LUM[m == 27 ? 27 : 24]) - gp;
   }
   if (!gl_FrontFacing) {
     if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside
@@ -939,7 +956,7 @@ const Render = {
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
-    gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0); gl.uniform4fv(u.uRip, Splash.rip);
+    gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0); gl.uniform4fv(u.uRip, Splash.rip); if (u.uBio) gl.uniform4fv(u.uBio, Sea.bio);
     if (o.uw) { gl.uniform4f(u.uUW, o.uw[0], o.uw[1], 0, 1); gl.uniform3f(u.uUWC, o.uw[2], o.uw[3], o.uw[4]); } else gl.uniform4f(u.uUW, 0, 0, 0, 0);
   },
   main(cam, o) {
