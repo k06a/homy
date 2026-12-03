@@ -16,15 +16,15 @@ const pick = op => `(()=>{const W=G.Walk,p=W.p,T=W.w.T,F=G.Farm,FF=G.FarmFolk,C=
 const cam = (dist, up, pitch) => `(()=>{const W=G.Walk,p=W.p,F=G.Farm,c=F.cars.get(FX.key),q=F.sOf(FX.b.M,FX.T),a=c?[c.x,c.z,c.yaw]:FX.b.M.W.at(q.s); hourAt(FX.T); G.Wx.hold=0; G.Wx.setMode(1); W.night=false;
   const y=a[2]+.75, x=a[0]+Math.sin(y)*${dist}, z=a[1]+Math.cos(y)*${dist}; p.fly=true; p.x=x; p.z=z; p.y=(c?c.y:W.w.T.at(Math.floor(a[0]),Math.floor(a[1])))+${up}; p.vy=0; p.yaw=Math.atan2(a[0]-x,a[1]-z); p.pitch=${pitch}; return c?1:0})()`;
 const made = (dist, up, pitch) => `until:(()=>{ ${cam(dist, up, pitch)}; return !!G.Farm.cars.get(FX.key) })()`;
-const tap = `(()=>{const c=G.Farm.cars.get(FX.key),o=c&&(c.crew||[]).find(o=>o&&o.ag); if(!o) return 0; G.Town.tap(o); return o.name})()`;
+const tap = `(()=>{const c=G.Farm.cars.get(FX.key),o=c&&(c.crew||[]).find(o=>o&&o.ag); if(!o) return 0; G.Town.tap(o); const t=document.querySelector('#toast'); G.toast(t?t.textContent:'',60000); return o.name})()`;   // (the word stays for the picture)
 // in the village, by the field of his trade: the card of the farmer who is at the wheel
-const card = `(()=>{const W=G.Walk,p=W.p,s=FX.s,P=G.Settle.plan(W.w,s),ag=P.folk[FX.f[0]],at=ag.job.pl||s; window.FA={P,ag,x:at.x+8,z:at.z+8}; hourAt(FX.T); p.fly=true; p.x=FA.x; p.z=FA.z; p.y=W.w.T.at(Math.floor(FA.x),Math.floor(FA.z))+16; p.vy=0; p.yaw=Math.atan2(s.x-p.x,s.z-p.z); p.pitch=-.3; return ag.full})()`;
+const card = `(()=>{const W=G.Walk,p=W.p,s=FX.s,P=G.Settle.plan(W.w,s),ag=P.folk[FX.f[0]],at=ag.job.pl||s; window.FA={P,ag,x:at.x+8,z:at.z+8}; hourAt(FX.T); p.fly=true; p.x=FA.x; p.z=FA.z; p.x=at.x-26; p.z=at.z-26; p.y=W.w.T.at(Math.floor(at.x),Math.floor(at.z))+34; p.vy=0; p.yaw=Math.PI/4; p.pitch=-.75; return ag.full})()`;   // (from above, looking down at the field of his trade)
 const open = `(()=>{ hourAt(FX.T); if(G.Folk.P!==FA.P) return 0; G.Who.open(FA.P,FA.ag); G.Who.draw(); return G.FarmFolk.busy(FA.P,FA.ag)||'free' })()`;
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), blocks, known, pick(1)],
   shots: [
     { name: 'farmer-wheel', note: 1, title: 'A tractor ploughing its field: at the wheel a farmer of the nearest village, the same person on every visit and for every player', steps: [cam(26, 9, -.2), 'wait:8000', made(26, 9, -.2), 'wait:6000', cam(26, 9, -.2), 'wait:3000'] },
     { name: 'farmer-tap', note: 2, title: 'A tap on the driver: who he is, what he is doing and which village he is from', steps: [cam(13, 6, -.18), 'wait:4000', cam(13, 6, -.18), 'wait:1500', tap, 'wait:600'] },
-    { name: 'farmer-card', note: 2, title: 'His card in the village at that hour: he is out ploughing, no second body of him walks there', steps: [card, 'wait:12000', card, 'wait:6000', open, 'wait:1500', open, 'wait:500'] },
+    { name: 'farmer-card', note: 2, title: 'His card in the village at that hour: he is out ploughing, no second body of him walks there', steps: [`(()=>{G.toast('',1); return 1})()`, card, 'wait:12000', card, 'wait:6000', open, 'wait:1500', open, 'wait:500'] },
   ],
 };
