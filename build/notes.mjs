@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  566: {
+    ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
+      "🧪 Очередь слияний больше никого не винит за сбой без имени теста: ответ «лог ещё не сохранён» она читала как «тесты красные из-за этого PR»"],
+    en: ["👥 In a shared world the shadows are drawn whole again: the body of another player on foot cut the shadow pass short every frame, and the shadows of cars and people after it went missing",
+      "🧪 The merge queue no longer blames anybody for a failure without a test's name: it read the answer that a log is not stored yet as tests turned red by the PR"],
+  },
   565: {
     ru: ["🏡 Ничто во дворе больше не стоит на пути: участок хранит запись своих дорожек (от калитки к двери, подъезд к гаражу, земля перед садовой дверью и дверями построек, проход задней калитки), и всё, что ставится во двор, спрашивает одно правило. Раньше будка могла встать на дорожку, скамья террасы перед садовой дверью, а стол в задней калитке",
       "🆕 Для новых миров (версия участка 10): дом, созданный раньше, сохраняет свой двор как есть, а будка и в нём не встаёт на мощение",
