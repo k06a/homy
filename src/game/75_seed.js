@@ -136,11 +136,18 @@
 // gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
 //   country to the nearest settlement: before, no road reached any station
 //   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
-// gw 101: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
+// gw 101: a wide venue keeps a shallower floor when its back strip would not fit otherwise (47_vplan.js VP_WIDE_GW): a café, a kebab
+//   house or a bar in a wide shallow unit, or in front of a stair core in the middle of its unit, gets its kitchen and toilets; the baker of a
+//   bakery with a back room 8 cells deep can get to the kneading table (VP_BAKE_GW)
+// gl 10: the lot keeps a record of its ways over the ground (the path from the gate to the door, the driveway, the ground before the garden
+//   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
+//   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
+//   a garden thing in the back gate
+// gw 102: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
 //   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
 //   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
-//   the ones of gw 100
-const GENV = { gh: 9, gl: 9, gw: 101 };
+//   the ones of gw 101
+const GENV = { gh: 9, gl: 10, gw: 102 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

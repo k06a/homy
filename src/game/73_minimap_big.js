@@ -118,7 +118,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить метку: 🧭 путь к ней или 🚕 такси', '📍 Tap the map to set a mark: 🧭 the way there or 🚕 a taxi'), 2600);
   },
   // cut: at once, with no flight (another world, the walk is left)
-  close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
+  close(cut) { if (!this.on) return; this.on = false; this.pin = null; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
   // ---- the flight out of the body to the map and back ----
   // Anton: the view flies out of the body to show the map and back, easing in and out along a curve as Apple does. The view of the walk
   // turns to look down, glides over the middle of the map and rises until its picture is the map's own: k = 0 is the eyes, 1 the map.
@@ -295,6 +295,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
       const a = this.at(m.x, m.z), c = 'bmm' + (i === this.w.mark ? ' on' : '') + (i === this.sel ? ' sel' : ''); if (e.className !== c) e.className = c;
       if (e._i !== m.ic) e.textContent = NAVI_IC[e._i = m.ic]; e.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)`;
     }
+    const q = this.pin, pe = this.pe || (this.pe = box.parentNode.appendChild(el('<i class="bmm on bmpin hidden"></i>')));   // the place shown by show()
+    pe.classList.toggle('hidden', !q); if (q) { const a = this.at(q.x, q.z); if (pe.textContent !== q.e) pe.textContent = q.e; pe.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)`; }
   },
   // the way to the current mark, over the roads
   drawWay(f, ox, oz) {
@@ -506,6 +508,7 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     $('.bmsl', this.el).innerHTML = L.map((q, i) => `<button class="btn" data-bm="fi" data-i="${i}"><i>${q.e}</i><span>${esc(q.n)}</span><b>${this.dist(d(q) / 5)}</b></button>`).join('') + (this.fi < this.fc.length ? '<div class="bmsw">…</div>' : '');
   },
   // the map flies to a place of the list: a settlement fills the screen, a point keeps a close scale
+  show(q) { this.open(); if (!this.on) return; this.goTo(q); this.pin = q; },   // open on a place and stand a sign there until the map is closed: q { x, z, k, e: the sign }
   goTo(q) {
     if (!q) return; this.find(false); this.browse(); this.follow = false; this.vx = this.vz = 0; this.cx = q.x; this.cz = q.z; this.moved = true;
     this.zoom(q.k ? q.k * 2.6 * this.k / Math.min(this.vw, this.vh) : Math.min(this.zt, 2)); Sfx.play('ui');

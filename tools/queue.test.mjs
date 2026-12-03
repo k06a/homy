@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, combine, setW, waitRun, Stale } from './queue.mjs';
+import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, exposeMerge, combine, setW, waitRun, Stale } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 
@@ -49,6 +49,16 @@ let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
   assert.equal(jsonMerge(B, '[1]\n', P), null);
   for (const f of ['i18n/de.json', 'i18n/ja.json', 'tools/test-times.json']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.equal(jsonMerge(t, t, t).text, t, f + ' is a flat list the queue can merge'); }
   pass('flat JSON: keys of both sides, conflicts told, the real packs keep their bytes');
+}
+// ---- 2b. the EXPOSE list of the tests' loader ----
+{
+  const F = (l, tail = 'let SRC = null;') => "import vm from 'node:vm';\nconst EXPOSE = [" + l + "];\n" + tail + "\n";
+  const B = F("'A', 'B',\n  'C', '$D'"), M = F("'Jobs', 'A', 'B', 'M',\n  'C', '$D'"), P = F("'Kick', 'KICK_TC', 'A',\n  'C', '$D'", 'let SRC = null, n = 0;');
+  assert.equal(exposeMerge(B, M, P), F("'Kick', 'KICK_TC', 'Jobs', 'A', 'M',\n  'C', '$D'", 'let SRC = null, n = 0;'), 'the names of both sides, the PR took B away, main keeps its lines');
+  assert.equal(exposeMerge(B, M, F("'A', 'B',\n  'C'")), F("'Jobs', 'A', 'B', 'M',\n  'C'"), 'the last name taken away');
+  assert.equal(exposeMerge(B, F("'A', 'B',\n  'C', '$D'", 'let SRC = 1;'), F("'A', 'B',\n  'C', '$D'", 'let SRC = 2;')), null, 'a real conflict elsewhere in the file stays one');
+  const real = fs.readFileSync(path.join(ROOT, 'tools/gen/load.mjs'), 'utf8'); assert.equal(exposeMerge(real, real, real), real, 'the real loader keeps its bytes');
+  pass('EXPOSE: names of both sides, removals kept, the rest as text');
 }
 // ---- 2a. the ratchets ----
 {

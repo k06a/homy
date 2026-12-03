@@ -386,12 +386,17 @@ const Folk = {
       const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w } : b;
       if (pr.p.home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
       v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(pr.p, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
+      v.e0 = pr.hm ? Math.min(pr.t, pr.s + .08) : i === 1 && b.fx ? Math.min(pr.t, 7.02) : pr.t;   // the earliest one could leave for it (somebody who drives may have to: Folk.carDay)
       if (v.cb) v.c = v.cb; if (v.bag && v.p.sh) c = VENUES[v.p.sh.kind].c;
       V.push(v);
     }
     if (kid && !bk && ag.age > 5) for (let i = 0; i < V.length; i++) if (!V[i].w && hash2(ag.seed % 65521, D * 31 + i, 83) < .35) V[i].w = { sp: sp * 1.7 };   // kids run some of their ways (the plan counts the quicker pace)
-    if (drv) this.carDay(P, ag, V);   // which legs of the day are driven (77_folk_cars.js)
-    return ag.day = { D, wd, V, sp, bk, k: 0 };
+    if (drv) this.carDay(P, ag, V, tt);   // which legs of the day are driven (77_folk_cars.js)
+    ag.day = { D, wd, V, sp, bk, k: 0 };
+    // (and where each car stands: the stalls of the town are given out for the whole day at once, before anybody looks at a leg, so a
+    // round that finds no stall is walked from its first step; a day made anew gets its stalls anew)
+    if (drv) this.pooled(P, ag, D);
+    return ag.day;
   },
 
   // ---- 4. the way along the streets ----
@@ -628,8 +633,8 @@ const Folk = {
     c.inst.legs = ride ? 2 : st.pose === 2 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
     c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-    // the shopping bag hangs in the right hand, in the colours of the shop
-    if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } b.x = c.x + cs * 1.45; b.z = c.z - sn * 1.45; b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
+    // the shopping bag hangs in the hand that leads (63_side.js), in the colours of the shop
+    if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } { const hs = 1.45 * Side.hand(c); b.x = c.x + cs * hs; b.z = c.z - sn * hs; } b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
     // the bicycle: ridden on the way, left at the door while its owner is inside
     if (st.bike) { const b = c.bike || (c.bike = this.prop('bicycle', c, TOWN_COL.car[ag.seed % TOWN_COL.car.length])); if (b) { b.on = 1; b.y = y; if (ride) {
       // the saddle under the rider (the seat of the bicycle, as in Town.seat), the wheels and the pedals turn with the way made (Legs.roll),

@@ -31,7 +31,7 @@ const Jet = {
   from() {
     const W = Walk, c = W.cam, p = W.p, f = c.f, e = c.eye;
     if (Fp.tipT && now() - Fp.tipT < 250) return Fp.tip;
-    let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+    let rx = -f[2], rz = f[0]; const rl = (Math.hypot(rx, rz) || 1) * (Side.mine() & 1 ? -1 : 1); rx /= rl; rz /= rl;   // to the side of the hand that leads (63_side.js)
     if (W.tpD > 0 || W.body) { const yw = p.yaw, sx = Math.sin(yw), cz = Math.cos(yw); return [p.x + sx * 1.1 + rx * .9, p.y + 5.2, p.z + cz * 1.1 + rz * .9]; }   // seen from behind: from the hands of the body
     return [e[0] + f[0] * 2.2 + rx * .9, e[1] + f[1] * 2.2 - 1.3, e[2] + f[2] * 2.2 + rz * .9];
   },

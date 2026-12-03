@@ -16,7 +16,7 @@
 // What a region builds is one row of DETAIL_ST per style; the dice of a building are hashes of its own seed, so nothing is stored in
 // a plan and nothing of a plan's own dice moves. Detail.plan makes the finish of one building as a flat list of boxes when a column
 // near it is first drawn (about twenty boxes, 28 bytes each, gone with the plan); the far tiles never ask for it.
-const DETAIL_GW = 101;
+const DETAIL_GW = 102;
 // per style: gut — 1 gutters and pipes, 2 canales, 3 rain chains;  flat — a flat roof drains down its back wall;  ridge — a ridge course;
 // sky — chance of roof windows;  ru — chance per 2 m × 2 m of flat roof of a thing on it;  can — chance of a canopy over a door;  lamp — of a lamp by it
 const DETAIL_ST = {

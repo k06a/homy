@@ -72,6 +72,13 @@ async function pull() {
   return had;
 }
 
+// the same answer with the headers of an isolated page (COOP same-origin, COEP require-corp): the way of coi-serviceworker
+const iso = (r, on) => {
+  if (!on || !r || !r.status) return r;
+  const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+};
+
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(stage()); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
@@ -80,5 +87,9 @@ self.addEventListener('fetch', e => {
   if (q.mode !== 'navigate' || (u.pathname !== BASE && u.pathname !== BASE + 'index.html')) return;
   // the page: our copy when there is one (and a look at the server afterwards, so the next visit is fresh even if the page
   // that runs never asks), the network otherwise
-  e.respondWith(caches.open(STORE).then(c => c.match(KEY)).then(hit => { if (!hit) return fetch(q); e.waitUntil(stage()); return hit; }, () => fetch(q)));
+  // A TRIAL (docs/ARCHITECTURE.md "Threads for the kernels: a trial of an isolated page"): a page opened with ?coi=1 is given the two
+  // headers that make it cross-origin isolated, which GitHub Pages cannot send itself. Such a page has SharedArrayBuffer and WASM
+  // threads. Every other visit gets the page exactly as before.
+  const on = u.searchParams.get('coi') === '1';
+  e.respondWith(caches.open(STORE).then(c => c.match(KEY)).then(hit => { if (!hit) return fetch(q).then(r => iso(r, on)); e.waitUntil(stage()); return iso(hit, on); }, () => fetch(q)));
 });

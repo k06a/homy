@@ -662,7 +662,11 @@ const Town = {
   },
   // where the wheels stand at (x, z): the real ground where the world is built, otherwise what the generator will make there
   hAt(x, z, P, y) {
-    if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd });   // a path of the road network: the level of that very road (its deck, its bore: Ground.way), the blocks where they are made
+    // a path of the road network: the level of that very road (its deck, its bore: Ground.way), the blocks where they are made. A way of a
+    // town's streets that takes over from a road (P.via) begins on that road's last cells: where the road comes in over a bridge they are on
+    // its deck, which was somebody else's bridge to the way and its height the ground under it (a car that had just turned onto the streets
+    // took the abutment for a wall and stood before it for a minute, a row behind it)
+    if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd.town ? P.via : P.rd });
     const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
     if (this.loaded(x, z)) { const g = Ground.at(x, z, a); if (g != null) return g; }
     return a;
@@ -674,7 +678,7 @@ const Town = {
     if (!opt.seed) for (const k of this.cars) for (const u of k.units) if (Math.hypot(u.x - x, u.z - z) < 45) return null;
     const c = this.build(kind, x, z, 0, opt); if (!c) return null;
     c.edge = false; c.mode = 'route'; c.dir = 1; c.route = { path: P, s, stops, i: 0, wait: 0, at: 0 }; c.v = Math.min(this.lim(c, P.vl || TOWN_VL), P.vm[s | 0]) * .9;
-    return Spawn.way(c, opt.seed ? 'fit' : 'skip', { y: P.rd ? null : this.hAt(x, z, P), r: P.rd, put: () => this.placeRoute(c, 0) });   // on the level of its own road: a deck, a bore (71_spawn.js)
+    return Spawn.way(c, opt.seed ? 'fit' : 'skip', { y: P.rd ? null : this.hAt(x, z, P), r: P.rd && P.rd.town ? P.via : P.rd, put: () => this.placeRoute(c, 0) });   // on the level of its own road: a deck, a bore (71_spawn.js)
   },
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {
@@ -971,7 +975,7 @@ const Town = {
       // on, straight, past the middle of the stall: the route's point is the middle of the car, which steers by its front wheels (Kin) and
       // so needs the way under them up to the stop (a path ending in the stall stood the car half a length short of it)
       const qx = q.x + .5, qz = q.z + .5, m = V.length, fx = V[m - 2] - V[m - 4], fz = V[m - 1] - V[m - 3], fl = Math.hypot(fx, fz) || 1; V.push(qx + fx / fl * (c.len * .5 + 2), qz + fz / fl * (c.len * .5 + 2));
-      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.vl = F.vl;
+      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.via = F.via; W.vl = F.vl;
       let sq = W.n - 2, bq = 1e9; for (let i = W.n - 1; i > W.n - 80 && i > 0; i--) { const d = Math.hypot(W.x[i] - qx, W.z[i] - qz); if (d < bq) { bq = d; sq = i; } }
       // (the smoothed way as the car will drive it, up to the stall, its body clear of every building of the plan, as Town.wallAhead looks; else the next stall)
       if (want == null && Urban.blocked(P, W.x, W.z, sq, c.wid / 2 - .5)) { this.roadNo = 'blocked'; continue; }
@@ -994,7 +998,8 @@ const Town = {
     let g; if (in0) g = this.onNet(net, q.x, q.z, q.yaw); else { const hx = ex - P0.x[n0 - 8], hz = ez - P0.z[n0 - 8], hl = Math.hypot(hx, hz) || 1; g = Urban.gate(P, net, ex, ez, hx / hl, hz / hl); }
     if (!g) return this.roadNo = 'no gate', null;
     const i0 = n0 - 34;   // (from where it is when it turns onto this way: n0 − 34)
-    return { P, net, g, ex, ez, V: in0 ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez], raw: in0 ? 1 : 3, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40) };
+    // (via: the road the way sets out on. Its first cells are the road's own last ones, on the road's deck or in its tunnel where it has one)
+    return { P, net, g, ex, ez, via: P0.via || (P0.rd && !P0.rd.town ? P0.rd : null), V: in0 ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez], raw: in0 ? 1 : 3, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40) };
   },
   // the point of the streets a car at (x, z) facing yaw is on: the nearest piece of the net that runs its way, left towards the end it faces (go)
   onNet(net, x, z, yaw) {
@@ -1024,7 +1029,7 @@ const Town = {
       const pts = this.rmTo(f0, t) || (it || k >= n + 12) && this.rmTo(f1 || (f1 = this.rmField(P, net, g, 1)), t); if (!pts) continue;   // (no way to a dozen of them without a sharp turn: with one)
       dear++; const r = Urban.lane(pts, null, null, P); if (!r) continue;
       const V = F.V.slice(); for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - V[V.length - 2], r.p[i + 1] - V[V.length - 1]) > .5) V.push(r.p[i], r.p[i + 1]); if (V.length < 6) continue;
-      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.vl = F.vl;
+      const W = this.pathOf(V, null, F.raw); W.rd = { town: 1 }; W.via = F.via; W.vl = F.vl;
       if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W)) continue;
       return { path: W, s: 0, stops: [], i: 0, wait: 0, at: 0, rm: k };
     }
@@ -1540,6 +1545,7 @@ const Town = {
   // whether it is that old walk. Also used for the place of a part of a vehicle before it is drawn (63_grip.js: where the hands hold)
   mat(c) {
     const y = c.y + (c.jy || 0), old = c.role === 'o' && !c.inst.legs && !c.tilt, tl = old ? -.05 - .07 * Math.min(1, c.gait) : c.tilt;
+    if (c.inst.hip) Side.put(c);   // a person: the side that leads, for the poses of the arms and the feet (63_side.js)
     const M = c.inst.M, s = c.it.model.size, vs = c.it.model.vs || .25, cs = Math.cos(c.yaw) * vs, sn = Math.sin(c.yaw) * vs, hx = s[0] / 2, hz = s[2] / 2, tc = tl ? Math.cos(tl) : 1, ts = tl ? Math.sin(tl) : 0;
     M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = sn * ts; M[5] = vs * tc; M[6] = cs * ts; M[7] = 0; M[8] = sn * tc; M[9] = -vs * ts; M[10] = cs * tc; M[11] = 0;
     const ty = c.tp || 0;   // tp: the height of the line it tilts about (a rider leans about the hips, 63_legs.js); the feet otherwise
@@ -1572,20 +1578,20 @@ const Town = {
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Sport.units) one(c); for (const c of Ball.units) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Pen.units) if (!c.hide) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
     // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows; on a scooter the second rider
     // stands behind and leans with it): the vehicles here and those of the other players (81_net.js: Net.crewOf)
-    const aboard = (v, c) => { const lim = c.veh.ride ? Math.max(150, c.far || 120 + c.rad * 40) : 150; if (pass || v.empty || !c.crew || !c.crew.length || Math.hypot(c.x - e[0], c.z - e[2]) >= lim + (v.kind === 'ship' ? c.len / 2 : 0)) return; for (const o of c.crew) { if (c.veh.ride) o.far = lim;   /* (who rides in the open, on a motorcycle, a quad, a horse, is seen as far as the mount is) */ if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); const q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0) + Kick.face(c); const tt = o.tilt; o.tilt = (c.tilt || 0) + (tt || 0); this.sitTo(o, c, v, t0); if (!c.veh.sway) { o.bank = c.bank || 0; o.bp = 0; o.bx = 0; } if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); o.tilt = tt; o.tp = 0; if (!c.veh.lean) o.bank = 0; } };   // (they ride the body on its springs and its tipping about the line of its outer wheels: Drive.body; the driver's hands on the controls, 63_grip.js)
+    const aboard = (v, c) => { const lim = c.veh.ride ? Math.max(150, c.far || 120 + c.rad * 40) : 150; if (pass || v.empty || !c.crew || !c.crew.length || Math.hypot(c.x - e[0], c.z - e[2]) >= lim + (v.kind === 'ship' ? c.len / 2 : 0)) return; for (const o of c.crew) { if (c.veh.ride) o.far = lim;   /* (who rides in the open, on a motorcycle, a quad, a horse, is seen as far as the mount is) */ if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); const q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0) + Kick.face(c, o); const tt = o.tilt; o.tilt = (c.tilt || 0) + (tt || 0); this.sitTo(o, c, v, t0); if (!c.veh.sway) { o.bank = c.bank || 0; o.bp = 0; o.bx = 0; } if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); o.tilt = tt; o.tp = 0; if (!c.veh.lean) o.bank = 0; } };   // (they ride the body on its springs and its tipping about the line of its outer wheels: Drive.body; the driver's hands on the controls, 63_grip.js)
     // the player's own body: in the third person view, on the neighbours' screens and always as a shadow (seated in a vehicle it is drawn with the crew)
     // the player's own body in the seat, when the camera looks from outside (see the third-person view)
     const meIn = (c, v) => {
       const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
       const st = c.veh.st;   // a deck to stand on (a scooter)
       o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 18) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
-      o.yaw = s > .75 || !T ? c.yaw + Kick.face(c) : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]);
+      o.yaw = s > .75 || !T ? c.yaw + Kick.face(c, o) : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]);
       o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : c.veh.sway ? (c.y + (c.jy || 0) + (c.bp || 0) / 4 - o.y) * 4 : o.inst.hip + 18;   // (the eyes ride the body on its springs and its tipping, Drive.hold: the body turns about them)
       const tt = o.tilt; o.tilt = (c.tilt || 0) * s; if (s > .75) this.sitTo(o, c, v, t0); else o.tp = 0;
       const gk = clamp((s - .75) / .25, 0, 1); Grip.hold(o.inst, c, Walk.seat, t0, gk * gk * (3 - 2 * gk), o); one(o); o.bank = 0; o.tilt = tt; o.tp = 0;   // the hands go to the wheel, the bars or the reins as the player sits down (63_grip.js)
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
     if (!pass && Net.role) for (const c of Net.bodies()) { const y0 = c.y, l0 = c.tilt; if (c.gu) this.sitTo(c, c.gu, c.gu.car || c.gu, t0); if (c.inst.hip) Grip.hold(c.inst, c.gu, c.gn, t0, c.gu ? 1 : 0, c); one(c); c.y = y0; c.tilt = l0; c.tp = 0; aboard(c.car || c, c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
-    { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
+    { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) { one(me); const h = Fp.held(me); if (h) one(h); } }   // with the tool in the hand that leads (79_fp.js)
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
     if (Law.H) one(Law.H); for (const h of Law.air) one(h);
     for (const c of Art.units.values()) if (!Art.view || Art.view.u !== c) one(c);   // the things lying about (79_art.js; not the telescope one looks through): lenses and jars in the second pass   // the police helicopters (79_law.js): their glass in the second pass

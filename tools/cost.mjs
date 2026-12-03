@@ -39,6 +39,15 @@ export function gaugeWork() {
 export function gauge(BOX = 96) { const t0 = cpu(); let n = 0, t = t0; do { gaugeWork(); n++; t = cpu(); } while (t - t0 < BOX); return (t - t0) / n; }
 for (let i = 0; i < 6; i++) gaugeWork();   // (compiled before the first gauge that counts)
 
+// The gauge inside a page (a test in a browser that times a piece of the game's work): the page has no clock of its thread's processor,
+// so it tells the wall time of one gauge there (gaugeMs()), the same way as gauge() here; a piece timed in the page is divided by the
+// middle of the gauges taken round it and told in ms of the reference machine. What the wall clock adds to a single piece (the thread
+// put aside for a neighbour, a collection) the test takes out by timing the same piece several times and keeping the least
+//   await page.evaluate(PAGE_GAUGE); … const g = await page.evaluate(() => gaugeMs()); … cost = leastOfThree / g * COST_REF
+export const PAGE_GAUGE = `(() => { const GN = ${GN}, GC = new Float64Array(GN * GN), GH = new Int32Array(GN * GN * 4), GK = new Float64Array(GN * GN * 4); ${gaugeWork.toString()}
+  for (let i = 0; i < 6; i++) gaugeWork();
+  window.gaugeMs = (BOX = 60) => { const t0 = performance.now(); let n = 0, t = t0; do { gaugeWork(); n++; t = performance.now(); } while (t - t0 < BOX); return (t - t0) / n; }; return 1; })()`;
+
 // a meter: run(f) adds the processor time of f; a gauge is taken before the first piece, again whenever GAP ms of work have passed, and
 // once more at the end, so the gauges lie among the work they measure
 export function meter(GAP = 400) {

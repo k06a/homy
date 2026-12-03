@@ -19,7 +19,7 @@ Object.assign(Terr.prototype, {
   formInit(rel) {
     this.rel = Array.isArray(rel) ? rel.filter(k => RELIEF.includes(k)) : [];
     this.fc = new Map(); this.fl0 = null; this.cvc = new Map(); this.hp = null; this.hfm = []; this.hcv = 0;
-    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.vo = 0;
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.vo = 0; this.snk = 0;
   },
   // The landforms of the "Relief" option, in sight of the house. They are placed once the road to town is known and keep clear of it:
   // a volcano behind the garden on the side away from the home mountain (an island when the sea lies there), a sinkhole in the forest
@@ -70,7 +70,7 @@ Object.assign(Terr.prototype, {
   },
   // Terr.nat hook: the height with the landforms on it. m — "mountainness" so far (the result goes to this.fm), wl — the water level here
   form(x, z, h, m, wl) {
-    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.dl = 0;
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.snk = 0; this.dl = 0;
     const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180 || this.q >= 1024) return h;   // q >= 1024: the map of continents (73_minimap_big.js), where a landform is less than a texel
     // the endless street and the road to town keep their own level: the landforms stop short of them
     let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
@@ -138,6 +138,7 @@ Object.assign(Terr.prototype, {
         const d = Math.hypot(dx, dz) + (vnoise(x / 17, z / 17, f.sd) - .5) * f.R * .16, t = d / f.R;
         if (f.home && h < wl + 28) { h += (wl + 28 - h) * sstep(2.6, 1.2, t) * mk; m = Math.max(m, .3 * sstep(2.2, 1.3, t)); }   // the one by the house stands in a rocky knoll: a deep shaft even on low ground
         if (t >= 1) continue; const k2 = sstep(wl + 4, wl + 11, h) * mk; if (k2 <= 0) continue;
+        this.snk = 1;   // inside a sinkhole (the hint line names it)
         if (f.kind) { const p = t < .34 ? 0 : t < .5 ? .3 * sstep(.4, .46, t) : t < .72 ? .3 + .33 * sstep(.6, .66, t) : .63 + .37 * sstep(.82, .9, t), fl = wl - 2 - 5 * sstep(.34, .1, t); h = lerp(h, fl + (h - fl) * p, k2); if ((t > .4 && t < .46) || (t > .6 && t < .66) || (t > .82 && t < .9)) this.fk = 1; }
         else { const lg = vnoise(x / 23, z / 23, f.sd + 1) > .5, fl = wl - 4 - 5 * (1 - t * t); h = lerp(h, t < .8 ? fl : t < .9 && lg ? wl + 1.5 : fl + (h - fl) * (t < .9 ? .0 : .55), k2); this.fk = 1; }
       } else {   // ---- a rift: one side of the land has risen along a fault, and the fault itself gapes as a deep narrow crack ----

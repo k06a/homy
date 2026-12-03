@@ -113,6 +113,10 @@ const DETECT = {
   // Land.box (32_vox.js, docs/VOXTREE.md): the ones left are next, so the land can keep its bricks any way it likes
   // (the bricks are seen by who holds them, `c.ch`, `col.ch`, `gen(…).ch`, not by one spelling of a walk: `const ch = c.ch` hid seven)
   bricks: { seen: 'places that walk the bricks of a column by hand', home: '32_land.js', re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
+  // a column is kept packed or spread out as the land sees fit (32_cold.js): every read is the same over both forms, so nobody outside
+  // asks which one it is, spreads one by hand or skips a packed one (the water once left packed columns dry, the minimap and the sea's
+  // mask left them unread: packed was "far away" then, and is every idle column now)
+  packed: { seen: 'places that spread a column, pack it or ask whether it is packed', home: '32_land.js', re: /(?<!Object)\.(?:thaw|freeze|cfree)\(|\b(?:col|c0)\.z\b(?! ?[-+*\/<>=!,;)\]])|[!&|] ?!?c\.z\b(?= ?[)?;&|])/g },
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
   // a height that comes down to a floor at a rate written on the spot (`Math.max(g, o.y - dt * 16)`): a fall with a law of its own. The
   // one left is not a fall: a climber on its 3D way lowers itself over an edge (72_etho.js walk3). On main before build 517 this saw 8

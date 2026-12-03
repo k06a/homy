@@ -1,6 +1,8 @@
 {
  "audio": 20,
  "ball": 20,
+ "finds": 8,
+ "findspage": 150,
  "biolum": 95,
  "boom": 82,
  "boomw": 429,

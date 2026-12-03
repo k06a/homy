@@ -385,8 +385,8 @@ const Sea = {
       if (K.bx[s] !== bx || K.bz[s] !== bz) { this.mopen(K, bx, bz); K.bx[s] = bx; K.bz[s] = bz; K.col[s] = null; K.ch = true; }
       const c = w.cols.get(ckey(bx, bz));
       if (!c || !c.mesh) { if (K.col[s]) { this.mopen(K, bx, bz); K.col[s] = null; K.ch = true; } continue; }
-      if (K.col[s] === c && (K.sv[s] === (c.sv | 0) || c.z)) continue;
-      if (c.z) continue; if (now() - t0 > ms) { K.todo++; continue; }
+      if (K.col[s] === c && K.sv[s] === (c.sv | 0)) continue;
+      if (now() - t0 > ms) { K.todo++; continue; }
       this.mblock(w, c, ml); K.col[s] = c; K.sv[s] = c.sv | 0; K.ch = true; K.n++;
       if (K.tex && K.on && K.gl === ml && K.gx === K.x0 && K.gz === K.z0) this.msend(bx, bz);   // what is solid shows at once; the way to open water follows
     }
