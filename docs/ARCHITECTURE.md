@@ -124,7 +124,7 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
-  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs` and `tools/dupkeys.test.mjs` (seconds), before any test run and
+  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs` and `tools/swallow.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
@@ -870,6 +870,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   for (a car far ahead of the player: the mushrooms before its bumper, the roof over it) asks first whether the column is there
   (`Land.cols`, `Town.loaded`) and takes "nothing" for an answer: `Land.get` makes a missing column on the spot, 10 ms in the frame.
   Test: `tools/trample.test.mjs` PART=edge (a vehicle on the last loaded column: its tracks, its look ahead and its lamps make none).
+- **A frame never asks the generator about land the page holds none of.** One read of the ground (`Terr.at`) in a region the page
+  has no land of makes the roads and the town plans of that whole region for its answer: 0.2 to 0.45 s for one read. Anton, build 484,
+  reported a frame of half a second inside `Ships.update`: once a second the page looked for the sea ports of 7 × 7 settlement cells
+  around the player and tried their lanes over that landscape. A function of the seed that looks far is split in two: its FACTS, read
+  from the landscape, are plain data and a worker works them out (what sails from a port cell: `Ships.spec` through `LodPool.port`;
+  the heights of a far road: `LodPool.roadH`); what the page builds from them is arithmetic (`Ships.build`). The page takes the answer
+  as its own (`Ships.plan`, `Port.take`: `Terr.at` then never finds that port in a frame either), and until it comes there is nothing
+  there rather than a frame that waits. Without workers the page works out one piece a scan. Test: `tools/shipplan.test.mjs` (on a walk
+  over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a worker's
+  answer is the page's own, field for field; the same voyages without workers).
 
 ## World generator
 
@@ -1173,6 +1183,12 @@ Design and migration: `docs/WORLDGEN.md`.
   (Anton, build 485). It is dropped once it was handed over (Copy or Share of a text that carries it: `Log.sent`; the card that shows it
   keeps it until the visit ends) and once a visit of a newer build ended well. A crash of the build that is running stays until taken.
   Test: `tools/log.test.mjs` (4b, 4c).
+
+- **No statement hides at the end of a comment.** A remark in brackets grows at the end of a line and the statement after it becomes
+  part of the comment: the code reads right and does nothing. It happened twice (the push of a worker's job to its queue; the port of a
+  home voyage in `77_ship.js`, so a tap on such a ship threw and nobody could board a cruise round the bay). Test:
+  `tools/swallow.test.mjs` (no line comment of the game or the build ends with a closing bracket, an assignment or a call, and a
+  semicolon; it is one of the checks of the whole source the merge queue runs on every combine).
 
 ## Liquids in the voxel world
 

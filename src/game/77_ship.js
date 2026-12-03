@@ -10,10 +10,11 @@
 // deck) and goes ashore with 🚶 at the other end.
 const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
+const SHIP_ASK = 3;   // port cells asked of a worker at a time (77_ship.js: scan)
 TOWN_EMO.ship = '🚢';
 const Ships = {
-  w: null, m: new Map(), vg: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
-  reset(w) { this.w = w; this.vg = new Map(); this.live = new Map(); this.scanT = 0; this.list = []; this.go = null; this.near = null; this.trip = null; },
+  w: null, m: new Map(), vg: new Map(), cells: new Map(), ask: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
+  reset(w) { this.w = w; this.vg = new Map(); this.cells = new Map(); this.ask = new Map(); this.live = new Map(); this.scanT = 0; this.list = []; this.go = null; this.near = null; this.trip = null; },
   T() { return this.w && this.w.inf ? this.w.T : null; },
   clock() { return Wx.clock(); },
   // the model of look n of kind id, or null while it is being made: a worker bakes and meshes it (LodPool.ship, seconds for the biggest on
@@ -83,24 +84,57 @@ const Ships = {
     L.push(turn(h1, b.yaw, b.sx, b.sz), run(b.sx, b.sz, b.ox, b.oz, 1), side(b.ox, b.oz, b.x, b.z, b.yaw));
     return L;
   },
-  // a voyage: { id, kind 'line' | 'home', q (the look of its ship), legs, T (the round trip), n (ships), names }
+  // a voyage: { id, kind 'line' | 'home', q (the look of its ship), legs, T (the round trip), n (ships), ends (the berths, each with its port P) }
+  // It is made in two steps. Its FACTS (lineSpec, homeSpec) are read from the landscape: the lane, the berths and their turning basins
+  // (Port.berth tries circles of water with Terr.at); they are plain data, so a worker can work them out (spec, scan below). The voyage
+  // itself (build) is arithmetic on the facts: the smoothed path and the legs.
   voyage(T, id, mk) { let v = this.vg.get(id); if (v === undefined) { v = mk(); this.vg.set(id, v); } return v; },
-  line(T, ln) {
-    return this.voyage(T, 'l' + ln.id, () => {
-      const q = SHIP.look(ln.ship.id, ln.ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(ln.A, 1, len, beam, T), B = Port.berth(ln.B, 1, len, beam, T);
-      // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
-      const V = [A.sx, A.sz, ...ln.V.slice(2, -2), B.sx, B.sz], P = this.path(V), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
-      A.P = ln.A; B.P = ln.B;
-      const legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, q.v * 5, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, q.v * 5, keep)];
-      return { id: 'l' + ln.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
+  lineSpec(T, ln) {
+    const q = SHIP.look(ln.ship.id, ln.ship.n), len = q.L * 5, beam = q.B * 5;
+    return { id: 'l' + ln.id, kind: 'line', ship: ln.ship, V: ln.V, P: [Port.plain(ln.A), Port.plain(ln.B)], b: [Port.berth(ln.A, 1, len, beam, T), Port.berth(ln.B, 1, len, beam, T)], ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
+  },
+  homeSpec(T, P, sd, ship, V) {
+    const q = SHIP.look(ship.id, ship.n);
+    return { id: 'h' + P.key + ':' + sd, kind: 'home', ship, V, P: [Port.plain(P)], b: [Port.berth(P, sd, q.L * 5, q.B * 5, T)], ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
+  },
+  build(T, sp) {
+    return this.voyage(T, sp.id, () => {
+      // every berth knows its port (the name on the card of a ship, the pier a passenger boards from): the port this thread keeps for the cell
+      const q = SHIP.look(sp.ship.id, sp.ship.n), beam = q.B * 5, b = sp.b.map((o, i) => Object.assign({}, o, { P: Port.take(T, sp.P[i].gx, sp.P[i].gz, sp.P[i]) || sp.P[i] })), A = b[0];
+      if (sp.kind === 'line') {
+        // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
+        const B = b[1], P = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), B.sx, B.sz]), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
+        const legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, q.v * 5, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, q.v * 5, keep)];
+        return { id: sp.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: sp.ph };
+      }
+      const Pt = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now)
+      const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, q.v * 5 * .8, 0)];
+      return { id: sp.id, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: sp.ph };
     });
   },
-  home(T, P, sd, ship, V) {
-    return this.voyage(T, 'h' + P.key + ':' + sd, () => {
-      const q = SHIP.look(ship.id, ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(P, sd, len, beam, T), Pt = this.path([A.sx, A.sz, ...V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now) A.P = P;
-      const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, q.v * 5 * .8, 0)];
-      return { id: 'h' + P.key + ':' + sd, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
-    });
+  line(T, ln) { return this.vg.get('l' + ln.id) || this.build(T, this.lineSpec(T, ln)); },
+  home(T, P, sd, ship, V) { return this.vg.get('h' + P.key + ':' + sd) || this.build(T, this.homeSpec(T, P, sd, ship, V)); },
+  // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
+  // voyages] }. A pure function of the seed, the same on every thread; always at full detail. It is the dear part of the ships: the lanes
+  // are tried over the landscape of whole regions (Port.line: the ports of 9 × 9 cells, Port.clear: the ground every 24 cells of a lane)
+  spec(T, gx, gz) {
+    const q0 = T.q, w0 = WL, vs = []; T.q = 0;
+    try {
+      const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs };
+      const ln = Port.line(T, P), V = Port.loop(T, P);
+      if (ln) vs.push(this.lineSpec(T, ln));
+      if (V) { vs.push(this.homeSpec(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; vs.push(this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }   // no line: a passenger ship takes people round the bay and back
+      return { gx, gz, P: Port.plain(P), vs };
+    } finally { T.q = q0; WL = w0; }
+  },
+  // the answer for a cell, from a worker or from here: kept, and its port becomes the page's own answer for that cell (Port.take)
+  took(T, r) { this.cells.set(Port.key(r.gx, r.gz), r); Port.take(T, r.gx, r.gz, r.P); return r; },
+  // a worker's answer to LodPool.port (an answer for a world that is gone, or asked twice, is dropped). A failure there has a name in
+  // the report and leaves the cell without ships: the page does not try the same thing in a frame
+  plan(m) {
+    const L = this.w, k = Port.key(m.gx, m.gz); if (!L || m.id !== L.pid || this.ask.get(k) !== m.j) return; this.ask.delete(k);
+    if (m.err || !m.r) { Guard.fail('Ships.plan', Object.assign(new Error('the port of cell ' + m.gx + ',' + m.gz + ': ' + String(m.err || 'no answer').split('\n')[0]), { stack: String(m.err || '') })); this.cells.set(k, { gx: m.gx, gz: m.gz, P: null, vs: [] }); return; }
+    this.took(L.T, m.r);
   },
   // where ship i of a voyage is at clock S: o = [x, z, yaw, v, leg index, t in the leg]
   pose(G, i, S, o) {
@@ -139,16 +173,24 @@ const Ships = {
     if ((this.nearT -= dt) <= 0) { this.nearT = .25; const n = this.boardable(p); if (n !== this.near) { this.near = n; Walk.refreshActs(); } }
     this.tripTick(S, p);
   },
-  // the voyages of the ports within 3 settlement cells (a port not worked out yet costs a few milliseconds: two new cells a scan at most)
+  // the voyages of the ports within 3 settlement cells, the nearest first. What sails from a cell (spec) is worked out by a worker and
+  // the page takes the answer (plan): Anton's report of build 484 showed a frame of half a second in here, when the page itself read the
+  // ground of far lanes and the roads and town plans of whole regions were made for one read (up to 0.45 s). A few cells are asked at a
+  // time; a ship is there a moment later, as its model is (it). Without workers the page works out one cell a scan itself.
   scan(T, e) {
-    const gx = Math.floor(e.x / ST_G), gz = Math.floor(e.z / ST_G), M = T._port || (T._port = new Map()), out = new Set(); let budget = 2;
+    const gx = Math.floor(e.x / ST_G), gz = Math.floor(e.z / ST_G), L = this.w, C = this.cells, A = this.ask, out = new Set(); let own = 1;
+    if (!LodPool.ok && A.size) A.clear();   // the workers are gone: what they were asked is asked anew
     for (let r = 0; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-      if (!M.has(Port.key(gx + dx, gz + dz)) && budget-- <= 0) continue;
-      const P = Port.site(T, gx + dx, gz + dz); if (!P) continue;
-      const ln = P.ln !== undefined || budget-- > 0 ? Port.line(T, P) : null, V = Port.loop(T, P);
-      if (ln) out.add(this.line(T, ln));
-      if (V) { out.add(this.home(T, P, -1, P.home, V)); if (!ln && P.ln !== undefined) { const L = PORT_LINE[P.kind]; out.add(this.home(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }   // no line: a passenger ship takes people round the bay and back
+      const k = Port.key(gx + dx, gz + dz); let c = C.get(k);
+      if (!c) {
+        if (A.has(k)) continue;
+        const j = A.size < SHIP_ASK ? LodPool.port(L, gx + dx, gz + dz) : LodPool.ok && L.pid ? -1 : 0;
+        if (j > 0) A.set(k, j);
+        if (j || own-- <= 0) continue;
+        c = this.took(T, this.spec(T, gx + dx, gz + dz));
+      }
+      for (const sp of c.vs) out.add(this.build(T, sp));
     }
     this.list = [...out];
   },

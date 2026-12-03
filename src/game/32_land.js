@@ -126,6 +126,12 @@ const LodPool = {
     if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
     const j = ++this.seq; try { b.postMessage({ t: 'ship', j, id, n }); } catch (e) { return 0; } b.busy++; return j;
   },
+  // what sails from the sea port of a settlement cell (Ships.spec): the lanes are tried over the landscape of whole regions, so a worker
+  // works it out, always the last one (the ports and lanes it found stay with its land, and the first keeps the lava); 0 when there is none
+  port(L, gx, gz) {
+    if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0; const b = this.ws[this.ws.length - 1];
+    const j = ++this.seq; try { b.postMessage({ t: 'port', id: L.pid, j, gx, gz, p: 2 }); } catch (e) { return 0; } b.busy++; return j;
+  },
   // the heights of a road far away (74_town_far.js: the cars on it are drawn at them), worked out in the least busy worker; 0 when there is none
   roadH(L, r) {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
@@ -138,6 +144,7 @@ const LodPool = {
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
+    if (m.port) { w.busy--; Ships.plan(m); return; }
     if (m.rdh) { w.busy--; RdFar.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) })); this.fail(); return; }
@@ -172,6 +179,7 @@ const LodPool = {
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
+    if (m.t === 'port') { const a = { j: m.j, port: 1, id: m.id, gx: m.gx, gz: m.gz, r: null }; try { const L = this.gland(m.id); if (L) a.r = Ships.spec(L.T, m.gx, m.gz); else a.gone = 1; } catch (e) { a.err = String(e && e.stack || e); } return a; }
     if (m.t === 'rdh') {   // (a failure is an answer with no heights: the page asks no more for that road)
       // (with the islands of its roundabouts, which the lanes go round: both come from the plans of its junctions, Xing.isl1)
       let hy = null, isl = null; try { const L = this.gland(m.id), b = m.b, r = L && Roads.list(L.T, b[0], b[1], b[2], b[3], 0).find(r => r.key === m.key); if (r) { isl = Xing.isl1(L.T, L.T._rn || Roads.init(L.T), r).map(s => Object.assign({}, s)); hy = Float32Array.from(Roads.hy(L.T, r)); } } catch (e) { hy = null; }

@@ -56,6 +56,14 @@ const Port = {
     const h = hash2(gx * 7 + 3, gz * 13 + 5, T.s + 4711), H = PORT_HOME[P.kind]; P.home = { id: H[Math.floor(h * H.length)], n: Math.floor(hash2(gx, gz, T.s + 4712) * 16) };
     return P;
   },
+  // ---- a port as plain data: what one thread worked out and another takes (77_ship.js: a worker works out the ports far from the player) ----
+  plain(P) { return P ? { key: P.key, gx: P.gx, gz: P.gz, name: P.name, kind: P.kind, x: P.x, z: P.z, nx: P.nx, nz: P.nz, ux: P.ux, uz: P.uz, PL: P.PL, vw: P.vw, y: P.y, x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, home: P.home } : null; },
+  // the port of a cell as another thread found it (null: none there) becomes this thread's own answer where it has none yet: the same
+  // function of the seed on every thread, so Terr.at never has to find that port inside a frame. → the port this thread keeps for the cell
+  take(T, gx, gz, p) {
+    const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k); if (P !== undefined) return P;
+    P = p ? Object.assign({ s: null, I: null, ln: undefined }, p) : null; M.set(k, P); return P;
+  },
   // the frame of a pier: u across it (+u its right side looking out to sea), v out to sea from its root on the shore
   uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },
   xz(P, u, v) { return [P.x + u * P.ux + v * P.nx, P.z + u * P.uz + v * P.nz]; },
