@@ -3,16 +3,26 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  500: {
+    ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",
+      "🏡 Ровный участок у берега больше не заливает наполовину: там, где откос выемки железной дороги задевал выровненный участок над мелководьем, одни его столбцы осушались, а другие уходили под воду, и вода стояла над сухой землёй. Теперь сухой считается земля, какой она была до выемки, а не только какой её сделала природа",
+      "🌱 Всё это в новых мирах (версия мира 83); миры, созданные раньше, остаются как были",
+      "🧪 В water.test новая часть weir: каждый сток начинается в воде верха, нигде не течёт вверх, в каждой точке держит воду, спускается не меньше чем на 8 клеток и кончается в воде или в своём пруду. Залитый наполовину участок воспроизводится на прошлой версии мира"],
+    en: ["💧 The lake of the top has an outlet: a lake that the rim of the basin under the cliff holds leaves through a notch in its bank a cell under its level and runs down the rise as a stream with rapids, a cell at a step, to the water of the basin or to a pond of its own. The water of the top used to simply end at the dry rim",
+      "🏡 A levelled lot by the shore is no longer half flooded: where the slope of a railway cutting dipped into a levelled lot over the shallows, some of its columns were drained and others went under, and water stood over dry land. Dry now means the land as it lay before the cutting, not only as nature made it",
+      "🌱 All of this is in new worlds (world version 83); worlds made earlier stay as they were",
+      "🧪 A new part of water.test, weir: every outlet starts in the water of the top, never runs uphill, holds water at every point, comes down 8 cells at least and ends in water or in its pond. The half flooded lot is reproduced on the previous world version"],
+  },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
-      "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
+      "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, а у котловины сухой борт",
       "🌉 Мост не строится под водой, дороги на низкой равнине не уходят под плёнку воды, трещина разлома не заливается до краёв там, где её лишь коснулось море",
       "💧 Ручей водопада, дошедший до дороги, кончается прудом перед её насыпью: раньше дорога забирала его воду, а сухое русло шло дальше",
       "🏘️ Дорога, которая кончается у края деревни, всегда получает улицу до самого своего конца: раньше машина по маршруту могла съехать с дороги и идти сотню клеток по траве до ближайшей улицы",
       "🌱 Всё это в новых мирах (версия мира 82); миры, созданные раньше, остаются как были",
       "🧪 Новый тест water.test: 4,5 миллиона столбцов восьми миров и 30 ручьёв. Ни воды от выемок, ни висячих стен воды, ни дорог под водой; оба случая воспроизводятся на прошлой версии мира. В ways.test новые проверки: улица до конца каждой дороги у деревни, и поиск кольца железной дороги кончается в каждом регионе"],
     en: ["🛣️ Water no longer stands as a wall at a road: in cliff worlds a road under the cliff cut the edge of the plateau, the cut filled with the water of the top, and the wedge ended in a wall at the asphalt. A road under the water level is now drained and runs between banks, and its slope lets no lake out",
-      "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, the basin has a dry rim, and the river leaves it as rapids",
+      "🏞️ The water level no longer jumps: 280 m from the home, where the basin under the cliff ends, the water and its bed stood as a wall of 40 cells along a straight line. The level now climbs a cell at a time, and the basin has a dry rim",
       "🌉 No bridge is built under water, roads on low plains no longer lie under a film of water, the crack of a rift does not fill to the brim where a sea only touched it",
       "💧 The stream of a waterfall that reaches a road ends in a pond before its embankment: the road used to take its water while the dry bed ran on",
       "🏘️ A road that ends at the edge of a village always gets a street up to its very end: a car on a route could leave the road and cross a hundred cells of grass to the nearest street",

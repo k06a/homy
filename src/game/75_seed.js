@@ -71,13 +71,17 @@
 //   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
 //   across the platform)
 // gw 82: the water of the world is what the land holds (31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; 35_span.js): the water level of
-//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it, so a river
-//   leaves the basin as rapids (it jumped along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
+//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it (it jumped
+//   along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
 //   a way under the water level of its place is drained and runs between banks, the land an earthwork takes down never goes under the
 //   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
 //   waterfall ends in its pond before the earthwork of a way;
 //   every road that ends at a village has a street up to its end (34_vill.js VIL_IN_GW)
-const GENV = { gh: 9, gl: 9, gw: 82 };
+// gw 83: a lake of the top that the rim of the basin under the cliff holds has an outlet (31_terrforms.js Terr.outlet, OUT_GW): a notch
+//   through its bank a cell under the lake and a stream down the rise into the basin, by the rule of running water (Terr.flow), its water
+//   its own between banks; and no levelled pad takes land under the water level of its place (the pads of the railway lines of gw 80
+//   left water standing over dry land inside the rise of the level)
+const GENV = { gh: 9, gl: 9, gw: 83 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
