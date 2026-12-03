@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  501: {
+    ru: ["🐕 Пастух и пастушья собака находят дорогу через лес: обходят стволы, поваленные деревья и кусты тем же поиском пути, что и жители, а не упираются в них. В заснеженном лесу, где стадо раньше за 5 минут так и не попадало домой, оно теперь в загоне через 40 секунд",
+      "🐑 Овцы и козы сами обходят то, что стоит на пути: собака больше не прижимает их к дереву",
+      "🚪 У загона собака не мечется: не срезает через загон, обегает стадо с одной стороны и ждёт, пока оно само идёт в ворота. Утром стадо выходит на пастбище само, собака подгоняет только отставших",
+      "🛤️ У овчарни есть прогон: протоптанная тропа от ворот до пастбища. На ней и рядом не растут деревья, кусты и трава, не лежат брёвна и камни, деревья стоят дальше от забора. Пастбище выбирается только там, куда от ворот можно дойти, а загоны больше не встают посреди полей ферм. Это в новых мирах",
+      "🌼 В загонах новых миров столбы забора, сено и кормушка стоят на земле (раньше их нижняя клетка пропадала), а головки цветов больше не висят в воздухе над полом",
+      "🧪 Тесты: herd.test woods (48 овчарен в лесу с буреломом, стадо дома не позже чем за 5 минут) и gen.test drove (прогон каждой овчарни проходится по настоящим блокам мира)"],
+    en: ["🐕 The shepherd and the herding dog find their way through a wood: they go round trunks, windfall and bushes with the same path search the townsfolk use instead of running into them. In a snowy wood where the flock never got home in 5 minutes it is now penned in 40 seconds",
+      "🐑 Sheep and goats go round what stands in their way: the dog no longer pins them against a tree",
+      "🚪 At the pen the dog no longer dithers: it never cuts through the pen, runs round the flock on one side and waits while the flock walks in by itself. In the morning the flock goes out to its pasture by itself, the dog only fetches the ones left behind",
+      "🛤️ A sheepfold has a drove way: a trodden path from its gate to its pasture. No tree, bush or grass grows on it or beside it, no trunk or rock lies across it, and the trees stand further back from the fence. A pasture is taken only where it can be walked to from the gate, and a pen no longer stands in the middle of a farm field. This is in new worlds",
+      "🌼 In the pens of new worlds the fence posts, the hay and the trough stand on the ground (their lowest cell used to be lost), and the heads of flowers no longer hang in the air above the floor",
+      "🧪 Tests: herd.test woods (48 folds in a wood with windfall, the flock home within 5 minutes) and gen.test drove (the drove way of every fold is walked over the real blocks of the world)"],
+  },
   500: {
     ru: ["🚓 Вмятины на машинах с мигалками: полицейская, пожарная и ремонтная машины носят вмятину в обоих своих обликах. Раньше второй облик рисовался из уже освобождённой модели, и тени сыпали ошибкой с пропаданием машины",
       "🔊 Звук и камера больше не ломают кадр, если у машины или игрока пропала высота: машина возвращается к последней нормальной позе, а отчёт с первого раза называет, кто принёс плохое число",
