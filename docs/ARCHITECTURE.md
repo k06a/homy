@@ -2778,10 +2778,14 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   cells around and below (a corner only past an open side), else, standing on water, goes to the lowest empty cell beside that water
   below itself (a stack spreads into a puddle, a pit fills from its floor), else it rests; every move goes strictly down, so it always
   ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it (that body is
-  looked through once for the drops of a go, not once for each: `Flood.big`). A tick of the drops has no size of its own: it goes on
-  in the next frame from the same drop when the time of the frame is used up (`Flood.tick(w, end)`, `DRIP.ms`), in the order it
-  began, so the water ends the same whatever the frame times (build 566: one tick took every drop there was, and each drop on the
-  sea looked through 4096 cells of it: a rain of thrown water stopped the page for 8 s; `tools/floodk.test.mjs` part 26). A big body keeps
+  looked through once for the drops of a go, not once for each: `Flood.big`). A tick of the drops has no size of its own: a go of
+  it looks at `DRIP.work` cells at most and the tick goes on from the same drop at the next beat of the drops' clock, in the order
+  it began (build 566: one tick took every drop there was, and each drop on the sea looked through 4096 cells of it: a rain of
+  thrown water stopped the page for 8 s). **A budget inside the simulation is counted in work, never read from the clock of the
+  device**: build 569 cut the go by the frame's clock, so on a slower device the drops were elsewhere at the same moment of the
+  game and a blast into water still on its way moved other cells there (one world on two devices is the rule of playing together).
+  The clock may only decide how many whole beats a frame runs. `tools/floodk.test.mjs` part 26 (the worst frame of a rain; the same
+  water mid-way on a device whose clock is slow). A big body keeps
   the pour (above). Water put by an edit (`Land.set` → `Flood.hang`) is looked at once the whole edit is in; what stood over or beside
   a cell a drop left follows (a few cubes as drops, a body as a pour). A small water on the way of a pour (a puddle, what drops left of
   a pocket) is passable like the pour's own water. The record of a command keeps the net change of each cell (what it held before, what
