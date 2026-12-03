@@ -11,6 +11,7 @@ export const NOTES = {
       "🔧 В больших подземных насосных под городом труба насоса больше не висит в воздухе: она идёт от пола до потолка, а маховик задвижки сидит на своей трубе",
       "📮 Почтовый фургон больше не мигает вдали: он уезжает, только доехав до конца своего пути и когда его никто не видит, по тому же правилу, что и все машины с дорог",
       "🧭 Точка мира отвечает одинаково, кто бы и о чём ни спрашивал мир до неё. Раньше первый запрос точки рядом с ещё не найденным морским портом мог вернуть признак дороги от чужой точки: тест городов читал фонарь как стоящий на рельсах, которых там нет",
+      "🚂 Дорога и железная дорога пересекаются только на высоте, до которой дорога может дойти: переезд, мост или проезд под путями выбираются с оглядкой на всё, что держит дорогу (улицы её городов, соседнее шоссе, развязки), а несколько пересечений одной дороги с одной линией решаются вместе. Дорога больше не упирается в насыпь и не висит этажом выше своего шлагбаума.",
       "🧪 Новый тест sizes.test: решётка центров, доли поселений, размеры хуторов, правило ранг-размер (наклон около −1) и магистрали между соседними городами. Всё это в новых мирах; сохранённые миры остаются прежними"],
     en: ["🏙️ Settlements now come in every size, in the numbers real countries have them: many hamlets and villages, fewer towns, very few cities. Before, every cell of the world rolled a die, and a fifth of the settled land was cities of one size. Now the world has a lattice of central places: every block of 2, 4, 8 and 16 cells has exactly one centre of its order, on its best land",
       "🏡 Hamlets: a handful of farmsteads along a lane, with no church or shops of their own. A village, a town and a city differ in size by at least one and a half times each",
@@ -19,6 +20,7 @@ export const NOTES = {
       "🔧 In the big pump rooms under a city the pipe of a pump no longer hangs in the air: it rises from the floor to the ceiling, and the hand wheel of a valve sits on its pipe",
       "📮 The post van no longer flickers in the distance: it leaves only once it stands at the end of its way and nobody sees it, by the same rule as every car of the roads",
       "🧭 A point of the world answers the same whoever asked the world before it. The first ask of a point near a sea port nobody had looked for could come back with the road flag of another point: the town test read a street lamp as standing on rails that are not there",
+      "🚂 A road and a railway cross only at a height the road can come to: a level crossing, a bridge or an underpass is chosen with everything that holds the road in view (the streets of its towns, a highway alongside, its junctions), and the crossings of one road with one line are settled together. A road no longer runs into an embankment or hangs a storey over its own barriers.",
       "🧪 New test sizes.test: the lattice of centres, the shares of the places, the sizes of hamlets, the rank-size rule (a slope near −1) and the highways between neighbouring cities. All of this in new worlds; saved worlds stay as they are"],
   },
   511: {

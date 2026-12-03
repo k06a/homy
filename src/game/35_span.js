@@ -22,6 +22,7 @@ const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this
 // FP_X_GW: worlds since it give a footpath that meets a road or a railway at nearly its height a crossing on it (Span.fx): FP_CLR the room
 // a walker needs under a deck (cells, with the deck), FP_RAMP how much a footpath climbs per point (16 cells) back to its own height
 const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
+const XB_GW = 88;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
@@ -583,7 +584,8 @@ const Xing = {
     if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (35_track.js)
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
-    L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); M.set(k, L); return L;   // planned by nodes (Xplan below)
+    L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); if (T.gw >= XB_GW && L.length > 1 && !A.rail !== !B.rail) Rail.chain(this, T, L);
+    M.set(k, L); return L;   // planned by nodes (Xplan below)
   },
   // the (fractional) index of the point of road R nearest to (x, z)
   near(R, x, z) {
@@ -607,6 +609,28 @@ const Xing = {
     if (R.ring) return null; const s = RD_CLS[R.cls].sl * RD_STEP, M = Math.ceil(XG_CLR / s) + 8;
     for (let d = 1; d <= M; d++) for (const e of [i - d, i + d]) { if (e < 0 || e > R.n - 1) continue; const y = this.pin(R, e); if (y != null) return { y, d, s }; }
     return null;
+  },
+  // the heights road R can have at index i (worlds since XB_GW): within its slope of every point of it that is held before a railway
+  // is asked: the streets of its settlements at either end, however far (npin looked no farther than a grade separation climbs, but a
+  // track a storey over the town's level asks for more), the stretches where it takes the heights of a greater road alongside
+  // (Span.sib), its junctions with other roads. k0: the points its own flat takes at i. { lo, hi } or null (nothing holds it).
+  // A crossing decided at a height outside this band is one the road never reaches: Span.ease lets a railway's hold go last
+  band(T, R, i, k0) {
+    if (R.rail || R.ring) return null; const N = T._rn, s = RD_CLS[R.cls].sl * RD_STEP, P = R.n - 1; let lo = -1e9, hi = 1e9;
+    let bm = 1e9, by = 0; const take = (y, d) => { const m = Math.max(0, d - k0) * s; if (y - m > lo) lo = y - m; if (y + m < hi) hi = y + m; if (m < bm) { bm = m; by = y; } };
+    for (let e = Math.floor(i); e >= 0; e--) { const y = this.pin(R, e); if (y != null) { take(y, i - e); break; } }
+    for (let e = Math.ceil(i); e <= P; e++) { const y = this.pin(R, e); if (y != null) { take(y, e - i); break; } }
+    const sb = R.sb0 !== undefined ? R.sb0 : (R.sb0 = Span.sib(T, N, R, []));
+    if (sb) { for (let e = Math.floor(i); e >= 0; e--) if (sb.c[e]) { take(sb.y[e], i - e); break; } for (let e = Math.ceil(i); e <= P; e++) if (sb.c[e]) { take(sb.y[e], e - i); break; } }
+    for (const C of Roads.cand(T, N, R.x0, R.z0, R.x1, R.z1, [])) if (C !== R && !C.rail) for (const j of this.pair(T, N, R, C)) {
+      if (j.sg) { if (j.sg === R) continue; Span.prof(T, N, j.sg); take(this.hy(j.sg, j.sg === j.A ? j.iA : j.iB), Math.abs(i - (j.sg === j.A ? j.iB : j.iA)) - 2); continue; }   // (as Xing.holds takes it: at the greater road's own height)
+      const h = this.hk(R, j); take(h.y, Math.abs(i - h.c) - h.k);
+    }
+    if (lo < -1e8 && hi > 1e8) return null;
+    // (what holds it cannot all be met, a road too short for the climb between its two towns: the nearest of them wins, as it does
+    // when the road is laid, Span.hold)
+    if (lo > hi + SP_TOL) return { lo: by - bm, hi: by + bm }; if (lo > hi) lo = hi = (lo + hi) / 2;
+    return { lo, hi };
   },
   // the height the road would have here without the junction: the mean land along it
   free(T, R, c) { let s = 0, n = 0; for (let d = -8; d <= 8; d += 2) { const [x, z] = this.pt(R, c + d), h = T.nat(x, z); s += Math.max(WL + 3, h); n++; } return s / n; },
