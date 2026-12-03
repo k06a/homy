@@ -2355,6 +2355,10 @@ by the plan or scattered) and `yardFree` (a thing with no place of its own in th
 round it on the bare ground of the lot, nothing on it, off every way). The garden things of `furnishWorld` and the kennel of the dog
 (`Fauna.starter`) ask it; a new maker of things in a yard asks it too, and a new kind of way is added to the record, not to the makers.
 
+The record comes with a version of the lot, `YARD_GL` (`GENV.gl` 10): a lot made by an older number has no record and its yard is
+furnished as it was, so a world of a pinned version is the same on every build (`tools/gen/golden.mjs`). Without a record the rule
+still keeps a thing on the lawn, which is why the kennel of an older lot stays off the paving too.
+
 Enforced by `tools/yard.test.mjs` (the built game in a browser, 12 fixed lots and one drawn by every run, with every outbuilding,
 a pool, a pond, a terrace and a garage by turns): the ways are found by the test from the blocks and the doors of the lot, no cell
 of a thing of the yard lies on them, the record holds every such cell, and every place the rule gives the kennel is off them. The

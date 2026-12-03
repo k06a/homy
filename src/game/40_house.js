@@ -14,6 +14,7 @@ const GY = 10;   // ground level (top of the grass)
 const HM = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 17, wk: 1, st: 2, ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } };
 const houseM = () => HM, outM = () => HM;
 const LOTTREE_GL = 9;   // lots since this GENV.gl plant their big trees on sites of the lot alone (Poisson-disk from the lot seed): another house leaves them where they are
+const YARD_GL = 10;   // lots since this GENV.gl keep a record of their ways (meta.ways) and nothing set down in the yard stands on one (45_furnish.js yardWay, yardFree)
 // the stairs of a storey fh cells tall: two flights 5 cells wide with a landing at the end ze of the stairwell (12 cells wall to wall across).
 // The first flight climbs n1 steps of one cell, the landing one more, the second flight (n2 steps) the rest; t — the tread of a step in cells.
 // sd — the depth of the stairwell (where the second flight comes out), s1 — where the first flight starts, both counted back from the landing end.
@@ -965,7 +966,8 @@ function buildHouse(plan, P) {
   // what the lot keeps for a way over its ground (meta.ways, rectangles of cells): the path from the gate to the door, the driveway,
   // the step of the garden door, the back gate, the ground before the door of an outbuilding. Nothing that is set down in the yard
   // afterwards stands there (yardWay, yardFree: 45_furnish.js)
-  const ways = [], way = (x0, z0, x1, z1) => { ways.push([x0, z0, x1, z1]); };
+  // (a lot made by an older number has no record: its yard is furnished as it was, tools/gen/golden.mjs)
+  const ways = (P.gl | 0) >= YARD_GL ? [] : null, way = (x0, z0, x1, z1) => { if (ways) ways.push([x0, z0, x1, z1]); };
   const pad = K.pad || 3;
   mark(ox - pad, oz - 7, ox + W + gar + pad, oz + D + pad);
   for (const g of plan.wings || []) mark(ox + g.x0 - 3, oz + g.z0 - 3, ox + g.x1 + 3, oz + g.z1 + 3);
@@ -1219,6 +1221,6 @@ function buildHouse(plan, P) {
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * fh, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
-  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, fh, box, trees, flora, back: bx, ways, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, fh, box, trees, flora, back: bx, ways: ways || undefined, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }
