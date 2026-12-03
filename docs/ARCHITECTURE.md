@@ -621,6 +621,30 @@ sign on the big map).
   predicate says it: `Fix.mends(x, y, z, id)` (and `Fix.clears` for fallen blocks); the work list, the tests and any system that asks
   what of the shared world was damaged use it, never their own copy (the police judge offences by their own narrower rules: a house
   wall, a tree set on fire, a car blown up).
+- **A repair grows from what stands: no block is ever set in the air.** A hole is filled only when a cell it shares a face with
+  stands already: an intact one, or one set in an earlier round of the same job. So a wall rises from its foot, a bridge deck grows
+  from its piers towards the middle, a roof from the walls, and at no moment does a block hang. The order is made once per job from
+  the work list alone (`Fix.grow`, breadth-first from the intact rim in bands of `FIX.band` cells, on what rests on a block before
+  what only leans on one; each round gives every builder one cell, a builder with none in a round waits), so every device builds
+  in the same order. A beginning nothing leads to (a lamp whose pole fell with it) is counted (`job.loose`), not hidden. The same
+  holds in the hands: a builder does not set a block whose support is another builder's and not set yet (`Fix.held`). Prior art:
+  the TERMES builders (Werfel, Petersen, Nagpal, Science 2014: a structure is only extended where the new block is supported and
+  reachable), the build front of NASA's ARMADAS, the rule of Dwarf Fortress that a construction needs an adjacent supported tile.
+  Tests: `tools/fixgrow.test.mjs` (a wall, a deck between piers, which the old order by height fails, a tower, a hollow house, 300
+  random bodies, a crater of 310 000 holes), `tools/fixhand.test.mjs` (in the game: no block set without a standing neighbour).
+- **The builders work with their hands; nothing flies.** A block gets to its place in a builder's arms: an armful lifted from the
+  heap the blast left (`Fix.lift`: the fallen block leaves the heap when he takes it) or taken from the bed of the truck, carried on
+  foot, set where his hands reach (`Fix.within`, `FIX.reach`); debris goes the other way, into the truck. What is higher than his
+  reach he sets from his stepladder, an item of the catalog as tall as the work needs (`stepladder`, sized by `Lib.sized`, stacked in
+  pieces when taller than one model); a ledge on his way he takes by the same ladder. He stands where no block belongs
+  (`Fix.stand` asks the generated column), so the wall never closes on him. The clock of the site stays the authority all devices
+  agree on: where nobody watches, or where hands cannot get in time (no place to stand by the block, no way to it), the block is
+  set by the clock `FIX.late` seconds after it was due, and those are counted (`Fix.far`) next to the ones set by hand
+  (`Fix.byHand`). The time a job takes is the time hands need (`FIX.hand`, `FIX.trip`), not a number picked for the clock. The
+  builders on foot belong to the row of their truck in the register of everything that moves (`MOVERS`: `works`), with its debt:
+  no agent of their own yet. Test: `tools/fixhand.test.mjs` (a blast on a house
+  wall 7 m high: every block a builder sets is within his reach, none flies, none is set in the air, the high ones are set from a
+  ladder, nobody stands inside a wall, the truck leaves and the site closes).
 - **Made or wild is read from a record of the generator, never from a band of coordinates.** Found 2026-12-03: by the sea the builders
   filled a pit a child dug in the sand beside the house. The rule above was already there, but "a lot" was written as a formula (the
   whole strip along the home street the neighbours' lots stand in, built on or not), so a beach inside that strip counted as made

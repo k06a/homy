@@ -199,6 +199,7 @@ table_trestle 1.8-2.4
 bar_table 1.0-1.15
 chair_pad 0.85-1.05
 chair_ladder 0.9-1.1
+stepladder 1.8-2.4
 chair_round 0.85-1.05
 chair_cross 0.85-1.05
 bench_corner 1.6-2.0

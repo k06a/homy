@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  570: {
+    ru: ["👷 Строители чинят руками: блоки носят охапками из завала или из кузова грузовика и ставят туда, куда дотягиваются руки. Кубики больше не летают по воздуху",
+      "🪜 До высокого строитель добирается по стремянке любой высоты: она вырастает ровно под работу, а на уступ по дороге он поднимается по ней же. Стремянка появилась и в каталоге предметов",
+      "🧱 Починка растёт от целого: стена поднимается от основания, настил моста идёт от опор к середине, крыша от стен. Ни один блок не ставится в воздух",
+      "⏱️ Починка длится столько, сколько нужно рукам; где никто не смотрит или рукам не достать, блок ставят часы стройки, как раньше",
+      "🧪 Новые тесты fixgrow (порядок роста: стена, мост, башня, дом, 300 случайных тел) и fixhand (в игре: стена дома высотой 7 метров)"],
+    en: ["👷 The builders mend with their hands: they carry blocks by the armful from the heap or from the bed of the truck and set them where their hands reach. Cubes no longer fly through the air",
+      "🪜 What is high a builder gets to by a stepladder of any height: it is as tall as the work needs, and a ledge on his way he takes by the same ladder. The stepladder is in the catalog of items too",
+      "🧱 A repair grows from what stands: a wall rises from its foot, a bridge deck runs from the piers to the middle, a roof from the walls. No block is set in the air",
+      "⏱️ A repair takes as long as hands need; where nobody watches or hands cannot get to, the clock of the site sets the block as before",
+      "🧪 New tests: fixgrow (the order of growth: a wall, a bridge, a tower, a house, 300 random bodies) and fixhand (in the game: a house wall 7 metres high)"],
+  },
   569: {
     ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
       "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
