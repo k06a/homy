@@ -67,7 +67,7 @@ const Lift = {
     const units = []; for (let k = 0; k < n; k++) { const sl = defSlots(it); sl[0][0] = look[0]; sl[1][0] = look[1]; const a = this.at(r, L, this.sOf(L, k, S)), u = Town.unit('lift_chair', sl, a[0], a[1], a[3], it); if (!u) return null; units.push(u); }
     const c = units[0]; c.units = units; for (const u of units) { u.car = c; u.far = 700; }
     Object.assign(c, { kind: 'lift', mode: 'lift', lk: r.key, q, cab: { s: S * LIFT.v, v: LIFT.v }, dir: 0, head: 0, tail: 0, v: LIFT.v, dist: 0, stopT: 0, honkT: 0, empty: false, far: 700, vmax: LIFT.v });
-    Town.cars.push(c); this.step(c, 0, Walk.p); return c;
+    Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
   // the chairs where the clock says; a little sway on the cable (the view sways with it: Drive.up); the rider set down at the top
   step(c, dt, p) {
@@ -94,7 +94,7 @@ const Lift = {
     const sl = defSlots(it), H = ['#2f6fd8', '#d8443c', '#e8862a', '#3e8948', '#f2c83a', '#e86a9a'], i = ((r.seed >>> 0) + k * 7) % H.length; sl[0][0] = H[i];
     const u = Town.unit(kind, sl, x, z, yaw, it); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'ski', lk: r.key, edge: true, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: r.y1 + 1, empty: false, ski: id });
-    Town.cars.push(u); this.live.set(id, u); return u;
+    Spawn.track(u); this.live.set(id, u); return u;
   },
   // the lifts within reach, for the 🔍 list of the big map
   // (the generator's own answer, whole: for a list somebody asked for, not for a frame)

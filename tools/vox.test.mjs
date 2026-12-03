@@ -1,0 +1,87 @@
+// A region of the exact voxels is read in one place (src/game/32_vox.js Vox.box, Land.box in 32_land.js; docs/VOXTREE.md):
+//   node tools/vox.test.mjs unit       the kernel and the rule, no browser
+//   node tools/vox.test.mjs page       the window of the light in the built game (index.html) holds the blocks of the world
+//  1. the meaning: every cell of a box is the block a cell-by-cell read gives, for boxes of any place and size (not aligned to bricks,
+//     across zero, above and below the world), over columns of bricks of one block, of many, and columns that are not there (air,
+//     counted); nothing is written past the box;
+//  2. the rule: the light window is filled by Land.box, and Land.box never makes a column;
+//  3. (page) after a walk the light's window is, cell by cell, what the land answers there, and a read of it costs a few ms.
+// @parts PART=unit,page
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { VM_FAST } from './vmfast.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(ROOT, 'src/game');
+const PART = process.env.PART || process.argv[2] || '';   // none: both
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } else console.log('✓ ' + m); };
+
+if (!PART || PART === 'unit') {
+  const LSY = 384, LNCY = 24, ctx = vm.createContext({ console, Math, Uint16Array, LSY, LNCY });
+  vm.runInContext(VM_FAST + fs.readFileSync(path.join(SRC, '32_vox.js'), 'utf8') + '\nglobalThis.X = { Vox };', ctx);
+  const { Vox } = ctx.X;
+  let s = 20261203; const rnd = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  // a world of columns −4..3 in both ways: a third of the bricks air, a third one block, a third mixed; some columns missing
+  const cols = new Map(), key = (cx, cz) => cx * 4096 + cz;
+  for (let cz = -4; cz < 4; cz++) for (let cx = -4; cx < 4; cx++) {
+    if (rnd() < .15) continue; const ch = [];
+    for (let cy = 0; cy < LNCY; cy++) { const r = rnd(); if (r < .33) ch.push(0); else if (r < .66) ch.push(ri(1, 60000)); else { const a = new Uint16Array(4096), k = ri(1, 5); for (let i = 0; i < 4096; i++) a[i] = rnd() < .3 ? 0 : 100 * k + ri(0, k); ch.push(a); } }
+    cols.set(key(cx, cz), ch);
+  }
+  const at = (cx, cz) => cols.get(key(cx, cz)) || null;
+  const get = (x, y, z) => { if (y < 0 || y >= LSY) return 0; const ch = at(x >> 4, z >> 4); if (!ch) return 0; const a = ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; };
+  const check = (x0, y0, z0, nx, ny, nz) => {
+    const n = nx * ny * nz, d = new Uint16Array(n + 7).fill(4242), miss = Vox.box(at, d, x0, y0, z0, nx, ny, nz); let bad = 0, m = 0;
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) if (d[(y * nz + z) * nx + x] !== get(x0 + x, y0 + y, z0 + z)) bad++;
+    for (let i = n; i < n + 7; i++) if (d[i] !== 4242) bad++;
+    for (let cz = z0 >> 4; cz <= (z0 + nz - 1) >> 4; cz++) for (let cx = x0 >> 4; cx <= (x0 + nx - 1) >> 4; cx++) if (!at(cx, cz)) m++;
+    return bad + (m !== miss ? 1 : 0);
+  };
+  ok(check(-64, 0, -64, 128, LSY, 128) === 0, 'the whole made-up world, brick aligned: every cell as a cell-by-cell read, missing columns counted');
+  ok(check(-16, 64, -16, 16, 16, 16) === 0 && check(0, 0, 0, 16, 16, 16) === 0, 'one brick');
+  ok(check(-3, 17, 5, 1, 1, 1) === 0 && check(-1, 15, -1, 2, 2, 2) === 0, 'one cell, and two cells across the corner of eight bricks');
+  ok(check(-40, -30, -40, 50, 80, 60) === 0, 'a box that starts below the world: air below');
+  ok(check(-10, LSY - 20, 3, 33, 60, 21) === 0, 'a box that ends above the world: air above');
+  ok(check(-200, 100, -200, 90, 20, 90) === 0 && check(70, 0, 70, 30, 30, 30) === 0, 'a box partly, and a box wholly, where no column is: air, counted');
+  { let bad = 0; for (let k = 0; k < 300; k++) bad += check(ri(-80, 60), ri(-20, LSY), ri(-80, 60), ri(1, 45), ri(1, 45), ri(1, 45)); ok(bad === 0, `300 boxes of any place and size: ${bad} differ`); }
+  // the rule in the source
+  const land = fs.readFileSync(path.join(SRC, '32_land.js'), 'utf8'), lt = land.slice(land.indexOf('  lightTick(ms) {'), land.indexOf('  free() {', land.indexOf('  lightTick(ms) {')));
+  ok(/lv\.miss = this\.box\(lv\.view\(\), lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
+  const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz) {'), land.indexOf('  inb(x, y, z)'));
+  ok(box.length > 50 && !/this\.(?:col|own|gen|look)\(/.test(box), 'Land.box makes no column: it reads the ones there');
+}
+if (!PART || PART === 'page') {
+  await import('./chrome.mjs');
+  const puppeteer = (await import('puppeteer-core')).default;
+  const html = process.env.PAGE || path.join(ROOT, 'index.html');
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
+    args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=800,600'] });
+  try {
+    const page = await browser.newPage(); page.on('pageerror', e => { fails++; console.log('[pageerror]', e.stack || e.message); });
+    await page.evaluateOnNewDocument(() => localStorage.setItem('hsh.lang', '"en"'));
+    await page.goto('file://' + html);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const until = async js => { for (let i = 0; i < 2400; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(250); } throw new Error('gave up: ' + js); };
+    await until('typeof G !== "undefined" && !!(G.UIStart && G.UIStart.demo)'); await page.evaluate(() => G.UIStart.setSeed(20261129));
+    await until('G.Lib.done && G.Lib.loaded >= G.Lib.total'); await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w && !!G.Walk.w.lv && !!G.Walk.w.lv.tex && !G.Walk.w.lv.job');
+    const r = await page.evaluate(() => {
+      const w = G.Walk.w, lv = w.lv, nx = lv.sx, ny = lv.sy, nz = lv.sz, D = new Uint16Array(nx * ny * nz), have = w.cols.size;
+      const miss = w.box(D, lv.ox, lv.oy, lv.oz, nx, ny, nz), made = w.cols.size - have;
+      // cell by cell against the land's own answer, where the column is loaded (a read by get outside a frame would make the others)
+      let bad = 0, n = 0, solid = 0;
+      for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const there = w.cols.has(G.ckey((lv.ox + x) >> 4, (lv.oz + z) >> 4)); for (let y = 0; y < ny; y++) { const v = D[(y * nz + z) * nx + x]; n++; if (v) solid++; if (v !== (there ? w.get(lv.ox + x, lv.oy + y, lv.oz + z) : 0)) bad++; } }
+      // the game's own window was filled the same way (unless an edit came since: none in this test)
+      const B = lv.view(); let diff = 0; for (let i = 0; i < D.length; i++) if (B[i] !== D[i]) diff++;
+      const ts = []; for (let i = 0; i < 9; i++) { const t = performance.now(); w.box(D, lv.ox, lv.oy, lv.oz, nx, ny, nz); ts.push(performance.now() - t); } ts.sort((a, b) => a - b);
+      return { n, bad, solid, miss, made, diff, lvMiss: lv.miss, ms: ts[4], cols: (nx >> 4) * (nz >> 4) };
+    });
+    console.log(r);
+    ok(r.bad === 0, `the box of the light window, ${r.n} cells (${r.solid} of them blocks): ${r.bad} differ from the land's answers`);
+    ok(r.made === 0, `reading it made ${r.made} columns (${r.miss} of ${r.cols} are not loaded)`);
+    ok(r.solid > 100000, 'the window holds the land (not a window of air)');
+    ok(r.diff === 0 || r.miss !== r.lvMiss, `the window the light was spread from holds the same blocks (${r.diff} differ; columns missing then ${r.lvMiss}, now ${r.miss})`);
+    ok(r.ms < 8, `a read of the window takes ${r.ms.toFixed(2)} ms (it was 11.7 ms row by row on this machine)`);
+  } finally { await browser.close(); }
+}
+if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
+console.log('\nvox ok');

@@ -538,6 +538,15 @@ class Land {
       for (const c of old) { if (Cold.bytes() < COLD.max * .8) break; this.cfree(c); if (c.occ) this.occs.set(c.key, c.occ); this.cols.delete(c.key); }
     }
   }
+  // ---- a region of blocks (32_vox.js) ----
+  // The blocks of a box into dst (dst[(y - y0) * nz * nx + (z - z0) * nx + (x - x0)]); returns how many of its columns are not loaded.
+  // Reading a region never makes land, inside a frame or outside: a column that is not there reads as air and is counted, and who needs
+  // the land asks for it first (own). No module walks the bricks of a column (col.ch) by itself: tools/split.test.mjs counts the ones
+  // that still do (`bricks`), and the number only goes down.
+  box(dst, x0, y0, z0, nx, ny, nz) {
+    const cols = this.cols, t = this.tick;
+    return Vox.box((cx, cz) => { const c = cols.get(ckey(cx, cz)); if (!c) return null; if (c.z) this.thaw(c); c.t = t; return c.ch; }, dst, x0, y0, z0, nx, ny, nz);
+  }
   inb(x, y, z) { return y >= 0 && y < LSY; }
   // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
   // Columns the player has edited are left as they are
@@ -2337,20 +2346,9 @@ class Land {
       const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;   // edits keep coming (the rubble of a blast lands for seconds): the light follows them a few times a second, not every frame
       if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
       this.ltDirty = false; this.ltT = t;
-      // copy the window's blocks into a dense array
-      const D = lv.view(), X = lv.ox, Y = lv.oy, Z = lv.oz;
-      // a column not made yet counts as air (never made here just for the light: on the move that stalled every frame); the light is
-      // made again once they are there
-      let miss = 0;
-      for (let cz = Z >> 4; cz < (Z + LW) >> 4; cz++) for (let cx = X >> 4; cx < (X + LW) >> 4; cx++) {
-        const col = this.cols.has(ckey(cx, cz)) ? this.col(cx, cz) : null, bx = cx * 16 - X, bz = cz * 16 - Z;
-        if (!col) { miss++; for (let y = 0; y < LH; y++) for (let lz = 0; lz < 16; lz++) { const o = (y * LW + bz + lz) * LW + bx; D.fill(0, o, o + 16); } continue; }
-        for (let cy = Y >> 4; cy < (Y + LH) >> 4; cy++) {
-          const src = col.ch[cy], by = cy * 16 - Y;
-          for (let ly = 0; ly < 16; ly++) for (let lz = 0; lz < 16; lz++) { const o = ((by + ly) * LW + bz + lz) * LW + bx; if (typeof src === 'number') D.fill(src, o, o + 16); else D.set(src.subarray(ly << 8 | lz << 4, (ly << 8 | lz << 4) + 16), o); }
-        }
-      }
-      lv.miss = miss; lv.begin(this);
+      // the window's blocks as a dense array. A column not made yet counts as air (never made here just for the light: on the move
+      // that stalled every frame); the light is made again once they are there
+      lv.miss = this.box(lv.view(), lv.ox, lv.oy, lv.oz, LW, LH, LW); lv.begin(this);
     }
     return lv.tick(ms, this);
   }
