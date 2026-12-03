@@ -41,6 +41,16 @@ const RL_TWIN_GW = 71, RL_XR = 64;
 // RL_PASS_GW: worlds since it stand a station along its platform line where its platform can reach the levels of the settlements and
 // platforms its line comes to next within the grade (Rail.reachW)
 const RL_PASS_GW = 71;
+// RL_OVER_GW: worlds since it find a station's place along its platform line by both rules at once: where its platform reaches the levels
+// it comes to next (Rail.reachW) and off the roads that would cross under the standing train (Rail.slide). The two were applied in
+// turn, the second from the place of the first "on that way" up to RL_SLIDE: the band a road keeps clear is 2 L = 772 cells wide, wider
+// than the slide, so a station sent 480 cells along by its grade into the band of a highway could not leave it and stayed 79 cells from
+// the road. There a road may only go over the track, the track is level, and the highway was held by its roundabout 3 points on: a deck
+// 3 cells over the rails (xing.test, seed 1 of the layout of ranked settlements; 34 of 446 stations of 26 seeds stood on a road).
+// Now the slide goes on over one road (up to RL_SLIDE + L) as far as the grade still holds and the station stays within RL_EDGE of its
+// town's edge, and where no place is clear the station stands where the fewest roads cross under its train, the nearest of them as far
+// as can be
+const RL_OVER_GW = 90, RL_EDGE = 380;
 const RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
@@ -116,7 +126,7 @@ const Rail = {
       const w = W[i]; if (!w.s) { P.push([w.x, w.z]); continue; }
       const pv = W[(i + W.length - 1) % W.length], nx = W[(i + 1) % W.length]; let tx = -w.uz, tz = w.ux; if (tx * (nx.x - pv.x) + tz * (nx.z - pv.z) < 0) { tx = -tx; tz = -tz; }
       if (Math.hypot(nx.x - w.x, nx.z - w.z) < 2 * RL_ST + 360 || Math.hypot(pv.x - w.x, pv.z - w.z) < 2 * RL_ST + 360) return this.why = 'overlap', null;   // two platforms would overlap
-      { const u = w.bi ? this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1]) : this.slide(T, N, w, tx, tz); if (u) { w.x += tx * u; w.z += tz * u; } }
+      { const u = w.bi ? this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1], w.bi[2]) : this.slide(T, N, w, tx, tz); if (u) { w.x += tx * u; w.z += tz * u; } }
       P.push([w.x - tx * RL_ST, w.z - tz * RL_ST], [w.x + tx * RL_ST, w.z + tz * RL_ST]); st.push({ s: w.s, x: w.x, z: w.z, tx, tz, w });
     }
     for (const o of O) for (let i = 0; i < P.length; i++) {
@@ -207,7 +217,9 @@ const Rail = {
       // the nearest place where every hold on both sides is met; none: where the worst one lacks least
       let bs = 0, be = lack(0);
       for (let d = 16; d <= 2 * RL_SLIDE && be > 0; d += 16) for (const s of [d, -d]) { if (Math.abs(w.u0 + s) > RL_SLIDE) continue; const e = lack(s); if (e < be - .01) { be = e; bs = s; if (e <= 0) break; } }
-      if (bs) w.bi = [w.u0 + bs, Math.sign(bs)];   // from there on that way (Rail.slide)
+      if (bs) { let e = bs; const g = Math.sign(bs);   // from there on that way (Rail.slide), since RL_OVER_GW as far as the holds are still met (w.bi[2])
+        if (T.gw >= RL_OVER_GW && be <= 0) for (let q = bs + g * 16; Math.abs(w.u0 + q) <= RL_SLIDE + RL_NOX * RD_STEP + RL_SLACK && lack(q) <= 0; q += g * 16) e = q;
+        w.bi = [w.u0 + bs, g, w.u0 + e]; }
       // a hold the line as forecast still cannot reach within the grade: the town is left out (Rail.make), of two platforms the smaller one
       for (const [sg, u, , , , D, v] of C) if (D - (u - sg * bs) > 2 * RD_STEP) return v && (v.s.R < w.s.R || v.s.R === w.s.R && v.s.y > w.s.y) ? v.s : w.s;
     }
@@ -217,8 +229,8 @@ const Rail = {
   // stands. There a road may only go over the track (no level crossing at a platform) and the track cannot move to make room; a road out of
   // a city meets the ring on a roundabout close by (35_roads.js radial), and from that level it could not climb a storey in time (the
   // interchange planner found a road on a deck a few cells over the platform). The smallest slide, either way, up to RL_SLIDE cells.
-  slide(T, N, w, tx, tz, bias, dir) {
-    const L = RL_NOX * RD_STEP + RL_SLACK, E = RL_ST + RL_SLIDE + L, nx = -tz, nz = tx, U = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
+  slide(T, N, w, tx, tz, bias, dir, end) {
+    const over = T.gw >= RL_OVER_GW, L = RL_NOX * RD_STEP + RL_SLACK, S2 = over ? RL_SLIDE + L : RL_SLIDE, E = RL_ST + S2 + L, nx = -tz, nz = tx, U = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
     for (const o of Roads.cand(T, N, Math.min(a[0], b[0]) - 40, Math.min(a[1], b[1]) - 40, Math.max(a[0], b[0]) + 40, Math.max(a[1], b[1]) + 40, [])) {
       if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
       for (let i = 0; i + 1 < o.n; i++) {
@@ -228,10 +240,21 @@ const Rail = {
     }
     // bias (worlds since RL_PASS_GW): the station is to stand at least |bias| cells that way (Rail.reachW moves a station whose platform cannot
     // reach the level of a settlement or another platform close by along the line within its grade): the first place from there on
-    if (dir) { for (let u0 = bias; Math.abs(u0) <= RL_SLIDE; u0 += dir * 16) if (U.every(u => Math.abs(u - u0) > L)) return u0; return bias; }
+    // (worlds since RL_OVER_GW) no clear place within RL_SLIDE: over one road, up to S2 (with a bias: while the holds are still met, end);
+    // none there either: where the fewest roads cross under the standing train, the nearest of them as far as can be
+    const near = u0 => Math.abs(u0) <= RL_SLIDE || !w.s || Math.hypot(w.x + tx * u0 - w.s.x, w.z + tz * u0 - w.s.z) - w.s.R <= RL_EDGE, ok = u0 => near(u0) && U.every(u => Math.abs(u - u0) > L), cost = u0 => { let n = 0, m = 1e9; for (const u of U) { const d = Math.abs(u - u0); if (d <= RL_NOX * RD_STEP) n++; if (d < m) m = d; } return n * 1e6 - m; };
+    if (dir) {
+      for (let u0 = bias; Math.abs(u0) <= RL_SLIDE; u0 += dir * 16) if (ok(u0)) return u0;
+      if (!over) return bias;
+      const lim = end == null ? bias : end; let bu = bias, bc = cost(bias);
+      for (let u0 = bias; Math.abs(u0) <= S2 && dir * u0 <= dir * lim; u0 += dir * 16) { if (ok(u0)) return u0; const c = cost(u0); if (Math.abs(u0) <= RL_SLIDE && c < bc - .01) { bc = c; bu = u0; } }
+      return bu;
+    }
     if (!U.length) return 0;
-    for (let d = 0; d <= RL_SLIDE; d += 16) for (const u0 of d ? [d, -d] : [0]) if (U.every(u => Math.abs(u - u0) > L)) return u0;
-    return 0;
+    for (let d = 0; d <= S2; d += 16) for (const u0 of d ? [d, -d] : [0]) if (ok(u0)) return u0;
+    if (!over) return 0;
+    let bu = 0, bc = cost(0); for (let d = 16; d <= RL_SLIDE; d += 16) for (const u0 of [d, -d]) { const c = cost(u0); if (c < bc - .01) { bc = c; bu = u0; } }
+    return bu;
   },
   // the midpoint bending of a road (Roads.bend), gentler: rails do not wind
   bend(T, N, px, pz, qx, qz, dep, out) {

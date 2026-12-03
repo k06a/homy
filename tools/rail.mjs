@@ -59,6 +59,25 @@ if (cmd === 'test') {
   }
   console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
   if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
+  // where the stations of the loops stand along their platform lines (Rail.slide, the last call for each station is the one its loop was laid
+  // by): a road crossing that line within half a train and 6 points of the station crosses under the standing train. There a road may only
+  // go over the track and the track, level, cannot make room for it. Counted over the regions around 26 homes, a ratchet for worlds since
+  // RL_OVER_GW (the count of the sample at the last change; before it: 30 of 446 stations)
+  if (X.RL_OVER_GW) {
+    const UNDER = 12, E = 286, slide = RL.slide; let seen = new Map(), n = 0, under = 0;
+    RL.slide = function (T, N, w, tx, tz, ...a) { const u = slide.call(this, T, N, w, tx, tz, ...a); seen.set((w.s && w.s.name) + '@' + Math.round(w.x) + ',' + Math.round(w.z), { T, N, w: { x: w.x, z: w.z }, tx, tz, u, name: w.s && w.s.name }); return u; };
+    try {
+      for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+        seen = new Map(); const T = world(seed); T.at(0, 0); RL.cand(T, -6000, -6000, 6000, 6000, []);
+        for (const q of seen.values()) { n++; const x = q.w.x + q.tx * q.u, z = q.w.z + q.tz * q.u, nx = -q.tz, nz = q.tx; let hit = 0;
+          for (const o of new Set(R.cand(T, q.N, x - E - 40, z - E - 40, x + E + 40, z + E + 40, []))) { if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
+            for (let i = 0; i + 1 < o.n && !hit; i++) { const sa = (o.px[i] - x) * nx + (o.pz[i] - z) * nz, sb = (o.px[i + 1] - x) * nx + (o.pz[i + 1] - z) * nz; if ((sa > 0) === (sb > 0)) continue; const f = sa / (sa - sb), d = (o.px[i] + (o.px[i + 1] - o.px[i]) * f - x) * q.tx + (o.pz[i] + (o.pz[i + 1] - o.pz[i]) * f - z) * q.tz; if (Math.abs(d) <= E) hit = o.cls; } if (hit) break; }
+          if (hit) { under++; if (process.env.V) console.log('under', seed, q.name, Math.round(x), Math.round(z), 'a road of class', hit); } }
+      }
+    } finally { RL.slide = slide; }
+    console.log(`${n} stations of loops around 26 homes, ${under} with a road under the standing train`);
+    if (GW >= X.RL_OVER_GW) { if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); else if (under < UNDER) console.log(`${under} < ceiling ${UNDER}: lower it`); }
+  }
   // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
   // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
   if (X.RL_REACH_GW) {

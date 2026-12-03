@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  516: {
+    ru: ['🚉 Станция больше не встаёт на дорогу: её место вдоль пути теперь ищется сразу по двум правилам, чтобы платформа дотягивалась по уклону до соседних уровней и чтобы под стоящим поездом не проходила дорога. Раньше правила применялись по очереди, и станция, которую уклон сдвинул к дороге, там и оставалась: переезд оказывался прямо у платформы, а шоссе шло по настилу в трёх кубиках над рельсами',
+      '📊 В 26 мирах станций с дорогой под стоящим поездом: 30 → 12 из 446. Где свободного места нет, станция встаёт там, где под поездом меньше всего дорог, и не дальше 80 м от края города',
+      '🆕 Для новых миров (версия генератора 90); старые миры не меняются',
+      '🧪 Тест железной дороги считает такие станции и не даёт счёту расти'],
+    en: ['🚉 A station no longer stands on a road: its place along the line is now found by both rules at once, so that the platform reaches the levels next to it within the grade and no road crosses under the standing train. The rules were applied in turn, and a station its grade had moved up to a road stayed there: a level crossing right at the platform, a highway on a deck three blocks over the rails',
+      '📊 In 26 worlds, stations with a road under the standing train: 30 → 12 of 446. Where no place is free, the station stands where the fewest roads cross under its train, and no further than 80 m from the edge of its town',
+      '🆕 For new worlds (generator version 90); existing worlds stay as they are',
+      '🧪 The railway test counts such stations and keeps the count from growing'],
+  },
   515: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",
