@@ -26,7 +26,8 @@ const LISTS = { flower: ['#e8604c', '#f2c14e', '#f77bba', '#9a6ad8', '#f4f1ea', 
 export function fakeLand(X, link) {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
   const B = {}; for (const k in NAMED) B[k] = bid(k === 'glow' ? X.MAT.glow : k === 'water' ? X.MAT.water : X.MAT.plain, NAMED[k]); for (const k in LISTS) B[k] = LISTS[k].map(c => bid(X.MAT.leaves, c));
-  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124, gw: process.env.GW ? +process.env.GW : GENV_GW }, sleaf: t => B.leaf[t.k % 4] };
+  let G = null;
+  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124, gw: process.env.GW ? +process.env.GW : GENV_GW }, sleaf: t => B.leaf[t.k % 4], gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(X.MAT.biolum, '#bead' + i)) }) };   // (gfx: the blocks that glow at night, Land.gfx of 32_land.js, since BIO_GW)
 }
 export function town(X, L, o) {
   // a town below the generator version floor does not exist any more (75_seed.js GFLOOR): the rules below the floor are the current ones

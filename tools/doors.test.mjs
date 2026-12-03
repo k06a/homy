@@ -26,8 +26,11 @@ export function load() {
 export function fakeLand(X) {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
   const B = new Proxy({}, { get: (o, k) => o[k] || (o[k] = typeof k === 'string' && /^(flower|bg|leaf|tleaf|aleaf|wleaf|cap3|bio)$/.test(k) ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : bid(1, String(k))) });
-  return { pal, bid, B, opt: {}, T: null, sleaf: () => 1 };
+  // (what a land answers to the generators besides its blocks, 32_land.js: the leaf of a street tree and the blocks that glow at night, since BIO_GW)
+  let G = null; return { pal, bid, B, opt: {}, T: null, sleaf: () => 1, gfx: () => G || (G = glowIds(bid, X.MAT.gmoss, X.MAT.biolum)) };
 }
+// the blocks of what glows at night as Land.gfx gives them: moss, coral (the material of glowing moss) and the beads of light on a strand
+export const glowIds = (bid, gmoss, biolum) => ({ moss: [0, 1, 2, 3].map(i => bid(gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(biolum, '#bead' + i)) });
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 8, HY = 96;   // the walker; the drawn slab of a town: YLO cells below its ground, HY cells in all
 // walk a town: which buildings can be entered from its streets. Returns [{ b, why }] for the ones that cannot
 export function walkTown(X, L, s, P) {

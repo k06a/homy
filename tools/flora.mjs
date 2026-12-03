@@ -12,7 +12,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 // the real landscape generator with its trees and undergrowth: a square of the world as voxels (no house, no giants, no small plants)
 export function wood(o) {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
-    addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 0 }, Fire: { list: [] } });
+    addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 0 }, Fire: { list: [] }, treeId: (L, id) => id });   // treeId: 32_land.js marks the blocks of trees (not loaded here)
   const code = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '36_arch', '36_cult', '47_venue', '49_dwell'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, Sp, Terr, BIOMES, getWL: () => WL };', ctx);
   const X = ctx.X, L = fakeLand(), T = L.T = new X.Terr(o.seed, 120, 124, { site: o.site, biome: o.biome, gw: GW, town: 1 }), N = o.size, x0 = o.x, z0 = o.z;
@@ -30,7 +30,7 @@ export function wood(o) {
 }
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
-    addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout });
+    addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, treeId: (L, id) => id });
   const code = ['00_util', '08_mats', '31_terrain', '33_flora', '33_species'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, SP_BIOME, Sp, Flora, MAT, hash2 };', ctx);
   return ctx.X;
@@ -39,7 +39,7 @@ export function load() {
 export const GY = 8;
 export function fakeLand() {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
-  return { pal, bid, T: { at: () => GY } };
+  let G = null; return { pal, bid, T: { at: () => GY, glow: () => 0 }, sleaf: () => 1, gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(28, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(28, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(24, '#bead' + i)) }) };   // (sleaf, gfx: what the generators ask of a land besides bid, 32_land.js; 28 MAT.gmoss, 24 MAT.biolum)
 }
 // the trees into a dense box of voxels
 export function build(X, L, list, gap = 6) {
