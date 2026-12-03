@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  563: {
+    ru: ["🔧 One simulation level, keyed chance, and a trial of an isolated page"],
+    en: ["🔧 One simulation level, keyed chance, and a trial of an isolated page"],
+  },
   562: {
     ru: ["🚶 Кто идёт вдоль стены, больше не дёргается: стена отталкивает строго от себя. Раньше каждая клетка стены толкала от своего угла, и идущего вдоль дома сносило на треть клетки вперёд и назад каждый кадр; в узкой щели у банкомата такой толчок вместе с шагом срезал угол колонки, куда человек не помещается",
       "🍳 В широком неглубоком заведении у кафе, кебабной и бара снова есть кухня и туалеты (в новых мирах): зал уступает им глубину, когда подсобная полоса иначе не помещается. Пекарь в неглубокой подсобке снова может подойти к своему столу: стол стоит на клетку ближе к печи. Старые миры остаются прежними",

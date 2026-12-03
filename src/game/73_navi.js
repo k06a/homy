@@ -136,7 +136,13 @@ const Navi = {
   onRoad(T, P) {
     const n = P.length; if (n < 2 || !Roads.ok(T)) return P;
     const S = [];
-    for (let i = 0; i + 1 < n; i++) { const a = P[i], b = P[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 4)); for (let k = i ? 1 : 0; k <= m; k++) { const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; T.at(x, z); const r = T.rd && T.rd !== 5 && T.rdr && !T.rdr.rail ? T.rdr : null; S.push({ x, z, i, k: k === m ? 2 : k ? 1 : 0, r, f: r ? T.rdt / RD_STEP : 0 }); } }
+    for (let i = 0; i + 1 < n; i++) {
+      const a = P[i], b = P[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 4));
+      for (let k = i ? 1 : 0; k <= m; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; T.at(x, z);
+        const r = T.rd && T.rd !== 5 && T.rdr && !T.rdr.rail ? T.rdr : null; S.push({ x, z, i, k: k === m ? 2 : k ? 1 : 0, r, f: r ? T.rdt / RD_STEP : 0 });
+      }
+    }
     let out = null, from = 0;   // (from: the first point of P not written yet)
     for (let a = 0; a < S.length;) {
       const r = S[a].r; let b = a; while (b + 1 < S.length && S[b + 1].r === r) b++;
