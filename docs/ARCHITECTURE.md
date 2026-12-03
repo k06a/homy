@@ -2526,7 +2526,10 @@ what they make, in worlds nobody has looked at before.
   so the body is as big from any drop after it). Generalized: what falls from the air in small pieces (the water of a blast, rain
   when it comes to leave puddles, snow that melts) is measured against what can hold it before it becomes a part of the world; a
   quantity too thin for a cell is no cell, and a way is never the basin it happens to look like. A puddle shallower than a cell
-  needs thin water that the renderer draws, not a block.
+  needs thin water that the renderer draws, not a block. The model: a body of water on a grid with spray as particles that give
+  their volume back only where they fall into the body (Chentanez and Müller 2010, *Real-time Simulation of Large Bodies of Water with
+  Small Scale Details*), and the depression storage of hydrology (surface water stands in closed depressions up to their rim; Jenson
+  and Domingue 1988; Barnes et al. 2019, fill-spill-merge).
   Tests: `tools/floodk.test.mjs` 26 (a sheet of 399 cells on flat ground, cells on the sea, a dimple, a pit covered whole and in
   part, a hole two deep, a layer onto a pond, plants, the order of the cells; 576 drops on the sea cost 147 000 looks at the world,
   4.7 million before), `tools/spray.test.mjs` (the world of the report: a charge of power 9 in the river by the bridge; the water
