@@ -770,5 +770,29 @@
   "far tile level 2": "362f18d5",
   "far tile level 5": "b8018c06",
   "roads": "cb76e745"
+ },
+ "{\"seed\":777777,\"type\":\"cottage\",\"site\":[\"sea\",\"forest\"],\"biome\":\"tropic\",\"relief\":[\"cave\"],\"gh\":9,\"gl\":9,\"gw\":84}": {
+  "house": "be1e6c4f",
+  "furniture": "2e34153b",
+  "terrain": "911aa6ce",
+  "land at home": "8577ff32",
+  "land in the wild": "5901f346",
+  "far tile level 2": "780eab91",
+  "far tile level 5": "48dd6e30",
+  "town tropic": "0cba7d2b",
+  "land in the town": "744ce860",
+  "roads": "de0360d7"
+ },
+ "{\"seed\":4242,\"type\":\"cottage\",\"site\":[\"mount\",\"lake\"],\"biome\":\"swamp\",\"gh\":9,\"gl\":9,\"gw\":84}": {
+  "house": "36ca822e",
+  "furniture": "031f3ac0",
+  "terrain": "95325032",
+  "land at home": "ca669e4c",
+  "land in the wild": "8de20a6d",
+  "far tile level 2": "abecc50e",
+  "far tile level 5": "da3ebcaf",
+  "town asian": "af6617c0",
+  "land in the town": "68d82b2d",
+  "roads": "1eac5cc8"
  }
 }

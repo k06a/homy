@@ -5,7 +5,8 @@
 //  2) caves: glowing moss grows on their walls, and every cell of it faces a hollow (none inside the rock, none on the open land);
 //     a wall that faces a hollow of the next column is mossy as often as one that faces a hollow of its own (the columns agree)
 //  3) trees: in the jungle some trees glow: beads of light on their lianas, each hanging on its strand under the crown and clear of the
-//     ground, and glowing moss on the trunk, which climbs only its north side
+//     ground, and glowing moss on the trunk, which climbs only its north side: a cell of it has wood south of it, never only north of it
+//     (a thin trunk carries it as cushions that sit on the trunk from the north)
 //  4) the bed of the sea: corals stand on the bed under at least three cells of water, anemones and sea pens stay under water
 //  5) the glowing sea: the field of blooms covers a part of the water, not all and not none
 //  6) a world of the generator before it has none of this
@@ -54,9 +55,10 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
 
 // 3) trees
 {
-  let trees = 0, glow = 0, beads = 0, loose = 0, low = 0, tm = 0, south = 0, cols = new Set();
+  let trees = 0, glow = 0, beads = 0, loose = 0, low = 0, tm = 0, south = 0, north = 0, cols = new Set();
   for (const seed of seeds.slice(0, 2)) {
     const L = mk(seed, { biome: 'tropic', site: ['forest'] }), T = L.T, G = L.gfx(), bd = new Set(G.bead);
+    const wood = id => id && !L.soft[id] && !L.plant[id];   // a rigid cell: wood, or the moss on it
     const ts = T.smalls(-260, -260, 260, 260, []).filter(t => t.sp && SP[t.sp].f === 'b' && !SP[t.sp].dead && !t.lot); trees += ts.length;
     for (const t of ts.filter(t => Sp.glows(L, t)).slice(0, 14)) {
       glow++; const I = Sp.ids(L, t), gmo = new Set(I.gmo), R = Math.ceil(Sp.reach(t.sp, t.H)), H = t.H; cols.add(Sp.glows(L, t));
@@ -65,7 +67,7 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
         for (let y = Math.max(1, t.y - 8); y <= t.y + H + 8; y++) {
           const id = vox(L, x, y, z); if (!id) continue;
           if (bd.has(id)) { beads++; if (!vox(L, x, y + 1, z)) loose++; if (y < g + 3) low++; }
-          else if (gmo.has(id) && Math.abs(x - t.x) < 6 && Math.abs(z - t.z) < 6) { tm++; if (y - t.y > H * (.16 + (t.th || 0) * .3) + 1 && z > t.z) south++; }
+          else if (gmo.has(id) && Math.abs(x - t.x) < 6 && Math.abs(z - t.z) < 6) { tm++; if (y - t.y > H * (.16 + (t.th || 0) * .3) + 1) { const s = wood(vox(L, x, y, z + 1)), n = wood(vox(L, x, y, z - 1)); if (n && !s) south++; else if (s && !n) north++; } }
         }
       }
     }
@@ -75,7 +77,7 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
   ok(!loose, 'every bead hangs on something', loose || '');
   ok(!low, 'none lower than three cells over the ground', low || '');
   ok(tm > 100, `glowing moss on the trunks: ${tm} cells`);
-  ok(!south, 'above the foot of the trunk it grows on the north side only', south || '');
+  ok(north > 100 && !south, `above the foot of the trunk it sits on the north side of the wood only (also on a trunk that leans): ${north} cells there`, south || '');
 }
 
 // 4) the bed of the sea

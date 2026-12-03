@@ -143,7 +143,7 @@ const Flora = {
       for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const px = x + .5 - ax, py = y + .5 - ay, pz = z + .5 - az, u = clamp((px * dx + py * dy + pz * dz) / ll, 0, 1);
         const qx = px - dx * u, qy = py - dy * u, qz = pz - dz * u, rr = ra + (rb - ra) * u;
-        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z) : bark);
+        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z, qx, qz) : bark);   // (qx, qz: where the cell lies from the axis of its limb)
       }
       if (tie && Math.min(ra, rb) < .87) {   // steps of at most half a cell along every axis: the cells form an unbroken (26-connected) line
         const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) * 2) || 1;

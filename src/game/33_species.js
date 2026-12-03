@@ -166,10 +166,10 @@ const Sp = {
     // two fifths of its height: at night it shows where north is)
     const gv = this.glows(L, t), gmo = gv ? I.gmo[(gv - 1) % I.gmo.length] : 0;
     const th = t.th || 0, ms = t.lot ? 0 : H * Math.max(gv ? .14 : 0, th > 0 || t.b === 7 || t.b === 3 ? .16 + th * .3 : (sd >>> 9) % 4 === 0 ? .1 : 0), y0 = t.y, cxv = t.x + .5, czv = t.z + .5;
-    const bark = (x, y, z) => {
+    const bark = (x, y, z, qx, qz) => {
       const dy = y - y0;
       if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return gmo && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 7) < .55 ? gmo : I.moss;
-      if (gmo && dy > 1 && dy < H * .4 && czv - z - .5 > Math.abs(x + .5 - cxv) * .7 && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 9) < .34 * (1 - dy / (H * .4)) + .08) return gmo;
+      if (gmo && dy > 1 && dy < H * .4 && qz < -.5 && -qz > Math.abs(qx) * .7 && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 9) < .55 * (1 - dy / (H * .4)) + .15) return gmo;   // (north of the axis of the trunk, the cell south of it is wood: a leaning trunk keeps its moss on the north)
       if (I.vine && dy > 1 && dy < H * .62 && ((Math.atan2(z + .5 - czv, x + .5 - cxv) + Math.PI + dy * .32) % TAU) < .7) return I.vine;
       if (I.mk && hash2(x * 5 + y, z + y * 3, sd) < .13) return I.mk;
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
@@ -177,6 +177,17 @@ const Sp = {
     const gap = S.dead ? 2 : S.gap || 0, fr = S.fr, lf = far ? (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0] : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
     const mac = H >= 36 ? 2 : 1;
     Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, true);
+    // a trunk too thin to have a north side of its own cells carries the moss as cushions that sit on it from the north
+    if (gmo) for (let i = 0, Sg = sk.seg, top = y0 + H * .4; i < Sg.length; i += 8) {
+      const ax = Sg[i], ay = Sg[i + 1], az = Sg[i + 2], dx = Sg[i + 3] - ax, dy = Sg[i + 4] - ay, dz = Sg[i + 5] - az, ra = Sg[i + 6], rb = Sg[i + 7];
+      if (dy < .2 || ay > top || dx * dx + dz * dz > dy * dy * .25) continue;   // (what stands upright below two fifths of the height: the trunk)
+      for (let y = Math.max(y0 + 2, Math.ceil(ay - .5)); y + .5 <= ay + dy && y < top; y++) {
+        const u = (y + .5 - ay) / dy, cx = ax + dx * u, cz = az + dz * u, rr = ra + (rb - ra) * u, x = Math.floor(cx), z = Math.floor(cz) - 1;
+        if (x < X0 || x > X1 || z < Z0 || z > Z1) continue;
+        const ex = x + .5 - cx, ez = z + .5 - cz; if (ex * ex + ez * ez <= rr * rr) continue;   // (wood: a thick trunk, its own north cells carry the moss)
+        if (hash2(x + (y >> 1) * 31, z, sd + 9) < .55 * (1 - (y - y0) / (H * .4)) + .15) put(x, y, z, gmo, true);
+      }
+    }
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
     // (since BIO_GW the strands of a tree that glows carry beads of light: at the tip and every sixth cell; a tree of a night garden that has
     // no strands of its own grows lianas for them)
