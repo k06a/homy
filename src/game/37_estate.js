@@ -564,8 +564,10 @@ const Estate = {
       else if (k === 'loo') { const r = take(a0, a0 + 8, 10, 4); if (r) this.out(q, B, 'wc', a0, r[0], a0 + 8, r[1], run, Object.assign(cols(), { wl: I.dark2 })); }
       else if (k === 'barrel') fbx(a1 - 3, b0, 0, a1 - 1, b0 + 2, 5, C.blue, 1);
       else if (k === 'compost') { const r = take(a0, a0 + 5, 6, 0); if (r) fbx(a0, r[0], 0, a0 + 5, r[1], 3, I.dark2, 1); }
-      else if (k === 'tramp' && R() < .35 && a1 - a0 > 30) { const r = take(a0 + 5, a0 + 19, 15, 0); if (!r) continue; const ca = a0 + 12, cb = r[0] + 7; for (const [da, db] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) fbx(ca + da, cb + db, 0, ca + da, cb + db, 3, I.dark); fbx(ca - 7, cb - 7, 4, ca + 7, cb + 7, 4, I.dark); fbx(ca - 7, cb - 7, 5, ca + 7, cb - 7, 5, C.blue); fbx(ca - 7, cb + 7, 5, ca + 7, cb + 7, 5, C.blue); }
-      else if (k === 'pool' && !snow && R() < .3 && a1 - a0 > 40 && b1 - b0 > 30) { const r = take(a0 + 6, a1 - 6, 19, 3); if (!r) continue; const p = B(a0 + 6, r[0]), p2 = B(a1 - 6, r[1]); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.PLAZA); const p3 = B(a0 + 9, r[0] + 3), p4 = B(a1 - 9, r[1] - 3); q.paint(Math.min(p3[0], p4[0]), Math.min(p3[1], p4[1]), Math.max(p3[0], p4[0]), Math.max(p3[1], p4[1]), SM.WATER); }
+      else if (k === 'tramp' && R() < .35 && a1 - a0 > 30) { const r = take(a0 + 5, a0 + 19, 15, 0); if (!r) continue; const ca = a0 + 12, cb = r[0] + 7;
+        for (const [da, db] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) fbx(ca + da, cb + db, 0, ca + da, cb + db, 3, I.dark); fbx(ca - 7, cb - 7, 4, ca + 7, cb + 7, 4, I.dark); fbx(ca - 7, cb - 7, 5, ca + 7, cb - 7, 5, C.blue); fbx(ca - 7, cb + 7, 5, ca + 7, cb + 7, 5, C.blue); }
+      else if (k === 'pool' && !snow && R() < .3 && a1 - a0 > 40 && b1 - b0 > 30) { const r = take(a0 + 6, a1 - 6, 19, 3); if (!r) continue; const p = B(a0 + 6, r[0]), p2 = B(a1 - 6, r[1]); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.PLAZA);
+        const p3 = B(a0 + 9, r[0] + 3), p4 = B(a1 - 9, r[1] - 3); q.paint(Math.min(p3[0], p4[0]), Math.min(p3[1], p4[1]), Math.max(p3[0], p4[0]), Math.max(p3[1], p4[1]), SM.WATER); }
       else if (k === 'bath' && R() < .6 && a1 - a0 > 30) { const r = take(a1 - 26, a1 - 2, 21, 5); if (r) this.out(q, B, 'banya', a1 - 26, r[0], a1 - 2, r[1], run, Object.assign(cols(), { wl: I.dark2, chim: 2 })); }   // a banya (a log sauna)
     }
   },

@@ -825,7 +825,9 @@ const Settle = {
         let fd = 0; const go = n => { if (!reach[n] && !occ[n] && !wall[n] && m[n] !== WA) { reach[n] = 1; Q[qn++] = n; if (far) far[n] = fd; } };   // (far: steps from the streets, the queue is in their order)
         for (let h = 0; h < qn; h++) { const q = Q[h], x = q % S; if (far) fd = Math.min(65535, far[q] + 1); if (x > 0) go(q - 1); if (x < S - 1) go(q + 1); if (q >= S) go(q - S); if (q + S < SS) go(q + S); }
         const at = (v, d, u, k) => { const q = front(v, d, u, k), lx = q[0] - ox, lz = q[1] - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : lz * S + lx; };
-        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1 || FACED && q >= 0 && occ[q] === i + 1; };   // (a door into another volume of its own building is a door inside: the nave of a church behind its tower. Before FACE_GW it was taken for shut and moved to the back of the nave)
+        // (a door into another volume of its own building is a door inside: the nave of a church behind its tower. Before FACE_GW it was
+        // taken for shut and moved to the back of the nave)
+        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1 || FACED && q >= 0 && occ[q] === i + 1; };
         // (since FACE_GW, towns and cities) what a door of side d would look at: the cells straight before it that are free, up to DOOR_SEE
         // (a way that begins sooner is the end of the look: the door has come out; so is a volume of its own building: a door inside).
         // Then the steps from the streets to it. → the worth of the side, 0: no door there
